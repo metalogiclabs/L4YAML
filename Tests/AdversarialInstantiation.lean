@@ -5333,7 +5333,9 @@ def testDirectiveLoops (state : IO.Ref TestCollector) : IO Unit := do
 block/document fragment — the PARSER's side of each row.  The grammar side lives in
 `Tests/Guards/Proofs/TraceOfBlockAmbiguity.lean`: `a⏎&x` has the traces `[]` and
 `[defineAnchor x]` (`implicitContinue`, row 19) and `a: |⏎   x⏎  &x b: *x` has `[]` and
-`[defineAnchor x, useAlias x]` (`[173]`'s `SIndentLe` tail).  Each row pins what
+`[defineAnchor x, useAlias x]` (`[173]`'s `SIndentLe` tail); in `TraceOfForbiddenAmbiguity.lean`,
+`a⏎...` has `[]` and `[endDocument]` and `a⏎---` has `[]` and `[beginDocument]` (`[206]
+c-forbidden` missing from `[207]`; parser: the marker reading on both).  Each row pins what
 `parseYaml` does with the informative input: `some k` = accepted with `k` documents,
 `none` = refused.  The two refuted rows show the parser taking ONE reading (grammar
 laxity) and NEITHER (scanner/grammar disagreement) respectively. -/
@@ -5369,6 +5371,18 @@ def testTraceOfBlockLedger (state : IO.Ref TestCollector) : IO Unit := do
       ("a: &x⏎  b: *x", "a: &x\n  b: *x", some 1),
       ("BOM &x a", "\uFEFF&x a", some 1),
       ("CRLF a␍⏎&x (R1 with CRLF: parser still one doc)", "a\r\n&x", some 1),
+      ("R3 a⏎... (REFUTED: [] vs [endDocument], `single` alone; parser: one doc, `...` the marker)", "a\n...", some 1),
+      ("R4 a⏎--- (REFUTED: [] vs [beginDocument]; parser: two docs, `---` the marker)", "a\n---", some 2),
+      ("R4 a⏎--- b (marker + content, two docs)", "a\n--- b", some 2),
+      ("R3 cousin a⏎... b (`...` + content: parser refuses)", "a\n... b", none),
+      ("a⏎...b (not [206]: no white after the dots; plain `a ...b`)", "a\n...b", some 1),
+      ("a⏎ ... (not [206]: column 1; plain `a ...`)", "a\n ...", some 1),
+      ("- a⏎... (marker under a sequence)", "- a\n...", some 1),
+      ("k: a⏎... (marker under a mapping)", "k: a\n...", some 1),
+      ("\"a⏎...\" (not [206]: the quote follows the dots)", "\"a\n...\"", some 1),
+      ("\"a⏎...⏎b\" ([206] inside a double-quoted scalar: refused)", "\"a\n...\nb\"", none),
+      ("'a⏎---⏎b' ([206] inside a single-quoted scalar: refused)", "'a\n---\nb'", none),
+      ("[a,⏎...⏎] ([206] inside a flow collection: refused)", "[a,\n...\n]", none),
       ("CRLF a: &x b␍⏎", "a: &x b\r\n", some 1) ]
   for (label, src, expected) in rows do
     let got : Option Nat := match L4YAML.TokenParser.parseYaml src with
@@ -5376,6 +5390,25 @@ def testTraceOfBlockLedger (state : IO.Ref TestCollector) : IO Unit := do
       | .error _ => none
     checkM state s!"traceOf/block ledger {label}" (got == expected)
       s!"parseYaml: {repr got} (docs), expected {repr expected}"
+  -- The document count cannot tell the marker reading from the plain one (`a⏎...` is one
+  -- document either way): pin the SCANNER's events on the `[206]` rows.
+  let evRows : List (String × String × Option (List L4YAML.Proofs.Serialization.SerializationWellFormed.Event)) :=
+    [ ("R3 a⏎...", "a\n...", some [.endDocument]),
+      ("R4 a⏎---", "a\n---", some [.beginDocument]),
+      ("R4 a⏎--- b", "a\n--- b", some [.beginDocument]),
+      ("R3 cousin a⏎... b", "a\n... b", none),
+      ("a⏎...b (plain)", "a\n...b", some []),
+      ("a⏎ ... (plain)", "a\n ...", some []),
+      ("- a⏎...", "- a\n...", some [.endDocument]),
+      ("k: a⏎...", "k: a\n...", some [.endDocument]),
+      ("\"a⏎...\" (quoted text)", "\"a\n...\"", some []),
+      ("[a,⏎...⏎]", "[a,\n...\n]", none) ]
+  for (label, src, expected) in evRows do
+    let got : Option (List L4YAML.Proofs.Serialization.SerializationWellFormed.Event) :=
+      (L4YAML.Scanner.scan src).toOption.map
+      L4YAML.Proofs.Serialization.TokenEvents.tokenEvents
+    checkM state s!"traceOf/block ledger, scanner events {label}" (got == expected)
+      s!"tokenEvents ∘ scan: {repr got}, expected {repr expected}"
 
 /-! ## Priority 68 — `[211]` explicit-only `implicitContinue`: the narrowed stream's document
 count, read against the parser on C4's block/document grid (28 inputs), `a⏎&x`, and a
@@ -18720,7 +18753,19 @@ example (s s₃ s' : SurfPos) (eb : List Event) (hde : SCDirectivesEnd s s₃) (
 example (s s₃ s₄ s' : SurfPos) (ed eb : List Event) (hd : TPlus TLDirective s s₃ ed)
     (hde : SCDirectivesEnd s₃ s₄) (hb : TLExplicitBody s₄ s' eb) :
     TLYamlStream s s' (.beginDocument :: ed ++ eb) :=
-  by simpa using TLYamlStream.directiveRoute (emptyStream s) (GStar.nil _) hd hde hb
+  by simpa using TLYamlStream.directiveRoute (TDirReady.seed _ (GStar.nil _)) hd hde hb
+/-- Item 543: the run starts behind `[202]*` (comments first) or behind a stream and `...` — `endDocument`, then
+`beginDocument`, then the declarations; the route is `single` / `suffixContinue`, never `implicitContinue`. -/
+example (s s₂ s₃ s₄ s' : SurfPos) (ed eb : List Event) (hp : GStar SLDocumentPrefix s s₂) (hd : TPlus TLDirective s₂ s₃ ed)
+    (hde : SCDirectivesEnd s₃ s₄) (hb : TLExplicitBody s₄ s' eb) :
+    TLYamlStream s s' (.beginDocument :: ed ++ eb) :=
+  by simpa using TLYamlStream.directiveRoute (TDirReady.seed _ hp) hd hde hb
+example (s s₀ s₁ s₂ s₃ s₄ s₅ s' : SurfPos) (e₀ ed eb : List Event) (h : TLYamlStream s s₀ e₀)
+    (hm : SCDocumentEnd s₀ s₁) (hc : SSLComments s₁ s₂) (hp : GStar SLDocumentPrefix s₂ s₃)
+    (hd : TPlus TLDirective s₃ s₄ ed) (hde : SCDirectivesEnd s₄ s₅) (hb : TLExplicitBody s₅ s' eb) :
+    TLYamlStream s s' (e₀ ++ .endDocument :: .beginDocument :: ed ++ eb) :=
+  by simpa using TLYamlStream.directiveRoute (TDirReady.suffix _ _ _ e₀ _ h
+    (TPlus.mk _ _ _ _ [] (TLDocumentSuffix.mk s₀ s₁ s₂ hm hc) (TStar.nil _)) hp) hd hde hb
 /-- Two documents: the second route lands AFTER the first's events, `endDocument` between them. -/
 example (s s₂ s₃ s₄ s₅ s' : SurfPos) (eb eb' : List Event) (hde : SCDirectivesEnd s s₂) (hb : TLExplicitBody s₂ s₃ eb)
     (hm : SCDocumentEnd s₃ s₄) (hc : SSLComments s₄ s₅) (hde' : SCDirectivesEnd s₅ s₅) (hb' : TLExplicitBody s₅ s' eb') :
@@ -18781,6 +18826,44 @@ def routeShapes (rows : List String) : RouteTally := Id.run do
     | .error _ => pure ()
   return t
 
+
+structure ReadyTally where
+  runs : Nat := 0
+  seed : Nat := 0
+  suffix : Nat := 0
+  other : List String := []
+  deriving Repr
+
+/-- Item 543 (review): `TDirReady` on the scanner's own tokens.  A `%` run is ready when the real token before
+it is `streamStart` (only `[202]*` behind it — `seed`) or `documentEnd` (a stream and `[205]+` — `suffix`);
+any other predecessor is a run only `implicitContinue` could have placed.  Predicted: none, over ≈ 45 runs. -/
+def dirReady (rows : List String) : ReadyTally := Id.run do
+  let mut t : ReadyTally := {}
+  for s in rows do
+    match scanFiltered s with
+    | .ok toks =>
+      let mut prev : Option L4YAML.YamlToken := none
+      for tk in toks.toList do
+        if P119.isPlaceholder tk.val then continue
+        if isDirective tk.val then
+          match prev with
+          | some (.tagDirective _ _) | some (.versionDirective _ _) => pure ()
+          | some .streamStart => t := { t with runs := t.runs + 1, seed := t.seed + 1 }
+          | some .documentEnd => t := { t with runs := t.runs + 1, suffix := t.suffix + 1 }
+          | _ => t := { t with runs := t.runs + 1, other := t.other ++ [s] }
+        prev := some tk.val
+    | .error _ => pure ()
+  return t
+
+/-- Concrete rows for `TDirReady`: stream start, a comment first, after a bare document's `...`, after a leading
+`...`, and after `...` then a comment. -/
+def readyRows : List String :=
+  ["%TAG !a! x\n---\n", "# c\n%YAML 1.2\n---\n", "a\n...\n%TAG !a! x\n---\nb", "...\n%TAG !a! x\n---\n",
+   "a: b\n...\n# c\n%TAG !a! x\n---\n"]
+
+/-- Rows where a `%` line follows content with no `...`: no directive token may come out of them. -/
+def unreadyRows : List String :=
+  ["---\n%TAG !a! x\n", "a\n%TAG !a! x\n---\nb", "--- a\n%TAG !a! x\n", "- a\n%TAG !a! x\n---\n"]
 end P135
 
 namespace P136
@@ -18896,12 +18979,13 @@ example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep : ScannerState) (e
     (h_acc : ∀ sp_mid, SSLComments sp_scan sp_mid →
       TPlus TLDirective sp_block sp_mid [.declareTag "!a!", .declareTag "!b!"])
     (h_pre : SSLComments sp_scan sp_prep) (hcorr : ScannerSurfCorr s_prep sp_prep)
+    (h_ready : TDirReady sp_start sp_block ev_c)
     (rest : List Char) (hchars : sp_prep.chars = '-' :: '-' :: '-' :: rest) (hcol : sp_prep.col = 0) :
     ∃ sp', ScannerSurfCorr (scanDocumentStart s_prep) sp' ∧
       TSLYamlStream sp_start (scanDocumentStart s_prep) sp_block ev_c
         [.beginDocument, .declareTag "!a!", .declareTag "!b!"] [] ∧
       TPendingNode sp_start false sp_block sp' ev_c [.beginDocument, .declareTag "!a!", .declareTag "!b!"] [] :=
-  TPendingNode.docStart_step_run hS h_acc h_pre hcorr rest hchars hcol
+  TPendingNode.docStart_step_run hS h_ready h_acc h_pre hcorr rest hchars hcol
 /-- `---` from a line-start park with no handle: `[beginDocument]` alone. -/
 example (sp_start sp sp_prep : SurfPos) (s_prep : ScannerState) (ev_c : List Event)
     (hS : TSLYamlStream sp_start s_prep sp ev_c [] []) (h_col : sp.col = 0)
@@ -19985,6 +20069,213 @@ def testQuestionPark (state : IO.Ref TestCollector) : IO Unit := do
     (t.floor == 19 && t.next == 19)
 end P142Test
 
+/-! ## P143 — the root's empty domain (item 540, row 12)
+
+Item 540 pays three `pendingBlock` fields and two pack fields at the stream's seed with the
+EMPTY domain: `MarkedColsIn s' []` after the seed's `-`, `MarkedColsIn s_prep []` at the
+seed's content landing.  **Risk:** a first step that marks a slot (only `?` may), at any
+landing column, behind comments, a BOM or a directive.
+-/
+namespace P143Test
+/-- `scan`'s seed: `streamStart` emitted and a leading BOM consumed, as `scan` does before its loop. -/
+def scanSeed (input : String) : ScannerState :=
+  let s := (ScannerState.mk' input).emit .streamStart
+  match s.peek? with
+  | some '\uFEFF' => s.consumeBOM
+  | _ => s
+
+/-- The marked columns after the FIRST `scanNextToken` from `scan`'s seed (`none` = no step). -/
+def seedMarks (input : String) : Option (List Nat) :=
+  match scanNextToken (scanSeed input) with
+  | .ok (some s') => some (markedColsOf s'.pendingKeys s'.indentColumns)
+  | _ => none
+
+def testRootEmptyDomain (state : IO.Ref TestCollector) : IO Unit := do
+  setCategory state "P143: the root's empty domain (item 540)"
+  let seed := scanSeed "x"
+  check state "P143 the seed itself holds no mark"
+    (markedColsOf seed.pendingKeys seed.indentColumns == [])
+  -- `-` at columns 0 / 2 / 4, nested, empty, behind comments; content at columns 0 / 2
+  -- (the pack's `k ≠ 0` branch), every content arm; flow; markers; directive.
+  let unmarked : List String :=
+    ["- a", "-", "-\n", "  - a", "    - a\n", "- - a", "- ? a", "# c\n- a", "\n\n  - a", "- a: 1",
+     "a", "a: 1", "  a: 1", "  &x a: 1", "  !t a: 1", "&x a", "!t a", "'a': 1", "\"a\"", "|\n a",
+     "# c\n  a: 1", ": v", "  : v", "[a]", "{a: 1}", "--- a", "---\n- a", "%YAML 1.2\n---\n- a",
+     "\ufeff- a", "\ufeff  a: 1"]
+  for input in unmarked do
+    check state s!"P143 {repr input}: no mark after the seed's step" (seedMarks input == some [])
+  -- No step at all (end of input, or `undefinedAlias`): the statement is vacuous there.
+  for input in ["", "\ufeff", "*x"] do
+    check state s!"P143 {repr input}: the seed takes no step" (seedMarks input == none)
+  -- the `c ≠ '?'` premise is needed: the seed's `?` marks its own column.
+  check state "P143 `? a` marks column 0" (seedMarks "? a" == some [0])
+  check state "P143 `  ? a` marks column 2" (seedMarks "  ? a" == some [2])
+  check state "P143 a BOM then `? a` marks column 0" (seedMarks "\ufeff? a" == some [0])
+end P143Test
+
+/-! ## P144 — the explicit `:`'s value slot (item 541, row 12)
+
+Item 541 deletes the slot's own route (`hkv`) from `accum_block_on_closeThenBlock.h_vslot`
+and pays the remaining chain where the own column holds no mark or every mark is the own.
+**Risk:** the explicit `:` leaves its own column marked (the own route would then be owed),
+or leaves no ancestor (the declined remainder would be empty).
+-/
+namespace P144Test
+/-- `scanValue`'s own `explicitValue`, read at the state the `:` is dispatched from (after preprocess):
+the register armed, no live simple key after `scanValueClearKey`, and (in block) the `:` AT the key's column. -/
+def explicitAt (s : ScannerState) : Bool :=
+  match scanNextToken_preprocess s with
+  | .ok (some (sp, _)) =>
+    let s_kc := scanValueClearKey sp
+    s_kc.explicitKeyLine.isSome && !s_kc.simpleKey.possible
+      && (sp.inFlow || (sp.col : Int) == s_kc.explicitKeyCol)
+  | _ => false
+
+open P143Test in
+/-- After every `value` token of a `scan` run: whether the `:` is EXPLICIT (`explicitAt`), the slot's
+level, the marked columns. -/
+partial def valueSlots (input : String) : List (Bool × Int × List Nat) :=
+  let rec go (s : ScannerState) (fuel : Nat) (acc : List (Bool × Int × List Nat)) :
+      List (Bool × Int × List Nat) :=
+    match fuel with
+    | 0 => acc.reverse
+    | fuel + 1 =>
+      match scanNextToken s with
+      | .ok (some s') =>
+        let hit := match s'.tokens.back? with
+          | some t => s'.tokens.size > s.tokens.size && (match t.val with | .value => true | _ => false)
+          | none => false
+        go s' fuel (if hit then
+          (explicitAt s, s'.currentIndent, markedColsOf s'.pendingKeys s'.indentColumns) :: acc
+          else acc)
+      | _ => acc.reverse
+  go (scanSeed input) 64 []
+
+open P143Test in
+/-- `explicitAt` against the scanner's own effect, at every BLOCK-context `value` token: there an explicit
+`:` leaves `implicitValueLine` alone and an implicit one stamps its line.  A flow `:` leaves the field alone
+either way, so it is counted apart and not read.  Returns (block `:`s read, disagreements, flow `:`s). -/
+partial def tagDrift (input : String) : Nat × Nat × Nat :=
+  let rec go (s : ScannerState) (fuel : Nat) (acc : Nat × Nat × Nat) : Nat × Nat × Nat :=
+    match fuel with
+    | 0 => acc
+    | fuel + 1 =>
+      match scanNextToken s with
+      | .ok (some s') =>
+        let hit := match s'.tokens.back? with
+          | some t => s'.tokens.size > s.tokens.size && (match t.val with | .value => true | _ => false)
+          | none => false
+        let acc' := match scanNextToken_preprocess s with
+          | .ok (some (sp, _)) =>
+            if sp.inFlow then (acc.1, acc.2.1, acc.2.2 + 1)
+            else
+              -- the two effects must differ on this step, or the field says nothing
+              let agrees := sp.implicitValueLine != some sp.line &&
+                (if explicitAt s then s'.implicitValueLine == sp.implicitValueLine
+                 else s'.implicitValueLine == some sp.line)
+              (acc.1 + 1, if agrees then acc.2.1 else acc.2.1 + 1, acc.2.2)
+          | _ => (acc.1 + 1, acc.2.1 + 1, acc.2.2)
+        go s' fuel (if hit then acc' else acc)
+      | _ => acc
+  go (scanSeed input) 64 (0, 0, 0)
+
+def testExplicitValueSlot (state : IO.Ref TestCollector) : IO Unit := do
+  setCategory state "P144: the explicit `:`'s value slot (item 541)"
+  let rows : List (String × List (Bool × Int × List Nat)) :=
+    [("? a\n: - b\n: c", [(true, 0, []), (false, 0, [])]),
+     ("? a\n: b", [(true, 0, [])]),
+     ("?\n: - b", [(true, 0, [])]),
+     ("  ? a\n  : - b", [(true, 2, [])]),
+     ("? ? a\n  : - b\n: c", [(true, 2, [0]), (true, 0, [])]),
+     ("?\n  ? a\n  : - b\n: c", [(true, 2, [0]), (true, 0, [])]),
+     ("? ? ? a\n    : - b\n  : c\n: d", [(true, 4, [0, 2]), (true, 2, [0]), (true, 0, [])]),
+     ("- ? a\n  : - b", [(true, 2, [])]),
+     ("\ufeff? a\n: - b", [(true, 0, [])]),
+     ("? a\n: b: c", [(true, 0, []), (false, 2, [])]),
+     ("? earth: blue\n: moon: white", [(false, 2, [0]), (true, 0, []), (false, 2, [])]),
+     ("? earth: blue\n  : x\n: y", [(false, 2, [0]), (false, 2, [0]), (true, 0, [])]),
+     ("? : x\n: y", [(false, 2, [0]), (true, 0, [])]),
+     ("k:\n  ? a\n: v", [(false, 0, []), (false, 0, [])]),
+     ("a: 1", [(false, 0, [])]), ("- a", []), ("", [])]
+  for (input, expected) in rows do
+    let got := valueSlots input
+    check state s!"P144 {repr input}: the `:`s (explicit?), their levels and the marks held there" (got == expected)
+    check state s!"P144 {repr input}: no EXPLICIT `:` leaves its own column marked"
+      ((got.filter (·.1)).all fun (_, nv, marks) => !marks.contains nv.toNat)
+  let drift := rows.foldl (fun acc (input, _) =>
+    let d := tagDrift input; (acc.1 + d.1, acc.2.1 + d.2.1, acc.2.2 + d.2.2)) (0, 0, 0)
+  check state "P144 the tag is the scanner's: at all 27 block `:`s (no flow `:` in the rows) it agrees with the step's effect on `implicitValueLine`"
+    (drift == (27, 0, 0))
+  check state "P144 a flow `:` is counted apart, not read against `implicitValueLine`: `{a: 1}` (0, 0, 1), `? {a: 1}⏎: b` (1, 0, 1)"
+    (tagDrift "{a: 1}" == (0, 0, 1) && tagDrift "? {a: 1}\n: b" == (1, 0, 1))
+  check state "P144 the own-column check is not vacuous: 13 inputs hold an explicit `:`"
+    ((rows.filter fun (input, _) => (valueSlots input).any (·.1)).length == 13)
+  check state "P144 the tag separates: 3 inputs hold an implicit `:` inside a pending `?` key (its mark still held)"
+    ((rows.filter fun (input, _) => (valueSlots input).any fun (e, _, marks) => !e && !marks.isEmpty).length == 3)
+end P144Test
+
+/-! ## P145 — the landed `-` and the marks it leaves (item 545, row 12)
+
+Item 545 pays `accum_block_on_closeThenBlock`'s `-` arm where no mark survives the landing (the empty
+domain on `s'`) and routes every surviving mark through the slot's chain at `nv ≤ k`.
+**Risk:** a dedent `-` always leaves an ancestor's mark (the empty-domain payment would be vacuous),
+or never leaves two marks at `nv ≤ k` (the chain payment would be).
+-/
+namespace P145Test
+open P143Test in
+/-- At every block `-` pause among the first `fuel` steps of a `scan` run: (a mark of the park right of
+the `-`?, the marks after the step).  The `-` is the scanner's own `isBlockEntryCandidate` at the preprocessed
+state (blank = space, tab, LF, CR, or EOF), so no offset is read off the input here. -/
+def dashLandings (input : String) (fuel : Nat := 64) : List (Bool × List Nat) :=
+  let rec go (s : ScannerState) (fuel : Nat) (acc : List (Bool × List Nat)) : List (Bool × List Nat) :=
+    match fuel with
+    | 0 => acc.reverse
+    | fuel + 1 =>
+      match scanNextToken s with
+      | .ok (some s') =>
+        let row := match scanNextToken_preprocess s with
+          | .ok (some (sp, c)) =>
+            if c == '-' && sp.flowLevel == 0 && isBlockEntryCandidate sp then
+              let pre := markedColsOf s.pendingKeys s.indentColumns
+              if pre.isEmpty then [] else
+                [(pre.any (· > sp.col), markedColsOf s'.pendingKeys s'.indentColumns)]
+            else []
+          | _ => []
+        go s' fuel (row ++ acc)
+      | _ => acc.reverse
+  go (scanSeed input) fuel []
+
+def testDashLandingMarks (state : IO.Ref TestCollector) : IO Unit := do
+  setCategory state "P145: the landed `-` and the marks it leaves (item 545)"
+  let inputs : List String :=
+    [ "- ?\n- b", "- ? a\n- b", "? ?\n- b", "- ?\n  - a\n- b", "k:\n  ? a\n- b", "- - ?\n  - b",
+      "? a\n- b", "?\n- a", "?\n- a\n: b", "- ?\n  - a\n  : b", "- ? a\n  : b", "- a\n- ? b\n  : c",
+      "?\n  ?\n    - a\n  : b\n: c", "?\n  - ?\n      - a\n    : b\n: c", "- ?\n    - a\n  : b",
+      "k:\n  ?\n  - a\n  : b", "- - ? a\n  - b", "- ? a\n  ? b\n- c", "? - a\n- b", "- ? - a\n- b",
+      "k:\n  - ? a\n  - b", "?\n  ?\n  - a\n  : b\n: c", "- ?\n    ?\n      - a\n    : b\n- c",
+      "- ? a\n  : b\n- c", "- - ? a\n- b",
+      "?\n  ?\n  -\n: w", "? - ?\n  - b\n: w", "?\n  - ?\n  - b\n: w", "?\n-\n: w", "", "- a", "? a" ]
+  let rows := inputs.flatMap fun input => (dashLandings input).map fun r => (input, r)
+  let dedent := rows.filter (·.2.1)
+  let paid := dedent.filter (·.2.2.isEmpty)
+  let multi := rows.filter fun r => !r.2.1 && r.2.2.length ≥ 2
+  check state "P145 block `-` pauses at a park holding a mark: 29" (rows.length == 29)
+  check state "P145 a mark of the park right of the `-`: 12" (dedent.length == 12)
+  check state "P145 of those, no mark survives the step (the empty domain, paid): 10" (paid.length == 10)
+  check state "P145 the 2 left hold an ancestor mark only (`[0]`, still declined)" ((dedent.filter (!·.2.2.isEmpty)).all (·.2.2 == [0]))
+  check state "P145 no mark right of the `-`, two marks held (the chain, not the own mark alone): 5" (multi.length == 5)
+  check state "P145 empty / singleton inputs: no pause at a park holding a mark" ((["", "- a", "? a"].flatMap (dashLandings ·)).isEmpty)
+  -- The fuel boundary, on `?\n- a` (step 1 = the `?`, step 2 = the `-` at the marked park).
+  let f := fun n => (dashLandings "?\n- a" n).length
+  IO.println s!"P145 fuel 0/1/2/3 rows={f 0}/{f 1}/{f 2}/{f 3}"
+  check state "P145 fuel 0 / 1: the walk stops before the `-`, no row; fuel 2 / 3: its one row" (f 0 == 0 && f 1 == 0 && f 2 == 1 && f 3 == 1)
+  -- The `-`'s separator is the scanner's (`isBlockEntryCandidate`): tab, CR and EOF behind the `-`, and a
+  -- multi-byte character ahead of it (byte offset ≠ character index).
+  let seps := ["?\n-\tb", "?\n-\r\nb", "?\n-", "- ? é\n- b", "?\n-b"].map fun i => (dashLandings i).length
+  IO.println s!"P145 separators {seps}"
+  check state "P145 a `-` before tab / CR / EOF / behind a multi-byte char is a pause (1 each); `-b` is not (0)" (seps == [1, 1, 1, 1, 0])
+end P145Test
+
 namespace P141Test
 def testContentBehindParks (state : IO.Ref TestCollector) : IO Unit := do
   let t := P141.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -20092,6 +20383,21 @@ def testStreamPrefix (state : IO.Ref TestCollector) : IO Unit := do
   -- the `---`-opened documents, P3's 115) — HELD on the rest: 38 with declarations, 97 `endDocument`s, 115 / 115 shaped.
   check state "P135 routes: 115 documents, 38 carry declarations, 97 endDocuments"
     (r.docs == 115 && r.withDecls == 38 && r.endDocs == 97)
+  let d := P135.dirReady (P113.allRows ++ P118.extraRows ++ P135.extraRows ++ P135.readyRows ++ P135.unreadyRows)
+  IO.println s!"P135 ready {repr d}"
+  IO.println s!"P135 ready rows {repr (P135.readyRows.map fun s => let r := P135.dirReady [s]; (r.seed, r.suffix, r.other.length))}"
+  IO.println s!"P135 unready rows {repr (P135.unreadyRows.map fun s => ((scanFiltered s).toOption.isSome, (P135.dirReady [s]).runs))}"
+  check state "P135 ready: every % run starts behind streamStart or documentEnd" (d.other.isEmpty)
+  -- Scored (item 543's P8–P10, filed before the run): P8 HELD on `other = 0`, REFUTED on the counts (60 runs, 48 seed / 12 suffix, not ≈ 45 / 35 / 10);
+  -- P9 REFUTED on "a⏎%TAG !a! x⏎---⏎b" — accepted, the `%` line is the plain scalar's continuation, no directive
+  -- token — HELD on the other three; P10 HELD.
+  check state "P135 ready: 60 runs, 48 seed / 12 suffix" (d.runs == 60 && d.seed == 48 && d.suffix == 12)
+  check state "P135 ready rows: seed, seed, suffix, suffix, suffix"
+    ((P135.readyRows.map fun s => let r := P135.dirReady [s]; (r.seed, r.suffix, r.other.length))
+      == [(1, 0, 0), (1, 0, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)])
+  check state "P135 unready rows: refused or no directive token"
+    ((P135.unreadyRows.map fun s => ((scanFiltered s).toOption.isSome, (P135.dirReady [s]).runs))
+      == [(false, 0), (true, 0), (true, 0), (false, 0)])
   check state "P135 the three refused rows"
     ((P135.extraRows.filter fun s => (scanFiltered s).toOption.isNone) == ["%TAG !a! x\n...", "%TAG !a! x", "---\n%TAG !a! x\n"])
 end P135Test
@@ -20317,6 +20623,9 @@ def collectTests : IO VerifiedSuiteResult := do
   P140Test.testLeafAtIndentation state
   P141Test.testContentBehindParks state
   P142Test.testQuestionPark state
+  P143Test.testRootEmptyDomain state
+  P144Test.testExplicitValueSlot state
+  P145Test.testDashLandingMarks state
   P131Test.testOpenCarrierShadow state
   let results ← finish state
   return { name := "adversarialinstantiation",
