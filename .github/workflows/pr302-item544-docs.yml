@@ -1,0 +1,73 @@
+name: Qualify exact Core Schema API documentation on item 544
+on:
+  push:
+    branches: [qualification/pr302-item544-docs]
+permissions:
+  contents: read
+env:
+  SOURCE_COMMIT: b9a91bb5fc6742cf2fee7f9e9e91070eea8539d0
+  SOURCE_TREE: 8a76fd5e1837a0dd98a077cd7b94c153501588f7
+  OWNER_COMMIT: 651e30be46552003c4f5b9ac20c95239fb149bc7
+  REVIEWED_HEAD: fb6e9d0c0d127d67e56591140156dfdc50f1a213
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fb6e9d0c0d127d67e56591140156dfdc50f1a213
+          fetch-depth: 0
+      - name: Verify and publish the isolated integration ref
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags https://github.com/nasa-jpl/L4YAML.git "$OWNER_COMMIT"
+          echo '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' | base64 -d > "$RUNNER_TEMP/source.bundle"
+          git bundle verify "$RUNNER_TEMP/source.bundle"
+          git fetch "$RUNNER_TEMP/source.bundle" refs/heads/qualification/core-651e30be
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE_COMMIT"
+          test "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$SOURCE_TREE"
+          test "$(git show -s --format=%P FETCH_HEAD)" = "$REVIEWED_HEAD $OWNER_COMMIT"
+          git push origin "$SOURCE_COMMIT:refs/heads/qualification/pr302-651e30be"
+  api-docs:
+    needs: source
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b9a91bb5fc6742cf2fee7f9e9e91070eea8539d0
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify checked-out tree and compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD 'HEAD^{tree}' | tee "$RUNNER_TEMP/source.txt"
+          test "$(git rev-parse HEAD)" = "$SOURCE_COMMIT"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$SOURCE_TREE"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the API reference and verify Core Schema pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v lake build :docs 2>&1 | tee "$RUNNER_TEMP/api-docs.log"
+          test -s .lake/build/doc/index.html
+          test -s .lake/build/doc/L4YAML/Spec/CoreSchema.html
+          test -s .lake/build/doc/L4YAML/Proofs/Schema/CoreRecognizerBridge.html
+          test -s .lake/build/doc/L4YAML/Proofs/Schema/SchemaResolution.html
+          grep -q coreTagCorrespondenceAll .lake/build/doc/L4YAML/Proofs/Schema/SchemaResolution.html
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr302-item544-api-evidence
+          path: |
+            ${{ runner.temp }}/source.txt
+            ${{ runner.temp }}/api-docs.log
