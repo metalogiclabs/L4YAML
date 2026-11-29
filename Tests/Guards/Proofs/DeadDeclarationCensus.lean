@@ -80,6 +80,8 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Lean v4.36.0: native census population 14332 → 14333, def 2702 → 2703,
 -- unreached 6557 → 6558 and A-campaign 1333 → 1334. The new declaration is
 -- `SerializationWellFormed.decMemString`; the B roster is unchanged.
+-- 2026-11-23 (dump tag rendering, #369): population +1 / def +1 for `Dump.renderTag`,
+-- reached through the exported dumper; every unreached class and the B-roster are unchanged.
 -- 2026-11-23 (item 532, β PR 5): population 14260 → 14262, thm 10222 → 10224, unreached 6556 → 6558 (thm 4631 → 4633),
 -- A-campaign 1341 → 1343 — ContentBridge's `TFlowContent.of_scalar` and `content_leaf_at`, spent by the unreached
 -- `TPendingNode.content_step_props` (now at every indentation).
@@ -97,10 +99,9 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- (46 of the list before item 534, and 3 of the 10 the deletion freed); roster and cluster-roots unmoved.
 -- 2026-11-25 (item 538, β PR 7): population 14050 → 14051, unreached 5948 → 5949, A-campaign 1124 → 1125 — `TPendingNode.question_step`
 -- (StreamBridge), the `?` step; A-orphan unmoved (Priority 142's examples spend it; the fold is its consumer).
--- 2026-11-27: integration over owner item 538 retains both source changes.
--- The following snapshot is provisional until the native compiler remeasures this merge.
+-- Item 544 with #302 and #370: the combined declaration census is measured below.
 def expectedDeadCensus : String :=
-  "population=14145 thm=10225 def=2540 roots=capstone:28+export:37+blueprint:224(unresolved=5) unreached=5972 thm=4253 A-campaign=1139 A-orphan=101 C-api=1253 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
+  "population=14146 thm=10225 def=2541 roots=capstone:28+export:37+blueprint:224(unresolved=5) unreached=5972 thm=4253 A-campaign=1139 A-orphan=101 C-api=1253 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
