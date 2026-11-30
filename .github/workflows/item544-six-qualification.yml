@@ -2,6 +2,9 @@ name: Qualify all six item 544 repairs together
 on:
   push:
     branches: [test/item544-six-qualification]
+concurrency:
+  group: item544-six-qualification
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -68,7 +71,6 @@ jobs:
           lake build scripts-repin scripts-dead-census > ../results/instruments-build.log 2>&1
           awk '$0 != "module" && $0 != "@[expose] public section Blanket"' Scripts/Pins.lean > ../results/MeasuredRepin.lean
           cat ../evidence/Research/IntegrationRefresh/MeasuredRepinDriver.lean >> ../results/MeasuredRepin.lean
-          lake run dead-census -- --write > ../results/initial-dead-census.log 2>&1
           passed=false
           for round in $(seq 1 12); do
             echo "BUILD_ROUND $round"
