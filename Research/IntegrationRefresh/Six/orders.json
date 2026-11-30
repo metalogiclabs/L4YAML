@@ -1,0 +1,92 @@
+{
+  "owner": "651e30be46552003c4f5b9ac20c95239fb149bc7",
+  "heads": {
+    "302": "b9a91bb5fc6742cf2fee7f9e9e91070eea8539d0",
+    "361": "174bfeb80be7d5cabc6d1c5fa094bfcbb7e8c20e",
+    "370": "2081d4c24a362c96f962b3192371506c53c39d76",
+    "371": "9b4f5bd0937f9cbae3893d83487efbb0e4770e3a",
+    "384": "055ea8cd320585e38fa09bddcb7156eb7f930c84",
+    "392": "953c6d1c3761b3104eb6ca99128e32fd17ad781d"
+  },
+  "pair_conflicts": {
+    "302+361": [
+      "Tests/Guards/Proofs/DeadDeclarationCensus.lean"
+    ],
+    "302+370": [
+      "Tests/Guards/Proofs/DeadDeclarationCensus.lean"
+    ],
+    "302+371": [
+      "Tests/Guards/Proofs/DeadDeclarationCensus.lean"
+    ],
+    "302+384": [
+      "Tests/Guards/Proofs/DeadDeclarationCensus.lean",
+      "Tests/Guards/Proofs/ParkBill.lean"
+    ],
+    "302+392": [
+      "Tests/Guards/Proofs/DeadDeclarationCensus.lean"
+    ],
+    "361+370": [
+      "Tests/Guards/Proofs/DeadDeclarationCensus.lean"
+    ],
+    "361+371": [
+      "Tests/Guards/Proofs/DeadDeclarationCensus.lean"
+    ],
+    "361+384": [
+      "Tests/Guards/Proofs/DeadDeclarationCensus.lean",
+      "Tests/Guards/Proofs/NarrowingWorthCensus.lean"
+    ],
+    "361+392": [
+      "Tests/Guards/Proofs/DeadDeclarationCensus.lean",
+      "Tests/Guards/Proofs/NarrowingWorthCensus.lean"
+    ],
+    "370+371": [
+      "Tests/Guards/Proofs/DeadDeclarationCensus.lean"
+    ],
+    "370+384": [
+      "Tests/Guards/Proofs/DeadDeclarationCensus.lean"
+    ],
+    "370+392": [
+      "Tests/Guards/Proofs/DeadDeclarationCensus.lean"
+    ],
+    "371+384": [
+      "Tests/Guards/Proofs/DeadDeclarationCensus.lean"
+    ],
+    "371+392": [
+      "Tests/Guards/Proofs/DeadDeclarationCensus.lean"
+    ],
+    "384+392": [
+      "Tests/Guards/Proofs/CapstonePathAudit.lean",
+      "Tests/Guards/Proofs/CloseStackCover.lean",
+      "Tests/Guards/Proofs/DeadDeclarationCensus.lean",
+      "Tests/Guards/Proofs/DispatchPrice.lean",
+      "Tests/Guards/Proofs/HypothesisReaderCensus.lean",
+      "Tests/Guards/Proofs/NarrowingWorthCensus.lean",
+      "Tests/Guards/Proofs/OrTrueAudit.lean",
+      "Tests/Guards/Proofs/PaidLeafDelta.lean",
+      "Tests/Guards/Proofs/ParkGapWidth.lean",
+      "Tests/Guards/Proofs/PremiseNecessityCensus.lean",
+      "Tests/Guards/Proofs/PuntCoverInputs.lean",
+      "Tests/Guards/Proofs/ValueLineOrigins.lean",
+      "Tests/Guards/Proofs/ValueLinePacks.lean"
+    ]
+  },
+  "excluded_paths": [
+    "Tests/Guards/Proofs/CapstonePathAudit.lean",
+    "Tests/Guards/Proofs/CloseStackCover.lean",
+    "Tests/Guards/Proofs/DeadDeclarationCensus.lean",
+    "Tests/Guards/Proofs/DispatchPrice.lean",
+    "Tests/Guards/Proofs/HypothesisReaderCensus.lean",
+    "Tests/Guards/Proofs/NarrowingWorthCensus.lean",
+    "Tests/Guards/Proofs/OrTrueAudit.lean",
+    "Tests/Guards/Proofs/PaidLeafDelta.lean",
+    "Tests/Guards/Proofs/ParkBill.lean",
+    "Tests/Guards/Proofs/ParkGapWidth.lean",
+    "Tests/Guards/Proofs/PremiseNecessityCensus.lean",
+    "Tests/Guards/Proofs/PuntCoverInputs.lean",
+    "Tests/Guards/Proofs/ValueLineOrigins.lean",
+    "Tests/Guards/Proofs/ValueLinePacks.lean"
+  ],
+  "orders": 720,
+  "projected_tree": "78e3d438c7ea05c12d6448707bd2b24059a07610",
+  "reconstructed_tree": "6a23913afe1b97391e27523476c292e0e0e261fa"
+}
