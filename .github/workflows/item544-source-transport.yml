@@ -1,0 +1,43 @@
+name: Restore qualified item 544 source objects
+on:
+  push:
+    branches: [test/item544-qualified-source-transport]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify and preserve the four qualified candidates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          owner=651e30be46552003c4f5b9ac20c95239fb149bc7
+          git fetch --no-tags https://github.com/nasa-jpl/L4YAML.git refs/heads/fix-a-grammar-completeness
+          test "$(git rev-parse FETCH_HEAD)" = "$owner"
+          refs=()
+          while read -r pr artifact digest old source tree; do
+            gh api "repos/metalogiclabs/L4YAML/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/$pr.zip"
+            echo "$digest  $RUNNER_TEMP/$pr.zip" | sha256sum -c -
+            unzip -p "$RUNNER_TEMP/$pr.zip" qualified.bundle > "$RUNNER_TEMP/$pr.bundle"
+            git fetch --no-tags origin "$old"
+            git bundle verify "$RUNNER_TEMP/$pr.bundle"
+            git fetch --no-tags "$RUNNER_TEMP/$pr.bundle" HEAD
+            test "$(git rev-parse FETCH_HEAD)" = "$source"
+            test "$(git rev-parse "$source^{tree}")" = "$tree"
+            git merge-base --is-ancestor "$old" "$source"
+            git merge-base --is-ancestor "$owner" "$source"
+            refs+=("$source:refs/heads/test/item544-qualified-$pr")
+          done <<'CANDIDATES'
+          361 15413451200 0a428b3ad1373c47503b5bec58e73443253c8c7bcdc24743ce805d33744cd528 9870bcb398aeb8e639056b6405346ec8764a9572 174bfeb80be7d5cabc6d1c5fa094bfcbb7e8c20e 7d3c3d75afe48cc58cba711c22e561fa07901180
+          371 15411375868 06a574c15f06a1251f90616bc07749ea852ca77a0e99be68e9b50e012bf027fd 7771f8f3a6849a13e469896b30d6ff386793234e 9b4f5bd0937f9cbae3893d83487efbb0e4770e3a 3a6efcf72652b63e6feb27fb937207e0d98f899c
+          384 15413746404 fc9a97381df5b117ab7023677ae32c9707557d3bac21bbebe1978af3c2c8ce34 6d7cce0d2c2d574127a24dde512e6a04b6f4aace 055ea8cd320585e38fa09bddcb7156eb7f930c84 f418f4ccdcb473d7ca087520ce2b04443c4b18e5
+          392 15411039014 620a2571331fa314d5501fd4b1e505d432ec865576923797845cb61dbe791bfa bea84871310b2b00518629638607bd46f7a2ebba 953c6d1c3761b3104eb6ca99128e32fd17ad781d a17caf45b41bc2646c4113c85dd6d36bbfd61b5d
+          CANDIDATES
+          git push --atomic origin "${refs[@]}"
