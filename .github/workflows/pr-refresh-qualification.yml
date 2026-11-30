@@ -1,7 +1,7 @@
 name: Qualify refreshed L4YAML PR candidates
 on:
   push:
-    branches: [test/pr-refresh-qualification]
+    branches: [test/pr-refresh-item544]
 permissions:
   contents: read
 jobs:
@@ -12,11 +12,11 @@ jobs:
       fail-fast: false
       max-parallel: 5
       matrix:
-        pr: [302, 361, 370, 371, 384]
+        pr: [361, 371, 384, 392]
     env:
       LEAN_NUM_THREADS: 2
       PR: ${{ matrix.pr }}
-      OWNER: a62ac16b92d6487bc58405043bca79d39bae30d0
+      OWNER: 651e30be46552003c4f5b9ac20c95239fb149bc7
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: nasa-jpl/L4YAML
-          ref: a62ac16b92d6487bc58405043bca79d39bae30d0
+          ref: 651e30be46552003c4f5b9ac20c95239fb149bc7
           path: source
           fetch-depth: 0
           submodules: recursive
@@ -41,7 +41,7 @@ jobs:
           test -n "$old" && test -n "$candidate" && test -n "$tree"
           git fetch --no-tags https://github.com/metalogiclabs/L4YAML.git "$old"
           git bundle verify "../evidence/Research/IntegrationRefresh/pr$PR.bundle" 2>&1 | tee ../results/restoration.log
-          git fetch "../evidence/Research/IntegrationRefresh/pr$PR.bundle" HEAD
+          git fetch "../evidence/Research/IntegrationRefresh/pr$PR.bundle" "refs/heads/candidate$PR"
           git switch --detach "$candidate"
           test "$(git rev-parse HEAD^{tree})" = "$tree"
           git merge-base --is-ancestor "$old" HEAD
@@ -61,9 +61,9 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: source/.lake
-          key: pr-refresh-436-${{ matrix.pr }}-${{ github.run_id }}
+          key: item544-refresh-436-${{ matrix.pr }}-${{ github.run_id }}
           restore-keys: |
-            pr-refresh-436-${{ matrix.pr }}-
+            item544-refresh-436-${{ matrix.pr }}-
       - name: Build and remeasure only compiler-reported snapshots
         working-directory: source
         shell: bash
@@ -152,7 +152,7 @@ jobs:
         if: success()
         with:
           path: source/.lake
-          key: pr-refresh-436-${{ matrix.pr }}-${{ github.run_id }}
+          key: item544-refresh-436-${{ matrix.pr }}-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
