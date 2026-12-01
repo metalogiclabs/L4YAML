@@ -1,0 +1,58 @@
+name: MathGraph native membership experiment
+on:
+  push:
+    branches: [test/mathgraph-membership-sensitivity]
+    paths:
+      - .github/workflows/mathgraph-membership-sensitivity.yml
+      - experiments/mathgraph-membership/run.sh
+      - experiments/mathgraph-membership/test_membership.py
+      - experiments/mathgraph-membership/revert-contains.patch
+permissions:
+  contents: read
+jobs:
+  native-comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install experiment prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y elan cmake python3-venv xmlstarlet
+          python3 -m venv "$RUNNER_TEMP/membership-venv"
+          "$RUNNER_TEMP/membership-venv/bin/python" -m pip install pytest==8.3.5
+          echo "$RUNNER_TEMP/membership-venv/bin" >> "$GITHUB_PATH"
+      - name: Build pinned native library once
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          {
+            cat lean-toolchain
+            lean --version
+            lake --version
+            python --version
+            python -m pytest --version
+            cmake --version
+          } > evidence/toolchain.txt
+          lake build L4YAML 2>&1 | tee evidence/lean-build.log
+          cmake -S ffi -B ffi/out 2>&1 | tee evidence/cmake-configure.log
+          cmake --build ffi/out --parallel 2 2>&1 | tee evidence/native-build.log
+      - name: Compare original tests and membership controls
+        shell: bash
+        run: bash experiments/mathgraph-membership/run.sh
+      - name: Preserve exact readings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mathgraph-membership-evidence
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
+
