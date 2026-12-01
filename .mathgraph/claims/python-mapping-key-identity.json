@@ -1,0 +1,8 @@
+{
+  "id": "python-mapping-key-identity",
+  "behavior": "Distinct mapping keys a and a\\0b retrieve their own values through the Python binding.",
+  "fixture": ".mathgraph/key-case.json",
+  "source_pr": "https://github.com/nasa-jpl/L4YAML/pull/290",
+  "historical_caller": "2da41ad5d657db5e7cff987a6198cb25b37a972b",
+  "repaired_source": "171aa7a34917ce318f13a3c79f71fe675ad1cfbe"
+}

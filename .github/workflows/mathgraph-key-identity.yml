@@ -1,7 +1,7 @@
-name: MathGraph pilot - Python mapping key identity
+name: MathGraph evidence sensitivity
 on:
   pull_request:
-    branches: [pilot/mathgraph-claims]
+    branches: [pilot/mathgraph-key-evidence]
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -19,17 +19,38 @@ jobs:
           path: historical
           sparse-checkout: python
           persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: proposed
+          sparse-checkout: .mathgraph
+          persist-credentials: false
       - name: Install pinned project toolchain and build native library
         run: |
           sudo apt-get update -qq && sudo apt-get install -y elan
           lake build L4YAML
           cmake -S ffi -B ffi/out
           cmake --build ffi/out --parallel 2
-      - name: Measure both callers against the same native library
-        shell: bash
+      - name: Run proposed test on repaired binding
+        env:
+          PYTHONPATH: ${{ github.workspace }}/python
+          L4YAML_LIB: ${{ github.workspace }}/ffi/out/libl4yaml.so
+        run: |
+          export LD_LIBRARY_PATH="$PWD/ffi/out:$(lean --print-prefix)/lib/lean"
+          python3 .mathgraph/check_key_identity.py PASS proposed/.mathgraph/key-case.json
+      - name: Compare historical sensitivity
+        if: ${{ !cancelled() && (success() || failure()) }}
+        id: compare
         run: |
           export L4YAML_LIB="$PWD/ffi/out/libl4yaml.so"
           export LD_LIBRARY_PATH="$PWD/ffi/out:$(lean --print-prefix)/lib/lean"
-          echo "Head $(git rev-parse HEAD), historical caller $(git -C historical rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
-          PYTHONPATH="$PWD/historical/python" python3 .mathgraph/check_key_identity.py FAIL | tee -a "$GITHUB_STEP_SUMMARY"
-          PYTHONPATH="$PWD/python" python3 .mathgraph/check_key_identity.py PASS | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 .mathgraph/compare_key_evidence.py
+    outputs:
+      verdict: ${{ steps.compare.outputs.verdict }}
+  advisory:
+    needs: measure
+    if: always()
+    name: Evidence ${{ needs.measure.outputs.verdict || 'UNKNOWN' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo 'See the four measurements in the workflow summary.'
