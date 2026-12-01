@@ -1,0 +1,35 @@
+name: MathGraph pilot - Python mapping key identity
+on:
+  pull_request:
+    branches: [pilot/mathgraph-claims]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 2da41ad5d657db5e7cff987a6198cb25b37a972b
+          path: historical
+          sparse-checkout: python
+          persist-credentials: false
+      - name: Install pinned project toolchain and build native library
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y elan
+          lake build L4YAML
+          cmake -S ffi -B ffi/out
+          cmake --build ffi/out --parallel 2
+      - name: Measure both callers against the same native library
+        shell: bash
+        run: |
+          export L4YAML_LIB="$PWD/ffi/out/libl4yaml.so"
+          export LD_LIBRARY_PATH="$PWD/ffi/out:$(lean --print-prefix)/lib/lean"
+          echo "Head $(git rev-parse HEAD), historical caller $(git -C historical rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          PYTHONPATH="$PWD/historical/python" python3 .mathgraph/check_key_identity.py FAIL | tee -a "$GITHUB_STEP_SUMMARY"
+          PYTHONPATH="$PWD/python" python3 .mathgraph/check_key_identity.py PASS | tee -a "$GITHUB_STEP_SUMMARY"
