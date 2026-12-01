@@ -51,5 +51,9 @@ a current production bug.
 
 The GitHub Actions run retains each log, JUnit file, test roster, source and native
 hash, the applied mutation and RESULT.md in mathgraph-membership-evidence.
-The result will be recorded here only after independent log readback.
+
+Measured result: **GAP_DEMONSTRATED**. All 270 existing cases passed both before
+and after the controlled mutation; the two new discriminating cases failed only
+under mutation. All five controls passed after exact source restoration.
+See [the verified result](RESULT.md) and [the preserved evidence archive](results/evidence.zip).
 
