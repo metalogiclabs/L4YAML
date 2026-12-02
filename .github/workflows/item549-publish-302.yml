@@ -1,0 +1,21 @@
+name: Publish qualified item 549 Core Schema artifact
+on:
+  push:
+    branches: [test/item549-publish-302]
+jobs:
+  publish:
+    name: publish (302)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Restore exact qualified source and lease-fast-forward only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: '302'
+        run: bash Research/Item549/publish-four.sh
