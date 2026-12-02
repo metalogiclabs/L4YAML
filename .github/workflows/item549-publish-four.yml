@@ -1,0 +1,25 @@
+name: Publish four independently checked item 549 artifacts
+on:
+  push:
+    branches: [test/item549-publish-four]
+jobs:
+  publish:
+    name: publish (${{ matrix.pr }})
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: [370, 371, 384, 392]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Restore exact qualified source and lease-fast-forward only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ matrix.pr }}
+        run: bash Research/Item549/publish-four.sh
