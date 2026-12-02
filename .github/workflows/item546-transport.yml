@@ -1,0 +1,19 @@
+name: Publish the six qualified item 546 PR heads
+on:
+  push:
+    branches: [test/item546-verified-objects]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  preserve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify each successful job, artifact digest, revision and measured diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash Research/Item546/finish-verified.sh
