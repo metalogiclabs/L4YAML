@@ -68,6 +68,12 @@ jobs:
         run: |
           cd "$PILOT_WORKTREE"
           python "$KIT/qualification/codex_transport.py" --root . --state "$RUNNER_TEMP/pilot-state" --mathgraph-source "$RUNNER_TEMP/mathgraph" --out "$RUNNER_TEMP/receipts/codex.json"
+      - name: Reuse the claim on the subsequent upstream merge and check missing evidence
+        run: |
+          set -euo pipefail
+          cd "$PILOT_WORKTREE"
+          git fetch -q --no-tags https://github.com/nasa-jpl/L4YAML.git 4456ad9b7cd23506c326ece2dde4d90149b4d7eb
+          python "$KIT/branch-transfer/qualify_restore.py" --root . --state "$RUNNER_TEMP/pilot-state" --out "$RUNNER_TEMP/receipts/later-revision"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

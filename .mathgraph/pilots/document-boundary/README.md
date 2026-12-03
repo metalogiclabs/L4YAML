@@ -28,3 +28,16 @@ Use `.mathgraph/pilots/document-boundary/pilot gate` for a fresh check. Use `pil
 Time the first adoption and one later revision. Record the native-only command, the MathGraph result, hands-on minutes, and whether someone had to reconstruct the expectation or locate its previous witness. Count a tie if the same work was required. The scripted transport run measures feedback delivery. A maintainer choosing the claim and using it later supplies separate evidence of adoption and practical benefit.
 
 [Upstream question](https://github.com/nasa-jpl/L4YAML/pull/403) · [MathGraph controller](https://github.com/metalogiclabs/mathgraph/tree/e1e6d302491e9925394baea70d946466cc572220)
+
+## Carry the reviewed evidence to a different branch
+
+The fork's expectation remains that no whole-input annotated trace exists for this input. Upstream may make a different choice. Switching branches can remove the pilot checker while leaving the enrollment and editor callback on disk. The explicit gate then reports UNKNOWN.
+
+Keep a separate local copy of this pilot branch. From the already enrolled checkout, run the following with the state path printed by the original adoption and the path to that separate copy.
+
+```sh
+python3 "$PILOT_COPY/.mathgraph/pilots/document-boundary/branch-transfer/restore_evidence.py" \
+  --source "$PILOT_COPY" --state "$ADOPTION_STATE"
+```
+
+The command reads the five reviewed files from the original pilot commit, compares each one with the saved enrollment, creates any missing files and runs the gate. It preserves existing modifications and reports UNKNOWN if one differs. Running it again on the same checkout rechecks the claim. The adoption and manifest must still exist. On the selected real PR #403 revision, FAIL means that Lean proved a trace exists under the upstream grammar. On the clean integration with the candidate repair, PASS means that Lean proved the trace is absent. Neither operation changes upstream grammar files.
