@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Opt in to the document-boundary claim in a disposable or maintainer-selected checkout."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve().parent
+KEY = "bare-second-document"
+LABEL = "The whole-input annotated trace relation excludes the unseparated second bare document in &a followed by *a."
+MANIFEST = Path(".mathgraph/claim-dependencies.json")
+MARKER = "L4YAML/Proofs/Serialization/TraceOf/Document.lean"
+
+
+def cli():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("mode", choices=["adopt", "gate", "audit", "direct"])
+    p.add_argument("--root", type=Path, default=Path.cwd())
+    p.add_argument("--agent", choices=["devin", "codex"], default="devin")
+    p.add_argument("--state", type=Path)
+    p.add_argument("--session", default="document-boundary")
+    args = p.parse_args()
+    root = args.root.resolve(strict=True)
+    if not (root / MARKER).is_file():
+        p.error("supply the root of an L4YAML checkout")
+    if args.mode == "direct":
+        return subprocess.call([str(HERE / "check"), KEY], cwd=root)
+    mg = shutil.which("mathgraph-assure")
+    if not mg:
+        p.error(
+            "install the MathGraph version in README.md and activate its environment"
+        )
+    base = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
+    key = hashlib.sha256(os.fsencode(root)).hexdigest()
+    state = (args.state or (base / "mathgraph/pr403" / key)).resolve()
+    if state.is_relative_to(root):
+        p.error("state must be outside the worktree")
+    if args.mode != "adopt":
+        return subprocess.call(
+            [mg, args.mode, "--state", str(state), "--session", args.session], cwd=root
+        )
+    # The pilot conservatively tracks the checked-in Lean library, plus its build inputs.
+    # The native claim and its proof adapters are content-checked on every replay.
+    paths = subprocess.check_output(
+        [
+            "git",
+            "ls-files",
+            "-z",
+            "--",
+            "L4YAML",
+            "L4YAML.lean",
+            "lean-toolchain",
+            "lakefile.lean",
+            "lake-manifest.json",
+        ],
+        cwd=root,
+    )
+    inputs = sorted(
+        n.decode()
+        for n in paths.split(b"\0")
+        if n.endswith(b".lean") or n in (b"lean-toolchain", b"lake-manifest.json")
+    )
+    if MARKER not in inputs:
+        p.error("the grammar source is not tracked")
+    if HERE.is_relative_to(root):
+        inputs.extend(
+            f.relative_to(root).as_posix()
+            for f in sorted((HERE / "native").glob("*.lean"))
+        )
+    doc = {
+        "version": 1,
+        "claims": {KEY: LABEL},
+        "routes": [{"conclusion": KEY, "inputs": inputs}],
+    }
+    manifest = root / MANIFEST
+    manifest.parent.mkdir(exist_ok=True)
+    encoded = json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
+    if manifest.exists() and manifest.read_text() != encoded:
+        p.error(
+            "this checkout already has a different claim manifest; use a separate pilot worktree"
+        )
+    if not manifest.exists():
+        with manifest.open("x") as f:
+            f.write(encoded)
+    first = subprocess.run(
+        [
+            mg,
+            "adopt",
+            "--root",
+            str(root),
+            "--state",
+            str(state),
+            "--checker",
+            str(HERE / "check"),
+            "--explain-input",
+            MARKER,
+            "--timeout",
+            "300",
+        ],
+        cwd=root,
+        capture_output=True,
+        text=True,
+    )
+    if first.returncode:
+        print(first.stderr or first.stdout, file=sys.stderr)
+        return first.returncode
+    installed = subprocess.run(
+        [mg, "install", "--state", str(state), "--agent", args.agent],
+        cwd=root,
+        capture_output=True,
+        text=True,
+    )
+    if installed.returncode:
+        print(installed.stderr or installed.stdout, file=sys.stderr)
+        return installed.returncode
+    receipt = json.loads(first.stdout)
+    print(
+        json.dumps(
+            {
+                "claim": KEY,
+                "agent": args.agent,
+                "state": str(state),
+                "adoption": receipt["adoption"],
+                "declared_inputs": len(inputs),
+                "installed": json.loads(installed.stdout),
+            },
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(cli())

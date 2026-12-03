@@ -469,6 +469,15 @@ then indentation) replaces `FStop`.
 
 ### Slice 3 stopped (block/document fragment): refuted, not proved
 
+**Current annotated stream.** The historical readings below predate the change to the
+unsuffixed branch of `TLYamlStream`. That branch now takes an optional explicit document.
+The two intervening bare documents used by the historical refutations can no longer be joined
+that way. The marker ambiguity in pairs 3 and 4 remains. On item 563's `&a⏎*a`, the
+scanner succeeds, every annotated whole-input derivation is excluded, and the scan-to-trace
+gap is uninhabited. `Tests/Guards/Proofs/TraceOfDocumentBoundary.lean` checks this alongside
+a marked second document, a bare document after a suffix, and a single anchored flow sequence.
+The unannotated `SLYamlStream` still has the broader continuation.
+
 The Rule-2 grid for the block/document fragment was built BEFORE any proof, and
 two of its pairs have two derivations of the same span with DIFFERENT traces,
 so `traceOf_unique` is false as stated and no `UniqueBlock.lean` exists.  Both

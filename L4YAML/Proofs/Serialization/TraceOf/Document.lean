@@ -69,7 +69,8 @@ inductive TLDocumentSuffix : TRel where
       TLDocumentSuffix s s' [.endDocument]
 
 /-- Annotated `[211] l-yaml-stream` — the three grammar constructors of
-`SLYamlStream`, without `scannerDrop`. -/
+`SLYamlStream`, without `scannerDrop`. The unsuffixed continuation takes only an
+explicit document, as required by YAML 1.2.2 §9.2; the suffixed arm accepts any document. -/
 inductive TLYamlStream : TRel where
   | single (s s₁ s₂ s' : SurfPos) (e₁ e₂ : List Event) :
       GStar SLDocumentPrefix s s₁ →
@@ -86,7 +87,7 @@ inductive TLYamlStream : TRel where
   | implicitContinue (s s₁ s₂ s₃ s' : SurfPos) (e₀ e₁ e₂ : List Event) :
       TLYamlStream s s₁ e₀ →
       GStar SLDocumentPrefix s₁ s₂ →
-      TOpt TLAnyDocument s₂ s₃ e₁ →
+      TOpt TLExplicitDocument s₂ s₃ e₁ →
       TStar TLDocumentSuffix s₃ s' e₂ →
       TLYamlStream s s' (e₀ ++ e₁ ++ e₂)
 

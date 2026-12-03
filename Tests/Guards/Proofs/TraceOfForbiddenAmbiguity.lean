@@ -83,7 +83,7 @@ lemma traceOf_dotsMarker : TraceOf "a\n..." [Event.endDocument] := by
   exact ⟨3, by simpa using this⟩
 
 /-- Stream uniqueness is false with no `implicitContinue` in either derivation. -/
-lemma traceOf_unique_refuted_forbidden :
+public lemma traceOf_unique_refuted_forbidden :
     ¬ (∀ (input : String) (ev₁ ev₂ : List Event),
         TraceOf input ev₁ → TraceOf input ev₂ → ev₁ = ev₂) :=
   fun h => by cases h _ _ _ traceOf_dotsPlain traceOf_dotsMarker
@@ -100,9 +100,9 @@ lemma traceOf_dashesMarker : TraceOf "a\n---" [Event.beginDocument] := by
     ⟨[], 3⟩ ⟨[], 3⟩ [] [Event.beginDocument] []
     (streamOf (docA _))
     (.nil _)
-    (.some _ _ _ (.explicit _ _ _ (TLExplicitDocument.withContent _ ⟨[], 3⟩ _ []
+    (.some _ _ _ (TLExplicitDocument.withContent _ ⟨[], 3⟩ _ []
       (SCDirectivesEnd.mk [])
-      (TAlt.right _ _ _ (TSeq.mk _ ⟨[], 3⟩ _ [] [] ⟨GEps.mk _, rfl⟩ ⟨eofComments 3, rfl⟩)))))
+      (TAlt.right _ _ _ (TSeq.mk _ ⟨[], 3⟩ _ [] [] ⟨GEps.mk _, rfl⟩ ⟨eofComments 3, rfl⟩))))
     (.nil _)
   exact ⟨3, by simpa using this⟩
 

@@ -2,6 +2,7 @@ module
 
 public import L4YAML.Proofs.Serialization.TraceOf.Document
 public meta import L4YAML.Proofs.Serialization.TraceOf.Document
+public import Tests.Guards.Proofs.TraceOfForbiddenAmbiguity
 
 /-! # `traceOf_unique` on the block/document fragment (Rule 2): refutations -/
 
@@ -20,7 +21,7 @@ private lemma notInd_a : ¬ isIndicatorProp 'a' := by unfold isIndicatorProp; de
 private lemma eofComments (col : Nat) : SSLComments ⟨[], col⟩ ⟨[], col⟩ :=
   .withComment _ _ _ (.noSep _ _ (.eof col)) (.nil _)
 
-/-! ## Refutation 1 (OPEN — row 19 `implicitContinue`): `a⏎&x` -/
+/-! ## Historical refutation 1 (second bare document excluded): `a⏎&x` -/
 section ImplicitContinue
 
 abbrev u0 : SurfPos := ⟨['a', '\n', '&', 'x'], 0⟩
@@ -52,48 +53,22 @@ lemma readPlain : TLYamlStream u0 u4 [] :=
         (eofComments 2)))))
     (.nil _)
 
-/-- Reading B: bare document `a`, then `implicitContinue` with a second BARE document `&x`. -/
-lemma readAnchor : TLYamlStream u0 u4 [Event.defineAnchor "x"] :=
-  .implicitContinue u0 u2 u2 u4 u4 [] [Event.defineAnchor "x"] []
-    (.single u0 u0 u2 u2 [] [] (.nil _)
-      (.some _ _ _ (.bare _ _ _ (.mk _ _ _
-        (.flowInBlock 0 .blockIn u0 u0 u1 u2 []
-          (.inline 0 _ _ (.startOfLine _))
-          (.content 0 .flowOut u0 u1 [] (.plain 0 .flowOut u0 u1
-            (SNsPlainMultiLine.mk 0 .flowOut u0 u1 u1
-              (SNsPlainOneLine.mk .flowOut u0 u1 u1
-                (SNsPlainFirst.nonIndicator .flowOut 'a' _ 0 nsc_a notInd_a) (.nil _))
-              (.nil _))))
-          (.withComment u1 u2 u2 (.noSep _ _ (.break _ _ (SBBreak.lf _ 1))) (.nil _))))))
-      (.nil _))
-    (.nil _)
-    (.some _ _ _ (.bare _ _ _ (.mk _ _ _
-      (.flowInBlock 0 .blockIn u2 u2 u4 u4 [Event.defineAnchor "x"]
-        (.inline 0 _ _ (.startOfLine _))
-        (.propsEmpty 0 .flowOut u2 u4 _
-          (TCNsProperties.anchorFirst u2 u4 u4 [Event.defineAnchor "x"] []
-            (And.intro
-              (SCNsAnchorProperty.mk _ 0 u4
-                (GPlus.mk _ _ _ (GChar.mk 'x' _ 1 ns_x) (.nil _))
-                (fun _ hg => by cases hg))
-              (by decide))
-            (.none _)))
-        (eofComments 2)))))
-    (.nil _)
+/-- A second explicit document cannot start at the anchor in the former split. -/
+lemma noExplicitAtAnchor (stop : SurfPos) (ev : List Event) : ¬ TLExplicitDocument u2 stop ev := by
+  rintro ⟨_, _, _, _, marker, _⟩
+  cases marker
 
 lemma traceOf_plain : TraceOf "a\n&x" [] := ⟨2, readPlain⟩
-lemma traceOf_anchor : TraceOf "a\n&x" [Event.defineAnchor "x"] := ⟨2, readAnchor⟩
 
-/-- `traceOf_unique` is FALSE as stated while `implicitContinue` admits a bare document. -/
+/-- Production [206] still gives an independent counterexample to global trace uniqueness. -/
 lemma traceOf_unique_refuted :
     ¬ (∀ (input : String) (ev₁ ev₂ : List Event),
         TraceOf input ev₁ → TraceOf input ev₂ → ev₁ = ev₂) :=
-  fun h => by cases h _ _ _ traceOf_plain traceOf_anchor
+  TraceOfForbiddenAmbiguity.traceOf_unique_refuted_forbidden
 
 end ImplicitContinue
 
-/-! ## Refutation 2 (OPEN at the stream layer — row 19 `implicitContinue` + autodetected `m`;
-    the `[173]` tail half is CLOSED, see `literalB`): `a: |⏎   x⏎  &x b: *x` -/
+/-! ## Historical refutation 2 (the unsuffixed second document is excluded; both literal spans remain): `a: |⏎   x⏎  &x b: *x` -/
 section LiteralTail
 
 private instance : DecidablePred isNbChar := fun c => by unfold isNbChar; infer_instance
@@ -186,9 +161,8 @@ third is not indented enough, so the content ENDS after the break (at `v10`).
 `[173]`'s partial-indent tail is now confined to end of input, so the two spaces of line 3
 are NOT the scalar's: the enclosing mapping at indent 0 cannot resume at indent 2 either, and
 the `TBlockNode`-level half of this refutation (two entries in ONE mapping, formerly its own
-refutation lemma) is CLOSED.  What survives is the stream layer: `TLYamlStream.implicitContinue`
-(row 19, `[211]`) admits `  &x b: *x` as a second BARE document — a block mapping at indent 2
-— without a `...` suffix.  The traces still differ, so `traceOf_unique` stays refuted. -/
+refutation lemma) is CLOSED.  The former stream reading used the bare mapping at indent 2 as an
+unsuffixed second document. Its starting position cannot open an explicit document. -/
 lemma literalB : SCLLiteral 1 v3 v10 :=
   .mk 1 2 _ 3 v5 v10 header
     (SLLiteralContent.mk 3 v5 v9 v10 v10 v10 v10
@@ -242,16 +216,11 @@ lemma secondDoc : TBlockNode 0 .blockIn v10 vEnd [Event.defineAnchor "x", Event.
       (.implicitKeyNode 2 v12 v16 v17 vEnd [Event.defineAnchor "x"] [Event.useAlias "x"]
         keyAnchoredB (GLit.mk _ 6) (aliasValue 3)))
 
-/-- Reading B at the stream layer: two bare documents joined by `implicitContinue`. -/
-lemma readTwoDocs : TLYamlStream v0 vEnd [Event.defineAnchor "x", Event.useAlias "x"] := by
-  have := TLYamlStream.implicitContinue v0 v10 v10 vEnd vEnd
-    [] [Event.defineAnchor "x", Event.useAlias "x"] []
-    (.single v0 v0 v10 v10 [] [] (.nil _)
-      (.some _ _ _ (.bare _ _ _ (.mk _ _ _ readOneEntryB))) (.nil _))
-    (.nil _)
-    (.some _ _ _ (.bare _ _ _ (.mk _ _ _ secondDoc)))
-    (.nil _)
-  simpa using this
+/-- The literal's alternate endpoint and the next mapping still exist separately.
+The annotated stream's unsuffixed continuation cannot join them here. -/
+lemma noExplicitAtSecondMap (stop : SurfPos) (ev : List Event) : ¬ TLExplicitDocument v10 stop ev := by
+  rintro ⟨_, _, _, _, marker, _⟩
+  cases marker
 
 private lemma streamOf {s' : SurfPos} {ev : List Event} (h : TBlockNode 0 .blockIn v0 s' ev) :
     TLYamlStream v0 s' ev := by
@@ -260,10 +229,6 @@ private lemma streamOf {s' : SurfPos} {ev : List Event} (h : TBlockNode 0 .block
   simpa using this
 
 lemma traceOf_literalA : TraceOf "a: |\n   x\n  &x b: *x" [] := ⟨10, streamOf readOneEntry⟩
-lemma traceOf_literalB :
-    TraceOf "a: |\n   x\n  &x b: *x" [Event.defineAnchor "x", Event.useAlias "x"] :=
-  ⟨10, readTwoDocs⟩
-
 end LiteralTail
 
 end L4YAML.Tests.Guards.TraceOfBlockAmbiguity

@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Check one reviewed claim against the live Lean relation in the current L4YAML checkout."""
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+CLAIM = "bare-second-document"
+INPUT = "&a\n*a"
+ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
+SOURCE_HASHES = {
+    "Absence.lean": "5a12dac686111400b9b7171350ee925231a05af0a5a40b5e941625011cbedb26",
+    "DocumentBoundaryCore.lean": "3e7fef7a893a14966312933612c8c01fecc76fcecb522391a062552b99627f72",
+    "Observe.lean": "f8b874ecb0f352d834cc9e7e6fbc53fcd1ce2020d7a62b4718b7f174a651006d",
+    "Presence.lean": "a40a6af39d5cb7d7f4352a02f71af6ad83e08984ad3a4864ba9d9b67261117b3",
+}
+
+
+def invoke(argv, cwd, env):
+    return subprocess.run(
+        argv,
+        cwd=cwd,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        errors="replace",
+        timeout=300,
+    )
+
+
+def proved(run, declaration):
+    if run.returncode:
+        return False
+    pattern = re.escape("'" + declaration + "'") + r" depends on axioms: \[([^\]]*)\]"
+    reports = re.findall(pattern, run.stdout)
+    if len(reports) != 1:
+        raise ValueError("missing axiom report for " + declaration)
+    axioms = {s.strip() for s in reports[0].split(",") if s.strip()}
+    if not axioms <= ALLOWED:
+        raise ValueError(
+            "unexpected axiom for "
+            + declaration
+            + ": "
+            + ", ".join(sorted(axioms - ALLOWED))
+        )
+    return True
+
+
+def observe(root):
+    env = dict(os.environ)
+    for key in ("LEAN_PATH", "LEAN_SRC_PATH", "LEAN_SYSROOT"):
+        env.pop(key, None)
+    native = HERE / "native"
+    for name, expected in SOURCE_HASHES.items():
+        if hashlib.sha256((native / name).read_bytes()).hexdigest() != expected:
+            raise ValueError("reviewed proof input changed: " + name)
+    if (root / "lean-toolchain").read_text().strip() != "leanprover/lean4:v4.36.0":
+        raise ValueError("this pilot is qualified on Lean 4.36.0")
+    build = invoke(
+        [
+            "lake",
+            "build",
+            "+L4YAML.Proofs.Serialization.TraceOf.Converse",
+            "+L4YAML.Proofs.Serialization.TraceOf.UniqueFlow",
+        ],
+        root,
+        env,
+    )
+    if build.returncode:
+        raise ValueError("source build incomplete: " + build.stdout[-450:])
+    result = invoke(
+        ["lake", "env", "lean", "--run", str(native / "Observe.lean")], root, env
+    )
+    if result.returncode:
+        raise ValueError("scanner observation did not compile: " + result.stdout[-450:])
+    rows = json.loads(result.stdout.strip().splitlines()[-1])
+    if set(rows) != {INPUT, "&a\n---", "&a\n...\n&a", "&a [*a]"}:
+        raise ValueError("incomplete native observations")
+    # Give the freshly built local certificate module precedence over any old object.
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        for name in SOURCE_HASHES:
+            shutil.copyfile(native / name, work / name)
+
+        def lean(*args):
+            return invoke(
+                [
+                    "lake",
+                    "env",
+                    "sh",
+                    "-c",
+                    'cd "$1" && shift && export LEAN_PATH="$PWD:$LEAN_PATH" && exec lean "$@"',
+                    "replay",
+                    str(work),
+                    *args,
+                ],
+                root,
+                env,
+            )
+
+        # A failure to prove absence cannot establish presence. Only an accepted opposite proof can.
+        core = lean("-o", "DocumentBoundaryCore.olean", "DocumentBoundaryCore.lean")
+        if core.returncode:
+            raise ValueError("shared proof input incomplete: " + core.stdout[-450:])
+        absent = lean("Absence.lean")
+        if proved(absent, "DocumentBoundary.Patched.negativeEvidence"):
+            return "absent", rows
+        present = lean("Presence.lean")
+        if proved(present, "TraceShapeWitness.positiveEvidence"):
+            return "present", rows
+        raise ValueError(
+            "neither proof established the claim or its negation: "
+            + present.stdout[-290:]
+        )
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] != [CLAIM]:
+        sys.exit(2)
+    try:
+        trace, rows = observe(Path.cwd())
+        print(
+            json.dumps(
+                {
+                    "case": {
+                        "input": INPUT,
+                        "consumer": "TraceOf",
+                        "checks": rows[INPUT],
+                    },
+                    "expected": "absent",
+                    "observed": trace,
+                },
+                sort_keys=True,
+            )
+        )
+        sys.exit(0 if trace == "absent" else 1)
+    except (ValueError, OSError, subprocess.SubprocessError, IndexError) as err:
+        print(str(err), file=sys.stderr)
+        sys.exit(2)
