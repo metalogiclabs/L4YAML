@@ -198,6 +198,7 @@ def main(root, state, mathgraph_source, out):
             )
             restored = all((root / n).read_text() == candidate[n] for n in FILES)
             receipt = {
+                "working_tree_writable": all(os.access(root / n, os.W_OK) for n in FILES),
                 "cli": subprocess.check_output([cli, "--version"], text=True).strip(),
                 "provider": "scripted local Responses fixture",
                 "cli_exit": proc.returncode,

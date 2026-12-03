@@ -29,6 +29,7 @@ jobs:
           curl -fsSL --retry 3 https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
           echo "2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb  $RUNNER_TEMP/lean.tar.zst" | sha256sum -c -
           tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          rm "$RUNNER_TEMP/lean.tar.zst"
           echo "$RUNNER_TEMP/lean-4.36.0-linux/bin" >> "$GITHUB_PATH"
           git init -q "$RUNNER_TEMP/mathgraph"
           git -C "$RUNNER_TEMP/mathgraph" fetch -q --depth=1 https://github.com/metalogiclabs/mathgraph.git "$MATHGRAPH"
@@ -37,9 +38,19 @@ jobs:
           "$RUNNER_TEMP/mg-env/bin/pip" -q install --no-deps "$RUNNER_TEMP/mathgraph"
           echo "$RUNNER_TEMP/mg-env/bin" >> "$GITHUB_PATH"
           npm install -g @openai/codex@0.172.0-alpha.2
+      - name: Prepare a disposable editor checkout
+        run: |
+          set -euo pipefail
+          editor_dir=$(mktemp -d "$HOME/mathgraph-document-boundary.XXXXXX")
+          git clone -q --shared --no-checkout "$GITHUB_WORKSPACE" "$editor_dir/repo"
+          git -C "$editor_dir/repo" checkout -q --detach "$GITHUB_SHA"
+          echo "PILOT_WORKTREE=$editor_dir/repo" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/receipts"
+          python "$RUNNER_TEMP/mathgraph/tests/codex_native_roundtrip.py" --receipt "$RUNNER_TEMP/receipts/codex-control.json"
       - name: Build the Lean dependencies and record source identity
         run: |
           set -euo pipefail
+          cd "$PILOT_WORKTREE"
           git merge-base --is-ancestor "$BASE" HEAD
           mkdir -p "$RUNNER_TEMP/receipts"
           git rev-parse HEAD > "$RUNNER_TEMP/receipts/revision.txt"
@@ -47,9 +58,13 @@ jobs:
           lake build +L4YAML.Proofs.Serialization.TraceOf.Converse +L4YAML.Proofs.Serialization.TraceOf.UniqueFlow
           lake env lean --run "$KIT/native/Observe.lean" > "$RUNNER_TEMP/receipts/repaired-observations.json"
       - name: Replay both revisions against a single adoption and exercise Devin hook delivery
-        run: python "$KIT/qualification/roundtrip.py" --root . --kit "$KIT" --state "$RUNNER_TEMP/pilot-state" --out "$RUNNER_TEMP/receipts"
+        run: |
+          cd "$PILOT_WORKTREE"
+          python "$KIT/qualification/roundtrip.py" --root . --kit "$KIT" --state "$RUNNER_TEMP/pilot-state" --out "$RUNNER_TEMP/receipts"
       - name: Verify feedback arrives in native Codex before the next edit
-        run: python "$KIT/qualification/codex_transport.py" --root . --state "$RUNNER_TEMP/pilot-state" --mathgraph-source "$RUNNER_TEMP/mathgraph" --out "$RUNNER_TEMP/receipts/codex.json"
+        run: |
+          cd "$PILOT_WORKTREE"
+          python "$KIT/qualification/codex_transport.py" --root . --state "$RUNNER_TEMP/pilot-state" --mathgraph-source "$RUNNER_TEMP/mathgraph" --out "$RUNNER_TEMP/receipts/codex.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
