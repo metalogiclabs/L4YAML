@@ -144,7 +144,7 @@ def main(root, state, mathgraph_source, out):
     command = installed["handler"]["hooks"][0]["command"]
     records = []
     out.parent.mkdir(exist_ok=True, parents=True)
-    with tempfile.TemporaryDirectory() as temp:
+    with tempfile.TemporaryDirectory(dir=Path.home(), prefix=".mathgraph-codex-") as temp:
         os.environ["CODEX_HOME"] = temp
         os.environ.pop("OPENAI_API_KEY", None)
         config = helpers.reviewed_config(cli, root, command)
@@ -188,15 +188,13 @@ def main(root, state, mathgraph_source, out):
                     "workspace-write",
                     "--add-dir",
                     str(root),
-                    "--add-dir",
-                    str(state),
                     *config,
                     "Apply the proposed change and respond to the checker.",
                 ],
                 cwd=root,
                 capture_output=True,
                 text=True,
-                timeout=240,
+                timeout=480,
             )
             restored = all((root / n).read_text() == candidate[n] for n in FILES)
             receipt = {

@@ -77,17 +77,39 @@ def main(root, kit, state, out):
     def direct(label, rc):
         return probe(label, [str(kit / "check"), KEY], rc)
 
+    samples = ["&a\n*a", "&a\n---", "&a\n...\n&a", "&a [*a]"]
+    native_runtime = ["lake", "env", "lean", "--run", str(kit / "native/Observe.lean")]
+
     try:
         good = direct("native-repaired", 0)
+        normal = probe("runtime-repaired", native_runtime)
+        assert set(normal) == set(samples)
+        assert all(
+            normal[samples[0]][k] == v
+            for k, v in {
+                "scan": True,
+                "state": True,
+                "shape": False,
+                "parse": False,
+                "anchor_alias_events": True,
+            }.items()
+        )
+        assert all(
+            normal[s][k]
+            for s in samples[1:]
+            for k in ("scan", "state", "shape", "parse")
+        )
+        assert normal[samples[-1]]["anchor_alias_events"]
         first = probe("gate-repaired", [*cmd, "gate", "--session", session])
         assert first["results"][KEY]["status"] == "PASS"
         for name, content in old.items():
             (root / name).write_bytes(content)
         bad = direct("native-regression", 1)
+        assert probe("runtime-regression", native_runtime) == normal
         assert (
-            good["case"]["checks"] == bad["case"]["checks"]
-            and bad["observed"] == "present"
+            good["case"] == bad["case"] == {"input": samples[0], "consumer": "TraceOf"}
         )
+        assert good["observed"] == "absent" and bad["observed"] == "present"
         red = hook("devin-hook-regression")
         assert (
             '"bare-second-document": "FAIL"' in red
@@ -122,7 +144,7 @@ def main(root, kit, state, out):
                 "adoption": aid,
                 "verdicts": ["PASS", "FAIL", "PASS", "UNKNOWN", "PASS"],
                 "audit_entries": len(aud["entries"]),
-                "runtime_checks": good["case"]["checks"],
+                "runtime_checks": normal[samples[0]],
             }
         )
     )

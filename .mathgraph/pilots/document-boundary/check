@@ -18,7 +18,6 @@ ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 SOURCE_HASHES = {
     "Absence.lean": "5a12dac686111400b9b7171350ee925231a05af0a5a40b5e941625011cbedb26",
     "DocumentBoundaryCore.lean": "3e7fef7a893a14966312933612c8c01fecc76fcecb522391a062552b99627f72",
-    "Observe.lean": "f8b874ecb0f352d834cc9e7e6fbc53fcd1ce2020d7a62b4718b7f174a651006d",
     "Presence.lean": "a40a6af39d5cb7d7f4352a02f71af6ad83e08984ad3a4864ba9d9b67261117b3",
 }
 
@@ -76,14 +75,6 @@ def observe(root):
     )
     if build.returncode:
         raise ValueError("source build incomplete: " + build.stdout[-450:])
-    result = invoke(
-        ["lake", "env", "lean", "--run", str(native / "Observe.lean")], root, env
-    )
-    if result.returncode:
-        raise ValueError("scanner observation did not compile: " + result.stdout[-450:])
-    rows = json.loads(result.stdout.strip().splitlines()[-1])
-    if set(rows) != {INPUT, "&a\n---", "&a\n...\n&a", "&a [*a]"}:
-        raise ValueError("incomplete native observations")
     # Give the freshly built local certificate module precedence over any old object.
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -112,10 +103,10 @@ def observe(root):
             raise ValueError("shared proof input incomplete: " + core.stdout[-450:])
         absent = lean("Absence.lean")
         if proved(absent, "DocumentBoundary.Patched.negativeEvidence"):
-            return "absent", rows
+            return "absent"
         present = lean("Presence.lean")
         if proved(present, "TraceShapeWitness.positiveEvidence"):
-            return "present", rows
+            return "present"
         raise ValueError(
             "neither proof established the claim or its negation: "
             + present.stdout[-290:]
@@ -126,14 +117,13 @@ if __name__ == "__main__":
     if sys.argv[1:] != [CLAIM]:
         sys.exit(2)
     try:
-        trace, rows = observe(Path.cwd())
+        trace = observe(Path.cwd())
         print(
             json.dumps(
                 {
                     "case": {
                         "input": INPUT,
                         "consumer": "TraceOf",
-                        "checks": rows[INPUT],
                     },
                     "expected": "absent",
                     "observed": trace,
