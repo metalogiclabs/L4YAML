@@ -85,6 +85,7 @@ jobs:
             before=$(git diff | sha256sum)
             lake exe scripts-repin "../results/build-$round.log" > "../results/observations-$round.log" || true
             lean --run ../evidence/Research/CurrentComposed/Measure.lean "../results/build-$round.log" > "../results/repin-$round.log" || true
+            python3 ../evidence/Research/CurrentComposed/measure_ladder.py "../results/build-$round.log" > "../results/ladder-$round.log"
             git diff --binary > "../results/repin-diff-$round.patch"
             python3 ../evidence/Research/CurrentComposed/verify.py
             after=$(git diff | sha256sum)

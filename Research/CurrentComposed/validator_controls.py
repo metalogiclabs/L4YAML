@@ -32,3 +32,32 @@ for field in ['ceiling','limit','budget','threshold','expectedOn','allow','refus
         assert v.normalized(a) != v.normalized(b), field
         count += 1
 print(f'{count}/{count} validator controls passed, including the actual commented declaration and protected fields')
+sys.path.insert(0, str(here))
+from measure_ladder import measure
+root = sys.argv[1] if len(sys.argv)>1 else '/tmp/l4-all-current-3a3e'
+ladder_source = subprocess.check_output(['git','-C',root,'show','HEAD:Tests/Guards/Proofs/ParkGapWidth.lean'],text=True)
+rows = ['scanNextToken_dispatchBlockIndicators holders=153 edge=1 chain=0',
+        'scanNextToken_dispatchContent holders=198 edge=3 chain=1',
+        'scanNextToken_preprocess holders=265 edge=18 chain=4']
+log = 'error: Tests/Guards/Proofs/ParkGapWidth.lean:602:0: the ladder moved:\n'+'\n'.join(rows)+'\n'
+measured = measure(log, ladder_source)
+assert measured != ladder_source
+v.validate(ladder_source, measured, 'Tests/Guards/Proofs/ParkGapWidth.lean')
+assert measure('', ladder_source) == ladder_source
+for label, mutated in [('renamed function', measured.replace('scanNextToken_dispatchBlockIndicators holders=153', 'scanNextToken_other holders=153')),
+                       ('protected field', measured.replace('holders=153', 'budget=153')),
+                       ('non-numeric count', measured.replace('holders=153', 'holders=bogus'))]:
+    try:
+        v.validate(ladder_source, mutated, 'Tests/Guards/Proofs/ParkGapWidth.lean')
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError(label)
+for bad in [log.replace('holders=153','budget=153'), log.replace('scanNextToken_preprocess','wrongFunction')]:
+    try:
+        measure(bad, ladder_source)
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError('accepted malformed measurement')
+print('7/7 ladder controls passed, including the actual compiler rows and rejection of altered names/fields')
