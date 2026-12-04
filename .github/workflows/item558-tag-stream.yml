@@ -39,7 +39,7 @@ jobs:
           tree=$(git write-tree)
           case "$VARIANT" in
             tag) test "$tree" = 8231a1b25d3125c52c56fdc915402dbd1721f831 ;;
-            joint) test "$tree" = e5a999522029f75e30254270fa543e91e49085e9 ;;
+            joint) test "$tree" = 6aa944ddf27a82573c78c7565866c4889791a1a1 ;;
           esac
           git config user.name 'Metalogic Labs research'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

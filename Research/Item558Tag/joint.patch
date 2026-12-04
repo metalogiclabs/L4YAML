@@ -400,10 +400,10 @@ index 3256fec..1ac773c 100644
  /-- `B-roster=N` out of the summary. -/
  def rosterCount (summary : String) : Option Nat := do
 diff --git a/Tests/Guards/Proofs/DumpRoundTrip.lean b/Tests/Guards/Proofs/DumpRoundTrip.lean
-index 2ea7473..f21a484 100644
+index 2ea7473..5ae4467 100644
 --- a/Tests/Guards/Proofs/DumpRoundTrip.lean
 +++ b/Tests/Guards/Proofs/DumpRoundTrip.lean
-@@ -142,6 +142,103 @@ private def dumpRoundTrips (v : YamlValue) (cfg : DumpConfig := {}) : Bool :=
+@@ -142,6 +142,105 @@ private def dumpRoundTrips (v : YamlValue) (cfg : DumpConfig := {}) : Bool :=
  #guard dumpRoundTrips (.mapping .block #[
    (.plainScalar "key", .sequence .block #[.plainScalar "a"])]) { indent := 4 }
  
@@ -474,7 +474,9 @@ index 2ea7473..f21a484 100644
 +-- A `%` that does not start a `%XX` escape is escaped, so the output is valid
 +-- for a reader that checks tag escapes; a valid escape is kept
 +#guard tagRoundTrips "!<tag:x,2000:a%2Fb> v"
-+#guard (parseYamlSingle "!<a%zz> v").toOption.map (dump ·) == some "!<a%25zz> v"
++#guard (parseYamlSingle "!<a%zz> v").toOption.isNone
++#guard dump (.scalar { content := "v", style := .plain, tag := some "!<a%zz>" }) ==
++  "!<a%25zz> v"
 +
 +-- Default config: only a `!!` shorthand core tag that says what the plain content
 +-- already resolves to is left out (`plainCoreScalars`); a tag written as a URI
