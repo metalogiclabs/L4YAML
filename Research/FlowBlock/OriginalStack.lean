@@ -18,21 +18,21 @@ def StackEffect (before after : Array SimpleKeyState) (outKey : SimpleKeyState) 
 
 lemma sequenceOpen (s : ScannerState) :
     (scanFlowSequenceStart s).simpleKeyStack = s.simpleKeyStack.push s.simpleKey := by
-  simp [scanFlowSequenceStart, advance_preserves_simpleKeyStack, ScannerCorrectness.emit_preserves_simpleKeyStack]
+  simp [scanFlowSequenceStart, L4YAML.Proofs.ScannerCorrectness.advance_preserves_simpleKeyStack, L4YAML.Proofs.ScannerCorrectness.emit_preserves_simpleKeyStack]
 
 lemma mappingOpen (s : ScannerState) :
     (scanFlowMappingStart s).simpleKeyStack = s.simpleKeyStack.push s.simpleKey := by
-  simp [scanFlowMappingStart, advance_preserves_simpleKeyStack, ScannerCorrectness.emit_preserves_simpleKeyStack]
+  simp [scanFlowMappingStart, L4YAML.Proofs.ScannerCorrectness.advance_preserves_simpleKeyStack, L4YAML.Proofs.ScannerCorrectness.emit_preserves_simpleKeyStack]
 
 lemma sequenceClose (s : ScannerState) :
     (scanFlowSequenceEnd s).simpleKeyStack = s.simpleKeyStack.pop ∧
     (scanFlowSequenceEnd s).simpleKey = s.simpleKeyStack.back?.getD {} := by
-  simp [scanFlowSequenceEnd, advance_preserves_simpleKeyStack, ScannerCorrectness.emit_preserves_simpleKeyStack]
+  simp [scanFlowSequenceEnd, L4YAML.Proofs.ScannerCorrectness.advance_preserves_simpleKeyStack, L4YAML.Proofs.ScannerCorrectness.emit_preserves_simpleKeyStack]
 
 lemma mappingClose (s : ScannerState) :
     (scanFlowMappingEnd s).simpleKeyStack = s.simpleKeyStack.pop ∧
     (scanFlowMappingEnd s).simpleKey = s.simpleKeyStack.back?.getD {} := by
-  simp [scanFlowMappingEnd, advance_preserves_simpleKeyStack, ScannerCorrectness.emit_preserves_simpleKeyStack]
+  simp [scanFlowMappingEnd, L4YAML.Proofs.ScannerCorrectness.advance_preserves_simpleKeyStack, L4YAML.Proofs.ScannerCorrectness.emit_preserves_simpleKeyStack]
 
 lemma flowEffect (s : ScannerState) (c : Char) (s' : ScannerState)
     (h : scanNextToken_dispatchFlowIndicators s c = .ok (some s')) :
