@@ -37,7 +37,7 @@ jobs:
           mkdir -p ../results
           git apply --index "../evidence/Research/JointTag/latest.patch"
           tree=$(git write-tree)
-          test "$tree" = 9dafc3c6691260cf8f2685c6270a17a74aec1d1b
+          test "$tree" = 6667720ae42d3caa436f9fb254406701d2d3c26d
           git config user.name 'Metalogic Labs research'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m "Qualify tag and stream repair ($VARIANT)"
@@ -51,7 +51,7 @@ jobs:
         working-directory: source
         run: |
           set -euo pipefail
-          lake build +Tests.Guards.Proofs.DumpRoundTrip +Tests.Guards.Proofs.TagResolution > ../results/regressions.log 2>&1
+          lake build +L4YAML.Proofs.RoundTrip.CommentProperties +Tests.Guards.Proofs.DumpRoundTrip +Tests.Guards.Proofs.TagResolution > ../results/regressions.log 2>&1
       - name: Compile and measure the declaration census
         working-directory: source
         run: |
@@ -71,6 +71,14 @@ jobs:
           mkdir -p docs/reports
           lake exe adversarialinstantiation > ../results/adversarial.log 2>&1
           lake run run-all-tests -- docs/reports > ../results/native-suites.log 2>&1
+          python3 - <<'PYASSERT'
+          from pathlib import Path
+          import re
+          for filename, pattern in [('native-suites.log', r'^Verified:\s*(\d+)/(\d+)'), ('adversarial.log', r'^=== Results: (\d+)/(\d+) passed')]:
+              text = (Path('../results') / filename).read_text()
+              totals = re.findall(pattern, text, re.M)
+              assert len(totals) == 1 and totals[0][0] == totals[0][1] and int(totals[0][0]) > 0, (filename, totals)
+          PYASSERT
           lake exe eventscore --suite yaml-test-suite > ../results/eventscore.log 2>&1
           for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
             lake run "$gate" > "../results/$gate.log" 2>&1
