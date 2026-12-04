@@ -1,51 +1,190 @@
+diff --git a/L4YAML/Config/Config.lean b/L4YAML/Config/Config.lean
+index 937815c..405f654 100644
+--- a/L4YAML/Config/Config.lean
++++ b/L4YAML/Config/Config.lean
+@@ -108,6 +108,7 @@ instance : FromYaml DumpConfig where
+       omitEmpty := (← getFieldOpt pairs "omitEmpty").getD dflt.omitEmpty
+       compactSequenceMap := (← getFieldOpt pairs "compactSequenceMap").getD dflt.compactSequenceMap
+       plainCoreScalars := (← getFieldOpt pairs "plainCoreScalars").getD dflt.plainCoreScalars
++      verbatimTags := (← getFieldOpt pairs "verbatimTags").getD dflt.verbatimTags
+     }
+ 
+ instance : ToYaml DumpConfig where
+@@ -120,7 +121,8 @@ instance : ToYaml DumpConfig where
+     ("allowReservedPlain", toYaml cfg.allowReservedPlain),
+     ("omitEmpty", toYaml cfg.omitEmpty),
+     ("compactSequenceMap", toYaml cfg.compactSequenceMap),
+-    ("plainCoreScalars", toYaml cfg.plainCoreScalars)
++    ("plainCoreScalars", toYaml cfg.plainCoreScalars),
++    ("verbatimTags", toYaml cfg.verbatimTags)
+   ]
+ 
+ /-! ## Parser Limits Types -/
 diff --git a/L4YAML/Output/Dump.lean b/L4YAML/Output/Dump.lean
-index 0ff5e70..4c4ecfa 100644
+index e94bdd4..4c4ecfa 100644
 --- a/L4YAML/Output/Dump.lean
 +++ b/L4YAML/Output/Dump.lean
-@@ -141,8 +141,8 @@ structure DumpConfig where
+@@ -141,6 +141,11 @@ structure DumpConfig where
        string.  This is how `toYaml` marks non-string primitives.  When `false`
        the tag is written out (`!!bool true`). -/
    plainCoreScalars : Bool := true
--  /-- Write every tag in verbatim form `!<…>` with its stored text (`!foo` as
--      `!<!foo>`, `!!int` as `!<!!int>`), so no `%TAG` directive can rebind it.
 +  /-- When a tag is emitted explicitly, use its resolved identity in verbatim form
 +      so a retained `%TAG` directive cannot rebind it.
-       `dumpDocument` turns this on for a document whose directives redeclare
-       `!` or `!!`. -/
-   verbatimTags : Bool := false
-@@ -489,24 +489,19 @@ def pushUriChars (acc : String) : List Char → String
++      `dumpDocument` turns this on for a document whose directives redeclare
++      `!` or `!!`. -/
++  verbatimTags : Bool := false
+   deriving Repr, BEq, Inhabited, ToJson
  
- /-- The tag property `c-ns-tag-property` [97] that reads back as the stored tag `t`.
+ /-- Manual `FromJson` instance for `DumpConfig` that uses structure defaults
+@@ -165,8 +170,11 @@ instance : Lean.FromJson DumpConfig where
+       | .ok v => v | _ => false
+     let plainCoreScalars := match json.getObjValAs? Bool "plainCoreScalars" with
+       | .ok v => v | _ => true
++    let verbatimTags := match json.getObjValAs? Bool "verbatimTags" with
++      | .ok v => v | _ => false
+     .ok { indent, defaultStyle, scalarStyle, lineWidth, sortKeys,
+-          allowReservedPlain, omitEmpty, compactSequenceMap, plainCoreScalars }
++          allowReservedPlain, omitEmpty, compactSequenceMap, plainCoreScalars,
++          verbatimTags }
  
--    The parser stores a shorthand on a default handle as written (`!`, `!foo`,
--    `!!int`) and a verbatim or `%TAG`-expanded tag as the bare URI
--    (`tag:yaml.org,2002:int`), see `Parser.State.resolveTag`.  The first kind is
--    written back as is; anything else is a URI and must be wrapped as a verbatim
--    tag `!<uri>` [98], or it would be read as plain scalar content.
--
--    With `verbatim` (the document redeclares `!` or `!!`, or
--    `DumpConfig.verbatimTags`), a shorthand is written verbatim too, so no `%TAG`
--    directive can rebind it: `!foo` as `!<!foo>`, `!!int` as `!<!!int>`, which
--    is how the parser stores them. -/
+ /-! ## Private Helpers -/
+ 
+@@ -289,17 +297,18 @@ def isPlainSafe (s : String) (allowReserved : Bool := false) : Bool :=
+     exactly what implicit resolution of its content would say anyway, and whose
+     content can be written plain.  Such a scalar may be emitted bare: a Core
+     Schema reader recovers the same type, and quoting (which would make it a
+-    string) must not happen. -/
++    string) must not happen.  Only the `!!` shorthand qualifies: a tag stored as
++    a URI was written out in full in the source and is kept. -/
+ def isRedundantCoreTag (s : Scalar) : Bool :=
+   s.style == .plain &&
+   (match s.tag with
+    | some t =>
+      let ty := Schema.resolveImplicit s.content
+-     match Schema.normalizeTag t with
+-     | "tag:yaml.org,2002:null"  => ty.isNull
+-     | "tag:yaml.org,2002:bool"  => ty.isBool
+-     | "tag:yaml.org,2002:int"   => ty.isInt
+-     | "tag:yaml.org,2002:float" => ty.isFloat
++     match t with
++     | "!!null"  => ty.isNull
++     | "!!bool"  => ty.isBool
++     | "!!int"   => ty.isInt
++     | "!!float" => ty.isFloat
+      | _ => false
+    | none => false)
+ 
+@@ -461,9 +470,51 @@ def dumpBlockScalar (content : String) (indicator : String)
+     (bsMeta : Option BlockScalarMeta) (depth : Nat) (indentWidth : Nat) : String :=
+   pushBlockScalar "" content indicator bsMeta depth indentWidth
+ 
++/-- `%XX` escapes (upper-case hex) for the UTF-8 bytes of `c`. -/
++def pushPercentEncoded (acc : String) (c : Char) : String :=
++  let hex (n : UInt8) : Char := "0123456789ABCDEF".toList.getD n.toNat '0'
++  (String.singleton c).toUTF8.foldl
++    (fun acc b => ((acc.push '%').push (hex (b >>> 4))).push (hex (b &&& 0xF))) acc
++
++/-- Write the characters of a tag as `ns-uri-char`s [39]: a character outside the
++    set, or a `%` not followed by two hex digits, becomes `%XX` escapes. -/
++def pushUriChars (acc : String) : List Char → String
++  | [] => acc
++  | '%' :: a :: b :: rest =>
++    if a.isHexDigit && b.isHexDigit then pushUriChars (((acc.push '%').push a).push b) rest
++    else pushUriChars (acc ++ "%25") (a :: b :: rest)
++  | c :: rest =>
++    if c != '%' && CharPredicates.isUriCharBool c then pushUriChars (acc.push c) rest
++    else pushUriChars (pushPercentEncoded acc c) rest
++
++/-- The tag property `c-ns-tag-property` [97] that reads back as the stored tag `t`.
++
 +    The default secondary shorthand `!!int` designates the standard integer.
 +    A resolved local tag with the same characters is stored as `!<!!int>` by
 +    `storedNodeTag`. Other resolved URIs are stored directly. In verbatim mode
 +    the standard shorthand expands to its full URI before emission. -/
- def tagProperty (t : String) (verbatim : Bool := false) : String :=
-   let uri (cs : List Char) : String := (pushUriChars "!<" cs).push '>'
-   let isUri (cs : List Char) : Bool := pushUriChars "" cs == String.ofList cs
-   match t.toList with
-   | ['!'] => t
-   | '!' :: '!' :: rest =>
--    if verbatim || rest.isEmpty || !rest.all CharPredicates.isTagCharBool || !isUri rest then
--      uri t.toList
++def tagProperty (t : String) (verbatim : Bool := false) : String :=
++  let uri (cs : List Char) : String := (pushUriChars "!<" cs).push '>'
++  let isUri (cs : List Char) : Bool := pushUriChars "" cs == String.ofList cs
++  match t.toList with
++  | ['!'] => t
++  | '!' :: '!' :: rest =>
 +    if rest.isEmpty then uri t.toList
 +    else if verbatim || !rest.all CharPredicates.isTagCharBool || !isUri rest then
 +      uri ("tag:yaml.org,2002:".toList ++ rest)
-     else t
-   | '!' :: '<' :: rest =>
-     if rest.length > 1 && rest.getLast? == some '>' && isUri rest.dropLast then t
-@@ -776,6 +771,17 @@ def dumpDocument (doc : YamlDocument) (cfg : DumpConfig := {}) : String :=
++    else t
++  | '!' :: '<' :: rest =>
++    if rest.length > 1 && rest.getLast? == some '>' && isUri rest.dropLast then t
++    else uri t.toList
++  | '!' :: rest =>
++    if !verbatim && rest.all CharPredicates.isTagCharBool && isUri rest then t
++    else uri t.toList
++  | cs => uri cs
++
+ /-- Build tag + anchor prefix for a node. No trailing space. -/
+-def nodePrefix (tag : Option String) (anchor : Option String) : String :=
+-  let t := match tag with | some t => t | none => ""
++def nodePrefix (tag : Option String) (anchor : Option String)
++    (verbatimTags : Bool := false) : String :=
++  let t := match tag with | some t => tagProperty t verbatimTags | none => ""
+   let a := match anchor with | some n => "&" ++ n | none => ""
+   match t.isEmpty, a.isEmpty with
+   | true, true => ""
+@@ -539,7 +590,10 @@ where
+         -- A `toYaml`-style non-string primitive: bare, untagged, never quoted.
+         pushAnchor acc s.anchor ++ s.content
+       else
+-        let acc := match s.tag with | some t => acc ++ t ++ " " | none => acc
++        let acc :=
++          match s.tag with
++          | some t => acc ++ tagProperty t cfg.verbatimTags ++ " "
++          | none => acc
+         let acc := pushAnchor acc s.anchor
+         match chooseScalarStyle s cfg ctx with
+         | .plain => acc ++ s.content
+@@ -549,7 +603,7 @@ where
+         | .folded => pushBlockScalar acc s.content ">" s.blockMeta depth cfg.indent
+     | .alias name => acc ++ "*" ++ name
+     | .sequence style items tag anchor =>
+-      let npfx := nodePrefix tag anchor
++      let npfx := nodePrefix tag anchor cfg.verbatimTags
+       match resolveCollectionStyle style cfg ctx with
+       | .flow =>
+         let acc := if npfx.isEmpty then acc else acc ++ npfx ++ " "
+@@ -563,7 +617,7 @@ where
+             else (acc ++ npfx ++ "\n").pushn ' ' (depth * cfg.indent)
+           dumpBlockListInto acc items 0 cfg depth
+     | .mapping style pairs tag anchor =>
+-      let npfx := nodePrefix tag anchor
++      let npfx := nodePrefix tag anchor cfg.verbatimTags
+       match resolveCollectionStyle style cfg ctx with
+       | .flow =>
+         let acc := if npfx.isEmpty then acc else acc ++ npfx ++ " "
+@@ -680,6 +734,16 @@ def dumpDirective : Directive → String
+   | .yaml version => "%YAML " ++ version
+   | .tag handle tagPrefix => "%TAG " ++ handle ++ " " ++ tagPrefix
+ 
++/--
++The config `dump` uses for the value of `doc`: tags go verbatim when a `%TAG`
++directive of `doc` redeclares a default handle (`!` or `!!`), since a shorthand
++on that handle would be resolved against the new prefix on re-parse.
++-/
++def documentConfig (doc : YamlDocument) (cfg : DumpConfig) : DumpConfig :=
++  if doc.directives.any (fun | .tag h _ => h == "!" || h == "!!" | _ => false) then
++    { cfg with verbatimTags := true }
++  else cfg
++
+ /--
+ Dump a single YAML document.
+ 
+@@ -699,7 +763,7 @@ dumpDocument { value := .plainScalar "hello", directives := #[.yaml "1.2"] }
+ ```
+ -/
+ def dumpDocument (doc : YamlDocument) (cfg : DumpConfig := {}) : String :=
+-  let body := dump doc.value cfg
++  let body := dump doc.value (documentConfig doc cfg)
+   if doc.directives.isEmpty then
+     -- No directives: emit bare value (omit `---` for minimal output)
+     body
+@@ -707,6 +771,17 @@ def dumpDocument (doc : YamlDocument) (cfg : DumpConfig := {}) : String :=
      let dirs := doc.directives.toList.map dumpDirective
      String.intercalate "\n" dirs ++ "\n---\n" ++ body
  
@@ -63,7 +202,7 @@ index 0ff5e70..4c4ecfa 100644
  /--
  Dump multiple YAML documents as a stream.
  
-@@ -794,13 +800,7 @@ dumpDocuments #[{ value := .plainScalar "a" }, { value := .plainScalar "b" }]
+@@ -725,13 +800,7 @@ dumpDocuments #[{ value := .plainScalar "a" }, { value := .plainScalar "b" }]
  ```
  -/
  def dumpDocuments (docs : Array YamlDocument) (cfg : DumpConfig := {}) : String :=
@@ -78,7 +217,16 @@ index 0ff5e70..4c4ecfa 100644
  
  end L4YAML.Dump
  
-@@ -878,13 +878,7 @@ Dump multiple YAML documents with comments preserved.
+@@ -784,7 +853,7 @@ def dumpDocumentWithComments (doc : YamlDocument) (cfg : DumpConfig := {}) : Str
+     let beforeStr := dumpCommentsOfPosition doc.comments .before
+     let afterStr := dumpCommentsOfPosition doc.comments .after
+     let inlineComments := doc.comments.filter fun (_, c) => c.position == .inline
+-    let body := dump doc.value cfg
++    let body := dump doc.value (documentConfig doc cfg)
+     -- Append inline comments to the first line of the body
+     let bodyWithInline :=
+       if inlineComments.isEmpty then body
+@@ -809,13 +878,7 @@ Dump multiple YAML documents with comments preserved.
  Like `dumpDocuments` but uses `dumpDocumentWithComments` for each document.
  -/
  def dumpDocumentsWithComments (docs : Array YamlDocument) (cfg : DumpConfig := {}) : String :=
@@ -119,107 +267,6 @@ index 019fff4..965ef57 100644
        ps := ps.advance
      | _ => break
    -- §3.2.2.2/§7.1: the anchor OCCURS at the node's start event, so it is
-diff --git a/L4YAML/Proofs/Coupling/StructureCoupling.lean b/L4YAML/Proofs/Coupling/StructureCoupling.lean
-index e32bfed..d4b9bee 100644
---- a/L4YAML/Proofs/Coupling/StructureCoupling.lean
-+++ b/L4YAML/Proofs/Coupling/StructureCoupling.lean
-@@ -628,6 +628,8 @@ lemma scanTagDirective_corr (sc : ScannerState) (sp : SurfPos)
-   split at hok
-   · contradiction  -- [89]: a malformed `%TAG` handle is refused
-   split at hok
-+  · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-+  split at hok
-   · split at hok
-     · exact absurd hok (by simp)
-     · have h := Except.ok.inj hok; subst h
-diff --git a/L4YAML/Proofs/Output/EmitterScannability/FilteredGrowth.lean b/L4YAML/Proofs/Output/EmitterScannability/FilteredGrowth.lean
-index f5ff515..f54642e 100644
---- a/L4YAML/Proofs/Output/EmitterScannability/FilteredGrowth.lean
-+++ b/L4YAML/Proofs/Output/EmitterScannability/FilteredGrowth.lean
-@@ -1004,6 +1004,8 @@ lemma scanTagDirective_new_token_eq (s s_after_ws : ScannerState) (startPos : Ya
-   split at h
-   · contradiction  -- [89]: a malformed `%TAG` handle is refused
-   split at h
-+  · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-+  split at h
-   · -- some '#'
-     split at h
-     · contradiction
-diff --git a/L4YAML/Proofs/Production/ScannerPlainScalarValid.lean b/L4YAML/Proofs/Production/ScannerPlainScalarValid.lean
-index 36627b4..4aea649 100644
---- a/L4YAML/Proofs/Production/ScannerPlainScalarValid.lean
-+++ b/L4YAML/Proofs/Production/ScannerPlainScalarValid.lean
-@@ -785,6 +785,8 @@ lemma scanTagDirective_new_tok_not_plain (s s_after_ws : ScannerState) (startPos
-     split at h
-     · contradiction  -- [89]: a malformed `%TAG` handle is refused
-     split at h
-+    · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-+    split at h
-     · split at h
-       · contradiction
-       · simp only [Except.ok.injEq] at h; subst h
-@@ -906,6 +908,8 @@ lemma scanTagDirective_new_not_plain (s s_after_ws : ScannerState) (startPos : Y
-   split at h
-   · contradiction  -- [89]: a malformed `%TAG` handle is refused
-   split at h
-+  · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-+  split at h
-   · -- some '#'
-     split at h
-     · contradiction
-@@ -2096,6 +2100,8 @@ lemma scanDirective_preserves_flowLevel (s s' : ScannerState)
-           split at hm
-           · contradiction  -- [89]: a malformed `%TAG` handle is refused
-           split at hm
-+          · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-+          split at hm
-           · -- some '#'
-             split at hm
-             · contradiction
-@@ -2188,6 +2194,8 @@ lemma scanTagDirective_new_tokens_not_flow (s s_after_ws : ScannerState) (startP
-     split at h
-     · contradiction  -- [89]: a malformed `%TAG` handle is refused
-     split at h
-+    · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-+    split at h
-     · split at h
-       · contradiction
-       · simp only [Except.ok.injEq] at h; subst h
-diff --git a/L4YAML/Proofs/Production/StreamAccum.lean b/L4YAML/Proofs/Production/StreamAccum.lean
-index 249b394..85053f3 100644
---- a/L4YAML/Proofs/Production/StreamAccum.lean
-+++ b/L4YAML/Proofs/Production/StreamAccum.lean
-@@ -33500,7 +33500,7 @@ lemma propertyRunHasTag_false_of_dispatch {s s' : ScannerState}
-     · split at hok
-       · split at hok
-         · simp at hok
--        · rename_i hg; simp at hg; exact hg.1.1
-+        · rename_i hg; simp at hg; exact hg.1.1.1
-       · rename_i h_neq; exact absurd rfl h_neq
- 
- /-- …and its tag twin (item 165). -/
-@@ -33516,7 +33516,7 @@ lemma propertyRunFull_false_of_tag_dispatch {s s' : ScannerState}
-     · split at hok
-       · split at hok
-         · simp at hok
--        · rename_i hg; simp at hg; exact hg.1.2
-+        · rename_i hg; simp at hg; exact hg.1.1.2
-       · rename_i h_neq; exact absurd rfl h_neq
- 
- /-- Item 9e's third test: `[104]` is an alternative to the properties-bearing
-diff --git a/L4YAML/Proofs/Production/StructureProduction.lean b/L4YAML/Proofs/Production/StructureProduction.lean
-index 379adf9..557e11c 100644
---- a/L4YAML/Proofs/Production/StructureProduction.lean
-+++ b/L4YAML/Proofs/Production/StructureProduction.lean
-@@ -1704,6 +1704,8 @@ lemma scanTagDirective_prod
-   split at hok
-   · contradiction  -- [89]: a malformed `%TAG` handle is refused
-   split at hok
-+  · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-+  split at hok
-   · rename_i hpeek
-     split at hok
-     · exact absurd hok (by simp)
 diff --git a/L4YAML/Proofs/RoundTrip/CommentProperties.lean b/L4YAML/Proofs/RoundTrip/CommentProperties.lean
 index 66b1432..3934e4b 100644
 --- a/L4YAML/Proofs/RoundTrip/CommentProperties.lean
@@ -242,306 +289,6 @@ index 66b1432..3934e4b 100644
  
  end L4YAML.Proofs.CommentProperties
  
-diff --git a/L4YAML/Proofs/Scanner/DirectiveRuns.lean b/L4YAML/Proofs/Scanner/DirectiveRuns.lean
-index 554c3c5..d4fdb27 100644
---- a/L4YAML/Proofs/Scanner/DirectiveRuns.lean
-+++ b/L4YAML/Proofs/Scanner/DirectiveRuns.lean
-@@ -816,6 +816,8 @@ lemma scanDirective_fields (s s' : ScannerState) (h : scanDirective s = .ok s')
-           simp only [bind, Except.bind] at h_inner
-           split at h_inner
-           · contradiction
-+          split at h_inner
-+          · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-           split at h_inner <;> try (split at h_inner <;> try contradiction)
-           all_goals (try contradiction)
-           all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)
-diff --git a/L4YAML/Proofs/Scanner/IndentStackBase.lean b/L4YAML/Proofs/Scanner/IndentStackBase.lean
-index 6bbc222..a17df5b 100644
---- a/L4YAML/Proofs/Scanner/IndentStackBase.lean
-+++ b/L4YAML/Proofs/Scanner/IndentStackBase.lean
-@@ -388,6 +388,8 @@ lemma scanDirective_preserves_indents {s s' : ScannerState}
-           simp only [bind, Except.bind] at h_inner
-           split at h_inner
-           · contradiction  -- [89]: a malformed `%TAG` handle is refused
-+          split at h_inner
-+          · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-           split at h_inner <;> try (split at h_inner <;> try contradiction)
-           all_goals (try contradiction)
-           all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)
-diff --git a/L4YAML/Proofs/Scanner/PendingKeySound.lean b/L4YAML/Proofs/Scanner/PendingKeySound.lean
-index 25e4828..fac46a5 100644
---- a/L4YAML/Proofs/Scanner/PendingKeySound.lean
-+++ b/L4YAML/Proofs/Scanner/PendingKeySound.lean
-@@ -1503,6 +1503,8 @@ lemma scanDirective_explicitKeyLine {s s' : ScannerState}
-           simp only [bind, Except.bind] at h_inner
-           split at h_inner
-           · contradiction  -- [89]: a malformed `%TAG` handle is refused
-+          split at h_inner
-+          · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-           split at h_inner <;> try (split at h_inner <;> try contradiction)
-           all_goals (try contradiction)
-           all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)
-@@ -1622,6 +1624,8 @@ lemma scanDirective_explicitKeyCol {s s' : ScannerState}
-           simp only [bind, Except.bind] at h_inner
-           split at h_inner
-           · contradiction  -- [89]: a malformed `%TAG` handle is refused
-+          split at h_inner
-+          · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-           split at h_inner <;> try (split at h_inner <;> try contradiction)
-           all_goals (try contradiction)
-           all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)
-diff --git a/L4YAML/Proofs/Scanner/PendingKeysStable.lean b/L4YAML/Proofs/Scanner/PendingKeysStable.lean
-index 521adc1..9d7acfe 100644
---- a/L4YAML/Proofs/Scanner/PendingKeysStable.lean
-+++ b/L4YAML/Proofs/Scanner/PendingKeysStable.lean
-@@ -1036,6 +1036,8 @@ lemma scanDirective_preserves_pendingKeys {s s' : ScannerState}
-           simp only [bind, Except.bind] at h_inner
-           split at h_inner
-           · contradiction  -- [89]: a malformed `%TAG` handle is refused
-+          split at h_inner
-+          · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-           split at h_inner <;> try (split at h_inner <;> try contradiction)
-           all_goals (try contradiction)
-           all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)
-diff --git a/L4YAML/Proofs/Scanner/ScannerCorrectness.lean b/L4YAML/Proofs/Scanner/ScannerCorrectness.lean
-index e868430..9fda5b3 100644
---- a/L4YAML/Proofs/Scanner/ScannerCorrectness.lean
-+++ b/L4YAML/Proofs/Scanner/ScannerCorrectness.lean
-@@ -1940,6 +1940,8 @@ lemma scanTagDirective_monotonic (s : ScannerState) (s_after_ws : ScannerState)
-   split at h
-   · contradiction  -- [89]: a malformed `%TAG` handle is refused
-   split at h
-+  · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-+  split at h
-   · -- some '#'
-     split at h
-     · contradiction
-@@ -2632,6 +2634,8 @@ lemma scanTagDirective_preserves_prefix (s s_after_ws : ScannerState)
-   split at h
-   · contradiction  -- [89]: a malformed `%TAG` handle is refused
-   split at h
-+  · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-+  split at h
-   · -- some '#'
-     split at h
-     · contradiction
-@@ -6520,6 +6524,8 @@ lemma scanDirective_preserves_simpleKey (s : ScannerState) (s' : ScannerState)
-           simp only [bind, Except.bind] at h_inner
-           split at h_inner
-           · contradiction  -- [89]: a malformed `%TAG` handle is refused
-+          split at h_inner
-+          · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-           split at h_inner <;> try (split at h_inner <;> try contradiction)
-           all_goals (try contradiction)
-           all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)
-@@ -6568,6 +6574,8 @@ lemma scanDirective_preserves_simpleKeyStack (s : ScannerState) (s' : ScannerSta
-           simp only [bind, Except.bind] at h_inner
-           split at h_inner
-           · contradiction  -- [89]: a malformed `%TAG` handle is refused
-+          split at h_inner
-+          · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-           split at h_inner <;> try (split at h_inner <;> try contradiction)
-           all_goals (try contradiction)
-           all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)
-@@ -6615,6 +6623,8 @@ lemma scanDirective_preserves_flowLevel (s : ScannerState) (s' : ScannerState)
-           simp only [bind, Except.bind] at h_inner
-           split at h_inner
-           · contradiction  -- [89]: a malformed `%TAG` handle is refused
-+          split at h_inner
-+          · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-           split at h_inner <;> try (split at h_inner <;> try contradiction)
-           all_goals (try contradiction)
-           all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)
-@@ -9729,6 +9739,8 @@ lemma scanTagDirective_preserves_ScanInv (s s_after_ws : ScannerState)
-   split at h_ok
-   · contradiction  -- [89]: a malformed `%TAG` handle is refused
-   split at h_ok
-+  · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-+  split at h_ok
-   · -- some '#'
-     split at h_ok
-     · contradiction
-diff --git a/L4YAML/Proofs/Scanner/ScannerEkStackPreservation.lean b/L4YAML/Proofs/Scanner/ScannerEkStackPreservation.lean
-index cbf5299..fe3bd99 100644
---- a/L4YAML/Proofs/Scanner/ScannerEkStackPreservation.lean
-+++ b/L4YAML/Proofs/Scanner/ScannerEkStackPreservation.lean
-@@ -940,6 +940,8 @@ lemma scanDirective_preserves_explicitKeyStack (s : ScannerState) (s' : ScannerS
-           simp only [bind, Except.bind] at h_inner
-           split at h_inner
-           · contradiction  -- [89]: a malformed `%TAG` handle is refused
-+          split at h_inner
-+          · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-           split at h_inner <;> try (split at h_inner <;> try contradiction)
-           all_goals (try contradiction)
-           all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)
-diff --git a/L4YAML/Proofs/Scanner/ScannerFlowStackPreservation.lean b/L4YAML/Proofs/Scanner/ScannerFlowStackPreservation.lean
-index 630d2ea..992619d 100644
---- a/L4YAML/Proofs/Scanner/ScannerFlowStackPreservation.lean
-+++ b/L4YAML/Proofs/Scanner/ScannerFlowStackPreservation.lean
-@@ -944,6 +944,8 @@ lemma scanDirective_preserves_flowStack (s : ScannerState) (s' : ScannerState)
-           simp only [bind, Except.bind] at h_inner
-           split at h_inner
-           · contradiction  -- [89]: a malformed `%TAG` handle is refused
-+          split at h_inner
-+          · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-           split at h_inner <;> try (split at h_inner <;> try contradiction)
-           all_goals (try contradiction)
-           all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)
-diff --git a/L4YAML/Proofs/Serialization/ErrorCensus.lean b/L4YAML/Proofs/Serialization/ErrorCensus.lean
-index 3c4dfdc..6925650 100644
---- a/L4YAML/Proofs/Serialization/ErrorCensus.lean
-+++ b/L4YAML/Proofs/Serialization/ErrorCensus.lean
-@@ -51,6 +51,7 @@ def rejectionLayer : ScanError → RejectionLayer
-   | .expectedNewline .. => .surface
-   | .directiveTrailingContent .. => .surface
-   | .invalidTagHandle .. => .surface
-+  | .malformedUriEscape .. => .surface
-   | .duplicateYamlDirective .. => .surface
-   | .directiveAfterContent .. => .surface
-   | .directiveWithoutDocument .. => .surface
-diff --git a/L4YAML/Proofs/Serialization/TraceOf/DocBridge.lean b/L4YAML/Proofs/Serialization/TraceOf/DocBridge.lean
-index dc58043..d8e9e45 100644
---- a/L4YAML/Proofs/Serialization/TraceOf/DocBridge.lean
-+++ b/L4YAML/Proofs/Serialization/TraceOf/DocBridge.lean
-@@ -548,6 +548,8 @@ lemma scanTagDirective_trace
-       simp [throw, throwThe, MonadExceptOf.throw] at hok
-   simp only [hshaped, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hok
-   split at hok
-+  · exact absurd hok (by simp)  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
-+  split at hok
-   · rename_i hpeek
-     split at hok
-     · exact absurd hok (by simp)
-diff --git a/L4YAML/Scanner/Document.lean b/L4YAML/Scanner/Document.lean
-index b432642..a04852c 100644
---- a/L4YAML/Scanner/Document.lean
-+++ b/L4YAML/Scanner/Document.lean
-@@ -230,6 +230,9 @@ def scanTagDirective (s : ScannerState) (s_after_ws : ScannerState) (startPos :
-   let result2 := collectTagPrefixLoop s_after_ws2 "" fuel_prefix
-   let tagPrefix := result2.1
-   let s_after_prefix := result2.2
-+  -- [39] ns-uri-char: a `%` in the prefix opens `"%" ns-hex-digit ns-hex-digit`.
-+  if !uriEscapesOk tagPrefix.toList then
-+    throw (.malformedUriEscape s_after_ws2.line s_after_ws2.col)
-   -- Validate trailing content (match scanYamlDirective behavior)
-   let colBeforeWs := s_after_prefix.col
-   let s_validated := skipWhitespace s_after_prefix
-diff --git a/L4YAML/Scanner/IndexedDispatch.lean b/L4YAML/Scanner/IndexedDispatch.lean
-index 2443587..11ea68e 100644
---- a/L4YAML/Scanner/IndexedDispatch.lean
-+++ b/L4YAML/Scanner/IndexedDispatch.lean
-@@ -1059,6 +1059,9 @@ def scanTagDirectiveIx {input : String} (s : ScannerStateIx input)
-   let r2 := collectTagPrefixLoopIx cAfterWS2 "" fuelP
-   let tagPrefix := r2.1
-   let cAfterPrefix := r2.2
-+  -- [39] ns-uri-char (twin of `scanTagDirective`)
-+  if !uriEscapesOk tagPrefix.toList then
-+    throw (.malformedUriEscape cAfterWS2.pos.line cAfterWS2.pos.col)
-   let colBeforeWs := cAfterPrefix.pos.col
-   let cAfterTW := skipWhitespace cAfterPrefix
-   -- Trailing-content validation (mirrors legacy `scanTagDirective`).
-@@ -1366,6 +1369,17 @@ def propertyScanFollowerOkIx {input : String}
-   | .ok s' => propertyFollowerOkIx s'.cursor
-   | .error _ => true
- 
-+/-- §5.6 [39]: the tag a property scan just emitted has no malformed `%` escape.
-+    (Twin of `L4YAML.Scanner.propertyScanEscapesOk`.) -/
-+def propertyScanEscapesOkIx {input : String}
-+    (r : Except ScanError (ScannerStateIx input)) : Bool :=
-+  match r with
-+  | .ok s' =>
-+    match (s'.tokens.tokens.back?.map (·.token) : Option YamlToken) with
-+    | some (.tag _ suffix) => uriEscapesOk suffix.toList
-+    | _ => true
-+  | .error _ => true
-+
- /-- Where an anchor or alias name ends, without emitting anything — the same
-     `collectAnchorNameLoopIx` walk `scanAnchorOrAliasIx` runs.  (Twin of
-     `L4YAML.Scanner.anchorNameEnd`.) -/
-@@ -1648,8 +1662,10 @@ def scanNextTokenIx_dispatchContent {input : String} (s : ScannerStateIx input)
-     -- Item 9e (§6.9 [96]): one tag per node.
-     -- Item 9f (§7.5 [161]): and the tag is delimited — `!t"x"`, `!t[b]`.
-     if propertyRunHasTagIx s || propertyRunFullIx s ||
--        !propertyScanFollowerOkIx (scanTagIx s) then
--      .error (.invalidNodeProperties c s.cursor.pos.line s.cursor.pos.col)
-+        !propertyScanFollowerOkIx (scanTagIx s) || !propertyScanEscapesOkIx (scanTagIx s) then
-+      .error (if propertyScanEscapesOkIx (scanTagIx s) then
-+                .invalidNodeProperties c s.cursor.pos.line s.cursor.pos.col
-+              else .malformedUriEscape s.cursor.pos.line s.cursor.pos.col)
-     else do
-       let s' ← scanTagIx s
-       return s'
-diff --git a/L4YAML/Scanner/Scanner.lean b/L4YAML/Scanner/Scanner.lean
-index 7c19020..c05530c 100644
---- a/L4YAML/Scanner/Scanner.lean
-+++ b/L4YAML/Scanner/Scanner.lean
-@@ -364,6 +364,17 @@ def propertyScanFollowerOk (r : Except ScanError ScannerState) : Bool :=
-   | .ok s' => propertyFollowerOk s'
-   | .error _ => true
- 
-+/-- §5.6 [39]: the tag a property scan just emitted has no malformed `%` escape
-+    (`uriEscapesOk` on its suffix or verbatim URI); vacuous on a failed scan. -/
-+@[yaml_spec "5.6" 39 "ns-uri-char"]
-+def propertyScanEscapesOk (r : Except ScanError ScannerState) : Bool :=
-+  match r with
-+  | .ok s' =>
-+    match (s'.tokens.back?.map (·.val) : Option YamlToken) with
-+    | some (.tag _ suffix) => uriEscapesOk suffix.toList
-+    | _ => true
-+  | .error _ => true
-+
- /-- Where an anchor or alias name ends, without emitting anything: the same
-     `collectAnchorNameLoop` walk `scanAnchorOrAlias` runs, so the follower this
-     reports is exactly the one the emitted token stops before. -/
-@@ -781,8 +792,10 @@ def scanNextToken_dispatchContent (s : ScannerState) (c : Char) :
-     -- `propertyScanFollowerOk` is vacuous on `.error`, so a failing scan still
-     -- reports its own error exactly as before.
-     if propertyRunHasTag s || propertyRunFull s ||
--        !propertyScanFollowerOk (scanTag s) then
--      .error (.invalidNodeProperties c s.line s.col)
-+        !propertyScanFollowerOk (scanTag s) || !propertyScanEscapesOk (scanTag s) then
-+      -- §5.6 [39]: a `%` in the tag without two hex digits is reported as such.
-+      .error (if propertyScanEscapesOk (scanTag s) then .invalidNodeProperties c s.line s.col
-+              else .malformedUriEscape s.line s.col)
-     else do
-       let s' ← scanTag s
-       return s'
-diff --git a/L4YAML/Spec/CharPredicates.lean b/L4YAML/Spec/CharPredicates.lean
-index 9119590..ec3da23 100644
---- a/L4YAML/Spec/CharPredicates.lean
-+++ b/L4YAML/Spec/CharPredicates.lean
-@@ -902,8 +902,8 @@ lemma isWordChar_iff (c : Char) : isWordCharBool c = true ↔ isWordCharProp c :
- /-- `[39] ns-uri-char`: word-char plus URI-special characters and `%` (Prop).
- 
-     The spec production `'%' ns-hex-digit ns-hex-digit` is a multi-character
--    sequence; at the single-character level we accept `%` and leave hex-digit
--    validation to the enclosing loop. -/
-+    sequence; at the single-character level we accept `%`, and the scanner checks
-+    the two hex digits on the collected run (`uriEscapesOk`). -/
- @[yaml_spec "5.6" 36 "ns-hex-digit",
-   yaml_spec "5.6" 38 "ns-word-char",
-   yaml_spec "5.6" 39 "ns-uri-char"]
-@@ -924,6 +924,20 @@ def isUriCharBool (c : Char) : Bool := decide (isUriCharProp c)
- lemma isUriChar_iff (c : Char) : isUriCharBool c = true ↔ isUriCharProp c := by
-   simp [isUriCharBool, decide_eq_true_eq]
- 
-+/-- `[36] ns-hex-digit` (Bool). -/
-+@[yaml_spec "5.6" 36 "ns-hex-digit"]
-+def isNsHexDigitBool (c : Char) : Bool :=
-+  ('0' ≤ c && c ≤ '9') || ('A' ≤ c && c ≤ 'F') || ('a' ≤ c && c ≤ 'f')
-+
-+/-- `[39] ns-uri-char`: every `%` in a run of URI characters opens `"%" ns-hex-digit ns-hex-digit`.
-+    `isUriCharBool` admits `%` one character at a time; this is the two-digit check it leaves out. -/
-+@[yaml_spec "5.6" 39 "ns-uri-char"]
-+def uriEscapesOk : List Char → Bool
-+  | [] => true
-+  | '%' :: a :: b :: rest => isNsHexDigitBool a && isNsHexDigitBool b && uriEscapesOk rest
-+  | '%' :: _ => false
-+  | _ :: rest => uriEscapesOk rest
-+
- /-- `[40] ns-tag-char`: `ns-uri-char - '!' - c-flow-indicator` (Prop). -/
- @[yaml_spec "5.6" 39 "ns-uri-char",
-   yaml_spec "5.6" 40 "ns-tag-char"]
 diff --git a/L4YAML/Spec/Types.lean b/L4YAML/Spec/Types.lean
 index 035a479..3378265 100644
 --- a/L4YAML/Spec/Types.lean
@@ -561,49 +308,157 @@ index 035a479..3378265 100644
  /--
  A YAML scalar with style information.
  
-diff --git a/L4YAML/Token/Token.lean b/L4YAML/Token/Token.lean
-index 6ebd897..e56b4ac 100644
---- a/L4YAML/Token/Token.lean
-+++ b/L4YAML/Token/Token.lean
-@@ -572,6 +572,8 @@ inductive ScanError where
-       YAML streams allow bare documents only as the first document or after `...`. -/
-   | invalidBareDocument (line col : Nat)
-   | invalidTagHandle (handle : String) (line col : Nat)  -- `%TAG` handle not `!`/`!!`/`!word!` (§6.8.2.2 [89])
-+  /-- A `%` in a tag or a `%TAG` prefix is not followed by two hex digits — §5.6 [39] `ns-uri-char`. -/
-+  | malformedUriEscape (line col : Nat)
-   /-- Tag shorthand handle used without a corresponding `%TAG` directive — §6.8.2.2 violation.
-       Named handles (e.g., `!prefix!`) are local to the document and must be declared. -/
-   | undeclaredTagHandle (handle : String) (line col : Nat)  /-- Whitespace-only line in block scalar exceeds detected content indent — §8.1.3. -/
-@@ -647,6 +649,7 @@ def ScanError.toString : ScanError → String
-   | .invalidImplicitKey l      => s!"invalid implicit key at line {l}"
-   | .invalidBareDocument l c   => s!"bare document content at line {l}, column {c} — expected '---' or '...' before new document (§9.2)"
-   | .invalidTagHandle h l c => s!"invalid tag handle '{h}' at line {l}, column {c} — a handle is '!', '!!' or '!word!' (§6.8.2.2 [89])"
-+  | .malformedUriEscape l c => s!"malformed escape in tag at line {l}, column {c} — '%' must be followed by two hex digits (§5.6 [39])"
-   | .undeclaredTagHandle h l c => s!"undeclared tag handle '{h}' at line {l}, column {c} — use %TAG directive to declare it (§6.8.2.2)"
-   | .blockScalarIndentMismatch l c => s!"whitespace-only line exceeds detected block scalar content indent at line {l}, column {c} (§8.1.3)"
-   | .undefinedAlias name l c => s!"undefined alias '*{name}' at line {l}, column {c} — no preceding '&{name}' anchor in this document (§7.1)"
+diff --git a/Tests/DumpRoundTrip.lean b/Tests/DumpRoundTrip.lean
+index 3b0aead..44d733a 100644
+--- a/Tests/DumpRoundTrip.lean
++++ b/Tests/DumpRoundTrip.lean
+@@ -214,6 +214,28 @@ def testStylePreservation (state : IO.Ref TestCollector) : IO Unit := do
+   check state "tag + anchor both emitted"
+     (dump (.scalar ⟨"v", .plain, some "!!str", some "anc", none⟩) ==
+       "!!str &anc v")
++  check state "URI tag emitted as a verbatim tag"
++    (dump (.scalar ⟨"5", .plain, some "tag:yaml.org,2002:int", none, none⟩)
++      { plainCoreScalars := false } == "!<tag:yaml.org,2002:int> 5")
++  check state "URI tag on a block mapping emitted as a verbatim tag"
++    (dump (.mapping .block #[(.plainScalar "k", .plainScalar "v")]
++      (some "tag:yaml.org,2002:map") none) == "!<tag:yaml.org,2002:map>\nk: v")
++  check state "verbatim tag survives parse → dump → parse"
++    (match parseYamlSingle "!<tag:yaml.org,2002:int> 5" with
++     | .ok v =>
++       (match parseYamlSingle (dump v { plainCoreScalars := false }) with
++        | .ok v' => v == v'
++        | .error _ => false)
++     | .error _ => false)
++  check state "core tag in URI form kept by default"
++    (dump (.scalar ⟨"5", .plain, some "tag:yaml.org,2002:int", none, none⟩) ==
++      "!<tag:yaml.org,2002:int> 5")
++  check state "shorthand written verbatim when the document redeclares `!`"
++    (dumpDocument
++    { value := .scalar ⟨"v", .plain, some "!foo", none, none⟩, directives := #[.tag "!" "tag:example.com,2000:"] } ==
++      "%TAG ! tag:example.com,2000:\n---\n!<!foo> v")
++  check state "bare `%` in a tag is escaped"
++    (dump (.scalar ⟨"v", .plain, some "a%zz", none, none⟩) == "!<a%25zz> v")
+ 
+ /-! ## §4: Dump→Parse Round-Trip -/
+ 
 diff --git a/Tests/Guards/Dump.lean b/Tests/Guards/Dump.lean
-index ee80536..cecd0d4 100644
+index 0c51c22..cecd0d4 100644
 --- a/Tests/Guards/Dump.lean
 +++ b/Tests/Guards/Dump.lean
-@@ -83,7 +83,8 @@ open L4YAML L4YAML.Dump
- #guard tagProperty "a%2Fb%" == "!<a%2Fb%25>"
- #guard tagProperty "!a%zz" == "!<!a%25zz>"
- #guard tagProperty "!foo" true == "!<!foo>"
--#guard tagProperty "!!int" true == "!<!!int>"
+@@ -70,6 +70,38 @@ open L4YAML L4YAML.Dump
+ #guard dump (.scalar ⟨"value", .plain, none, some "a1", none⟩) == "&a1 value"
+ #guard dump (.scalar ⟨"42", .plain, some "!!int", none, none⟩) == "42"
+ #guard dump (.scalar ⟨"42", .plain, some "!!int", none, none⟩) { plainCoreScalars := false } == "!!int 42"
++-- A URI tag is written as a verbatim tag `!<uri>`; a shorthand stays as stored
++#guard tagProperty "tag:yaml.org,2002:int" == "!<tag:yaml.org,2002:int>"
++#guard tagProperty "!!int" == "!!int"
++#guard tagProperty "!foo" == "!foo"
++#guard tagProperty "!" == "!"
++#guard tagProperty "!a,b" == "!<!a,b>"
++#guard tagProperty "!e!foo" == "!<!e!foo>"
++#guard tagProperty "!<x:y>" == "!<x:y>"
++#guard tagProperty "a b>é" == "!<a%20b%3E%C3%A9>"
++#guard tagProperty "a%zz" == "!<a%25zz>"
++#guard tagProperty "a%2Fb%" == "!<a%2Fb%25>"
++#guard tagProperty "!a%zz" == "!<!a%25zz>"
++#guard tagProperty "!foo" true == "!<!foo>"
 +#guard tagProperty "!!int" true == "!<tag:yaml.org,2002:int>"
 +#guard tagProperty "!<!!int>" true == "!<!!int>"
- #guard tagProperty "!" true == "!"
- #guard dump (.scalar ⟨"v", .plain, some "!foo", none, none⟩) { verbatimTags := true } ==
-   "!<!foo> v"
++#guard tagProperty "!" true == "!"
++#guard dump (.scalar ⟨"v", .plain, some "!foo", none, none⟩) { verbatimTags := true } ==
++  "!<!foo> v"
++#guard dumpDocument
++    { value := .scalar ⟨"v", .plain, some "!foo", none, none⟩, directives := #[.tag "!" "tag:example.com,2000:"] } ==
++  "%TAG ! tag:example.com,2000:\n---\n!<!foo> v"
++#guard dumpDocument
++    { value := .scalar ⟨"v", .plain, some "!foo", none, none⟩, directives := #[.tag "!e!" "tag:example.com,2000:"] } ==
++  "%TAG !e! tag:example.com,2000:\n---\n!foo v"
++#guard dump (.scalar ⟨"5", .plain, some "tag:yaml.org,2002:int", none, none⟩)
++  { plainCoreScalars := false } == "!<tag:yaml.org,2002:int> 5"
++#guard dump (.scalar ⟨"v", .plain, some "tag:example.com,2000:foo", some "a", none⟩) ==
++  "!<tag:example.com,2000:foo> &a v"
++#guard dump (.sequence .flow #[.plainScalar "a"] (some "tag:yaml.org,2002:seq") none) ==
++  "!<tag:yaml.org,2002:seq> [a]"
++#guard dump (.mapping .block #[(.plainScalar "k", .plainScalar "v")]
++  (some "tag:yaml.org,2002:map") none) == "!<tag:yaml.org,2002:map>\nk: v"
+ #guard dump (.sequence .flow #[.plainScalar "a", .plainScalar "b"]) == "[a, b]"
+ #guard dump (.mapping .flow #[(.plainScalar "k", .plainScalar "v")]) == "{k: v}"
+ #guard dump (.sequence .flow #[]) == "[]"
+diff --git a/Tests/Guards/Proofs/DeadDeclarationCensus.lean b/Tests/Guards/Proofs/DeadDeclarationCensus.lean
+index 3256fec..1ac773c 100644
+--- a/Tests/Guards/Proofs/DeadDeclarationCensus.lean
++++ b/Tests/Guards/Proofs/DeadDeclarationCensus.lean
+@@ -127,8 +127,9 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
+ -- 2026-12-04 (§5.6 [39], review): population 14150 → 14161 (thm 10231 → 10237, def 2531 → 2536) — `Surface.UriEscapes`,
+ -- `propertyScanOk`/`propertyScanErr` and their `Ix` twins; StructureProduction's four `_run` lemmas,
+ -- `propertyScanEscapesOk_emitAt`, `propertyScanEscapesOk_of_dispatch`.  All reached: unreached stays 6043.
++-- Include the six tag writer and scalar identity declarations in the merged population.
+ def expectedDeadCensus : String :=
+-  "population=14161 thm=10237 def=2536 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6043 thm=4305 A-campaign=1215 A-orphan=95 C-api=1248 D-test-only=467 B-roster=3113 thm=2850 cluster-roots=1455"
++  "population=14167 thm=10237 def=2542 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6043 thm=4305 A-campaign=1215 A-orphan=95 C-api=1248 D-test-only=467 B-roster=3113 thm=2850 cluster-roots=1455"
+ 
+ /-- `B-roster=N` out of the summary. -/
+ def rosterCount (summary : String) : Option Nat := do
 diff --git a/Tests/Guards/Proofs/DumpRoundTrip.lean b/Tests/Guards/Proofs/DumpRoundTrip.lean
-index d9eb21c..de9cad7 100644
+index 2ea7473..f21a484 100644
 --- a/Tests/Guards/Proofs/DumpRoundTrip.lean
 +++ b/Tests/Guards/Proofs/DumpRoundTrip.lean
-@@ -194,10 +194,23 @@ private def docTagRoundTrips (input : String) : Bool :=
- #guard docTagRoundTrips "%TAG ! !\n---\n!foo a"
- #guard docTagRoundTrips "%TAG !e! tag:example.com,2000:\n---\n- !e!foo a\n- !bar b\n- !!str c"
+@@ -142,6 +142,103 @@ private def dumpRoundTrips (v : YamlValue) (cfg : DumpConfig := {}) : Bool :=
+ #guard dumpRoundTrips (.mapping .block #[
+   (.plainScalar "key", .sequence .block #[.plainScalar "a"])]) { indent := 4 }
  
++
++-- ═══════════════════════════════════════════════════════════════════
++-- §4k: Tags survive parse → dump → parse (verbatim and `%TAG`-expanded tags)
++-- ═══════════════════════════════════════════════════════════════════
++
++/-- Parse `input`, dump it, parse the dump: the two values are equal, tags included. -/
++private def tagRoundTrips (input : String) : Bool :=
++  match parseYamlSingle input with
++  | .ok v =>
++    (match parseYamlSingle (dump v { plainCoreScalars := false }) with
++     | .ok v' => v == v'
++     | .error _ => false)
++  | .error _ => false
++
++#guard tagRoundTrips "!<tag:yaml.org,2002:int> 5"
++#guard tagRoundTrips "%TAG !e! tag:example.com,2000:\n---\n!e!foo bar"
++#guard tagRoundTrips "%TAG !e! !my-\n---\n!e!x y"
++#guard tagRoundTrips "!<tag:yaml.org,2002:seq> [a, b]"
++#guard tagRoundTrips "!<tag:yaml.org,2002:map> {k: v}"
++#guard tagRoundTrips "!<tag:yaml.org,2002:map>\nk: v"
++#guard tagRoundTrips "!<tag:yaml.org,2002:seq>\n- a\n- !<x:y> b"
++#guard tagRoundTrips "[!<a:b> c, {!<d:e> f: !<g:h> i}]"
++#guard tagRoundTrips "!<!a,b> [c]"
++#guard tagRoundTrips "!<tag:x,2000:a%20b> v"
++#guard tagRoundTrips "!!str a"
++#guard tagRoundTrips "!foo a"
++#guard tagRoundTrips "!<!foo> a"
++#guard tagRoundTrips "! a"
++
++
++/-- Parse the document `input`, dump it with its directives, parse the dump: the
++    two values are equal, tags included. -/
++private def docTagRoundTrips (input : String) : Bool :=
++  match parseYamlSingleRaw input with
++  | .ok d =>
++    (match parseYamlSingleRaw (dumpDocument d { plainCoreScalars := false }) with
++     | .ok d' => d.value == d'.value
++     | .error _ => false)
++  | .error _ => false
++
++-- A `%TAG` directive that redeclares `!` or `!!` is kept by `dumpDocument`, so a
++-- shorthand on that handle is written verbatim and the directive cannot rebind it
++#guard docTagRoundTrips "%TAG ! tag:example.com,2000:\n---\n!<!foo> a"
++#guard docTagRoundTrips "%TAG ! tag:example.com,2000:\n---\n[!<!foo> a, !bar b, !<x:y> c]"
++#guard docTagRoundTrips "%TAG !! tag:example.com,2000:\n---\n!!int 5"
++#guard docTagRoundTrips "%TAG !! tag:example.com,2000:\n---\n!<tag:yaml.org,2002:int> 5"
++-- `%TAG !! !!` makes `!!str` a local tag; it is not written as the standard one
++#guard docTagRoundTrips "%TAG !! !!\n---\n!!str a"
++#guard docTagRoundTrips "%TAG !! !!\n---\n[!!int 5, !<!!map> {a: b}]"
++#guard docTagRoundTrips "%TAG ! !\n---\n!foo a"
++#guard docTagRoundTrips "%TAG !e! tag:example.com,2000:\n---\n- !e!foo a\n- !bar b\n- !!str c"
++
 +-- Keep locally resolved tags distinct from standard shorthand, even with identical
 +-- directives and node positions. Pin the emitted body independently of value equality.
 +private def dumpedDocument (src : String) (cfg : DumpConfig := {}) : Option String :=
@@ -616,19 +471,31 @@ index d9eb21c..de9cad7 100644
 +#guard dumpedDocument "!!int 5" == some "5"
 +#guard dumpedDocument "!!str a" { verbatimTags := true } == some "!<tag:yaml.org,2002:str> a"
 +
- -- A `%` that does not start a `%XX` escape is escaped, so the output is valid
- -- for a reader that checks tag escapes; a valid escape is kept
- #guard tagRoundTrips "!<tag:x,2000:a%2Fb> v"
--#guard (parseYamlSingle "!<a%zz> v").toOption.map (dump ·) == some "!<a%25zz> v"
-+#guard (parseYamlSingle "!<a%zz> v").isOk == false
-+#guard dump (.scalar ⟨"v", .plain, some "a%zz", none, none⟩) == "!<a%25zz> v"
- 
- -- Default config: only a `!!` shorthand core tag that says what the plain content
- -- already resolves to is left out (`plainCoreScalars`); a tag written as a URI
-@@ -219,6 +232,14 @@ private def defaultTagRoundTrips (input : String) : Bool :=
- #guard defaultTagRoundTrips "[!<tag:yaml.org,2002:int> 5, !<tag:yaml.org,2002:float> 1.5]"
- #guard defaultTagRoundTrips "%TAG !y! tag:yaml.org,2002:\n---\n{a: !y!int 5}"
- 
++-- A `%` that does not start a `%XX` escape is escaped, so the output is valid
++-- for a reader that checks tag escapes; a valid escape is kept
++#guard tagRoundTrips "!<tag:x,2000:a%2Fb> v"
++#guard (parseYamlSingle "!<a%zz> v").toOption.map (dump ·) == some "!<a%25zz> v"
++
++-- Default config: only a `!!` shorthand core tag that says what the plain content
++-- already resolves to is left out (`plainCoreScalars`); a tag written as a URI
++-- in the source is kept, so the value round-trips with its tag
++private def defaultTagRoundTrips (input : String) : Bool :=
++  match parseYamlSingle input with
++  | .ok v =>
++    (match parseYamlSingle (dump v) with
++     | .ok v' => v == v'
++     | .error _ => false)
++  | .error _ => false
++
++#guard (parseYamlSingle "!<tag:yaml.org,2002:int> 5").toOption.map (dump ·) ==
++  some "!<tag:yaml.org,2002:int> 5"
++#guard (parseYamlSingle "!!int 5").toOption.map (dump ·) == some "5"
++#guard defaultTagRoundTrips "!<tag:yaml.org,2002:int> 5"
++#guard defaultTagRoundTrips "!<tag:yaml.org,2002:str> 5"
++#guard defaultTagRoundTrips "!<tag:yaml.org,2002:float> 1.5"
++#guard defaultTagRoundTrips "[!<tag:yaml.org,2002:int> 5, !<tag:yaml.org,2002:float> 1.5]"
++#guard defaultTagRoundTrips "%TAG !y! tag:yaml.org,2002:\n---\n{a: !y!int 5}"
++
 +-- A directive belongs before its own document marker. Starting another
 +-- document before the directives creates a spurious empty document.
 +private def directedStream := "5\n...\n%TAG !! !!\n---\n!!int 5\n..."
@@ -638,87 +505,5 @@ index d9eb21c..de9cad7 100644
 +#guard (parseYamlRaw expectedStream).toOption.map Array.size == some 2
 +
  end L4YAML.Proofs.DumpRoundTrip
- 
- end Blanket
-diff --git a/Tests/Guards/Proofs/NarrowingWorthCensus.lean b/Tests/Guards/Proofs/NarrowingWorthCensus.lean
-index ec71f22..dd9db6e 100644
---- a/Tests/Guards/Proofs/NarrowingWorthCensus.lean
-+++ b/Tests/Guards/Proofs/NarrowingWorthCensus.lean
-@@ -919,7 +919,7 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
- -- 2026-11-22 (Lean v4.36.0): theorems 6450 → 6422, the no-op readings unmoved. The 28 are generated theorems v4.35.0 realized
- -- and v4.36.0 does not: 26 `eq_def` unfold lemmas (the `YamlValue.resolveAliases*` / `adaptForFlowContext` / `stripAnchors` and
- -- `Grammar.toYamlValue` / `stripAnnotations` families, `Emit.emit`, three scanner loops, …) and `ValidNode.plainScalar{Block,Flow}.congr_simp`.
--def expectedNoopTally : String := "theorems=6422 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
-+def expectedNoopTally : String := "theorems=6425 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
- -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
- -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
- -- grew and the predicate gained its tools.  What is new in kind: `AG` carries
-diff --git a/Tests/Guards/Proofs/TagResolution.lean b/Tests/Guards/Proofs/TagResolution.lean
-index 2009599..34e3e22 100644
---- a/Tests/Guards/Proofs/TagResolution.lean
-+++ b/Tests/Guards/Proofs/TagResolution.lean
-@@ -1,6 +1,7 @@
- module
- 
- public import L4YAML.Parser.Composition
-+public import L4YAML.Parser.IndexedComposition
- 
- 
- 
-@@ -8,6 +9,7 @@ public import L4YAML.Parser.Composition
- public meta import L4YAML.Spec.Types
- public meta import L4YAML.Parser.Composition
- public meta import L4YAML.Parser.State
-+public meta import L4YAML.Parser.IndexedComposition
- @[expose] public section Blanket
- 
- /-!
-@@ -177,6 +179,48 @@ namespace Tests.Guards.Proofs.TagResolution
-   | .ok (.scalar s) => s.tag == some "tag:yaml.org,2002:str"
-   | _ => false
- 
-+/-! ## §10: `%` escapes in tags — §5.6 [39] `ns-uri-char`
-+
-+A `%` in a verbatim tag, a shorthand suffix or a `%TAG` prefix must open
-+`"%" ns-hex-digit ns-hex-digit`; both scanners refuse anything else. -/
-+
-+/-- The scan error of the legacy pipeline is `malformedUriEscape`. -/
-+def refusesEscape (input : String) : Bool :=
-+  match parseYaml input with | .error (.malformedUriEscape ..) => true | _ => false
-+
-+/-- The scan error of the indexed pipeline is `malformedUriEscape`. -/
-+def refusesEscapeIx (input : String) : Bool :=
-+  match L4YAML.TokenParser.Indexed.parseYamlIx input with
-+  | .error (.malformedUriEscape ..) => true | _ => false
-+
-+/-- Both pipelines accept. -/
-+def acceptsBoth (input : String) : Bool :=
-+  (parseYaml input).isOk && (L4YAML.TokenParser.Indexed.parseYamlIx input).isOk
-+
-+-- Valid escapes are kept, undecoded.
-+#guard match parseYamlSingle "!<a%2Fb> v\n" with
-+  | .ok (.scalar s) => s.tag == some "a%2Fb"
-+  | _ => false
-+#guard ["!<a%2Fb> v\n", "!<a%2f%3A> v\n", "!<%41> v\n", "!e%21 v\n", "!!a%2Fb v\n",
-+        "%TAG !e! tag:x%2F\n--- !e!a%21 v\n", "%TAG !e! tag:x%2F\n--- v\n",
-+        "[!a%2Fb v, !<c%2F> w]\n", "k: !<a%2Fb> v\n"].all acceptsBoth
-+
-+-- Malformed escapes: one or no hex digit, a non-hex digit, a `%` at the end.
-+#guard ["!<a%zz> v\n", "!<a%> v\n", "!<a%2> v\n", "!<a%2G> v\n", "!<%> v\n", "!<a%%41> v\n",
-+        "!e!a%z v\n", "!a%z v\n", "!a% v\n", "!!a%4 v\n", "!a%2Fb%z v\n",
-+        "[!a%z v]\n", "k: !<a%zz> v\n", "- !a%zz\n", "&x !a%z v\n",
-+        "%TAG !e! tag:x%zz\n--- !e!a v\n", "%TAG !e! tag:x%\n--- v\n",
-+        "%TAG !e! tag:x%2\n--- v\n"].all
-+    (fun i => refusesEscape i && refusesEscapeIx i)
-+
-+-- The check itself.
-+#guard L4YAML.CharPredicates.uriEscapesOk "a%2Fb".toList
-+#guard L4YAML.CharPredicates.uriEscapesOk "".toList
-+#guard !L4YAML.CharPredicates.uriEscapesOk "%".toList
-+#guard !L4YAML.CharPredicates.uriEscapesOk "a%2".toList
-+#guard !L4YAML.CharPredicates.uriEscapesOk "a%zz".toList
-+#guard !L4YAML.CharPredicates.uriEscapesOk "%%41".toList
-+
- end Tests.Guards.Proofs.TagResolution
  
  end Blanket

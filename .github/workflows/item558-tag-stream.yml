@@ -11,11 +11,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [tag, joint]
+        variant: [joint]
     env:
       LEAN_NUM_THREADS: 2
       OWNER: f33ddd21b2a483e821f31021899b22f0583e0063
-      OLD: 09fd174a24e7feb238b76c32357fc222f08b5be5
+      OLD: bde8602e2553cbe893dfa97bce47abf2750f5138
       VARIANT: ${{ matrix.variant }}
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: nasa-jpl/L4YAML
-          ref: 09fd174a24e7feb238b76c32357fc222f08b5be5
+          ref: bde8602e2553cbe893dfa97bce47abf2750f5138
           path: source
           submodules: recursive
           fetch-depth: 0
@@ -39,7 +39,7 @@ jobs:
           tree=$(git write-tree)
           case "$VARIANT" in
             tag) test "$tree" = 8231a1b25d3125c52c56fdc915402dbd1721f831 ;;
-            joint) test "$tree" = 95a198328011dd57574d8c8e2da705739f67ecb0 ;;
+            joint) test "$tree" = e5a999522029f75e30254270fa543e91e49085e9 ;;
           esac
           git config user.name 'Metalogic Labs research'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -50,6 +50,31 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Replay exact historical and current native path and escape scenarios
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ROOT=$(realpath ../evidence/Research/Item558Tag)
+          OUT=$(realpath ../results)
+          cp lakefile.lean "$RUNNER_TEMP/original-lake"
+          trap 'cp "$RUNNER_TEMP/original-lake" lakefile.lean; rm -f ReviewReplay.lean ReviewBatch.lean ReviewQualification.lean' EXIT
+          for pair in 'Replay ReviewReplay' 'Batch ReviewBatch' 'Qualification ReviewQualification'; do
+            read -r from name <<< "$pair"
+            cp "$ROOT/$from.lean" "$name.lean"
+            echo "lean_exe $name where" >> lakefile.lean
+            echo "  root := \`$name" >> lakefile.lean
+          done
+          lake build ReviewReplay ReviewBatch ReviewQualification > "$OUT/focus-build.log" 2>&1
+          python3 -m venv "$RUNNER_TEMP/refyaml"
+          PY="$RUNNER_TEMP/refyaml/bin/python"
+          "$PY" -m pip -q install PyYAML
+          .lake/build/bin/ReviewReplay > "$OUT/historical-replay.log"
+          grep -Fx '=== Results: 251/252 passed ===' "$OUT/historical-replay.log"
+          grep -F '✗ expanded int: default elision retains resolved value' "$OUT/historical-replay.log"
+          "$PY" "$ROOT/paths.py" .lake/build/bin/ReviewBatch "$OUT/paths.json" > "$OUT/paths.log" 2>&1
+          "$PY" "$ROOT/matrix.py" .lake/build/bin/ReviewQualification "$OUT/matrix.json" > "$OUT/matrix.log" 2>&1
+          "$PY" "$ROOT/percent.py" .lake/build/bin/ReviewQualification "$OUT/percent.json" > "$OUT/percent.log" 2>&1
       - name: Compile and measure the declaration census
         working-directory: source
         run: |
