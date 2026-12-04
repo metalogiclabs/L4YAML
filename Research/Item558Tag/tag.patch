@@ -119,6 +119,28 @@ index 019fff4..965ef57 100644
        ps := ps.advance
      | _ => break
    -- §3.2.2.2/§7.1: the anchor OCCURS at the node's start event, so it is
+diff --git a/L4YAML/Proofs/RoundTrip/CommentProperties.lean b/L4YAML/Proofs/RoundTrip/CommentProperties.lean
+index 66b1432..3934e4b 100644
+--- a/L4YAML/Proofs/RoundTrip/CommentProperties.lean
++++ b/L4YAML/Proofs/RoundTrip/CommentProperties.lean
+@@ -492,7 +492,7 @@ open L4YAML.Dump in
+ /-- `dumpDocumentsWithComments` on empty array returns "". -/
+ lemma dumpDocumentsWithComments_empty (cfg : DumpConfig) :
+     dumpDocumentsWithComments #[] cfg = "" := by
+-  simp [dumpDocumentsWithComments]
++  simp [dumpDocumentsWithComments, dumpStreamWith]
+ 
+ open L4YAML.Dump in
+ /-- `dumpDocumentsWithComments` on singleton uses `dumpDocumentWithComments`. -/
+@@ -500,7 +500,7 @@ lemma dumpDocumentsWithComments_singleton (doc : YamlDocument)
+     (cfg : DumpConfig) :
+     dumpDocumentsWithComments #[doc] cfg =
+     dumpDocumentWithComments doc cfg := by
+-  simp [dumpDocumentsWithComments]
++  simp [dumpDocumentsWithComments, dumpStreamWith]
+ 
+ end L4YAML.Proofs.CommentProperties
+ 
 diff --git a/L4YAML/Spec/Types.lean b/L4YAML/Spec/Types.lean
 index 035a479..3378265 100644
 --- a/L4YAML/Spec/Types.lean

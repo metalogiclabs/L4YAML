@@ -38,8 +38,8 @@ jobs:
           git apply --index "../evidence/Research/Item558Tag/$VARIANT.patch"
           tree=$(git write-tree)
           case "$VARIANT" in
-            tag) test "$tree" = 4ea939e1ea5388867a7216272bd1561e5e21cdf5 ;;
-            joint) test "$tree" = 285feb767e8f20cb2f453813ee17e23f6a3b2921 ;;
+            tag) test "$tree" = 8231a1b25d3125c52c56fdc915402dbd1721f831 ;;
+            joint) test "$tree" = 95a198328011dd57574d8c8e2da705739f67ecb0 ;;
           esac
           git config user.name 'Metalogic Labs research'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -69,6 +69,7 @@ jobs:
           mkdir -p docs/reports
           lake exe adversarialinstantiation > ../results/adversarial.log 2>&1
           lake run run-all-tests -- docs/reports > ../results/native-suites.log 2>&1
+          python3 ../evidence/Research/Item558/strict-native.py ../results
           lake exe eventscore --suite yaml-test-suite > ../results/eventscore.log 2>&1
           for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
             lake run "$gate" > "../results/$gate.log" 2>&1

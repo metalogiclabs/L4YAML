@@ -220,6 +220,28 @@ index 379adf9..557e11c 100644
    · rename_i hpeek
      split at hok
      · exact absurd hok (by simp)
+diff --git a/L4YAML/Proofs/RoundTrip/CommentProperties.lean b/L4YAML/Proofs/RoundTrip/CommentProperties.lean
+index 66b1432..3934e4b 100644
+--- a/L4YAML/Proofs/RoundTrip/CommentProperties.lean
++++ b/L4YAML/Proofs/RoundTrip/CommentProperties.lean
+@@ -492,7 +492,7 @@ open L4YAML.Dump in
+ /-- `dumpDocumentsWithComments` on empty array returns "". -/
+ lemma dumpDocumentsWithComments_empty (cfg : DumpConfig) :
+     dumpDocumentsWithComments #[] cfg = "" := by
+-  simp [dumpDocumentsWithComments]
++  simp [dumpDocumentsWithComments, dumpStreamWith]
+ 
+ open L4YAML.Dump in
+ /-- `dumpDocumentsWithComments` on singleton uses `dumpDocumentWithComments`. -/
+@@ -500,7 +500,7 @@ lemma dumpDocumentsWithComments_singleton (doc : YamlDocument)
+     (cfg : DumpConfig) :
+     dumpDocumentsWithComments #[doc] cfg =
+     dumpDocumentWithComments doc cfg := by
+-  simp [dumpDocumentsWithComments]
++  simp [dumpDocumentsWithComments, dumpStreamWith]
+ 
+ end L4YAML.Proofs.CommentProperties
+ 
 diff --git a/L4YAML/Proofs/Scanner/DirectiveRuns.lean b/L4YAML/Proofs/Scanner/DirectiveRuns.lean
 index 554c3c5..d4fdb27 100644
 --- a/L4YAML/Proofs/Scanner/DirectiveRuns.lean
