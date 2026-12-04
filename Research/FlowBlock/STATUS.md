@@ -40,3 +40,11 @@ lake env lean -j1 Research/FlowBlock/ProofPacket.lean
 The earlier consumer-only candidate at local commit 1cc61888 was insufficient. The final packet ties the flow-close, handoff and grammar to concrete scanner states. Initial compilation exposed missing cache objects and then incomplete DecidableEq instances in the research harness. The first independent axiom audit failed on an unreadable inherited private axiom. Importing the relevant private proof modules made the claims readable; all 88 then passed the existing replay validator. The failed audit is retained beside the passing log.
 
 This remains an isolated research prototype. Its concrete adversarial controls were added after construction, a declared departure from the repository's before-proof rule. The generic handoff has one constructed instance, not the full producer-domain adversarial qualification required for production. No default-build census pins were changed.
+
+## Generalization under qualification
+
+The follow-up modules add exact-event conversion across all TEN annotated flow types (correcting prediction 1's count of eight), retained base-close evidence, a flow invariant with fixed opening position and pre-open trace, the corresponding actual transition proofs, and the opening's scanner correspondence. These have compiled locally. The complete finite ScanTraceGap for `[a]: b` has also compiled, and `traceThroughFold` runs the existing `scan_trace_of_gap` without an assumed gap.
+
+The first-open producer and its corpus controls are CANDIDATE pending the new qualification. Its declared scope is a single-line input, a collection opened on the first scanner step, and an immediate colon after the base close. It does not accept a grammatical key as a premise. Property-prefixed top-level opens and arbitrary multiline surrounding documents remain outside that scope. A full universal B and the three R2 retirements are not claimed.
+
+Upstream #411 was reconciled again at 62c923029f94f921579127c9cf55bcd06cccd599: only its test/documentation additions changed after our earlier a7efe3f8 pin; flow implementation unchanged. The new isolated workflow builds the exact source tree, then the research modules, independently replays their axioms, and checks the existing census and proof gates. A queued or running workflow is not a successful qualification.
