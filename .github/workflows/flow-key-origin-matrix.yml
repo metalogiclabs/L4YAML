@@ -1,0 +1,49 @@
+name: Actual flow-key origin matrix
+on:
+  push:
+    branches: [research/flow-key-origin-matrix-c2370e7]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: c2370e7fa42e701f69d18306acd3ddd7e7827800
+          path: source
+          persist-credentials: false
+      - name: Bind source and toolchain
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p ../results
+          test "$(git rev-parse HEAD)" = c2370e7fa42e701f69d18306acd3ddd7e7827800
+          git rev-parse HEAD HEAD^{tree} | tee ../results/source.txt
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Execute actual preprocessed colon matrix
+        working-directory: source
+        run: |
+          set -euo pipefail
+          lean --version | tee ../results/toolchain.txt
+          lake build +L4YAML.Parser.Composition 2>&1 | tee ../results/build.log
+          cp ../evidence/Research/FlowBlock/OriginMatrix.lean OriginMatrix.lean
+          sha256sum OriginMatrix.lean | tee ../results/probe.sha256
+          lake env lean OriginMatrix.lean 2>&1 | tee ../results/matrix.log
+          grep -q '^FLOW_KEY_ORIGIN_MATRIX_COMPLETE$' ../results/matrix.log
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flow-key-origin-matrix
+          path: results/
+          if-no-files-found: error
