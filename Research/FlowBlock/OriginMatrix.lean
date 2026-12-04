@@ -32,14 +32,14 @@ def gaps : List String := ["", " ", "\t", "  \t ", "\n", "\r\n"]
   let mut acceptedOther := 0
   let mut parseAccepted := 0
   let mut reached := 0
-  for prefix in prefixes do
+  for pre in prefixes do
     for prop in properties do
       for body in bodies do
         for gap in gaps do
           let key := prop ++ body ++ gap
-          let input := prefix ++ key ++ ": value"
-          let target := (prefix ++ key).utf8ByteSize
-          let expectedOffset := prefix.utf8ByteSize
+          let input := pre ++ key ++ ": value"
+          let target := (pre ++ key).utf8ByteSize
+          let expectedOffset := pre.utf8ByteSize
           let parseOk := (parseYamlRaw input).toOption.isSome
           total := total + 1
           if parseOk then parseAccepted := parseAccepted + 1
