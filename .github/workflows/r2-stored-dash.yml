@@ -1,4 +1,4 @@
-name: R2 stored value continuation experiment
+name: R2 stored value continuation census
 on:
   push:
     branches: [research/r2-stored-value-dash-0c1ec58a]
@@ -10,6 +10,7 @@ jobs:
     timeout-minutes: 100
     env:
       LEAN_NUM_THREADS: 1
+      ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,19 +42,6 @@ jobs:
           set -euo pipefail
           lean --version > ../results/toolchain.txt
           lake build +L4YAML.Proofs.Production.DocumentProduction +Scripts.Path.CapstonePath > ../results/public-build.log 2>&1
-      - name: Compile strict obligation experiment
-        working-directory: source
-        run: |
-          set -uo pipefail
-          gzip -dc ../evidence/Research/StoredDash/strict.patch.gz | git apply -
-          cp L4YAML/Proofs/Production/StreamAccum.lean ../results/Strict.lean
-          sha256sum ../results/Strict.lean > ../results/strict-source.sha256
-          set +e
-          lake env lean -j1 -DElab.async=false ../results/Strict.lean > ../results/strict.log 2>&1
-          result=$?
-          set -e
-          echo "$result" > ../results/strict.exit
-          test "$result" -eq 0 -o "$result" -eq 1
       - name: Measure critical positions and axiom profiles
         working-directory: source
         run: |
