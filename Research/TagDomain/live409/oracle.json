@@ -1,0 +1,566 @@
+{
+  "comparisons": 56,
+  "semantic_mismatches": 18,
+  "results": [
+    {
+      "source": "%TAG !! !!\n---\n!!null null",
+      "config": "default",
+      "loader": "SafeLoader",
+      "tag_before": "!!null",
+      "tag_after": "tag:yaml.org,2002:null",
+      "content_before": "null",
+      "content_after": "null",
+      "preserved": false
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!null null",
+      "config": "default",
+      "loader": "CSafeLoader",
+      "tag_before": "!!null",
+      "tag_after": "tag:yaml.org,2002:null",
+      "content_before": "null",
+      "content_after": "null",
+      "preserved": false
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!null null",
+      "config": "keep",
+      "loader": "SafeLoader",
+      "tag_before": "!!null",
+      "tag_after": "!!null",
+      "content_before": "null",
+      "content_after": "null",
+      "preserved": true
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!null null",
+      "config": "keep",
+      "loader": "CSafeLoader",
+      "tag_before": "!!null",
+      "tag_after": "!!null",
+      "content_before": "null",
+      "content_after": "null",
+      "preserved": true
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!null null",
+      "config": "verbatim",
+      "loader": "SafeLoader",
+      "tag_before": "!!null",
+      "tag_after": "tag:yaml.org,2002:null",
+      "content_before": "null",
+      "content_after": "null",
+      "preserved": false
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!null null",
+      "config": "verbatim",
+      "loader": "CSafeLoader",
+      "tag_before": "!!null",
+      "tag_after": "tag:yaml.org,2002:null",
+      "content_before": "null",
+      "content_after": "null",
+      "preserved": false
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!null null",
+      "config": "both",
+      "loader": "SafeLoader",
+      "tag_before": "!!null",
+      "tag_after": "!!null",
+      "content_before": "null",
+      "content_after": "null",
+      "preserved": true
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!null null",
+      "config": "both",
+      "loader": "CSafeLoader",
+      "tag_before": "!!null",
+      "tag_after": "!!null",
+      "content_before": "null",
+      "content_after": "null",
+      "preserved": true
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!bool true",
+      "config": "default",
+      "loader": "SafeLoader",
+      "tag_before": "!!bool",
+      "tag_after": "tag:yaml.org,2002:bool",
+      "content_before": "true",
+      "content_after": "true",
+      "preserved": false
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!bool true",
+      "config": "default",
+      "loader": "CSafeLoader",
+      "tag_before": "!!bool",
+      "tag_after": "tag:yaml.org,2002:bool",
+      "content_before": "true",
+      "content_after": "true",
+      "preserved": false
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!bool true",
+      "config": "keep",
+      "loader": "SafeLoader",
+      "tag_before": "!!bool",
+      "tag_after": "!!bool",
+      "content_before": "true",
+      "content_after": "true",
+      "preserved": true
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!bool true",
+      "config": "keep",
+      "loader": "CSafeLoader",
+      "tag_before": "!!bool",
+      "tag_after": "!!bool",
+      "content_before": "true",
+      "content_after": "true",
+      "preserved": true
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!bool true",
+      "config": "verbatim",
+      "loader": "SafeLoader",
+      "tag_before": "!!bool",
+      "tag_after": "tag:yaml.org,2002:bool",
+      "content_before": "true",
+      "content_after": "true",
+      "preserved": false
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!bool true",
+      "config": "verbatim",
+      "loader": "CSafeLoader",
+      "tag_before": "!!bool",
+      "tag_after": "tag:yaml.org,2002:bool",
+      "content_before": "true",
+      "content_after": "true",
+      "preserved": false
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!bool true",
+      "config": "both",
+      "loader": "SafeLoader",
+      "tag_before": "!!bool",
+      "tag_after": "!!bool",
+      "content_before": "true",
+      "content_after": "true",
+      "preserved": true
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!bool true",
+      "config": "both",
+      "loader": "CSafeLoader",
+      "tag_before": "!!bool",
+      "tag_after": "!!bool",
+      "content_before": "true",
+      "content_after": "true",
+      "preserved": true
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!int 5",
+      "config": "default",
+      "loader": "SafeLoader",
+      "tag_before": "!!int",
+      "tag_after": "tag:yaml.org,2002:int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": false
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!int 5",
+      "config": "default",
+      "loader": "CSafeLoader",
+      "tag_before": "!!int",
+      "tag_after": "tag:yaml.org,2002:int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": false
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!int 5",
+      "config": "keep",
+      "loader": "SafeLoader",
+      "tag_before": "!!int",
+      "tag_after": "!!int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!int 5",
+      "config": "keep",
+      "loader": "CSafeLoader",
+      "tag_before": "!!int",
+      "tag_after": "!!int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!int 5",
+      "config": "verbatim",
+      "loader": "SafeLoader",
+      "tag_before": "!!int",
+      "tag_after": "tag:yaml.org,2002:int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": false
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!int 5",
+      "config": "verbatim",
+      "loader": "CSafeLoader",
+      "tag_before": "!!int",
+      "tag_after": "tag:yaml.org,2002:int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": false
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!int 5",
+      "config": "both",
+      "loader": "SafeLoader",
+      "tag_before": "!!int",
+      "tag_after": "!!int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!int 5",
+      "config": "both",
+      "loader": "CSafeLoader",
+      "tag_before": "!!int",
+      "tag_after": "!!int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!float 1.5",
+      "config": "default",
+      "loader": "SafeLoader",
+      "tag_before": "!!float",
+      "tag_after": "tag:yaml.org,2002:float",
+      "content_before": "1.5",
+      "content_after": "1.5",
+      "preserved": false
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!float 1.5",
+      "config": "default",
+      "loader": "CSafeLoader",
+      "tag_before": "!!float",
+      "tag_after": "tag:yaml.org,2002:float",
+      "content_before": "1.5",
+      "content_after": "1.5",
+      "preserved": false
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!float 1.5",
+      "config": "keep",
+      "loader": "SafeLoader",
+      "tag_before": "!!float",
+      "tag_after": "!!float",
+      "content_before": "1.5",
+      "content_after": "1.5",
+      "preserved": true
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!float 1.5",
+      "config": "keep",
+      "loader": "CSafeLoader",
+      "tag_before": "!!float",
+      "tag_after": "!!float",
+      "content_before": "1.5",
+      "content_after": "1.5",
+      "preserved": true
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!float 1.5",
+      "config": "verbatim",
+      "loader": "SafeLoader",
+      "tag_before": "!!float",
+      "tag_after": "tag:yaml.org,2002:float",
+      "content_before": "1.5",
+      "content_after": "1.5",
+      "preserved": false
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!float 1.5",
+      "config": "verbatim",
+      "loader": "CSafeLoader",
+      "tag_before": "!!float",
+      "tag_after": "tag:yaml.org,2002:float",
+      "content_before": "1.5",
+      "content_after": "1.5",
+      "preserved": false
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!float 1.5",
+      "config": "both",
+      "loader": "SafeLoader",
+      "tag_before": "!!float",
+      "tag_after": "!!float",
+      "content_before": "1.5",
+      "content_after": "1.5",
+      "preserved": true
+    },
+    {
+      "source": "%TAG !! !!\n---\n!!float 1.5",
+      "config": "both",
+      "loader": "CSafeLoader",
+      "tag_before": "!!float",
+      "tag_after": "!!float",
+      "content_before": "1.5",
+      "content_after": "1.5",
+      "preserved": true
+    },
+    {
+      "source": "!!int 5",
+      "config": "default",
+      "loader": "SafeLoader",
+      "tag_before": "tag:yaml.org,2002:int",
+      "tag_after": "tag:yaml.org,2002:int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!!int 5",
+      "config": "default",
+      "loader": "CSafeLoader",
+      "tag_before": "tag:yaml.org,2002:int",
+      "tag_after": "tag:yaml.org,2002:int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!!int 5",
+      "config": "keep",
+      "loader": "SafeLoader",
+      "tag_before": "tag:yaml.org,2002:int",
+      "tag_after": "tag:yaml.org,2002:int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!!int 5",
+      "config": "keep",
+      "loader": "CSafeLoader",
+      "tag_before": "tag:yaml.org,2002:int",
+      "tag_after": "tag:yaml.org,2002:int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!!int 5",
+      "config": "verbatim",
+      "loader": "SafeLoader",
+      "tag_before": "tag:yaml.org,2002:int",
+      "tag_after": "tag:yaml.org,2002:int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!!int 5",
+      "config": "verbatim",
+      "loader": "CSafeLoader",
+      "tag_before": "tag:yaml.org,2002:int",
+      "tag_after": "tag:yaml.org,2002:int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!!int 5",
+      "config": "both",
+      "loader": "SafeLoader",
+      "tag_before": "tag:yaml.org,2002:int",
+      "tag_after": "!!int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": false
+    },
+    {
+      "source": "!!int 5",
+      "config": "both",
+      "loader": "CSafeLoader",
+      "tag_before": "tag:yaml.org,2002:int",
+      "tag_after": "!!int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": false
+    },
+    {
+      "source": "!<tag:yaml.org,2002:int> 5",
+      "config": "default",
+      "loader": "SafeLoader",
+      "tag_before": "tag:yaml.org,2002:int",
+      "tag_after": "tag:yaml.org,2002:int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!<tag:yaml.org,2002:int> 5",
+      "config": "default",
+      "loader": "CSafeLoader",
+      "tag_before": "tag:yaml.org,2002:int",
+      "tag_after": "tag:yaml.org,2002:int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!<tag:yaml.org,2002:int> 5",
+      "config": "keep",
+      "loader": "SafeLoader",
+      "tag_before": "tag:yaml.org,2002:int",
+      "tag_after": "tag:yaml.org,2002:int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!<tag:yaml.org,2002:int> 5",
+      "config": "keep",
+      "loader": "CSafeLoader",
+      "tag_before": "tag:yaml.org,2002:int",
+      "tag_after": "tag:yaml.org,2002:int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!<tag:yaml.org,2002:int> 5",
+      "config": "verbatim",
+      "loader": "SafeLoader",
+      "tag_before": "tag:yaml.org,2002:int",
+      "tag_after": "tag:yaml.org,2002:int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!<tag:yaml.org,2002:int> 5",
+      "config": "verbatim",
+      "loader": "CSafeLoader",
+      "tag_before": "tag:yaml.org,2002:int",
+      "tag_after": "tag:yaml.org,2002:int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!<tag:yaml.org,2002:int> 5",
+      "config": "both",
+      "loader": "SafeLoader",
+      "tag_before": "tag:yaml.org,2002:int",
+      "tag_after": "tag:yaml.org,2002:int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!<tag:yaml.org,2002:int> 5",
+      "config": "both",
+      "loader": "CSafeLoader",
+      "tag_before": "tag:yaml.org,2002:int",
+      "tag_after": "tag:yaml.org,2002:int",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!local 5",
+      "config": "default",
+      "loader": "SafeLoader",
+      "tag_before": "!local",
+      "tag_after": "!local",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!local 5",
+      "config": "default",
+      "loader": "CSafeLoader",
+      "tag_before": "!local",
+      "tag_after": "!local",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!local 5",
+      "config": "keep",
+      "loader": "SafeLoader",
+      "tag_before": "!local",
+      "tag_after": "!local",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!local 5",
+      "config": "keep",
+      "loader": "CSafeLoader",
+      "tag_before": "!local",
+      "tag_after": "!local",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!local 5",
+      "config": "verbatim",
+      "loader": "SafeLoader",
+      "tag_before": "!local",
+      "tag_after": "!local",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!local 5",
+      "config": "verbatim",
+      "loader": "CSafeLoader",
+      "tag_before": "!local",
+      "tag_after": "!local",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!local 5",
+      "config": "both",
+      "loader": "SafeLoader",
+      "tag_before": "!local",
+      "tag_after": "!local",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    },
+    {
+      "source": "!local 5",
+      "config": "both",
+      "loader": "CSafeLoader",
+      "tag_before": "!local",
+      "tag_after": "!local",
+      "content_before": "5",
+      "content_after": "5",
+      "preserved": true
+    }
+  ]
+}

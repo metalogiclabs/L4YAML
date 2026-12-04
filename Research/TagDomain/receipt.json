@@ -67,8 +67,9 @@
     "owner": "3a51ee153556c8411b3bd3946e528301a4244f83",
     "source": "a1442869f191c28d349740f1c0320cbe1a0b933a",
     "tree": "0206e5dfaade7ed0f425203954d33b519883cdf7",
-    "harness": "4cb1187f2f7d25d30de2024ed8d8751345f167ed",
-    "run": 47438406855
+    "harness": "fe81047e8ccb7d5f063071737aedf54e7609939e",
+    "run": 47440172731,
+    "superseded_cancelled_run": 47438406855
   },
   "individual_guards": {
     "scanner_source": "bde8602e2553cbe893dfa97bce47abf2750f5138",
@@ -77,5 +78,21 @@
     "tag_exit": 0,
     "scanner_build_jobs": 109,
     "tag_build_jobs": 55
+  },
+  "latest_409_replay": {
+    "state": "WARRANTED defect on exact source",
+    "source": "392e67a25aa7b29525c5fc1d1e964e346332242b",
+    "source_tree": "b7961198261b8d0b2369f8201253bb28b5510672",
+    "harness": "72633c0957ff518f168bbd175a5e53fba96f53ed",
+    "run": 47441082531,
+    "artifact": 15896534215,
+    "artifact_sha256": "85aaf9e3648f70d3ba04d59247d8b376c0f753a0807769e289d97a79131c3cc0",
+    "native_parsers_agree": 7,
+    "independent_semantic_comparisons": 56,
+    "semantic_mismatches": 18,
+    "four_rebound_defaults_lose_tag": true,
+    "verbatim_only_does_not_fix": true,
+    "keep_scalars_retains_local_tag": true,
+    "schema_already_conflates_local_rebound_core": true
   }
 }
