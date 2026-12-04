@@ -1,0 +1,71 @@
+name: R2 original frame spend compiler price
+on:
+  push:
+    branches: [research/r2-original-frame-spend-20261205]
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      LEAN_NUM_THREADS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: metalogiclabs/L4YAML
+          ref: 0c1ec58a35636adda232c2dcfd0765d674c808e5
+          path: source
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Restore exact private research source
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p ../results
+          git bundle verify ../evidence/Research/R2Compact/source.bundle
+          git fetch ../evidence/Research/R2Compact/source.bundle refs/heads/retained-r2-BankPublic
+          git switch --detach FETCH_HEAD
+          git rev-parse HEAD HEAD^{tree} > ../results/source.txt
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Compile dependencies for the strict compiler experiment
+        working-directory: source
+        run: |
+          set -euo pipefail
+          lean --version > ../results/toolchain.log
+          lake build +L4YAML.Proofs.Production.DocumentProduction +Scripts.Path.CapstonePath > ../results/public-build.log 2>&1
+          grep -n 'bank.atCompactDash\|parentValue := some' L4YAML/Proofs/Production/StreamAccum.lean > ../results/transport-callers.txt
+      - name: Execute strict production compiler experiment
+        working-directory: source
+        run: |
+          set -euo pipefail
+          gzip -dc ../evidence/Research/R2Compact/strict.patch.gz > ../results/strict.patch
+          mkdir -p ../strict
+          cp L4YAML/Proofs/Production/StreamAccum.lean ../results/public-source.lean
+          git apply ../results/strict.patch
+          sha256sum L4YAML/Proofs/Production/StreamAccum.lean | tee ../results/strict-parent.sha256
+          python3 ../evidence/Research/R2Compact/original-frame-spend.py
+          sha256sum L4YAML/Proofs/Production/StreamAccum.lean | tee ../results/candidate.sha256
+          git diff -- L4YAML/Proofs/Production/StreamAccum.lean > ../results/candidate.patch
+          set +e
+          lake env lean -j1 -DElab.async=false L4YAML/Proofs/Production/StreamAccum.lean > ../results/strict-compiler.log 2>&1
+          outcome=$?
+          set -e
+          echo "$outcome" > ../results/strict-exit.txt
+          test "$outcome" = 0 -o "$outcome" = 1
+          grep -c 'error:' ../results/strict-compiler.log > ../results/strict-error-count.txt || true
+          cp L4YAML/Proofs/Production/StreamAccum.lean ../results/strict-source.lean
+          git diff --check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r2-original-frame-spend
+          path: results/
+          if-no-files-found: error
