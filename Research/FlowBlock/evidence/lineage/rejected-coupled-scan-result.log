@@ -1,0 +1,5 @@
+Generalized handoff axiom replay passed: 120 nonstandard claims independently checked
+Research/FlowBlock/Audit.lean:40:0: error: Final proof fell back to hand-built key path: [FlowBlockResearch.EndToEndWitness.traceThroughFold,
+ FlowBlockResearch.Concrete.scanTrace,
+ FlowBlockResearch.Concrete.grammar,
+ FlowBlockResearch.Concrete.key]

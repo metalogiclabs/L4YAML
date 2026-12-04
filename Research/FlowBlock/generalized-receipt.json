@@ -1,0 +1,30 @@
+{
+  "state": "WARRANTED_LOCAL",
+  "scope": "first-open single-line key producer; exact-event grammar conversion; fixed-origin mapping continuation preservation and colon thaw; finite generated-key full ScanTraceGap on [a]: b",
+  "independent_axiom_replays": 119,
+  "producer_positive_cases": 11,
+  "producer_scope_controls": 5,
+  "global_R2_retirements": 0,
+  "universal_B": "UNKNOWN",
+  "hosted_run": 47438054956,
+  "hosted_source": "dec0fdda4502bee691455ac2864821edffa32cb9",
+  "hosted_result": "SUCCESS_FOR_PREDECESSOR_ONLY",
+  "source_sha256": {
+    "Research/FlowBlock/Audit.lean": "6a2ec3e8c21aba16085a6c9dba35c042a83feb79bfe990218e75f4fb4b3fddb1",
+    "Research/FlowBlock/EndToEndWitness.lean": "85bfd70d758eb6d11482a88372b9a1e754af02234530472fa037d2b01ff42dcc",
+    "Research/FlowBlock/FrozenFlow.lean": "5259b0bc808b2c5f6ed5bc361e3c324526af7378edc592b40c7fca988573b283",
+    "Research/FlowBlock/MappingContinuation.lean": "4be2211789f11676bc76f83a515d79ce5c2b0f28d56b98168ac9a61c0084a5f0",
+    "Research/FlowBlock/OpenOrigin.lean": "a6b56110dbbd1228affaccf3edd85d1d3b7bcbb0e74fa25049a65d90043d1f06",
+    "Research/FlowBlock/Producer.lean": "37bc1da57d7d3a3628782f2176f334a5a55e63cc072058031087c057d6ded40c",
+    "Research/FlowBlock/ProducerTests.lean": "9be84332eda8304e3c8f9ecf7f9edd0366aabeb275f76b03742f74f1fc0fea11",
+    "Research/FlowBlock/ProofPacket.lean": "66cabd69a39b5fa57bbded64934c56c7844fe8c0c06260d4dbd3693c5abe2301",
+    "Research/FlowBlock/RetainedClose.lean": "2a7efb2a89e3e519fc02d1d8a524c2f197475f63dbe6d162da6c1fee18e41428",
+    "Research/FlowBlock/TraceKeyLift.lean": "a2b36dc94dcfcb2816162731d00f27fcadec699b1eeab259c174943940177e93"
+  },
+  "R2_reconciled_page_revision": "2026-12-04T21:57:06.981Z",
+  "R2_ProducerDomain_sha256": "fe15ba9b9cb8daf0e5d959ca849e1a9ba30d7ff7b79da14889e7532250dbf103",
+  "proof_lineage": "PASS: generated key, mapping thaw, owner close, actual colon, EOF fold; manual key path excluded",
+  "hosted_artifact": 15897997555,
+  "hosted_artifact_sha256": "2d2d81c8917f5ff4132aa0a3c2a03ca99554aca882121b11d846a9474ed33e31",
+  "current_source_hosted_result": "PENDING"
+}

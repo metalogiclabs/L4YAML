@@ -1,5 +1,8 @@
 module
 public import Research.FlowBlock.ProofPacket
+public import Research.FlowBlock.Producer
+public import Research.FlowBlock.MappingContinuation
+public meta import Research.FlowBlock.Producer
 public meta import Research.FlowBlock.ProofPacket
 public meta import L4YAML.Scanner.Scanner
 public meta import L4YAML.Proofs.Serialization.TokenEvents
@@ -11,6 +14,85 @@ open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serializa
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.Serialization.TraceOf.DocBridge
 open L4YAML.Proofs.Serialization.TokenEvents
 open FlowBlockResearch.Concrete
+
+/-- The actual seed preprocessing state, whose cursor is the start of `[a]`. -/
+@[expose] def prep : ScannerState :=
+  match scanNextToken_preprocess (scanSeed input) with
+  | .ok (some (s,_)) => s
+  | _ => scanSeed input
+
+lemma preprocess0 : scanNextToken_preprocess (scanSeed input) = .ok (some (prep,'[')) := by
+  native_decide
+
+lemma corrPrep : ScannerSurfCorr prep (p 0) := by
+  refine ⟨?_, by native_decide, by native_decide, ?_, ?_⟩
+  · have hin : prep.input = input := by native_decide
+    have hoff : prep.offset = 0 := by native_decide
+    rw [hin,hoff]
+    exact chars_from_zero_toList input
+  · exact ⟨[], by native_decide, by native_decide⟩
+  · intro i hi hp
+    have hs : prep.indents.size = 1 := by native_decide
+    omega
+
+/-- This key is derived from the real opening/interior/closing walk. No hand-built
+flow or key grammar is used by the colon, value or EOF proof below. -/
+lemma producedKey : TImplicitKey (p 0) (p 3) [] := by
+  obtain ⟨base,finish,events,sc,hs,hcorr,hkey,hgo,_,pr,c,hpr,hbase⟩ :=
+    Producer.key_of_keyWalkB_named (input := input) (k := 1) (by native_decide)
+  rw [preprocess0] at hpr
+  cases hpr
+  have hb : base = p 0 := ScannerSurfCorr_unique hbase corrPrep
+  have he : OwnerWitness.P158.stateAt input 3 = some (st 3) := by native_decide
+  rw [he] at hs
+  cases hs
+  have hf : finish = p 3 := ScannerSurfCorr_unique hcorr corr3
+  have hg : goOut (st 3).tokens.toList [] = ([],[]) := by native_decide
+  have hev : events = [] := congrArg Prod.fst (hgo.symm.trans hg)
+  simpa [hb,hf,hev] using hkey
+
+/-- The completed content is retained from the actual flow walk, at the exact
+opening and closing cursors identified by scanner/surface correspondence. -/
+lemma closedFromFlow : ClosedFlowAt (p 0) (p 0) [] (st 3) := by
+  obtain ⟨base,ev_pre,sc,hs,_,_,_,closed,he,pr,c,hpr,hbase⟩ :=
+    Producer.close_origin_of_walk_named (input := input) (k := 1) (by native_decide)
+  subst ev_pre
+  rw [preprocess0] at hpr
+  cases hpr
+  have hb : base = p 0 := ScannerSurfCorr_unique hbase corrPrep
+  have heq : OwnerWitness.P158.stateAt input 3 = some (st 3) := by native_decide
+  rw [heq] at hs
+  cases hs
+  simpa [hb,p] using closed
+
+/-- The mapping route exists before opening the flow key. -/
+lemma originBeforeKey : MappingOrigin (p 0) (p 0) (p 0) [] := by
+  exact ⟨p 0,p 0,[],[],[],beforeColon.stream,.zero _,.bare rfl,rfl,
+    by simpa [p] using rootMapRoute⟩
+
+/-- The generic thaw produces the key, uses the owner's actual closing bundle,
+and applies the real colon production. -/
+lemma depthAfterColon : TDepth0 (p 0) (st 4) := by
+  apply originBeforeKey.thaw closedFromFlow FlowBlockResearch.Concrete.close.2
+    (by native_decide) _ (by native_decide) (by native_decide)
+  intro finish _
+  rintro ⟨span,hspan,c,hmem,hbreak⟩
+  have hc : c ∈ input.toList := by
+    change c ∈ (p 0).chars
+    rw [hspan]
+    exact List.mem_append_left _ hmem
+  have hall : (input.toList.all fun c => c != '\n' && c != '\r') = true := by decide
+  have hne := (List.all_eq_true.mp hall) c hc
+  simp only [Bool.and_eq_true,bne_iff_ne] at hne
+  have hb : c = '\n' ∨ c = '\r' := by
+    simpa [L4YAML.CharPredicates.isLineBreakProp,L4YAML.CharPredicates.isLineFeedProp,
+      L4YAML.CharPredicates.isCarriageReturnProp] using hbreak
+  exact hb.elim hne.1 hne.2
+
+lemma grammar : TLYamlStream (p 0) (p 6) [] := by
+  exact rootMapRoute (p 6) []
+    (TBlockMapEntries.single 0 (p 0) (p 0) (p 6) [] (.zero _)
+      (.implicitKeyNode 0 (p 0) (p 3) (p 4) (p 6) [] [] producedKey (.mk _ _) value))
 
 lemma eofComments_identity {col : Nat} {endPos : SurfPos} (h : SSLComments ⟨[],col⟩ endPos) :
     endPos = ⟨[],col⟩ := by
@@ -38,7 +120,7 @@ lemma corr5 : ScannerSurfCorr (st 5) (p 6) := by
     have ht := Array.getElem?_eq_getElem hi
     rw [ht] at h1
     have hc := Option.some.inj h1
-    simp only [Option.map_some] at hc
+    dsimp only at hc
     omega
 
 lemma depthAfterValue : TDepth0 (p 0) (st 5) := by
@@ -112,10 +194,16 @@ lemma gap : ScanTraceGap B BF input where
       rw [hev]
       exact grammar
 
+/-- A standalone executable result: importing a conjunction's first projection
+would also retain its unrelated, older hand-built grammar proof in the dependency
+graph. Keep scanner acceptance independent of the grammar being proved. -/
+lemma scanSuccess : scan input = .ok output := by native_decide
+
 /-- The capstone fold now runs without an assumed ScanTraceGap on `[a]: b`. -/
 lemma traceThroughFold : TraceOf input (tokenEvents output) :=
-  scan_trace_of_gap input output gap scanTrace.1
+  scan_trace_of_gap input output gap scanSuccess
 
+#print axioms producedKey
 #print axioms gap
 #print axioms traceThroughFold
 end FlowBlockResearch.EndToEndWitness

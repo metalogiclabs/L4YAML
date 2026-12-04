@@ -3,7 +3,8 @@ on:
   push:
     branches: [feature/flow-block-handoff]
     paths:
-      - Research/FlowBlock/**
+      - Research/FlowBlock/*.lean
+      - Research/FlowBlock/qualify.sh
       - .github/workflows/flow-block-handoff.yml
   workflow_dispatch:
 permissions:
@@ -11,7 +12,7 @@ permissions:
 jobs:
   qualify:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,7 +25,11 @@ jobs:
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
       - name: Install native dependencies
         run: sudo apt-get update -qq && sudo apt-get install -y libsqlite3-dev pkg-config ripgrep
-      - name: Compile exact source, check proofs and replay axioms
+      - name: Build exact production source
+        run: |
+          mkdir -p qualification
+          lake build > qualification/initial-build.log 2>&1
+      - name: Compile research, replay axioms and check gates
         run: bash Research/FlowBlock/qualify.sh
       - name: Retain qualification evidence
         if: always()

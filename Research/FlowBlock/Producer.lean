@@ -33,9 +33,10 @@ lemma pinned_at {input : String} {base : SurfPos} {ev_pre : List Event} {s1 : Sc
 
 /-- Every first-open walk preserves its actual opening position and pre-open
 trace through arbitrary nested interiors, then returns the completed T node. -/
-lemma close_origin_of_walk {input : String} {k : Nat} (hw : walkB input k = true) :
+lemma close_origin_of_walk_named {input : String} {k : Nat} (hw : walkB input k = true) :
     ∃ base ev_pre sc, stateAt input (k+2) = some sc ∧ base.chars <:+ input.toList ∧
-      TDepth0 ⟨input.toList,0⟩ sc ∧ ScanBundle sc ∧ ClosedFlowAt ⟨input.toList,0⟩ base ev_pre sc ∧ ev_pre = [] := by
+      TDepth0 ⟨input.toList,0⟩ sc ∧ ScanBundle sc ∧ ClosedFlowAt ⟨input.toList,0⟩ base ev_pre sc ∧ ev_pre = [] ∧
+      ∃ prep c, scanNextToken_preprocess (scanSeed input) = .ok (some (prep,c)) ∧ ScannerSurfCorr prep base := by
   have h := hw
   simp only [walkB,Bool.and_eq_true,List.all_eq_true,List.mem_range,decide_eq_true_eq] at h
   obtain ⟨⟨hB,hin⟩,hend⟩ := h
@@ -72,7 +73,13 @@ lemma close_origin_of_walk {input : String} {k : Nat} (hw : walkB input k = true
       simp only [lvl,hprev] at hl
       have hpinned := pinned_at hs1 hF k prev hprev (fun j hj => hin j (by omega))
       obtain ⟨hdepth,hbundle,hclosed⟩ := (flow_fold_step_pinned _ base ev_pre prev sc hok hl hpinned).2 hzero
-      exact ⟨base,ev_pre,sc,rfl,hbase,hdepth,hbundle,hclosed,hempty⟩
+      exact ⟨base,ev_pre,sc,rfl,hbase,hdepth,hbundle,hclosed,hempty,prep,c,hpre,hcorr⟩
+
+lemma close_origin_of_walk {input : String} {k : Nat} (hw : walkB input k = true) :
+    ∃ base ev_pre sc, stateAt input (k+2) = some sc ∧ base.chars <:+ input.toList ∧
+      TDepth0 ⟨input.toList,0⟩ sc ∧ ScanBundle sc ∧ ClosedFlowAt ⟨input.toList,0⟩ base ev_pre sc ∧ ev_pre = [] := by
+  obtain ⟨base,ev_pre,sc,hs,hbase,hd,hb,hc,he,_⟩ := close_origin_of_walk_named hw
+  exact ⟨base,ev_pre,sc,hs,hbase,hd,hb,hc,he⟩
 
 @[expose] def keyWalkB (input : String) (k : Nat) : Bool :=
   walkB input k && (input.toList.all fun c => c != '\n' && c != '\r') &&
@@ -82,14 +89,15 @@ lemma close_origin_of_walk {input : String} {k : Nat} (hw : walkB input k = true
 premise. This scope is first-open, globally single-line inputs with an immediate
 colon. Properties inside collections are covered; a property before the opening
 bracket needs its pendingProps producer and is outside this theorem's scope. -/
-lemma key_of_keyWalkB {input : String} {k : Nat} (h : keyWalkB input k = true) :
+lemma key_of_keyWalkB_named {input : String} {k : Nat} (h : keyWalkB input k = true) :
     ∃ base finish events sc,
       stateAt input (k+2) = some sc ∧ ScannerSurfCorr sc finish ∧
       TImplicitKey base finish events ∧ goOut sc.tokens.toList [] = (events, []) ∧
-      base.chars <:+ input.toList := by
+      base.chars <:+ input.toList ∧
+      ∃ prep c, scanNextToken_preprocess (scanSeed input) = .ok (some (prep,c)) ∧ ScannerSurfCorr prep base := by
   simp only [keyWalkB,Bool.and_eq_true] at h
   obtain ⟨⟨hw,hline⟩,hpeek⟩ := h
-  obtain ⟨base,ev_pre,sc,hs,hbase,_,_,hclosed,hempty⟩ := close_origin_of_walk hw
+  obtain ⟨base,ev_pre,sc,hs,hbase,_,_,hclosed,hempty,horigin⟩ := close_origin_of_walk_named hw
   subst ev_pre
   obtain ⟨finish,events,floor,hcorr,hnode,hgo,_⟩ := hclosed
   rw [hs] at hpeek
@@ -116,7 +124,17 @@ lemma key_of_keyWalkB {input : String} {k : Nat} (h : keyWalkB input k = true) :
     exact (by simpa [CharPredicates.isLineBreakProp, CharPredicates.isLineFeedProp,
       CharPredicates.isCarriageReturnProp] using hbreak : c = '\n' ∨ c = '\r').elim hc.1 hc.2
   exact ⟨base,finish,events,sc,hs,hcorr,
-    TraceKeyLift.implicitKey_of_flow (.content _ _ _ _ _ hnode) hnobreak hlive (.none _),by simpa using hgo,hbase⟩
+    TraceKeyLift.implicitKey_of_flow (.content _ _ _ _ _ hnode) hnobreak hlive (.none _),by simpa using hgo,hbase,horigin⟩
+
+/-- Compatibility projection; the named version also exposes the exact opening
+preprocess state so a downstream block proof can identify the key's start. -/
+lemma key_of_keyWalkB {input : String} {k : Nat} (h : keyWalkB input k = true) :
+    ∃ base finish events sc,
+      stateAt input (k+2) = some sc ∧ ScannerSurfCorr sc finish ∧
+      TImplicitKey base finish events ∧ goOut sc.tokens.toList [] = (events, []) ∧
+      base.chars <:+ input.toList := by
+  obtain ⟨base,finish,events,sc,hs,hcorr,hkey,hgo,hbase,_⟩ := key_of_keyWalkB_named h
+  exact ⟨base,finish,events,sc,hs,hcorr,hkey,hgo,hbase⟩
 
 #print axioms close_origin_of_walk
 #print axioms key_of_keyWalkB

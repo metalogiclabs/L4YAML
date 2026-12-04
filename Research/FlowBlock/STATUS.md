@@ -1,50 +1,41 @@
-# Flow-to-block handoff: bounded milestone
+# Flow keys into block mappings
 
-5 December 2026 NZDT. WARRANTED within the local verification boundary below.
+5 December 2026 NZDT. Isolated research branch `feature/flow-block-handoff`; no production branch or census pin changed. Universal block invariant B is UNKNOWN. Production R2 retirements: 0 of 3.
 
-`FlowBlockResearch.Concrete.milestone` compiles in Lean 4.36.0. On `[a]: b` it combines:
+## Checked results
 
-- the upstream `P159.W.close_of_walkB` proof (reproduced under `OwnerWitness`) at the SAME state before the colon;
-- `TDepth0` after the actual colon, using the existing `TPendingNode.colon_step` production;
-- the actual next-token equalities for the colon, scalar value, and EOF;
-- the grammar's implicit-key derivation, complete mapping value, bare mapping through EOF;
-- successful full scanning and `TraceOf` for the scanner's actual output events.
+The current source has compiled locally with Lean 4.36.0. `Audit.lean` independently replayed all 119 nonstandard axiom claims and checked the final theorem's transitive dependencies. No `sorryAx` or unvalidated axiom was admitted.
 
-The key and value derivations are constructed for this input. They are not inferred generically from `TDepth0`. The conjunction does not establish general preservation through the value transition.
+- `TraceKeyLift` converts all TEN annotated flow grammar types to key context, preserving the exact event list. The only residual is a line break or exhausted input.
+- `FlowInvAt` retains the opening cursor and pre-open events. The actual opening and flow-step proofs preserve those indices through arbitrary nested interiors and return completed annotated content at the base close.
+- `Producer.key_of_keyWalkB_named` derives the key from a real first-open flow walk, with its actual opening and closing cursors and scanner events. No grammatical key is supplied. Scope: the first scanner step opens flow, the whole input has no CR/LF, and an immediate colon follows the base close. Eleven positive cases and five scope controls compiled. The anchor/alias case produces exactly `[defineAnchor "x", useAlias "x"]`.
+- `MappingOrigin` stores the pre-key mapping continuation and optional property head. `MappingFlowInv` carries it alongside the fixed-origin flow invariant; `mapping_flow_step` proves preservation through actual flow steps. `MappingOrigin.thaw` constructs the completed key and calls the actual colon production. Its additional producer debts are the restored-key column equation and the local no-break fact. Reachability of every property-head producer is not proved.
+- `EndToEndWitness.traceThroughFold` proves `[a]: b` through the existing `scan_trace_of_gap`, with every field of its finite `ScanTraceGap` constructed. The colon spends `MappingOrigin.thaw` and the owner's `close_of_walkB` bundle; value and EOF spend the generated key. The final dependency graph includes the real opening, pinned flow fold, owner close, colon production and capstone fold. It excludes `Concrete.key`, `Concrete.grammar` and `Concrete.depthAfterColon`.
 
-## General contribution and exact residual
+The finite B still enumerates this input's actual block states. This is the first decisive witness and a general continuation slice, not the missing universal B.
 
-`ImplicitKeyHandoff` names a block-invariant slice: completed `TImplicitKey`, actual cursor, saved key column, indentation, pre-key mapping route, token-event coupling and reserved placeholder slots. Its width is a scanner projection. `ImplicitKeyHandoff.step` proves the actual colon's resulting `TDepth0` from this slice for every key supplied by a producer. The concrete handoff is inhabited at state 3 of `[a]: b`.
+## Qualification boundary
 
-This is NOT the full block invariant B: no seed theorem, no general block preservation, no general flow-close producer, and no `ScanTraceGap` field discharge is claimed. The next decisive production proof must retain the pre-key mapping route and produce `TImplicitKey` in blockKey context from a reachable flow walk. A flowOut completion alone does not supply that proof. Nested, anchored and tagged controls passed scanning; their generalized handoff proofs remain UNKNOWN.
+[Run 47438054956](https://github.com/metalogiclabs/L4YAML/actions/runs/47438054956) is SUCCESS at exact source `dec0fdda4502bee691455ac2864821edffa32cb9`:
 
-All three retained R2 critical positions remain open. Zero global retirements. Items 560–562 were described as unpublished in PR 411; their source was unavailable. No production branches or existing hosted qualifications were modified.
+- fresh Lean 4.36.0; default build 2,652 jobs;
+- eight research modules compiled; 106 nonstandard claims independently replayed;
+- keyword, import closure, serialization hygiene, dead-census and census-dashboard gates passed;
+- artifact 15897997555, SHA-256 `2d2d81c8917f5ff4132aa0a3c2a03ca99554aca882121b11d846a9474ed33e31`;
+- source hashes match the retained local commit d742ab12.
 
-## Verification boundary
+That hosted source precedes the new MappingContinuation module and the stronger generated-key dependency requirement. Its finite witness used the older hand-built key. The clean-source boundary must not be extended to the newer source until its own run passes.
 
-Source base: NASA/JPL PR 411 head a7efe3f8f59f1a94ead7c0091ab5500c25c304ee; integration pin f33ddd21b2a483e821f31021899b22f0583e0063. `StreamBridge.lean` at that head was rebuilt locally. Owner P158/P159 source is reproduced in the packet to avoid recompiling the entire adversarial executable. It is credited upstream work, not new work.
+The newer source is locally checked against the retained compiled environment; its fresh qualification is pending. The local cache agrees on scanner, surface and production proof sources; unrelated Types/tag-helper, parser-state and Dump/Config differences were recorded in the earlier boundary. The new workflow builds exact source and adds fresh collect-stats/check-hygiene, gate vocabulary, closure-log and documentation graph gates. Current source hashes and local logs are retained with the receipt.
 
-The packet compiled with exit 0, no sorryAx, and the repository's `replayBooleanAxiom` independently validated all 88 nonstandard Boolean claims reachable from the handoff step and milestone. The standard foundations are admitted separately. This includes native evaluation, not a pure-foundations-only proof. Nine accepted and four rejected scanner controls passed, as did walk-length 0/1/2 checks.
+## Negative result and lineage
 
-Imports reuse a retained Lean 4.36.0 build cache. All scanner, surface grammar and production-proof sources match the pinned source. The cached source differs in Types (an additional tag-storage helper), parser State/ParseStateIx and output/config tag handling; these differences are recorded in receipt.json. Consequently this is a focused local proof qualification, NOT a complete build of the exact upstream tree or owner CI. Production census, full proof hygiene and runtime suites have not been rerun for this research file outside the production import closure.
+The stronger dependency guard initially rejected the EOF witness: `Concrete.scanTrace.1` referenced an opaque conjunction whose unused second component contained the old grammar/key proof. Scanner acceptance is now a standalone checked `scanSuccess`; the unchanged dependency guard passes. The rejected path is retained in `evidence/lineage/rejected-coupled-scan-result.log`.
 
-To reproduce in an ordinary complete checkout:
+The earlier consumer-only `Continuation.lean` is superseded by ProofPacket and MappingContinuation; its source remains in parent commit `607f3bfc822ccf2162de688cc1e04b756a540c69`. OwnerWitness reproduces Nicolas's P158/P159 witnesses with attribution; those are not new contributions. `CONVERSION_EXPERIMENT.md` records the before-proof prediction and the correction from eight to ten mutually dependent types.
 
-```sh
-lake build +L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-lake env lean -j1 Research/FlowBlock/ProofPacket.lean
-```
+## Remaining production work
 
-## Lineage and discipline
+See `RESIDUAL.md`: supply the mapping origin and demanded-column coverage at every reachable block producer, tie restored key ownership to its real grammatical start, replace the whole-input single-line check with a local span result, and cover later/top-level property-prefixed opens. The R2 direct-or-enclosing packet domain is already proved by the concurrent writer work; incoming coverage remains open.
 
-The earlier consumer-only candidate at local commit 1cc61888 was insufficient. The final packet ties the flow-close, handoff and grammar to concrete scanner states. Initial compilation exposed missing cache objects and then incomplete DecidableEq instances in the research harness. The first independent axiom audit failed on an unreadable inherited private axiom. Importing the relevant private proof modules made the claims readable; all 88 then passed the existing replay validator. The failed audit is retained beside the passing log.
-
-This remains an isolated research prototype. Its concrete adversarial controls were added after construction, a declared departure from the repository's before-proof rule. The generic handoff has one constructed instance, not the full producer-domain adversarial qualification required for production. No default-build census pins were changed.
-
-## Generalization under qualification
-
-The follow-up modules add exact-event conversion across all TEN annotated flow types (correcting prediction 1's count of eight), retained base-close evidence, a flow invariant with fixed opening position and pre-open trace, the corresponding actual transition proofs, and the opening's scanner correspondence. These have compiled locally. The complete finite ScanTraceGap for `[a]: b` has also compiled, and `traceThroughFold` runs the existing `scan_trace_of_gap` without an assumed gap.
-
-The first-open producer and its corpus controls are CANDIDATE pending the new qualification. Its declared scope is a single-line input, a collection opened on the first scanner step, and an immediate colon after the base close. It does not accept a grammatical key as a premise. Property-prefixed top-level opens and arbitrary multiline surrounding documents remain outside that scope. A full universal B and the three R2 retirements are not claimed.
-
-Upstream #411 was reconciled again at 62c923029f94f921579127c9cf55bcd06cccd599: only its test/documentation additions changed after our earlier a7efe3f8 pin; flow implementation unchanged. The new isolated workflow builds the exact source tree, then the research modules, independently replays their axioms, and checks the existing census and proof gates. A queued or running workflow is not a successful qualification.
+Upstream #411 was rechecked at `62c923029f94f921579127c9cf55bcd06cccd599`. Items 560–562 are still unpublished. No production integration or maintainer message is claimed; reconciliation is required before overlapping production work.

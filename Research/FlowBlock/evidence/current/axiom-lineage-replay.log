@@ -1,0 +1,2 @@
+Generalized handoff axiom replay passed: 119 nonstandard claims independently checked
+End-to-end lineage passed: generated flow key -> actual colon -> value -> EOF fold; no hand-built key fallback
