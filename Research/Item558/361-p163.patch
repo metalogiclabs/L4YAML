@@ -1,0 +1,23 @@
+diff --git a/Tests/AdversarialInstantiation.lean b/Tests/AdversarialInstantiation.lean
+index 39a41a6..0041e93 100644
+--- a/Tests/AdversarialInstantiation.lean
++++ b/Tests/AdversarialInstantiation.lean
+@@ -23398,12 +23398,14 @@ def testConverseSkeleton (state : IO.Ref TestCollector) : IO Unit := do
+   let t := P163.tally rows
+   IO.println s!"P163 {repr t} of {rows.length}"
+   IO.println s!"P163 filter {repr (P163.filterAgrees rows)}"
+-  check state "P163 of 792 rows: 165 refused by the scanner; 600 accepted with shape and state; 26 refused on state alone; 1 on shape alone; (parser refuses, shape, state) empty"
+-    (t == (165, [600, 0, 0, 0, 0, 26, 1, 0]))
++  let duplicateTag := "%TAG !! tag:x\n%TAG !! tag:y\n--- a"
++  check state "P163 corpus retains the exact parser, grammar and state verdicts after duplicate TAG rejection"
++    (t == (165, [599, 0, 0, 0, 0, 26, 2, 0]) &&
++      P163.verdict duplicateTag == some (false, false, true))
+   check state "P163 the placeholder filter moves no token event on any of the 627 scanned rows"
+     (P163.filterAgrees rows == (627, 627))
+-  check state "P163 the one scanned row the token grammar refuses: `&a⏎*a`"
+-    (P163.shapeFalse rows == ["&a\n*a"])
++  check state "P163 the token grammar refuses the duplicate TAG and the property-prefixed alias"
++    (P163.shapeFalse rows == [duplicateTag, "&a\n*a"])
+   let sd := P163.filterAgreesSeeded ["!h!", "!g!"] rows
+   IO.println s!"P163 filter seeded {repr sd}"
+   check state "P163 from a seed of two pending handles the filter moves neither the events nor the handles on any scanned row"
