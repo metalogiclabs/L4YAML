@@ -491,16 +491,14 @@ lemma dumpCommentsOfPosition_empty (pos : CommentPosition) :
 open L4YAML.Dump in
 /-- `dumpDocumentsWithComments` on empty array returns "". -/
 lemma dumpDocumentsWithComments_empty (cfg : DumpConfig) :
-    dumpDocumentsWithComments #[] cfg = "" := by
-  simp [dumpDocumentsWithComments]
+    dumpDocumentsWithComments #[] cfg = "" := rfl
 
 open L4YAML.Dump in
 /-- `dumpDocumentsWithComments` on singleton uses `dumpDocumentWithComments`. -/
 lemma dumpDocumentsWithComments_singleton (doc : YamlDocument)
     (cfg : DumpConfig) :
     dumpDocumentsWithComments #[doc] cfg =
-    dumpDocumentWithComments doc cfg := by
-  simp [dumpDocumentsWithComments]
+    dumpDocumentWithComments doc cfg := rfl
 
 end L4YAML.Proofs.CommentProperties
 
