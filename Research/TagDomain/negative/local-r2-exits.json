@@ -1,0 +1,16 @@
+{
+  "public": {
+    "exit": 137,
+    "source_sha256": "637660eabd4f560e2fa4b5ed63ee1ce9c5d679972dfb2a462223fe3c5662bfc5"
+  },
+  "strict_dash": {
+    "exit": 137,
+    "source_sha256": "f63e2003cade23a66f451c9c32152dbf08f9e412711f9f07620da2cf670da04f"
+  },
+  "hosted_dash": {
+    "run": 47430532050,
+    "strict_errors": 6,
+    "artifact": 15891189218,
+    "artifact_sha256": "fc2e1ae79c1bd37914aa5a50530b84e63be80e0350bc651a8b4b374666b48ca4"
+  }
+}
