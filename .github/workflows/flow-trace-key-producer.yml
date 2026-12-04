@@ -1,0 +1,63 @@
+name: Annotated flow key producer
+on:
+  push:
+    branches: [research/flow-trace-key-producer-62c9230]
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LEAN_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: 62c923029f94f921579127c9cf55bcd06cccd599
+          path: source
+          persist-credentials: false
+      - name: Bind exact source and pinned Lean
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p ../results
+          test "$(git rev-parse HEAD)" = 62c923029f94f921579127c9cf55bcd06cccd599
+          git rev-parse HEAD HEAD^{tree} | tee ../results/source.txt
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Build exact dependencies
+        working-directory: source
+        run: |
+          set -euo pipefail
+          lean --version | tee ../results/toolchain.txt
+          lake build +L4YAML.Proofs.Serialization.TraceOf.StreamBridge +L4YAML.Proofs.Serialization.TraceOf.UniqueFlow +L4YAML.Proofs.Production.FlowKeyLift 2>&1 | tee ../results/build.log
+      - name: Compile event-preserving conversion
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p Research/FlowBlock .lake/build/lib/lean/Research/FlowBlock
+          cp ../evidence/Research/FlowBlock/TraceKeyLift.lean Research/FlowBlock/
+          cp ../evidence/Research/FlowBlock/FlowCloseProducer.lean Research/FlowBlock/
+          sha256sum Research/FlowBlock/TraceKeyLift.lean Research/FlowBlock/FlowCloseProducer.lean | tee ../results/proof.sha256
+          lake env lean -j1 -DElab.async=false -o .lake/build/lib/lean/Research/FlowBlock/TraceKeyLift.olean Research/FlowBlock/TraceKeyLift.lean 2>&1 | tee ../results/conversion.log
+          if grep -Eq 'sorryAx|declaration uses .sorry.' ../results/conversion.log; then exit 1; fi
+      - name: Compile actual flow-close producer
+        working-directory: source
+        run: |
+          set -euo pipefail
+          lake env lean -j1 -DElab.async=false Research/FlowBlock/FlowCloseProducer.lean 2>&1 | tee ../results/producer.log
+          if grep -Eq 'sorryAx|declaration uses .sorry.' ../results/producer.log; then exit 1; fi
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flow-trace-key-producer
+          path: results/
+          if-no-files-found: error
