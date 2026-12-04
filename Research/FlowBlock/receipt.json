@@ -1,0 +1,53 @@
+{
+  "state": "WARRANTED_BOUNDED",
+  "source_pin": "a7efe3f8f59f1a94ead7c0091ab5500c25c304ee",
+  "toolchain": "Lean 4.36.0 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+  "exit_code": 0,
+  "replayed_nonstandard_claims": 88,
+  "accepted_scanner_controls": 9,
+  "rejected_scanner_controls": 4,
+  "walk_length_checks": [
+    0,
+    1,
+    2
+  ],
+  "global_R2_retirements": 0,
+  "full_B": "UNKNOWN",
+  "full_exact_source_build": "UNKNOWN",
+  "cache_source_differences": [
+    {
+      "path": "L4YAML/Output/Dump.lean",
+      "source_sha256": "cae8e3344b2892c0b1f03a929418034ad7104e97f162761ee26c90f2e2a8f5ce",
+      "cached_source_sha256": "cfb32afcff07b68b04199a52a954f93139359e0eaa3c5bd46e652a8068051011"
+    },
+    {
+      "path": "L4YAML/Parser/ParseStateIx.lean",
+      "source_sha256": "454d913a4611ff05fd83bf52345ddf4c39f9afee848bd17c9d0d4df22e58a4be",
+      "cached_source_sha256": "4d17a4f865e15bc71955bc9291b64ab4185a6e16a1311bf8f3141d639acee7b5"
+    },
+    {
+      "path": "L4YAML/Parser/State.lean",
+      "source_sha256": "c37ff75a92a07740228e2a2a65ac24f2026f7b9a0a4855da7d78dbddd077b183",
+      "cached_source_sha256": "33b9e3287b577253efcbb6cd7b355562bdb6cf107f4e6ff3d082fdb6d4b870fb"
+    },
+    {
+      "path": "L4YAML/Spec/Types.lean",
+      "source_sha256": "43f1ea8802a4e98901419ea28a30923bd9fb6514b78ea70a4665bf497b2be262",
+      "cached_source_sha256": "a9f2d2021e1d530b1ad03d262346ea9cc4e7fccee6090bdff11dddb8d71d3341"
+    },
+    {
+      "path": "L4YAML/Config/Config.lean",
+      "source_sha256": "325f20644dec60365b2228116e7fb37c5b310182847ffb48942ec205a48dfa83",
+      "cached_source_sha256": "4f69d2134807113cff4ef6f716f12b0a7970c00c78d4398e98fc413fbaf96fa3"
+    },
+    {
+      "path": "L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean",
+      "source_sha256": "9a7dad49d1c97bd510dba9a50d08aed3dfbab806ba7e1b9565fd1f7928743e6a",
+      "cached_source_sha256": "c00f1b18f173b35f02c5adfc7a6e7538fdb22fb07fadc93b4411429d49d43965"
+    }
+  ],
+  "sha256": {
+    "Research/FlowBlock/ProofPacket.lean": "66cabd69a39b5fa57bbded64934c56c7844fe8c0c06260d4dbd3693c5abe2301",
+    "Research/FlowBlock/evidence/qualification.log": "5be6ac2490ec9c6419fa0776b62a740fd19f8548a50d4a0a825c77ad7ee86cee"
+  }
+}
