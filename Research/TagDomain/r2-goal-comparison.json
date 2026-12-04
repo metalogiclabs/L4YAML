@@ -1,0 +1,39 @@
+{
+  "comparison_boundary": "Goal conclusions at corresponding diagnostics. Contexts and source identities are retained separately.",
+  "before_count": 6,
+  "after_count": 6,
+  "goals": [
+    {
+      "before": "\u22a2 ResumeFrames (SLYamlStream sp_start) [FrameLevel.map x] actualEnd",
+      "after": "\u22a2 ResumeFrames (SLYamlStream sp_start) [FrameLevel.map x] actualEnd",
+      "same_conclusion": true
+    },
+    {
+      "before": "\u22a2 ResumeFrames (SLYamlStream sp_start) [FrameLevel.map x] last",
+      "after": "\u22a2 ResumeFrames (SLYamlStream sp_start) [FrameLevel.map x] last",
+      "same_conclusion": true
+    },
+    {
+      "before": "\u22a2 ResumeFrames (SLYamlStream sp_start) [FrameLevel.map x] actualEnd",
+      "after": "\u22a2 ResumeFrames (SLYamlStream sp_start) [FrameLevel.map x] actualEnd",
+      "same_conclusion": true
+    },
+    {
+      "before": "\u22a2 ResumeFrames (SLYamlStream sp_start) [FrameLevel.map x] actualEnd",
+      "after": "\u22a2 ResumeFrames (SLYamlStream sp_start) [FrameLevel.map x] actualEnd",
+      "same_conclusion": true
+    },
+    {
+      "before": "\u22a2 ResumeFrames (SLYamlStream sp_start) [FrameLevel.map x] actualEnd",
+      "after": "\u22a2 ResumeFrames (SLYamlStream sp_start) [FrameLevel.map x] actualEnd",
+      "same_conclusion": true
+    },
+    {
+      "before": "\u22a2 ResumeFrames (SLYamlStream sp_start) [FrameLevel.map x] actualEnd",
+      "after": "\u22a2 ResumeFrames (SLYamlStream sp_start) [FrameLevel.map x] actualEnd",
+      "same_conclusion": true
+    }
+  ],
+  "before_log_sha256": "6a1e8586acf19d12906cb542b54770fb4ed7b3e24b7a0675534d8f28be50c2ad",
+  "after_log_sha256": "c14c71be1a160c808c9152f0c476b9722458868a5b60e35fe957021875db5c81"
+}

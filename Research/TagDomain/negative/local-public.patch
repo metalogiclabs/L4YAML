@@ -1,0 +1,58 @@
+--- a/L4YAML/Proofs/Production/StreamAccum.lean
++++ b/L4YAML/Proofs/Production/StreamAccum.lean
+@@ -27368,7 +27368,8 @@
+     fun sp_v h_sbi => (hvp sp_mid sp_ind sp_scan' h_ssl h_ind h_lit sp_v h_sbi).close
+   exact ⟨sp_mid, sp_mid, sp_mid, sp_scan', h_stream_mid,
+          BlockStack.nil sp_mid, FlowStackB.nil sp_mid .sep,
+-         PendingNode.pendingMapValue (valueReturns := outerValue h_lit) (valueColumns := ⟨RegisterWitness.markedCols s',survivors h_lit⟩) (h_next := fun _ => dispatchBlock_colon_next h_noflow_disp hpeek_disp h_dispatch) (h_offer := dispatchBlock_colon_offerPred h_dispatch) sp_start sp_mid sp_scan' nv
++         PendingNode.pendingMapValue (valueReturns := (outerValue h_lit).append
++           (ReturnColumns.atWidth nv (RegisterWitness.markedCols s') (survivors h_lit))) (valueColumns := ⟨RegisterWitness.markedCols s',survivors h_lit⟩) (h_next := fun _ => dispatchBlock_colon_next h_noflow_disp hpeek_disp h_dispatch) (h_offer := dispatchBlock_colon_offerPred h_dispatch) sp_start sp_mid sp_scan' nv
+            (fun sp_v h_node =>
+              h_slot sp_v (SBlockIndented.node nv .blockOut sp_scan' sp_v
+                h_node))
+@@ -27614,7 +27615,8 @@
+       v (.explicit _ _ _ _ _ _ _ question (key sp_mid h_ssl) h_ind colon value) e tail
+   exact ⟨sp_mid, sp_mid, sp_mid, sp_scan', h_stream_mid,
+          BlockStack.nil sp_mid, FlowStackB.nil sp_mid .sep,
+-         PendingNode.pendingMapValue (valueReturns := outerValue h_lit) (valueColumns := ⟨heldKeys.cols ++ (outerValue h_lit).cols nv, fun x hx => (List.mem_append.mp hx).elim (heldKeys.onColon h_ind h_lit x) ((outerValue h_lit).pay nv x)⟩) (h_next := fun _ => dispatchBlock_colon_next h_noflow_disp hpeek_disp h_dispatch) (h_offer := dispatchBlock_colon_offerPred h_dispatch) sp_start sp_mid sp_scan' nv
++         PendingNode.pendingMapValue (valueReturns := (outerValue h_lit).append
++           (ReturnColumns.atWidth nv heldKeys.cols (heldKeys.onColon h_ind h_lit))) (valueColumns := ⟨heldKeys.cols ++ (outerValue h_lit).cols nv, fun x hx => (List.mem_append.mp hx).elim (heldKeys.onColon h_ind h_lit x) ((outerValue h_lit).pay nv x)⟩) (h_next := fun _ => dispatchBlock_colon_next h_noflow_disp hpeek_disp h_dispatch) (h_offer := dispatchBlock_colon_offerPred h_dispatch) sp_start sp_mid sp_scan' nv
+            (fun sp_v h_node =>
+              h_slot sp_v (SBlockIndented.node nv .blockOut sp_scan' sp_v
+                h_node))
+@@ -28070,7 +28072,7 @@
+       ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
+       ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)
+     (h_mcstep : ∀ ns : List Nat, RegisterWitness.MarkedColsIn sc ns →
+-      RegisterWitness.MarkedColsIn s' ((s_prep.col : Int).toNat :: ns))
++      RegisterWitness.MarkedColsIn s' ((s_prep.col : Int).toNat :: ns)) 
+     (sequenceSeed : PrefixOwner.SequenceSeed sp_start sp_entry n := none)
+     (questionSeed : PrefixOwner.QuestionSeed sp_start sp_entry n := none) :
+     ∃ sp_gram' sp_block' sp_flow' sp_scan',
+@@ -35161,7 +35163,7 @@
+     rcases h_ivl48 with h_ivl48 | _
+     · exact accum_block_on_closeThenBlock (parentKey := fun ws ind tok =>
+         KeyReturns.inValueForColon ((ReturnColumns.atWidth nmv storedCols storedPay : ValueReturns _ _ _).append valueReturns) ws ind tok)
+-        (parentDash := fun ws ind tok safe => ValueReturns.atDash ((ReturnColumns.atWidth nmv storedCols storedPay : ValueReturns _ _ _).append valueReturns) ws ind tok safe) (nestedParent := fun ws ind tok => ValueUnion.nestedEarlier sc h_expl51 questionSeed ⟨storedCols,storedPay⟩ ws ind tok) (priorQuestion := PrefixOwner.parkQuestion questionSeed) (questionAt := PrefixOwner.atQuestionWidth questionSeed) (incomingValue := ⟨nmv,storedCols,storedPay⟩) (h_sound := h_sound) (h_mcstep_ne := h_mcstep_ne) sc sp_start sp_scan s_prep s' c sp_prep sp_scan'
++        (parentDash := fun ws ind tok safe => ValueReturns.atDash valueReturns ws ind tok safe) (nestedParent := fun ws ind tok => ValueUnion.nestedEarlier sc h_expl51 questionSeed ⟨storedCols,storedPay⟩ ws ind tok) (priorQuestion := PrefixOwner.parkQuestion questionSeed) (questionAt := PrefixOwner.atQuestionWidth questionSeed) (incomingValue := ⟨nmv,storedCols,storedPay⟩) (h_sound := h_sound) (h_mcstep_ne := h_mcstep_ne) sc sp_start sp_scan s_prep s' c sp_prep sp_scan'
+         h_close_pending
+         -- Item 93: an IMPLICIT `:` whose value never arrived — the landing
+         -- closes the inner entry with `[72]`'s empty node, and the park's
+@@ -35216,7 +35218,7 @@
+         (nic0_of_col_pos h_col0_mv) (GStar.nil _) (fun _ _ => (h_nextM (sc_noflow_of_prep h_preprocess h_noflow)).gate) h_mcstep
+     · exact accum_block_on_closeThenBlock (parentKey := fun ws ind tok =>
+         KeyReturns.inValueForColon ((ReturnColumns.atWidth nmv storedCols storedPay : ValueReturns _ _ _).append valueReturns) ws ind tok)
+-        (parentDash := fun ws ind tok safe => ValueReturns.atDash ((ReturnColumns.atWidth nmv storedCols storedPay : ValueReturns _ _ _).append valueReturns) ws ind tok safe) (nestedParent := fun ws ind tok => ValueUnion.nestedEarlier sc h_expl51 questionSeed ⟨storedCols,storedPay⟩ ws ind tok) (priorQuestion := PrefixOwner.parkQuestion questionSeed) (questionAt := PrefixOwner.atQuestionWidth questionSeed) (incomingValue := ⟨nmv,storedCols,storedPay⟩) (h_sound := h_sound) (h_mcstep_ne := h_mcstep_ne) sc sp_start sp_scan s_prep s' c sp_prep sp_scan'
++        (parentDash := fun ws ind tok safe => ValueReturns.atDash valueReturns ws ind tok safe) (nestedParent := fun ws ind tok => ValueUnion.nestedEarlier sc h_expl51 questionSeed ⟨storedCols,storedPay⟩ ws ind tok) (priorQuestion := PrefixOwner.parkQuestion questionSeed) (questionAt := PrefixOwner.atQuestionWidth questionSeed) (incomingValue := ⟨nmv,storedCols,storedPay⟩) (h_sound := h_sound) (h_mcstep_ne := h_mcstep_ne) sc sp_start sp_scan s_prep s' c sp_prep sp_scan'
+         h_close_pending
+         -- ═══ **Item 192: this park's OWN frame and the one above it, in ONE
+         -- list.**  Item 189 handed the second to a parameter of its own
+@@ -38683,7 +38685,7 @@
+     -- `< n`) because that list includes `n` itself.
+     (h_nodeSF : (∃ (ke : Nat) (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ n) ∧
+       ∀ sp_m : SurfPos, SBlockNode (n + 1) .blockIn sp_scan sp_m →
+-      ResumeFrames (SeqEntryTail sp_start ke) ks sp_m) ∨ True)
++      ResumeFrames (SeqEntryTail sp_start ke) ks sp_m) ∨ True) 
+     (questionContext : Option (PLift (ValueUnion.Field sc sp_start sp_scan n)) := none)
+     (originSeed : PrefixOwner.QuestionSeed sp_start sp_scan n := none)
+     (savedValues : PrefixOwner.EarlierValues sp_start sp_scan n := ⟨[],fun _ h => (List.not_mem_nil h).elim⟩) :

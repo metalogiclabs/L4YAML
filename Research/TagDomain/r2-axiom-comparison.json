@@ -1,0 +1,47 @@
+{
+ "exact_set_matches": true,
+ "profiles": {
+  "L4YAML.Proofs.StreamAccum.ValueUnion.nestedEarlier": {
+   "before": 3,
+   "after": 3,
+   "added": [],
+   "removed": []
+  },
+  "L4YAML.Proofs.StreamAccum.ValueUnion.writtenLines": {
+   "before": 3,
+   "after": 3,
+   "added": [],
+   "removed": []
+  },
+  "L4YAML.Proofs.StreamAccum.SequenceValue.nestedItem": {
+   "before": 1,
+   "after": 1,
+   "added": [],
+   "removed": []
+  },
+  "L4YAML.Proofs.StreamAccum.accum_block_pending": {
+   "before": 11,
+   "after": 11,
+   "added": [],
+   "removed": []
+  },
+  "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented": {
+   "before": 48,
+   "after": 48,
+   "added": [],
+   "removed": []
+  },
+  "L4YAML.Proofs.StreamAccum.entryKeyPack_of_dispatch": {
+   "before": 18,
+   "after": 18,
+   "added": [],
+   "removed": []
+  },
+  "L4YAML.Proofs.StreamAccum.scan_content_gives_stream_v2": {
+   "before": 54,
+   "after": 54,
+   "added": [],
+   "removed": []
+  }
+ }
+}

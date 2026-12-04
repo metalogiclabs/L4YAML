@@ -9,7 +9,18 @@
     "scanner-boundary.log": "be4d66aeb680db0d56cce3219a0068ed2f91f4b7c10a3496b656e88f8168ed95",
     "comment-proofs.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "stream-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "README.md": "50340c9ec39f5b2c1c63fdbd3b8e6a684c66f15efdeef887a71d725b097c9214"
+    "README.md": "74f92c04c35b5a05244a94161612dc848ddac3c3ef96dcd7f615e50144213e90",
+    "receipt.json": "f096d681a255be92908d5c2e078b4c7c12376841de1745ab26521c52ead944f8",
+    "r2-goal-comparison.json": "81509531743c96cb1e7b7f0ac74aca43af5b86b4e4229a402f413e0bc0a93d67",
+    "r2-axiom-comparison.json": "a020fe1d6a46decb75c44431176557b9ddaae8d01ef814cc1df9754b153d5f06",
+    "r2-roster.txt": "c687846fe9d667abc5ea8cfc1567b58dd71856a13e6f14665b212f0aad505623",
+    "r2-census.txt": "cb5748471a30ceefa0c605ed6a1da3a8902c99a72c07360662171ed397aa2d81",
+    "r2-axioms.log": "74c29dbf40f39d758a1854ca7b3d5f210c5d32bcb9b1293f6a71591a2f808a78",
+    "negative/r2-strict.log": "c14c71be1a160c808c9152f0c476b9722458868a5b60e35fe957021875db5c81",
+    "negative/local-public.patch": "2fa66e5f47259a6987062c6f857840f8609fd9614cd99e07bdf9d7347719a905",
+    "published-tree-check.json": "80d4d40f6995f4560addcba1d764e52107876768487a0ae166a18e059b501100",
+    "410-individual.log": "aa298436cb015a69ad069823ae4fa5d0a2eb78c2947e0f80cdd515f5437eb78b",
+    "409-individual.log": "738f8e60cf659493b311085a18ab1296fef297db0758e166e12eff3b1f9e43af"
   },
   "source": {
     "base": "bde8602e2553cbe893dfa97bce47abf2750f5138",

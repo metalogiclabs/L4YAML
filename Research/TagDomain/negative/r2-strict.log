@@ -1,0 +1,1911 @@
+../results/Strict.lean:2174:0: warning: Definition `Path.nested` is a proposition; use `theorem` instead of `def`
+
+Note: This linter can be disabled with `set_option linter.defProp false`
+../results/Strict.lean:2552:37: warning: Variable name `m` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _m
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../results/Strict.lean:2554:33: warning: Variable name `m` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _m
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../results/Strict.lean:9847:15: warning: Variable name `col` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _col
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../results/Strict.lean:10106:57: warning: Variable name `e` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _e
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../results/Strict.lean:10128:59: warning: Variable name `e` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _e
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../results/Strict.lean:19655:15: warning: Variable name `xs` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _xs
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../results/Strict.lean:19757:45: warning: Variable name `m` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _m
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../results/Strict.lean:19766:26: warning: Variable name `mid` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _mid
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../results/Strict.lean:19781:21: warning: Variable name `m` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _m
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../results/Strict.lean:22087:5: warning: Variable name `h_mono` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h_mono
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../results/Strict.lean:24555:15: warning: Variable name `sp_v` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _sp_v
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../results/Strict.lean:24596:15: warning: Variable name `sp_v` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _sp_v
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../results/Strict.lean:27554:11: warning: Variable name `m` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _m
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../results/Strict.lean:27893:35: error: Tactic `assumption` failed
+
+case neg
+sp_start sp_scan sp_mid sp_ind : SurfPos
+nv : Nat
+s_prep s' : ScannerState
+sp_scan' : SurfPos
+monoAfter : IndentStackMono.Mono s'
+h_sound_in : PendingKeySound.Sound s_prep
+h_mono_in : IndentStackMono.Mono s_prep
+h_stream_mid : SLYamlStream sp_start sp_mid
+hvp :
+  ∀ (sp_m sp_i sp_c : SurfPos),
+    SSLComments sp_scan sp_m →
+      SIndent nv sp_m sp_i →
+        GLit ':' sp_i sp_c →
+          ∀ (sp_v : SurfPos),
+            SBlockIndented nv YamlContext.blockOut sp_c sp_v →
+              ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v
+h_ssl : SSLComments sp_scan sp_mid
+hcol_mid : sp_mid.col = 0
+h_ind : SIndent nv sp_mid sp_ind
+hcorr_prep : ScannerSurfCorr s_prep sp_ind
+hcorr_result : ScannerSurfCorr s' sp_scan'
+h_floor_in : IndentFloor s' (nv + 1)
+hpeek : s_prep.peek? = some ':'
+h_noflow_disp :
+  (if s_prep.allowDirectives = true then
+        { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+          col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+          flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+          simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+          needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+          seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+          documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+          implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+          explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+          comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+      else s_prep).inFlow =
+    false
+h_nic_disp :
+  (if s_prep.allowDirectives = true then
+        { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+          col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+          flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+          simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+          needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+          seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+          documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+          implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+          explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+          comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+      else s_prep).needIndentCheck =
+    false
+h_dispatch :
+  scanNextToken_dispatchBlockIndicators
+      (if s_prep.allowDirectives = true then
+        { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+          col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+          flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+          simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+          needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+          seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+          documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+          implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+          explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+          comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+      else s_prep)
+      ':' =
+    Except.ok (some s')
+h_top_in : s'.currentIndent ≤ ↑nv
+h_outer :
+  PendingKeySound.Sound s_prep ∧
+      RegisterWitness.MarkedColsIn s_prep [nv] ∧
+        (s_prep.simpleKey.possible = true → s_prep.simpleKey.pos.col = s_prep.col) ∨
+    ∃ x, x ∈ RegisterWitness.markedCols s_prep ∧ x ≠ nv
+heldKeys : EnclosingReturn.EarlierKeys sp_start sp_mid nv
+outerValue : GLit ':' sp_ind sp_scan' → ValueReturns sp_start sp_scan' nv
+covered : IndentStackCover.Covered nv [FrameLevel.map nv] s'
+floorOwn : IndentStackCover.Floor nv nv [FrameLevel.map nv]
+empty : ¬RegisterWitness.markedCols s' = []
+h_ref : ExplicitValueRefused s' ∨ ∃ x, x ∈ RegisterWitness.markedCols s_prep ∧ x ≠ nv
+hpeek_disp :
+  (if s_prep.allowDirectives = true then
+        { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+          col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+          flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+          simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+          needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+          seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+          documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+          implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+          explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+          comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+      else s_prep).peek? =
+    some ':'
+sp_colon : SurfPos
+h_lit : GLit ':' sp_ind sp_scan'
+hcorr_colon : ScannerSurfCorr s' sp_colon
+hsp_eq : sp_colon = sp_scan'
+hpf : s'.needIndentCheck = false ∧ LastTokenReal s'.tokens ∧ (s'.implicitValueLine = some s'.line ∨ True)
+h_slot : ∀ (sp_v : SurfPos), SBlockIndented nv YamlContext.blockOut sp_scan' sp_v → SLYamlStream sp_start sp_v
+h_top_eq : s'.currentIndent = ↑nv
+h_noOwn : ¬nv ∈ RegisterWitness.markedCols s'
+bankCovers : ¬∀ (x : Nat), x ∈ RegisterWitness.markedCols s' → x ∈ (outerValue h_lit).cols nv
+origin : ¬PointerRoute.DocumentKey sp_start sp_scan s_prep nv
+unstamped : s'.implicitValueLine ≠ some s'.line
+x : Nat
+mark : x ∈ RegisterWitness.markedCols s'
+other : x ≠ nv
+v : SurfPos
+node : SBlockIndented nv YamlContext.blockOut sp_scan' v
+e : SurfPos
+tail : SCompactMapTail nv v e
+actualI actualC : SurfPos
+actualIndent : SIndent x e actualI
+actualColon : GLit ':' actualI actualC
+actualEnd : SurfPos
+actualValue : SBlockIndented x YamlContext.blockOut actualC actualEnd
+possible : PossibleValueLine sp_scan' x
+properAncestor : x < nv
+transported : ¬x ∈ (outerValue h_lit).cols nv
+stored : ¬x ∈ heldKeys.cols
+earlier : ¬SourceEntry.Value sp_start x nv sp_scan'
+⊢ ResumeFrames (SLYamlStream sp_start) [FrameLevel.map x] actualEnd
+../results/Strict.lean:28145:25: warning: This simp argument is unused:
+  blank
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [separated] at sep
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../results/Strict.lean:28224:29: warning: Variable name `v` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _v
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../results/Strict.lean:28267:15: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+../results/Strict.lean:28279:15: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+../results/Strict.lean:28285:15: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+../results/Strict.lean:28279:15: warning: This simp argument is unused:
+  if_pos rfl
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../results/Strict.lean:28558:17: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+../results/Strict.lean:28565:17: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+../results/Strict.lean:30195:0: warning: Definition `compactDash` is a proposition; use `theorem` instead of `def`
+
+Note: This linter can be disabled with `set_option linter.defProp false`
+../results/Strict.lean:30375:42: warning: Variable name `e` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _e
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../results/Strict.lean:30385:26: warning: Variable name `x` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _x
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../results/Strict.lean:32506:18: error: Tactic `assumption` failed
+
+case neg
+sp_gram : SurfPos
+sc : ScannerState
+sp_start sp_scan : SurfPos
+s_prep s' : ScannerState
+sp_scan' : SurfPos
+h_close_pending :
+  danglingNodePos? sc = none →
+    underIndentedFlowValuePos? sc = none →
+      ∀ (sp_mid : SurfPos), SSLComments sp_gram sp_mid → SLYamlStream sp_start sp_mid
+hcorr_result : ScannerSurfCorr s' sp_scan'
+h_corr : ScannerSurfCorr sc sp_scan
+h_noflow : s_prep.inFlow = false
+h_park : sc.simpleKeyAllowed = true ∧ sc.simpleKey.possible = false ∨ 0 < sp_scan.col
+h_sfx : (∀ (sp_m : SurfPos), SSLComments sp_gram sp_m → SuffixRun sp_start sp_m) ∨ True
+h_mk : (∀ (sp_m : SurfPos), SSLComments sp_gram sp_m → MarkerNodeRoute sp_start sp_m) ∨ True
+h_bare : scanNextToken_checkBareDocument s_prep = Except.ok ()
+h_dn : scanNextToken_checkDanglingNode sc s_prep = Except.ok ()
+h_fv : scanNextToken_checkFlowValueIndent sc s_prep = Except.ok ()
+h_base : IndentStackBase.SentinelBase sc
+h_mono : IndentStackMono.Mono sc
+h_tail139 : CompletedTail sc ∨ True
+h_valF :
+  (∃ nv ks,
+      (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ nv) ∧
+        ↑nv ≤ sc.currentIndent ∧
+          sc.currentIndent ≤ ↑nv ∧
+            ((∃ lo,
+                  IndentStackCover.Floor lo nv (FrameLevel.map nv :: ks) ∧
+                    IndentStackCover.Covered lo (FrameLevel.map nv :: ks) sc) ∨
+                True) ∧
+              ∀ (sp_mid : SurfPos),
+                SBlockNode (nv + 1) YamlContext.blockOut sp_gram sp_mid →
+                  ResumeFrames (SLYamlStream sp_start) (FrameLevel.map nv :: ks) sp_mid) ∨
+    True
+h_seqF :
+  (∃ ke ks,
+      (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ ke) ∧
+        ∀ (sp_mid : SurfPos),
+          SSLComments sp_gram sp_mid →
+            ∀ (sp_fin : SurfPos), SCompactSeqTail ke sp_mid sp_fin → ResumeFrames (SLYamlStream sp_start) ks sp_fin) ∨
+    True
+h_mapF : (∃ ks, ∀ (sp_m : SurfPos), SSLComments sp_gram sp_m → ResumeFrames (SLYamlStream sp_start) ks sp_m) ∨ True
+h_pr : (danglingNodePos? sc = none → ∀ (sp_m : SurfPos), SSLComments sp_gram sp_m → PropsNodeRoute sp_start sp_m) ∨ True
+h_mapFV :
+  (∀ (nv : Nat),
+      nv ∈ RegisterWitness.markedCols sc →
+        ∃ ks,
+          ((∃ lo m, IndentStackCover.Floor lo m ks ∧ IndentStackCover.Covered lo ks sc) ∨ True) ∧
+            ∀ (sp_m : SurfPos), SSLComments sp_gram sp_m → KeyFrames (ExplValueLine sp_start nv) ks sp_m) ∨
+    PackAlt sc
+h_valFV :
+  (∃ nn wide,
+      ∀ (nv : Nat),
+        nv ∈ RegisterWitness.markedCols sc →
+          ∃ ks,
+            (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ nn) ∧
+              ∀ (sp_mid : SurfPos),
+                (if wide = true then ValueFrameInput sc nn sp_gram sp_mid
+                  else SBlockNode (nn + 1) YamlContext.blockIn sp_gram sp_mid) →
+                  KeyFrames (ExplValueLine sp_start nv) ks sp_mid) ∨
+    True
+h_nic0 : sp_scan.col = 0 → sc.needIndentCheck = true
+h_run : GStar SSWhite sp_gram sp_scan
+h_gate : sp_gram = sp_scan → sc.col ≠ 0 → ¬(CommentOk sc ∧ sc.peek? = some '#')
+h_mcstep :
+  ∀ (ns : List Nat), RegisterWitness.MarkedColsIn sc ns → RegisterWitness.MarkedColsIn s' ((↑s_prep.col).toNat :: ns)
+h_sound : PendingKeySound.Sound sc
+owners : ContentOwnership.Held sp_start sp_gram sc
+keyAtColumn : ContentOwnership.Lookup sp_start sp_gram sc
+priorItem : Option (EnclosingReturn.Saved sp_start sp_gram sc.input)
+incomingWidth : Option Nat
+incomingValue : ∀ (width : Nat), incomingWidth = some width → AncestorColumns sp_start sp_gram sc width
+scalarReturns : ScalarReturns sp_start sp_gram
+parentKey :
+  {line q next : SurfPos} →
+    {w : Nat} → SSLComments sp_gram line → SIndent w line q → GLit '?' q next → KeyReturns sp_start next w
+parentValue : Option ((w : Nat) × ValueReturns sp_start sp_gram w)
+nestedParent :
+  {line q next : SurfPos} →
+    {w : Nat} →
+      SSLComments sp_gram line → SIndent w line q → GLit '?' q next → PrefixOwner.EarlierValues sp_start next w
+priorQuestion : PrefixOwner.ParkedQuestion sp_start sp_gram
+markerSeed : Option (PLift (PrefixOwner.MarkerOrigin sp_start sp_gram))
+questionAt : (w : Nat) → PrefixOwner.QuestionSeed sp_start sp_gram w
+parentDash : {line q next : SurfPos} →
+  {w : Nat} →
+    SSLComments sp_gram line →
+      SIndent w line q →
+        GLit '-' q next → GNot SNsChar next → SeqReturns sp_start w (SBlockIndented w YamlContext.blockIn next) :=
+  fun {line q next} {w} ws ind tok safe =>
+    match parentValue with
+    | none => ReturnColumns.empty
+    | some ⟨fst, held⟩ => held.atDash ws ind tok safe
+readEarlier : {land : SurfPos} → SSLComments sp_gram land → (k : Nat) → EnclosingReturn.EarlierKeys sp_start land k :=
+  fun {land} ws k => EnclosingReturn.savedKeys sc priorItem ws k
+sp_mid sp_sc : SurfPos
+h_land :
+  SSLComments sp_gram sp_mid ∧
+      sp_mid.col = 0 ∧
+        (sp_scan.col ≠ 0 →
+          s_prep.inFlow = false →
+            s_prep.simpleKey.possible = true ∧
+              s_prep.simpleKey.pos.col = s_prep.col ∧
+                s_prep.simpleKeyAllowed = true ∧ (s_prep.currentIndent ≤ ↑s_prep.col ∨ s_prep.indents.size ≤ 1)) ∨
+    sp_mid = sp_scan ∧
+      sp_scan.col ≠ 0 ∧
+        (sc.needIndentCheck = false →
+            LastTokenReal sc.tokens →
+              s_prep.line = sc.line ∧
+                s_prep.needIndentCheck = false ∧
+                  lastRealToken? s_prep.tokens = lastRealToken? sc.tokens ∧
+                    penultRealToken? s_prep.tokens = penultRealToken? sc.tokens) ∧
+          (sc.needIndentCheck = false → s_prep.indents = sc.indents) ∧
+            (sc.needIndentCheck = false →
+              sc.simpleKeyAllowed = false →
+                s_prep.simpleKey = sc.simpleKey ∧
+                  s_prep.tokens = sc.tokens ∧ sc.offset ≤ s_prep.offset ∧ s_prep.simpleKeyAllowed = false)
+hcorr_sc : ScannerSurfCorr s_prep sp_sc
+hsuf_mid : sp_mid.chars <:+ sp_scan.chars
+hcorr_prep : ScannerSurfCorr s_prep sp_sc
+h_ssl : SSLComments sp_gram sp_mid
+hcol_mid : sp_mid.col = 0
+h_larm :
+  sp_scan.col ≠ 0 →
+    s_prep.inFlow = false →
+      s_prep.simpleKey.possible = true ∧
+        s_prep.simpleKey.pos.col = s_prep.col ∧
+          s_prep.simpleKeyAllowed = true ∧ (s_prep.currentIndent ≤ ↑s_prep.col ∨ s_prep.indents.size ≤ 1)
+h_ska : s_prep.simpleKeyAllowed = true
+h_nd_land : danglingNodePos? sc = none
+h_ui_land : underIndentedFlowValuePos? sc = none
+h_stream_new : SLYamlStream sp_start sp_mid
+h_sfx_land : SuffixRun sp_start sp_mid ∨ True
+h_mk_land : MarkerNodeRoute sp_start sp_mid ∨ True
+h_pr_land : PropsNodeRoute sp_start sp_mid ∨ True
+hws : GStar SSWhite sp_mid sp_sc
+hcmt : GOpt SCNbCommentText sp_sc sp_sc
+h_pk : sp_sc = sp_sc ∨ s_prep.peek? = none
+k : Nat
+h_ind : SIndent k sp_mid sp_sc
+h_res_land :
+  (∃ ks,
+      (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ k) ∧
+        ∀ (sp_end : SurfPos), SCompactMapTail k sp_mid sp_end → ResumeFrames (SLYamlStream sp_start) ks sp_end) ∨
+    True
+h_vpack :
+  (∃ ns,
+      (RegisterWitness.MarkedColsIn sc ns ∨
+          ('-' = ':' → s_prep.col ∈ RegisterWitness.markedCols sc → s_prep.col ∈ ns)) ∧
+        ∀ (nv : Nat),
+          nv ∈ ns →
+            ∀ (sp_m sp_i sp_c : SurfPos),
+              SSLComments sp_gram sp_m →
+                SIndent nv sp_m sp_i →
+                  GLit ':' sp_i sp_c →
+                    ∀ (sp_v : SurfPos),
+                      SBlockIndented nv YamlContext.blockOut sp_c sp_v →
+                        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨
+    PackAlt sc
+originalSlot :
+  (∃ nv sp_a,
+      SLYamlStream sp_start sp_a ∧
+        sc.currentIndent ≤ ↑nv ∧
+          sc.needIndentCheck = false ∧
+            sc.simpleKeyAllowed = true ∧
+              sp_gram = sp_scan ∧
+                sp_scan.col = nv + 1 ∧
+                  (∀ (sp_v : SurfPos),
+                      SBlockIndented nv YamlContext.blockOut sp_gram sp_v → SLYamlStream sp_start sp_v) ∧
+                    ((∀ (nvU : Nat),
+                        nvU ∈ RegisterWitness.markedCols sc →
+                          ∀ (sp_m : SurfPos),
+                            SBlockIndented nv YamlContext.blockOut sp_gram sp_m →
+                              ∀ (sp_i sp_c : SurfPos),
+                                SIndent nvU sp_m sp_i →
+                                  GLit ':' sp_i sp_c →
+                                    ∀ (sp_v : SurfPos),
+                                      SBlockIndented nvU YamlContext.blockOut sp_c sp_v →
+                                        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nvU] sp_v) ∨
+                      ExplicitValueRefused sc)) ∨
+    (InlineResidue sp_scan '-' →
+      (sc.needIndentCheck = false →
+          LastTokenReal sc.tokens →
+            s_prep.line = sc.line ∧
+              s_prep.needIndentCheck = false ∧
+                lastRealToken? s_prep.tokens = lastRealToken? sc.tokens ∧
+                  penultRealToken? s_prep.tokens = penultRealToken? sc.tokens) →
+        ∃ sp_gram' sp_block' sp_flow' sp_scan'',
+          SLYamlStream sp_start sp_gram' ∧
+            BlockStack sp_gram' sp_block' ∧
+              FlowStackB sp_start 0 0 none s' 0 #[] #[] FrameTail.sep sp_block' sp_flow' ∧
+                PendingNode s' false sp_start sp_flow' sp_scan'' ∧ ScannerSurfCorr s' sp_scan'')
+h_preprocess : scanNextToken_preprocess sc = Except.ok (some (s_prep, '-'))
+h_dispatch :
+  scanNextToken_dispatchBlockIndicators
+      (if s_prep.allowDirectives = true then
+        { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+          col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+          flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+          simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+          needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+          seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+          documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+          implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+          explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+          comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+      else s_prep)
+      '-' =
+    Except.ok (some s')
+h_mcstep_ne : '-' ≠ '?' → ∀ (ns : List Nat), RegisterWitness.MarkedColsIn sc ns → RegisterWitness.MarkedColsIn s' ns
+h_vslot :
+  (∃ nv sp_a,
+      SLYamlStream sp_start sp_a ∧
+        sc.currentIndent ≤ ↑nv ∧
+          sc.needIndentCheck = false ∧
+            sc.simpleKeyAllowed = true ∧
+              sp_gram = sp_scan ∧
+                sp_scan.col = nv + 1 ∧
+                  (∀ (sp_v : SurfPos),
+                      SBlockIndented nv YamlContext.blockOut sp_gram sp_v → SLYamlStream sp_start sp_v) ∧
+                    ((∀ (nvU : Nat),
+                        nvU ∈ RegisterWitness.markedCols sc →
+                          ∀ (sp_m : SurfPos),
+                            SBlockIndented nv YamlContext.blockOut sp_gram sp_m →
+                              ∀ (sp_i sp_c : SurfPos),
+                                SIndent nvU sp_m sp_i →
+                                  GLit ':' sp_i sp_c →
+                                    ∀ (sp_v : SurfPos),
+                                      SBlockIndented nvU YamlContext.blockOut sp_c sp_v →
+                                        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nvU] sp_v) ∨
+                      PackAlt sc)) ∨
+    (InlineResidue sp_scan '-' →
+      (sc.needIndentCheck = false →
+          LastTokenReal sc.tokens →
+            s_prep.line = sc.line ∧
+              s_prep.needIndentCheck = false ∧
+                lastRealToken? s_prep.tokens = lastRealToken? sc.tokens ∧
+                  penultRealToken? s_prep.tokens = penultRealToken? sc.tokens) →
+        ∃ sp_gram' sp_block' sp_flow' sp_scan'',
+          SLYamlStream sp_start sp_gram' ∧
+            BlockStack sp_gram' sp_block' ∧
+              FlowStackB sp_start 0 0 none s' 0 #[] #[] FrameTail.sep sp_block' sp_flow' ∧
+                PendingNode s' false sp_start sp_flow' sp_scan'' ∧ ScannerSurfCorr s' sp_scan'')
+h_ref_land : BareLandingFacts sc s_prep '-' ∨ True
+h_markBack :
+  ∀ (nv : Nat), nv ∈ RegisterWitness.markedCols s' → ('-' = '?' → nv ≠ k) → nv ∈ RegisterWitness.markedCols sc
+h_resV_land :
+  (∀ (nv : Nat),
+      nv ∈ RegisterWitness.markedCols s' →
+        ('-' = '?' → nv ≠ k) →
+          ∃ ks,
+            (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ k) ∧
+              ∀ (sp_end : SurfPos), SCompactMapTail k sp_mid sp_end → KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨
+    PackAlt sc
+hpeek_disp :
+  (if s_prep.allowDirectives = true then
+        { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+          col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+          flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+          simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+          needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+          seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+          documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+          implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+          explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+          comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+      else s_prep).peek? =
+    some '-'
+sp_dash : SurfPos
+h_dash : GLit '-' sp_sc sp_scan'
+h_gnot : GNot SNsChar sp_scan'
+hcorr_dash : ScannerSurfCorr s' sp_dash
+hsp_dash_eq : sp_dash = sp_scan'
+h_ssl_zero : SSLComments sp_mid sp_mid
+h_docRoute : ∀ (sp_e : SurfPos), SBlockNode 0 YamlContext.blockIn sp_mid sp_e → SLYamlStream sp_start sp_e
+h_seqRoute : ∀ (sp_e : SurfPos), SBlockSeqEntries k sp_mid sp_e → SLYamlStream sp_start sp_e
+opening : PrefixOwner.SequenceSeed sp_start sp_scan' k
+ks_e : List FrameLevel
+h_wks_e : ∀ (fr : FrameLevel), fr ∈ ks_e → fr.width ≤ k
+h_entryTailF :
+  ∀ (m : SurfPos),
+    SBlockIndented k YamlContext.blockIn sp_scan' m →
+      ∀ (e : SurfPos), SCompactSeqTail k m e → ResumeFrames (SLYamlStream sp_start) ks_e e
+h_entryTail :
+  ∀ (sp_final : SurfPos),
+    SBlockIndented k YamlContext.blockIn sp_scan' sp_final →
+      ∀ (sp_end : SurfPos), SCompactSeqTail k sp_final sp_end → SLYamlStream sp_start sp_end
+h_cov_step :
+  ∀ (lo : Nat) (ksx : List FrameLevel), IndentStackCover.Covered lo ksx sc → IndentStackCover.Covered lo ksx s'
+h_seqFrames :
+  (∃ ks,
+      (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ k) ∧
+        ((∃ lo, IndentStackCover.Floor lo k ks ∧ IndentStackCover.Covered lo ks s') ∨ True) ∧
+          (∀ (sp_mid : SurfPos),
+              SBlockIndented k YamlContext.blockIn sp_scan' sp_mid →
+                ∀ (sp_end : SurfPos),
+                  SCompactSeqTail k sp_mid sp_end → ResumeFrames (SLYamlStream sp_start) ks sp_end) ∧
+            (((∃ e, s'.indents.back? = some e ∧ e.isSequence = false) →
+                ∀ (sp_mid : SurfPos),
+                  SBlockIndented k YamlContext.blockIn sp_scan' sp_mid →
+                    ∀ (sp_end : SurfPos),
+                      SCompactSeqTail k sp_mid sp_end →
+                        ∀ (sp_fin : SurfPos),
+                          SCompactMapTail k sp_end sp_fin → ResumeFrames (SLYamlStream sp_start) ks sp_fin) ∨
+              True)) ∨
+    True
+sibling : Option (PrefixOwner.SiblingReceipt sp_start sp_gram k s') :=
+  (PrefixOwner.sibling sp_start sp_gram k s').orElse fun x => PrefixOwner.landedQuestion sp_start sp_gram k s'
+resumeSibling :
+  ∀ (r : PrefixOwner.SiblingReceipt sp_start sp_gram k s') (x : Nat),
+    x ∈ RegisterWitness.markedCols s' →
+      ∀ (v : SurfPos),
+        SBlockIndented k YamlContext.blockIn sp_scan' v →
+          ∀ (e : SurfPos), SCompactSeqTail k v e → ExplValueLine sp_start x e
+h_slotV h_resSeqV h_slotV' h_seqFramesV :
+  (∀ (nv : Nat),
+      nv ∈ RegisterWitness.markedCols s' →
+        ∃ ks,
+          (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ k) ∧
+            ∀ (sp_mid : SurfPos),
+              SBlockIndented k YamlContext.blockIn sp_scan' sp_mid →
+                ∀ (sp_end : SurfPos),
+                  SCompactSeqTail k sp_mid sp_end → KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨
+    PackAlt sc
+parentWidth : Nat := incomingWidth.getD 0
+cols : List Nat
+bankCover :
+  incomingWidth.isSome = true →
+    sc.implicitValueLine ≠ some sc.line →
+      ∀ (x : Nat), x ∈ RegisterWitness.markedCols sc → PossibleValueLine sp_gram x → x ∈ cols ∨ x = incomingWidth.getD 0
+pay :
+  ∀ (x : Nat),
+    x ∈ cols →
+      ∀ (v : SurfPos),
+        SBlockIndented (incomingWidth.getD 0) YamlContext.blockOut sp_gram v →
+          ∀ (z : SurfPos), SCompactMapTail (incomingWidth.getD 0) v z → ExplValueLine sp_start x z
+DashRoute : Prop :=
+  ∀ (x : Nat),
+    x ∈ RegisterWitness.markedCols s' →
+      ∀ (m : SurfPos),
+        SBlockIndented k YamlContext.blockIn sp_scan' m →
+          ∀ (e : SurfPos), SCompactSeqTail k m e → ExplValueLine sp_start x e
+pendingIndex : Nat := sp_scan.col - 1
+dashFromSlot :
+  pendingIndex ≤ k →
+    (∃ width,
+        sp_scan.col = width + 1 ∧
+          ((∀ (x : Nat),
+              x ∈ RegisterWitness.markedCols sc →
+                ∀ (e : SurfPos), SBlockIndented width YamlContext.blockOut sp_gram e → ExplValueLine sp_start x e) ∨
+            ExplicitValueRefused sc)) →
+      DashRoute ∨ ExplicitValueRefused s'
+carriedDash :
+  RegisterWitness.MarkedColsIn s' cols →
+    parentWidth ≤ k →
+      ∀ (x : Nat),
+        x ∈ RegisterWitness.markedCols s' →
+          ∀ (m : SurfPos),
+            SBlockIndented k YamlContext.blockIn sp_scan' m →
+              ∀ (e : SurfPos), SCompactSeqTail k m e → ExplValueLine sp_start x e
+held :
+  ¬∀ (x : Nat),
+      x ∈ RegisterWitness.markedCols s' →
+        PossibleValueLine sp_scan' x → (EnclosingReturn.readTrace priorItem x k).isSome = true
+eligible : ¬(RegisterWitness.MarkedColsIn s' cols ∧ parentWidth ≤ k)
+missing : PackAlt sc
+seed : ¬PointerRoute.SourceSeed sp_start sp_scan' s' k
+earlier : ¬PointerRoute.SiblingSeed sp_start sp_scan' s' k
+found : ¬PointerRoute.DemandSlot sp_start sp_scan' s' k false
+quiet : ¬∀ (x : Nat), x ∈ RegisterWitness.markedCols s' → ¬PossibleValueLine sp_scan' x
+covered : ¬(parentWidth ≤ k ∧ ∀ (x : Nat), x ∈ RegisterWitness.markedCols s' → PossibleValueLine sp_scan' x → x ∈ cols)
+real :
+  ¬∃ width,
+      sp_scan.col = width + 1 ∧
+        width ≤ k ∧
+          ((∀ (x : Nat),
+              x ∈ RegisterWitness.markedCols sc →
+                ∀ (e : SurfPos), SBlockIndented width YamlContext.blockOut sp_gram e → ExplValueLine sp_start x e) ∨
+            ExplicitValueRefused sc)
+dead : ¬ExplicitValueRefused s'
+x : Nat
+mark : x ∈ RegisterWitness.markedCols s'
+m : SurfPos
+item : SBlockIndented k YamlContext.blockIn sp_scan' m
+e : SurfPos
+siblings : SCompactSeqTail k m e
+i colon : SurfPos
+ind : SIndent x e i
+lit : GLit ':' i colon
+last : SurfPos
+value : SBlockIndented x YamlContext.blockOut colon last
+before : x ∈ RegisterWitness.markedCols sc
+demand : PossibleValueLine sp_scan' x
+individual : ¬(parentWidth ≤ k ∧ x ∈ cols)
+incoming : ¬(incomingWidth.isSome = true ∧ parentWidth ≤ k ∧ sc.implicitValueLine ≠ some sc.line ∧ x ≠ parentWidth)
+transported : ¬∃ w, x ∈ (parentDash h_ssl h_ind h_dash h_gnot).cols w
+source : ¬∃ w, SourceEntry.Landed sp_start x k sp_scan' w
+linked : ¬EnclosingReturn.Linked (Option.map (fun a => a.fst.val) priorItem) sp_start x k
+paidFrame : ¬∃ ks, FrameLevel.seq k ∈ ks ∧ KeyFrames (ExplValueLine sp_start x) ks sp_mid
+noOrigin :
+  ¬∃ first cols,
+      PointerRoute.Slot sp_start first cols k false ∧ x ∈ cols ∧ SBlockIndented k YamlContext.blockIn first sp_mid
+noPrefix :
+  ¬∃ first priorCols,
+      PointerRoute.Slot sp_start first priorCols k false ∧ x ∈ priorCols ∧ PointerRoute.Fill k first sp_mid false
+⊢ ResumeFrames (SLYamlStream sp_start) [FrameLevel.map x] last
+../results/Strict.lean:32706:38: error: Tactic `assumption` failed
+
+case neg
+sp_gram : SurfPos
+sc : ScannerState
+sp_start sp_scan : SurfPos
+s_prep s' : ScannerState
+sp_scan' : SurfPos
+h_close_pending :
+  danglingNodePos? sc = none →
+    underIndentedFlowValuePos? sc = none →
+      ∀ (sp_mid : SurfPos), SSLComments sp_gram sp_mid → SLYamlStream sp_start sp_mid
+hcorr_result : ScannerSurfCorr s' sp_scan'
+h_corr : ScannerSurfCorr sc sp_scan
+h_noflow : s_prep.inFlow = false
+h_park : sc.simpleKeyAllowed = true ∧ sc.simpleKey.possible = false ∨ 0 < sp_scan.col
+h_sfx : (∀ (sp_m : SurfPos), SSLComments sp_gram sp_m → SuffixRun sp_start sp_m) ∨ True
+h_mk : (∀ (sp_m : SurfPos), SSLComments sp_gram sp_m → MarkerNodeRoute sp_start sp_m) ∨ True
+h_bare : scanNextToken_checkBareDocument s_prep = Except.ok ()
+h_dn : scanNextToken_checkDanglingNode sc s_prep = Except.ok ()
+h_fv : scanNextToken_checkFlowValueIndent sc s_prep = Except.ok ()
+h_base : IndentStackBase.SentinelBase sc
+h_mono : IndentStackMono.Mono sc
+h_tail139 : CompletedTail sc ∨ True
+h_valF :
+  (∃ nv ks,
+      (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ nv) ∧
+        ↑nv ≤ sc.currentIndent ∧
+          sc.currentIndent ≤ ↑nv ∧
+            ((∃ lo,
+                  IndentStackCover.Floor lo nv (FrameLevel.map nv :: ks) ∧
+                    IndentStackCover.Covered lo (FrameLevel.map nv :: ks) sc) ∨
+                True) ∧
+              ∀ (sp_mid : SurfPos),
+                SBlockNode (nv + 1) YamlContext.blockOut sp_gram sp_mid →
+                  ResumeFrames (SLYamlStream sp_start) (FrameLevel.map nv :: ks) sp_mid) ∨
+    True
+h_seqF :
+  (∃ ke ks,
+      (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ ke) ∧
+        ∀ (sp_mid : SurfPos),
+          SSLComments sp_gram sp_mid →
+            ∀ (sp_fin : SurfPos), SCompactSeqTail ke sp_mid sp_fin → ResumeFrames (SLYamlStream sp_start) ks sp_fin) ∨
+    True
+h_mapF : (∃ ks, ∀ (sp_m : SurfPos), SSLComments sp_gram sp_m → ResumeFrames (SLYamlStream sp_start) ks sp_m) ∨ True
+h_pr : (danglingNodePos? sc = none → ∀ (sp_m : SurfPos), SSLComments sp_gram sp_m → PropsNodeRoute sp_start sp_m) ∨ True
+h_mapFV :
+  (∀ (nv : Nat),
+      nv ∈ RegisterWitness.markedCols sc →
+        ∃ ks,
+          ((∃ lo m, IndentStackCover.Floor lo m ks ∧ IndentStackCover.Covered lo ks sc) ∨ True) ∧
+            ∀ (sp_m : SurfPos), SSLComments sp_gram sp_m → KeyFrames (ExplValueLine sp_start nv) ks sp_m) ∨
+    PackAlt sc
+h_valFV :
+  (∃ nn wide,
+      ∀ (nv : Nat),
+        nv ∈ RegisterWitness.markedCols sc →
+          ∃ ks,
+            (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ nn) ∧
+              ∀ (sp_mid : SurfPos),
+                (if wide = true then ValueFrameInput sc nn sp_gram sp_mid
+                  else SBlockNode (nn + 1) YamlContext.blockIn sp_gram sp_mid) →
+                  KeyFrames (ExplValueLine sp_start nv) ks sp_mid) ∨
+    True
+h_nic0 : sp_scan.col = 0 → sc.needIndentCheck = true
+h_run : GStar SSWhite sp_gram sp_scan
+h_gate : sp_gram = sp_scan → sc.col ≠ 0 → ¬(CommentOk sc ∧ sc.peek? = some '#')
+h_mcstep :
+  ∀ (ns : List Nat), RegisterWitness.MarkedColsIn sc ns → RegisterWitness.MarkedColsIn s' ((↑s_prep.col).toNat :: ns)
+h_sound : PendingKeySound.Sound sc
+owners : ContentOwnership.Held sp_start sp_gram sc
+keyAtColumn : ContentOwnership.Lookup sp_start sp_gram sc
+priorItem : Option (EnclosingReturn.Saved sp_start sp_gram sc.input)
+incomingWidth : Option Nat
+incomingValue : ∀ (width : Nat), incomingWidth = some width → AncestorColumns sp_start sp_gram sc width
+scalarReturns : ScalarReturns sp_start sp_gram
+parentKey :
+  {line q next : SurfPos} →
+    {w : Nat} → SSLComments sp_gram line → SIndent w line q → GLit '?' q next → KeyReturns sp_start next w
+parentValue : Option ((w : Nat) × ValueReturns sp_start sp_gram w)
+nestedParent :
+  {line q next : SurfPos} →
+    {w : Nat} →
+      SSLComments sp_gram line → SIndent w line q → GLit '?' q next → PrefixOwner.EarlierValues sp_start next w
+priorQuestion : PrefixOwner.ParkedQuestion sp_start sp_gram
+markerSeed : Option (PLift (PrefixOwner.MarkerOrigin sp_start sp_gram))
+questionAt : (w : Nat) → PrefixOwner.QuestionSeed sp_start sp_gram w
+parentDash : {line q next : SurfPos} →
+  {w : Nat} →
+    SSLComments sp_gram line →
+      SIndent w line q →
+        GLit '-' q next → GNot SNsChar next → SeqReturns sp_start w (SBlockIndented w YamlContext.blockIn next) :=
+  fun {line q next} {w} ws ind tok safe =>
+    match parentValue with
+    | none => ReturnColumns.empty
+    | some ⟨fst, held⟩ => held.atDash ws ind tok safe
+readEarlier : {land : SurfPos} → SSLComments sp_gram land → (k : Nat) → EnclosingReturn.EarlierKeys sp_start land k :=
+  fun {land} ws k => EnclosingReturn.savedKeys sc priorItem ws k
+sp_mid sp_sc : SurfPos
+h_land :
+  SSLComments sp_gram sp_mid ∧
+      sp_mid.col = 0 ∧
+        (sp_scan.col ≠ 0 →
+          s_prep.inFlow = false →
+            s_prep.simpleKey.possible = true ∧
+              s_prep.simpleKey.pos.col = s_prep.col ∧
+                s_prep.simpleKeyAllowed = true ∧ (s_prep.currentIndent ≤ ↑s_prep.col ∨ s_prep.indents.size ≤ 1)) ∨
+    sp_mid = sp_scan ∧
+      sp_scan.col ≠ 0 ∧
+        (sc.needIndentCheck = false →
+            LastTokenReal sc.tokens →
+              s_prep.line = sc.line ∧
+                s_prep.needIndentCheck = false ∧
+                  lastRealToken? s_prep.tokens = lastRealToken? sc.tokens ∧
+                    penultRealToken? s_prep.tokens = penultRealToken? sc.tokens) ∧
+          (sc.needIndentCheck = false → s_prep.indents = sc.indents) ∧
+            (sc.needIndentCheck = false →
+              sc.simpleKeyAllowed = false →
+                s_prep.simpleKey = sc.simpleKey ∧
+                  s_prep.tokens = sc.tokens ∧ sc.offset ≤ s_prep.offset ∧ s_prep.simpleKeyAllowed = false)
+hcorr_sc : ScannerSurfCorr s_prep sp_sc
+hsuf_mid : sp_mid.chars <:+ sp_scan.chars
+hcorr_prep : ScannerSurfCorr s_prep sp_sc
+h_ssl : SSLComments sp_gram sp_mid
+hcol_mid : sp_mid.col = 0
+h_larm :
+  sp_scan.col ≠ 0 →
+    s_prep.inFlow = false →
+      s_prep.simpleKey.possible = true ∧
+        s_prep.simpleKey.pos.col = s_prep.col ∧
+          s_prep.simpleKeyAllowed = true ∧ (s_prep.currentIndent ≤ ↑s_prep.col ∨ s_prep.indents.size ≤ 1)
+h_ska : s_prep.simpleKeyAllowed = true
+h_nd_land : danglingNodePos? sc = none
+h_ui_land : underIndentedFlowValuePos? sc = none
+h_stream_new : SLYamlStream sp_start sp_mid
+h_sfx_land : SuffixRun sp_start sp_mid ∨ True
+h_mk_land : MarkerNodeRoute sp_start sp_mid ∨ True
+h_pr_land : PropsNodeRoute sp_start sp_mid ∨ True
+hws : GStar SSWhite sp_mid sp_sc
+hcmt : GOpt SCNbCommentText sp_sc sp_sc
+h_pk : sp_sc = sp_sc ∨ s_prep.peek? = none
+k : Nat
+h_ind : SIndent k sp_mid sp_sc
+h_res_land :
+  (∃ ks,
+      (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ k) ∧
+        ∀ (sp_end : SurfPos), SCompactMapTail k sp_mid sp_end → ResumeFrames (SLYamlStream sp_start) ks sp_end) ∨
+    True
+unstamped : s'.implicitValueLine ≠ some s'.line
+x : Nat
+mark : x ∈ RegisterWitness.markedCols s'
+possible : PossibleValueLine sp_scan' x
+other : x ≠ k
+v : SurfPos
+node : SBlockIndented k YamlContext.blockOut sp_scan' v
+e : SurfPos
+tail : SCompactMapTail k v e
+h_vpack :
+  (∃ ns,
+      (RegisterWitness.MarkedColsIn sc ns ∨
+          ('?' = ':' → s_prep.col ∈ RegisterWitness.markedCols sc → s_prep.col ∈ ns)) ∧
+        ∀ (nv : Nat),
+          nv ∈ ns →
+            ∀ (sp_m sp_i sp_c : SurfPos),
+              SSLComments sp_gram sp_m →
+                SIndent nv sp_m sp_i →
+                  GLit ':' sp_i sp_c →
+                    ∀ (sp_v : SurfPos),
+                      SBlockIndented nv YamlContext.blockOut sp_c sp_v →
+                        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨
+    PackAlt sc
+h_preprocess : scanNextToken_preprocess sc = Except.ok (some (s_prep, '?'))
+h_dispatch :
+  scanNextToken_dispatchBlockIndicators
+      (if s_prep.allowDirectives = true then
+        { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+          col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+          flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+          simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+          needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+          seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+          documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+          implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+          explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+          comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+      else s_prep)
+      '?' =
+    Except.ok (some s')
+h_mcstep_ne : '?' ≠ '?' → ∀ (ns : List Nat), RegisterWitness.MarkedColsIn sc ns → RegisterWitness.MarkedColsIn s' ns
+h_vslot :
+  (∃ nv sp_a,
+      SLYamlStream sp_start sp_a ∧
+        sc.currentIndent ≤ ↑nv ∧
+          sc.needIndentCheck = false ∧
+            sc.simpleKeyAllowed = true ∧
+              sp_gram = sp_scan ∧
+                sp_scan.col = nv + 1 ∧
+                  (∀ (sp_v : SurfPos),
+                      SBlockIndented nv YamlContext.blockOut sp_gram sp_v → SLYamlStream sp_start sp_v) ∧
+                    ((∀ (nvU : Nat),
+                        nvU ∈ RegisterWitness.markedCols sc →
+                          ∀ (sp_m : SurfPos),
+                            SBlockIndented nv YamlContext.blockOut sp_gram sp_m →
+                              ∀ (sp_i sp_c : SurfPos),
+                                SIndent nvU sp_m sp_i →
+                                  GLit ':' sp_i sp_c →
+                                    ∀ (sp_v : SurfPos),
+                                      SBlockIndented nvU YamlContext.blockOut sp_c sp_v →
+                                        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nvU] sp_v) ∨
+                      PackAlt sc)) ∨
+    (InlineResidue sp_scan '?' →
+      (sc.needIndentCheck = false →
+          LastTokenReal sc.tokens →
+            s_prep.line = sc.line ∧
+              s_prep.needIndentCheck = false ∧
+                lastRealToken? s_prep.tokens = lastRealToken? sc.tokens ∧
+                  penultRealToken? s_prep.tokens = penultRealToken? sc.tokens) →
+        ∃ sp_gram' sp_block' sp_flow' sp_scan'',
+          SLYamlStream sp_start sp_gram' ∧
+            BlockStack sp_gram' sp_block' ∧
+              FlowStackB sp_start 0 0 none s' 0 #[] #[] FrameTail.sep sp_block' sp_flow' ∧
+                PendingNode s' false sp_start sp_flow' sp_scan'' ∧ ScannerSurfCorr s' sp_scan'')
+h_ref_land : BareLandingFacts sc s_prep '?' ∨ True
+h_markBack :
+  ∀ (nv : Nat), nv ∈ RegisterWitness.markedCols s' → ('?' = '?' → nv ≠ k) → nv ∈ RegisterWitness.markedCols sc
+hc : ¬'?' = '-'
+hcv : '?' = ':' ∨ '?' = '?'
+h_src :
+  '?' = ':' →
+    (if s_prep.allowDirectives = true then
+            { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+              col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+              flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+              simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+              needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+              seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+              documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+              implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+              explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+              comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+          else s_prep).explicitKeyLine =
+        none ∨
+      (scanValueClearKey
+                (if s_prep.allowDirectives = true then
+                  { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+                    col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+                    flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+                    simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+                    needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+                    seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+                    documentEverStarted := true, flowStack := s_prep.flowStack,
+                    explicitKeyLine := s_prep.explicitKeyLine, implicitValueLine := s_prep.implicitValueLine,
+                    docStartLine := s_prep.docStartLine, explicitKeyCol := s_prep.explicitKeyCol,
+                    explicitKeyStack := s_prep.explicitKeyStack, comments := s_prep.comments,
+                    definedAnchors := s_prep.definedAnchors }
+                else s_prep)).simpleKey.possible =
+          true ∨
+        ↑(if s_prep.allowDirectives = true then
+                { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+                  col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+                  flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+                  simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+                  needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+                  seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+                  documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+                  implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+                  explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+                  comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+              else s_prep).col ≠
+          (if s_prep.allowDirectives = true then
+              { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+                col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+                flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+                simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+                needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+                seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+                documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+                implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+                explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+                comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+            else s_prep).explicitKeyCol
+peek : s_prep.peek? = some '?'
+tok : GLit '?' sp_sc sp_scan'
+corr : ScannerSurfCorr s' sp_scan'
+postMono : IndentStackMono.Mono s'
+postTop : s'.currentIndent ≤ ↑k
+properAncestor : x < k
+inherited : PrefixOwner.EarlierValues sp_start sp_scan' k := nestedParent h_ssl h_ind tok
+received : ¬x ∈ inherited.cols
+entry : SBlockMapEntry k sp_sc v
+original : PrefixOwner.EarlierValues sp_start sp_scan' k :=
+  PrefixOwner.earlierValues (PrefixOwner.questionFromLanding priorQuestion h_ssl h_ind tok)
+ready : ¬x ∈ original.cols
+funded : ¬x ∈ (readEarlier h_ssl k).cols
+complete : SCompactMapTail k sp_mid e
+same : ¬(incomingWidth = some k ∧ sc.implicitValueLine ≠ some sc.line)
+stored : ¬∀ (z : SurfPos), SCompactMapTail k sp_mid z → ExplValueLine sp_start x z
+retired : PackAlt sc
+parent : Nat
+p : SurfPos
+left✝⁶ : SLYamlStream sp_start p
+left✝⁵ : sc.currentIndent ≤ ↑parent
+left✝⁴ : sc.needIndentCheck = false
+left✝³ : sc.simpleKeyAllowed = true
+left✝² : sp_gram = sp_scan
+left✝¹ : sp_scan.col = parent + 1
+left✝ : ∀ (sp_v : SurfPos), SBlockIndented parent YamlContext.blockOut sp_gram sp_v → SLYamlStream sp_start sp_v
+up :
+  (∀ (nvU : Nat),
+      nvU ∈ RegisterWitness.markedCols sc →
+        ∀ (sp_m : SurfPos),
+          SBlockIndented parent YamlContext.blockOut sp_gram sp_m →
+            ∀ (sp_i sp_c : SurfPos),
+              SIndent nvU sp_m sp_i →
+                GLit ':' sp_i sp_c →
+                  ∀ (sp_v : SurfPos),
+                    SBlockIndented nvU YamlContext.blockOut sp_c sp_v →
+                      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nvU] sp_v) ∨
+    ExplicitValueRefused sc
+fits : ¬parent + 1 ≤ k
+actualI actualC : SurfPos
+actualIndent : SIndent x e actualI
+actualColon : GLit ':' actualI actualC
+actualEnd : SurfPos
+actualValue : SBlockIndented x YamlContext.blockOut actualC actualEnd
+⊢ ResumeFrames (SLYamlStream sp_start) [FrameLevel.map x] actualEnd
+../results/Strict.lean:32708:36: error: Tactic `assumption` failed
+
+case neg.inr.inr
+sp_gram : SurfPos
+sc : ScannerState
+sp_start sp_scan : SurfPos
+s_prep s' : ScannerState
+sp_scan' : SurfPos
+h_close_pending :
+  danglingNodePos? sc = none →
+    underIndentedFlowValuePos? sc = none →
+      ∀ (sp_mid : SurfPos), SSLComments sp_gram sp_mid → SLYamlStream sp_start sp_mid
+hcorr_result : ScannerSurfCorr s' sp_scan'
+h_corr : ScannerSurfCorr sc sp_scan
+h_noflow : s_prep.inFlow = false
+h_park : sc.simpleKeyAllowed = true ∧ sc.simpleKey.possible = false ∨ 0 < sp_scan.col
+h_sfx : (∀ (sp_m : SurfPos), SSLComments sp_gram sp_m → SuffixRun sp_start sp_m) ∨ True
+h_mk : (∀ (sp_m : SurfPos), SSLComments sp_gram sp_m → MarkerNodeRoute sp_start sp_m) ∨ True
+h_bare : scanNextToken_checkBareDocument s_prep = Except.ok ()
+h_dn : scanNextToken_checkDanglingNode sc s_prep = Except.ok ()
+h_fv : scanNextToken_checkFlowValueIndent sc s_prep = Except.ok ()
+h_base : IndentStackBase.SentinelBase sc
+h_mono : IndentStackMono.Mono sc
+h_tail139 : CompletedTail sc ∨ True
+h_valF :
+  (∃ nv ks,
+      (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ nv) ∧
+        ↑nv ≤ sc.currentIndent ∧
+          sc.currentIndent ≤ ↑nv ∧
+            ((∃ lo,
+                  IndentStackCover.Floor lo nv (FrameLevel.map nv :: ks) ∧
+                    IndentStackCover.Covered lo (FrameLevel.map nv :: ks) sc) ∨
+                True) ∧
+              ∀ (sp_mid : SurfPos),
+                SBlockNode (nv + 1) YamlContext.blockOut sp_gram sp_mid →
+                  ResumeFrames (SLYamlStream sp_start) (FrameLevel.map nv :: ks) sp_mid) ∨
+    True
+h_seqF :
+  (∃ ke ks,
+      (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ ke) ∧
+        ∀ (sp_mid : SurfPos),
+          SSLComments sp_gram sp_mid →
+            ∀ (sp_fin : SurfPos), SCompactSeqTail ke sp_mid sp_fin → ResumeFrames (SLYamlStream sp_start) ks sp_fin) ∨
+    True
+h_mapF : (∃ ks, ∀ (sp_m : SurfPos), SSLComments sp_gram sp_m → ResumeFrames (SLYamlStream sp_start) ks sp_m) ∨ True
+h_pr : (danglingNodePos? sc = none → ∀ (sp_m : SurfPos), SSLComments sp_gram sp_m → PropsNodeRoute sp_start sp_m) ∨ True
+h_mapFV :
+  (∀ (nv : Nat),
+      nv ∈ RegisterWitness.markedCols sc →
+        ∃ ks,
+          ((∃ lo m, IndentStackCover.Floor lo m ks ∧ IndentStackCover.Covered lo ks sc) ∨ True) ∧
+            ∀ (sp_m : SurfPos), SSLComments sp_gram sp_m → KeyFrames (ExplValueLine sp_start nv) ks sp_m) ∨
+    PackAlt sc
+h_valFV :
+  (∃ nn wide,
+      ∀ (nv : Nat),
+        nv ∈ RegisterWitness.markedCols sc →
+          ∃ ks,
+            (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ nn) ∧
+              ∀ (sp_mid : SurfPos),
+                (if wide = true then ValueFrameInput sc nn sp_gram sp_mid
+                  else SBlockNode (nn + 1) YamlContext.blockIn sp_gram sp_mid) →
+                  KeyFrames (ExplValueLine sp_start nv) ks sp_mid) ∨
+    True
+h_nic0 : sp_scan.col = 0 → sc.needIndentCheck = true
+h_run : GStar SSWhite sp_gram sp_scan
+h_gate : sp_gram = sp_scan → sc.col ≠ 0 → ¬(CommentOk sc ∧ sc.peek? = some '#')
+h_mcstep :
+  ∀ (ns : List Nat), RegisterWitness.MarkedColsIn sc ns → RegisterWitness.MarkedColsIn s' ((↑s_prep.col).toNat :: ns)
+h_sound : PendingKeySound.Sound sc
+owners : ContentOwnership.Held sp_start sp_gram sc
+keyAtColumn : ContentOwnership.Lookup sp_start sp_gram sc
+priorItem : Option (EnclosingReturn.Saved sp_start sp_gram sc.input)
+incomingWidth : Option Nat
+incomingValue : ∀ (width : Nat), incomingWidth = some width → AncestorColumns sp_start sp_gram sc width
+scalarReturns : ScalarReturns sp_start sp_gram
+parentKey :
+  {line q next : SurfPos} →
+    {w : Nat} → SSLComments sp_gram line → SIndent w line q → GLit '?' q next → KeyReturns sp_start next w
+parentValue : Option ((w : Nat) × ValueReturns sp_start sp_gram w)
+nestedParent :
+  {line q next : SurfPos} →
+    {w : Nat} →
+      SSLComments sp_gram line → SIndent w line q → GLit '?' q next → PrefixOwner.EarlierValues sp_start next w
+priorQuestion : PrefixOwner.ParkedQuestion sp_start sp_gram
+markerSeed : Option (PLift (PrefixOwner.MarkerOrigin sp_start sp_gram))
+questionAt : (w : Nat) → PrefixOwner.QuestionSeed sp_start sp_gram w
+parentDash : {line q next : SurfPos} →
+  {w : Nat} →
+    SSLComments sp_gram line →
+      SIndent w line q →
+        GLit '-' q next → GNot SNsChar next → SeqReturns sp_start w (SBlockIndented w YamlContext.blockIn next) :=
+  fun {line q next} {w} ws ind tok safe =>
+    match parentValue with
+    | none => ReturnColumns.empty
+    | some ⟨fst, held⟩ => held.atDash ws ind tok safe
+readEarlier : {land : SurfPos} → SSLComments sp_gram land → (k : Nat) → EnclosingReturn.EarlierKeys sp_start land k :=
+  fun {land} ws k => EnclosingReturn.savedKeys sc priorItem ws k
+sp_mid sp_sc : SurfPos
+h_land :
+  SSLComments sp_gram sp_mid ∧
+      sp_mid.col = 0 ∧
+        (sp_scan.col ≠ 0 →
+          s_prep.inFlow = false →
+            s_prep.simpleKey.possible = true ∧
+              s_prep.simpleKey.pos.col = s_prep.col ∧
+                s_prep.simpleKeyAllowed = true ∧ (s_prep.currentIndent ≤ ↑s_prep.col ∨ s_prep.indents.size ≤ 1)) ∨
+    sp_mid = sp_scan ∧
+      sp_scan.col ≠ 0 ∧
+        (sc.needIndentCheck = false →
+            LastTokenReal sc.tokens →
+              s_prep.line = sc.line ∧
+                s_prep.needIndentCheck = false ∧
+                  lastRealToken? s_prep.tokens = lastRealToken? sc.tokens ∧
+                    penultRealToken? s_prep.tokens = penultRealToken? sc.tokens) ∧
+          (sc.needIndentCheck = false → s_prep.indents = sc.indents) ∧
+            (sc.needIndentCheck = false →
+              sc.simpleKeyAllowed = false →
+                s_prep.simpleKey = sc.simpleKey ∧
+                  s_prep.tokens = sc.tokens ∧ sc.offset ≤ s_prep.offset ∧ s_prep.simpleKeyAllowed = false)
+hcorr_sc : ScannerSurfCorr s_prep sp_sc
+hsuf_mid : sp_mid.chars <:+ sp_scan.chars
+hcorr_prep : ScannerSurfCorr s_prep sp_sc
+h_ssl : SSLComments sp_gram sp_mid
+hcol_mid : sp_mid.col = 0
+h_larm :
+  sp_scan.col ≠ 0 →
+    s_prep.inFlow = false →
+      s_prep.simpleKey.possible = true ∧
+        s_prep.simpleKey.pos.col = s_prep.col ∧
+          s_prep.simpleKeyAllowed = true ∧ (s_prep.currentIndent ≤ ↑s_prep.col ∨ s_prep.indents.size ≤ 1)
+h_ska : s_prep.simpleKeyAllowed = true
+h_nd_land : danglingNodePos? sc = none
+h_ui_land : underIndentedFlowValuePos? sc = none
+h_stream_new : SLYamlStream sp_start sp_mid
+h_sfx_land : SuffixRun sp_start sp_mid ∨ True
+h_mk_land : MarkerNodeRoute sp_start sp_mid ∨ True
+h_pr_land : PropsNodeRoute sp_start sp_mid ∨ True
+hws : GStar SSWhite sp_mid sp_sc
+hcmt : GOpt SCNbCommentText sp_sc sp_sc
+h_pk : sp_sc = sp_sc ∨ s_prep.peek? = none
+k : Nat
+h_ind : SIndent k sp_mid sp_sc
+h_res_land :
+  (∃ ks,
+      (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ k) ∧
+        ∀ (sp_end : SurfPos), SCompactMapTail k sp_mid sp_end → ResumeFrames (SLYamlStream sp_start) ks sp_end) ∨
+    True
+unstamped : s'.implicitValueLine ≠ some s'.line
+x : Nat
+mark : x ∈ RegisterWitness.markedCols s'
+possible : PossibleValueLine sp_scan' x
+other : x ≠ k
+v : SurfPos
+node : SBlockIndented k YamlContext.blockOut sp_scan' v
+e : SurfPos
+tail : SCompactMapTail k v e
+h_vpack :
+  (∃ ns,
+      (RegisterWitness.MarkedColsIn sc ns ∨
+          ('?' = ':' → s_prep.col ∈ RegisterWitness.markedCols sc → s_prep.col ∈ ns)) ∧
+        ∀ (nv : Nat),
+          nv ∈ ns →
+            ∀ (sp_m sp_i sp_c : SurfPos),
+              SSLComments sp_gram sp_m →
+                SIndent nv sp_m sp_i →
+                  GLit ':' sp_i sp_c →
+                    ∀ (sp_v : SurfPos),
+                      SBlockIndented nv YamlContext.blockOut sp_c sp_v →
+                        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨
+    PackAlt sc
+h_preprocess : scanNextToken_preprocess sc = Except.ok (some (s_prep, '?'))
+h_dispatch :
+  scanNextToken_dispatchBlockIndicators
+      (if s_prep.allowDirectives = true then
+        { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+          col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+          flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+          simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+          needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+          seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+          documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+          implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+          explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+          comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+      else s_prep)
+      '?' =
+    Except.ok (some s')
+h_mcstep_ne : '?' ≠ '?' → ∀ (ns : List Nat), RegisterWitness.MarkedColsIn sc ns → RegisterWitness.MarkedColsIn s' ns
+h_vslot :
+  (∃ nv sp_a,
+      SLYamlStream sp_start sp_a ∧
+        sc.currentIndent ≤ ↑nv ∧
+          sc.needIndentCheck = false ∧
+            sc.simpleKeyAllowed = true ∧
+              sp_gram = sp_scan ∧
+                sp_scan.col = nv + 1 ∧
+                  (∀ (sp_v : SurfPos),
+                      SBlockIndented nv YamlContext.blockOut sp_gram sp_v → SLYamlStream sp_start sp_v) ∧
+                    ((∀ (nvU : Nat),
+                        nvU ∈ RegisterWitness.markedCols sc →
+                          ∀ (sp_m : SurfPos),
+                            SBlockIndented nv YamlContext.blockOut sp_gram sp_m →
+                              ∀ (sp_i sp_c : SurfPos),
+                                SIndent nvU sp_m sp_i →
+                                  GLit ':' sp_i sp_c →
+                                    ∀ (sp_v : SurfPos),
+                                      SBlockIndented nvU YamlContext.blockOut sp_c sp_v →
+                                        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nvU] sp_v) ∨
+                      PackAlt sc)) ∨
+    (InlineResidue sp_scan '?' →
+      (sc.needIndentCheck = false →
+          LastTokenReal sc.tokens →
+            s_prep.line = sc.line ∧
+              s_prep.needIndentCheck = false ∧
+                lastRealToken? s_prep.tokens = lastRealToken? sc.tokens ∧
+                  penultRealToken? s_prep.tokens = penultRealToken? sc.tokens) →
+        ∃ sp_gram' sp_block' sp_flow' sp_scan'',
+          SLYamlStream sp_start sp_gram' ∧
+            BlockStack sp_gram' sp_block' ∧
+              FlowStackB sp_start 0 0 none s' 0 #[] #[] FrameTail.sep sp_block' sp_flow' ∧
+                PendingNode s' false sp_start sp_flow' sp_scan'' ∧ ScannerSurfCorr s' sp_scan'')
+h_ref_land : BareLandingFacts sc s_prep '?' ∨ True
+h_markBack :
+  ∀ (nv : Nat), nv ∈ RegisterWitness.markedCols s' → ('?' = '?' → nv ≠ k) → nv ∈ RegisterWitness.markedCols sc
+hc : ¬'?' = '-'
+hcv : '?' = ':' ∨ '?' = '?'
+h_src :
+  '?' = ':' →
+    (if s_prep.allowDirectives = true then
+            { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+              col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+              flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+              simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+              needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+              seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+              documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+              implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+              explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+              comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+          else s_prep).explicitKeyLine =
+        none ∨
+      (scanValueClearKey
+                (if s_prep.allowDirectives = true then
+                  { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+                    col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+                    flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+                    simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+                    needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+                    seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+                    documentEverStarted := true, flowStack := s_prep.flowStack,
+                    explicitKeyLine := s_prep.explicitKeyLine, implicitValueLine := s_prep.implicitValueLine,
+                    docStartLine := s_prep.docStartLine, explicitKeyCol := s_prep.explicitKeyCol,
+                    explicitKeyStack := s_prep.explicitKeyStack, comments := s_prep.comments,
+                    definedAnchors := s_prep.definedAnchors }
+                else s_prep)).simpleKey.possible =
+          true ∨
+        ↑(if s_prep.allowDirectives = true then
+                { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+                  col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+                  flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+                  simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+                  needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+                  seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+                  documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+                  implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+                  explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+                  comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+              else s_prep).col ≠
+          (if s_prep.allowDirectives = true then
+              { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+                col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+                flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+                simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+                needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+                seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+                documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+                implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+                explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+                comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+            else s_prep).explicitKeyCol
+peek : s_prep.peek? = some '?'
+tok : GLit '?' sp_sc sp_scan'
+corr : ScannerSurfCorr s' sp_scan'
+postMono : IndentStackMono.Mono s'
+postTop : s'.currentIndent ≤ ↑k
+properAncestor : x < k
+inherited : PrefixOwner.EarlierValues sp_start sp_scan' k := nestedParent h_ssl h_ind tok
+received : ¬x ∈ inherited.cols
+entry : SBlockMapEntry k sp_sc v
+original : PrefixOwner.EarlierValues sp_start sp_scan' k :=
+  PrefixOwner.earlierValues (PrefixOwner.questionFromLanding priorQuestion h_ssl h_ind tok)
+ready : ¬x ∈ original.cols
+funded : ¬x ∈ (readEarlier h_ssl k).cols
+complete : SCompactMapTail k sp_mid e
+same : ¬(incomingWidth = some k ∧ sc.implicitValueLine ≠ some sc.line)
+stored : ¬∀ (z : SurfPos), SCompactMapTail k sp_mid z → ExplValueLine sp_start x z
+retired : PackAlt sc
+inline :
+  InlineResidue sp_scan '?' →
+    (sc.needIndentCheck = false →
+        LastTokenReal sc.tokens →
+          s_prep.line = sc.line ∧
+            s_prep.needIndentCheck = false ∧
+              lastRealToken? s_prep.tokens = lastRealToken? sc.tokens ∧
+                penultRealToken? s_prep.tokens = penultRealToken? sc.tokens) →
+      ∃ sp_gram' sp_block' sp_flow' sp_scan'',
+        SLYamlStream sp_start sp_gram' ∧
+          BlockStack sp_gram' sp_block' ∧
+            FlowStackB sp_start 0 0 none s' 0 #[] #[] FrameTail.sep sp_block' sp_flow' ∧
+              PendingNode s' false sp_start sp_flow' sp_scan'' ∧ ScannerSurfCorr s' sp_scan''
+actualI actualC : SurfPos
+actualIndent : SIndent x e actualI
+actualColon : GLit ':' actualI actualC
+actualEnd : SurfPos
+actualValue : SBlockIndented x YamlContext.blockOut actualC actualEnd
+⊢ ResumeFrames (SLYamlStream sp_start) [FrameLevel.map x] actualEnd
+'L4YAML.Proofs.StreamAccum.R2PacketRouteGeneric.sourceRoute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'L4YAML.Proofs.StreamAccum.R2PacketRouteGeneric.storedAtOrigin' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'L4YAML.Proofs.StreamAccum.R2PacketRouteGeneric.packets' depends on axioms: [propext, Classical.choice, Quot.sound]
+'L4YAML.Proofs.StreamAccum.R2PacketRouteGeneric.offersStored' depends on axioms: [propext]
+'L4YAML.Proofs.StreamAccum.R2PacketRouteGeneric.offerIff' depends on axioms: [propext, Quot.sound]
+../results/Strict.lean:34190:38: error: Tactic `assumption` failed
+
+case neg
+sp_gram : SurfPos
+sc : ScannerState
+sp_start sp_block sp_scan : SurfPos
+s_prep s' : ScannerState
+sp_scan' : SurfPos
+n : Nat
+h_stream_block : SLYamlStream sp_start sp_block
+h_close_pending :
+  danglingNodePos? sc = none →
+    underIndentedFlowValuePos? sc = none →
+      ∀ (sp_mid : SurfPos), SSLComments sp_gram sp_mid → SLYamlStream sp_start sp_mid
+h_line : sp_scan.col = 0 ∨ LineNodeStop sp_scan.chars
+h_entry_old :
+  ∀ (sp : SurfPos),
+    SSLComments sp_gram sp → ∀ (sp_end : SurfPos), SCompactSeqTail n sp sp_end → SLYamlStream sp_start sp_end
+provedRoute :
+  (∀ (nv : Nat),
+      nv ∈ RegisterWitness.markedCols sc →
+        ∀ (sp_m : SurfPos),
+          SSLComments sp_gram sp_m →
+            ∀ (sp_e : SurfPos),
+              SCompactSeqTail n sp_m sp_e →
+                ∀ (sp_i sp_c : SurfPos),
+                  SIndent nv sp_e sp_i →
+                    GLit ':' sp_i sp_c →
+                      ∀ (sp_v : SurfPos),
+                        SBlockIndented nv YamlContext.blockOut sp_c sp_v →
+                          ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨
+    ExplicitValueRefused sc
+h_key :
+  sc.simpleKey.possible = true → sc.simpleKey.pos.line = sc.line → ImplicitKeyPack sc sp_start sp_scan ∨ KeyPackPunt sc
+h_stale : InlineResidue sp_scan ':' → StaleNodeTail sc
+h_kbc : ScannerCorrectness.KeysBehindCursor sc
+h_scf : StaleCursorFloor.StaleKeyCursorFloor sc
+hcorr_result : ScannerSurfCorr s' sp_scan'
+h_corr : ScannerSurfCorr sc sp_scan
+h_noflow : s_prep.inFlow = false
+h_park : sc.simpleKeyAllowed = true ∧ sc.simpleKey.possible = false ∨ 0 < sp_scan.col
+h_bare : scanNextToken_checkBareDocument s_prep = Except.ok ()
+h_dn : scanNextToken_checkDanglingNode sc s_prep = Except.ok ()
+h_fv : scanNextToken_checkFlowValueIndent sc s_prep = Except.ok ()
+h_base : IndentStackBase.SentinelBase sc
+h_sound : PendingKeySound.Sound sc
+h_mono : IndentStackMono.Mono sc
+h_tail139 : CompletedTail sc
+h_seqF_old :
+  (∃ ke ks,
+      (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ ke) ∧
+        ∀ (sp_mid : SurfPos),
+          SSLComments sp_gram sp_mid →
+            ∀ (sp_end : SurfPos),
+              SCompactSeqTail n sp_mid sp_end →
+                ∀ (sp_fin : SurfPos),
+                  SCompactSeqTail ke sp_end sp_fin → ResumeFrames (SLYamlStream sp_start) ks sp_fin) ∨
+    True
+h_kslotUp :
+  (∃ ns,
+      RegisterWitness.MarkedColsIn sc ns ∧
+        ∀ (nv : Nat),
+          nv ∈ ns →
+            ∀ (sp_m : SurfPos),
+              SSLComments sp_gram sp_m →
+                ∀ (sp_e : SurfPos),
+                  SCompactSeqTail n sp_m sp_e →
+                    ∀ (sp_i sp_c : SurfPos),
+                      SIndent nv sp_e sp_i →
+                        GLit ':' sp_i sp_c →
+                          ∀ (sp_v : SurfPos),
+                            SBlockIndented nv YamlContext.blockOut sp_c sp_v →
+                              ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨
+    PackAlt sc
+h_closeF_old :
+  (∃ ks,
+      (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ n) ∧
+        ((∃ lo, IndentStackCover.Floor lo n ks ∧ IndentStackCover.Covered lo ks sc) ∨ True) ∧
+          (∀ (sp_mid : SurfPos),
+              SSLComments sp_gram sp_mid →
+                ∀ (sp_end : SurfPos),
+                  SCompactSeqTail n sp_mid sp_end → ResumeFrames (SLYamlStream sp_start) ks sp_end) ∧
+            (((∃ e, sc.indents.back? = some e ∧ e.isSequence = false) →
+                ∀ (sp_mid : SurfPos),
+                  SSLComments sp_gram sp_mid →
+                    ∀ (sp_end : SurfPos),
+                      SCompactSeqTail n sp_mid sp_end →
+                        ∀ (sp_fin : SurfPos),
+                          SCompactMapTail n sp_end sp_fin → ResumeFrames (SLYamlStream sp_start) ks sp_fin) ∨
+              True)) ∨
+    True
+h_closeFV_old :
+  (∀ (nv : Nat),
+      nv ∈ RegisterWitness.markedCols sc →
+        ∃ ks,
+          (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ n) ∧
+            ((∃ lo, IndentStackCover.Floor lo n ks ∧ IndentStackCover.Covered lo ks sc) ∨ True) ∧
+              ∀ (sp_mid : SurfPos),
+                SSLComments sp_gram sp_mid →
+                  ∀ (sp_end : SurfPos),
+                    SCompactSeqTail n sp_mid sp_end → KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨
+    PackAlt sc
+h_nic0 : sp_scan.col = 0 → sc.needIndentCheck = true
+h_live : InlineResidue sp_scan ':' → sc.simpleKey.possible = true
+h_run : GStar SSWhite sp_gram sp_scan
+h_gate : sp_gram = sp_scan → sc.col ≠ 0 → ¬(CommentOk sc ∧ sc.peek? = some '#')
+h_mcstep :
+  ∀ (ns : List Nat), RegisterWitness.MarkedColsIn sc ns → RegisterWitness.MarkedColsIn s' ((↑s_prep.col).toNat :: ns)
+h_cf : ColFloor.ColFloor sc
+h_lkt : ScalarWalkColFloor.LiveKeyTop sc
+seqValue : SequenceValue sp_start n (SSLComments sp_gram)
+h_kslot :
+  (∀ (nv : Nat),
+      nv ∈ RegisterWitness.markedCols sc →
+        ∀ (sp_m : SurfPos),
+          SSLComments sp_gram sp_m →
+            ∀ (sp_e : SurfPos),
+              SCompactSeqTail n sp_m sp_e →
+                ∀ (sp_i sp_c : SurfPos),
+                  SIndent nv sp_e sp_i →
+                    GLit ':' sp_i sp_c →
+                      ∀ (sp_v : SurfPos),
+                        SBlockIndented nv YamlContext.blockOut sp_c sp_v →
+                          ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨
+    PackAlt sc
+sp_mid sp_sc : SurfPos
+h_land :
+  SSLComments sp_gram sp_mid ∧
+      sp_mid.col = 0 ∧
+        (sp_scan.col ≠ 0 →
+          s_prep.inFlow = false →
+            s_prep.simpleKey.possible = true ∧
+              s_prep.simpleKey.pos.col = s_prep.col ∧
+                s_prep.simpleKeyAllowed = true ∧ (s_prep.currentIndent ≤ ↑s_prep.col ∨ s_prep.indents.size ≤ 1)) ∨
+    sp_mid = sp_scan ∧
+      sp_scan.col ≠ 0 ∧
+        (sc.needIndentCheck = false →
+            LastTokenReal sc.tokens →
+              s_prep.line = sc.line ∧
+                s_prep.needIndentCheck = false ∧
+                  lastRealToken? s_prep.tokens = lastRealToken? sc.tokens ∧
+                    penultRealToken? s_prep.tokens = penultRealToken? sc.tokens) ∧
+          (sc.needIndentCheck = false → s_prep.indents = sc.indents) ∧
+            (sc.needIndentCheck = false →
+              sc.simpleKeyAllowed = false →
+                s_prep.simpleKey = sc.simpleKey ∧
+                  s_prep.tokens = sc.tokens ∧ sc.offset ≤ s_prep.offset ∧ s_prep.simpleKeyAllowed = false)
+hcorr_sc : ScannerSurfCorr s_prep sp_sc
+hsuf_mid : sp_mid.chars <:+ sp_scan.chars
+hcorr_prep : ScannerSurfCorr s_prep sp_sc
+h_ssl : SSLComments sp_gram sp_mid
+hcol_mid : sp_mid.col = 0
+h_larm :
+  sp_scan.col ≠ 0 →
+    s_prep.inFlow = false →
+      s_prep.simpleKey.possible = true ∧
+        s_prep.simpleKey.pos.col = s_prep.col ∧
+          s_prep.simpleKeyAllowed = true ∧ (s_prep.currentIndent ≤ ↑s_prep.col ∨ s_prep.indents.size ≤ 1)
+h_nd_land : danglingNodePos? sc = none
+h_ui_land : underIndentedFlowValuePos? sc = none
+hws : GStar SSWhite sp_mid sp_sc
+hcmt : GOpt SCNbCommentText sp_sc sp_sc
+h_pk : sp_sc = sp_sc ∨ s_prep.peek? = none
+k : Nat
+h_ind : SIndent k sp_mid sp_sc
+unstamped : s'.implicitValueLine ≠ some s'.line
+x : Nat
+mark : x ∈ RegisterWitness.markedCols s'
+possible : PossibleValueLine sp_scan' x
+other : x ≠ k
+v : SurfPos
+node : SBlockIndented k YamlContext.blockOut sp_scan' v
+e : SurfPos
+tail : SCompactMapTail k v e
+h_preprocess : scanNextToken_preprocess sc = Except.ok (some (s_prep, '?'))
+h_dispatch :
+  scanNextToken_dispatchBlockIndicators
+      (if s_prep.allowDirectives = true then
+        { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+          col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+          flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+          simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+          needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+          seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+          documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+          implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+          explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+          comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+      else s_prep)
+      '?' =
+    Except.ok (some s')
+h_mcstep_ne : '?' ≠ '?' → ∀ (ns : List Nat), RegisterWitness.MarkedColsIn sc ns → RegisterWitness.MarkedColsIn s' ns
+h_inl :
+  InlineResidue sp_scan '?' →
+    (sc.needIndentCheck = false →
+        LastTokenReal sc.tokens →
+          s_prep.line = sc.line ∧
+            s_prep.needIndentCheck = false ∧
+              lastRealToken? s_prep.tokens = lastRealToken? sc.tokens ∧
+                penultRealToken? s_prep.tokens = penultRealToken? sc.tokens) →
+      ∃ sp_gram' sp_block' sp_flow' sp_scan'',
+        SLYamlStream sp_start sp_gram' ∧
+          BlockStack sp_gram' sp_block' ∧
+            FlowStackB sp_start 0 0 none s' 0 #[] #[] FrameTail.sep sp_block' sp_flow' ∧
+              PendingNode s' false sp_start sp_flow' sp_scan'' ∧ ScannerSurfCorr s' sp_scan''
+h_markBack :
+  ∀ (nv : Nat), nv ∈ RegisterWitness.markedCols s' → ('?' = '?' → nv ≠ k) → nv ∈ RegisterWitness.markedCols sc
+hc : ¬'?' = '-'
+hcv : '?' = ':' ∨ '?' = '?'
+h_src :
+  '?' = ':' →
+    (if s_prep.allowDirectives = true then
+            { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+              col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+              flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+              simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+              needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+              seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+              documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+              implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+              explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+              comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+          else s_prep).explicitKeyLine =
+        none ∨
+      (scanValueClearKey
+                (if s_prep.allowDirectives = true then
+                  { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+                    col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+                    flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+                    simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+                    needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+                    seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+                    documentEverStarted := true, flowStack := s_prep.flowStack,
+                    explicitKeyLine := s_prep.explicitKeyLine, implicitValueLine := s_prep.implicitValueLine,
+                    docStartLine := s_prep.docStartLine, explicitKeyCol := s_prep.explicitKeyCol,
+                    explicitKeyStack := s_prep.explicitKeyStack, comments := s_prep.comments,
+                    definedAnchors := s_prep.definedAnchors }
+                else s_prep)).simpleKey.possible =
+          true ∨
+        ↑(if s_prep.allowDirectives = true then
+                { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+                  col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+                  flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+                  simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+                  needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+                  seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+                  documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+                  implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+                  explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+                  comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+              else s_prep).col ≠
+          (if s_prep.allowDirectives = true then
+              { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+                col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+                flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+                simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+                needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+                seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+                documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+                implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+                explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+                comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+            else s_prep).explicitKeyCol
+peek : s_prep.peek? = some '?'
+tok : GLit '?' sp_sc sp_scan'
+corr : ScannerSurfCorr s' sp_scan'
+parent : PrefixOwner.EarlierValues sp_start sp_scan' k := seqValue.atQuestion h_ssl h_ind tok
+retained : ¬x ∈ parent.cols
+postMono : IndentStackMono.Mono s'
+postTop : s'.currentIndent ≤ ↑k
+properAncestor : x < k
+entry : SBlockMapEntry k sp_sc v
+complete : SCompactMapTail k sp_mid e
+originSlot : SurfPos
+column✝ : RegisterWitness.AtCol sc.input (n + 1) originSlot
+trace✝ : PrefixOwner.ParkedTrace sp_start originSlot n
+nodeAt : ∀ (e : SurfPos), SSLComments sp_gram e → SBlockNode (n + 1) YamlContext.blockIn originSlot e
+readEarlier : {land : SurfPos} → SSLComments sp_gram land → (k : Nat) → EnclosingReturn.EarlierKeys sp_start land k :=
+  fun {land} ws k =>
+    EnclosingReturn.receiptKeys { slot := originSlot, column := column✝, trace := trace✝, node := nodeAt } ws k
+funded : ¬x ∈ (readEarlier h_ssl k).cols
+completedAt : ∀ (e : SurfPos), SSLComments sp_gram e → SBlockIndented n YamlContext.blockIn originSlot e
+priorMark : x ∈ RegisterWitness.markedCols sc := h_markBack x mark fun x => other
+backed :
+  ¬((PointerRoute.SiblingSeed sp_start originSlot sc n ∨ PointerRoute.SourceSeed sp_start originSlot sc n) ∧
+      k ∈ RegisterWitness.markedCols sc)
+stored : ¬∀ (z : SurfPos), SCompactMapTail k sp_mid z → ExplValueLine sp_start x z
+block : sc.flowLevel = 0
+oldMark : x ∈ RegisterWitness.markedCols sc := h_markBack x mark fun x => other
+packetExists :
+  ∃ ks,
+    (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ n) ∧
+      ((∃ lo, IndentStackCover.Floor lo n ks ∧ IndentStackCover.Covered lo ks sc) ∨ True) ∧
+        ∀ (m : SurfPos),
+          SSLComments sp_gram m → ∀ (e : SurfPos), SCompactSeqTail n m e → KeyFrames (ExplValueLine sp_start x) ks e
+has : ¬OffersLevel (FrameLevel.map k) packetExists
+inOriginal : ¬∃ m, SSLComments sp_gram m ∧ SCompactSeqTail n m e
+actualI actualC : SurfPos
+actualIndent : SIndent x e actualI
+actualColon : GLit ':' actualI actualC
+actualEnd : SurfPos
+actualValue : SBlockIndented x YamlContext.blockOut actualC actualEnd
+⊢ ResumeFrames (SLYamlStream sp_start) [FrameLevel.map x] actualEnd
+../results/Strict.lean:34980:38: error: Tactic `assumption` failed
+
+case neg
+sc : ScannerState
+sp_start sp_block sp_scan : SurfPos
+s_prep s' : ScannerState
+sp_scan' : SurfPos
+n : Nat
+h_stream_block : SLYamlStream sp_start sp_block
+h_close_pending :
+  danglingNodePos? sc = none →
+    underIndentedFlowValuePos? sc = none →
+      ∀ (sp_mid : SurfPos), SSLComments sp_scan sp_mid → SLYamlStream sp_start sp_mid
+h_close_entry_old :
+  ∀ (sp : SurfPos),
+    SBlockIndented n YamlContext.blockIn sp_scan sp →
+      ∀ (sp_end : SurfPos), SCompactSeqTail n sp sp_end → SLYamlStream sp_start sp_end
+provedRoute :
+  (∀ (nv : Nat),
+      nv ∈ RegisterWitness.markedCols sc →
+        ∀ (sp_m : SurfPos),
+          SBlockIndented n YamlContext.blockIn sp_scan sp_m →
+            ∀ (sp_e : SurfPos),
+              SCompactSeqTail n sp_m sp_e →
+                ∀ (sp_i sp_c : SurfPos),
+                  SIndent nv sp_e sp_i →
+                    GLit ':' sp_i sp_c →
+                      ∀ (sp_v : SurfPos),
+                        SBlockIndented nv YamlContext.blockOut sp_c sp_v →
+                          ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨
+    ExplicitValueRefused sc
+h_sk : sc.simpleKeyAllowed = true
+h_col_old : sp_scan.col = n + 1
+hcorr_result : ScannerSurfCorr s' sp_scan'
+h_corr : ScannerSurfCorr sc sp_scan
+h_noflow : s_prep.inFlow = false
+h_next : sc.inFlow = false → NextIsSep sc
+h_bare : scanNextToken_checkBareDocument s_prep = Except.ok ()
+h_dn : scanNextToken_checkDanglingNode sc s_prep = Except.ok ()
+h_fv : scanNextToken_checkFlowValueIndent sc s_prep = Except.ok ()
+h_base : IndentStackBase.SentinelBase sc
+h_sound : PendingKeySound.Sound sc
+h_mono : IndentStackMono.Mono sc
+h_seqF_old :
+  (∃ ke ks,
+      (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ ke) ∧
+        ∀ (sp_mid : SurfPos),
+          SBlockIndented n YamlContext.blockIn sp_scan sp_mid →
+            ∀ (sp_end : SurfPos),
+              SCompactSeqTail n sp_mid sp_end →
+                ∀ (sp_fin : SurfPos),
+                  SCompactSeqTail ke sp_end sp_fin → ResumeFrames (SLYamlStream sp_start) ks sp_fin) ∨
+    True
+h_kslotUp :
+  (∃ ns,
+      RegisterWitness.MarkedColsIn sc ns ∧
+        ∀ (nv : Nat),
+          nv ∈ ns →
+            ∀ (sp_m : SurfPos),
+              SBlockIndented n YamlContext.blockIn sp_scan sp_m →
+                ∀ (sp_e : SurfPos),
+                  SCompactSeqTail n sp_m sp_e →
+                    ∀ (sp_i sp_c : SurfPos),
+                      SIndent nv sp_e sp_i →
+                        GLit ':' sp_i sp_c →
+                          ∀ (sp_v : SurfPos),
+                            SBlockIndented nv YamlContext.blockOut sp_c sp_v →
+                              ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨
+    PackAlt sc
+h_closeFV_old :
+  (∀ (nv : Nat),
+      nv ∈ RegisterWitness.markedCols sc →
+        ∃ ks,
+          (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ n) ∧
+            ((∃ lo, IndentStackCover.Floor lo n ks ∧ IndentStackCover.Covered lo ks sc) ∨ True) ∧
+              ∀ (sp_mid : SurfPos),
+                SBlockIndented n YamlContext.blockIn sp_scan sp_mid →
+                  ∀ (sp_end : SurfPos),
+                    SCompactSeqTail n sp_mid sp_end → KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨
+    PackAlt sc
+h_closeF_old :
+  (∃ ks,
+      (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ n) ∧
+        ((∃ lo, IndentStackCover.Floor lo n ks ∧ IndentStackCover.Covered lo ks sc) ∨ True) ∧
+          (∀ (sp_mid : SurfPos),
+              SBlockIndented n YamlContext.blockIn sp_scan sp_mid →
+                ∀ (sp_end : SurfPos),
+                  SCompactSeqTail n sp_mid sp_end → ResumeFrames (SLYamlStream sp_start) ks sp_end) ∧
+            (((∃ e, sc.indents.back? = some e ∧ e.isSequence = false) →
+                ∀ (sp_mid : SurfPos),
+                  SBlockIndented n YamlContext.blockIn sp_scan sp_mid →
+                    ∀ (sp_end : SurfPos),
+                      SCompactSeqTail n sp_mid sp_end →
+                        ∀ (sp_fin : SurfPos),
+                          SCompactMapTail n sp_end sp_fin → ResumeFrames (SLYamlStream sp_start) ks sp_fin) ∨
+              True)) ∨
+    True
+h_top_old : sc.currentIndent ≤ ↑n
+h_lvl_old : ↑n ≤ sc.currentIndent
+h_nic_old : sc.needIndentCheck = false
+h_mcstep :
+  ∀ (ns : List Nat), RegisterWitness.MarkedColsIn sc ns → RegisterWitness.MarkedColsIn s' ((↑s_prep.col).toNat :: ns)
+h_trace : PrefixOwner.ParkedTrace sp_start sp_scan n
+h_seqSeed : PrefixOwner.SequenceSeed sp_start sp_scan n
+seqValue : SequenceValue sp_start n (SBlockIndented n YamlContext.blockIn sp_scan)
+readEarlier : {land : SurfPos} → SSLComments sp_scan land → (k : Nat) → EnclosingReturn.EarlierKeys sp_start land k :=
+  fun {land} ws k => EnclosingReturn.projectKeys sc h_trace ⋯ ws k
+h_kslot :
+  (∀ (nv : Nat),
+      nv ∈ RegisterWitness.markedCols sc →
+        ∀ (sp_m : SurfPos),
+          SBlockIndented n YamlContext.blockIn sp_scan sp_m →
+            ∀ (sp_e : SurfPos),
+              SCompactSeqTail n sp_m sp_e →
+                ∀ (sp_i sp_c : SurfPos),
+                  SIndent nv sp_e sp_i →
+                    GLit ':' sp_i sp_c →
+                      ∀ (sp_v : SurfPos),
+                        SBlockIndented nv YamlContext.blockOut sp_c sp_v →
+                          ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨
+    PackAlt sc
+sp_mid sp_sc : SurfPos
+h_land :
+  SSLComments sp_scan sp_mid ∧
+      sp_mid.col = 0 ∧
+        (sp_scan.col ≠ 0 →
+          s_prep.inFlow = false →
+            s_prep.simpleKey.possible = true ∧
+              s_prep.simpleKey.pos.col = s_prep.col ∧
+                s_prep.simpleKeyAllowed = true ∧ (s_prep.currentIndent ≤ ↑s_prep.col ∨ s_prep.indents.size ≤ 1)) ∨
+    sp_mid = sp_scan ∧
+      sp_scan.col ≠ 0 ∧
+        (sc.needIndentCheck = false →
+            LastTokenReal sc.tokens →
+              s_prep.line = sc.line ∧
+                s_prep.needIndentCheck = false ∧
+                  lastRealToken? s_prep.tokens = lastRealToken? sc.tokens ∧
+                    penultRealToken? s_prep.tokens = penultRealToken? sc.tokens) ∧
+          (sc.needIndentCheck = false → s_prep.indents = sc.indents) ∧
+            (sc.needIndentCheck = false →
+              sc.simpleKeyAllowed = false →
+                s_prep.simpleKey = sc.simpleKey ∧
+                  s_prep.tokens = sc.tokens ∧ sc.offset ≤ s_prep.offset ∧ s_prep.simpleKeyAllowed = false)
+hcorr_sc : ScannerSurfCorr s_prep sp_sc
+hsuf_mid : sp_mid.chars <:+ sp_scan.chars
+hcorr_prep : ScannerSurfCorr s_prep sp_sc
+hws : GStar SSWhite sp_mid sp_sc
+hcmt : GOpt SCNbCommentText sp_sc sp_sc
+h_pk : sp_sc = sp_sc ∨ s_prep.peek? = none
+h_ssl : SSLComments sp_scan sp_mid
+hcol_mid : sp_mid.col = 0
+h_larm :
+  sp_scan.col ≠ 0 →
+    s_prep.inFlow = false →
+      s_prep.simpleKey.possible = true ∧
+        s_prep.simpleKey.pos.col = s_prep.col ∧
+          s_prep.simpleKeyAllowed = true ∧ (s_prep.currentIndent ≤ ↑s_prep.col ∨ s_prep.indents.size ≤ 1)
+h_nd_land : danglingNodePos? sc = none
+h_ui_land : underIndentedFlowValuePos? sc = none
+k : Nat
+h_ind : SIndent k sp_mid sp_sc
+unstamped : s'.implicitValueLine ≠ some s'.line
+x : Nat
+mark : x ∈ RegisterWitness.markedCols s'
+possible : PossibleValueLine sp_scan' x
+other : x ≠ k
+v : SurfPos
+node : SBlockIndented k YamlContext.blockOut sp_scan' v
+e : SurfPos
+tail : SCompactMapTail k v e
+h_preprocess : scanNextToken_preprocess sc = Except.ok (some (s_prep, '?'))
+h_dispatch :
+  scanNextToken_dispatchBlockIndicators
+      (if s_prep.allowDirectives = true then
+        { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+          col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+          flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+          simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+          needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+          seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+          documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+          implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+          explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+          comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+      else s_prep)
+      '?' =
+    Except.ok (some s')
+h_mcstep_ne : '?' ≠ '?' → ∀ (ns : List Nat), RegisterWitness.MarkedColsIn sc ns → RegisterWitness.MarkedColsIn s' ns
+h_markBack :
+  ∀ (nv : Nat), nv ∈ RegisterWitness.markedCols s' → ('?' = '?' → nv ≠ k) → nv ∈ RegisterWitness.markedCols sc
+hc : ¬'?' = '-'
+hcv : '?' = ':' ∨ '?' = '?'
+h_src :
+  '?' = ':' →
+    (if s_prep.allowDirectives = true then
+            { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+              col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+              flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+              simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+              needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+              seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+              documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+              implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+              explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+              comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+          else s_prep).explicitKeyLine =
+        none ∨
+      (scanValueClearKey
+                (if s_prep.allowDirectives = true then
+                  { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+                    col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+                    flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+                    simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+                    needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+                    seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+                    documentEverStarted := true, flowStack := s_prep.flowStack,
+                    explicitKeyLine := s_prep.explicitKeyLine, implicitValueLine := s_prep.implicitValueLine,
+                    docStartLine := s_prep.docStartLine, explicitKeyCol := s_prep.explicitKeyCol,
+                    explicitKeyStack := s_prep.explicitKeyStack, comments := s_prep.comments,
+                    definedAnchors := s_prep.definedAnchors }
+                else s_prep)).simpleKey.possible =
+          true ∨
+        ↑(if s_prep.allowDirectives = true then
+                { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+                  col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+                  flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+                  simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+                  needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+                  seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+                  documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+                  implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+                  explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+                  comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+              else s_prep).col ≠
+          (if s_prep.allowDirectives = true then
+              { input := s_prep.input, inputEnd := s_prep.inputEnd, offset := s_prep.offset, line := s_prep.line,
+                col := s_prep.col, indents := s_prep.indents, pendingKeys := s_prep.pendingKeys,
+                flowLevel := s_prep.flowLevel, tokens := s_prep.tokens, simpleKey := s_prep.simpleKey,
+                simpleKeyStack := s_prep.simpleKeyStack, simpleKeyAllowed := s_prep.simpleKeyAllowed,
+                needIndentCheck := s_prep.needIndentCheck, allowDirectives := false,
+                seenYamlDirective := s_prep.seenYamlDirective, directivesPresent := s_prep.directivesPresent,
+                documentEverStarted := true, flowStack := s_prep.flowStack, explicitKeyLine := s_prep.explicitKeyLine,
+                implicitValueLine := s_prep.implicitValueLine, docStartLine := s_prep.docStartLine,
+                explicitKeyCol := s_prep.explicitKeyCol, explicitKeyStack := s_prep.explicitKeyStack,
+                comments := s_prep.comments, definedAnchors := s_prep.definedAnchors }
+            else s_prep).explicitKeyCol
+peek : s_prep.peek? = some '?'
+tok : GLit '?' sp_sc sp_scan'
+corr : ScannerSurfCorr s' sp_scan'
+postMono : IndentStackMono.Mono s'
+postTop : s'.currentIndent ≤ ↑k
+properAncestor : x < k
+fromSequence : PrefixOwner.EarlierValues sp_start sp_scan' k := seqValue.atQuestion ⋯ h_ind tok
+receivedSeq : ¬x ∈ fromSequence.cols
+entry : SBlockMapEntry k sp_sc v
+funded : ¬x ∈ (readEarlier h_ssl k).cols
+complete : SCompactMapTail k sp_mid e
+deep : ¬n < k
+priorMark : x ∈ RegisterWitness.markedCols sc := h_markBack x mark fun x => other
+backed :
+  ¬((PointerRoute.SiblingSeed sp_start sp_scan sc n ∨ PointerRoute.SourceSeed sp_start sp_scan sc n) ∧
+      k ∈ RegisterWitness.markedCols sc)
+stored : ¬∀ (z : SurfPos), SCompactMapTail k sp_mid z → ExplValueLine sp_start x z
+block : sc.flowLevel = 0
+oldMark : x ∈ RegisterWitness.markedCols sc := h_markBack x mark fun x => other
+packetExists :
+  ∃ ks,
+    (∀ (fr : FrameLevel), fr ∈ ks → fr.width ≤ n) ∧
+      ((∃ lo, IndentStackCover.Floor lo n ks ∧ IndentStackCover.Covered lo ks sc) ∨ True) ∧
+        ∀ (m : SurfPos),
+          SBlockIndented n YamlContext.blockIn sp_scan m →
+            ∀ (e : SurfPos), SCompactSeqTail n m e → KeyFrames (ExplValueLine sp_start x) ks e
+has : ¬OffersLevel (FrameLevel.map k) packetExists
+inOriginal : ¬∃ m, SBlockIndented n YamlContext.blockIn sp_scan m ∧ SCompactSeqTail n m e
+actualI actualC : SurfPos
+actualIndent : SIndent x e actualI
+actualColon : GLit ':' actualI actualC
+actualEnd : SurfPos
+actualValue : SBlockIndented x YamlContext.blockOut actualC actualEnd
+⊢ ResumeFrames (SLYamlStream sp_start) [FrameLevel.map x] actualEnd
+../results/Strict.lean:42837:17: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+../results/Strict.lean:42840:17: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
