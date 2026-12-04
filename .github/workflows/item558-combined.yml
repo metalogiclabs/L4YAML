@@ -45,8 +45,8 @@ jobs:
           git switch --detach FETCH_HEAD
           candidate=$(git rev-parse HEAD)
           tree=$(git rev-parse HEAD^{tree})
-          test "$candidate" = 7f7bb5ff450248753837eb5919d515ecc5d78763
-          test "$tree" = 3337e274c784bf49b70c2b91d8d439681293dce5
+          test "$candidate" = c694da4dee28e5ea4232cedcb8ad5e255072fc3c
+          test "$tree" = e436be0f57ba3c1a9c812986a012681f02a29925
           git config user.name 'L4YAML integration'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json doc/lean-toolchain doc/lake-manifest.json .gitmodules
@@ -103,6 +103,7 @@ jobs:
           mkdir -p docs/reports
           lake exe adversarialinstantiation > ../results/adversarial.log 2>&1
           lake run run-all-tests -- docs/reports > ../results/native-suites.log 2>&1
+          python3 ../evidence/Research/Item558/strict-native.py ../results
           lake exe eventscore --suite yaml-test-suite > ../results/eventscore.log 2>&1
           for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
             lake run "$gate" > "../results/$gate.log" 2>&1
