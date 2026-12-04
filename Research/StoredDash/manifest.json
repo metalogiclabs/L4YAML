@@ -1,0 +1,6 @@
+{
+  "base": "0c1ec58a35636adda232c2dcfd0765d674c808e5",
+  "Public": "5de2f9865df3655e71f17ef4548ba6206d89c24441810f93a01f5cbb0d9bf1ed",
+  "Strict": "21ac6f490dea0cb7471bca4fa535b6dc1f202e87843ad471d0a7142bfd6e55bf",
+  "normalization": "Two trailing spaces from the retained overlay removed for git diff --check"
+}

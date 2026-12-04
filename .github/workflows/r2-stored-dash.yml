@@ -1,0 +1,74 @@
+name: R2 stored value continuation experiment
+on:
+  push:
+    branches: [research/r2-stored-value-dash-0c1ec58a]
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      LEAN_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: metalogiclabs/L4YAML
+          ref: 0c1ec58a35636adda232c2dcfd0765d674c808e5
+          path: source
+          persist-credentials: false
+      - name: Bind experiment source and compiler
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p ../results
+          gzip -dc ../evidence/Research/StoredDash/public.patch.gz | git apply --index -
+          git diff --cached --check
+          git write-tree > ../results/public-tree.txt
+          sha256sum L4YAML/Proofs/Production/StreamAccum.lean > ../results/public-source.sha256
+          cp L4YAML/Proofs/Production/StreamAccum.lean ../results/Public.lean
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Compile production dependencies and public projection
+        working-directory: source
+        run: |
+          set -euo pipefail
+          lean --version > ../results/toolchain.txt
+          lake build +L4YAML.Proofs.Production.DocumentProduction +Scripts.Path.CapstonePath > ../results/public-build.log 2>&1
+      - name: Compile strict obligation experiment
+        working-directory: source
+        run: |
+          set -uo pipefail
+          gzip -dc ../evidence/Research/StoredDash/strict.patch.gz | git apply -
+          cp L4YAML/Proofs/Production/StreamAccum.lean ../results/Strict.lean
+          sha256sum ../results/Strict.lean > ../results/strict-source.sha256
+          lake env lean -j1 -DElab.async=false ../results/Strict.lean > ../results/strict.log 2>&1
+          result=$?
+          echo "$result" > ../results/strict.exit
+          test "$result" -eq 0 -o "$result" -eq 1
+      - name: Measure critical positions and axiom profiles
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p ../results/measurement/positions
+          gzip -dc ../evidence/Research/StoredDash/MeasureDefs.lean.gz > ../results/measurement/MeasureDefs.lean
+          cp ../evidence/Research/StoredDash/{Positions,Roster,ProductionAxioms}.lean ../results/measurement/
+          lib="$PWD/.lake/build/lib/lean"
+          cd ../results/measurement
+          export LEAN_PATH="$PWD:$lib"
+          lean -j1 -DElab.async=false -o MeasureDefs.olean MeasureDefs.lean > prepare.log 2>&1
+          lean -j1 -DElab.async=false Positions.lean > positions.log 2>&1
+          lean -j1 -DElab.async=false Roster.lean > roster.log 2>&1
+          lean -j1 -DElab.async=false ProductionAxioms.lean > axiom.log 2>&1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r2-stored-dash-compiler-evidence
+          path: results/
+          if-no-files-found: error
