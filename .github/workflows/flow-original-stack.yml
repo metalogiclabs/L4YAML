@@ -1,0 +1,49 @@
+name: Actual simple-key stack effects
+on:
+  push:
+    branches: [research/flow-original-stack-c2370e7]
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: c2370e7fa42e701f69d18306acd3ddd7e7827800
+          path: source
+          persist-credentials: false
+      - name: Bind exact owner and toolchain
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p ../results
+          test "$(git rev-parse HEAD)" = c2370e7fa42e701f69d18306acd3ddd7e7827800
+          git rev-parse HEAD HEAD^{tree} | tee ../results/source.txt
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Prove actual stack effects and singleton restoration
+        working-directory: source
+        run: |
+          set -euo pipefail
+          lean --version | tee ../results/toolchain.txt
+          lake build +L4YAML.Proofs.Scanner.FlowSync 2>&1 | tee ../results/build.log
+          cp ../evidence/Research/FlowBlock/OriginalStack.lean OriginalStack.lean
+          sha256sum OriginalStack.lean | tee ../results/proof.sha256
+          lake env lean -j1 -DElab.async=false OriginalStack.lean 2>&1 | tee ../results/proof.log
+          if grep -Eq 'sorryAx|declaration uses .sorry.' ../results/proof.log; then exit 1; fi
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-key-stack-effects
+          path: results/
+          if-no-files-found: error
