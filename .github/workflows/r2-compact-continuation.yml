@@ -35,36 +35,13 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
-      - name: Compile production transport and dependent proofs
+      - name: Compile dependencies for the strict compiler experiment
         working-directory: source
         run: |
           set -euo pipefail
           lean --version > ../results/toolchain.log
           lake build +L4YAML.Proofs.Production.DocumentProduction +Scripts.Path.CapstonePath > ../results/public-build.log 2>&1
           grep -n 'bank.atCompactDash\|parentValue := some' L4YAML/Proofs/Production/StreamAccum.lean > ../results/transport-callers.txt
-      - name: Measure actual critical positions and axiom profiles
-        working-directory: source
-        run: |
-          set -euo pipefail
-          cp ../evidence/Research/R2Compact/MeasureDefs.lean .
-          lake env lean -j1 -DElab.async=false -o MeasureDefs.olean MeasureDefs.lean > ../results/measure-build.log 2>&1
-          mkdir -p positions
-          export LEAN_PATH="$PWD:$PWD/.lake/build/lib/lean"
-          lake env lean -j1 -DElab.async=false ../evidence/Research/R2Compact/Positions.lean > ../results/positions.log 2>&1
-          lake env lean -j1 -DElab.async=false ../evidence/Research/R2Compact/Roster.lean > ../results/roster.log 2>&1
-          lake env lean -j1 -DElab.async=false ../evidence/Research/R2Compact/ProductionAxioms.lean > ../results/axioms.log 2>&1
-          python3 ../evidence/Research/R2Compact/compare.py ../evidence/Research/R2Compact/parent-axioms.log ../results/axioms.log > ../results/axiom-comparison.json
-          cp positions/*.json ../results/
-      - name: Compile reachable examples through the transported producer
-        working-directory: source
-        run: |
-          set -euo pipefail
-          mkdir -p endpoint
-          cp ../evidence/Research/R2Compact/endpoint/*.lean endpoint/
-          for name in Endpoint Domain BarePrefix Complete FlowReturns FlowSeqExample FlowMapExample InlineFlowSeq InlineFlowMap Stronger; do
-            LEAN_PATH="$PWD/endpoint:$PWD/.lake/build/lib/lean" lake env lean -j1 -DElab.async=false -o "endpoint/$name.olean" "endpoint/$name.lean" > "../results/$name.log" 2>&1
-          done
-          LEAN_PATH="$PWD/endpoint:$PWD/.lake/build/lib/lean" lake env lean -j1 --run endpoint/InlineRoutes.lean > ../results/native-routes.log 2>&1
       - name: Execute strict production compiler experiment
         working-directory: source
         run: |
