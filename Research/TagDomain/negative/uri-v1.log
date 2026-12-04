@@ -1,0 +1,77 @@
+research/UriDomain.lean:19:10: warning: Possibly looping simp theorem: `pushPercentEncoded.eq_1`
+
+Note: Possibly caused by: `ByteArray.foldl`, `ByteArray.foldlM`, `String.toUTF8_eq_toByteArray`, `String.toByteArray_singleton`, `Std.le_refl`, `↓ reduceDIte`, `↓ Char.isValue`, `String.reduceToList`, `UInt8.toNat_shiftRight`, `UInt8.reduceToNat`, `Nat.reduceMod`, `List.getD_eq_getElem?_getD`, `UInt8.toNat_and`, `Nat.sub_zero`, `ByteArray.foldlM.loop`, `Nat.zero_add`, `Nat.reduceAdd`, and `List.length_cons`
+
+Hint: You can disable a simp theorem from the default simp set by passing `- theoremName` to `simp`.
+research/UriDomain.lean:19:30: warning: Possibly looping simp theorem: `ByteArray.foldl.eq_1`
+
+Note: Possibly caused by: `ByteArray.foldlM`, `ByteArray.foldlM.loop`, `Nat.add_assoc`, and `Nat.reduceAdd`
+
+Hint: You can disable a simp theorem from the default simp set by passing `- theoremName` to `simp`.
+research/UriDomain.lean:19:47: warning: Possibly looping simp theorem: `ByteArray.foldlM.eq_1`
+
+Note: Possibly caused by: `ByteArray.foldlM.loop`, `Nat.add_assoc`, and `Nat.reduceAdd`
+
+Hint: You can disable a simp theorem from the default simp set by passing `- theoremName` to `simp`.
+research/UriDomain.lean:19:65: warning: Possibly looping simp theorem: `ByteArray.foldlM.loop.eq_1`
+
+Note: Possibly caused by: `ByteArray.foldlM.loop`, `Nat.add_assoc`, and `Nat.reduceAdd`
+
+Hint: You can disable a simp theorem from the default simp set by passing `- theoremName` to `simp`.
+research/UriDomain.lean:19:4: error: Tactic `simp` failed with a nested error:
+maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information
+research/UriDomain.lean:30:39: warning: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+research/UriDomain.lean:43:39: warning: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+research/UriDomain.lean:45:47: error(lean.unknownIdentifier): Unknown constant `Bool.and_eq_true.mpr`
+research/UriDomain.lean:45:14: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  f ≥ 0
+  e ≥ 0
+  d ≥ 0
+  d + e - f ≥ -2
+  c ≥ 0
+  c - d - e ≥ 6
+where
+ c := ↑(pushUriChars (acc ++ "%25") (a :: b :: rest)).length
+ d := ↑acc.length
+ e := ↑rest.length
+ f := ↑(if false = true then pushUriChars (((acc.push '%').push a).push b) rest
+    else pushUriChars (acc ++ "%25") (a :: b :: rest)).length
+research/UriDomain.lean:45:99: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  e ≥ 0
+  d ≥ 0
+  d - e ≤ -3
+  c ≥ 0
+  c - e ≥ 3
+where
+ c := ↑(pushUriChars (acc ++ "%25") (a :: b :: rest)).length
+ d := ↑rest.length
+ e := ↑(if false = true then pushUriChars (((acc.push '%').push a).push b) rest
+    else pushUriChars (acc ++ "%25") (a :: b :: rest)).length
+research/UriDomain.lean:47:39: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+research/UriDomain.lean:59:39: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+research/UriDomain.lean:64:47: error(lean.unknownIdentifier): Unknown constant `Bool.and_eq_true.mpr`
+research/UriDomain.lean:43:39: warning: This simp argument is unused:
+  if_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [pushUriChars.eq_2, bad, spelled.eq_2, Bool.and_eq_true, List.length_cons, String.length_append,
+    size] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+'TagBoundary.uriEmitterExact' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]

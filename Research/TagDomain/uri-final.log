@@ -1,0 +1,42 @@
+research/UriDomain.lean:25:10: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+research/UriDomain.lean:29:49: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+research/UriDomain.lean:47:39: warning: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+research/UriDomain.lean:60:27: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+research/UriDomain.lean:65:39: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+research/UriDomain.lean:77:39: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+research/UriDomain.lean:61:66: warning: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Bool.false_and, Bool.false_eq_true, false_implies, imp_false, List.length_cons,
+    String.length_append, size] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+research/UriDomain.lean:82:66: warning: This simp argument is unused:
+  and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Bool.false_and, Bool.false_eq_true, false_implies, imp_false, List.length_cons] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+'TagBoundary.uriEmitterExact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TagBoundary.uriEmitterInjectiveOnLegal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TagBoundary.storedTagCollision' depends on axioms: [propext, Classical.choice, Quot.sound]
