@@ -63,17 +63,20 @@
     "roster_artifact": 15893822189
   },
   "current_composed": {
-    "state": "RUNNING after census receipt validator repair",
+    "state": "RUNNING, cached retry after measured ladder observer update",
     "owner": "3a51ee153556c8411b3bd3946e528301a4244f83",
     "source": "a1442869f191c28d349740f1c0320cbe1a0b933a",
     "tree": "0206e5dfaade7ed0f425203954d33b519883cdf7",
-    "harness": "0d716230f6571dc33018e28bebbad66190aa9281",
-    "run": 47444436910,
+    "harness": "214c50ac0d22743202f7b0d91ab200356e7ff440",
+    "run": 47448610805,
     "superseded_cancelled_run": 47438406855,
-    "previous_failed_run": 47440172731,
-    "failed_artifact": 15897993312,
-    "failed_archive_sha256": "d2242aac57430c7bca8bf635149e81065baf1bcefcea9c6d4c5ddc659c08f6f3",
-    "validator_controls": 22
+    "previous_failed_run": 47444436910,
+    "failed_artifact": 15901201429,
+    "failed_archive_sha256": "3177726d7465ee85d03b7bdbb4d31409703d51285914292690b1e4e9bf194b93",
+    "validator_controls": 22,
+    "controls": 29,
+    "observed_residual": "ParkGapWidth block-indicator holders 152->153; measured directly by compiler",
+    "replacement_run": 47448610805
   },
   "individual_guards": {
     "scanner_source": "bde8602e2553cbe893dfa97bce47abf2750f5138",

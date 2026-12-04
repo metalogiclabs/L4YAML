@@ -1,5 +1,14 @@
 # L4YAML tag identities and continuation experiments
 
+## Current composed qualification checkpoint
+
+[Run 47448610805](https://github.com/metalogiclabs/L4YAML/actions/runs/47448610805) is executing harness `214c50ac0d22743202f7b0d91ab200356e7ff440`, tree `160eeb959e863da8abf4ad0ffa3f3aa61c077c4e`. Initial source remains `a1442869f191c28d349740f1c0320cbe1a0b933a`, tree `0206e5dfaade7ed0f425203954d33b519883cdf7`. Complete qualification is UNKNOWN until artifact inspection.
+
+The prior run 47444436910 progressed through three build/measurement rounds, then stopped at an unsupported List String observation. Its compiler measured `scanNextToken_dispatchBlockIndicators holders=153 edge=1 chain=0`, versus holders=152 in the snapshot. A diagnostic copier now changes exactly that count while preserving names, order, edge/chain counts and proof code. Its 29 controls include real compiler-log replay and rejection of altered function names and protected fields. Archive `15901201429` has verified SHA-256 `3177726d7465ee85d03b7bdbb4d31409703d51285914292690b1e4e9bf194b93` and is retained under `archives/current-composed-ladder.zip`. The saved compiler cache is reused for this retry.
+
+This integration carries the existing reviewed #392 repair. It does not incorporate the unclosed private R2 overlay. That overlay retains three critical ON positions, six strict compiler failures and seven unchanged checked axiom sets. Zero retirements or target-statement refutations are claimed.
+
+
 ## Earlier execution checkpoint, superseded by the result above
 
 The current composed qualification is [47440172731](https://github.com/metalogiclabs/L4YAML/actions/runs/47440172731), harness `fe81047e8ccb7d5f063071737aedf54e7609939e`. It pins merged scanner owner `3a51ee153556c8411b3bd3946e528301a4244f83` and includes #302, #361, #384, #392 and the repaired tag/storage/stream implementation. Its initial source is `a1442869f191c28d349740f1c0320cbe1a0b933a`, tree `0206e5dfaade7ed0f425203954d33b519883cdf7`. Result remains UNKNOWN while building. The old successful qualifications below retain their exact source boundary.
