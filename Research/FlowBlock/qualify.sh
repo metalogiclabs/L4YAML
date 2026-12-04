@@ -5,7 +5,7 @@ lean --version | tee qualification/toolchain.txt
 git rev-parse HEAD | tee qualification/head.txt
 lake build > qualification/default-build.log 2>&1
 mkdir -p .lake/build/lib/lean/Research/FlowBlock
-for module in ProofPacket TraceKeyLift RetainedClose FrozenFlow OpenOrigin Producer ProducerTests MappingContinuation EndToEndWitness; do
+for module in ProofPacket TraceKeyLift RetainedClose FrozenFlow OpenOrigin Producer ProducerTests MappingContinuation EndToEndWitness SavedFlowKey LocalKeySpan FlowToColon UnifiedWitness; do
   lake env lean -j1 "Research/FlowBlock/$module.lean" -o ".lake/build/lib/lean/Research/FlowBlock/$module.olean" > "qualification/$module.log" 2>&1
   if rg -n 'sorryAx|error:' "qualification/$module.log"; then exit 1; fi
 done

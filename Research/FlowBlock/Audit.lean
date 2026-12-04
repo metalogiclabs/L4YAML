@@ -1,4 +1,8 @@
 module
+import all Research.FlowBlock.SavedFlowKey
+import all Research.FlowBlock.LocalKeySpan
+import all Research.FlowBlock.FlowToColon
+import all Research.FlowBlock.UnifiedWitness
 import all Research.FlowBlock.ProofPacket
 import all Research.FlowBlock.MappingContinuation
 import all Research.FlowBlock.EndToEndWitness
@@ -18,7 +22,15 @@ import all Research.FlowBlock.ProducerTests
 public meta import L4YAML.CapstoneAttr
 open Lean Elab Command in
 run_cmd do
-  let names := [``FlowBlockResearch.TraceKeyLift.implicitKey_of_flow,
+  let names := [``FlowBlockResearch.SavedFlowKey.actualStep,
+    ``FlowBlockResearch.SavedFlowKey.noSync_counterexample,
+    ``FlowBlockResearch.LocalKeySpan.key_of_localWalk,
+    ``FlowBlockResearch.LocalKeySpan.rows_produce,
+    ``FlowBlockResearch.LocalKeySpan.multiline_walk_present,
+    ``FlowBlockResearch.LocalKeySpan.exclusions,
+    ``FlowBlockResearch.FlowToColon.closeThenColon,
+    ``FlowBlockResearch.UnifiedWitness.traceThroughFold,
+    ``FlowBlockResearch.TraceKeyLift.implicitKey_of_flow,
     ``FlowBlockResearch.flow_fold_step_retained, ``FlowBlockResearch.flow_fold_step_pinned,
     ``FlowBlockResearch.flow_open_step_named, ``FlowBlockResearch.Producer.key_of_keyWalkB,
     ``FlowBlockResearch.MappingOrigin.thaw, ``FlowBlockResearch.mapping_flow_step,
@@ -39,7 +51,7 @@ hand-built grammar witness. Check its transitive proof dependency graph. -/
 open Lean Elab Command in
 run_cmd do
   let env ← getEnv
-  let mut pending := [``FlowBlockResearch.EndToEndWitness.traceThroughFold]
+  let mut pending := [``FlowBlockResearch.UnifiedWitness.traceThroughFold]
   let mut seen : NameSet := {}
   let mut parents : NameMap Name := {}
   repeat
@@ -55,7 +67,12 @@ run_cmd do
           if !seen.contains child && !parents.contains child then
             parents := parents.insert child n
         pending := next ++ pending
-  for n in [``FlowBlockResearch.EndToEndWitness.producedKey,
+  for n in [``FlowBlockResearch.UnifiedWitness.openingInv,
+      ``FlowBlockResearch.FlowToColon.closeThenColon,
+      ``FlowBlockResearch.SavedFlowKey.actualStep,
+      ``FlowBlockResearch.LocalKeySpan.spanB_noBreak,
+      ``FlowBlockResearch.LocalKeySpan.remaining_corr,
+      ``FlowBlockResearch.EndToEndWitness.producedKey,
       ``FlowBlockResearch.Producer.key_of_keyWalkB_named,
       ``FlowBlockResearch.flow_open_step_named,
       ``FlowBlockResearch.flow_fold_step_pinned,
@@ -74,4 +91,4 @@ run_cmd do
         | none => break
         | some par => path := par :: path; cur := par
       throwError "Final proof fell back to hand-built key path: {path}"
-  logInfo "End-to-end lineage passed: generated flow key -> actual colon -> value -> EOF fold; no hand-built key fallback"
+  logInfo "End-to-end lineage passed: saved-key preservation and local UTF-8 span -> generated flow key -> actual colon -> value -> EOF fold; no hand-built key fallback"
