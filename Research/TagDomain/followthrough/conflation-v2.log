@@ -1,0 +1,7 @@
+/workspace/scratch/3a3e51dad775/research/TagConflation.lean:15:2: error: Tactic `rfl` failed: The left-hand side
+  parseYamlSingleRaw standard
+is not definitionally equal to the right-hand side
+  parseYamlSingleRaw localDoc
+
+⊢ parseYamlSingleRaw standard = parseYamlSingleRaw localDoc
+'TagConflation.collision' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
