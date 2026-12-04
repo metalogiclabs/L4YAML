@@ -1,0 +1,73 @@
+name: Accepted colon line-span bridge
+on:
+  push:
+    branches: [research/flow-key-line-span-62c9230]
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LEAN_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: 62c923029f94f921579127c9cf55bcd06cccd599
+          path: source
+          persist-credentials: false
+      - name: Bind exact source and pinned Lean
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p ../results
+          test "$(git rev-parse HEAD)" = 62c923029f94f921579127c9cf55bcd06cccd599
+          git rev-parse HEAD HEAD^{tree} | tee ../results/source.txt
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Build exact dependencies
+        working-directory: source
+        run: |
+          set -euo pipefail
+          lean --version | tee ../results/toolchain.txt
+          lake build +L4YAML.Proofs.Serialization.TraceOf.StreamBridge +L4YAML.Proofs.Serialization.TraceOf.UniqueFlow +L4YAML.Proofs.Production.FlowKeyLift +L4YAML.CapstoneAttr 2>&1 | tee ../results/build.log
+      - name: Compile event-preserving conversion
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p Research/FlowBlock .lake/build/lib/lean/Research/FlowBlock
+          cp ../evidence/Research/FlowBlock/TraceKeyLift.lean Research/FlowBlock/
+          cp ../evidence/Research/FlowBlock/FlowCloseProducer.lean Research/FlowBlock/
+          sha256sum Research/FlowBlock/TraceKeyLift.lean Research/FlowBlock/FlowCloseProducer.lean | tee ../results/proof.sha256
+          lake env lean -j1 -DElab.async=false -o .lake/build/lib/lean/Research/FlowBlock/TraceKeyLift.olean Research/FlowBlock/TraceKeyLift.lean 2>&1 | tee ../results/conversion.log
+          if grep -Eq 'sorryAx|declaration uses .sorry.' ../results/conversion.log; then exit 1; fi
+      - name: Compile actual flow-close producer
+        working-directory: source
+        run: |
+          set -euo pipefail
+          lake env lean -j1 -DElab.async=false -o .lake/build/lib/lean/Research/FlowBlock/FlowCloseProducer.olean Research/FlowBlock/FlowCloseProducer.lean 2>&1 | tee ../results/producer.log
+          if grep -Eq 'sorryAx|declaration uses .sorry.' ../results/producer.log; then exit 1; fi
+          git diff --exit-code
+      - name: Compile line-span bridge and replay producer axioms
+        working-directory: source
+        run: |
+          set -euo pipefail
+          cp ../evidence/Research/FlowBlock/LineSpanBridge.lean Research/FlowBlock/
+          sha256sum Research/FlowBlock/LineSpanBridge.lean | tee ../results/line-bridge.sha256
+          lake env lean -j1 -DElab.async=false Research/FlowBlock/LineSpanBridge.lean 2>&1 | tee ../results/line-bridge.log
+          grep -F 'FlowLine axiom replay passed:' ../results/line-bridge.log
+          if grep -Eq 'sorryAx|Unvalidated axiom|declaration uses .sorry.' ../results/line-bridge.log; then exit 1; fi
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flow-key-line-span
+          path: results/
+          if-no-files-found: error
