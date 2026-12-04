@@ -38,8 +38,8 @@ jobs:
           git apply --index "../evidence/Research/Item558Tag/$VARIANT.patch"
           tree=$(git write-tree)
           case "$VARIANT" in
-            tag) test "$tree" = d64321ea0d75865e5e7462e6f55c45d5df9e14df ;;
-            joint) test "$tree" = 4117214c7ef696136e28755ca4cd138bd56847f5 ;;
+            tag) test "$tree" = 4ea939e1ea5388867a7216272bd1561e5e21cdf5 ;;
+            joint) test "$tree" = 285feb767e8f20cb2f453813ee17e23f6a3b2921 ;;
           esac
           git config user.name 'Metalogic Labs research'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

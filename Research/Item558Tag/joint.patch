@@ -1,5 +1,5 @@
 diff --git a/L4YAML/Output/Dump.lean b/L4YAML/Output/Dump.lean
-index 0ff5e70..5327283 100644
+index 0ff5e70..4c4ecfa 100644
 --- a/L4YAML/Output/Dump.lean
 +++ b/L4YAML/Output/Dump.lean
 @@ -141,8 +141,8 @@ structure DumpConfig where
@@ -51,7 +51,7 @@ index 0ff5e70..5327283 100644
  
 +/-- Each directive section starts after the preceding document's explicit end.
 +    Its own document writer emits the start marker following the directives. -/
-+private def dumpStreamWith (write : YamlDocument → String) (docs : Array YamlDocument) : String :=
++def dumpStreamWith (write : YamlDocument → String) (docs : Array YamlDocument) : String :=
 +  match docs.toList with
 +  | [] => ""
 +  | [doc] => write doc
