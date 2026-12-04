@@ -1,6 +1,6 @@
 # L4YAML tag identities and continuation experiments
 
-## Current execution checkpoint, 5 December 2026 NZDT
+## Earlier execution checkpoint, superseded by the result above
 
 The current composed qualification is [47440172731](https://github.com/metalogiclabs/L4YAML/actions/runs/47440172731), harness `fe81047e8ccb7d5f063071737aedf54e7609939e`. It pins merged scanner owner `3a51ee153556c8411b3bd3946e528301a4244f83` and includes #302, #361, #384, #392 and the repaired tag/storage/stream implementation. Its initial source is `a1442869f191c28d349740f1c0320cbe1a0b933a`, tree `0206e5dfaade7ed0f425203954d33b519883cdf7`. Result remains UNKNOWN while building. The old successful qualifications below retain their exact source boundary.
 
@@ -9,6 +9,14 @@ A fresh native replay of current #409 at `392e67a25aa7b29525c5fc1d1e964e34633224
 The raw parsed scalar already uses the same `!!null`, `!!bool`, `!!int` or `!!float` stored text as a standard shorthand, and native schema classification already conflates the locally rebound tag with its standard Core counterpart. The full repair preserves this distinction at both parser producers before any serializer sees it. The exact original tags, values, directives, schema classifications, dumped text and reparsed representations are retained under `live409/`.
 
 Replay artifact `15896534215` rehashes to `85aaf9e3648f70d3ba04d59247d8b376c0f753a0807769e289d97a79131c3cc0`. Harness `72633c0957ff518f168bbd175a5e53fba96f53ed` retains its Lean source and oracle. The R2 roster remains 3 ON with six strict failures and zero retirements. No complete R2 proof or kernel refutation is claimed.
+
+## Latest executed source, 5 December 2026 NZDT
+
+Upstream #409 advanced to `8c057eed9bad17f5b994e31cfcd03a8ba4fb034f`, tree `779f9ca0baa9aeb5457f3d3d3112e8d312b58537`. Its four original default-document examples now pass in all four configurations. The 7-source probe gives 2 semantic mismatches in 56 comparisons, both standard shorthand with verbatim-plus-retained-tag configuration. The broader native replay gives **1,074 semantic mismatches in 3,216 round trips**, plus 23 auxiliary failures. The 303 default-mode mismatches include `%TAG !e! !!` followed by `!e!int 5`, which still emits a bare value and changes its local tag to standard Core. Its two existing regression batteries compile successfully in 119 jobs. This is an execution result on a clean source tree, with complete raw output in `live409-8c/packet.zip` and exact counts in `live409-8c/summary.json`. The packet SHA-256 is `dc5c130dff18f81f4839ab3c63587efb323597b5ebeec12520b7e04c6afaba83`.
+
+The replacement composed qualification is [47444436910](https://github.com/metalogiclabs/L4YAML/actions/runs/47444436910), harness `0d716230f6571dc33018e28bebbad66190aa9281`, tree `2b04bb3d707316b50c89ae5f74aba7060f4e86a2`. It retains initial source `a1442869f191c28d349740f1c0320cbe1a0b933a`, tree `0206e5dfaade7ed0f425203954d33b519883cdf7`. The preceding run `47440172731` stopped after its receipt validator rejected a legitimate compiler-reported census literal separated from its declaration by Lean comments. Its verified failure artifact is `15897993312`, SHA-256 `d2242aac57430c7bca8bf635149e81065baf1bcefcea9c6d4c5ddc659c08f6f3`. The revised validator passes 22 controls, including that actual declaration and protected acceptance fields. No production source, proof or ceiling was changed for this rerun. Complete qualification remains UNKNOWN until completion and artifact review.
+
+R2 remains three ON and six strict failures. Zero critical positions were retired. All seven checked axiom sets remain unchanged. The principal requested proof completion has not been achieved.
 
 The compiler used here is Lean 4.36.0, revision `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`.
 

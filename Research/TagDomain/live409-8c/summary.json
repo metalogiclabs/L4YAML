@@ -1,0 +1,92 @@
+{
+  "source": "8c057eed9bad17f5b994e31cfcd03a8ba4fb034f",
+  "tree": "779f9ca0baa9aeb5457f3d3d3112e8d312b58537",
+  "documents": 268,
+  "round_trips": 3216,
+  "failed_checks": 1097,
+  "semantic_round_trip_mismatches": 1074,
+  "auxiliary_failures": 23,
+  "semantic_failures_by_mode": {
+    "both": 198,
+    "default": 303,
+    "verbatim": 270,
+    "keep": 303
+  },
+  "semantic_failures_by_handle": {
+    "standard": 120,
+    "primary-local": 144,
+    "named-local": 264,
+    "verbatim-local": 264,
+    "unrelated-primary": 240,
+    "collision-standard": 3,
+    "collision-local": 9,
+    "two-handles-same-document": 12,
+    "verbatim-percent": 6,
+    "named-percent": 6,
+    "unicode-percent": 6
+  },
+  "native_probe_agrees_with_lean_run": true,
+  "files": {
+    "research/live409-8c-matrix.json": "3adc86f6fefbf7cb6f9d581ef3475bcc82311f1ea42ee464b598a9a29ceaf8fe",
+    "research/live409-8c-native.json": "cf9751696c6a8264eba50229e89d0d3839f0fc672cf12c059ca9e9c2632436ae",
+    "research/live409-8c-oracle.json": "90eb1f746a1d371d016ab73e10c183aed0db43e4de1bd9260870346553ec17cf"
+  },
+  "secondary-local/int/scalar": {
+    "input": "%TAG !! !!\n---\n!!int 5\n",
+    "reference": [
+      "scalar",
+      "!!int",
+      "5"
+    ],
+    "default": {
+      "comments": "%TAG !! !!\n---\n!<!!int> 5",
+      "indexed": "%TAG !! !!\n---\n!<!!int> 5",
+      "legacy": "%TAG !! !!\n---\n!<!!int> 5",
+      "mode": "default",
+      "reparse_agrees": true
+    },
+    "raw_tag": "!!int",
+    "schema_int": true,
+    "schema_str": false
+  },
+  "named-local/int/scalar": {
+    "input": "%TAG !e! !!\n---\n!e!int 5\n",
+    "reference": [
+      "scalar",
+      "!!int",
+      "5"
+    ],
+    "default": {
+      "comments": "%TAG !e! !!\n---\n5",
+      "indexed": "%TAG !e! !!\n---\n5",
+      "legacy": "%TAG !e! !!\n---\n5",
+      "mode": "default",
+      "reparse_agrees": true
+    },
+    "raw_tag": "!!int",
+    "schema_int": true,
+    "schema_str": false
+  },
+  "unrelated-primary/int/scalar": {
+    "input": "%TAG ! !x-\n---\n!!int 5\n",
+    "reference": [
+      "scalar",
+      "tag:yaml.org,2002:int",
+      "5"
+    ],
+    "default": {
+      "comments": "%TAG ! !x-\n---\n5",
+      "indexed": "%TAG ! !x-\n---\n5",
+      "legacy": "%TAG ! !x-\n---\n5",
+      "mode": "default",
+      "reparse_agrees": true
+    },
+    "raw_tag": "!!int",
+    "schema_int": true,
+    "schema_str": false
+  },
+  "guard_build_exit": 0,
+  "guard_build_jobs": 119,
+  "source_clean": true,
+  "lean_version": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)"
+}

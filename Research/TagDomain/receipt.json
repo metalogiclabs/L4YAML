@@ -63,13 +63,17 @@
     "roster_artifact": 15893822189
   },
   "current_composed": {
-    "state": "RUNNING",
+    "state": "RUNNING after census receipt validator repair",
     "owner": "3a51ee153556c8411b3bd3946e528301a4244f83",
     "source": "a1442869f191c28d349740f1c0320cbe1a0b933a",
     "tree": "0206e5dfaade7ed0f425203954d33b519883cdf7",
-    "harness": "fe81047e8ccb7d5f063071737aedf54e7609939e",
-    "run": 47440172731,
-    "superseded_cancelled_run": 47438406855
+    "harness": "0d716230f6571dc33018e28bebbad66190aa9281",
+    "run": 47444436910,
+    "superseded_cancelled_run": 47438406855,
+    "previous_failed_run": 47440172731,
+    "failed_artifact": 15897993312,
+    "failed_archive_sha256": "d2242aac57430c7bca8bf635149e81065baf1bcefcea9c6d4c5ddc659c08f6f3",
+    "validator_controls": 22
   },
   "individual_guards": {
     "scanner_source": "bde8602e2553cbe893dfa97bce47abf2750f5138",
@@ -93,6 +97,100 @@
     "four_rebound_defaults_lose_tag": true,
     "verbatim_only_does_not_fix": true,
     "keep_scalars_retains_local_tag": true,
-    "schema_already_conflates_local_rebound_core": true
+    "schema_already_conflates_local_rebound_core": true,
+    "superseded_by_source": "8c057eed9bad17f5b994e31cfcd03a8ba4fb034f"
+  },
+  "latest_409_8c": {
+    "source": "8c057eed9bad17f5b994e31cfcd03a8ba4fb034f",
+    "tree": "779f9ca0baa9aeb5457f3d3d3112e8d312b58537",
+    "documents": 268,
+    "round_trips": 3216,
+    "failed_checks": 1097,
+    "semantic_round_trip_mismatches": 1074,
+    "auxiliary_failures": 23,
+    "semantic_failures_by_mode": {
+      "both": 198,
+      "default": 303,
+      "verbatim": 270,
+      "keep": 303
+    },
+    "semantic_failures_by_handle": {
+      "standard": 120,
+      "primary-local": 144,
+      "named-local": 264,
+      "verbatim-local": 264,
+      "unrelated-primary": 240,
+      "collision-standard": 3,
+      "collision-local": 9,
+      "two-handles-same-document": 12,
+      "verbatim-percent": 6,
+      "named-percent": 6,
+      "unicode-percent": 6
+    },
+    "native_probe_agrees_with_lean_run": true,
+    "files": {
+      "research/live409-8c-matrix.json": "3adc86f6fefbf7cb6f9d581ef3475bcc82311f1ea42ee464b598a9a29ceaf8fe",
+      "research/live409-8c-native.json": "cf9751696c6a8264eba50229e89d0d3839f0fc672cf12c059ca9e9c2632436ae",
+      "research/live409-8c-oracle.json": "90eb1f746a1d371d016ab73e10c183aed0db43e4de1bd9260870346553ec17cf"
+    },
+    "secondary-local/int/scalar": {
+      "input": "%TAG !! !!\n---\n!!int 5\n",
+      "reference": [
+        "scalar",
+        "!!int",
+        "5"
+      ],
+      "default": {
+        "comments": "%TAG !! !!\n---\n!<!!int> 5",
+        "indexed": "%TAG !! !!\n---\n!<!!int> 5",
+        "legacy": "%TAG !! !!\n---\n!<!!int> 5",
+        "mode": "default",
+        "reparse_agrees": true
+      },
+      "raw_tag": "!!int",
+      "schema_int": true,
+      "schema_str": false
+    },
+    "named-local/int/scalar": {
+      "input": "%TAG !e! !!\n---\n!e!int 5\n",
+      "reference": [
+        "scalar",
+        "!!int",
+        "5"
+      ],
+      "default": {
+        "comments": "%TAG !e! !!\n---\n5",
+        "indexed": "%TAG !e! !!\n---\n5",
+        "legacy": "%TAG !e! !!\n---\n5",
+        "mode": "default",
+        "reparse_agrees": true
+      },
+      "raw_tag": "!!int",
+      "schema_int": true,
+      "schema_str": false
+    },
+    "unrelated-primary/int/scalar": {
+      "input": "%TAG ! !x-\n---\n!!int 5\n",
+      "reference": [
+        "scalar",
+        "tag:yaml.org,2002:int",
+        "5"
+      ],
+      "default": {
+        "comments": "%TAG ! !x-\n---\n5",
+        "indexed": "%TAG ! !x-\n---\n5",
+        "legacy": "%TAG ! !x-\n---\n5",
+        "mode": "default",
+        "reparse_agrees": true
+      },
+      "raw_tag": "!!int",
+      "schema_int": true,
+      "schema_str": false
+    },
+    "guard_build_exit": 0,
+    "guard_build_jobs": 119,
+    "source_clean": true,
+    "lean_version": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+    "packet_sha256": "dc5c130dff18f81f4839ab3c63587efb323597b5ebeec12520b7e04c6afaba83"
   }
 }
