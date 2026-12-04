@@ -1,0 +1,473 @@
+diff --git a/L4YAML/Config/Config.lean b/L4YAML/Config/Config.lean
+index 937815c6..405f654b 100644
+--- a/L4YAML/Config/Config.lean
++++ b/L4YAML/Config/Config.lean
+@@ -108,6 +108,7 @@ instance : FromYaml DumpConfig where
+       omitEmpty := (← getFieldOpt pairs "omitEmpty").getD dflt.omitEmpty
+       compactSequenceMap := (← getFieldOpt pairs "compactSequenceMap").getD dflt.compactSequenceMap
+       plainCoreScalars := (← getFieldOpt pairs "plainCoreScalars").getD dflt.plainCoreScalars
++      verbatimTags := (← getFieldOpt pairs "verbatimTags").getD dflt.verbatimTags
+     }
+ 
+ instance : ToYaml DumpConfig where
+@@ -120,7 +121,8 @@ instance : ToYaml DumpConfig where
+     ("allowReservedPlain", toYaml cfg.allowReservedPlain),
+     ("omitEmpty", toYaml cfg.omitEmpty),
+     ("compactSequenceMap", toYaml cfg.compactSequenceMap),
+-    ("plainCoreScalars", toYaml cfg.plainCoreScalars)
++    ("plainCoreScalars", toYaml cfg.plainCoreScalars),
++    ("verbatimTags", toYaml cfg.verbatimTags)
+   ]
+ 
+ /-! ## Parser Limits Types -/
+diff --git a/L4YAML/Output/Dump.lean b/L4YAML/Output/Dump.lean
+index e94bdd45..4c4ecfaa 100644
+--- a/L4YAML/Output/Dump.lean
++++ b/L4YAML/Output/Dump.lean
+@@ -141,6 +141,11 @@ structure DumpConfig where
+       string.  This is how `toYaml` marks non-string primitives.  When `false`
+       the tag is written out (`!!bool true`). -/
+   plainCoreScalars : Bool := true
++  /-- When a tag is emitted explicitly, use its resolved identity in verbatim form
++      so a retained `%TAG` directive cannot rebind it.
++      `dumpDocument` turns this on for a document whose directives redeclare
++      `!` or `!!`. -/
++  verbatimTags : Bool := false
+   deriving Repr, BEq, Inhabited, ToJson
+ 
+ /-- Manual `FromJson` instance for `DumpConfig` that uses structure defaults
+@@ -165,8 +170,11 @@ instance : Lean.FromJson DumpConfig where
+       | .ok v => v | _ => false
+     let plainCoreScalars := match json.getObjValAs? Bool "plainCoreScalars" with
+       | .ok v => v | _ => true
++    let verbatimTags := match json.getObjValAs? Bool "verbatimTags" with
++      | .ok v => v | _ => false
+     .ok { indent, defaultStyle, scalarStyle, lineWidth, sortKeys,
+-          allowReservedPlain, omitEmpty, compactSequenceMap, plainCoreScalars }
++          allowReservedPlain, omitEmpty, compactSequenceMap, plainCoreScalars,
++          verbatimTags }
+ 
+ /-! ## Private Helpers -/
+ 
+@@ -289,17 +297,18 @@ def isPlainSafe (s : String) (allowReserved : Bool := false) : Bool :=
+     exactly what implicit resolution of its content would say anyway, and whose
+     content can be written plain.  Such a scalar may be emitted bare: a Core
+     Schema reader recovers the same type, and quoting (which would make it a
+-    string) must not happen. -/
++    string) must not happen.  Only the `!!` shorthand qualifies: a tag stored as
++    a URI was written out in full in the source and is kept. -/
+ def isRedundantCoreTag (s : Scalar) : Bool :=
+   s.style == .plain &&
+   (match s.tag with
+    | some t =>
+      let ty := Schema.resolveImplicit s.content
+-     match Schema.normalizeTag t with
+-     | "tag:yaml.org,2002:null"  => ty.isNull
+-     | "tag:yaml.org,2002:bool"  => ty.isBool
+-     | "tag:yaml.org,2002:int"   => ty.isInt
+-     | "tag:yaml.org,2002:float" => ty.isFloat
++     match t with
++     | "!!null"  => ty.isNull
++     | "!!bool"  => ty.isBool
++     | "!!int"   => ty.isInt
++     | "!!float" => ty.isFloat
+      | _ => false
+    | none => false)
+ 
+@@ -461,9 +470,51 @@ def dumpBlockScalar (content : String) (indicator : String)
+     (bsMeta : Option BlockScalarMeta) (depth : Nat) (indentWidth : Nat) : String :=
+   pushBlockScalar "" content indicator bsMeta depth indentWidth
+ 
++/-- `%XX` escapes (upper-case hex) for the UTF-8 bytes of `c`. -/
++def pushPercentEncoded (acc : String) (c : Char) : String :=
++  let hex (n : UInt8) : Char := "0123456789ABCDEF".toList.getD n.toNat '0'
++  (String.singleton c).toUTF8.foldl
++    (fun acc b => ((acc.push '%').push (hex (b >>> 4))).push (hex (b &&& 0xF))) acc
++
++/-- Write the characters of a tag as `ns-uri-char`s [39]: a character outside the
++    set, or a `%` not followed by two hex digits, becomes `%XX` escapes. -/
++def pushUriChars (acc : String) : List Char → String
++  | [] => acc
++  | '%' :: a :: b :: rest =>
++    if a.isHexDigit && b.isHexDigit then pushUriChars (((acc.push '%').push a).push b) rest
++    else pushUriChars (acc ++ "%25") (a :: b :: rest)
++  | c :: rest =>
++    if c != '%' && CharPredicates.isUriCharBool c then pushUriChars (acc.push c) rest
++    else pushUriChars (pushPercentEncoded acc c) rest
++
++/-- The tag property `c-ns-tag-property` [97] that reads back as the stored tag `t`.
++
++    The default secondary shorthand `!!int` designates the standard integer.
++    A resolved local tag with the same characters is stored as `!<!!int>` by
++    `storedNodeTag`. Other resolved URIs are stored directly. In verbatim mode
++    the standard shorthand expands to its full URI before emission. -/
++def tagProperty (t : String) (verbatim : Bool := false) : String :=
++  let uri (cs : List Char) : String := (pushUriChars "!<" cs).push '>'
++  let isUri (cs : List Char) : Bool := pushUriChars "" cs == String.ofList cs
++  match t.toList with
++  | ['!'] => t
++  | '!' :: '!' :: rest =>
++    if rest.isEmpty then uri t.toList
++    else if verbatim || !rest.all CharPredicates.isTagCharBool || !isUri rest then
++      uri ("tag:yaml.org,2002:".toList ++ rest)
++    else t
++  | '!' :: '<' :: rest =>
++    if rest.length > 1 && rest.getLast? == some '>' && isUri rest.dropLast then t
++    else uri t.toList
++  | '!' :: rest =>
++    if !verbatim && rest.all CharPredicates.isTagCharBool && isUri rest then t
++    else uri t.toList
++  | cs => uri cs
++
+ /-- Build tag + anchor prefix for a node. No trailing space. -/
+-def nodePrefix (tag : Option String) (anchor : Option String) : String :=
+-  let t := match tag with | some t => t | none => ""
++def nodePrefix (tag : Option String) (anchor : Option String)
++    (verbatimTags : Bool := false) : String :=
++  let t := match tag with | some t => tagProperty t verbatimTags | none => ""
+   let a := match anchor with | some n => "&" ++ n | none => ""
+   match t.isEmpty, a.isEmpty with
+   | true, true => ""
+@@ -539,7 +590,10 @@ where
+         -- A `toYaml`-style non-string primitive: bare, untagged, never quoted.
+         pushAnchor acc s.anchor ++ s.content
+       else
+-        let acc := match s.tag with | some t => acc ++ t ++ " " | none => acc
++        let acc :=
++          match s.tag with
++          | some t => acc ++ tagProperty t cfg.verbatimTags ++ " "
++          | none => acc
+         let acc := pushAnchor acc s.anchor
+         match chooseScalarStyle s cfg ctx with
+         | .plain => acc ++ s.content
+@@ -549,7 +603,7 @@ where
+         | .folded => pushBlockScalar acc s.content ">" s.blockMeta depth cfg.indent
+     | .alias name => acc ++ "*" ++ name
+     | .sequence style items tag anchor =>
+-      let npfx := nodePrefix tag anchor
++      let npfx := nodePrefix tag anchor cfg.verbatimTags
+       match resolveCollectionStyle style cfg ctx with
+       | .flow =>
+         let acc := if npfx.isEmpty then acc else acc ++ npfx ++ " "
+@@ -563,7 +617,7 @@ where
+             else (acc ++ npfx ++ "\n").pushn ' ' (depth * cfg.indent)
+           dumpBlockListInto acc items 0 cfg depth
+     | .mapping style pairs tag anchor =>
+-      let npfx := nodePrefix tag anchor
++      let npfx := nodePrefix tag anchor cfg.verbatimTags
+       match resolveCollectionStyle style cfg ctx with
+       | .flow =>
+         let acc := if npfx.isEmpty then acc else acc ++ npfx ++ " "
+@@ -680,6 +734,16 @@ def dumpDirective : Directive → String
+   | .yaml version => "%YAML " ++ version
+   | .tag handle tagPrefix => "%TAG " ++ handle ++ " " ++ tagPrefix
+ 
++/--
++The config `dump` uses for the value of `doc`: tags go verbatim when a `%TAG`
++directive of `doc` redeclares a default handle (`!` or `!!`), since a shorthand
++on that handle would be resolved against the new prefix on re-parse.
++-/
++def documentConfig (doc : YamlDocument) (cfg : DumpConfig) : DumpConfig :=
++  if doc.directives.any (fun | .tag h _ => h == "!" || h == "!!" | _ => false) then
++    { cfg with verbatimTags := true }
++  else cfg
++
+ /--
+ Dump a single YAML document.
+ 
+@@ -699,7 +763,7 @@ dumpDocument { value := .plainScalar "hello", directives := #[.yaml "1.2"] }
+ ```
+ -/
+ def dumpDocument (doc : YamlDocument) (cfg : DumpConfig := {}) : String :=
+-  let body := dump doc.value cfg
++  let body := dump doc.value (documentConfig doc cfg)
+   if doc.directives.isEmpty then
+     -- No directives: emit bare value (omit `---` for minimal output)
+     body
+@@ -707,6 +771,17 @@ def dumpDocument (doc : YamlDocument) (cfg : DumpConfig := {}) : String :=
+     let dirs := doc.directives.toList.map dumpDirective
+     String.intercalate "\n" dirs ++ "\n---\n" ++ body
+ 
++/-- Each directive section starts after the preceding document's explicit end.
++    Its own document writer emits the start marker following the directives. -/
++def dumpStreamWith (write : YamlDocument → String) (docs : Array YamlDocument) : String :=
++  match docs.toList with
++  | [] => ""
++  | [doc] => write doc
++  | doc :: rest =>
++    let next := rest.map fun d =>
++      (if d.directives.isEmpty then "---\n" else "...\n") ++ write d
++    String.intercalate "\n" (write doc :: next) ++ "\n..."
++
+ /--
+ Dump multiple YAML documents as a stream.
+ 
+@@ -725,13 +800,7 @@ dumpDocuments #[{ value := .plainScalar "a" }, { value := .plainScalar "b" }]
+ ```
+ -/
+ def dumpDocuments (docs : Array YamlDocument) (cfg : DumpConfig := {}) : String :=
+-  match docs.toList with
+-  | [] => ""
+-  | [doc] => dumpDocument doc cfg
+-  | doc :: rest =>
+-    let first := dumpDocument doc cfg
+-    let others := rest.map (fun d => "---\n" ++ dumpDocument d cfg)
+-    first ++ "\n" ++ String.intercalate "\n" others ++ "\n..."
++  dumpStreamWith (fun d => dumpDocument d cfg) docs
+ 
+ end L4YAML.Dump
+ 
+@@ -784,7 +853,7 @@ def dumpDocumentWithComments (doc : YamlDocument) (cfg : DumpConfig := {}) : Str
+     let beforeStr := dumpCommentsOfPosition doc.comments .before
+     let afterStr := dumpCommentsOfPosition doc.comments .after
+     let inlineComments := doc.comments.filter fun (_, c) => c.position == .inline
+-    let body := dump doc.value cfg
++    let body := dump doc.value (documentConfig doc cfg)
+     -- Append inline comments to the first line of the body
+     let bodyWithInline :=
+       if inlineComments.isEmpty then body
+@@ -809,13 +878,7 @@ Dump multiple YAML documents with comments preserved.
+ Like `dumpDocuments` but uses `dumpDocumentWithComments` for each document.
+ -/
+ def dumpDocumentsWithComments (docs : Array YamlDocument) (cfg : DumpConfig := {}) : String :=
+-  match docs.toList with
+-  | [] => ""
+-  | [doc] => dumpDocumentWithComments doc cfg
+-  | doc :: rest =>
+-    let first := dumpDocumentWithComments doc cfg
+-    let others := rest.map (fun d => "---\n" ++ dumpDocumentWithComments d cfg)
+-    first ++ "\n" ++ String.intercalate "\n" others ++ "\n..."
++  dumpStreamWith (fun d => dumpDocumentWithComments d cfg) docs
+ 
+ end L4YAML.Dump
+ 
+diff --git a/L4YAML/Parser/ParseStateIx.lean b/L4YAML/Parser/ParseStateIx.lean
+index 26f27d07..ccc50df3 100644
+--- a/L4YAML/Parser/ParseStateIx.lean
++++ b/L4YAML/Parser/ParseStateIx.lean
+@@ -323,7 +323,7 @@ def parseNodeProperties {input : String} (ps : ParseStateIx input) :
+           let pos := ps.peekPos?.getD { offset := 0, line := 0, col := 0 }
+           throw (.undeclaredTagHandle handle pos.line pos.col)
+       let fullTag := resolveTag ps.tagHandles handle suffix
+-      props := { props with tag := some fullTag }
++      props := { props with tag := some (storedNodeTag ps.tagHandles handle fullTag) }
+       ps := ps.advance
+     | _ => break
+   -- §3.2.2.2/§7.1: the anchor OCCURS at the node's start event, so it is
+diff --git a/L4YAML/Parser/State.lean b/L4YAML/Parser/State.lean
+index 019fff40..965ef576 100644
+--- a/L4YAML/Parser/State.lean
++++ b/L4YAML/Parser/State.lean
+@@ -297,7 +297,7 @@ def parseNodeProperties (ps : ParseState) : Except ScanError (NodeProperties ×
+       -- Declared handles expand to `prefix ++ suffix`; undeclared builtins
+       -- keep shorthand form (`!!suffix`, `!suffix`) for old-parser compat.
+       let fullTag := resolveTag ps.tagHandles handle suffix
+-      props := { props with tag := some fullTag }
++      props := { props with tag := some (storedNodeTag ps.tagHandles handle fullTag) }
+       ps := ps.advance
+     | _ => break
+   -- §3.2.2.2/§7.1: the anchor OCCURS at the node's start event, so it is
+diff --git a/L4YAML/Spec/Types.lean b/L4YAML/Spec/Types.lean
+index 035a4796..3378265a 100644
+--- a/L4YAML/Spec/Types.lean
++++ b/L4YAML/Spec/Types.lean
+@@ -209,6 +209,14 @@ def contains (s : YamlSpan) (pos : YamlPos) : Bool :=
+ 
+ end YamlSpan
+ 
++/-- Store a resolved local tag such as `!!int` in verbatim form so it stays
++    distinct from the default secondary shorthand for a standard YAML tag.
++    The raw lexical resolver has already combined any declared prefix and suffix. -/
++def storedNodeTag (handles : Array (String × String)) (handle resolved : String) : String :=
++  if resolved.startsWith "!!" && (handle != "!!" || handles.any (·.1 == "!!")) then
++    "!<" ++ resolved ++ ">"
++  else resolved
++
+ /--
+ A YAML scalar with style information.
+ 
+diff --git a/Tests/DumpRoundTrip.lean b/Tests/DumpRoundTrip.lean
+index 3b0aeade..44d733a7 100644
+--- a/Tests/DumpRoundTrip.lean
++++ b/Tests/DumpRoundTrip.lean
+@@ -214,6 +214,28 @@ def testStylePreservation (state : IO.Ref TestCollector) : IO Unit := do
+   check state "tag + anchor both emitted"
+     (dump (.scalar ⟨"v", .plain, some "!!str", some "anc", none⟩) ==
+       "!!str &anc v")
++  check state "URI tag emitted as a verbatim tag"
++    (dump (.scalar ⟨"5", .plain, some "tag:yaml.org,2002:int", none, none⟩)
++      { plainCoreScalars := false } == "!<tag:yaml.org,2002:int> 5")
++  check state "URI tag on a block mapping emitted as a verbatim tag"
++    (dump (.mapping .block #[(.plainScalar "k", .plainScalar "v")]
++      (some "tag:yaml.org,2002:map") none) == "!<tag:yaml.org,2002:map>\nk: v")
++  check state "verbatim tag survives parse → dump → parse"
++    (match parseYamlSingle "!<tag:yaml.org,2002:int> 5" with
++     | .ok v =>
++       (match parseYamlSingle (dump v { plainCoreScalars := false }) with
++        | .ok v' => v == v'
++        | .error _ => false)
++     | .error _ => false)
++  check state "core tag in URI form kept by default"
++    (dump (.scalar ⟨"5", .plain, some "tag:yaml.org,2002:int", none, none⟩) ==
++      "!<tag:yaml.org,2002:int> 5")
++  check state "shorthand written verbatim when the document redeclares `!`"
++    (dumpDocument
++    { value := .scalar ⟨"v", .plain, some "!foo", none, none⟩, directives := #[.tag "!" "tag:example.com,2000:"] } ==
++      "%TAG ! tag:example.com,2000:\n---\n!<!foo> v")
++  check state "bare `%` in a tag is escaped"
++    (dump (.scalar ⟨"v", .plain, some "a%zz", none, none⟩) == "!<a%25zz> v")
+ 
+ /-! ## §4: Dump→Parse Round-Trip -/
+ 
+diff --git a/Tests/Guards/Dump.lean b/Tests/Guards/Dump.lean
+index 0c51c224..cecd0d49 100644
+--- a/Tests/Guards/Dump.lean
++++ b/Tests/Guards/Dump.lean
+@@ -70,6 +70,38 @@ open L4YAML L4YAML.Dump
+ #guard dump (.scalar ⟨"value", .plain, none, some "a1", none⟩) == "&a1 value"
+ #guard dump (.scalar ⟨"42", .plain, some "!!int", none, none⟩) == "42"
+ #guard dump (.scalar ⟨"42", .plain, some "!!int", none, none⟩) { plainCoreScalars := false } == "!!int 42"
++-- A URI tag is written as a verbatim tag `!<uri>`; a shorthand stays as stored
++#guard tagProperty "tag:yaml.org,2002:int" == "!<tag:yaml.org,2002:int>"
++#guard tagProperty "!!int" == "!!int"
++#guard tagProperty "!foo" == "!foo"
++#guard tagProperty "!" == "!"
++#guard tagProperty "!a,b" == "!<!a,b>"
++#guard tagProperty "!e!foo" == "!<!e!foo>"
++#guard tagProperty "!<x:y>" == "!<x:y>"
++#guard tagProperty "a b>é" == "!<a%20b%3E%C3%A9>"
++#guard tagProperty "a%zz" == "!<a%25zz>"
++#guard tagProperty "a%2Fb%" == "!<a%2Fb%25>"
++#guard tagProperty "!a%zz" == "!<!a%25zz>"
++#guard tagProperty "!foo" true == "!<!foo>"
++#guard tagProperty "!!int" true == "!<tag:yaml.org,2002:int>"
++#guard tagProperty "!<!!int>" true == "!<!!int>"
++#guard tagProperty "!" true == "!"
++#guard dump (.scalar ⟨"v", .plain, some "!foo", none, none⟩) { verbatimTags := true } ==
++  "!<!foo> v"
++#guard dumpDocument
++    { value := .scalar ⟨"v", .plain, some "!foo", none, none⟩, directives := #[.tag "!" "tag:example.com,2000:"] } ==
++  "%TAG ! tag:example.com,2000:\n---\n!<!foo> v"
++#guard dumpDocument
++    { value := .scalar ⟨"v", .plain, some "!foo", none, none⟩, directives := #[.tag "!e!" "tag:example.com,2000:"] } ==
++  "%TAG !e! tag:example.com,2000:\n---\n!foo v"
++#guard dump (.scalar ⟨"5", .plain, some "tag:yaml.org,2002:int", none, none⟩)
++  { plainCoreScalars := false } == "!<tag:yaml.org,2002:int> 5"
++#guard dump (.scalar ⟨"v", .plain, some "tag:example.com,2000:foo", some "a", none⟩) ==
++  "!<tag:example.com,2000:foo> &a v"
++#guard dump (.sequence .flow #[.plainScalar "a"] (some "tag:yaml.org,2002:seq") none) ==
++  "!<tag:yaml.org,2002:seq> [a]"
++#guard dump (.mapping .block #[(.plainScalar "k", .plainScalar "v")]
++  (some "tag:yaml.org,2002:map") none) == "!<tag:yaml.org,2002:map>\nk: v"
+ #guard dump (.sequence .flow #[.plainScalar "a", .plainScalar "b"]) == "[a, b]"
+ #guard dump (.mapping .flow #[(.plainScalar "k", .plainScalar "v")]) == "{k: v}"
+ #guard dump (.sequence .flow #[]) == "[]"
+diff --git a/Tests/Guards/Proofs/DumpRoundTrip.lean b/Tests/Guards/Proofs/DumpRoundTrip.lean
+index 2ea74731..de9cad71 100644
+--- a/Tests/Guards/Proofs/DumpRoundTrip.lean
++++ b/Tests/Guards/Proofs/DumpRoundTrip.lean
+@@ -142,6 +142,104 @@ private def dumpRoundTrips (v : YamlValue) (cfg : DumpConfig := {}) : Bool :=
+ #guard dumpRoundTrips (.mapping .block #[
+   (.plainScalar "key", .sequence .block #[.plainScalar "a"])]) { indent := 4 }
+ 
++
++-- ═══════════════════════════════════════════════════════════════════
++-- §4k: Tags survive parse → dump → parse (verbatim and `%TAG`-expanded tags)
++-- ═══════════════════════════════════════════════════════════════════
++
++/-- Parse `input`, dump it, parse the dump: the two values are equal, tags included. -/
++private def tagRoundTrips (input : String) : Bool :=
++  match parseYamlSingle input with
++  | .ok v =>
++    (match parseYamlSingle (dump v { plainCoreScalars := false }) with
++     | .ok v' => v == v'
++     | .error _ => false)
++  | .error _ => false
++
++#guard tagRoundTrips "!<tag:yaml.org,2002:int> 5"
++#guard tagRoundTrips "%TAG !e! tag:example.com,2000:\n---\n!e!foo bar"
++#guard tagRoundTrips "%TAG !e! !my-\n---\n!e!x y"
++#guard tagRoundTrips "!<tag:yaml.org,2002:seq> [a, b]"
++#guard tagRoundTrips "!<tag:yaml.org,2002:map> {k: v}"
++#guard tagRoundTrips "!<tag:yaml.org,2002:map>\nk: v"
++#guard tagRoundTrips "!<tag:yaml.org,2002:seq>\n- a\n- !<x:y> b"
++#guard tagRoundTrips "[!<a:b> c, {!<d:e> f: !<g:h> i}]"
++#guard tagRoundTrips "!<!a,b> [c]"
++#guard tagRoundTrips "!<tag:x,2000:a%20b> v"
++#guard tagRoundTrips "!!str a"
++#guard tagRoundTrips "!foo a"
++#guard tagRoundTrips "!<!foo> a"
++#guard tagRoundTrips "! a"
++
++
++/-- Parse the document `input`, dump it with its directives, parse the dump: the
++    two values are equal, tags included. -/
++private def docTagRoundTrips (input : String) : Bool :=
++  match parseYamlSingleRaw input with
++  | .ok d =>
++    (match parseYamlSingleRaw (dumpDocument d { plainCoreScalars := false }) with
++     | .ok d' => d.value == d'.value
++     | .error _ => false)
++  | .error _ => false
++
++-- A `%TAG` directive that redeclares `!` or `!!` is kept by `dumpDocument`, so a
++-- shorthand on that handle is written verbatim and the directive cannot rebind it
++#guard docTagRoundTrips "%TAG ! tag:example.com,2000:\n---\n!<!foo> a"
++#guard docTagRoundTrips "%TAG ! tag:example.com,2000:\n---\n[!<!foo> a, !bar b, !<x:y> c]"
++#guard docTagRoundTrips "%TAG !! tag:example.com,2000:\n---\n!!int 5"
++#guard docTagRoundTrips "%TAG !! tag:example.com,2000:\n---\n!<tag:yaml.org,2002:int> 5"
++-- `%TAG !! !!` makes `!!str` a local tag; it is not written as the standard one
++#guard docTagRoundTrips "%TAG !! !!\n---\n!!str a"
++#guard docTagRoundTrips "%TAG !! !!\n---\n[!!int 5, !<!!map> {a: b}]"
++#guard docTagRoundTrips "%TAG ! !\n---\n!foo a"
++#guard docTagRoundTrips "%TAG !e! tag:example.com,2000:\n---\n- !e!foo a\n- !bar b\n- !!str c"
++
++-- Keep locally resolved tags distinct from standard shorthand, even with identical
++-- directives and node positions. Pin the emitted body independently of value equality.
++private def dumpedDocument (src : String) (cfg : DumpConfig := {}) : Option String :=
++  (parseYamlSingleRaw src).toOption.map (dumpDocument · cfg)
++
++#guard dumpedDocument "%TAG !! !!\n---\n!!int 5" == some "%TAG !! !!\n---\n!<!!int> 5"
++#guard dumpedDocument "%TAG !e! !!\n---\n!e!int 5" == some "%TAG !e! !!\n---\n!<!!int> 5"
++#guard dumpedDocument "%TAG !e! !!\n---\n!!int  5" == some "%TAG !e! !!\n---\n5"
++#guard dumpedDocument "!<!!int> 5" == some "!<!!int> 5"
++#guard dumpedDocument "!!int 5" == some "5"
++#guard dumpedDocument "!!str a" { verbatimTags := true } == some "!<tag:yaml.org,2002:str> a"
++
++-- A `%` that does not start a `%XX` escape is escaped, so the output is valid
++-- for a reader that checks tag escapes; a valid escape is kept
++#guard tagRoundTrips "!<tag:x,2000:a%2Fb> v"
++#guard (parseYamlSingle "!<a%zz> v").isOk == false
++#guard dump (.scalar ⟨"v", .plain, some "a%zz", none, none⟩) == "!<a%25zz> v"
++
++-- Default config: only a `!!` shorthand core tag that says what the plain content
++-- already resolves to is left out (`plainCoreScalars`); a tag written as a URI
++-- in the source is kept, so the value round-trips with its tag
++private def defaultTagRoundTrips (input : String) : Bool :=
++  match parseYamlSingle input with
++  | .ok v =>
++    (match parseYamlSingle (dump v) with
++     | .ok v' => v == v'
++     | .error _ => false)
++  | .error _ => false
++
++#guard (parseYamlSingle "!<tag:yaml.org,2002:int> 5").toOption.map (dump ·) ==
++  some "!<tag:yaml.org,2002:int> 5"
++#guard (parseYamlSingle "!!int 5").toOption.map (dump ·) == some "5"
++#guard defaultTagRoundTrips "!<tag:yaml.org,2002:int> 5"
++#guard defaultTagRoundTrips "!<tag:yaml.org,2002:str> 5"
++#guard defaultTagRoundTrips "!<tag:yaml.org,2002:float> 1.5"
++#guard defaultTagRoundTrips "[!<tag:yaml.org,2002:int> 5, !<tag:yaml.org,2002:float> 1.5]"
++#guard defaultTagRoundTrips "%TAG !y! tag:yaml.org,2002:\n---\n{a: !y!int 5}"
++
++-- A directive belongs before its own document marker. Starting another
++-- document before the directives creates a spurious empty document.
++private def directedStream := "5\n...\n%TAG !! !!\n---\n!!int 5\n..."
++private def expectedStream := "5\n...\n%TAG !! !!\n---\n!<!!int> 5\n..."
++#guard (parseYamlRaw directedStream).toOption.map (dumpDocuments ·) == some expectedStream
++#guard (parseYamlWithComments directedStream).toOption.map (dumpDocumentsWithComments ·) == some expectedStream
++#guard (parseYamlRaw expectedStream).toOption.map Array.size == some 2
++
+ end L4YAML.Proofs.DumpRoundTrip
+ 
+ end Blanket

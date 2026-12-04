@@ -1,3 +1,0 @@
-[ foo
- bar: invalid,
- "foo_...>1K characters..._bar": invalid ]

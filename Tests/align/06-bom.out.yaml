@@ -1,4 +1,0 @@
-﻿long_key: &lk 1
-b:        *lk
-mid_key:  &mk two
-c:        *mk

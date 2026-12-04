@@ -1,6 +1,0 @@
-{
-unquoted : "separate",
-https://foo.com,
-omitted value:°,
-°: omitted key,
-}
