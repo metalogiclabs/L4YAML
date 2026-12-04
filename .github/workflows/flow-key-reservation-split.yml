@@ -1,0 +1,58 @@
+name: Flow key reservation split
+on:
+  push:
+    branches: [research/flow-key-reservation-split-c2370e7]
+permissions:
+  contents: read
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      LEAN_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: c2370e7fa42e701f69d18306acd3ddd7e7827800
+          path: source
+          persist-credentials: false
+      - name: Bind exact source and compiler
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p ../results
+          test "$(git rev-parse HEAD)" = c2370e7fa42e701f69d18306acd3ddd7e7827800
+          git rev-parse HEAD HEAD^{tree} | tee ../results/source.txt
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Native full-step classification
+        working-directory: source
+        run: |
+          set -euo pipefail
+          lean --version | tee ../results/toolchain.txt
+          lake build +L4YAML.Parser.Composition 2>&1 | tee ../results/native-build.log
+          cp ../evidence/Research/FlowBlock/ReservationSplit.lean ReservationSplit.lean
+          lake env lean -j1 -DElab.async=false ReservationSplit.lean 2>&1 | tee ../results/split.log
+          grep -F FLOW_KEY_RESERVATION_SPLIT_COMPLETE ../results/split.log
+      - name: Compile actual inheritance projection
+        working-directory: source
+        run: |
+          set -euo pipefail
+          lake build +L4YAML.Proofs.Production.StreamAccum 2>&1 | tee ../results/proof-build.log
+          cp ../evidence/Research/FlowBlock/ReservationProof.lean ReservationProof.lean
+          lake env lean -j1 -DElab.async=false ReservationProof.lean 2>&1 | tee ../results/proof.log
+          if grep -Eq 'sorryAx|declaration uses .sorry.' ../results/proof.log; then exit 1; fi
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flow-key-reservation-split
+          path: results/
+          if-no-files-found: error
