@@ -65,6 +65,7 @@ jobs:
           path: source/.lake
           key: item558-refresh-436-${{ matrix.pr }}-${{ github.run_id }}
           restore-keys: |
+            current-composed-436-0206e5df-
             item549-refresh-436-${{ matrix.pr }}-
             item547-refresh-436-${{ matrix.pr }}-
             item544-refresh-436-${{ matrix.pr }}-
@@ -74,6 +75,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           lean --version | tee ../results/lean-version.txt
+          python3 ../evidence/Research/CurrentComposed/validator_controls.py . > ../results/validator-controls.log
           lake build scripts-repin scripts-dead-census > ../results/instruments-build.log 2>&1
           passed=false
           for round in $(seq 1 12); do
@@ -83,6 +85,7 @@ jobs:
             before=$(git diff | sha256sum)
             lake exe scripts-repin "../results/build-$round.log" > "../results/observations-$round.log" || true
             lean --run ../evidence/Research/CurrentComposed/Measure.lean "../results/build-$round.log" > "../results/repin-$round.log" || true
+            git diff --binary > "../results/repin-diff-$round.patch"
             python3 ../evidence/Research/CurrentComposed/verify.py
             after=$(git diff | sha256sum)
             test "$before" != "$after" || break
@@ -192,6 +195,11 @@ jobs:
             test -s .lake/build/doc/Tests/Reflections/EmitterTagPercentDecode.html
           fi
           git diff --exit-code
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: source/.lake
+          key: current-composed-436-0206e5df-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
