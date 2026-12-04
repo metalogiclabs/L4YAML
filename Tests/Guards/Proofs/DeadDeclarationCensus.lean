@@ -124,7 +124,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- StreamBridge's `OpenParked` and its `PropsRight`, named by `ScanTraceGap.flowOpen`.
 -- population 14145 → 14150, def 2527 → 2532: the tag writer of `Output/Dump.lean` (`tagProperty`, `pushUriChars`, …).
 def expectedDeadCensus : String :=
-  "population=14150 thm=10231 def=2532 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6043 thm=4305 A-campaign=1215 A-orphan=95 C-api=1248 D-test-only=467 B-roster=3113 thm=2850 cluster-roots=1455"
+  "population=14151 thm=10231 def=2533 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6043 thm=4305 A-campaign=1215 A-orphan=95 C-api=1248 D-test-only=467 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

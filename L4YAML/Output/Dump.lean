@@ -141,8 +141,8 @@ structure DumpConfig where
       string.  This is how `toYaml` marks non-string primitives.  When `false`
       the tag is written out (`!!bool true`). -/
   plainCoreScalars : Bool := true
-  /-- Write every tag in verbatim form `!<…>` with its stored text (`!foo` as
-      `!<!foo>`, `!!int` as `!<!!int>`), so no `%TAG` directive can rebind it.
+  /-- When a tag is emitted explicitly, use its resolved identity in verbatim form
+      so a retained `%TAG` directive cannot rebind it.
       `dumpDocument` turns this on for a document whose directives redeclare
       `!` or `!!`. -/
   verbatimTags : Bool := false
@@ -489,24 +489,19 @@ def pushUriChars (acc : String) : List Char → String
 
 /-- The tag property `c-ns-tag-property` [97] that reads back as the stored tag `t`.
 
-    The parser stores a shorthand on a default handle as written (`!`, `!foo`,
-    `!!int`) and a verbatim or `%TAG`-expanded tag as the bare URI
-    (`tag:yaml.org,2002:int`), see `Parser.State.resolveTag`.  The first kind is
-    written back as is; anything else is a URI and must be wrapped as a verbatim
-    tag `!<uri>` [98], or it would be read as plain scalar content.
-
-    With `verbatim` (the document redeclares `!` or `!!`, or
-    `DumpConfig.verbatimTags`), a shorthand is written verbatim too, so no `%TAG`
-    directive can rebind it: `!foo` as `!<!foo>`, `!!int` as `!<!!int>`, which
-    is how the parser stores them. -/
+    The default secondary shorthand `!!int` designates the standard integer.
+    A resolved local tag with the same characters is stored as `!<!!int>` by
+    `storedNodeTag`. Other resolved URIs are stored directly. In verbatim mode
+    the standard shorthand expands to its full URI before emission. -/
 def tagProperty (t : String) (verbatim : Bool := false) : String :=
   let uri (cs : List Char) : String := (pushUriChars "!<" cs).push '>'
   let isUri (cs : List Char) : Bool := pushUriChars "" cs == String.ofList cs
   match t.toList with
   | ['!'] => t
   | '!' :: '!' :: rest =>
-    if verbatim || rest.isEmpty || !rest.all CharPredicates.isTagCharBool || !isUri rest then
-      uri t.toList
+    if rest.isEmpty then uri t.toList
+    else if verbatim || !rest.all CharPredicates.isTagCharBool || !isUri rest then
+      uri ("tag:yaml.org,2002:".toList ++ rest)
     else t
   | '!' :: '<' :: rest =>
     if rest.length > 1 && rest.getLast? == some '>' && isUri rest.dropLast then t
