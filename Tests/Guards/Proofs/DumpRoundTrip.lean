@@ -194,6 +194,18 @@ private def docTagRoundTrips (input : String) : Bool :=
 #guard docTagRoundTrips "%TAG ! !\n---\n!foo a"
 #guard docTagRoundTrips "%TAG !e! tag:example.com,2000:\n---\n- !e!foo a\n- !bar b\n- !!str c"
 
+-- Keep locally resolved tags distinct from standard shorthand, even with identical
+-- directives and node positions. Pin the emitted body independently of value equality.
+private def dumpedDocument (src : String) (cfg : DumpConfig := {}) : Option String :=
+  (parseYamlSingleRaw src).toOption.map (dumpDocument · cfg)
+
+#guard dumpedDocument "%TAG !! !!\n---\n!!int 5" == some "%TAG !! !!\n---\n!<!!int> 5"
+#guard dumpedDocument "%TAG !e! !!\n---\n!e!int 5" == some "%TAG !e! !!\n---\n!<!!int> 5"
+#guard dumpedDocument "%TAG !e! !!\n---\n!!int  5" == some "%TAG !e! !!\n---\n5"
+#guard dumpedDocument "!<!!int> 5" == some "!<!!int> 5"
+#guard dumpedDocument "!!int 5" == some "5"
+#guard dumpedDocument "!!str a" { verbatimTags := true } == some "!<tag:yaml.org,2002:str> a"
+
 -- A `%` that does not start a `%XX` escape is escaped, so the output is valid
 -- for a reader that checks tag escapes; a valid escape is kept
 #guard tagRoundTrips "!<tag:x,2000:a%2Fb> v"
@@ -218,6 +230,14 @@ private def defaultTagRoundTrips (input : String) : Bool :=
 #guard defaultTagRoundTrips "!<tag:yaml.org,2002:float> 1.5"
 #guard defaultTagRoundTrips "[!<tag:yaml.org,2002:int> 5, !<tag:yaml.org,2002:float> 1.5]"
 #guard defaultTagRoundTrips "%TAG !y! tag:yaml.org,2002:\n---\n{a: !y!int 5}"
+
+-- A directive belongs before its own document marker. Starting another
+-- document before the directives creates a spurious empty document.
+private def directedStream := "5\n...\n%TAG !! !!\n---\n!!int 5\n..."
+private def expectedStream := "5\n...\n%TAG !! !!\n---\n!<!!int> 5\n..."
+#guard (parseYamlRaw directedStream).toOption.map (dumpDocuments ·) == some expectedStream
+#guard (parseYamlWithComments directedStream).toOption.map (dumpDocumentsWithComments ·) == some expectedStream
+#guard (parseYamlRaw expectedStream).toOption.map Array.size == some 2
 
 end L4YAML.Proofs.DumpRoundTrip
 
