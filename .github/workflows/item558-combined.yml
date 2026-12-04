@@ -1,14 +1,14 @@
-name: Qualify the combined item 558 source
+name: Qualify combined item 558 repairs including tag serialization
 on:
   push:
-    branches: [research/item558-combined-f33ddd21]
+    branches: [research/item558-combined-tag-f33ddd21]
 jobs:
   qualify:
     name: qualify (${{ matrix.pr }})
     strategy:
       fail-fast: false
       matrix:
-        pr: [combined]
+        pr: [combined-tag]
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -37,7 +37,7 @@ jobs:
           set -Eeuo pipefail
           mkdir -p ../results
           old="$OWNER"
-          for oldpr in b64fb6621bf08e1536afb6821230acfa77536383 80b8842128bb1a60cc7d26b2a0806de9dde01718 52f9dc404db2134ca71e9d4fa3e0e56205e9e822 46d54f251df8f7b3688132f75e2df67e7e20db79; do
+          for oldpr in 09fd174a24e7feb238b76c32357fc222f08b5be5 b64fb6621bf08e1536afb6821230acfa77536383 80b8842128bb1a60cc7d26b2a0806de9dde01718 52f9dc404db2134ca71e9d4fa3e0e56205e9e822 46d54f251df8f7b3688132f75e2df67e7e20db79; do
             git fetch --no-tags https://github.com/metalogiclabs/L4YAML.git "$oldpr"
           done
           git bundle verify ../evidence/Research/Item558Combined/source.bundle
@@ -45,8 +45,8 @@ jobs:
           git switch --detach FETCH_HEAD
           candidate=$(git rev-parse HEAD)
           tree=$(git rev-parse HEAD^{tree})
-          test "$candidate" = e5d3d46b7d5108fcd232a3b86c4f605087e307dc
-          test "$tree" = 821105c69efc8e887ba319b1b3caecdcbb6250a6
+          test "$candidate" = 4712a1665b7b21290e4b99c0da680c9d3350b684
+          test "$tree" = ccbc0aea541eeb7e4490b041bc6c7200b9ed447e
           git config user.name 'L4YAML integration'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json doc/lean-toolchain doc/lake-manifest.json .gitmodules
@@ -164,7 +164,8 @@ jobs:
           set -Eeuo pipefail
           lake build :docs > ../results/api-docs.log 2>&1
           test -s .lake/build/doc/index.html
-          if [ "$PR" = combined ]; then
+          if [ "$PR" = combined-tag ]; then
+            test -s .lake/build/doc/L4YAML/Output/Dump.html
             test -s .lake/build/doc/L4YAML/Spec/CoreSchema.html
             test -s .lake/build/doc/L4YAML/Proofs/Schema/CoreRecognizerBridge.html
             grep -q coreTagCorrespondenceAll .lake/build/doc/L4YAML/Proofs/Schema/SchemaResolution.html
