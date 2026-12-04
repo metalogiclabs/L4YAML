@@ -10,6 +10,6 @@ for fn in git('diff','--name-only','HEAD').splitlines():
     def observation_2(m):
         prefix,name,body=m.groups()
         if re.search('ceiling|limit|budget|threshold|expectedOn$|allow|refused',name,re.I):return m[0]
-        return prefix+re.sub(r'(?<==)[0-9]+','N',body)+'"'
+        return prefix+re.sub(r'(?<=[=:])[0-9]+','N',body)+'"'
     assert structure(old)==structure(new), 'unreviewed or non-observational change: '+fn
 
