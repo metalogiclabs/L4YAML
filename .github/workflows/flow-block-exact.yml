@@ -1,0 +1,57 @@
+name: Exact flow-block handoff replay
+on:
+  push:
+    branches: [research/flow-block-exact-62c9230]
+permissions:
+  contents: read
+jobs:
+  exact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LEAN_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: 62c923029f94f921579127c9cf55bcd06cccd599
+          path: source
+          persist-credentials: false
+      - name: Bind clean owner source and install pinned compiler
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p ../results
+          test "$(git rev-parse HEAD)" = 62c923029f94f921579127c9cf55bcd06cccd599
+          git rev-parse HEAD HEAD^{tree} | tee ../results/source.txt
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Build exact dependencies without restored cache
+        working-directory: source
+        run: |
+          set -euo pipefail
+          lean --version | tee ../results/toolchain.txt
+          lake build +L4YAML.Proofs.Serialization.TraceOf.StreamBridge +L4YAML.CapstoneAttr 2>&1 | tee ../results/build.log
+      - name: Replay existing handoff with axiom gate
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p Research/FlowBlock
+          cp ../evidence/Research/FlowBlock/ProofPacket.lean Research/FlowBlock/ProofPacket.lean
+          sha256sum Research/FlowBlock/ProofPacket.lean | tee ../results/packet.sha256
+          lake env lean -j1 -DElab.async=false Research/FlowBlock/ProofPacket.lean 2>&1 | tee ../results/proof.log
+          grep -F 'FlowBlock axiom replay passed:' ../results/proof.log
+          if grep -Eq 'sorryAx|Unvalidated axiom|declaration uses .sorry.' ../results/proof.log; then exit 1; fi
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-flow-block-replay
+          path: results/
+          if-no-files-found: error
