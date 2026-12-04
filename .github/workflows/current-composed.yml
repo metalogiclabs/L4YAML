@@ -1,0 +1,202 @@
+name: Qualify all production repairs on merged scanner 3a51ee15
+on:
+  push:
+    branches: [research/current-composed-3a51ee15]
+jobs:
+  qualify:
+    name: qualify (${{ matrix.pr }})
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: [combined-tag]
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: 2
+      ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
+      PR: ${{ matrix.pr }}
+      OWNER: 3a51ee153556c8411b3bd3946e528301a4244f83
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: 3a51ee153556c8411b3bd3946e528301a4244f83
+          path: source
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Restore exact candidate and bind preserved ancestry
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results
+          old="$OWNER"
+          for oldpr in 09fd174a24e7feb238b76c32357fc222f08b5be5 b64fb6621bf08e1536afb6821230acfa77536383 80b8842128bb1a60cc7d26b2a0806de9dde01718 52f9dc404db2134ca71e9d4fa3e0e56205e9e822 46d54f251df8f7b3688132f75e2df67e7e20db79; do
+            git fetch --no-tags https://github.com/metalogiclabs/L4YAML.git "$oldpr"
+          done
+          git bundle verify ../evidence/Research/CurrentComposed/source.bundle
+          git fetch ../evidence/Research/CurrentComposed/source.bundle HEAD
+          git switch --detach FETCH_HEAD
+          candidate=$(git rev-parse HEAD)
+          tree=$(git rev-parse HEAD^{tree})
+          test "$candidate" = a1442869f191c28d349740f1c0320cbe1a0b933a
+          test "$tree" = 0206e5dfaade7ed0f425203954d33b519883cdf7
+          git config user.name 'L4YAML integration'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json doc/lean-toolchain doc/lake-manifest.json .gitmodules
+          git submodule update --init --recursive
+          printf 'OLD=%s\nINITIAL_SOURCE=%s\nINITIAL_TREE=%s\nOWNER=%s\n' "$old" "$candidate" "$tree" "$OWNER" | tee ../results/source.txt
+          echo "OLD=$old" >> "$GITHUB_ENV"
+          echo "INITIAL_SOURCE=$candidate" >> "$GITHUB_ENV"
+          cp Tests/Guards/Proofs/DeadDeclarationRoster.lean ../results/initial-roster.lean
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: item558-refresh-436-${{ matrix.pr }}-${{ github.run_id }}
+          restore-keys: |
+            item549-refresh-436-${{ matrix.pr }}-
+            item547-refresh-436-${{ matrix.pr }}-
+            item544-refresh-436-${{ matrix.pr }}-
+      - name: Build and remeasure only compiler-reported snapshots
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          lean --version | tee ../results/lean-version.txt
+          lake build scripts-repin scripts-dead-census > ../results/instruments-build.log 2>&1
+          passed=false
+          for round in $(seq 1 12); do
+            echo "BUILD_ROUND $round"
+            if lake build > "../results/build-$round.log" 2>&1; then passed=true; break; fi
+            tail -100 "../results/build-$round.log"
+            before=$(git diff | sha256sum)
+            lake exe scripts-repin "../results/build-$round.log" > "../results/observations-$round.log" || true
+            lean --run ../evidence/Research/CurrentComposed/Measure.lean "../results/build-$round.log" > "../results/repin-$round.log" || true
+            python3 ../evidence/Research/CurrentComposed/verify.py
+            after=$(git diff | sha256sum)
+            test "$before" != "$after" || break
+          done
+          test "$passed" = true
+          lake build tests demo limittests > ../results/extra-build.log 2>&1
+          lake build L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > ../results/census-inputs-build.log 2>&1
+          lake run dead-census -- --write > ../results/census-write.log 2>&1
+          lake build > ../results/final-build.log 2>&1
+          lake run dead-census -- --check > ../results/census-check.log 2>&1
+          cmp ../results/initial-roster.lean Tests/Guards/Proofs/DeadDeclarationRoster.lean
+          git diff --check
+          git diff --binary > ../results/measured-snapshots.patch
+      - name: Run native suites and all repository gates
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p docs/reports
+          lake exe adversarialinstantiation > ../results/adversarial.log 2>&1
+          lake run run-all-tests -- docs/reports > ../results/native-suites.log 2>&1
+          python3 ../evidence/Research/CurrentComposed/strict-native.py ../results
+          lake exe eventscore --suite yaml-test-suite > ../results/eventscore.log 2>&1
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
+            lake run "$gate" > "../results/$gate.log" 2>&1
+          done
+          lake run census-dashboard -- --check --md ../results/dashboard.md > ../results/dashboard-check.log 2>&1
+          lake run census-dashboard -- --diff "$OWNER" > ../results/dashboard-diff.log 2>&1
+          lake exe collect-stats > ../results/collect-stats.log 2>&1
+          lake run check-hygiene -- docs/reports/stats.json > ../results/hygiene.log 2>&1
+          cp docs/reports/stats.json ../results/stats.json
+      - name: Build and test language bindings
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y cmake libclang-dev python3-venv
+          python3 -m venv "$RUNNER_TEMP/bindings-venv"
+          "$RUNNER_TEMP/bindings-venv/bin/python3" -m pip install --quiet pytest pyyaml
+          export PYTHONNOUSERSITE=1
+          mkdir -p "$RUNNER_TEMP/bindings-venv/empty"
+          export PYTHONPATH="$RUNNER_TEMP/bindings-venv/empty"
+          export L4YAML_LIB="$PWD/ffi/out/libl4yaml.so"
+          export LD_LIBRARY_PATH="$PWD/ffi/out:$(lean --print-prefix)/lib/lean:${LD_LIBRARY_PATH:-}"
+          cmake -B ffi/out -S ffi > ../results/cmake-config.log 2>&1
+          cmake --build ffi/out --parallel 2 > ../results/cmake-build.log 2>&1
+          test -f ffi/out/libl4yaml.so && test -x ffi/out/tryparse_c
+          cargo build --manifest-path rust/l4yaml/Cargo.toml --release --example tryparse --jobs 2 > ../results/rust-build.log 2>&1
+          cargo test --manifest-path rust/Cargo.toml --workspace --release --locked --jobs 2 -- --test-threads=1 > ../results/rust-tests.log 2>&1
+          "$RUNNER_TEMP/bindings-venv/bin/python3" -m pytest Tests/test_python_ffi.py -q > ../results/python-ffi.log 2>&1
+          "$RUNNER_TEMP/bindings-venv/bin/python3" -m pytest python/tests/ -q > ../results/python-package.log 2>&1
+          export PATH="$RUNNER_TEMP/bindings-venv/bin:$PATH"
+          lake run cross-lang-compare -- docs/reports > ../results/cross-language.log 2>&1
+      - name: Replay the independent resolved-tag matrix on the composed source
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p ../tag-check
+          cp ../evidence/Research/CurrentComposed/Qualification.lean ../tag-check/Qualification.lean
+          cp lean-toolchain ../tag-check/lean-toolchain
+          cat > ../tag-check/lakefile.lean <<'LAKE'
+          import Lake
+          open Lake DSL
+          package TagMatrix
+          require L4YAML from "../source"
+          lean_exe qualification where
+            root := `Qualification
+          LAKE
+          (cd ../tag-check && lake update && lake build qualification) > ../results/tag-matrix-build.log 2>&1
+          "$RUNNER_TEMP/bindings-venv/bin/python3" ../evidence/Research/CurrentComposed/replay.py ../tag-check/.lake/build/bin/qualification ../results/tag-matrix.json > ../results/tag-matrix.log 2>&1
+      - name: Freeze verified source and preserve exact candidate bundle
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 ../evidence/Research/CurrentComposed/verify.py
+          git diff --check
+          git add Tests/Guards/Proofs
+          if ! git diff --cached --quiet; then git commit -m "test(guards): measure PR $PR on exact current owner"; fi
+          test -z "$(git status --porcelain --untracked-files=no)"
+          git merge-base --is-ancestor "$OLD" HEAD
+          git merge-base --is-ancestor "$OWNER" HEAD
+          git rev-parse HEAD HEAD^{tree} > ../results/qualified-source.txt
+          git diff --binary "$INITIAL_SOURCE" HEAD > ../results/final-snapshot.patch
+          git bundle create ../results/qualified.bundle HEAD ^"$INITIAL_SOURCE" || cp ../evidence/Research/CurrentComposed/source.bundle ../results/qualified.bundle
+          git bundle verify ../results/qualified.bundle > ../results/bundle-verify.log 2>&1
+          sha256sum ../results/qualified.bundle ../results/final-snapshot.patch > ../results/qualified.sha256
+          printf 'NATIVE_QUALIFIED PR=%s SOURCE=%s TREE=%s\n' "$PR" "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})"
+      - name: Verify API reference pages on the measured source
+        if: success()
+        working-directory: source
+        shell: bash
+        env:
+          LEAN_NUM_THREADS: 1
+        run: |
+          set -Eeuo pipefail
+          lake build :docs > ../results/api-docs.log 2>&1
+          test -s .lake/build/doc/index.html
+          if [ "$PR" = combined-tag ]; then
+            test -s .lake/build/doc/L4YAML/Output/Dump.html
+            test -s .lake/build/doc/L4YAML/Spec/CoreSchema.html
+            test -s .lake/build/doc/L4YAML/Proofs/Schema/CoreRecognizerBridge.html
+            grep -q coreTagCorrespondenceAll .lake/build/doc/L4YAML/Proofs/Schema/SchemaResolution.html
+          else
+            test -s .lake/build/doc/L4YAML/Output/Dump.html
+            test -s .lake/build/doc/Tests/Reflections/EmitterTagPercentDecode.html
+          fi
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr-${{ matrix.pr }}-refresh-evidence
+          path: results/
+          if-no-files-found: error
+
+
