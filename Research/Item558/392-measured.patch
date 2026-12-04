@@ -1,0 +1,26 @@
+diff --git a/Tests/Guards/Proofs/HypothesisReaderCensus.lean b/Tests/Guards/Proofs/HypothesisReaderCensus.lean
+index ceb7419..bbb8bab 100644
+--- a/Tests/Guards/Proofs/HypothesisReaderCensus.lean
++++ b/Tests/Guards/Proofs/HypothesisReaderCensus.lean
+@@ -659,7 +659,7 @@ def expectedModuleTally : String :=
+   -- v4.35.0 realized in this module and v4.36.0 does not: `FrameTail.leadFree.match_1.eq_1..4`,
+   -- `propertyScanFollowerOk.match_1.eq_1..2`, `SNbDoubleText.match_1.eq_1..6`, `propsBlockLineCrossLoop.eq_def`.
+ -- 2026-12-03 (item 557): eta 612 → 613 — the new Prop binder `h_br` of the constructor `FlowArm.openBase`: a constructor has no body, so `binderUsesWith` puts its binders in the ETA lane.
+-  "constants=1742 decls=1386 eta=613 FIELD=175 READ=1400 RELAY=2915 RETURN=57 \
++  "constants=1752 decls=1393 eta=613 FIELD=179 READ=1412 RELAY=2928 RETURN=58 \
+ UNUSED=27"
+ -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
+ -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.
+diff --git a/Tests/Guards/Proofs/ParkGapWidth.lean b/Tests/Guards/Proofs/ParkGapWidth.lean
+index 0c65730..41b7199 100644
+--- a/Tests/Guards/Proofs/ParkGapWidth.lean
++++ b/Tests/Guards/Proofs/ParkGapWidth.lean
+@@ -582,7 +582,7 @@ def expectedLadder : List String :=
+    -- 2026-11-14 (item 490): 143 → 144 — `accum_step_content_pairK` holds `h_blk_none`.
+    -- 2026-11-25 (item 538, β PR 7): 147 → 148 — `TPendingNode.question_step` holds `h_dispatch` at `?`.
+    -- 2026-12-02 (item 552): dispatchBlockIndicators holders 151 → 152 — `key_step_coupled` (StreamBridge) holds `h_dispatch`.
+-   "scanNextToken_dispatchBlockIndicators holders=152 edge=1 chain=0",
++   "scanNextToken_dispatchBlockIndicators holders=153 edge=1 chain=0",
+    -- 2026-11-08 (item 459, review): dispatchContent holders 170 → 173 — `ScannerShape.dispatchContent_{anchor,alias,tag}_trace`.
+    -- 2026-11-08 (item 464, S3 slice (3) first PR): dispatchContent holders 173 → 175 — `ScannerShape.dispatchContent_{doubleQuoted,singleQuoted}_trace`.
+    -- 2026-11-12 (item 486, S3 slice (4) PR 1): dispatchContent holders 175 → 180 — `TraceOf/ContentBridge`'s three twins
