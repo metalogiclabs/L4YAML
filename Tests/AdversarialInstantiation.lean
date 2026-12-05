@@ -22995,7 +22995,9 @@ lemma park_openFacts (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) (s_
     rw [h] at hg; simp only [h_pre] at hg
     simpa using hg
   refine ⟨g', bl', bl', fl', _, ⟨"--- [a]".toList, 0⟩, [], [.beginDocument], 0, a1, a2, h_flowT, a4 hfl0, a6, hb1,
-    .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by simpa using h_go, .inl ⟨?_, IndentFloor.zero hnic, ?_, ?_⟩⟩
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _),
+      (open_preprocess_events h_pre []).symm.trans h_go⟩,
+    .inl ⟨?_, IndentFloor.zero hnic, ?_, Or.inl ?_⟩⟩
   · refine .docStart [] fun sp_end eb hb => ?_
     have := TLYamlStream.explicitRoute (s := ⟨"--- [a]".toList, 0⟩) (.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _))
       (.nil _) (hl ▸ SCDirectivesEnd.mk [' ', '[', 'a', ']']) hb
@@ -23123,11 +23125,10 @@ example {sp_start sp sp_gram sp_block sp_base sp_blockT : SurfPos} {sc s_prep : 
     (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
     (h_flowK : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp [])
     (h_pending : PendingNode sc false sp_start sp sp) (h_corr : ScannerSurfCorr sc sp) (b : ScanBundle sc)
-    (h_closed : TLYamlStream sp_start sp_blockT [])
-    (h_go : goOut s_prep.tokens.toList [] = ([], [])) :
+    (h_trace : TSLYamlStream sp_start sc sp_blockT [] [] []) :
     OpenFacts sp_start sc s_prep c :=
   ⟨sp_gram, sp_block, sp_base, sp, sp, sp_blockT, [], [], 0, h_stream, h_stack, h_flowK, h_pending, h_corr, b,
-    h_closed, by simpa using h_go, .inr ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_nodoc⟩⟩
+    h_trace, .inr ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_nodoc⟩⟩
 
 -- The line-start side needs column 0: off the line start it is not offered (the park side is).
 example {sp_start sp_scan : SurfPos} {ev_c ev : List Event} (h_col : sp_scan.col ≠ 0) :
@@ -23181,9 +23182,20 @@ lemma seed_openFacts (input : String) (s_prep : ScannerState) (c : Char)
     cases hB with
     | nil sp tl => exact ⟨#[], 0, KmSound.empty _ 0, fun n _ => ⟨.nil _ _, by omega⟩⟩
     | «open» d ks km tl sp_block sp_cur h => cases h
+  have h_source : goOut (StreamBridge.scanSeed input).tokens.toList [] = ([], []) := by
+    have h_toks : ∀ sc : ScannerState, sc.tokens.toList = [] →
+        goOut (sc.emit .streamStart).tokens.toList [] = ([], []) := by
+      intro sc hsc
+      simpa using (TSLYamlStream.seed input.toList (sc.emit .streamStart)
+        (by intro t ht; simp [ScannerState.emit, hsc] at ht; simp [ht])).events
+    unfold StreamBridge.scanSeed
+    split
+    · rw [L4YAML.Proofs.ScannerCorrectness.consumeBOM_preserves_tokens]
+      exact h_toks _ (by simp [ScannerState.mk'])
+    · exact h_toks _ (by simp [ScannerState.mk'])
   exact ⟨sp, sp, sp, sp, sp, sp, [], [], 0, s1, .nil sp, h_flowT, s_pn, s_corr,
     ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni⟩,
-    .single _ sp sp sp [] [] h_prefix (.none _) (.nil _), by simpa using h_go,
+    ⟨.single _ sp sp sp [] [] h_prefix (.none _) (.nil _), h_source⟩,
     .inr ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_prefix⟩⟩
 
 /-- The flow depth of the `k`-th state (0 where there is none). -/
@@ -23496,7 +23508,7 @@ example {sp_start sp_gram sp_block sp_flow sp_scan sp_blockT : SurfPos} {sc s_pr
       ¬ WhiteRunUnderRun m sp_mid sp_prep) :
     OpenFacts sp_start sc s_prep c :=
   ⟨sp_gram, sp_block, sp_block, sp_flow, sp_scan, sp_blockT, ev_c, ev_o, m, h_stream, h_stack, h_flowT,
-    h_pending, h_corr, b, hS.stream, h_tr.trans hS.events, .inl ⟨park, h_floor, h_next, h_nur⟩⟩
+    h_pending, h_corr, b, hS, .inl ⟨park, h_floor, h_next, Or.inl h_nur⟩⟩
 
 -- the producer, line start: nothing beyond the transport
 example {sp_start sp_gram sp_block sp_flow sp sp_blockT : SurfPos} {sc s_prep : ScannerState} {c : Char}
@@ -23511,7 +23523,7 @@ example {sp_start sp_gram sp_block sp_flow sp sp_blockT : SurfPos} {sc s_prep : 
     OpenFacts sp_start sc s_prep c := by
   obtain ⟨rfl, h_col, h_nodoc, rfl⟩ := h_np
   exact ⟨sp_gram, sp_block, sp_block, sp_flow, _, _, [], [], 0, h_stream, h_stack, h_flowT,
-    h_pending, h_corr, b, hS.stream, h_tr.trans hS.events,
+    h_pending, h_corr, b, hS,
     .inr ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_nodoc⟩⟩
 
 -- `...`: the candidate third side's route, from the park's own fields
