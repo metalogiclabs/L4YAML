@@ -1,4 +1,5 @@
 module
+import all Research.FlowBlock.Depth0DocEndConsumer
 import all Research.FlowBlock.Depth0ParkConsumer
 import all Research.FlowBlock.Depth0QuestionPark
 import all L4YAML.Proofs.Serialization.TraceOf.StreamBridge
@@ -28,7 +29,11 @@ run_cmd do
       ``FlowBlockResearch.Depth0ParkConsumer.emptyTraceStack,
       ``FlowBlockResearch.Depth0ParkConsumer.actualParkFacts,
       ``FlowBlockResearch.Depth0ParkConsumer.openAfterQuestion,
-      ``FlowBlockResearch.Depth0QuestionPark.question_park] do
+      ``FlowBlockResearch.Depth0QuestionPark.question_park,
+      ``FlowBlockResearch.Depth0DocEndConsumer.route_of_preprocess,
+      ``FlowBlockResearch.Depth0DocEndConsumer.marker_payment,
+      ``FlowBlockResearch.Depth0DocEndConsumer.actualMarkerFacts,
+      ``FlowBlockResearch.Depth0DocEndConsumer.openAfterMarker] do
     for a in (← liftCoreM (collectAxioms n)) do
       if standard.contains a then continue
       if checked.contains a then continue

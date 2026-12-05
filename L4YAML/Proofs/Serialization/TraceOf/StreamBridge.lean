@@ -1562,7 +1562,10 @@ nothing pending at column 0, floor 0, the bare-document route). -/
         ¬ WhiteRunUnderRun m sp_mid sp_prep) ∨
        ((sc.currentIndent : Int) < (s_prep.col : Int) ∧ (0 < sp_scan.col ∨ m = 0)))) ∨
      (m = 0 ∧ sp_scan.col = 0 ∧ ∀ sp_m ev_n, TBlockNode 0 .blockIn sp_scan sp_m ev_n →
-        TLYamlStream sp_start sp_m (ev_c ++ ev ++ ev_n)))
+        TLYamlStream sp_start sp_m (ev_c ++ ev ++ ev_n)) ∨
+     (m = 0 ∧ SCDocumentEnd sp_blockT sp_scan ∧ ev = [.endDocument] ∧
+      ((c = '[' ∨ c = '{') → ∃ land, ScannerSurfCorr s_prep land ∧
+        FlowRoute sp_start land 0 (ev_c ++ ev))))
 
 /-- **The base open, one fold step** (item 558): at depth 0 only the flow dispatcher raises the
 depth; the park's separation comes off the preprocess, its route takes the bracket's position. -/
@@ -1631,7 +1634,7 @@ lemma flow_open_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
                   · omega
                 obtain ⟨sb, hbr, hK⟩ := h_open
                 have h_route : FlowRoute sp_start sb m (ev_c ++ ev_o) ∧ m ≤ minContentIndentOf s_flow_out := by
-                  rcases h_side with ⟨park, h_floor, h_next, h_guard⟩ | ⟨rfl, h_col, h_bare_route⟩
+                  rcases h_side with ⟨park, h_floor, h_next, h_guard⟩ | ⟨rfl, h_col, h_bare_route⟩ | ⟨rfl, _, _, h_marker_route⟩
                   · obtain ⟨sp_prep, hcorr_prep, h_sep_or⟩ :=
                       preprocess_some_separate_at_floor m sc sp_scan s_pre c_pre h_floor h_corr h_pre (GStar.nil _)
                         (fun _ _ => h_next.gate)
@@ -1663,6 +1666,10 @@ lemma flow_open_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
                     exact ⟨fun sp_tok evs hT sp_mid h_ssl => h_bare_route sp_mid evs
                       (.flowInBlock 0 .blockIn sp_scan sb sp_tok sp_mid evs h_sep (.content _ _ _ _ _ hT) h_ssl),
                       Nat.zero_le _⟩
+                  · obtain ⟨land, hland, hr⟩ := h_marker_route h_c
+                    have he := ScannerSurfCorr_unique hbr hland
+                    subst land
+                    exact ⟨hr, Nat.zero_le _⟩
                 exact ⟨g', bl', sb, fl', sn', sp_blockT, ev_c, ev_o, [] ++ ev_g, m, q1, q2, hK, q6, q7 (by omega),
                   (q8 _ _).2 h0 h_go, b.step h_ok₀, h_closed, h_route.1, h_route.2⟩
               · rename_i h_flow_none
