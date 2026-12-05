@@ -85,6 +85,11 @@ jobs:
           set -Eeuo pipefail
           lean --version | tee ../results/lean-version.txt
           python3 ../evidence/Research/CurrentComposed/validator_controls.py . > ../results/validator-controls.log
+          python3 ../evidence/Research/RemainingPRs/preload-item561-ownership.py > ../results/preload-observations.log
+          git diff --binary > ../results/preload-observations.patch
+          git add Tests/Guards/Proofs
+          git commit -m "Seed exact retained item561 ownership observations"
+          test -z "$(git status --porcelain --untracked-files=no)"
           lake build scripts-repin scripts-dead-census > ../results/instruments-build.log 2>&1
           passed=false
           for round in $(seq 1 12); do
