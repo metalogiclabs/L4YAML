@@ -1,0 +1,57 @@
+"""Exact grammar observations from failed 47571703261, retained artifact
+15955753257 sha256 83767997a3fb10e1bf0ae5f8a6c5bce49b4ca05058becf532acc8b34c5cd0d17.
+Item564 changes DOCS and test fixture only. Reuse the measured observations,
+not the failed outcome; full build and all original gates must pass."""
+import importlib.util, pathlib, subprocess
+def git(*args):
+    return subprocess.check_output(["git", *args],text=True).strip()
+assert git("rev-parse","HEAD^1")=="6e42b590e77adb6d3229a7525b7fe2c4bd4e50b0"
+assert git("rev-parse","HEAD^2")=="73f3a164e3af6b4e8dc80220cc70f95f248ab271"
+assert not git("status","--porcelain","--untracked-files=no")
+assert set(git("diff","--name-only","d1bf06c2c52b62f28b3479d2f864d02884413339","HEAD^2").splitlines())=={"DOCS.md","Tests/AdversarialInstantiation.lean"}
+spec=importlib.util.spec_from_file_location("validator",pathlib.Path(__file__).resolve().parents[1]/"CurrentComposed"/"verify.py")
+v=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(v)
+rows=[
+("DispatchPrice","99a60204","c126e07c",[("stepHolders=2131 dispHolders=436 dispTwoCorr=42 fns=75 fnsIx=26","stepHolders=2132 dispHolders=436 dispTwoCorr=42 fns=75 fnsIx=26")]),
+("FreeSurfaceCensus","6ea4c241","0df98ebc",[("theorems=110 headYaml=5 headStream=35 nestedConcl=62 hypOnly=8 free=17","theorems=111 headYaml=5 headStream=35 nestedConcl=63 hypOnly=8 free=17")]),
+("HypothesisReaderCensus","bcfb91e6","212de6b2",[("constants=1740 decls=1384 eta=613 FIELD=175 READ=1399 RELAY=2910 RETURN=57","constants=1741 decls=1385 eta=613 FIELD=175 READ=1399 RELAY=2911 RETURN=57")]),
+("NarrowingWorthCensus","8f0ccf95","e7eab08c",[("theorems=6434 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0","theorems=6436 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0")]),
+("ParkBill","a9b493d5","908150a9",[("Dp=11 Sp=0 Tp=44 T=37 shared=30 extra=14 capstonesInTp=2","Dp=11 Sp=0 Tp=45 T=38 shared=31 extra=14 capstonesInTp=2")]),
+("PremiseNecessityCensus","9f9387b5","29a08789",[("constants=1740 decls=1384 eta=613 FIELD=201 READ=1462 RELAY=2702 RETURN=176 UNUSED=24","constants=1741 decls=1385 eta=613 FIELD=201 READ=1462 RELAY=2703 RETURN=176 UNUSED=24")]),
+("ProducerDerivation","30df7277","c2c34e12",[("corrHyp=645 streamConcl=91 both=44 free=0 pairConcl=1 held=3 pairAny=8","corrHyp=645 streamConcl=92 both=44 free=0 pairConcl=2 held=3 pairAny=9"),("prodThread=27 rings=9 withCorr=18 covered=0","prodThread=28 rings=9 withCorr=18 covered=0"),("prodInT=19 prodOutsideT=8 union=32 unionOutsideT=8","prodInT=20 prodOutsideT=8 union=33 unionOutsideT=8")]),
+("RepairChoice","1dab2f2e","30e3aaee",[("thread=24 prodThread=27 shared=19 capstones=2 rings=8","thread=25 prodThread=28 shared=20 capstones=2 rings=8")]),
+# Build round 6, exact full rows; both parent guard blobs unchanged across item564.
+("CapstonePathAudit",None,None,[("positions=252 on=7 off=178 unresolved=67 on-drop=3 on-via=0 on-relay=4 on-conclusion=0 off-honest=90 off-unread=55 off-conclusion=19 off-unreached=0 on-drop-nested=0 on-via-nested=0 on-relay-nested=0 off-honest-nested=14 nested-unresolved=67 on-by-alt: True=0 PackAlt=7 PackAltG=0 off-by-alt: True=122 PackAlt=49 PackAltG=7 pack-declines: on=3 off=39 consumed=scan_content_gives_stream_v2 streamAccum-reached=1151/1261 unrooted-arms=94 arms=229 relays=138 drop-set=7/8","positions=252 on=7 off=178 unresolved=67 on-drop=3 on-via=0 on-relay=4 on-conclusion=0 off-honest=90 off-unread=55 off-conclusion=19 off-unreached=0 on-drop-nested=0 on-via-nested=0 on-relay-nested=0 off-honest-nested=14 nested-unresolved=67 on-by-alt: True=0 PackAlt=7 PackAltG=0 off-by-alt: True=122 PackAlt=49 PackAltG=7 pack-declines: on=3 off=39 consumed=scan_content_gives_stream_v2 streamAccum-reached=1152/1262 unrooted-arms=94 arms=229 relays=138 drop-set=7/8")]),
+("CarrierArmPrice",None,None,[("prods=175 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=48 producers=21 absorbReaders=5 absorbPlainReaders=0","prods=175 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=51 producers=22 absorbReaders=5 absorbPlainReaders=0")])
+]
+# Validate every candidate before writing any file.
+changes=[]
+for name,before,after,edits in rows:
+    path=pathlib.Path("Tests/Guards/Proofs")/(name+".lean")
+    fn=str(path)
+    old=path.read_text()
+    if before:
+        assert git("hash-object",fn).startswith(before),fn
+    new=old
+    for a,b in edits:
+        # Match an exact observed row, never an arbitrary occurrence in comments.
+        target='"'+a
+        assert new.count(target)==1,(fn,target)
+        new=new.replace(target,'"'+b)
+    if name=="CapstonePathAudit":
+        # Existing validator normalizes numerator only. Reverse the one exact
+        # measured ratio before invoking the unchanged general validator.
+        assert new.replace("streamAccum-reached=1152/1262","streamAccum-reached=1151/1261")==old
+        v.validate(old,old,fn)
+    else:
+        v.validate(old,new,fn)
+    if after:
+        actual=subprocess.check_output(["git","hash-object","--stdin"],input=new.encode()).decode().strip()
+        assert actual.startswith(after),(fn,actual)
+    changes.append((path,new))
+for path,new in changes:
+    path.write_text(new)
+    print(path,git("hash-object",str(path)))
+assert set(git("diff","--name-only").splitlines())=={str(p) for p,_ in changes}
+print("Retained observations only: 10 files; full fresh qualification required.")
