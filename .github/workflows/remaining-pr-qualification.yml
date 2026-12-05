@@ -1,7 +1,7 @@
-name: Qualify peeled census snapshot repair
+name: Qualify producer-thread census snapshot repair
 on:
   push:
-    branches: [test/remaining-pr-peeled-retry]
+    branches: [test/remaining-pr-producer-retry]
 jobs:
   qualify:
     name: qualify (${{ matrix.pr }})
