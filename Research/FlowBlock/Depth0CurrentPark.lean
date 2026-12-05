@@ -330,6 +330,7 @@ lemma s_marker_payment {block scan : SurfPos} {sc : ScannerState}
     NextIsSep sc ∧ LineTailSuffix scan.chars := by
   refine ⟨next hnf, line.resolve_left ?_⟩
   cases marker
+  change (3 : Nat) ≠ 0
   decide
 
 /-- Sharpen the qualified disjunction at the actual OpenParked guard,
