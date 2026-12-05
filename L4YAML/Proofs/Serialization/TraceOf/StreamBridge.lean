@@ -1549,7 +1549,7 @@ end OpenEventTransport
 /-- **What a depth-0 `[` / `{` needs from the block side** (item 558): the S-side tuple, the scanner
 bundle, the source trace (with no held handles), and the park with its floor. The fold derives the
 preprocessed token events from the source trace.  The last
-disjunction is the park (with its floor, the under-run excluded) or the line start (item 559:
+disjunction is the park (with its floor, the under-run excluded universally or at the actual right-of-indent landing) or the line start (item 559:
 nothing pending at column 0, floor 0, the bare-document route). -/
 @[expose] def OpenFacts (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
   ∃ sp_gram sp_block sp_base sp_flow sp_scan sp_blockT ev_c ev m,
@@ -1558,8 +1558,9 @@ nothing pending at column 0, floor 0, the bare-document route). -/
     PendingNode sc false sp_start sp_flow sp_scan ∧ ScannerSurfCorr sc sp_scan ∧ ScanBundle sc ∧
     TSLYamlStream sp_start sc sp_blockT ev_c ev [] ∧
     ((ContentPark sp_start sp_scan c ev_c m ev ∧ IndentFloor sc m ∧ NextIsSep sc ∧
-      (∀ sp_prep sp_mid, ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid → sp_mid.col = 0 →
-        ¬ WhiteRunUnderRun m sp_mid sp_prep)) ∨
+      ((∀ sp_prep sp_mid, ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid → sp_mid.col = 0 →
+        ¬ WhiteRunUnderRun m sp_mid sp_prep) ∨
+       ((sc.currentIndent : Int) < (s_prep.col : Int) ∧ (0 < sp_scan.col ∨ m = 0)))) ∨
      (m = 0 ∧ sp_scan.col = 0 ∧ ∀ sp_m ev_n, TBlockNode 0 .blockIn sp_scan sp_m ev_n →
         TLYamlStream sp_start sp_m (ev_c ++ ev ++ ev_n)))
 
@@ -1630,13 +1631,13 @@ lemma flow_open_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
                   · omega
                 obtain ⟨sb, hbr, hK⟩ := h_open
                 have h_route : FlowRoute sp_start sb m (ev_c ++ ev_o) ∧ m ≤ minContentIndentOf s_flow_out := by
-                  rcases h_side with ⟨park, h_floor, h_next, h_nur⟩ | ⟨rfl, h_col, h_bare_route⟩
+                  rcases h_side with ⟨park, h_floor, h_next, h_guard⟩ | ⟨rfl, h_col, h_bare_route⟩
                   · obtain ⟨sp_prep, hcorr_prep, h_sep_or⟩ :=
                       preprocess_some_separate_at_floor m sc sp_scan s_pre c_pre h_floor h_corr h_pre (GStar.nil _)
                         (fun _ _ => h_next.gate)
                     have h_sep_or := h_sep_or.imp_left (fun h => And.intro (resolve_eps_of_next h_next
                       h_corr hcorr_prep (preprocess_some_peek h_pre) h_c h.1) h.2)
-                    rcases h_sep_or with ⟨h_sep, h_floor_prep⟩ | ⟨sp_mid, h_ssl, h_col, h_ur, _⟩
+                    rcases h_sep_or with ⟨h_sep, h_floor_prep⟩ | ⟨sp_mid, h_ssl, h_col, h_ur, htabFacts, _, _⟩
                     · have hsb : sb = sp_prep := ScannerSurfCorr_unique hbr hcorr_prep
                       subst hsb
                       refine ⟨flow_route_park park h_sep, ?_⟩
@@ -1646,7 +1647,15 @@ lemma flow_open_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
                               { s_pre with allowDirectives := false, documentEverStarted := true }
                             else s_pre).indents = s_pre.indents))]
                       exact h_floor_prep
-                    · exact absurd h_ur (h_nur _ _ hcorr_prep h_ssl h_col)
+                    · rcases h_guard with h_nur | ⟨hright, hpos⟩
+                      · exact absurd h_ur (h_nur _ _ hcorr_prep h_ssl h_col)
+                      · rcases h_ur with ⟨j, sx, hj, hind, _, hend | htab⟩
+                        · have hle := underRunEnd_col_le_currentIndent h_floor h_col hj hind hend hcorr_prep
+                          omega
+                        · rcases hpos with hp | hm
+                          · exact (flowOpen_underRunTab_refuted h_floor htabFacts
+                              (fun he => by rw [he] at h_col; omega) h_col hj hind htab h_c h_pre).elim
+                          · omega
                   · obtain ⟨sp_prep, h_sep, hcorr_prep⟩ :=
                       preprocess_some_separate_lines_0 sc sp_scan s_pre c_pre h_corr h_col h_pre
                     have hsb : sb = sp_prep := ScannerSurfCorr_unique hbr hcorr_prep

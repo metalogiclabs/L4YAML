@@ -1,0 +1,65 @@
+name: Actual Depth0 park consumer and downstream producers
+on:
+  push:
+    branches: [research/depth0-actual-park-consumer-61603158]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 2
+      - name: Install pinned Lean
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Install dependencies
+        run: sudo apt-get update -qq && sudo apt-get install -y libsqlite3-dev pkg-config ripgrep
+      - name: Compile actual consumer and independently replay axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qualification .lake/build/lib/lean/Research/FlowBlock
+          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD^^{tree} | tee qualification/identity.txt
+          test "$(git rev-parse HEAD^)" = "e11eb0bf5813f50d8afe3937120fb2ecbf78de56"
+          test "$(git rev-parse HEAD^^{tree})" = "b055ca7a0bf8d51e93c1ac152757ddd917c3a007"
+          git diff --exit-code HEAD^ HEAD -- . ':!L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean' ':!Tests/AdversarialInstantiation.lean' ':!Research/FlowBlock/Depth0QuestionPark.lean' ':!Research/FlowBlock/Depth0ParkConsumer.lean' ':!Research/FlowBlock/Depth0ParkConsumerAudit.lean' ':!.github/workflows/depth0-actual-park-consumer.yml'
+          test "$(git hash-object Research/FlowBlock/Depth0QuestionPark.lean)" = "0a92ffad75c0e2423d58b5b70d6e65678bce8293"
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
+          lean --version | tee qualification/toolchain.txt
+          sha256sum L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean Tests/AdversarialInstantiation.lean Research/FlowBlock/Depth0QuestionPark.lean Research/FlowBlock/Depth0ParkConsumer.lean Research/FlowBlock/Depth0ParkConsumerAudit.lean > qualification/source-sha256.txt
+          git diff HEAD^ HEAD -- L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean Tests/AdversarialInstantiation.lean > qualification/production-and-callers.patch
+          lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.CapstoneAttr > qualification/build.log 2>&1 || { tail -160 qualification/build.log; exit 1; }
+          for mod in Depth0QuestionPark Depth0ParkConsumer; do
+            lake env lean -j1 "Research/FlowBlock/$mod.lean" -o ".lake/build/lib/lean/Research/FlowBlock/$mod.olean" > "qualification/$mod.log" 2>&1 || { cat "qualification/$mod.log"; exit 1; }
+            if rg -n 'sorryAx|error:' "qualification/$mod.log"; then exit 1; fi
+          done
+          lake env lean -j1 Research/FlowBlock/Depth0ParkConsumerAudit.lean > qualification/audit.log 2>&1 || { cat qualification/audit.log; exit 1; }
+          cat qualification/audit.log
+          if rg -n 'sorryAx|error:' qualification/audit.log; then exit 1; fi
+          rg -F 'Actual park consumer audit passed:' qualification/audit.log
+          printf 'PASS\n' > qualification/proof-result.txt
+      - name: Compile actual downstream adversarial producers
+        run: |
+          set -euo pipefail
+          lake build Tests.AdversarialInstantiation > qualification/downstream.log 2>&1 || { tail -160 qualification/downstream.log; exit 1; }
+          git diff --exit-code
+          printf 'PASS\n' > qualification/result.txt
+      - name: Retain evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: actual-park-consumer-${{ github.sha }}
+          path: |
+            qualification/
+            L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean
+            Tests/AdversarialInstantiation.lean
+            Research/FlowBlock/Depth0QuestionPark.lean
+            Research/FlowBlock/Depth0ParkConsumer.lean
+            Research/FlowBlock/Depth0ParkConsumerAudit.lean
