@@ -1,4 +1,4 @@
-name: Qualify Core Schema on landed item 562
+name: Qualify Core Schema on landed item 564
 on:
   push:
     branches: [test/remaining-pr-producer-retry]
@@ -17,7 +17,7 @@ jobs:
       LEAN_NUM_THREADS: 2
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
       PR: ${{ matrix.pr }}
-      OWNER: d1bf06c2c52b62f28b3479d2f864d02884413339
+      OWNER: 73f3a164e3af6b4e8dc80220cc70f95f248ab271
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: nasa-jpl/L4YAML
-          ref: d1bf06c2c52b62f28b3479d2f864d02884413339
+          ref: 73f3a164e3af6b4e8dc80220cc70f95f248ab271
           path: source
           fetch-depth: 0
           submodules: recursive
@@ -47,7 +47,7 @@ jobs:
           test "$(git rev-parse MERGE_HEAD)" = "$OWNER"
           python3 ../evidence/Research/RemainingPRs/merge-item561-owner.py | tee ../results/merge-verification.log
           git diff --cached --check
-          git commit -m "Merge exact item562 owner into PR $PR for qualification"
+          git commit -m "Merge exact item564 owner into PR $PR for qualification"
           candidate=$(git rev-parse HEAD)
           tree=$(git rev-parse HEAD^{tree})
           test "$(git rev-parse HEAD^1)" = "$old"
