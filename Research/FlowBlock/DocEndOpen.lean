@@ -18,6 +18,7 @@ namespace FlowBlockResearch.DocEndOpen
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs
 open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge
 open L4YAML.Proofs.Serialization.TraceOf.ContentBridge L4YAML.Proofs.StreamAccum
 open L4YAML.Proofs.Serialization.TokenEvents
 open L4YAML.Proofs.ScalarProduction L4YAML.Proofs.CouplingBridge L4YAML.Proofs.FlowAdjacency
@@ -106,7 +107,7 @@ lemma route_of_preprocess {start tblock scan : SurfPos} {sc prep : ScannerState}
         (.flowInBlock 0 .blockIn mid ws tok finish events hsep (.content _ _ _ _ _ hT) hssl)
   · rw [h.1] at hws
     obtain ⟨rest, hpos⟩ := ScalarProduction.peek_some_sp hcorr (preprocess_some_peek hpre)
-    have hhead : ws.chars = c :: rest := by rw [hpos]
+    have hhead : ws.chars.head? = some c := by rw [hpos]; rfl
     exact (LineNoOpen.no_open_across_whites tail.toLineNoOpen hws hhead hc).elim
 
 /-- Derive the three source-side facts from the actual preceding marker
