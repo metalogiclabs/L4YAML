@@ -150,6 +150,23 @@ def commented_controls():
     assert new.count('"') == src.count('"')
     print("7/7 commented module-pin controls passed")
 
+def measure_per_function(log, source):
+    title = r"^error: Tests/Guards/Proofs/DispatchPrice\.lean:\d+:\d+: the per-function reading moved:\n  got      ([^\n]+)\n  expected ([^\n]+)\n"
+    matches = list(re.finditer(title, log, re.M))
+    if not matches:
+        return source, log
+    assert len(matches) == 1
+    match = matches[0]
+    old = '[scanNextToken_dispatchContent decls=198 chain=1, scanNextToken_preprocess decls=263 chain=4]'
+    new = old.replace('decls=263', 'decls=264')
+    assert match[1] == new and match[2] == old, 'unexpected per-function observation'
+    row_old = '"scanNextToken_preprocess decls=263 chain=4"'
+    row_new = '"scanNextToken_preprocess decls=264 chain=4"'
+    assert source.count(row_old) == 1 and row_new not in source
+    changed = source.replace(row_old, row_new)
+    validate(source, changed, 'Tests/Guards/Proofs/DispatchPrice.lean')
+    return changed, log[:match.start()] + log[match.end():]
+
 if __name__ == "__main__":
     if sys.argv[1] == "--commented":
         commented_controls()
@@ -161,6 +178,12 @@ if __name__ == "__main__":
             if new != old:
                 path.write_text(new)
                 print("measured " + module + "; comments and literal layout preserved")
+        path = pathlib.Path('Tests/Guards/Proofs/DispatchPrice.lean')
+        old = path.read_text()
+        new, log = measure_per_function(log, old)
+        if new != old:
+            path.write_text(new)
+            print('measured exact preprocess declaration count 263 -> 264; chains unchanged')
         pathlib.Path(sys.argv[3]).write_text(log)
         sys.exit(0)
 

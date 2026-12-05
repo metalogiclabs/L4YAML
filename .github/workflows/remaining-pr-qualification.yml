@@ -1,14 +1,14 @@
-name: Qualify producer-thread census snapshot repair
+name: Qualify ownership per-function census snapshot repair
 on:
   push:
-    branches: [test/remaining-pr-producer-retry]
+    branches: [test/remaining-pr-ownership-retry]
 jobs:
   qualify:
     name: qualify (${{ matrix.pr }})
     strategy:
       fail-fast: false
       matrix:
-        pr: [384]
+        pr: [392]
     permissions:
       contents: read
     runs-on: ubuntu-latest
