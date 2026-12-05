@@ -29,7 +29,7 @@ theorem noEnd_plus {s t : SurfPos} {ev : List Event}
 -- No unproved document or prefix classification is silently assumed.
 theorem liftInvariant (P : SurfPos → List Event → Prop)
     (noEnd : ∀ s es, P s es → NoEnd s)
-    (prefix : ∀ s t es, P s es → GStar SLDocumentPrefix s t → P t es)
+    (hPrefix : ∀ s t es, P s es → GStar SLDocumentPrefix s t → P t es)
     (document : ∀ s t es ds, P s es → TLAnyDocument s t ds → P t (es ++ ds)) :
     ∀ {s t : SurfPos} {ev : List Event}, TLYamlStream s t ev → P s [] → P t ev := by
   have opt : ∀ {s t : SurfPos} {es ds : List Event},
@@ -43,7 +43,7 @@ theorem liftInvariant (P : SurfPos → List Event → Prop)
   | single s s₁ s₂ t e₁ e₂ hp hd hs =>
     intro hstart
     have hmid : P s₂ e₁ := by
-      simpa using opt (prefix _ _ _ hstart hp) hd
+      simpa using opt (hPrefix _ _ _ hstart hp) hd
     obtain ⟨rfl, rfl⟩ := noEnd_star (noEnd _ _ hmid) hs
     simpa using hmid
   | suffixContinue s s₁ s₂ s₃ s₄ t e₀ e₁ e₂ e₃ _ hs _ _ _ ih =>
@@ -51,7 +51,7 @@ theorem liftInvariant (P : SurfPos → List Event → Prop)
     exact False.elim (noEnd_plus (noEnd _ _ (ih hstart)) hs)
   | implicitContinue s s₁ s₂ s₃ t e₀ e₁ e₂ _ hp hd hs ih =>
     intro hstart
-    have hmid := opt (prefix _ _ _ (ih hstart) hp) hd
+    have hmid := opt (hPrefix _ _ _ (ih hstart) hp) hd
     obtain ⟨rfl, rfl⟩ := noEnd_star (noEnd _ _ hmid) hs
     simpa using hmid
 
@@ -69,14 +69,14 @@ theorem anchorPhase_noEnd (s : SurfPos) (es : List Event) (h : AnchorPhase s es)
 -- Conditional reduction of the whole-input theorem to local closure.
 -- Neither closure hypothesis is discharged by this file.
 theorem anchorAlias_classification_if_local
-    (prefix : ∀ s t es, AnchorPhase s es → GStar SLDocumentPrefix s t → AnchorPhase t es)
+    (hPrefix : ∀ s t es, AnchorPhase s es → GStar SLDocumentPrefix s t → AnchorPhase t es)
     (document : ∀ s t es ds, AnchorPhase s es → TLAnyDocument s t ds →
       AnchorPhase t (es ++ ds))
     (ev : List Event) (h : TraceOf "&a\n*a" ev) :
     ev = [.defineAnchor "a", .useAlias "a"] := by
   obtain ⟨col, h⟩ := h
   have initial : AnchorPhase ⟨"&a\n*a".toList, 0⟩ [] := Or.inl ⟨rfl, rfl⟩
-  have final := liftInvariant AnchorPhase anchorPhase_noEnd prefix document h initial
+  have final := liftInvariant AnchorPhase anchorPhase_noEnd hPrefix document h initial
   rcases final with ⟨hc, _⟩ | ⟨hc, _⟩ | ⟨hc, _⟩ | ⟨_, he⟩
   · simp at hc
   · simp at hc
