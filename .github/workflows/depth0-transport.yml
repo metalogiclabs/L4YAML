@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-          fetch-depth: 3
+          fetch-depth: 4
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
@@ -26,14 +26,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p qualification
-          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD^^ | tee qualification/identity.txt
-          test "$(git rev-parse HEAD^)" = "c203592f8d8d4c078b0270715478e3c0b51573cc"
-          test "$(git rev-parse HEAD^^)" = "6160315825efeff4da45a5ce10c45a849d5fc7e0"
-          git diff --exit-code HEAD^^ HEAD -- . ':!Research/Depth0Transport.lean' ':!.github/workflows/depth0-transport.yml'
+          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD^^ HEAD^^^ | tee qualification/identity.txt
+          test "$(git rev-parse HEAD^)" = "7c3f04f15aed46e05864d5f29d8506e6a912c990"
+          git diff --exit-code HEAD^ HEAD -- . ':!Research/Depth0Transport.lean' ':!.github/workflows/depth0-transport.yml'
+          test "$(git rev-parse HEAD^^)" = "c203592f8d8d4c078b0270715478e3c0b51573cc"
+          test "$(git rev-parse HEAD^^^)" = "6160315825efeff4da45a5ce10c45a849d5fc7e0"
+          git diff --exit-code HEAD^^^ HEAD -- . ':!Research/Depth0Transport.lean' ':!.github/workflows/depth0-transport.yml'
           test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
           lean --version | tee qualification/toolchain.txt
           sha256sum Research/Depth0Transport.lean .github/workflows/depth0-transport.yml > qualification/source-sha256.txt
-          git diff HEAD^^ HEAD --stat | tee qualification/diff.txt
+          git diff HEAD^^^ HEAD --stat | tee qualification/diff.txt
           lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.CapstoneAttr > qualification/dependencies.log 2>&1 || { tail -100 qualification/dependencies.log; exit 1; }
           lake env lean -j1 Research/Depth0Transport.lean > qualification/proof.log 2>&1 || { rg -n -A 12 'error:|warning:' qualification/proof.log || true; exit 1; }
           cat qualification/proof.log

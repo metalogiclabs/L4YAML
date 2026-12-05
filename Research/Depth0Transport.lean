@@ -1,4 +1,4 @@
-/-!
+/-
 Research-only compiler experiment against upstream PR #413, exact head
 6160315825efeff4da45a5ce10c45a849d5fc7e0 (item 561).
 Do not add a second carrier. Use the owner's Depth0 and actual preprocessor.
