@@ -54,7 +54,24 @@ jobs:
           git merge-base --is-ancestor "$old" "$OWNER"
           git merge --no-ff -m "Integrate exact merged owner 51fa0f78" "$OWNER" || { git status --porcelain | tee ../results/merge-conflicts.txt; exit 1; }
           git diff --name-only "$candidate" HEAD | tee ../results/owner-delta.txt
-          git diff --exit-code "$OWNER" HEAD -- DOCS.md L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean Scripts/Docs/ClosureLog.lean Tests/AdversarialInstantiation.lean
+          git diff --exit-code "$OWNER" HEAD -- L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean Scripts/Docs/ClosureLog.lean
+          # Invert exactly the incoming owner patch in a separate index. The
+          # resulting tree must equal the original composed candidate, including
+          # its additional documentation and regression tests.
+          git diff --binary "$old" "$OWNER" > ../results/incoming-owner.patch
+          git diff --binary "$candidate" HEAD > ../results/integrated-owner.patch
+          (
+            idx=$(mktemp)
+            rm "$idx"
+            trap 'rm -f "$idx"' EXIT
+            export GIT_INDEX_FILE="$idx"
+            git read-tree HEAD
+            git apply --cached --reverse --check ../results/incoming-owner.patch
+            git apply --cached --reverse ../results/incoming-owner.patch
+            restored=$(git write-tree)
+            printf 'RESTORED_TREE=%s\nEXPECTED_TREE=%s\n' "$restored" "$tree" | tee ../results/inverse-merge.txt
+            test "$restored" = "$tree"
+          )
           python3 -c 'import pathlib; allowed={"DOCS.md","L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean","Scripts/Docs/ClosureLog.lean","Tests/AdversarialInstantiation.lean"}; assert set(pathlib.Path("../results/owner-delta.txt").read_text().splitlines()) <= allowed'
           candidate=$(git rev-parse HEAD)
           tree=$(git rev-parse HEAD^{tree})
