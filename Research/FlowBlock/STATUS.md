@@ -4,7 +4,7 @@
 
 ## Checked results
 
-The current source has compiled locally with Lean 4.36.0. `Audit.lean` independently replayed all 131 nonstandard axiom claims and checked the final theorem's transitive dependencies. No `sorryAx` or unvalidated axiom was admitted.
+The current proof source passed clean hosted qualification with Lean 4.36.0 on both the original #411 baseline and the published item-560 baseline. `Audit.lean` independently replayed 131 nonstandard axiom claims on the former and 137 on the latter (six additional inherited claims), and checked the final theorem's transitive dependencies. All 14 research proof source hashes match across both artifacts. No `sorryAx` or unvalidated axiom was admitted.
 
 - `TraceKeyLift` converts all TEN annotated flow grammar types to key context, preserving the exact event list. The only residual is a line break or exhausted input.
 - `FlowInvAt` retains the opening cursor and pre-open events. The actual opening and flow-step proofs preserve those indices through arbitrary nested interiors and return completed annotated content at the base close.
@@ -21,21 +21,20 @@ The finite B still enumerates this input's actual block states. This is the firs
 
 ## Qualification boundary
 
-[Run 47444470959](https://github.com/metalogiclabs/L4YAML/actions/runs/47444470959) is SUCCESS at exact source `b7ac611fa5b56d412c270f5bc7d1ba6eaef170fe`. It compiled the generated-key/mapping-origin packet, independently replayed 119 claims and passed its dependency guard. Fresh full-environment hygiene: 16,976 theorems, 0 sorries, 0 unvalidated axioms, 727/727 raw nonstandard axioms replay-validated. Keyword, import closure, serialization hygiene, gate vocabulary, closure-log, doc-graphs and both census gates passed. Artifact 15901546258 has SHA-256 `6da92733921f0b4a7963b26ffe701aee0b3abb70c59a35de7e46a17f6e660558`; its ZIP is retained in the branch.
+The full strengthened packet has two clean hosted results:
 
-That source predates SavedFlowKey, LocalKeySpan, FlowToColon and UnifiedWitness. Their 131-claim local qualification is separate; the strengthened source awaits its own fresh run. The hosted result does not extend automatically to follow-up source.
+| Exact proof source | Baseline | Run | Independent replays | Global hygiene |
+|---|---|---|---|---|
+| `d65e1fa51f52804c6db39dd0d39def7a63791bd0` | original #411 source | [47450526295](https://github.com/metalogiclabs/L4YAML/actions/runs/47450526295) SUCCESS | 131 | 16,976 theorems; 0 sorries; 0 unvalidated axioms; 727/727 raw axioms validated |
+| `baa21391adb4190a048a24ccb5f2cc8a3e039e83` | exact item-560 / #412 head `357313ad`, including merged #410 and #411 | [47453243939](https://github.com/metalogiclabs/L4YAML/actions/runs/47453243939) SUCCESS | 137 | 16,989 theorems; 0 sorries; 0 unvalidated axioms; 733/733 raw axioms validated |
 
-[Run 47438054956](https://github.com/metalogiclabs/L4YAML/actions/runs/47438054956) is SUCCESS at exact source `dec0fdda4502bee691455ac2864821edffa32cb9`:
+Both runs compiled all 13 research modules plus the audit, passed the required dependency guard, and passed keyword, import-closure, serialization hygiene, gate-vocabulary, closure-log, documentation graph and both census gates. The forward comparison changes no upstream production file. The same 14 proof sources passed on both baselines; the replay-count increase is inherited from the newer production environment.
 
-- fresh Lean 4.36.0; default build 2,652 jobs;
-- eight research modules compiled; 106 nonstandard claims independently replayed;
-- keyword, import closure, serialization hygiene, dead-census and census-dashboard gates passed;
-- artifact 15897997555, SHA-256 `2d2d81c8917f5ff4132aa0a3c2a03ca99554aca882121b11d846a9474ed33e31`;
-- source hashes match the retained local commit d742ab12.
+Artifact 15903996924 has SHA-256 `1ff1d384674167f1f5a3f44073720dae91219daad2446134ed0b95998ebea3ce`. Artifact 15904757978 has SHA-256 `5861d5287b14a5863aaf5ea1dfc9d7c5e94b3c43bd6c1f7ada446021350ce6f0`. Both ZIP hashes, recorded commit heads, PASS markers, axiom logs, hygiene logs and all 14 proof hashes were independently checked after download; both ZIPs are retained in `evidence/`.
 
-That hosted source precedes the new MappingContinuation module and the stronger generated-key dependency requirement. Its finite witness used the older hand-built key. The clean-source boundary must not be extended to the newer source until its own run passes.
+The exact forward-qualified upstream source is `357313ad`, not every future #412 revision. A subsequent comparison with #412 head `e17b6ae4` found only `DOCS.md` and `Tests/AdversarialInstantiation.lean` changes, including corrections for property runs and post-preprocess indentation. No production declaration changed in that comparison. Those later upstream tests have not been qualified by these runs.
 
-The current strengthened source is locally checked against the retained compiled environment; its fresh qualification is pending. The local cache agrees on scanner, surface and production proof sources; unrelated Types/tag-helper, parser-state and Dump/Config differences were recorded in the earlier boundary. The new workflow builds exact source and adds fresh collect-stats/check-hygiene, gate vocabulary, closure-log and documentation graph gates. Current source hashes and local logs are retained with the receipt.
+Predecessor results remain useful lineage: run [47444470959](https://github.com/metalogiclabs/L4YAML/actions/runs/47444470959) at `b7ac611f` passed 119 independent replays and full hygiene; run [47438054956](https://github.com/metalogiclabs/L4YAML/actions/runs/47438054956) at `dec0fdda` passed 106 replays. The latter used the earlier hand-built key; the strengthened dependency guard excludes that path. Their original ZIPs remain retained.
 
 ## Negative result and lineage
 
@@ -47,4 +46,4 @@ The earlier consumer-only `Continuation.lean` is superseded by ProofPacket and M
 
 See `RESIDUAL.md`: supply the mapping origin and demanded-column coverage at every reachable block producer, tie restored key ownership to its real grammatical start, prove the executable local-span condition from all reachable implicit-key producers, and cover later/top-level property-prefixed opens. The R2 direct-or-enclosing packet domain is already proved by the concurrent writer work; incoming coverage remains open.
 
-Upstream #411 was rechecked at `62c923029f94f921579127c9cf55bcd06cccd599`. Items 560–562 are still unpublished. No production integration or maintainer message is claimed; reconciliation is required before overlapping production work. Heath requested waiting until the work is complete before contacting Nicolas.
+Upstream #411 has merged. Item 560 is public in #412: its OpenFacts producer analysis leaves the implicit-key continuation clause open, which this packet partly addresses. The planned SDepth0 fold, third OpenFacts side and S/T park tie are excluded from this work; unpublished items 561–562 remain unreconciled. No production integration or maintainer message is claimed. Heath requested waiting until the work is complete before contacting Nicolas.
