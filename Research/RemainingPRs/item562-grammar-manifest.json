@@ -1,0 +1,206 @@
+{
+  "old": "6e42b590e77adb6d3229a7525b7fe2c4bd4e50b0",
+  "owner": "d1bf06c2c52b62f28b3479d2f864d02884413339",
+  "base": "0f742ff2312863fd240110f178b7a6c6b2cdf469",
+  "ownerPaths": [
+    "Blueprint/04-capstones.md",
+    "DOCS.md",
+    "L4YAML/Config/Config.lean",
+    "L4YAML/Output/Dump.lean",
+    "L4YAML/Parser/ParseStateIx.lean",
+    "L4YAML/Parser/State.lean",
+    "L4YAML/Proofs/Production/ScannerPlainScalarValid.lean",
+    "L4YAML/Proofs/Production/StreamAccum.lean",
+    "L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean",
+    "L4YAML/Spec/Types.lean",
+    "Scripts/Docs/ClosureLog.lean",
+    "Tests/AdversarialInstantiation.lean",
+    "Tests/DumpRoundTrip.lean",
+    "Tests/Guards/Dump.lean",
+    "Tests/Guards/Proofs/CapstonePathAudit.lean",
+    "Tests/Guards/Proofs/CarrierArmPrice.lean",
+    "Tests/Guards/Proofs/CloseLandingWidth.lean",
+    "Tests/Guards/Proofs/CloseStackCover.lean",
+    "Tests/Guards/Proofs/DeadDeclarationCensus.lean",
+    "Tests/Guards/Proofs/DispatchPrice.lean",
+    "Tests/Guards/Proofs/DropDependents.lean",
+    "Tests/Guards/Proofs/DropFalsity.lean",
+    "Tests/Guards/Proofs/DumpRoundTrip.lean",
+    "Tests/Guards/Proofs/ExitHandoff.lean",
+    "Tests/Guards/Proofs/FreeSurfaceCensus.lean",
+    "Tests/Guards/Proofs/GateVocabulary.lean",
+    "Tests/Guards/Proofs/HypothesisReaderCensus.lean",
+    "Tests/Guards/Proofs/NarrowingWorthCensus.lean",
+    "Tests/Guards/Proofs/OpenEntryRoute.lean",
+    "Tests/Guards/Proofs/PaidLeafDelta.lean",
+    "Tests/Guards/Proofs/ParkBill.lean",
+    "Tests/Guards/Proofs/ParkGapCensus.lean",
+    "Tests/Guards/Proofs/PremiseNecessityCensus.lean",
+    "Tests/Guards/Proofs/ProducerDerivation.lean",
+    "Tests/Guards/Proofs/PuntCoverInputs.lean",
+    "Tests/Guards/Proofs/RepairChoice.lean",
+    "Tests/Guards/Proofs/StreamCompositions.lean",
+    "Tests/Guards/Proofs/ValueLineOrigins.lean",
+    "Tests/Guards/Proofs/ValueLinePacks.lean"
+  ],
+  "prPaths": [
+    "L4YAML/Proofs/Production/StreamAccum.lean",
+    "Tests/AdversarialInstantiation.lean",
+    "Tests/Guards/Proofs/ArmSpendCensus.lean",
+    "Tests/Guards/Proofs/BlockDeferralClasses.lean",
+    "Tests/Guards/Proofs/CapstonePathAudit.lean",
+    "Tests/Guards/Proofs/CarrierArmPrice.lean",
+    "Tests/Guards/Proofs/CloseLandingWidth.lean",
+    "Tests/Guards/Proofs/CloseSplitFrames.lean",
+    "Tests/Guards/Proofs/CloseStackCover.lean",
+    "Tests/Guards/Proofs/ConclusionRouteCensus.lean",
+    "Tests/Guards/Proofs/DeadDeclarationCensus.lean",
+    "Tests/Guards/Proofs/DispatchPrice.lean",
+    "Tests/Guards/Proofs/FlipConsumerSurface.lean",
+    "Tests/Guards/Proofs/FreeSurfaceCensus.lean",
+    "Tests/Guards/Proofs/HypothesisReaderCensus.lean",
+    "Tests/Guards/Proofs/IndexCensus.lean",
+    "Tests/Guards/Proofs/NarrowingWorthCensus.lean",
+    "Tests/Guards/Proofs/OpenEntryRoute.lean",
+    "Tests/Guards/Proofs/OrTrueAudit.lean",
+    "Tests/Guards/Proofs/PaidLeafDelta.lean",
+    "Tests/Guards/Proofs/ParkBill.lean",
+    "Tests/Guards/Proofs/ParkGapProduction.lean",
+    "Tests/Guards/Proofs/ParkGapWidth.lean",
+    "Tests/Guards/Proofs/PremiseNecessityCensus.lean",
+    "Tests/Guards/Proofs/ProducerDerivation.lean",
+    "Tests/Guards/Proofs/PuntCoverInputs.lean",
+    "Tests/Guards/Proofs/RelaySupplyCensus.lean",
+    "Tests/Guards/Proofs/RepairChoice.lean",
+    "Tests/Guards/Proofs/RouteShapes.lean",
+    "Tests/Guards/Proofs/StreamCompositions.lean",
+    "Tests/Guards/Proofs/ValueLineOrigins.lean",
+    "Tests/Guards/Proofs/ValueLinePacks.lean"
+  ],
+  "hunks": {
+    "Tests/Guards/Proofs/CapstonePathAudit.lean": [
+      [
+        "807552acc14fe0b7",
+        "4165d75ce95b60d5"
+      ]
+    ],
+    "Tests/Guards/Proofs/CarrierArmPrice.lean": [
+      [
+        "3424e91afda22e3a",
+        "8f6cd4f081e185ab"
+      ]
+    ],
+    "Tests/Guards/Proofs/CloseLandingWidth.lean": [
+      [
+        "233c7675cd4c21ac",
+        "dc7061a65c643952"
+      ]
+    ],
+    "Tests/Guards/Proofs/CloseStackCover.lean": [
+      [
+        "220a36424419fe90",
+        "5f798182b2705e2a"
+      ]
+    ],
+    "Tests/Guards/Proofs/DeadDeclarationCensus.lean": [
+      [
+        "b43bb7a2a42fa2e1",
+        "123a14ecea444c60"
+      ]
+    ],
+    "Tests/Guards/Proofs/DispatchPrice.lean": [
+      [
+        "82034c73f511997e",
+        "0be0a110665234b0"
+      ]
+    ],
+    "Tests/Guards/Proofs/FreeSurfaceCensus.lean": [
+      [
+        "ee540719fd2a223a",
+        "fc6bb1a0f89ba5c1"
+      ]
+    ],
+    "Tests/Guards/Proofs/HypothesisReaderCensus.lean": [
+      [
+        "f9f891057e3f84f2",
+        "e9fdbf580fe0c61a"
+      ]
+    ],
+    "Tests/Guards/Proofs/NarrowingWorthCensus.lean": [
+      [
+        "c996789ea9491e0f",
+        "75523d309359e5ab"
+      ]
+    ],
+    "Tests/Guards/Proofs/OpenEntryRoute.lean": [
+      [
+        "930f20da1ac1fdbd",
+        "06a4fc340e13a5df"
+      ]
+    ],
+    "Tests/Guards/Proofs/PaidLeafDelta.lean": [
+      [
+        "d055087940c58336",
+        "a290cf34231119d8"
+      ]
+    ],
+    "Tests/Guards/Proofs/ParkBill.lean": [
+      [
+        "c4f182d5c96f7138",
+        "fa6f71c178958d58"
+      ]
+    ],
+    "Tests/Guards/Proofs/PremiseNecessityCensus.lean": [
+      [
+        "81d1dddb3854c0c8",
+        "1382a328ec633da3"
+      ]
+    ],
+    "Tests/Guards/Proofs/ProducerDerivation.lean": [
+      [
+        "05b55942b6054a20",
+        "8505485ec435caf2"
+      ],
+      [
+        "b4184a0b43b25e18",
+        "5d3552e6440b70c1"
+      ],
+      [
+        "f266d292b699ada6",
+        "c1559e519ca28ad1"
+      ]
+    ],
+    "Tests/Guards/Proofs/PuntCoverInputs.lean": [
+      [
+        "c3cab76e95ed7972",
+        "f35b55e853405026"
+      ]
+    ],
+    "Tests/Guards/Proofs/RepairChoice.lean": [
+      [
+        "e335d4d465e51474",
+        "50b38beb62b1bcab"
+      ]
+    ],
+    "Tests/Guards/Proofs/StreamCompositions.lean": [
+      [
+        "6d96d9965d384f07",
+        "7f5cfe1e76157c82"
+      ]
+    ],
+    "Tests/Guards/Proofs/ValueLineOrigins.lean": [
+      [
+        "30aa38062a8a48aa",
+        "e811336554808976"
+      ]
+    ],
+    "Tests/Guards/Proofs/ValueLinePacks.lean": [
+      [
+        "5c2926de151a677a",
+        "841413f920a07d87"
+      ]
+    ]
+  },
+  "preflightArtifact": 15952089077,
+  "preflightDigest": "97d1b084dd02a626c200fbc02890cdadfcccc17def2a084a7cf025ab7d643062"
+}
