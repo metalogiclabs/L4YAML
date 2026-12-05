@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-          fetch-depth: 3
+          fetch-depth: 4
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
@@ -26,15 +26,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p qualification
-          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD^^ HEAD^^^{tree} | tee qualification/identity.txt
-          test "$(git rev-parse HEAD^)" = "1342eed3417be0b01a9a1016c30e1b32b1d632f0"
-          test "$(git rev-parse HEAD^^)" = "6160315825efeff4da45a5ce10c45a849d5fc7e0"
-          git diff --exit-code HEAD^^ HEAD -- . ':!Research/FlowBlock/Depth0QuestionPark.lean' ':!.github/workflows/depth0-question-park.yml'
+          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD^^ HEAD^^^ HEAD^^^{tree} | tee qualification/identity.txt
+          test "$(git rev-parse HEAD^)" = "5276faa400c6ccef9928f4587221cb8f12523d45"
+          test "$(git rev-parse HEAD^^)" = "1342eed3417be0b01a9a1016c30e1b32b1d632f0"
+          test "$(git rev-parse HEAD^^^)" = "6160315825efeff4da45a5ce10c45a849d5fc7e0"
+          git diff --exit-code HEAD^^^ HEAD -- . ':!Research/FlowBlock/Depth0QuestionPark.lean' ':!Research/FlowBlock/Depth0QuestionParkAudit.lean' ':!.github/workflows/depth0-question-park.yml'
           test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
           lean --version | tee qualification/toolchain.txt
-          sha256sum Research/FlowBlock/Depth0QuestionPark.lean > qualification/source-sha256.txt
-          lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge > qualification/dependencies.log 2>&1 || { tail -100 qualification/dependencies.log; exit 1; }
-          lake env lean -j1 Research/FlowBlock/Depth0QuestionPark.lean > qualification/proofs.log 2>&1 || { cat qualification/proofs.log; exit 1; }
+          sha256sum Research/FlowBlock/Depth0QuestionPark*.lean > qualification/source-sha256.txt
+          lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.CapstoneAttr > qualification/dependencies.log 2>&1 || { tail -100 qualification/dependencies.log; exit 1; }
+          mkdir -p .lake/build/lib/lean/Research/FlowBlock
+          lake env lean -j1 Research/FlowBlock/Depth0QuestionPark.lean -o .lake/build/lib/lean/Research/FlowBlock/Depth0QuestionPark.olean > qualification/proofs.log 2>&1 || { cat qualification/proofs.log; exit 1; }
           cat qualification/proofs.log
           python3 - <<'PY'
           import re
@@ -46,14 +48,18 @@ jobs:
           found = set()
           for n, ax in re.findall(r"'FlowBlockResearch\.Depth0QuestionPark\.([A-Za-z_]+)' depends on axioms: \[([^\]]*)\]", s, re.S):
               assert n in names, n
-              assert set(x.strip() for x in ax.split(',') if x.strip()) <= allowed, (n,ax)
+              actual = set(x.strip() for x in ax.split(',') if x.strip())
+              extra = {'dispatchBlockKey_full_prod._native.native_decide.ax_1_2', 'dispatchBlockKey_full_prod._native.native_decide.ax_1_3'} if n == 'question_park' else set()
+              assert actual - allowed == extra, (n,ax)
               found.add(n)
           for n in re.findall(r"'FlowBlockResearch\.Depth0QuestionPark\.([A-Za-z_]+)' does not depend on any axioms", s):
               assert n in names
               found.add(n)
           assert found == names, (found,names)
-          print('Both named declarations elaborated; standard axioms only.')
+          print('Both declarations elaborated; exact inherited axiom names matched.')
           PY
+          lake env lean -j1 Research/FlowBlock/Depth0QuestionParkAudit.lean > qualification/axiom-replay.log 2>&1 || { cat qualification/axiom-replay.log; exit 1; }
+          cat qualification/axiom-replay.log
           git diff --exit-code
           printf 'PASS\n' > qualification/result.txt
       - name: Retain proof and compiler evidence
@@ -63,4 +69,4 @@ jobs:
           name: depth0-question-park-${{ github.sha }}
           path: |
             qualification/
-            Research/FlowBlock/Depth0QuestionPark.lean
+            Research/FlowBlock/Depth0QuestionPark*.lean
