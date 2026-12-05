@@ -17,6 +17,12 @@ item561 = 'corrHyp=646 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=
 if source.count(item561) == 1:
     old = item561
     new = item561.replace('corrHyp=646', 'corrHyp=647')
+# Exact post-preload fixture from item564 grammar retry 47577953298.
+# Perturb only an ordinary numerical observation; retain all rejection tests.
+item564grammar = 'corrHyp=645 streamConcl=92 both=44 free=0 pairConcl=2 held=3 pairAny=9'
+if source.count(item564grammar) == 1:
+    old = item564grammar
+    new = item564grammar.replace('corrHyp=645', 'corrHyp=646')
 if source.count(old) == 0:
     assert source.count(new) == 1, 'unrecognized producer census fixture'
     old, new = new, old
