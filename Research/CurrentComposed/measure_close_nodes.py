@@ -91,7 +91,72 @@ def measure_lite(log, source):
     validate(source, new, ROW_PATH)
     return new
 
+
+def measure_commented_pin(log, source):
+    pattern = r"^error: Tests/Guards/Proofs/HypothesisReaderCensus\.lean:\d+:\d+: the MODULE CENSUS moved\.\nexpected:\s*([^\n]+)\ngot:\s*([^\n]+)\n"
+    matches = list(re.finditer(pattern, log, re.M))
+    if not matches:
+        return source, log
+    assert len(matches) == 1, "ambiguous module census diagnostic"
+    match = matches[0]
+    old, actual = (x.strip() for x in match.groups())
+    def fields(text):
+        items = [re.fullmatch(r"([A-Za-z][A-Za-z0-9_]*)=(\d+)", x) for x in text.split()]
+        assert all(items), "malformed module census observation"
+        result = [(x[1], x[2]) for x in items]
+        assert len(dict(result)) == len(result), "duplicate module census field"
+        return result
+    before, after = fields(old), fields(actual)
+    assert [x[0] for x in before] == [x[0] for x in after], "module field set changed"
+    header = re.search(r"^def expectedModuleTally : String :=", source, re.M)
+    assert header
+    start = skip_trivia(source, header.end())
+    end = literal_end(source, start)
+    body = source[start+1:end]
+    runtime = lambda text: re.sub(r"\\\r?\n[ \t]*", "", text)
+    assert runtime(body) == old, "module census source is stale"
+    values = dict(after)
+    new_body = re.sub(r"([A-Za-z][A-Za-z0-9_]*)=(\d+)",
+                      lambda m: m[1] + "=" + values[m[1]], body)
+    assert runtime(new_body) == actual
+    new = source[:start+1] + new_body + source[end:]
+    validate(source, new, "Tests/Guards/Proofs/HypothesisReaderCensus.lean")
+    return new, log[:match.start()] + log[match.end():]
+
+def commented_controls():
+    src = 'def expectedModuleTally : String :=\n-- a quoted "comment"\n "constants=1 \\\nREAD=2"\n'
+    def diagnostic(actual="constants=3 READ=4", old="constants=1 READ=2"):
+        return "error: Tests/Guards/Proofs/HypothesisReaderCensus.lean:702:0: the MODULE CENSUS moved.\nexpected: "+old+"\ngot: "+actual+"\n"
+    new, filtered = measure_commented_pin(diagnostic(), src)
+    assert new == src.replace("constants=1", "constants=3").replace("READ=2", "READ=4")
+    assert filtered == ""
+    assert measure_commented_pin("", src) == (src, "")
+    for bad, source in [(diagnostic("constants=3 budget=4"), src),
+                        (diagnostic("constants=no READ=4"), src),
+                        (diagnostic()+diagnostic(), src),
+                        (diagnostic(), src.replace("constants=1", "constants=9"))]:
+        try:
+            measure_commented_pin(bad, source)
+        except AssertionError:
+            pass
+        else:
+            raise AssertionError("invalid module census update accepted")
+    assert new.count('"') == src.count('"')
+    print("7/7 commented module-pin controls passed")
+
 if __name__ == "__main__":
+    if sys.argv[1] == "--commented":
+        commented_controls()
+        path = pathlib.Path("Tests/Guards/Proofs/HypothesisReaderCensus.lean")
+        log = pathlib.Path(sys.argv[2]).read_text()
+        old = path.read_text()
+        new, filtered = measure_commented_pin(log, old)
+        if new != old:
+            path.write_text(new)
+            print("measured expectedModuleTally; comments and literal layout preserved")
+        pathlib.Path(sys.argv[3]).write_text(filtered)
+        sys.exit(0)
+
     log=pathlib.Path(sys.argv[1]).read_text()
     for NAME in ("CloseStackCover", "PuntCoverInputs", "PaidLeafDelta"):
         PATH = "Tests/Guards/Proofs/" + NAME + ".lean"

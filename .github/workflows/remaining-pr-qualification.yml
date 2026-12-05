@@ -1,14 +1,14 @@
-name: Qualify remaining PRs separately on merged item 559
+name: Retry PR 384 with comment-aware measured pin replacement
 on:
   push:
-    branches: [test/remaining-pr-qualification]
+    branches: [test/remaining-pr-retry-384]
 jobs:
   qualify:
     name: qualify (${{ matrix.pr }})
     strategy:
       fail-fast: false
       matrix:
-        pr: [302, 361, 384, 392]
+        pr: [384]
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -63,6 +63,7 @@ jobs:
           path: source/.lake
           key: item558-refresh-436-${{ matrix.pr }}-${{ github.run_id }}
           restore-keys: |
+            remaining-pr-436-${{ matrix.pr }}-
             current-composed-436-51fa0f78-
             current-composed-436-0206e5df-
             item549-refresh-436-${{ matrix.pr }}-
@@ -82,8 +83,9 @@ jobs:
             if lake build > "../results/build-$round.log" 2>&1; then passed=true; break; fi
             tail -100 "../results/build-$round.log"
             before=$(git diff | sha256sum)
-            lake exe scripts-repin "../results/build-$round.log" > "../results/observations-$round.log" || true
-            lean --run ../evidence/Research/CurrentComposed/Measure.lean "../results/build-$round.log" > "../results/repin-$round.log" || true
+            python3 ../evidence/Research/CurrentComposed/measure_close_nodes.py --commented "../results/build-$round.log" "../results/generic-build-$round.log" > "../results/commented-$round.log"
+            lake exe scripts-repin "../results/generic-build-$round.log" > "../results/observations-$round.log" || true
+            lean --run ../evidence/Research/CurrentComposed/Measure.lean "../results/generic-build-$round.log" > "../results/repin-$round.log" || true
             python3 ../evidence/Research/CurrentComposed/measure_ladder.py "../results/build-$round.log" > "../results/ladder-$round.log"
             python3 ../evidence/Research/CurrentComposed/measure_close_nodes.py "../results/build-$round.log" > "../results/close-nodes-$round.log"
             git diff --binary > "../results/repin-diff-$round.patch"
