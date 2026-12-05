@@ -69,7 +69,7 @@ lemma actualOpen (s out : ScannerState)
   split at h <;> (try (simp at h; done))
   rename_i s2 c h_pre
   have hF2 := FlowSync_preprocess s s2 c h_pre sync
-  have hf2 := preprocess_preserves_flowLevel s s2 c h_pre
+  have hf2 := L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel s s2 c h_pre
   have hz2 : s2.flowLevel = 0 := hf2.trans zero
   have hs2 : s2.simpleKeyStack.size = 0 := by
     obtain ⟨a,b⟩ := hF2
@@ -95,7 +95,7 @@ lemma actualOpen (s out : ScannerState)
       have hempty : s3.simpleKeyStack = #[] := by
         apply Array.eq_empty_iff_size_eq_zero.mpr
         exact hs3
-      exact ⟨s2,c,h_pre,by rw [he,hempty,hk3]⟩
+      exact ⟨s2,c,h_pre,by rw [he,hempty,hk3]; rfl⟩
     · split at h <;> (try (simp at h; done))
       split at h
       · simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
