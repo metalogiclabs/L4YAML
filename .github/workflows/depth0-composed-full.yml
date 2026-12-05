@@ -25,11 +25,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p qualification .lake/build/lib/lean/Research/FlowBlock
-          git rev-parse HEAD HEAD^{tree} HEAD^1 HEAD^2 | tee qualification/identity.txt
-          test "$(git rev-parse HEAD^1)" = cbe9105f8ee8d395ed0fcbb3bfdfff49fcb348c0
-          test "$(git rev-parse HEAD^2)" = 4f1c1cacae9070b85757d0fb67be9b85b93d33c0
-          git diff --exit-code HEAD^1 HEAD -- . ':!Tests/Guards/Proofs/DispatchPrice.lean' ':!.github/workflows/depth0-park-consumer-refresh.yml' ':!.github/workflows/depth0-composed-full.yml'
-          git diff --exit-code HEAD^2 HEAD -- Tests/Guards/Proofs/DispatchPrice.lean .github/workflows/depth0-park-consumer-refresh.yml
+          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD~1^1 HEAD~1^2 | tee qualification/identity.txt
+          test "$(git rev-parse HEAD~1^1)" = cbe9105f8ee8d395ed0fcbb3bfdfff49fcb348c0
+          test "$(git rev-parse HEAD~1^2)" = 4f1c1cacae9070b85757d0fb67be9b85b93d33c0
+          git diff --exit-code HEAD~1^1 HEAD -- . ':!Tests/Guards/Proofs/DispatchPrice.lean' ':!.github/workflows/depth0-park-consumer-refresh.yml' ':!.github/workflows/depth0-composed-full.yml'
+          test "$(git rev-parse HEAD^)" = 0736c478bd6693b165d7c7b473c14f7a40ae36c8
+          git diff --exit-code HEAD^ HEAD -- . ':!Tests/Guards/Proofs/DispatchPrice.lean' ':!.github/workflows/depth0-composed-full.yml'
+          git diff --exit-code HEAD~1^2 HEAD -- .github/workflows/depth0-park-consumer-refresh.yml
+          git diff --exit-code HEAD~1^2 HEAD^ -- Tests/Guards/Proofs/DispatchPrice.lean
           lean --version | tee qualification/toolchain.txt
           sha256sum L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean Tests/AdversarialInstantiation.lean Research/FlowBlock/Depth0ParkConsumerAudit.lean Research/FlowBlock/Depth0DocEndConsumer.lean Research/FlowBlock/Depth0QuestionPark.lean Research/FlowBlock/Depth0ParkConsumer.lean > qualification/source-sha256.txt
           git diff HEAD^ HEAD > qualification/patch.diff

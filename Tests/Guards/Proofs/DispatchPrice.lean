@@ -548,7 +548,8 @@ def expectedPerFn : List String :=
   ["scanNextToken_dispatchContent decls=198 chain=1",
    -- 2026-12-02 (item 551): preprocess 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b) holds the preprocess step's `.ok`.
    -- 2026-12-02 (item 552): preprocess 262 → 263 — `key_step_coupled` (StreamBridge) holds the preprocess step's `.ok`.
-   "scanNextToken_preprocess decls=263 chain=4"]
+   -- 2026-12-05: preprocess 263 → 264 — measured combined consumer reading (run 47495683864).
+   "scanNextToken_preprocess decls=264 chain=4"]
 
 /-- **The one worked precedent is outside the work.**  It is not in item 238's
     transitive set and not on either repair thread, so β.5 neither pays for it
