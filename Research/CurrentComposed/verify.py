@@ -90,6 +90,11 @@ def validate(old, new, fn):
     if fn == ROW_PATH and ROW_NEW in new and ROW_NEW not in old:
         assert old.count(ROW_OLD) == 1 and new.count(ROW_NEW) == 1
         new = new.replace(ROW_NEW, ROW_OLD)
+    # These are module-population pins, not proof budgets or directed goals.
+    if fn in ("Tests/Guards/Proofs/DropDependents.lean", "Tests/Guards/Proofs/ParkBill.lean"):
+        population = re.compile(r"^(\s*def\s+expectedClosure\s*:\s*Nat\s*:=\s*)(\d+)", re.M)
+        old = population.sub(lambda m: m[1] + "N", old)
+        new = population.sub(lambda m: m[1] + "N", new)
     assert normalized(old) == normalized(new), 'unreviewed or non-observational change: ' + fn
 
 

@@ -1,14 +1,14 @@
-name: Retry PR 384 with comment-aware measured pin replacement
+name: Qualify remaining PR snapshot repairs
 on:
   push:
-    branches: [test/remaining-pr-retry-384]
+    branches: [test/remaining-pr-snapshot-retry]
 jobs:
   qualify:
     name: qualify (${{ matrix.pr }})
     strategy:
       fail-fast: false
       matrix:
-        pr: [384]
+        pr: [302, 384, 392]
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -206,6 +206,7 @@ jobs:
           name: pr-${{ matrix.pr }}-refresh-evidence
           path: results/
           if-no-files-found: error
+
 
 
 
