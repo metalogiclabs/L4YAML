@@ -1,0 +1,155 @@
+name: Qualify tag serialization integration
+on:
+  push:
+    branches: [test/tag-serialization]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: 2
+      OWNER: 51fa0f786b51a2bf9356b4b0e530677be83ae5e3
+      CANDIDATE: 3478c5704ade438f478ef43d9c0f4cbcce8035a6
+      EXPECTED_TREE: 1c346da239a12bcc3aaee3e3e1056cf3028718c9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: metalogiclabs/L4YAML
+          ref: 3478c5704ade438f478ef43d9c0f4cbcce8035a6
+          path: source
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Bind source and toolchain
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          test "$(git rev-parse HEAD^{tree})" = "$EXPECTED_TREE"
+          git merge-base --is-ancestor "$OWNER" HEAD
+          git merge-base --is-ancestor 7a60e5088c45a96cd81ee8402cce2b46675643c5 HEAD
+          git rev-parse HEAD HEAD^{tree} > ../results/initial-source.txt
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          cp Tests/Guards/Proofs/DeadDeclarationRoster.lean ../results/original-roster.lean
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: tag370-lean436-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            tag370-lean436-
+            item558-refresh-436-370-
+            item549-refresh-436-370-
+            item547-refresh-436-370-
+      - name: Replay external tag identities
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ROOT=$(realpath ../evidence/Research/Tag370)
+          OUT=$(realpath ../results)
+          cp lakefile.lean "$RUNNER_TEMP/tag370-lakefile"
+          trap 'cp "$RUNNER_TEMP/tag370-lakefile" lakefile.lean; rm -f Tag370Qualification.lean' EXIT
+          cp "$ROOT/Qualification.lean" Tag370Qualification.lean
+          echo 'lean_exe Tag370Qualification where' >> lakefile.lean
+          printf '  root := \140Tag370Qualification\n' >> lakefile.lean
+          lake build Tag370Qualification > "$OUT/focus-build.log" 2>&1
+          python3 -m venv "$RUNNER_TEMP/tag370-reference"
+          "$RUNNER_TEMP/tag370-reference/bin/python" -m pip install --quiet PyYAML==6.0.3
+          "$RUNNER_TEMP/tag370-reference/bin/python" "$ROOT/replay.py" .lake/build/bin/Tag370Qualification "$OUT/matrix.json" > "$OUT/matrix.log" 2>&1
+      - name: Build all modules and measure declaration census
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          lean --version > ../results/toolchain.txt
+          lake build > ../results/default-build.log 2>&1
+          lake build tests demo limittests > ../results/extra-build.log 2>&1
+          lake build +L4YAML +Tests.Guards +Tests.AdversarialInstantiation +Tests.Reflections +Scripts.Main.DeadCensus > ../results/census-inputs.log 2>&1
+          lake run dead-census -- --write > ../results/census-write.log 2>&1
+          cmp ../results/original-roster.lean Tests/Guards/Proofs/DeadDeclarationRoster.lean
+          git diff --exit-code -- . ':(exclude)Tests/Guards/Proofs/DeadDeclarationCensus.lean'
+          lake build > ../results/final-build.log 2>&1
+          lake run dead-census -- --check > ../results/census-check.log 2>&1
+          git diff --check
+      - name: Run native suites with strict score checks
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p docs/reports
+          lake run run-all-tests -- docs/reports > ../results/native-suites.log 2>&1
+          grep -Eq '^Verified: ([1-9][0-9]*)/\1$' ../results/native-suites.log
+          test "$(grep -Ec '^  ✓ (default|keep core tags|flow|double quoted|preserve style): ' docs/reports/dumproundtrip.txt)" = 130
+          cp docs/reports/dumproundtrip.txt ../results/dumproundtrip.txt
+          lake exe eventscore --suite yaml-test-suite > ../results/eventscore.log 2>&1
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
+            lake run "$gate" > "../results/$gate.log" 2>&1
+          done
+          lake run census-dashboard -- --check --md ../results/dashboard.md > ../results/dashboard-check.log 2>&1
+          lake exe collect-stats > ../results/collect-stats.log 2>&1
+          lake run check-hygiene -- docs/reports/stats.json > ../results/hygiene.log 2>&1
+          cp docs/reports/stats.json ../results/stats.json
+      - name: Test language bindings
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y cmake libclang-dev python3-venv
+          python3 -m venv "$RUNNER_TEMP/tag370-bindings"
+          "$RUNNER_TEMP/tag370-bindings/bin/python" -m pip install --quiet pytest
+          export PYTHONNOUSERSITE=1
+          mkdir -p "$RUNNER_TEMP/tag370-bindings/empty"
+          export PYTHONPATH="$RUNNER_TEMP/tag370-bindings/empty"
+          export L4YAML_LIB="$PWD/ffi/out/libl4yaml.so"
+          export LD_LIBRARY_PATH="$PWD/ffi/out:$(lean --print-prefix)/lib/lean:${LD_LIBRARY_PATH:-}"
+          cmake -B ffi/out -S ffi > ../results/cmake-config.log 2>&1
+          cmake --build ffi/out --parallel 2 > ../results/cmake-build.log 2>&1
+          test -f ffi/out/libl4yaml.so && test -x ffi/out/tryparse_c
+          cargo build --manifest-path rust/l4yaml/Cargo.toml --release --example tryparse --jobs 2 > ../results/rust-build.log 2>&1
+          cargo test --manifest-path rust/Cargo.toml --workspace --release --locked --jobs 2 -- --test-threads=1 > ../results/rust-tests.log 2>&1
+          "$RUNNER_TEMP/tag370-bindings/bin/python" -m pytest Tests/test_python_ffi.py -q > ../results/python-ffi.log 2>&1
+          "$RUNNER_TEMP/tag370-bindings/bin/python" -m pytest python/tests/ -q > ../results/python-package.log 2>&1
+          export PATH="$RUNNER_TEMP/tag370-bindings/bin:$PATH"
+          lake run cross-lang-compare -- docs/reports > ../results/cross-language.log 2>&1
+      - name: Archive exact measured source
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          git diff --exit-code -- . ':(exclude)Tests/Guards/Proofs/DeadDeclarationCensus.lean'
+          git config user.name 'Metalogic Labs qualification'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Tests/Guards/Proofs/DeadDeclarationCensus.lean
+          if ! git diff --cached --quiet; then
+            git commit -m "test(guards): measure tag serialization integration"
+          fi
+          test -z "$(git status --porcelain --untracked-files=no)"
+          git rev-parse HEAD HEAD^{tree} > ../results/qualified-source.txt
+          git diff --binary "$CANDIDATE" HEAD > ../results/measured-census.patch
+          git bundle create ../results/qualified.bundle HEAD ^"$OWNER" ^7a60e5088c45a96cd81ee8402cce2b46675643c5
+          git bundle verify ../results/qualified.bundle > ../results/bundle-check.log 2>&1
+          sha256sum ../results/qualified.bundle > ../results/qualified.sha256
+          echo PASS > ../results/result.txt
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: source/.lake
+          key: tag370-lean436-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tag370-qualification
+          path: results/
+          if-no-files-found: error
