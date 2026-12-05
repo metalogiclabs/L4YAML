@@ -22,6 +22,9 @@ rows=[
 ("PuntCoverInputs","04c6d285","20a9165a",[("nodes=125550","nodes=125546")]),
 ("ValueLinePacks",None,None,[("nodes=14430","nodes=14426")]),
 ("CapstonePathAudit",None,None,[("streamAccum-reached=1159/1269","streamAccum-reached=1160/1270")]),
+# Exact syntax-only observation from 47564321030 / artifact 15951840194.
+# Independently verified ZIP SHA256 af5dac8892cda53b04212867730b3105330f4c9c189b63b49dbc6b7828663e5c.
+("ValueLineOrigins",None,None,[("positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=195 ctorRows=104 paramRows=91 packagedRows=29 punt=4 stamp=38 built=153 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=15 allHeld=2 someHeld=122 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=398 lets=760 lapps=1236 alts=5691 nodes=14465 liteNodes=695523","positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=195 ctorRows=104 paramRows=91 packagedRows=29 punt=4 stamp=38 built=153 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=15 allHeld=2 someHeld=122 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=398 lets=760 lapps=1236 alts=5843 nodes=14461 liteNodes=699406")]),
 ]
 changed=[]
 for name,oldhash,newhash,edits in rows:
