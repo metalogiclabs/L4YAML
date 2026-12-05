@@ -281,6 +281,91 @@ lemma current_open_or_remaining {start : SurfPos} {sc prep : ScannerState} {c : 
       · exact .inr ⟨block,scan,ec,eo,p,t,corr,.inr (.inl ⟨marker,heo,pay⟩)⟩
     · exact .inr ⟨block,scan,ec,eo,p,t,corr,.inr (.inr done)⟩
 
+/-- A completed S-side park cannot be the actual token-gated opening.
+    The last real token is the actual last token, not a skipped placeholder. -/
+lemma completedTail_not_openParked {sc prep : ScannerState}
+    (h : CompletedTail sc) (park : OpenParked sc prep) : False := by
+  obtain ⟨real, t, hlast, hcomplete⟩ := h
+  cases hb : sc.tokens.back? with
+  | none =>
+    have hp := park.2.2
+    simp [hb] at hp
+  | some tok =>
+    have hp := park.2.2
+    rw [hb] at hp
+    have hget : sc.tokens[sc.tokens.size - 1]! = tok := by
+      rw [Array.back?_eq_getElem?] at hb
+      rw [Array.getElem!_eq_getD, Array.getD_eq_getD_getElem?, hb] <;> rfl
+    rw [real.lastRealTokenVal, hget] at hlast
+    have he : tok.val = t := Option.some.inj hlast
+    rw [← he] at hcomplete
+    cases hv : tok.val <;> simp [hv, YamlToken.completesFlowValue] at hp hcomplete
+
+/-- The actual parked opening excludes completed S tails. Other S residual
+    families remain explicit; no assertion about the T family is made. -/
+def LiveSResidual (start block scan : SurfPos) (sc : ScannerState) : Prop :=
+  (block = scan ∧ scan.col = 0 ∧ GStar SLDocumentPrefix start scan ∧
+    sc.currentIndent < 0) ∨
+  (SCDocumentEnd block scan ∧ sc.currentIndent < 0) ∨
+  (SLYamlStream start block ∧
+    (sc.simpleKeyAllowed = true ∨ sc.simpleKey.possible = true))
+
+lemma s_residual_live {start block scan : SurfPos} {sc prep : ScannerState}
+    (h : SResidual start block scan sc) (park : OpenParked sc prep) :
+    LiveSResidual start block scan sc := by
+  rcases h with seed | done | marker | flow
+  · exact .inl seed
+  · exact (completedTail_not_openParked done park).elim
+  · exact .inr (.inl marker)
+  · exact .inr (.inr flow)
+
+/-- When the S-side witness is the current marker, its own constructor
+    supplies the separator and line tail, without reconstructing a dispatcher.
+    Keep the marker-family premise and the empty T handle premise explicit. -/
+lemma s_marker_payment {block scan : SurfPos} {sc : ScannerState}
+    (marker : SCDocumentEnd block scan)
+    (line : scan.col = 0 ∨ LineTailSuffix scan.chars)
+    (next : sc.inFlow = false → NextIsSep sc)
+    (hnf : sc.inFlow = false) :
+    NextIsSep sc ∧ LineTailSuffix scan.chars := by
+  refine ⟨next hnf, line.resolve_left ?_⟩
+  cases marker
+  decide
+
+/-- Sharpen the qualified disjunction at the actual OpenParked guard,
+    preserving the original T witness and all remaining debts. -/
+def LiveOpenDebt (start : SurfPos) (sc : ScannerState) (c : Char) : Prop :=
+  ∃ block scan ec eo p, TSLYamlStream start sc block ec eo p ∧ ScannerSurfCorr sc scan ∧
+    ((p = [] ∧ ∃ m, ContentPark start scan c ec m eo ∧
+        ((∃ f, LiveSResidual start f scan sc) ∨ minContentIndentOf sc < m)) ∨
+     (SCDocumentEnd block scan ∧ eo = [.endDocument] ∧
+        ¬ (p = [] ∧ NextIsSep sc ∧ LineTailSuffix scan.chars)) ∨
+     (∃ gram, GStar SSWhite gram scan ∧
+        (∀ mid, SSLComments gram mid → TLYamlStream start mid (ec ++ eo)) ∧ p = []))
+
+lemma current_open_or_live_debt {start : SurfPos} {sc prep : ScannerState} {c : Char}
+    (d : Depth0 start sc) (clear : sc.directivesPresent = false)
+    (h0 : sc.flowLevel = 0) (park : OpenParked sc prep)
+    (hpre : scanNextToken_preprocess sc = .ok (some (prep,c)))
+    (hc : c = '[' ∨ c = '{') :
+    OpenFacts start sc prep c ∨ LiveOpenDebt start sc c := by
+  rcases current_open_or_remaining d clear h0 park hpre hc with paid | debt
+  · exact .inl paid
+  · obtain ⟨block,scan,ec,eo,p,t,corr,h⟩ := debt
+    refine .inr ⟨block,scan,ec,eo,p,t,corr,?_⟩
+    rcases h with ⟨hp,m,route,hr⟩ | marker | done
+    · refine .inl ⟨hp,m,route,?_⟩
+      rcases hr with ⟨f,sr⟩ | width
+      · exact .inl ⟨f,s_residual_live sr park⟩
+      · exact .inr width
+    · exact .inr (.inl marker)
+    · exact .inr (.inr done)
+
+#print axioms completedTail_not_openParked
+#print axioms s_residual_live
+#print axioms s_marker_payment
+#print axioms current_open_or_live_debt
+
 #print axioms bareFactsFromCurrent
 #print axioms markerFactsFromCurrent
 #print axioms current_open_or_remaining
