@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-          fetch-depth: 3
+          fetch-depth: 4
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
@@ -26,16 +26,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p qualification .lake/build/lib/lean/Research/FlowBlock
-          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD^^ HEAD^^{tree} | tee qualification/identity.txt
-          test "$(git rev-parse HEAD^)" = "35601866b935e9e6e12810771022eebbaa30d7a1"
-          test "$(git rev-parse HEAD^^)" = "5b553b41f69278c5bb4584374d4a8524d7d2ba18"
-          git diff --exit-code HEAD^ HEAD -- . ':!Tests/AdversarialInstantiation.lean' ':!.github/workflows/depth0-park-consumer-refresh.yml'
-          git diff --exit-code HEAD^^ HEAD -- . ':!L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean' ':!Tests/AdversarialInstantiation.lean' ':!Research/FlowBlock/Depth0QuestionPark.lean' ':!Research/FlowBlock/Depth0ParkConsumer.lean' ':!Research/FlowBlock/Depth0ParkConsumerAudit.lean' ':!.github/workflows/depth0-park-consumer-refresh.yml'
+          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD^^ HEAD^^^ HEAD^^^{tree} | tee qualification/identity.txt
+          test "$(git rev-parse HEAD^)" = "439a2286a0b7a9e5e5ed1451623f12385a4d3144"
+          test "$(git rev-parse HEAD^^)" = "35601866b935e9e6e12810771022eebbaa30d7a1"
+          test "$(git rev-parse HEAD^^^)" = "5b553b41f69278c5bb4584374d4a8524d7d2ba18"
+          git diff --exit-code HEAD^ HEAD -- . ':!Tests/Guards/Proofs/DispatchPrice.lean' ':!.github/workflows/depth0-park-consumer-refresh.yml'
+          git diff --exit-code HEAD^^^ HEAD -- . ':!Tests/Guards/Proofs/DispatchPrice.lean' ':!L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean' ':!Tests/AdversarialInstantiation.lean' ':!Research/FlowBlock/Depth0QuestionPark.lean' ':!Research/FlowBlock/Depth0ParkConsumer.lean' ':!Research/FlowBlock/Depth0ParkConsumerAudit.lean' ':!.github/workflows/depth0-park-consumer-refresh.yml'
           test "$(git hash-object Research/FlowBlock/Depth0QuestionPark.lean)" = "0a92ffad75c0e2423d58b5b70d6e65678bce8293"
           test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
           lean --version | tee qualification/toolchain.txt
           sha256sum L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean Tests/AdversarialInstantiation.lean Research/FlowBlock/Depth0QuestionPark.lean Research/FlowBlock/Depth0ParkConsumer.lean Research/FlowBlock/Depth0ParkConsumerAudit.lean > qualification/source-sha256.txt
-          git diff HEAD^^ HEAD -- L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean Tests/AdversarialInstantiation.lean > qualification/production-and-callers.patch
+          git diff HEAD^^^ HEAD -- L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean Tests/AdversarialInstantiation.lean > qualification/production-and-callers.patch
           lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.CapstoneAttr > qualification/build.log 2>&1 || { tail -160 qualification/build.log; exit 1; }
           for mod in Depth0QuestionPark Depth0ParkConsumer; do
             lake env lean -j1 "Research/FlowBlock/$mod.lean" -o ".lake/build/lib/lean/Research/FlowBlock/$mod.olean" > "qualification/$mod.log" 2>&1 || { cat "qualification/$mod.log"; exit 1; }
@@ -67,7 +68,9 @@ jobs:
             fi
           }
           run_gate full-build lake build
-          run_gate native-tests lake run run-all-tests
+          run_gate native-executables lake build tests demo limittests
+          run_gate native-tests lake run run-all-tests -- docs/reports
+          run_gate stats lake exe collect-stats
           run_gate theorem-keyword lake run check-theorem-keyword
           run_gate import-closure lake run check-import-closure
           run_gate serialization-proofs lake run check-serialization-proofs
