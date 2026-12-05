@@ -12,15 +12,11 @@ def measure(log, source):
         return source
     assert len(matches) == 1, "ambiguous census diagnostic"
     actual, old = (x.strip() for x in matches[0])
-    def fields(line):
-        pairs = [re.fullmatch(r'([A-Za-z][A-Za-z0-9_]*)=(\d+)', item) for item in line.split()]
-        assert all(pairs), "malformed observation"
-        entries = [(m[1],m[2]) for m in pairs]
-        assert len(dict(entries)) == len(entries), "duplicate fields"
-        assert entries[-1][0] == "nodes"
-        return entries
-    a,b = fields(actual),fields(old)
-    assert a[:-1] == b[:-1] and a[-1] != b[-1], "not a nodes-only observation"
+    def normalized_nodes(line):
+        matches = list(re.finditer(r"(?<!\S)nodes=\d+(?!\S)", line))
+        assert len(matches) == 1, "expected exactly one nodes field"
+        return re.sub(r"(?<!\S)nodes=\d+(?!\S)", "nodes=N", line)
+    assert actual != old and normalized_nodes(actual) == normalized_nodes(old), "not a nodes-only observation"
     m = re.search(r'^def expectedLine : String :=', source, re.M)
     assert m
     start = skip_trivia(source,m.end())
@@ -83,7 +79,7 @@ def origin_controls():
 
 if __name__ == "__main__":
     log=pathlib.Path(sys.argv[1]).read_text()
-    for NAME in ("CloseStackCover", "PuntCoverInputs"):
+    for NAME in ("CloseStackCover", "PuntCoverInputs", "PaidLeafDelta"):
         PATH = "Tests/Guards/Proofs/" + NAME + ".lean"
         controls()
         path=pathlib.Path(PATH)
