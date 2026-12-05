@@ -23125,7 +23125,7 @@ example {sp_start sp sp_gram sp_block sp_base sp_blockT : SurfPos} {sc s_prep : 
     (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
     (h_flowK : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp [])
     (h_pending : PendingNode sc false sp_start sp sp) (h_corr : ScannerSurfCorr sc sp) (b : ScanBundle sc)
-    (h_trace : TSLYamlStream sp_start sc sp_blockT [] [] []) :
+    (h_trace : L4YAML.Proofs.Serialization.TraceOf.DocBridge.TSLYamlStream sp_start sc sp_blockT [] [] []) :
     OpenFacts sp_start sc s_prep c :=
   ⟨sp_gram, sp_block, sp_base, sp, sp, sp_blockT, [], [], 0, h_stream, h_stack, h_flowK, h_pending, h_corr, b,
     h_trace, .inr ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_nodoc⟩⟩
@@ -23186,7 +23186,7 @@ lemma seed_openFacts (input : String) (s_prep : ScannerState) (c : Char)
     have h_toks : ∀ sc : ScannerState, sc.tokens.toList = [] →
         goOut (sc.emit .streamStart).tokens.toList [] = ([], []) := by
       intro sc hsc
-      simpa using (TSLYamlStream.seed input.toList (sc.emit .streamStart)
+      simpa using (L4YAML.Proofs.Serialization.TraceOf.DocBridge.TSLYamlStream.seed input.toList (sc.emit .streamStart)
         (by intro t ht; simp [ScannerState.emit, hsc] at ht; simp [ht])).events
     unfold StreamBridge.scanSeed
     split
