@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-          fetch-depth: 2
+          fetch-depth: 3
       - name: Install pinned Lean and dependencies
         run: |
           set -euo pipefail
@@ -26,7 +26,10 @@ jobs:
           set -euo pipefail
           mkdir -p qualification .lake/build/lib/lean/Research/FlowBlock
           git rev-parse HEAD HEAD^{tree} HEAD^ HEAD^{tree} | tee qualification/identity.txt
-          test "$(git rev-parse HEAD^)" = 0736c478bd6693b165d7c7b473c14f7a40ae36c8
+          test "$(git rev-parse HEAD^)" = e7a9cebc3a8a97e3a4580ff72a7e1d71f7fac8bf
+          test "$(git rev-parse HEAD^^)" = 0736c478bd6693b165d7c7b473c14f7a40ae36c8
+          git diff --exit-code HEAD^^ HEAD -- . ':!Research/FlowBlock/Depth0ParkConsumerAudit.lean' ':!Research/FlowBlock/Depth0IndicatorOpen.lean' ':!.github/workflows/depth0-indicator-open.yml'
+          git diff --exit-code HEAD^ HEAD -- Research/FlowBlock/Depth0ParkConsumerAudit.lean
           git diff --exit-code HEAD^ HEAD -- . ':!Research/FlowBlock/Depth0ParkConsumerAudit.lean' ':!Research/FlowBlock/Depth0IndicatorOpen.lean' ':!.github/workflows/depth0-indicator-open.yml'
           lean --version | tee qualification/toolchain.txt
           sha256sum L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean Tests/AdversarialInstantiation.lean Research/FlowBlock/Depth0ParkConsumerAudit.lean Research/FlowBlock/Depth0DocEndConsumer.lean Research/FlowBlock/Depth0QuestionPark.lean Research/FlowBlock/Depth0ParkConsumer.lean Research/FlowBlock/Depth0IndicatorOpen.lean > qualification/source-sha256.txt

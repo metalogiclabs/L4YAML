@@ -46,7 +46,8 @@ lemma openAfterDash {start tblock ind : SurfPos}
   have hcorr' : ScannerSurfCorr ad ind := by
     rw [had]; exact corr_of_allowDirectives_update hcorr
   have hp : ad.peek? = some '-' := by
-    rw [had]; split <;> exact preprocess_some_peek hpre
+    have hp0 : prep.peek? = some '-' := preprocess_some_peek hpre
+    rw [had]; split <;> exact hp0
   obtain ⟨land, hlit, hnot, hc, ht, _⟩ :=
     dash_step hS hcorr' hp hdisp hroute
   have hf := indicator_floor_dash_at_col (k := ind.col) rfl hcorr hpre hdisp'
@@ -92,7 +93,8 @@ lemma openAfterColon {start tblock ind : SurfPos}
   have hcorr' : ScannerSurfCorr ad ind := by
     rw [had]; exact corr_of_allowDirectives_update hcorr
   have hp : ad.peek? = some ':' := by
-    rw [had]; split <;> exact preprocess_some_peek hpre
+    have hp0 : prep.peek? = some ':' := preprocess_some_peek hpre
+    rw [had]; split <;> exact hp0
   obtain ⟨land, hlit, hc, ht, _⟩ :=
     colon_step hS hcorr' hp hdisp hslots hroute
   have hf : IndentFloor sc (n + 1) := by
