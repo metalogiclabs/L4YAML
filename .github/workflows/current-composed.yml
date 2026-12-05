@@ -1,7 +1,7 @@
-name: Qualify all production repairs on merged scanner 3a51ee15
+name: Qualify composed production repairs on merged item 559 51fa0f78
 on:
   push:
-    branches: [research/current-composed-3a51ee15]
+    branches: [research/current-composed-51fa0f78]
 jobs:
   qualify:
     name: qualify (${{ matrix.pr }})
@@ -17,7 +17,7 @@ jobs:
       LEAN_NUM_THREADS: 2
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
       PR: ${{ matrix.pr }}
-      OWNER: 3a51ee153556c8411b3bd3946e528301a4244f83
+      OWNER: 51fa0f786b51a2bf9356b4b0e530677be83ae5e3
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: nasa-jpl/L4YAML
-          ref: 3a51ee153556c8411b3bd3946e528301a4244f83
+          ref: 51fa0f786b51a2bf9356b4b0e530677be83ae5e3
           path: source
           fetch-depth: 0
           submodules: recursive
@@ -37,7 +37,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           mkdir -p ../results
-          old="$OWNER"
+          old="3a51ee153556c8411b3bd3946e528301a4244f83"
           for oldpr in 09fd174a24e7feb238b76c32357fc222f08b5be5 b64fb6621bf08e1536afb6821230acfa77536383 80b8842128bb1a60cc7d26b2a0806de9dde01718 52f9dc404db2134ca71e9d4fa3e0e56205e9e822 46d54f251df8f7b3688132f75e2df67e7e20db79; do
             git fetch --no-tags https://github.com/metalogiclabs/L4YAML.git "$oldpr"
           done
@@ -50,6 +50,16 @@ jobs:
           test "$tree" = 0206e5dfaade7ed0f425203954d33b519883cdf7
           git config user.name 'L4YAML integration'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git merge-base --is-ancestor "$old" "$candidate"
+          git merge-base --is-ancestor "$old" "$OWNER"
+          git merge --no-ff -m "Integrate exact merged owner 51fa0f78" "$OWNER" || { git status --porcelain | tee ../results/merge-conflicts.txt; exit 1; }
+          git diff --name-only "$candidate" HEAD | tee ../results/owner-delta.txt
+          git diff --exit-code "$OWNER" HEAD -- DOCS.md L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean Scripts/Docs/ClosureLog.lean Tests/AdversarialInstantiation.lean
+          python3 -c 'import pathlib; allowed={"DOCS.md","L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean","Scripts/Docs/ClosureLog.lean","Tests/AdversarialInstantiation.lean"}; assert set(pathlib.Path("../results/owner-delta.txt").read_text().splitlines()) <= allowed'
+          candidate=$(git rev-parse HEAD)
+          tree=$(git rev-parse HEAD^{tree})
+          git bundle create ../results/initial-source.bundle HEAD ^"$old" ^"$OWNER"
+          git bundle verify ../results/initial-source.bundle > ../results/initial-bundle-verify.log 2>&1
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json doc/lean-toolchain doc/lake-manifest.json .gitmodules
           git submodule update --init --recursive
           printf 'OLD=%s\nINITIAL_SOURCE=%s\nINITIAL_TREE=%s\nOWNER=%s\n' "$old" "$candidate" "$tree" "$OWNER" | tee ../results/source.txt
@@ -65,6 +75,7 @@ jobs:
           path: source/.lake
           key: item558-refresh-436-${{ matrix.pr }}-${{ github.run_id }}
           restore-keys: |
+            current-composed-436-51fa0f78-
             current-composed-436-0206e5df-
             item549-refresh-436-${{ matrix.pr }}-
             item547-refresh-436-${{ matrix.pr }}-
@@ -86,6 +97,7 @@ jobs:
             lake exe scripts-repin "../results/build-$round.log" > "../results/observations-$round.log" || true
             lean --run ../evidence/Research/CurrentComposed/Measure.lean "../results/build-$round.log" > "../results/repin-$round.log" || true
             python3 ../evidence/Research/CurrentComposed/measure_ladder.py "../results/build-$round.log" > "../results/ladder-$round.log"
+            python3 ../evidence/Research/CurrentComposed/measure_close_nodes.py "../results/build-$round.log" > "../results/close-nodes-$round.log"
             git diff --binary > "../results/repin-diff-$round.patch"
             python3 ../evidence/Research/CurrentComposed/verify.py
             after=$(git diff | sha256sum)
@@ -172,7 +184,7 @@ jobs:
           git merge-base --is-ancestor "$OWNER" HEAD
           git rev-parse HEAD HEAD^{tree} > ../results/qualified-source.txt
           git diff --binary "$INITIAL_SOURCE" HEAD > ../results/final-snapshot.patch
-          git bundle create ../results/qualified.bundle HEAD ^"$INITIAL_SOURCE" || cp ../evidence/Research/CurrentComposed/source.bundle ../results/qualified.bundle
+          git bundle create ../results/qualified.bundle HEAD ^"$OLD" ^"$OWNER"
           git bundle verify ../results/qualified.bundle > ../results/bundle-verify.log 2>&1
           sha256sum ../results/qualified.bundle ../results/final-snapshot.patch > ../results/qualified.sha256
           printf 'NATIVE_QUALIFIED PR=%s SOURCE=%s TREE=%s\n' "$PR" "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})"
@@ -200,7 +212,7 @@ jobs:
         if: always()
         with:
           path: source/.lake
-          key: current-composed-436-0206e5df-${{ github.run_id }}
+          key: current-composed-436-51fa0f78-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
