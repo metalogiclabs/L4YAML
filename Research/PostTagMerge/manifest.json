@@ -1,0 +1,36 @@
+[
+  {
+    "pr": "combined",
+    "old": "0c41a9e04705ef33c93f6fefe59f8eb8c48ce9ca",
+    "seed": "0c41a9e04705ef33c93f6fefe59f8eb8c48ce9ca",
+    "source": "7dcf7b197996387dc39a92c809bb1c0cf2e2ca67",
+    "tree": "70e4f0d75c7b0a758453c5ee58273965066d08ef",
+    "owner": "0f742ff2312863fd240110f178b7a6c6b2cdf469",
+    "conflicts": [
+      "Tests/Guards/Proofs/DeadDeclarationCensus.lean",
+      "Tests/Guards/Proofs/NarrowingWorthCensus.lean"
+    ],
+    "production_tree": "a5dcef35c44f89803f5f3656280e1c26ea2499d2",
+    "unchanged_combined_inputs": {
+      "L4YAML": true,
+      "ffi": true,
+      "rust": true,
+      "python": true,
+      "lean-toolchain": true,
+      "lake-manifest.json": true,
+      "lakefile.lean": true
+    },
+    "bundle_sha256": "5d31b9c149314ad90389acdc92ff95b1699ed2191707eac23957a28e4d6df4e2",
+    "bytes": 10385,
+    "reference_inputs": {
+      "L4YAML": "a5dcef35c44f89803f5f3656280e1c26ea2499d2",
+      "ffi": "f9283ac5d6acf41494529b6c775c3861cd3f206a",
+      "rust": "2478f0b4dcf6c1983464ed4187fc5771b5c06d4e",
+      "python": "9dc17e76ba302ec3e503af1b0963b4760242c127",
+      "lean-toolchain": "00f848359b1cdaf7c12cd6b7acc5b4364752e154",
+      "lake-manifest.json": "d7b89af6a6b9d42c530698c7eb8fa9a77d0e3a2f",
+      "lakefile.lean": "b4741032ebf99ca21f1ed46b85988cdd2b8f8ef3"
+    },
+    "prior_receipt": "https://github.com/metalogiclabs/L4YAML/actions/runs/47463844935"
+  }
+]

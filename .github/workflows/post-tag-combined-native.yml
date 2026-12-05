@@ -1,0 +1,201 @@
+name: Current-owner combined native qualification
+on:
+  push:
+    branches: [test/landed-tag-combined-native]
+jobs:
+  qualify:
+    name: qualify (${{ matrix.pr }})
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: [combined]
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: 2
+      ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
+      PR: ${{ matrix.pr }}
+      OWNER: 0f742ff2312863fd240110f178b7a6c6b2cdf469
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: 0f742ff2312863fd240110f178b7a6c6b2cdf469
+          path: source
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Restore exact individual source and bind preserved ancestry
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results
+          read -r old candidate tree digest < <(python3 -c 'import json,os; r=next(x for x in json.load(open("../evidence/Research/PostTagMerge/manifest.json")) if str(x["pr"])==os.environ["PR"]); print(r["old"],r["source"],r["tree"],r["bundle_sha256"])')
+          printf '%s  %s\n' "$digest" "../evidence/Research/PostTagMerge/pr$PR.bundle" | sha256sum -c -
+          git fetch --no-tags https://github.com/metalogiclabs/L4YAML.git "$old"
+          git bundle verify "../evidence/Research/PostTagMerge/pr$PR.bundle"
+          git fetch "../evidence/Research/PostTagMerge/pr$PR.bundle" HEAD
+          git switch --detach "$candidate"
+          test "$(git rev-parse HEAD^{tree})" = "$tree"
+          git merge-base --is-ancestor "$old" HEAD
+          git merge-base --is-ancestor "$OWNER" HEAD
+          git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json doc/lean-toolchain doc/lake-manifest.json .gitmodules
+          git submodule update --init --recursive
+          printf 'OLD=%s\nINITIAL_SOURCE=%s\nINITIAL_TREE=%s\nOWNER=%s\n' "$old" "$candidate" "$tree" "$OWNER" | tee ../results/source.txt
+          echo "OLD=$old" >> "$GITHUB_ENV"
+          echo "INITIAL_SOURCE=$candidate" >> "$GITHUB_ENV"
+          git config user.name 'L4YAML qualification'
+          git config user.email 'qualification@localhost'
+          cp Tests/Guards/Proofs/DeadDeclarationRoster.lean ../results/initial-roster.lean
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: post-tag-owner-436-${{ matrix.pr }}-${{ github.run_id }}
+          restore-keys: |
+            post-tag-owner-436-${{ matrix.pr }}-
+            remaining-pr-436-${{ matrix.pr }}-
+            remaining-pr-436-384-
+      - name: Record verification boundary and identical combined production inputs
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          import json, os, subprocess
+          rows=json.load(open('../evidence/Research/PostTagMerge/manifest.json'))
+          r=next(x for x in rows if x['pr']==os.environ['PR'])
+          current={p:subprocess.check_output(['git','rev-parse','HEAD:'+p],text=True).strip() for p in r['reference_inputs']}
+          same={p:current[p]==sha for p,sha in r['reference_inputs'].items()}
+          if r['pr']=='combined': assert all(same.values()), same
+          result=dict(owner=r['owner'],source=r['source'],current_checks=['full build','fresh declarations','native suites','all repository gates'],prior_receipt=r['prior_receipt'],combined_full_receipt='https://github.com/metalogiclabs/L4YAML/actions/runs/47463844935',unchanged_combined_production_inputs=same,production_hashes=current)
+          json.dump(result,open('../results/qualification-boundary.json','w'),indent=2)
+          print(json.dumps(result,indent=2))
+          PY
+      - name: Build and remeasure only compiler-reported snapshots
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          lean --version | tee ../results/lean-version.txt
+          python3 ../evidence/Research/CurrentComposed/validator_controls.py . > ../results/validator-controls.log
+          lake build scripts-repin scripts-dead-census > ../results/instruments-build.log 2>&1
+          passed=false
+          for round in $(seq 1 12); do
+            echo "BUILD_ROUND $round"
+            if lake build > "../results/build-$round.log" 2>&1; then passed=true; break; fi
+            tail -100 "../results/build-$round.log"
+            before=$(git diff | sha256sum)
+            python3 ../evidence/Research/CurrentComposed/measure_close_nodes.py --commented "../results/build-$round.log" "../results/generic-build-$round.log" > "../results/commented-$round.log"
+            lake exe scripts-repin "../results/generic-build-$round.log" > "../results/observations-$round.log" || true
+            lean --run ../evidence/Research/CurrentComposed/Measure.lean "../results/generic-build-$round.log" > "../results/repin-$round.log" || true
+            python3 ../evidence/Research/CurrentComposed/measure_ladder.py "../results/build-$round.log" > "../results/ladder-$round.log"
+            python3 ../evidence/Research/CurrentComposed/measure_close_nodes.py "../results/build-$round.log" > "../results/close-nodes-$round.log"
+            git diff --binary > "../results/repin-diff-$round.patch"
+            python3 ../evidence/Research/CurrentComposed/verify.py
+            after=$(git diff | sha256sum)
+            test "$before" != "$after" || break
+          done
+          test "$passed" = true
+          lake build tests demo limittests > ../results/extra-build.log 2>&1
+          lake build L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > ../results/census-inputs-build.log 2>&1
+          lake run dead-census -- --write > ../results/census-write.log 2>&1
+          lake build > ../results/final-build.log 2>&1
+          lake run dead-census -- --check > ../results/census-check.log 2>&1
+          cmp ../results/initial-roster.lean Tests/Guards/Proofs/DeadDeclarationRoster.lean
+          git diff --check
+          git diff --binary > ../results/measured-snapshots.patch
+      - name: Recompile declaration ranges from the current source
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          src=L4YAML/Proofs/Production/StreamAccum.lean
+          obj=.lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.olean
+          if [ "$src" -nt "$obj" ]; then
+            rm -f "$obj" .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.trace
+            lake --no-cache build +L4YAML.Proofs.Production.StreamAccum:olean > ../results/fresh-declaration-ranges.log 2>&1
+            test "$obj" -nt "$src"
+            lake build > ../results/fresh-default-recheck.log 2>&1
+          fi
+          python3 ../evidence/Research/CurrentComposed/verify.py
+      - name: Run native suites and all repository gates
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p docs/reports
+          lake exe adversarialinstantiation > ../results/adversarial.log 2>&1
+          lake run run-all-tests -- docs/reports > ../results/native-suites.log 2> ../results/native-suites.stderr.log
+          python3 ../evidence/Research/CurrentComposed/strict-native.py ../results
+          lake exe eventscore --suite yaml-test-suite > ../results/eventscore.log 2>&1
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
+            lake run "$gate" > "../results/$gate.log" 2>&1
+          done
+          lake run census-dashboard -- --check --md ../results/dashboard.md > ../results/dashboard-check.log 2>&1
+          lake run census-dashboard -- --diff "$OWNER" > ../results/dashboard-diff.log 2>&1
+          lake exe collect-stats > ../results/collect-stats.log 2>&1
+          lake run check-hygiene -- docs/reports/stats.json > ../results/hygiene.log 2>&1
+          cp docs/reports/stats.json ../results/stats.json
+      - name: Replay independent tag matrix on tag and combined candidates
+        if: matrix.pr == 370 || matrix.pr == 'combined'
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-venv
+          python3 -m venv "$RUNNER_TEMP/tag-matrix-venv"
+          "$RUNNER_TEMP/tag-matrix-venv/bin/python3" -m pip install --quiet PyYAML==6.0.4
+          mkdir -p ../tag-check
+          cp ../evidence/Research/CurrentComposed/Qualification.lean ../tag-check/Qualification.lean
+          cp lean-toolchain ../tag-check/lean-toolchain
+          cat > ../tag-check/lakefile.lean <<'LAKE'
+          import Lake
+          open Lake DSL
+          package TagMatrix
+          require L4YAML from "../source"
+          lean_exe qualification where
+            root := `Qualification
+          LAKE
+          (cd ../tag-check && lake update && lake build qualification) > ../results/tag-matrix-build.log 2>&1
+          "$RUNNER_TEMP/tag-matrix-venv/bin/python3" ../evidence/Research/CurrentComposed/replay.py ../tag-check/.lake/build/bin/qualification ../results/tag-matrix.json > ../results/tag-matrix.log 2>&1
+      - name: Freeze verified source and preserve exact candidate bundle
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 ../evidence/Research/CurrentComposed/verify.py
+          git diff --check
+          git add Tests/Guards/Proofs
+          if ! git diff --cached --quiet; then git commit -m "test(guards): measure PR $PR on exact current owner"; fi
+          test -z "$(git status --porcelain --untracked-files=no)"
+          git merge-base --is-ancestor "$OLD" HEAD
+          git merge-base --is-ancestor "$OWNER" HEAD
+          git rev-parse HEAD HEAD^{tree} > ../results/qualified-source.txt
+          git diff --binary "$INITIAL_SOURCE" HEAD > ../results/final-snapshot.patch
+          git bundle create ../results/qualified.bundle HEAD ^"$OLD" ^"$OWNER"
+          git bundle verify ../results/qualified.bundle > ../results/bundle-verify.log 2>&1
+          sha256sum ../results/qualified.bundle ../results/final-snapshot.patch > ../results/qualified.sha256
+          printf 'NATIVE_QUALIFIED PR=%s SOURCE=%s TREE=%s\n' "$PR" "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})"
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: source/.lake
+          key: post-tag-owner-436-${{ matrix.pr }}-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr-${{ matrix.pr }}-post-tag-owner-evidence
+          path: results/
+          if-no-files-found: error
