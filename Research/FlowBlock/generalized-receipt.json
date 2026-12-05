@@ -1,14 +1,14 @@
 {
-  "state": "WARRANTED_LOCAL",
+  "state": "WARRANTED_HOSTED",
   "scope": "fixed-origin mapping continuation and full saved-key production preservation; UTF-8 local-span first-open key producer; generic close/colon transfer; finite unified ScanTraceGap on [a]: b",
   "independent_axiom_replays": 131,
   "producer_positive_cases": 11,
   "producer_scope_controls": 5,
   "global_R2_retirements": 0,
   "universal_B": "UNKNOWN",
-  "hosted_run": 47444470959,
-  "hosted_source": "b7ac611fa5b56d412c270f5bc7d1ba6eaef170fe",
-  "hosted_result": "SUCCESS_FOR_PREDECESSOR_ONLY",
+  "hosted_run": 47450526295,
+  "hosted_source": "d65e1fa51f52804c6db39dd0d39def7a63791bd0",
+  "hosted_result": "SUCCESS",
   "source_sha256": {
     "Research/FlowBlock/Audit.lean": "4d5bc203faab464b01dd7e80a53a3457be554ec3e8e1f97f6a2a9b14d77086de",
     "Research/FlowBlock/EndToEndWitness.lean": "85bfd70d758eb6d11482a88372b9a1e754af02234530472fa037d2b01ff42dcc",
@@ -28,10 +28,10 @@
   "R2_reconciled_page_revision": "2026-12-04T21:57:06.981Z",
   "R2_ProducerDomain_sha256": "fe15ba9b9cb8daf0e5d959ca849e1a9ba30d7ff7b79da14889e7532250dbf103",
   "proof_lineage": "PASS: saved-key preservation and local UTF-8 span, generated key, mapping thaw, owner close, actual colon, EOF fold; manual key path excluded",
-  "hosted_artifact": 15901546258,
-  "hosted_artifact_sha256": "6da92733921f0b4a7963b26ffe701aee0b3abb70c59a35de7e46a17f6e660558",
-  "current_source_hosted_result": "PENDING",
-  "hosted_independent_axiom_replays": 119,
+  "hosted_artifact": 15903996924,
+  "hosted_artifact_sha256": "1ff1d384674167f1f5a3f44073720dae91219daad2446134ed0b95998ebea3ce",
+  "current_source_hosted_result": "SUCCESS",
+  "hosted_independent_axiom_replays": 131,
   "hosted_global_hygiene": {
     "theorems": 16976,
     "sorries": 0,
@@ -39,5 +39,29 @@
     "raw_axioms_replayed": 727
   },
   "local_span_additional_rows": 6,
-  "local_span_scope_controls": 3
+  "local_span_scope_controls": 3,
+  "forward_qualification": {
+    "state": "WARRANTED_HOSTED",
+    "upstream_source": "357313ad3399c29472d12be03b90d0010d6f1bdd",
+    "source": "baa21391adb4190a048a24ccb5f2cc8a3e039e83",
+    "run": 47453243939,
+    "result": "SUCCESS",
+    "artifact": 15904757978,
+    "artifact_sha256": "5861d5287b14a5863aaf5ea1dfc9d7c5e94b3c43bd6c1f7ada446021350ce6f0",
+    "independent_axiom_replays": 137,
+    "global_hygiene": {
+      "theorems": 16989,
+      "sorries": 0,
+      "unvalidated_axioms": 0,
+      "raw_axioms_replayed": 733
+    },
+    "research_proof_sources_unchanged": true,
+    "upstream_production_files_changed": 0,
+    "later_PR412_head": "e17b6ae463eea9cfcfd4492ab4167a49d9ce9c7a",
+    "later_PR412_diff": [
+      "DOCS.md",
+      "Tests/AdversarialInstantiation.lean"
+    ],
+    "later_PR412_qualification": "NOT_RUN; production declarations unchanged, corrected upstream tests not covered by this run"
+  }
 }

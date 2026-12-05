@@ -1,9 +1,11 @@
-# Qualification on Nicolas's item 560 baseline
+# Forward qualification against published item 560
 
-Target: nasa-jpl/L4YAML PR #412, exact head 357313ad3399c29472d12be03b90d0010d6f1bdd. Its production library includes merged #410 and #411 (integration commit 51fa0f786b51a2bf9356b4b0e530677be83ae5e3); item 560 changes only docs and tests.
+State: WARRANTED_HOSTED for exact source `baa21391adb4190a048a24ccb5f2cc8a3e039e83`, run [47453243939](https://github.com/metalogiclabs/L4YAML/actions/runs/47453243939), SUCCESS. Baseline: upstream #412 source `357313ad3399c29472d12be03b90d0010d6f1bdd`, including merged #410/#411.
 
-This branch takes every upstream file from that exact tree and adds the same Research/FlowBlock proof sources as d65e1fa51f52804c6db39dd0d39def7a63791bd0. The workflow additionally accepts this isolated branch. No upstream production file is patched.
+All upstream files are taken exactly from that baseline. The research proof files are unchanged from `d65e1fa5`; only the research workflow's branch filter changes. The upstream-to-research comparison contains no production file change. All 14 proof-source hashes match the checked artifact and the original-baseline run.
 
-The proof contribution addresses item 559's implicit-key continuation (clause 2 in item 560's mandate): retained grammatical origin, actual saved-key preservation, local UTF-8 span, colon production, and the finite [a]: b gap through value and EOF. Item 560 prices the OpenFacts producer (clause 1); its SDepth0 restatement, third document-end side, park-index alignment and silent-preprocess transport are not implemented here. Items 561–562 remain outside this patch.
+The clean build compiled the research packet, independently replayed 137 nonstandard claims (131 on the original baseline), passed its required dependency guard and all declared hygiene/census gates. Full environment: 16,989 theorems, zero sorries, zero unvalidated axioms, 733/733 raw nonstandard axioms replay-validated. Retained artifact 15904757978, SHA-256 `5861d5287b14a5863aaf5ea1dfc9d7c5e94b3c43bd6c1f7ada446021350ce6f0`.
 
-The previous 131-claim local qualification and earlier hosted results do not automatically qualify this newer scanner/grammar baseline. This forward qualification is CANDIDATE until its own clean build, independent axiom replay, dependency guard and all gates pass. Universal B and the three R2 retirements remain open. No message has been sent to Nicolas; Heath requested completing the work first.
+Subsequent #412 head `e17b6ae4` corrects documentation and adversarial-test instrumentation only; it changes no production declaration. This qualification remains pinned to `357313ad`; the later tests are not claimed as checked.
+
+This contribution addresses part of item 560's open implicit-key continuation clause. It does not implement the planned SDepth0 fold, the third OpenFacts side, S/T park-index ties or unpublished items 561–562. Later implicit-key producers, complete block-bank coverage, universal B and all three R2 retirements remain open. No maintainer message or production integration has been made.
