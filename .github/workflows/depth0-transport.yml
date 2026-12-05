@@ -1,0 +1,52 @@
+name: Depth0 parked preprocess transport
+on:
+  push:
+    branches: [research/depth0-transport-61603158]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  price:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 3
+      - name: Install pinned Lean
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Install native dependencies
+        run: sudo apt-get update -qq && sudo apt-get install -y libsqlite3-dev pkg-config ripgrep
+      - name: Compile actual Depth0 transport and replay axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qualification
+          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD^^ | tee qualification/identity.txt
+          test "$(git rev-parse HEAD^)" = "c203592f8d8d4c078b0270715478e3c0b51573cc"
+          test "$(git rev-parse HEAD^^)" = "6160315825efeff4da45a5ce10c45a849d5fc7e0"
+          git diff --exit-code HEAD^^ HEAD -- . ':!Research/Depth0Transport.lean' ':!.github/workflows/depth0-transport.yml'
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
+          lean --version | tee qualification/toolchain.txt
+          sha256sum Research/Depth0Transport.lean .github/workflows/depth0-transport.yml > qualification/source-sha256.txt
+          git diff HEAD^^ HEAD --stat | tee qualification/diff.txt
+          lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.CapstoneAttr > qualification/dependencies.log 2>&1 || { tail -100 qualification/dependencies.log; exit 1; }
+          lake env lean -j1 Research/Depth0Transport.lean > qualification/proof.log 2>&1 || { rg -n -A 12 'error:|warning:' qualification/proof.log || true; exit 1; }
+          cat qualification/proof.log
+          if rg -n 'sorryAx|error:' qualification/proof.log; then exit 1; fi
+          rg -F 'Depth0 transport axiom replay passed:' qualification/proof.log
+          git diff --exit-code
+          printf 'PASS\n' > qualification/result.txt
+      - name: Retain exact proof and compiler evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: depth0-transport-${{ github.sha }}
+          path: |
+            qualification/
+            Research/Depth0Transport.lean
+            .github/workflows/depth0-transport.yml
