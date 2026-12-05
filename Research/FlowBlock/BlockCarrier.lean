@@ -1,10 +1,11 @@
 /- Candidate: carry the exact S-side witnesses on every real scanner step.
 The S/T cursors must agree; equality of park widths is NOT claimed.
-Root origin construction consumes the actual prefix and optional key head;
+Root origin construction consumes the actual hprefix and optional key head;
 general nested mapping continuation and R2 coverage remain separate debts. -/
 module
 public import Research.FlowBlock.MappingContinuation
 public import Research.FlowBlock.ProofPacket
+import all Research.FlowBlock.ProofPacket
 public import Research.FlowBlock.FrozenFlow
 public section
 namespace FlowBlockResearch.BlockCarrier
@@ -13,6 +14,10 @@ open L4YAML.Proofs.StreamAccum L4YAML.Proofs.CouplingBridge
 open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.Serialization.TraceOf.DocBridge
 open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.ScalarProduction L4YAML.Proofs.FlowAdjacency
+open L4YAML.Proofs.PreprocessIndentStable L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.Serialization.TraceOf.FlowWalk L4YAML.Proofs.ScannerPlainScalarValid
+open L4YAML.Proofs.FlowIndexLift
 open OwnerWitness.P158
 
 @[expose] def SAccum (start : SurfPos) (sc : ScannerState) : Prop :=
@@ -39,12 +44,12 @@ lemma step {start : SurfPos} {sc out : ScannerState} (h : SAccum start sc)
       hdir hc hi bundle.base bundle.mono bundle.sound bundle.cf bundle.lkt hok
   exact ⟨g',bl',f',s',b',hs',hbl',hf',hp',hd',hc',hi',bundle.step hok⟩
 
-/-- Every successful finite scanner prefix, not just first-open walks. -/
+/-- Every successful finite scanner hprefix, not just first-open walks. -/
 lemma reachable (input : String) (k : Nat) (sc : ScannerState)
     (h : stateAt input k = some sc) : SAccum ⟨input.toList,0⟩ sc := by
   induction k generalizing sc with
   | zero =>
-    change some (scanSeed input) = some sc at h
+    rw [stateAt] at h
     cases h
     exact seed input
   | succ k ih =>
@@ -77,28 +82,28 @@ lemma close {start base : SurfPos} {events : List Event} {sc out : ScannerState}
   ⟨step s hok,(flow_fold_step_pinned start base events sc out hok hi f).2 hz⟩
 
 /-- General root route, including a grammatical property head. It consumes
-the prefix already produced before the key, not a completed TImplicitKey. -/
+the hprefix already produced before the key, not a completed TImplicitKey. -/
 lemma rootOrigin {start keyStart base : SurfPos} {headEvents : List Event}
-    (prefix : GStar SLDocumentPrefix start keyStart) (column : keyStart.col = 0)
+    (hprefix : GStar SLDocumentPrefix start keyStart) (column : keyStart.col = 0)
     (head : KeyHead keyStart base headEvents) :
     MappingOrigin start keyStart base headEvents := by
   refine ⟨keyStart,keyStart,[],[],headEvents,?_,?_,head,by simp,?_⟩
-  · exact .single _ keyStart keyStart keyStart [] [] prefix (.none _) (.nil _)
+  · exact .single _ keyStart keyStart keyStart [] [] hprefix (.none _) (.nil _)
   · rw [column]
     exact .zero _
   · rw [column]
     intro finish events entries
-    simpa using TLYamlStream.bareRoute prefix finish events
+    simpa using TLYamlStream.bareRoute hprefix finish events
       (TBlockNode.blockMap 0 .blockIn 0 keyStart keyStart keyStart finish [] events
         (.none _) (.startOfLine _ _ (.nil _)) entries)
 
-/-- Actual seed prefix supplies a bare mapping origin at its own cursor.
+/-- Actual seed hprefix supplies a bare mapping origin at its own cursor.
 Later preprocess moves and reachable property heads are not assumed away. -/
 lemma seedRootOrigin (input : String) :
     ∃ keyStart, ScannerSurfCorr (scanSeed input) keyStart ∧
       MappingOrigin ⟨input.toList,0⟩ keyStart keyStart [] := by
-  obtain ⟨sp,_,corr,col,prefix⟩ := initial_stream_and_prefix input
-  exact ⟨sp,corr,rootOrigin prefix col (.bare rfl)⟩
+  obtain ⟨sp,_,corr,col,hprefix⟩ := initial_stream_and_prefix input
+  exact ⟨sp,corr,rootOrigin hprefix col (.bare rfl)⟩
 
 #print axioms seed
 #print axioms step
