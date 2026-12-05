@@ -8,6 +8,7 @@ public import L4YAML.Parser.Composition
 public import L4YAML.Parser.IndexedComposition
 public import L4YAML.Proofs.Parser.ParserGrammableBase
 public import L4YAML.Proofs.Parser.TokenGrammar
+public import Tests.Guards.Proofs.TagDirectiveRepair
 public import L4YAML.Proofs.Serialization.TokenEvents
 public import L4YAML.Proofs.Production.StreamAccum
 public import L4YAML.Proofs.Serialization.TraceOf.FlowWalk
@@ -29,6 +30,7 @@ public meta import L4YAML.Proofs.Serialization.TokenEvents
 public meta import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public meta import L4YAML.Proofs.Serialization.RefLex
 public import L4YAML.Proofs.Serialization.RefLex
+public import L4YAML.Proofs.Schema.SchemaResolution
 public import L4YAML.Proofs.Serialization.SerializationWellFormed
 public import L4YAML.Proofs.Serialization.TokenEvents
 public import L4YAML.Proofs.Serialization.ParseCheckFrom
@@ -7405,7 +7407,9 @@ extractors on the guard inputs of `Tests/Guards/Proofs/TokenEventExtractors.lean
 row runs the parser (`parseStream`), `checkTokenGrammar`, the OLD state verdict
 (the retired checkTokenState over tokenEventsOf, recorded as literals), the NEW one
 (`checkFrom {} (tokenEvents ts)`, over `TokenEvents.tokenEvents`) and whether the two traces
-are equal.  Scanner rows: parser and both verdicts agree on all 32, the traces agree on 31 —
+are equal. Scanner rows pin parser acceptance separately from the serialization
+verdict: the duplicate TAG row is refused by the independent §6.8.2 requirement.
+Historically parser and both verdicts agreed on all 32, the traces agreed on 31 —
 the scanner-reachable witness `%TAG !h …⏎--- !h x` is the one trace seam (verdicts still
 agree).  Token rows pin the gaps A/D/D'/E (old true, new false except D'), the no-progress
 and post-`streamEnd` shapes B1/B2/C, and R1–R6: on R1/R3 `checkTokenGrammar` ∧ new verdict
@@ -7424,7 +7428,7 @@ def testTokenEventExtractorsSeam (state : IO.Ref TestCollector) : IO Unit := do
       ("--- a\n...\n--- b\n", true, true, true), ("a\n---\nb", true, true, true),
       ("%TAG !t! tag:x,2000:\n--- !t!a b", true, true, true),
       ("%TAG !t! tag:x,2000:\n%TAG !u! tag:y,2000:\n--- !u!a b", true, true, true),
-      ("%TAG !t! tag:x,2000:\n%TAG !t! tag:y,2000:\n--- !t!a b", true, true, true),
+      ("%TAG !t! tag:x,2000:\n%TAG !t! tag:y,2000:\n--- !t!a b", false, true, true),
       ("%YAML 1.2\n%TAG !t! tag:x,2000:\n--- !t!a b", true, true, true),
       ("%TAG !t! tag:x,2000:\n%YAML 1.2\n--- !t!a b", true, true, true),
       ("%TAG !t! tag:x,2000:\n--- !t!a b\n...\n%TAG !t! tag:y,2000:\n--- !t!c d", true, true, true),
@@ -7570,6 +7574,22 @@ run — vacuous for `parseStream_accepts`), D' stays true, and R1/R3 flip false 
 the parser REFUSING — the refutation of the restatement under the un-narrowed `TG.DocStart`,
 closed by narrowing `DocStart` to spec [209] (`---` after a non-empty directive run), which
 this grid pins as `TG = false` on R1/R3. -/
+def testTagDirectiveUniqueness (state : IO.Ref TestCollector) : IO Unit := do
+  setCategory state "Priority 55: YAML 6.8.2 explicit TAG uniqueness — independent requirement across six public APIs"
+  for src in L4YAML.Tests.Guards.TagDirectiveRepair.positiveControls do
+    checkM state s!"TAG legal control: {repr src}"
+      ((L4YAML.Tests.Guards.TagDirectiveRepair.apiVerdicts src).all id)
+      "one of classic/indexed raw/composed/comment APIs refused a legal control"
+  for src in L4YAML.Tests.Guards.TagDirectiveRepair.duplicateControls do
+    checkM state s!"TAG duplicate error: {repr src}"
+      ((L4YAML.Tests.Guards.TagDirectiveRepair.apiDuplicateErrors src).all id)
+      "one public API did not report duplicateTagDirective"
+  for (src, expected) in L4YAML.Tests.Guards.TagDirectiveRepair.directivePairs do
+    checkM state s!"TAG scoped handle pair: {repr src}, expected={expected}"
+      ((L4YAML.Tests.Guards.TagDirectiveRepair.apiVerdicts src).all (· == expected) &&
+        (expected || (L4YAML.Tests.Guards.TagDirectiveRepair.apiDuplicateErrors src).all id))
+      "public API disagreed with independently labelled handle/document-scope requirement"
+
 def testTokenStateOkRestatement (state : IO.Ref TestCollector) : IO Unit := do
   setCategory state "Priority 53: S5 slice 2 — TokenStateOk over tokenEvents: parser / TG / old / new verdicts on the %TAG seam, the ---less directive run (R1–R6) and A/D/D'/E"
   let newV (ts : Array (Positioned YamlToken)) : Bool :=
@@ -7581,7 +7601,7 @@ def testTokenStateOkRestatement (state : IO.Ref TestCollector) : IO Unit := do
     [ ("", true, true), ("a", true, true), ("--- a\n", true, true), ("--- a\n...\n--- b\n", true, true), ("a\n---\nb", true, true),
       ("%TAG !t! tag:x,2000:\n--- !t!a b", true, true),
       ("%TAG !t! tag:x,2000:\n%TAG !u! tag:y,2000:\n--- !u!a b", true, true),
-      ("%TAG !t! tag:x,2000:\n%TAG !t! tag:y,2000:\n--- !t!a b", true, true),
+      ("%TAG !t! tag:x,2000:\n%TAG !t! tag:y,2000:\n--- !t!a b", false, true),
       ("%YAML 1.2\n%TAG !t! tag:x,2000:\n--- !t!a b", true, true),
       ("%TAG !t! tag:x,2000:\n%YAML 1.2\n--- !t!a b", true, true),
       ("%TAG !t! tag:x,2000:\n--- !t!a b\n...\n%TAG !t! tag:y,2000:\n--- !t!c d", true, true),
@@ -17664,9 +17684,33 @@ def testPlainLandingUniform (state : IO.Ref TestCollector) : IO Unit := do
     s!"P116 the in-flow plain landing: the token's text is the source span from its start to the last non-white before the scan position (white/breaks dropped) at {t.ok} of {t.plainIn} steps, verbatim at {t.verbatim} (failing: {t.bad})"
     (t.bad.isEmpty && t.plainIn == 392 && t.ok == t.plainIn && t.verbatim == 370)
     s!"{t.plainIn} {t.ok} {t.verbatim} {t.bad}"
-
 end P116Test
 
+/-! Independent Core §10.3.2 adversarial tag instances (PR #302).
+    These test input shape classes omitted by the short-word guard;
+    the all-string proof lives in capstone 5.8. -/
+namespace CoreSchemaTagTest
+
+def examples : List String :=
+  ["", "~", "true", "TRUE", "false", "yes", "0", "1", "00", "-1", "+1",
+   "0o7", "0o70", "0o", "0O7", "0xF", "0xFF", "0xAf", "0x", "0Xf",
+   "+0x2", "-0o7", "1_000", "1.5_0", "1.", ".5", ".0", "1.0",
+   "+.5", "-.5", "1e2", "1E2", "1e+2", "1E-2", "1.e+2", "0e",
+   "0e+", "0e309", ".inf", ".Inf", ".INF", "+.inf", "-.INF",
+   ".nan", ".NaN", ".NAN", "+.nan", "abc", "e1", "1eE2",
+   String.ofList (List.replicate 256 '9'),
+   "1e" ++ String.ofList (List.replicate 256 '0')]
+
+def testCoreTagCorrespondence (state : IO.Ref TestCollector) : IO Unit := do
+  setCategory state "Core Schema: universal tag bridge adversarial instances"
+  for s in examples do
+    let actual := L4YAML.Proofs.SchemaResolution.scalarTag? (L4YAML.Schema.resolveImplicit s)
+    let expected := some (L4YAML.Spec.CoreSchema.tag s)
+    checkM state s!"Core tag {repr (String.ofList (s.toList.take 32))}" (actual == expected)
+      s!"actual={repr actual}; expected={repr expected}"
+  checkM state "Core tag class roster size" (examples.length == 52)
+    s!"{examples.length}"
+end CoreSchemaTagTest
 /-! ## Priority 117 — the landing agreement's shadow (capstone 7.7, item 489)
 
 The pair-level content step identifies the S landing (the core's hidden `sp_ne`) with the T
@@ -23729,12 +23773,14 @@ def testConverseSkeleton (state : IO.Ref TestCollector) : IO Unit := do
   let t := P163.tally rows
   IO.println s!"P163 {repr t} of {rows.length}"
   IO.println s!"P163 filter {repr (P163.filterAgrees rows)}"
-  check state "P163 of 792 rows: 165 refused by the scanner; 600 accepted with shape and state; 26 refused on state alone; 1 on shape alone; (parser refuses, shape, state) empty"
-    (t == (165, [600, 0, 0, 0, 0, 26, 1, 0]))
+  let duplicateTag := "%TAG !! tag:x\n%TAG !! tag:y\n--- a"
+  check state "P163 corpus retains the exact parser, grammar and state verdicts after duplicate TAG rejection"
+    (t == (165, [599, 0, 0, 0, 0, 26, 2, 0]) &&
+      P163.verdict duplicateTag == some (false, false, true))
   check state "P163 the placeholder filter moves no token event on any of the 627 scanned rows"
     (P163.filterAgrees rows == (627, 627))
-  check state "P163 the one scanned row the token grammar refuses: `&a⏎*a`"
-    (P163.shapeFalse rows == ["&a\n*a"])
+  check state "P163 the token grammar refuses the duplicate TAG and the property-prefixed alias"
+    (P163.shapeFalse rows == [duplicateTag, "&a\n*a"])
   let sd := P163.filterAgreesSeeded ["!h!", "!g!"] rows
   IO.println s!"P163 filter seeded {repr sd}"
   check state "P163 from a seed of two pending handles the filter moves neither the events nor the handles on any scanned row"
@@ -23821,6 +23867,76 @@ def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
      P147.secondStepOut ':' == some (["L4YAML.YamlToken.blockMappingStart", "L4YAML.YamlToken.key", "L4YAML.YamlToken.value", "L4YAML.YamlToken.placeholder", "L4YAML.YamlToken.key", "L4YAML.YamlToken.value"],
         0, [(-1, false), (0, false)]))
 end P147Test
+
+/-! ## ValueOwnership — the block colon's scanner-owned exclusion (item 541 follow-up, row 12)
+
+The production proof retains TopUnmarked in the negative explicit-entry face.
+It excludes the consumed slot's own column, not the smaller ancestor marks.
+The first executable sweep ran before the proof in Research/R2ValueOwnership;
+this suite port additionally uses scan's BOM-consuming seed and pins witnesses.
+-/
+namespace ValueOwnershipTest
+
+def sources : List String := [
+  "", ": x\n", "a: b\n", "? a\n: b\n", "?\n: b\n",
+  "? ? a\n  : - b\n: c\n", "? ? ? a\n    : b\n: d\n",
+  "? ? ? ? a\n      : b\n  : d\n: e\n",
+  "? ? ? ? a\n      : b\n      ? c\n      : d\n  : e\n: f\n",
+  "? earth: blue\n: moon: white\n", "? earth: blue\n  : x\n: y\n",
+  "? : x\n: y\n", "- ? a\n  : b\n", "k:\n  ? a\n  : b\n",
+  "? &a a\n: b\n", "? a\n: &b b\n", "? a\n: |\n  b\n",
+  "? a\n: >\n  b\n", "? a\n: [b, c]\n", "? a\n: {b: c}\n",
+  "? a\n: b\n? c\n: d\n", "{a: b}\n", "? {a: b}\n: c\n",
+  "a: b: c\n", "? a: b\n", "? a\n : b\n", "\ufeff? a\n: b\n"]
+
+/-- Every observed value-token transition, including flow values counted apart. -/
+def valueRows (input : String) (budget : Nat) : Array (Bool × List Nat × Int) := Id.run do
+  let mut scanner := P143Test.scanSeed input
+  let mut rows := #[]
+  for _ in [:budget] do
+    match scanNextToken scanner with
+    | .ok (some next) =>
+      if next.tokens.size > scanner.tokens.size &&
+          next.tokens.back?.any (fun t => t.val == .value) then
+        rows := rows.push (next.inFlow,
+          markedColsOf next.pendingKeys next.indentColumns, next.currentIndent)
+      scanner := next
+    | _ => break
+  return rows
+
+def budgets (s : String) : List Nat := [0, 1, 2, (s.utf8ByteSize + 1) * 4]
+
+def testValueOwnership (state : IO.Ref TestCollector) : IO Unit := do
+  setCategory state "ValueOwnership: the block colon's scanner-owned exclusion (item 541 follow-up)"
+  let mut count := 0
+  let mut blockCount := 0
+  let mut flowCount := 0
+  for input in sources do
+    for budget in budgets input do
+      let rows := valueRows input budget
+      count := count + 1
+      blockCount := blockCount + (rows.filter fun (flow, _, _) => !flow).size
+      flowCount := flowCount + (rows.filter fun (flow, _, _) => flow).size
+      check state s!"ValueOwnership {repr input}, fuel {budget}: every block value leaves its own column unmarked"
+        (rows.all fun (flow, marks, top) => flow || !marks.contains top.toNat)
+  check state "ValueOwnership all 108 source/fuel combinations were read"
+    (count == 108)
+  check state "ValueOwnership the sweep observes both block and flow value steps"
+    (blockCount > 0 && flowCount > 0)
+  check state "ValueOwnership one surviving ancestor is not discarded"
+    ((valueRows "? ? a\n  : - b\n: c\n" 256).contains (false, [0], 2))
+  check state "ValueOwnership three surviving ancestors are not discarded"
+    ((valueRows "? ? ? ? a\n      : b\n  : d\n: e\n" 256).contains (false, [0, 2, 4], 6))
+  check state "ValueOwnership a non-nil inner sibling tail keeps the same ancestors"
+    (((valueRows "? ? ? ? a\n      : b\n      ? c\n      : d\n  : e\n: f\n" 256).filter
+      fun row => row == (false, [0, 2, 4], 6)).size == 2)
+  check state "ValueOwnership the BOM row takes a real block colon step"
+    (valueRows "\ufeff? a\n: b\n" 256 == #[(false, [], 0)])
+  check state "ValueOwnership the preceding question has its own mark, so the exclusion is not a global invariant"
+    (P143Test.seedMarks "? a\n: b\n" == some [0])
+  IO.println s!"ValueOwnership source/fuel={count} block-values={blockCount} flow-values={flowCount}"
+
+end ValueOwnershipTest
 
 namespace P141Test
 def testContentBehindParks (state : IO.Ref TestCollector) : IO Unit := do
@@ -24018,6 +24134,53 @@ def testKeyFoldShadow (state : IO.Ref TestCollector) : IO Unit := do
 
 end P133Test
 
+/-! An explicit-value landing must select an actual pending column, including
+outer keys reached by dedentation. This is the Rule-2 boundary for
+`marked_col_of_explicit_source`, consumed by the three block-accumulation
+producers and then `DocumentProduction.scan_strict_proof`. -/
+namespace ContentSlotSource
+
+def walk : Nat → ScannerState → Bool × Nat
+  | 0, _ => (false, 0)
+  | fuel + 1, s =>
+    match scanNextToken_preprocess s, scanNextToken s with
+    | .ok none, .ok none => (true, 0)
+    | .ok (some (prep, c)), .ok (some out) =>
+      let dis := if prep.allowDirectives then
+        {prep with allowDirectives := false, documentEverStarted := true} else prep
+      let explicit := c == ':' && !dis.inFlow && dis.explicitKeyLine.isSome &&
+        !(scanValueClearKey dis).simpleKey.possible && (dis.col : Int) == dis.explicitKeyCol
+      let (rest, n) := walk fuel out
+      (rest && (!explicit || prep.col ∈ L4YAML.Proofs.RegisterWitness.markedCols s),
+        n + (if explicit then 1 else 0))
+    | _, _ => (false, 0)
+
+def nest : Nat → String → String
+  | 0, leaf => leaf
+  | d + 1, leaf => "?\n" ++ "\n".intercalate
+      ((nest d leaf).splitOn "\n" |>.map ("  " ++ ·)) ++ "\n: outer"
+
+def test (state : IO.Ref TestCollector) : IO Unit := do
+  setCategory state "Actual explicit-value source columns"
+  for depth in [0, 1, 2, 3, 5, 8] do
+    for leaf in ["? leaf\n: value", "? 'quoted'\n: value", "? \"quoted\"\n: value",
+        "? [one, two]\n: value", "? {one: two}\n: value", "? &a leaf\n: *a",
+        "? &a |\n  line\n: value", "? >\n  line\n: value", "?\n  a: b\n  c: d\n: value",
+        "? ? leaf\n  : inner\n: outer", "? - one\n  - two\n: value"] do
+      for prologue in ["", "# comment\n", "\uFEFF"] do
+        for crlf in [false, true] do
+          let input := prologue ++ nest depth leaf
+          let input := if crlf then "\r\n".intercalate (input.splitOn "\n") else input
+          let s := (ScannerState.mk' input).emit .streamStart
+          let s := if s.peek? == some '\uFEFF' then s.consumeBOM else s
+          let (holds, count) := walk (4 * input.length + 32) s
+          check state s!"accepted source, depth {depth}, crlf {crlf}: {repr input}"
+            (parseYamlSingle input).isOk
+          check state s!"every reached explicit value selects an actual mark ({count}): {repr input}"
+            (holds && count > 0)
+
+end ContentSlotSource
+
 def collectTests : IO VerifiedSuiteResult := do
   let state ← IO.mkRef ({} : TestCollector)
   test9g state
@@ -24049,6 +24212,7 @@ def collectTests : IO VerifiedSuiteResult := do
   testColZeroLanding state
   testNotQuestionPark state
   testMarkedColsDomain state
+  ContentSlotSource.test state
   testColZeroParks state
   testKslotDomain state
   testFlowCarrier state
@@ -24144,6 +24308,7 @@ def collectTests : IO VerifiedSuiteResult := do
   testParseNodeCF state
   testBlockScalarTailEof state
   testTokenEventExtractorsSeam state
+  testTagDirectiveUniqueness state
   testTagHandleShape state
   testTokenStateOkRestatement state
   testAlignLemmas state
@@ -24181,6 +24346,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P114Test.testContentTwinShadow state
   P115Test.testContentCallerShadow state
   P116Test.testPlainLandingUniform state
+  CoreSchemaTagTest.testCoreTagCorrespondence state
   P117Test.testValueLandingNodeEnd state
   P118Test.testFloorFoldShadow state
   P119Test.testKeyArmShadow state
@@ -24211,6 +24377,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
+  ValueOwnershipTest.testValueOwnership state
   P131Test.testOpenCarrierShadow state
   let results ← finish state
   return { name := "adversarialinstantiation",
