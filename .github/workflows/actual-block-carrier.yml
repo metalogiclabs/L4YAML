@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+          fetch-depth: 3
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
@@ -25,13 +26,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p qualification .lake/build/lib/lean/Research/FlowBlock
-          git rev-parse HEAD HEAD^{tree} HEAD^ | tee qualification/identity.txt
-          test "$(git rev-parse HEAD^)" = "baa21391adb4190a048a24ccb5f2cc8a3e039e83"
+          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD^^ | tee qualification/identity.txt
+          test "$(git rev-parse HEAD^)" = "d81970a7698372aad84c76a91546d2f196525fde"
+          test "$(git rev-parse HEAD^^)" = "baa21391adb4190a048a24ccb5f2cc8a3e039e83"
+          git diff --exit-code HEAD^ HEAD -- Research/FlowBlock
           test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
           lean --version | tee qualification/toolchain.txt
-          git diff HEAD^ HEAD --stat | tee qualification/diff.txt
+          git diff HEAD^^ HEAD --stat | tee qualification/diff.txt
           sha256sum Research/FlowBlock/*.lean > qualification/source-sha256.txt
-          lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.CapstoneAttr > qualification/dependencies.log 2>&1
+          lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.CapstoneAttr > qualification/dependencies.log 2>&1 || { tail -100 qualification/dependencies.log; exit 1; }
           mkdir -p .lake/build/lib/lean/Research/FlowBlock
           for mod in ProofPacket TraceKeyLift RetainedClose FrozenFlow OpenOrigin Producer MappingContinuation BlockCarrier; do
             lake env lean -j1 "Research/FlowBlock/$mod.lean" -o ".lake/build/lib/lean/Research/FlowBlock/$mod.olean" > "qualification/$mod.log" 2>&1 || { tail -100 "qualification/$mod.log"; exit 1; }
