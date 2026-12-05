@@ -1,16 +1,16 @@
 # Flow keys into block mappings
 
-5 December 2026 NZDT. Isolated research branch `feature/flow-block-handoff`; no production branch or census pin changed. Universal block invariant B is UNKNOWN. Production R2 retirements: 0 of 3.
+5 December 2026 NZDT. Isolated research branches `feature/flow-block-handoff` and `feature/flow-block-handoff-current`; no production branch or census pin changed. Universal block invariant B is UNKNOWN. Production R2 retirements: 0 of 3.
 
 ## Checked results
 
-The current RootProducer follow-up compiled locally with Lean 4.36.0. All 126 nonstandard claims in its selected proof closure independently replayed; the strengthened final dependency guard passed. The smaller count reflects replacement of concrete native certificates by general producer proofs, not removal of the replay gate. This follow-up awaits its own clean hosted qualification.
+The current RootProducer packet passed clean hosted qualification at exact source `65f5d4f227340a862dce3c3d168a68365baa861a`, [run 47459237343](https://github.com/metalogiclabs/L4YAML/actions/runs/47459237343). All 132 nonstandard claims in the selected proof closure independently replayed; the strengthened final dependency guard and every declared hygiene/census gate passed. Full environment: 16,989 theorems, 0 sorries, 0 unvalidated axioms, 733/733 raw nonstandard axioms replay-validated. The earlier 126-claim local result used the older compiled baseline; six additional inherited claims occur in the clean newer environment.
 
 `RootProducer.origin_of_preprocess` constructs the first root mapping origin from the actual seed prefix and preprocessing, using only the standard foundational axioms. `colon_of_rootWalk` supplies that origin, preserves the joined grammatical/physical invariant through arbitrary nested interiors and consumes the full actual colon step. It spends Nicolas's `P159.W.close_of_walkB` bundle in the colon proof. Its executable domain requires the first step to open flow at column zero, an immediate colon, a locally single-line UTF-8 span, the saved opening column and agreement of the actual colon step with the dispatcher. It assumes no key or mapping continuation. Nine positive cases and five exclusion controls compiled. Later opens, top-level property prefixes and indented root keys need other producer families.
 
 `UnifiedWitness.colon` now instantiates that general actual producer. Its final value/EOF fold therefore spends the constructed origin as well as physical saved-key preservation, retained completed flow content and the owner's closing bundle. The earlier manually supplied root origin is replaced in `EndToEndWitness.originBeforeKey` too.
 
-The preceding 14-file proof packet passed clean hosted qualification on both the original #411 and the exact item-560 baseline: 131 / 137 independently replayed claims, respectively. Those exact results remain recorded below and do not automatically cover this 15-file follow-up.
+The current 15-file source is now cleanly qualified. Its two predecessor 14-file packets also retain their exact 131 / 137-claim clean results below. The reduction in the selected proof closure reflects replacement of concrete certificates by general producer proofs; no replay gate was removed.
 
 - `TraceKeyLift` converts all TEN annotated flow grammar types to key context, preserving the exact event list. The only residual is a line break or exhausted input.
 - `FlowInvAt` retains the opening cursor and pre-open events. The actual opening and flow-step proofs preserve those indices through arbitrary nested interiors and return completed annotated content at the base close.
@@ -23,9 +23,13 @@ The preceding 14-file proof packet passed clean hosted qualification on both the
 - `FlowToColon.KeyMappingFlowAt` combines the grammatical mapping origin with the physical saved-key projection. Its preservation theorem supplies the restored column at the base close; `closeThenColon` uses an executable local span check instead of an independent column equation or abstract no-break premise. The incoming mapping origin and local-span check remain explicit hypotheses.
 - `UnifiedWitness.traceThroughFold` constructs a real opening instance, preserves it through the interior, applies this stronger close/colon handoff, and runs value and EOF through the existing finite gap. The dependency guard requires the saved-key and local-span proofs as well as the real colon and owner fold; it excludes the earlier manual-key path.
 
+The general root producer reaches the actual colon. Value and EOF are established for the finite `[a]: b` witness; general preservation through arbitrary values and later sibling keys remains unproved.
+
 The finite B still enumerates this input's actual block states. This is the first decisive witness and a general continuation slice, not the missing universal B.
 
 ## Qualification boundary
+
+The latest [run 47459237343](https://github.com/metalogiclabs/L4YAML/actions/runs/47459237343) is SUCCESS at `65f5d4f2`, on exact upstream item-560 source `357313ad`. A fresh 2,652-job production build and all 14 research modules plus the audit passed. Artifact 15907587722 has SHA-256 `f7da1905d4ee946714a7cc60b7f819599494f5d9df61658f37c45e37011c5ad3`. The ZIP digest, recorded source head, PASS marker, all 15 proof hashes, independent-replay log, lineage log and gate results were checked after download. The complete ZIP is retained in `evidence/hosted-65f5d4f2.zip`.
 
 The predecessor saved-key/local-span packet has two clean hosted results:
 
@@ -50,6 +54,6 @@ The earlier consumer-only `Continuation.lean` is superseded by ProofPacket and M
 
 ## Remaining production work
 
-See `RESIDUAL.md`: extend the constructed first-root origin to later/property-prefixed and indented producers, supply demanded-column coverage at every reachable block producer, tie restored key ownership to its real grammatical start, prove the executable local-span condition from all reachable implicit-key producers, and cover later/top-level property-prefixed opens. The R2 direct-or-enclosing packet domain is already proved by the concurrent writer work; incoming coverage remains open.
+See `RESIDUAL.md`: extend the constructed first-root origin to later/property-prefixed and indented producers, preserve the mapping origin through ordinary values and sibling keys, supply demanded-column coverage at every reachable block producer, and prove the executable local-span condition from all reachable implicit-key producers. The R2 direct-or-enclosing packet domain is already proved by the concurrent writer work; incoming coverage remains open.
 
-Upstream #411 has merged. Item 560 is public in #412: its OpenFacts producer analysis leaves the implicit-key continuation clause open, which this packet partly addresses. The planned SDepth0 fold, third OpenFacts side and S/T park tie are excluded from this work; unpublished items 561–562 remain unreconciled. No production integration or maintainer message is claimed. Heath requested waiting until the work is complete before contacting Nicolas.
+Upstream #411 and #412 have merged. Item 560's final merge is `7c0190a8`; comparison with the qualified baseline changes only DOCS.md, Scripts/Docs/ClosureLog.lean and Tests/AdversarialInstantiation.lean, with zero library-file differences. The newer tests and closure-log declaration are outside this exact run. Item 560's OpenFacts producer analysis leaves the implicit-key continuation clause open, which this packet partly addresses. The planned SDepth0 fold, third OpenFacts side and S/T park tie are excluded from this work; unpublished items 561–562 remain unreconciled. No production integration or maintainer message is claimed. Heath requested waiting until the work is complete before contacting Nicolas.

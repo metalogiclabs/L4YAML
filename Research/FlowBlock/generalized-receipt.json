@@ -1,14 +1,14 @@
 {
-  "state": "WARRANTED_LOCAL",
+  "state": "WARRANTED_HOSTED",
   "scope": "actual first-root mapping-origin producer and full colon transition; saved-key and UTF-8 local span; finite unified [a]: b ScanTraceGap through value and EOF",
-  "independent_axiom_replays": 126,
+  "independent_axiom_replays": 132,
   "producer_positive_cases": 11,
   "producer_scope_controls": 5,
   "global_R2_retirements": 0,
   "universal_B": "UNKNOWN",
-  "hosted_run": 47450526295,
-  "hosted_source": "d65e1fa51f52804c6db39dd0d39def7a63791bd0",
-  "hosted_result": "SUCCESS_FOR_PREDECESSOR_ONLY",
+  "hosted_run": 47459237343,
+  "hosted_source": "65f5d4f227340a862dce3c3d168a68365baa861a",
+  "hosted_result": "SUCCESS",
   "source_sha256": {
     "Research/FlowBlock/Audit.lean": "8ccb820ce636cc3c6a32f38dab38279e835d81efbe9ecf0e9f24d40b46c7dc45",
     "Research/FlowBlock/EndToEndWitness.lean": "69e866872e323ffb6bb580ddb1a6076e6e0a263696def7ec82c0aaa0dd4328d8",
@@ -29,15 +29,15 @@
   "R2_reconciled_page_revision": "2026-12-04T21:57:06.981Z",
   "R2_ProducerDomain_sha256": "fe15ba9b9cb8daf0e5d959ca849e1a9ba30d7ff7b79da14889e7532250dbf103",
   "proof_lineage": "PASS: initial mapping origin constructed from seed preprocessing, arbitrary interior joined invariant, owner close bundle spent by actual colon, generated key/value/EOF fold; manual key path excluded",
-  "hosted_artifact": 15903996924,
-  "hosted_artifact_sha256": "1ff1d384674167f1f5a3f44073720dae91219daad2446134ed0b95998ebea3ce",
-  "current_source_hosted_result": "PENDING",
-  "hosted_independent_axiom_replays": 131,
+  "hosted_artifact": 15907587722,
+  "hosted_artifact_sha256": "f7da1905d4ee946714a7cc60b7f819599494f5d9df61658f37c45e37011c5ad3",
+  "current_source_hosted_result": "SUCCESS",
+  "hosted_independent_axiom_replays": 132,
   "hosted_global_hygiene": {
-    "theorems": 16976,
+    "theorems": 16989,
     "sorries": 0,
     "unvalidated_axioms": 0,
-    "raw_axioms_replayed": 727
+    "raw_axioms_replayed": 733
   },
   "local_span_additional_rows": 6,
   "local_span_scope_controls": 3,
@@ -67,13 +67,29 @@
     "relation_to_current_source": "SUCCESS_FOR_PREDECESSOR_ONLY; RootProducer follow-up not covered"
   },
   "root_producer": {
-    "state": "WARRANTED_LOCAL",
+    "state": "WARRANTED_HOSTED",
     "positive_cases": 9,
     "scope_controls": 5,
     "mapping_origin_assumed": false,
     "full_colon_step": true,
     "owner_closing_bundle_consumed": true,
     "scope": "first scanner step opens flow; key begins at column zero; immediate colon; executable local-span, saved-column and actual-dispatch agreement checks",
-    "later_or_property_prefixed_producers": "UNKNOWN"
+    "later_or_property_prefixed_producers": "UNKNOWN",
+    "value_and_EOF_scope": "Complete finite [a]: b witness only; generic result reaches the colon",
+    "after_colon_residual": "Carry the mapping origin through ordinary value processing and later sibling opens, then establish full ancestor coverage"
+  },
+  "local_independent_axiom_replays": 126,
+  "upstream_reconciliation": {
+    "merged_PR": 412,
+    "merged_source": "7c0190a837f6bc2b0771b6ff25b759c48b4851c5",
+    "qualified_baseline": "357313ad3399c29472d12be03b90d0010d6f1bdd",
+    "comparison_paths": [
+      "DOCS.md",
+      "Scripts/Docs/ClosureLog.lean",
+      "Tests/AdversarialInstantiation.lean"
+    ],
+    "library_files_different": 0,
+    "newer_tests_and_closure_log": "NOT_QUALIFIED_BY_THIS_RUN",
+    "unpublished_561_562": "UNRECONCILED; no overlapping SDepth0 implementation"
   }
 }
