@@ -1,4 +1,4 @@
-name: Qualify grammar refresh with current census control
+name: Qualify remaining three PRs on merged tag owner
 on:
   push:
     branches: [test/remaining-pr-producer-retry]
@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pr: [384]
+        pr: [302, 384, 392]
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -17,7 +17,7 @@ jobs:
       LEAN_NUM_THREADS: 2
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
       PR: ${{ matrix.pr }}
-      OWNER: 0f742ff2312863fd240110f178b7a6c6b2cdf469
+      OWNER: c360cca3d2b4b32a34fe0639a640b1aa31c178d0
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: nasa-jpl/L4YAML
-          ref: 0f742ff2312863fd240110f178b7a6c6b2cdf469
+          ref: c360cca3d2b4b32a34fe0639a640b1aa31c178d0
           path: source
           fetch-depth: 0
           submodules: recursive
@@ -37,13 +37,21 @@ jobs:
         run: |
           set -Eeuo pipefail
           mkdir -p ../results
-          read -r old candidate tree digest < <(python3 -c 'import json,os; r=next(x for x in json.load(open("../evidence/Research/RemainingPRs/manifest.json")) if str(x["pr"])==os.environ["PR"]); print(r["old"],r["source"],r["tree"],r["bundle_sha256"])')
-          printf '%s  %s\n' "$digest" "../evidence/Research/RemainingPRs/pr$PR.bundle" | sha256sum -c -
+          old=$(python3 -c 'import json,os; print(json.load(open("../evidence/Research/RemainingPRs/merged-tag-manifest.json"))[os.environ["PR"]]["old"])')
+          git config user.name 'Heath Sanchez'
+          git config user.email 'heathsanchez@gmail.com'
           git fetch --no-tags https://github.com/metalogiclabs/L4YAML.git "$old"
-          git bundle verify "../evidence/Research/RemainingPRs/pr$PR.bundle"
-          git fetch "../evidence/Research/RemainingPRs/pr$PR.bundle" HEAD
-          git switch --detach "$candidate"
-          test "$(git rev-parse HEAD^{tree})" = "$tree"
+          git switch --detach "$old"
+          test "$(git merge-base "$old" "$OWNER")" = 0f742ff2312863fd240110f178b7a6c6b2cdf469
+          git merge --no-ff --no-commit "$OWNER" > ../results/merge.log 2>&1 || true
+          test "$(git rev-parse MERGE_HEAD)" = "$OWNER"
+          python3 ../evidence/Research/RemainingPRs/merge-tag-owner.py | tee ../results/merge-verification.log
+          git diff --cached --check
+          git commit -m "Merge exact tag-landed owner into PR $PR for qualification"
+          candidate=$(git rev-parse HEAD)
+          tree=$(git rev-parse HEAD^{tree})
+          test "$(git rev-parse HEAD^1)" = "$old"
+          test "$(git rev-parse HEAD^2)" = "$OWNER"
           git merge-base --is-ancestor "$old" HEAD
           git merge-base --is-ancestor "$OWNER" HEAD
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json doc/lean-toolchain doc/lake-manifest.json .gitmodules
@@ -158,8 +166,7 @@ jobs:
           "$RUNNER_TEMP/bindings-venv/bin/python3" -m pytest python/tests/ -q > ../results/python-package.log 2>&1
           export PATH="$RUNNER_TEMP/bindings-venv/bin:$PATH"
           lake run cross-lang-compare -- docs/reports > ../results/cross-language.log 2>&1
-      - name: Replay the independent resolved-tag matrix on the merged TAG source
-        if: matrix.pr == 370
+      - name: Replay the independent resolved-tag matrix on every merged TAG source
         working-directory: source
         run: |
           set -euo pipefail
