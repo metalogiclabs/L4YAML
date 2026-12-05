@@ -84,8 +84,13 @@ def measure_lite(log, source):
         return source
     assert len(matches) == 1
     actual, old = (x.strip() for x in matches[0])
-    assert old.endswith("liteNodes=695120") and actual.endswith("liteNodes=695123")
-    assert actual == old[:-len("695120")] + "695123", "other origin fields moved"
+    if old.endswith("liteNodes=695120"):
+        assert actual == old[:-len("695120")] + "695123", "other origin fields moved"
+    else:
+        old_tail = "follows=399 lets=760 lapps=1235 alts=5692 nodes=14441 liteNodes=695438"
+        new_tail = "follows=398 lets=760 lapps=1236 alts=5691 nodes=14465 liteNodes=695523"
+        assert old.endswith(old_tail), "unreviewed origin shape"
+        assert actual == old[:-len(old_tail)] + new_tail, "other origin fields moved"
     assert source.count(old) == 1, "stale origin snapshot"
     new = source.replace(old, actual)
     validate(source, new, ROW_PATH)
@@ -210,5 +215,5 @@ if __name__ == "__main__":
     new=measure_lite(log,source)
     if new != source:
         path.write_text(new)
-        print("measured ValueLineOrigins liteNodes only")
+        print("measured exact reviewed ValueLineOrigins syntax counts")
 

@@ -62,9 +62,10 @@ def main (args : List String) : IO UInt32 := do
   let dispatch ← copyMeasuredLiteral log "DispatchPrice" "the step population moved:" "stepHolders="
   let producer ← copyMeasuredLiteral log "ProducerDerivation" "the census moved:" "corrHyp="
   let producerThread ← copyMeasuredLiteral log "ProducerDerivation" "the producer's thread moved:" "prodThread="
+  let producerAgainstT ← copyMeasuredLiteral log "ProducerDerivation" "the producer's thread moved against T:" "prodInT="
   let bill ← copyMeasuredLiteral log "ParkBill" "bill moved:" "Dp="
   let repair ← copyMeasuredLiteral log "RepairChoice" "the thread moved:" "thread="
   let dropClosure ← copyMeasuredClosure log "DropDependents"
   let parkClosure ← copyMeasuredClosure log "ParkBill"
-  return if dispatch + producer + producerThread + bill + repair + dropClosure + parkClosure > 0 then 0 else 1
+  return if dispatch + producer + producerThread + producerAgainstT + bill + repair + dropClosure + parkClosure > 0 then 0 else 1
 
