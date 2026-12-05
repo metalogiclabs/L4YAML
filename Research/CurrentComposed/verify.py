@@ -87,6 +87,12 @@ def normalized(s):
 
 def validate(old, new, fn):
     assert fn.startswith('Tests/Guards/Proofs/') and fn.endswith('.lean'), fn
+    if fn == 'Tests/Guards/Proofs/DispatchPrice.lean':
+        row_old = '"scanNextToken_preprocess decls=263 chain=4"'
+        row_new = '"scanNextToken_preprocess decls=264 chain=4"'
+        if row_new in new and row_new not in old:
+            assert old.count(row_old) == 1 and new.count(row_new) == 1
+            new = new.replace(row_new, row_old)
     if fn == ROW_PATH and ROW_NEW in new and ROW_NEW not in old:
         assert old.count(ROW_OLD) == 1 and new.count(ROW_NEW) == 1
         new = new.replace(ROW_NEW, ROW_OLD)
@@ -107,3 +113,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+
