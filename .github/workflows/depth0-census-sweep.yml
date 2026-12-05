@@ -1,0 +1,78 @@
+name: Depth-zero focused census reconciliation
+on:
+  push:
+    branches: [research/depth0-census-sweep-e68584af]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - name: Pin candidate and retained measurement tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qualification "$RUNNER_TEMP/census-tools"
+          test "$(git rev-parse HEAD^)" = e68584afcbb0111d6685e357b44d7e23d57f4346
+          git diff --exit-code HEAD^ HEAD -- . ':!.github/workflows/depth0-census-sweep.yml'
+          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD^{tree} > qualification/identity.txt
+          for f in verify.py Measure.lean measure_ladder.py measure_close_nodes.py validator_controls.py; do
+            git show b8af33f407b4b5e3f40faa146ccbfe5a5fb7ace4:Research/CurrentComposed/$f > "$RUNNER_TEMP/census-tools/$f"
+          done
+          sha256sum "$RUNNER_TEMP/census-tools/"* > qualification/instruments.sha256
+          cp Tests/Guards/Proofs/DeadDeclarationRoster.lean qualification/original-roster.lean
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          sudo apt-get update -qq && sudo apt-get install -y libsqlite3-dev pkg-config ripgrep
+      - name: Measure guard snapshots without rebuilding native executables
+        shell: bash
+        run: |
+          set -euo pipefail
+          t="$RUNNER_TEMP/census-tools"
+          lean --version > qualification/toolchain.txt
+          python3 "$t/validator_controls.py" . > qualification/validator-controls.log
+          lake build scripts-repin scripts-dead-census > qualification/instruments-build.log 2>&1
+          passed=false
+          for round in $(seq 1 12); do
+            if lake build L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > "qualification/guards-$round.log" 2>&1; then
+              passed=true
+              break
+            fi
+            grep '^error:' "qualification/guards-$round.log" | tee "qualification/errors-$round.txt" || true
+            before=$(git diff | sha256sum)
+            python3 "$t/measure_close_nodes.py" --commented "qualification/guards-$round.log" "qualification/generic-$round.log" > "qualification/commented-$round.log"
+            lake exe scripts-repin "qualification/generic-$round.log" > "qualification/repin-$round.log" 2>&1 || true
+            lean --run "$t/Measure.lean" "qualification/generic-$round.log" > "qualification/measure-$round.log" 2>&1 || true
+            python3 "$t/measure_ladder.py" "qualification/guards-$round.log" > "qualification/ladder-$round.log"
+            python3 "$t/measure_close_nodes.py" "qualification/guards-$round.log" > "qualification/nodes-$round.log"
+            git diff --binary > "qualification/observed-$round.patch"
+            python3 "$t/verify.py"
+            after=$(git diff | sha256sum)
+            test "$before" != "$after" || break
+          done
+          test "$passed" = true
+          lake run dead-census -- --write > qualification/dead-write.log 2>&1
+          python3 "$t/verify.py"
+          cmp qualification/original-roster.lean Tests/Guards/Proofs/DeadDeclarationRoster.lean
+          lake build L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > qualification/final-guards.log 2>&1
+          lake run dead-census -- --check > qualification/dead-check.log 2>&1
+          git diff --check
+          git diff --binary > qualification/measured-snapshots.patch
+          printf 'PASS\n' > qualification/focused-result.txt
+      - name: Retain observations even on unknown residual
+        if: always()
+        run: |
+          git diff --binary > qualification/final-working-copy.patch
+          git diff --name-only > qualification/changed-paths.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: focused-census-${{ github.sha }}
+          path: qualification/
