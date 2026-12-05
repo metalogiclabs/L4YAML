@@ -130,6 +130,20 @@ jobs:
           cmp ../results/initial-roster.lean Tests/Guards/Proofs/DeadDeclarationRoster.lean
           git diff --check
           git diff --binary > ../results/measured-snapshots.patch
+      - name: Recompile declaration ranges from the current source
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          src=L4YAML/Proofs/Production/StreamAccum.lean
+          obj=.lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.olean
+          if [ "$src" -nt "$obj" ]; then
+            rm -f "$obj" .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.trace
+            lake --no-cache build +L4YAML.Proofs.Production.StreamAccum:olean > ../results/fresh-declaration-ranges.log 2>&1
+            test "$obj" -nt "$src"
+            lake build > ../results/fresh-default-recheck.log 2>&1
+          fi
+          python3 ../evidence/Research/CurrentComposed/verify.py
       - name: Run native suites and all repository gates
         working-directory: source
         shell: bash
