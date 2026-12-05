@@ -1,0 +1,76 @@
+name: Item 562 landed owner exact merge preflight
+on:
+  push:
+    branches: [research/owner-d1bf06c2-merge-preflight]
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: d1bf06c2c52b62f28b3479d2f864d02884413339
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Measure exact unmerged paths, without modifying published refs
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          owner=d1bf06c2c52b62f28b3479d2f864d02884413339
+          test "$(git rev-parse HEAD)" = "$owner"
+          mkdir -p "$RUNNER_TEMP/preflight"
+          dest="$RUNNER_TEMP/preflight"
+          git --version | tee "$dest/git-version.txt"
+          git rev-parse HEAD HEAD^{tree} > "$dest/owner.txt"
+          git config user.name 'Metalogic research preflight'
+          git config user.email 'research@example.invalid'
+          printf '%s\t%s\t%s\t%s\n' lane head merge_base result > "$dest/summary.tsv"
+          for row in '302 f174fd9d5b30dc9cb8b1a457461c2cc14fe18f6e' '384 6e42b590e77adb6d3229a7525b7fe2c4bd4e50b0' '392 bb1a4cf77a5383c76c6495106a48aa94ed28c8e1' 'current-park 5e451e211f01a76f58e17fe4f06d6d58c259bf5f'; do
+            read -r lane head <<< "$row"
+            mkdir -p "$dest/$lane"
+            out="$dest/$lane"
+            git fetch --no-tags https://github.com/metalogiclabs/L4YAML.git "$head"
+            test "$(git rev-parse FETCH_HEAD)" = "$head"
+            git switch --detach "$head"
+            base=$(git merge-base "$head" "$owner")
+            git rev-parse HEAD HEAD^{tree} > "$out/head.txt"
+            printf '%s\n' "$base" > "$out/merge-base.txt"
+            git diff --name-status "$base" "$owner" > "$out/owner-delta.txt"
+            git diff --name-status "$base" "$head" > "$out/head-delta.txt"
+            rc=0
+            git merge --no-ff --no-commit "$owner" > "$out/merge.log" 2>&1 || rc=$?
+            if git rev-parse --verify MERGE_HEAD >/dev/null 2>&1; then
+              test "$(git rev-parse MERGE_HEAD)" = "$owner"
+              git ls-files -u > "$out/unmerged-stages.txt"
+              git diff --name-only --diff-filter=U > "$out/conflicts.txt"
+              git diff --cc --binary > "$out/conflict-hunks.diff"
+              git diff --cached --name-status > "$out/staged-paths.txt"
+              if [ "$rc" = 0 ]; then
+                git write-tree > "$out/clean-merged-tree.txt"
+                outcome=clean
+              else
+                test -s "$out/unmerged-stages.txt"
+                outcome=conflicted
+              fi
+              git merge --abort
+            elif [ "$rc" = 0 ] && git merge-base --is-ancestor "$owner" "$head"; then
+              outcome=already-contained
+            else
+              cat "$out/merge.log"
+              exit 1
+            fi
+            test "$(git rev-parse HEAD)" = "$head"
+            test -z "$(git status --porcelain --untracked-files=no)"
+            printf '%s\t%s\t%s\t%s\n' "$lane" "$head" "$base" "$outcome" >> "$dest/summary.tsv"
+            cat "$out/merge.log"
+          done
+          cat "$dest/summary.tsv"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: item562-exact-merge-preflight
+          path: ${{ runner.temp }}/preflight/
+          if-no-files-found: error
