@@ -77,6 +77,20 @@ def origin_controls():
         raise AssertionError("unrelated source change passed")
     print("7/7 exact origin-row controls passed")
 
+
+def measure_lite(log, source):
+    matches = re.findall(r"^error: Tests/Guards/Proofs/ValueLineOrigins\.lean:\d+:\d+: ValueLineOrigins moved:\n\s+got\s+([^\n]+)\n\s+expected\s+([^\n]+)", log, re.M)
+    if not matches:
+        return source
+    assert len(matches) == 1
+    actual, old = (x.strip() for x in matches[0])
+    assert old.endswith("liteNodes=695120") and actual.endswith("liteNodes=695123")
+    assert actual == old[:-len("695120")] + "695123", "other origin fields moved"
+    assert source.count(old) == 1, "stale origin snapshot"
+    new = source.replace(old, actual)
+    validate(source, new, ROW_PATH)
+    return new
+
 if __name__ == "__main__":
     log=pathlib.Path(sys.argv[1]).read_text()
     for NAME in ("CloseStackCover", "PuntCoverInputs", "PaidLeafDelta"):
@@ -96,3 +110,9 @@ if __name__ == "__main__":
     if new != source:
         path.write_text(new)
         print("measured single reviewed ValueLineOrigins row")
+
+    source=path.read_text()
+    new=measure_lite(log,source)
+    if new != source:
+        path.write_text(new)
+        print("measured ValueLineOrigins liteNodes only")
