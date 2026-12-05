@@ -1,4 +1,4 @@
-name: Qualify producer-thread census snapshot repair
+name: Qualify four production PRs on merged TAG owner
 on:
   push:
     branches: [test/remaining-pr-producer-retry]
@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pr: [384]
+        pr: [302, 370, 384, 392]
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -17,7 +17,7 @@ jobs:
       LEAN_NUM_THREADS: 2
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
       PR: ${{ matrix.pr }}
-      OWNER: 51fa0f786b51a2bf9356b4b0e530677be83ae5e3
+      OWNER: 0f742ff2312863fd240110f178b7a6c6b2cdf469
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: nasa-jpl/L4YAML
-          ref: 51fa0f786b51a2bf9356b4b0e530677be83ae5e3
+          ref: 0f742ff2312863fd240110f178b7a6c6b2cdf469
           path: source
           fetch-depth: 0
           submodules: recursive
@@ -64,6 +64,7 @@ jobs:
           key: item558-refresh-436-${{ matrix.pr }}-${{ github.run_id }}
           restore-keys: |
             remaining-pr-436-${{ matrix.pr }}-
+            remaining-pr-436-
             current-composed-436-51fa0f78-
             current-composed-436-0206e5df-
             item549-refresh-436-${{ matrix.pr }}-
@@ -76,11 +77,6 @@ jobs:
           set -Eeuo pipefail
           lean --version | tee ../results/lean-version.txt
           python3 ../evidence/Research/CurrentComposed/validator_controls.py . > ../results/validator-controls.log
-          echo '19d2b11b2cabfde7bec762dd3eaf529a5f7ce1676e9a955df9e05a3a66f73560  ../evidence/Research/RemainingPRs/pr384-reviewed-preload.patch' | sha256sum --check --status
-          git apply --check ../evidence/Research/RemainingPRs/pr384-reviewed-preload.patch
-          git apply ../evidence/Research/RemainingPRs/pr384-reviewed-preload.patch
-          python3 ../evidence/Research/CurrentComposed/verify.py
-          cp ../evidence/Research/RemainingPRs/pr384-reviewed-preload.patch ../results/preloaded-observations.patch
           lake build scripts-repin scripts-dead-census > ../results/instruments-build.log 2>&1
           passed=false
           for round in $(seq 1 12); do
@@ -162,6 +158,24 @@ jobs:
           "$RUNNER_TEMP/bindings-venv/bin/python3" -m pytest python/tests/ -q > ../results/python-package.log 2>&1
           export PATH="$RUNNER_TEMP/bindings-venv/bin:$PATH"
           lake run cross-lang-compare -- docs/reports > ../results/cross-language.log 2>&1
+      - name: Replay the independent resolved-tag matrix on the merged TAG source
+        if: matrix.pr == 370
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p ../tag-check
+          cp ../evidence/Research/CurrentComposed/Qualification.lean ../tag-check/Qualification.lean
+          cp lean-toolchain ../tag-check/lean-toolchain
+          cat > ../tag-check/lakefile.lean <<'LAKE'
+          import Lake
+          open Lake DSL
+          package TagMatrix
+          require L4YAML from "../source"
+          lean_exe qualification where
+            root := `Qualification
+          LAKE
+          (cd ../tag-check && lake update && lake build qualification) > ../results/tag-matrix-build.log 2>&1
+          "$RUNNER_TEMP/bindings-venv/bin/python3" ../evidence/Research/CurrentComposed/replay.py ../tag-check/.lake/build/bin/qualification ../results/tag-matrix.json > ../results/tag-matrix.log 2>&1
       - name: Freeze verified source and preserve exact candidate bundle
         working-directory: source
         shell: bash
