@@ -1,0 +1,49 @@
+name: Actual base flow opening reservation
+on:
+  push:
+    branches: [research/flow-base-open-reservation-51fa0f78]
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: 51fa0f786b51a2bf9356b4b0e530677be83ae5e3
+          path: source
+          persist-credentials: false
+      - name: Bind exact owner and toolchain
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p ../results
+          test "$(git rev-parse HEAD)" = 51fa0f786b51a2bf9356b4b0e530677be83ae5e3
+          git rev-parse HEAD HEAD^{tree} | tee ../results/source.txt
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Compile base opening and inherited reservation proof
+        working-directory: source
+        run: |
+          set -euo pipefail
+          lean --version | tee ../results/toolchain.txt
+          lake build +L4YAML.Proofs.Scanner.FlowSync +L4YAML.Proofs.Production.StreamAccum 2>&1 | tee ../results/build.log
+          cp ../evidence/Research/FlowBlock/BaseOpenReservation.lean BaseOpenReservation.lean
+          sha256sum BaseOpenReservation.lean | tee ../results/proof.sha256
+          lake env lean -j1 -DElab.async=false BaseOpenReservation.lean 2>&1 | tee ../results/proof.log
+          if grep -Eq 'sorryAx|declaration uses .sorry.' ../results/proof.log; then exit 1; fi
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: base-open-reservation
+          path: results/
+          if-no-files-found: error
