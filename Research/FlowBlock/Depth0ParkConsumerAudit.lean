@@ -1,4 +1,5 @@
 module
+import all Research.FlowBlock.Depth0CurrentPark
 import all Research.FlowBlock.Depth0FoldFacts
 import all Research.FlowBlock.Depth0IndicatorOpen
 import all Research.FlowBlock.Depth0DocEndConsumer
@@ -40,7 +41,10 @@ run_cmd do
       ``FlowBlockResearch.Depth0IndicatorOpen.openAfterColon,
       ``FlowBlockResearch.Depth0FoldFacts.questionFacts,
       ``FlowBlockResearch.Depth0FoldFacts.dashFacts,
-      ``FlowBlockResearch.Depth0FoldFacts.colonFacts] do
+      ``FlowBlockResearch.Depth0FoldFacts.colonFacts,
+      ``FlowBlockResearch.Depth0CurrentPark.route_or_residual,
+      ``FlowBlockResearch.Depth0CurrentPark.current_route_or_residual,
+      ``FlowBlockResearch.Depth0CurrentPark.open_or_debt] do
     for a in (← liftCoreM (collectAxioms n)) do
       if standard.contains a then continue
       if checked.contains a then continue
