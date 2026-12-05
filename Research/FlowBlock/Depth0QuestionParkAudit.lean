@@ -9,8 +9,8 @@ open Lean Elab Command in
 run_cmd do
   let names := [``FlowBlockResearch.Depth0QuestionPark.map_width_agreement,
     ``FlowBlockResearch.Depth0QuestionPark.question_park]
-  let expected : List String := ["dispatchBlockKey_full_prod._native.native_decide.ax_1_2",
-    "dispatchBlockKey_full_prod._native.native_decide.ax_1_3"]
+  let expected : List String := ["_private.L4YAML.Proofs.Production.StreamAccum.0.L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_2",
+    "_private.L4YAML.Proofs.Production.StreamAccum.0.L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_3"]
   let mut checked : NameSet := {}
   for n in names do
     for a in (← liftCoreM (collectAxioms n)) do
