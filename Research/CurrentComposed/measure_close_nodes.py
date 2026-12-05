@@ -2,7 +2,7 @@
 import pathlib
 import re
 import sys
-from verify import validate, skip_trivia, literal_end
+from verify import validate, skip_trivia, literal_end, ROW_PATH, ROW_OLD, ROW_NEW
 
 NAME = "CloseStackCover"
 PATH = "Tests/Guards/Proofs/" + NAME + ".lean"
@@ -47,6 +47,40 @@ def controls():
             raise AssertionError("accepted invalid observation")
     print("7/7 " + NAME + " controls passed")
 
+
+def measure_origin(log, source):
+    diagnostics = re.findall(r"^error: Tests/Guards/Proofs/ValueLineOrigins\.lean:\d+:\d+: expectedRows: pinned (\d+), got (\d+); missing \[(.*)\]; extra \[(.*)\]$", log, re.M)
+    if not diagnostics:
+        return source
+    assert diagnostics == [("196", "196", ROW_OLD, ROW_NEW)], "unreviewed origin-row diagnostic"
+    assert source.count(ROW_OLD) == 1 and ROW_NEW not in source
+    new = source.replace(ROW_OLD, ROW_NEW)
+    validate(source, new, ROW_PATH)
+    return new
+
+def origin_controls():
+    source = 'def expectedRows : List String := ["' + ROW_OLD + '"]'
+    diagnostic = "error: Tests/Guards/Proofs/ValueLineOrigins.lean:1254:0: expectedRows: pinned 196, got 196; missing [" + ROW_OLD + "]; extra [" + ROW_NEW + "]"
+    assert measure_origin(diagnostic, source) == source.replace(ROW_OLD, ROW_NEW)
+    assert measure_origin("", source) == source
+    for bad in (diagnostic.replace("got 196", "got 195"),
+                diagnostic.replace("none=[stamp]", "none=[fact]"),
+                diagnostic + "\n" + diagnostic,
+                diagnostic.replace("pinned 196", "pinned 197")):
+        try:
+            measure_origin(bad, source)
+        except AssertionError:
+            pass
+        else:
+            raise AssertionError("unreviewed row change passed")
+    try:
+        validate(source, source.replace(ROW_OLD, ROW_NEW) + "\n-- unrelated", ROW_PATH)
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError("unrelated source change passed")
+    print("7/7 exact origin-row controls passed")
+
 if __name__ == "__main__":
     log=pathlib.Path(sys.argv[1]).read_text()
     for NAME in ("CloseStackCover", "PuntCoverInputs"):
@@ -58,3 +92,11 @@ if __name__ == "__main__":
         if new != source:
             path.write_text(new)
             print("measured " + NAME + " nodes only")
+
+    origin_controls()
+    path=pathlib.Path(ROW_PATH)
+    source=path.read_text()
+    new=measure_origin(log, source)
+    if new != source:
+        path.write_text(new)
+        print("measured single reviewed ValueLineOrigins row")

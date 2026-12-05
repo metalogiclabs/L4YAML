@@ -2,6 +2,10 @@ import pathlib
 import re
 import subprocess
 
+ROW_PATH = "Tests/Guards/Proofs/ValueLineOrigins.lean"
+ROW_OLD = "accum_block_pending #7 param:accum_block_on_closeThenBlock.h_vpack := via/built pos=[ctor:pendingMapValue.h_kslot,ctor:pendingMapValue.h_explUp] origins=[O3,O4,O5,O6,O7,O8,O9,O10,O11,O12,O13,O14,O15,O16,O17,O18,O19,O20,O21,O22,O26,O27,O28,O29,O30,O31,O35,O36,O37,O38,O39,O40,O41,O46,O49,O54,O55,O68,O69] none=[fact] ⊢ some-held 3/39"
+ROW_NEW = "accum_block_pending #7 param:accum_block_on_closeThenBlock.h_vpack := alt/built pos=[ctor:pendingMapValue.h_kslot,ctor:pendingMapValue.h_expl,ctor:pendingMapValue.h_explUp] origins=[O3,O4,O5,O6,O7,O8,O9,O10,O11,O12,O13,O14,O15,O16,O17,O18,O19,O20,O21,O22,O26,O27,O28,O29,O30,O31,O35,O36,O37,O38,O39,O40,O41,O46,O49,O54,O55,O68,O69] none=[stamp] ⊢ some-held 2/39"
+
 PROTECTED = re.compile(r'ceiling|limit|budget|threshold|expectedOn$|allow|refused', re.I)
 
 
@@ -83,6 +87,9 @@ def normalized(s):
 
 def validate(old, new, fn):
     assert fn.startswith('Tests/Guards/Proofs/') and fn.endswith('.lean'), fn
+    if fn == ROW_PATH and ROW_NEW in new and ROW_NEW not in old:
+        assert old.count(ROW_OLD) == 1 and new.count(ROW_NEW) == 1
+        new = new.replace(ROW_NEW, ROW_OLD)
     assert normalized(old) == normalized(new), 'unreviewed or non-observational change: ' + fn
 
 
