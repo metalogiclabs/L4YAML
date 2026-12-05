@@ -88,6 +88,90 @@ lemma open_or_debt {start : SurfPos} {sc prep : ScannerState} {c : Char}
     · exact .inr ⟨block,scan,ec,eo,[],t,corr,.inr ⟨rfl,m,route,g⟩⟩
   · exact .inr ⟨block,scan,ec,eo,p,t,corr,.inl residual⟩
 
+
+/-- Geometry supplied by the existing scanner-side pending witness, without
+    identifying its hidden grammar width with the T-side width. -/
+def SGeometryReady (sc : ScannerState) (scan : SurfPos) : Prop :=
+  sc.needIndentCheck = false ∧ NextIsSep sc ∧ 0 < scan.col
+
+/-- The other S-side park families remain explicit. They are not claimed
+    disjoint from geometry readiness, or impossible at a real opening. -/
+def SResidual (start block scan : SurfPos) (sc : ScannerState) : Prop :=
+  (block = scan ∧ scan.col = 0 ∧ GStar SLDocumentPrefix start scan ∧
+    sc.currentIndent < 0) ∨
+  CompletedTail sc ∨
+  (SCDocumentEnd block scan ∧ sc.currentIndent < 0) ∨
+  (SLYamlStream start block ∧
+    (sc.simpleKeyAllowed = true ∨ sc.simpleKey.possible = true))
+
+lemma s_geometry_or_residual {start block scan : SurfPos} {sc : ScannerState}
+    (h : PendingNode sc false start block scan) (hnf : sc.inFlow = false) :
+    SGeometryReady sc scan ∨ SResidual start block scan sc := by
+  cases h with
+  | noPending _ _ hcol _ hprefix _ htop _ =>
+    exact .inr (.inl ⟨rfl, hcol.resolve_right (by simp [hnf]), hprefix hnf, htop hnf⟩)
+  | pendingContent => exact .inr (.inr (.inl (by assumption)))
+  | pendingBlockContent => exact .inr (.inr (.inl (by assumption)))
+  | pendingDocEnd => exact .inr (.inr (.inr (.inl ⟨by assumption, by assumption⟩)))
+  | pendingFlow => exact .inr (.inr (.inr (.inr ⟨by assumption, by assumption⟩)))
+  | pendingProps =>
+    exact .inl ⟨by assumption, (show sc.inFlow = false → NextIsSep sc from by assumption) hnf,
+      by assumption⟩
+  | pendingDocStart _ _ scan _ hnic _ _ _ _ hnic0 =>
+    refine .inl ⟨hnic, (show sc.inFlow = false → NextIsSep sc from by assumption) hnf, ?_⟩
+    by_contra hh
+    have hz : scan.col = 0 := by omega
+    have hbad := hnic0 hz
+    rw [hnic] at hbad
+    cases hbad
+  | pendingBlock _ _ scan n _ _ hf _ hcol =>
+    exact .inl ⟨hf.1, (show sc.inFlow = false → NextIsSep sc from by assumption) hnf,
+      by omega⟩
+  | pendingMapValue _ _ _ n _ hf =>
+    exact .inl ⟨hf.1, (show sc.inFlow = false → NextIsSep sc from by assumption) hnf,
+      by assumption⟩
+
+/-- On the geometry-ready S families, the exact demand is an upper bound
+    on the original T-side width, NOT equality with the S-side width.
+    Preserve residual S families and T route families separately. -/
+lemma open_or_width_debt {start : SurfPos} {sc prep : ScannerState} {c : Char}
+    (d : Depth0 start sc) (clear : sc.directivesPresent = false)
+    (h0 : sc.flowLevel = 0) (hpark : OpenParked sc prep)
+    (hc : c = '[' ∨ c = '{') :
+    OpenFacts start sc prep c ∨
+      (∃ block scan, ScannerSurfCorr sc scan ∧ SResidual start block scan sc) ∨
+      (∃ block scan ec eo p, TSLYamlStream start sc block ec eo p ∧ ScannerSurfCorr sc scan ∧
+        (ResidualRoute start block scan ec eo p ∨
+          (p = [] ∧ ∃ m, ContentPark start scan c ec m eo ∧ minContentIndentOf sc < m))) := by
+  obtain ⟨block,scan,ec,eo,p,t,corr,h⟩ := current_route_or_residual d clear hc
+  obtain ⟨flag,g,bl,f,ss,hg,hf,hp,hd,hcorr,hbl⟩ := d.2.1
+  have he := ScannerSurfCorr_unique hcorr corr
+  subst ss
+  have hflag : flag = false := by
+    cases flag with
+    | false => rfl
+    | true =>
+      have ht := hd rfl
+      rw [clear] at ht
+      cases ht
+  subst flag
+  have hnf : sc.inFlow = false := by
+    unfold ScannerState.inFlow
+    rw [h0]
+    rfl
+  rcases s_geometry_or_residual hp hnf with ⟨hnic,hnext,hpos⟩ | sr
+  · rcases h with ⟨hp,m,route⟩ | residual
+    · subst p
+      by_cases hm : m ≤ minContentIndentOf sc
+      · exact .inl (actualParkFacts d.2.1 d.2.2 h0 clear t corr route ⟨hnic,hm⟩
+          hnext hpark.1 (.inl hpos))
+      · exact .inr (.inr ⟨block,scan,ec,eo,[],t,corr,.inr ⟨rfl,m,route,by omega⟩⟩)
+    · exact .inr (.inr ⟨block,scan,ec,eo,p,t,corr,.inl residual⟩)
+  · exact .inr (.inl ⟨f,scan,corr,sr⟩)
+
+#print axioms s_geometry_or_residual
+#print axioms open_or_width_debt
+
 #print axioms route_or_residual
 #print axioms current_route_or_residual
 #print axioms open_or_debt
