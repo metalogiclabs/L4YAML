@@ -1,0 +1,51 @@
+name: Actual block carrier and root origin
+on:
+  push:
+    branches: [research/actual-block-carrier-51fa0f78]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  price:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install pinned Lean
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Install native dependencies
+        run: sudo apt-get update -qq && sudo apt-get install -y libsqlite3-dev pkg-config ripgrep
+      - name: Exact source and bounded compiler price
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qualification .lake/build/lib/lean/Research/FlowBlock
+          git rev-parse HEAD HEAD^{tree} HEAD^ | tee qualification/identity.txt
+          test "$(git rev-parse HEAD^)" = "baa21391adb4190a048a24ccb5f2cc8a3e039e83"
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
+          lean --version | tee qualification/toolchain.txt
+          git diff HEAD^ HEAD --stat | tee qualification/diff.txt
+          sha256sum Research/FlowBlock/*.lean > qualification/source-sha256.txt
+          lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.CapstoneAttr > qualification/dependencies.log 2>&1
+          mkdir -p .lake/build/lib/lean/Research/FlowBlock
+          for mod in ProofPacket TraceKeyLift RetainedClose FrozenFlow OpenOrigin Producer MappingContinuation BlockCarrier; do
+            lake env lean -j1 "Research/FlowBlock/$mod.lean" -o ".lake/build/lib/lean/Research/FlowBlock/$mod.olean" > "qualification/$mod.log" 2>&1 || { tail -100 "qualification/$mod.log"; exit 1; }
+            if rg -n 'sorryAx|error:' "qualification/$mod.log"; then exit 1; fi
+          done
+          lake env lean -j1 Research/FlowBlock/BlockCarrierAudit.lean > qualification/axiom-replay.log 2>&1 || { cat qualification/axiom-replay.log; exit 1; }
+          cat qualification/axiom-replay.log
+          git diff --exit-code
+          printf 'PASS\n' > qualification/result.txt
+      - name: Retain proof and compiler evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: block-carrier-${{ github.sha }}
+          path: |
+            qualification/
+            Research/FlowBlock/BlockCarrier*.lean
