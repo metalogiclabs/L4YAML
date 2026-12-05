@@ -1,0 +1,110 @@
+name: Park consumer exact baseline differential
+on:
+  push:
+    branches: [research/park-consumer-census-differential-439a2286]
+permissions:
+  contents: read
+jobs:
+  compare-inputs:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: baseline
+            ref: 5b553b41f69278c5bb4584374d4a8524d7d2ba18
+          - label: candidate
+            ref: 439a2286a0b7a9e5e5ed1451623f12385a4d3144
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          submodules: recursive
+      - name: Pin source and toolchain
+        run: |
+          set -euo pipefail
+          mkdir -p qualification
+          test "$(git rev-parse HEAD)" = "${{ matrix.ref }}"
+          git rev-parse HEAD HEAD^{tree} > qualification/identity.txt
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          sudo apt-get update -qq && sudo apt-get install -y libsqlite3-dev pkg-config ripgrep
+      - name: Original gates and explicit native executable build
+        run: |
+          set -uo pipefail
+          run_gate() {
+            local name="$1"; shift
+            "$@" > "qualification/$name.log" 2>&1
+            printf '%s %s\n' "$name" "$?" | tee -a qualification/gates.tsv
+          }
+          lean --version > qualification/toolchain.txt
+          run_gate full-build lake build
+          run_gate native-executables lake build tests demo limittests
+          for exe in tests demo limittests; do
+            run_gate "native-$exe" ".lake/build/bin/$exe"
+          done
+          run_gate native-tests lake run run-all-tests -- docs/reports
+          run_gate stats lake exe collect-stats
+          run_gate hygiene lake run check-hygiene
+          run_gate dead-census lake run dead-census -- --check
+          git diff --exit-code > qualification/tracked-diff.log
+      - name: Measure exact step-holder membership without changing assertions
+        if: always()
+        run: |
+          set -euo pipefail
+          f=Tests/Guards/Proofs/DispatchPrice.lean
+          cp "$f" qualification/DispatchPrice.original
+          trap 'cp qualification/DispatchPrice.original "$f"' EXIT
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("Tests/Guards/Proofs/DispatchPrice.lean")
+          s = p.read_text()
+          needle = "      stepHolders := stepHolders + 1"
+          assert s.count(needle) == 1
+          p.write_text(s.replace(needle, needle + '\n      if tag == "SPEC" then logInfo m!"PARK_HOLDER {n}"'))
+          PY
+          git diff -- "$f" > qualification/diagnostic-only.patch
+          set +e
+          lake build Tests.Guards.Proofs.DispatchPrice > qualification/holder-probe.log 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > qualification/holder-probe-exit.txt
+          sed -nE 's/^.*PARK_HOLDER ([^[:space:]]+).*$/\1/p' qualification/holder-probe.log | LC_ALL=C sort -u > qualification/holders.txt
+          wc -l qualification/holders.txt
+          test -s qualification/holders.txt
+          cp qualification/DispatchPrice.original "$f"
+          git diff --exit-code -- "$f"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: park-differential-${{ matrix.label }}
+          path: qualification/
+  compare-membership:
+    needs: compare-inputs
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: park-differential-*
+          path: differential
+      - name: Compare exact membership and native outcomes
+        run: |
+          set -euo pipefail
+          b=differential/park-differential-baseline
+          c=differential/park-differential-candidate
+          test "$(wc -l < "$b/holders.txt")" = 2131
+          test "$(wc -l < "$c/holders.txt")" = 2132
+          comm -13 "$b/holders.txt" "$c/holders.txt" | tee differential/added.txt
+          comm -23 "$b/holders.txt" "$c/holders.txt" | tee differential/removed.txt
+          cat "$b/gates.tsv" "$c/gates.tsv"
+          test "$(wc -l < differential/added.txt)" = 1
+          test ! -s differential/removed.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: park-differential-comparison
+          path: differential/
