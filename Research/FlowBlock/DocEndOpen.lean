@@ -271,11 +271,12 @@ lemma openAfterMarker {start tblock scan : SurfPos} {before sc out : ScannerStat
     openWithZeroRoute start sc out hok h0 h1
       (fun p d hp => facts_of_marker s h0 beforeCorr atMarker hmark beforeBase clear
         t marker corr hp)
+  have hout := BlockCarrier.step s hok
   obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,bundle⟩ := s
   have hneg := (marker_payment beforeCorr atMarker hmark beforeBase marker corr).2.2
   have he := (preprocess_base_events hpre bundle hneg []).trans t.events
   have hev : ev = ec ++ [.endDocument] := congrArg Prod.fst (hgo.symm.trans he)
-  exact ⟨base,hev ▸ hinv,BlockCarrier.step s hok⟩
+  exact ⟨base,hev ▸ hinv,hout⟩
 
 #print axioms emptyTraceStack
 #print axioms preprocess_base_events

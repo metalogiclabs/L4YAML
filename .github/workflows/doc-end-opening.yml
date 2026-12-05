@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-          fetch-depth: 3
+          fetch-depth: 4
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
@@ -27,11 +27,13 @@ jobs:
           set -euo pipefail
           mkdir -p qualification .lake/build/lib/lean/Research/FlowBlock
           git rev-parse HEAD HEAD^{tree} HEAD^ | tee qualification/identity.txt
-          test "$(git rev-parse HEAD^)" = "395ab7b68bc9dd6a5a3741899276d1f711aeefcf"
-          test "$(git rev-parse HEAD^^)" = "3c3e5b0c15ddd818019a3b6e855c9b6200022cf4"
-          test "$(git rev-parse HEAD^^{tree})" = "43bb08e9e535ddec3ba85a9b33d939f039de6014"
-          test "$(git rev-parse HEAD^^^{tree})" = "1c2e8bfdf7492d9a736037bc0a3834e8669b9bb3"
-          git diff --exit-code HEAD^^ HEAD -- . ':!Research/FlowBlock/DocEndOpen.lean' ':!Research/FlowBlock/DocEndOpenAudit.lean' ':!.github/workflows/doc-end-opening.yml'
+          test "$(git rev-parse HEAD^)" = "e53b753b260a962d65d48926b5827d3ad59486b8"
+          test "$(git rev-parse HEAD^^)" = "395ab7b68bc9dd6a5a3741899276d1f711aeefcf"
+          test "$(git rev-parse HEAD^^^)" = "3c3e5b0c15ddd818019a3b6e855c9b6200022cf4"
+          test "$(git rev-parse HEAD^^{tree})" = "3fc151b0987c5ef91dbbe9d604d8a15277db6c10"
+          test "$(git rev-parse HEAD^^^{tree})" = "43bb08e9e535ddec3ba85a9b33d939f039de6014"
+          test "$(git rev-parse HEAD^^^^{tree})" = "1c2e8bfdf7492d9a736037bc0a3834e8669b9bb3"
+          git diff --exit-code HEAD^^^ HEAD -- . ':!Research/FlowBlock/DocEndOpen.lean' ':!.github/workflows/doc-end-opening.yml'
           test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
           lean --version | tee qualification/toolchain.txt
           git diff HEAD^ HEAD --stat | tee qualification/diff.txt
