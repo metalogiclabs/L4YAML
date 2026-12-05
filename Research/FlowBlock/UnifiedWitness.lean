@@ -4,6 +4,7 @@ public import Research.FlowBlock.EndToEndWitness
 public meta import Research.FlowBlock.SavedFlowKey
 public meta import Research.FlowBlock.LocalKeySpan
 public meta import Research.FlowBlock.EndToEndWitness
+public meta import Research.FlowBlock.RootProducer
 public section
 namespace FlowBlockResearch.UnifiedWitness
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs
@@ -39,12 +40,18 @@ lemma interiorInv : FlowToColon.KeyMappingFlowAt (p 0) (p 0) (p 0) [] (st 2) :=
   (FlowToColon.preserve openingInv EndToEndWitness.step1 (by simp [EndToEndWitness.level1])).1
     (by simp [EndToEndWitness.level2])
 
-/-- The exact close/colon chain, with the saved column supplied by actual
-production preservation and no-break read from the actual UTF-8 span. -/
-lemma colon : TDepth0 (p 0) (st 4) :=
-  FlowToColon.closeThenColon interiorInv EndToEndWitness.step2
-    (by simp [EndToEndWitness.level2]) EndToEndWitness.level3
-    (by native_decide) (by native_decide) (by native_decide)
+/-- The general root producer constructs its origin, preserves the saved
+column and consumes the full actual colon step. Instantiate it here, rather
+than supply this input's hand-built mapping route. -/
+lemma colon : TDepth0 (p 0) (st 4) := by
+  obtain ⟨closed,out,hclosed,hstep,_,depth⟩ :=
+    RootProducer.colon_of_rootWalk (input := input) (k := 1) (by native_decide)
+  have actual : OwnerWitness.P158.stateAt input 3 = some (st 3) := by native_decide
+  rw [actual] at hclosed
+  cases hclosed
+  rw [EndToEndWitness.step3] at hstep
+  cases hstep
+  exact depth
 
 /-- All existing gap fields remain constructed; the block colon field now
 uses the strengthened actual saved-key/span continuation. This is still the

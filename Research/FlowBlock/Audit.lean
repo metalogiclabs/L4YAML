@@ -3,6 +3,7 @@ import all Research.FlowBlock.SavedFlowKey
 import all Research.FlowBlock.LocalKeySpan
 import all Research.FlowBlock.FlowToColon
 import all Research.FlowBlock.UnifiedWitness
+import all Research.FlowBlock.RootProducer
 import all Research.FlowBlock.ProofPacket
 import all Research.FlowBlock.MappingContinuation
 import all Research.FlowBlock.EndToEndWitness
@@ -22,7 +23,10 @@ import all Research.FlowBlock.ProducerTests
 public meta import L4YAML.CapstoneAttr
 open Lean Elab Command in
 run_cmd do
-  let names := [``FlowBlockResearch.SavedFlowKey.actualStep,
+  let names := [``FlowBlockResearch.RootProducer.colon_of_rootWalk,
+    ``FlowBlockResearch.RootProducer.rows_produce,
+    ``FlowBlockResearch.RootProducer.exclusions,
+    ``FlowBlockResearch.SavedFlowKey.actualStep,
     ``FlowBlockResearch.SavedFlowKey.noSync_counterexample,
     ``FlowBlockResearch.LocalKeySpan.key_of_localWalk,
     ``FlowBlockResearch.LocalKeySpan.rows_produce,
@@ -67,8 +71,10 @@ run_cmd do
           if !seen.contains child && !parents.contains child then
             parents := parents.insert child n
         pending := next ++ pending
-  for n in [``FlowBlockResearch.UnifiedWitness.openingInv,
-      ``FlowBlockResearch.FlowToColon.closeThenColon,
+  for n in [``FlowBlockResearch.RootProducer.origin_of_preprocess,
+      ``FlowBlockResearch.RootProducer.mapping_at,
+      ``FlowBlockResearch.RootProducer.colon_of_rootWalk,
+      ``FlowBlockResearch.FlowToColon.preserve,
       ``FlowBlockResearch.SavedFlowKey.actualStep,
       ``FlowBlockResearch.LocalKeySpan.spanB_noBreak,
       ``FlowBlockResearch.LocalKeySpan.remaining_corr,
@@ -91,4 +97,4 @@ run_cmd do
         | none => break
         | some par => path := par :: path; cur := par
       throwError "Final proof fell back to hand-built key path: {path}"
-  logInfo "End-to-end lineage passed: saved-key preservation and local UTF-8 span -> generated flow key -> actual colon -> value -> EOF fold; no hand-built key fallback"
+  logInfo "End-to-end lineage passed: root producer constructs mapping origin -> saved-key preservation and local UTF-8 span -> generated flow key -> full actual colon -> value -> EOF fold; no hand-built key fallback"

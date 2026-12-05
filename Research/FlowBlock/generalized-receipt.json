@@ -1,17 +1,17 @@
 {
-  "state": "WARRANTED_HOSTED",
-  "scope": "fixed-origin mapping continuation and full saved-key production preservation; UTF-8 local-span first-open key producer; generic close/colon transfer; finite unified ScanTraceGap on [a]: b",
-  "independent_axiom_replays": 131,
+  "state": "WARRANTED_LOCAL",
+  "scope": "actual first-root mapping-origin producer and full colon transition; saved-key and UTF-8 local span; finite unified [a]: b ScanTraceGap through value and EOF",
+  "independent_axiom_replays": 126,
   "producer_positive_cases": 11,
   "producer_scope_controls": 5,
   "global_R2_retirements": 0,
   "universal_B": "UNKNOWN",
   "hosted_run": 47450526295,
   "hosted_source": "d65e1fa51f52804c6db39dd0d39def7a63791bd0",
-  "hosted_result": "SUCCESS",
+  "hosted_result": "SUCCESS_FOR_PREDECESSOR_ONLY",
   "source_sha256": {
-    "Research/FlowBlock/Audit.lean": "4d5bc203faab464b01dd7e80a53a3457be554ec3e8e1f97f6a2a9b14d77086de",
-    "Research/FlowBlock/EndToEndWitness.lean": "85bfd70d758eb6d11482a88372b9a1e754af02234530472fa037d2b01ff42dcc",
+    "Research/FlowBlock/Audit.lean": "8ccb820ce636cc3c6a32f38dab38279e835d81efbe9ecf0e9f24d40b46c7dc45",
+    "Research/FlowBlock/EndToEndWitness.lean": "69e866872e323ffb6bb580ddb1a6076e6e0a263696def7ec82c0aaa0dd4328d8",
     "Research/FlowBlock/FlowToColon.lean": "7e994a919aa45d987392570105c0739571aeacdcf5d21d0797ff2f41c9dbeb5b",
     "Research/FlowBlock/FrozenFlow.lean": "5259b0bc808b2c5f6ed5bc361e3c324526af7378edc592b40c7fca988573b283",
     "Research/FlowBlock/LocalKeySpan.lean": "7666dffc19edc6e054c37ea2bc774ce8da6e39fba9ce52ecd8bd2331b021ff76",
@@ -21,16 +21,17 @@
     "Research/FlowBlock/ProducerTests.lean": "9be84332eda8304e3c8f9ecf7f9edd0366aabeb275f76b03742f74f1fc0fea11",
     "Research/FlowBlock/ProofPacket.lean": "66cabd69a39b5fa57bbded64934c56c7844fe8c0c06260d4dbd3693c5abe2301",
     "Research/FlowBlock/RetainedClose.lean": "2a7efb2a89e3e519fc02d1d8a524c2f197475f63dbe6d162da6c1fee18e41428",
+    "Research/FlowBlock/RootProducer.lean": "8a60acd9fa251e6b161f07e204a46217de00b2abe0fc530faf66fa510bf86f8c",
     "Research/FlowBlock/SavedFlowKey.lean": "b7e43160593df1870ad424cf7dd746c84f254d5784eeb33535263a28710638fe",
     "Research/FlowBlock/TraceKeyLift.lean": "a2b36dc94dcfcb2816162731d00f27fcadec699b1eeab259c174943940177e93",
-    "Research/FlowBlock/UnifiedWitness.lean": "243f2982420d996a23f04cbdbb29f56107048d46e67c7ebb306f9c5e1f31905e"
+    "Research/FlowBlock/UnifiedWitness.lean": "8a8f448b9de7c85c7268248feca577ad8f90f1e5365f6009c00816c36e999c2e"
   },
   "R2_reconciled_page_revision": "2026-12-04T21:57:06.981Z",
   "R2_ProducerDomain_sha256": "fe15ba9b9cb8daf0e5d959ca849e1a9ba30d7ff7b79da14889e7532250dbf103",
-  "proof_lineage": "PASS: saved-key preservation and local UTF-8 span, generated key, mapping thaw, owner close, actual colon, EOF fold; manual key path excluded",
+  "proof_lineage": "PASS: initial mapping origin constructed from seed preprocessing, arbitrary interior joined invariant, owner close bundle spent by actual colon, generated key/value/EOF fold; manual key path excluded",
   "hosted_artifact": 15903996924,
   "hosted_artifact_sha256": "1ff1d384674167f1f5a3f44073720dae91219daad2446134ed0b95998ebea3ce",
-  "current_source_hosted_result": "SUCCESS",
+  "current_source_hosted_result": "PENDING",
   "hosted_independent_axiom_replays": 131,
   "hosted_global_hygiene": {
     "theorems": 16976,
@@ -62,6 +63,17 @@
       "DOCS.md",
       "Tests/AdversarialInstantiation.lean"
     ],
-    "later_PR412_qualification": "NOT_RUN; production declarations unchanged, corrected upstream tests not covered by this run"
+    "later_PR412_qualification": "NOT_RUN; production declarations unchanged, corrected upstream tests not covered by this run",
+    "relation_to_current_source": "SUCCESS_FOR_PREDECESSOR_ONLY; RootProducer follow-up not covered"
+  },
+  "root_producer": {
+    "state": "WARRANTED_LOCAL",
+    "positive_cases": 9,
+    "scope_controls": 5,
+    "mapping_origin_assumed": false,
+    "full_colon_step": true,
+    "owner_closing_bundle_consumed": true,
+    "scope": "first scanner step opens flow; key begins at column zero; immediate colon; executable local-span, saved-column and actual-dispatch agreement checks",
+    "later_or_property_prefixed_producers": "UNKNOWN"
   }
 }

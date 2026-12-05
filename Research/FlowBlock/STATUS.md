@@ -4,7 +4,13 @@
 
 ## Checked results
 
-The current proof source passed clean hosted qualification with Lean 4.36.0 on both the original #411 baseline and the published item-560 baseline. `Audit.lean` independently replayed 131 nonstandard axiom claims on the former and 137 on the latter (six additional inherited claims), and checked the final theorem's transitive dependencies. All 14 research proof source hashes match across both artifacts. No `sorryAx` or unvalidated axiom was admitted.
+The current RootProducer follow-up compiled locally with Lean 4.36.0. All 126 nonstandard claims in its selected proof closure independently replayed; the strengthened final dependency guard passed. The smaller count reflects replacement of concrete native certificates by general producer proofs, not removal of the replay gate. This follow-up awaits its own clean hosted qualification.
+
+`RootProducer.origin_of_preprocess` constructs the first root mapping origin from the actual seed prefix and preprocessing, using only the standard foundational axioms. `colon_of_rootWalk` supplies that origin, preserves the joined grammatical/physical invariant through arbitrary nested interiors and consumes the full actual colon step. It spends Nicolas's `P159.W.close_of_walkB` bundle in the colon proof. Its executable domain requires the first step to open flow at column zero, an immediate colon, a locally single-line UTF-8 span, the saved opening column and agreement of the actual colon step with the dispatcher. It assumes no key or mapping continuation. Nine positive cases and five exclusion controls compiled. Later opens, top-level property prefixes and indented root keys need other producer families.
+
+`UnifiedWitness.colon` now instantiates that general actual producer. Its final value/EOF fold therefore spends the constructed origin as well as physical saved-key preservation, retained completed flow content and the owner's closing bundle. The earlier manually supplied root origin is replaced in `EndToEndWitness.originBeforeKey` too.
+
+The preceding 14-file proof packet passed clean hosted qualification on both the original #411 and the exact item-560 baseline: 131 / 137 independently replayed claims, respectively. Those exact results remain recorded below and do not automatically cover this 15-file follow-up.
 
 - `TraceKeyLift` converts all TEN annotated flow grammar types to key context, preserving the exact event list. The only residual is a line break or exhausted input.
 - `FlowInvAt` retains the opening cursor and pre-open events. The actual opening and flow-step proofs preserve those indices through arbitrary nested interiors and return completed annotated content at the base close.
@@ -21,14 +27,14 @@ The finite B still enumerates this input's actual block states. This is the firs
 
 ## Qualification boundary
 
-The full strengthened packet has two clean hosted results:
+The predecessor saved-key/local-span packet has two clean hosted results:
 
 | Exact proof source | Baseline | Run | Independent replays | Global hygiene |
 |---|---|---|---|---|
 | `d65e1fa51f52804c6db39dd0d39def7a63791bd0` | original #411 source | [47450526295](https://github.com/metalogiclabs/L4YAML/actions/runs/47450526295) SUCCESS | 131 | 16,976 theorems; 0 sorries; 0 unvalidated axioms; 727/727 raw axioms validated |
 | `baa21391adb4190a048a24ccb5f2cc8a3e039e83` | exact item-560 / #412 head `357313ad`, including merged #410 and #411 | [47453243939](https://github.com/metalogiclabs/L4YAML/actions/runs/47453243939) SUCCESS | 137 | 16,989 theorems; 0 sorries; 0 unvalidated axioms; 733/733 raw axioms validated |
 
-Both runs compiled all 13 research modules plus the audit, passed the required dependency guard, and passed keyword, import-closure, serialization hygiene, gate-vocabulary, closure-log, documentation graph and both census gates. The forward comparison changes no upstream production file. The same 14 proof sources passed on both baselines; the replay-count increase is inherited from the newer production environment.
+Both predecessor runs compiled all 13 then-current research modules plus the audit, passed the required dependency guard, and passed keyword, import-closure, serialization hygiene, gate-vocabulary, closure-log, documentation graph and both census gates. The forward comparison changes no upstream production file. The same 14 proof sources passed on both baselines; the replay-count increase is inherited from the newer production environment.
 
 Artifact 15903996924 has SHA-256 `1ff1d384674167f1f5a3f44073720dae91219daad2446134ed0b95998ebea3ce`. Artifact 15904757978 has SHA-256 `5861d5287b14a5863aaf5ea1dfc9d7c5e94b3c43bd6c1f7ada446021350ce6f0`. Both ZIP hashes, recorded commit heads, PASS markers, axiom logs, hygiene logs and all 14 proof hashes were independently checked after download; both ZIPs are retained in `evidence/`.
 
@@ -44,6 +50,6 @@ The earlier consumer-only `Continuation.lean` is superseded by ProofPacket and M
 
 ## Remaining production work
 
-See `RESIDUAL.md`: supply the mapping origin and demanded-column coverage at every reachable block producer, tie restored key ownership to its real grammatical start, prove the executable local-span condition from all reachable implicit-key producers, and cover later/top-level property-prefixed opens. The R2 direct-or-enclosing packet domain is already proved by the concurrent writer work; incoming coverage remains open.
+See `RESIDUAL.md`: extend the constructed first-root origin to later/property-prefixed and indented producers, supply demanded-column coverage at every reachable block producer, tie restored key ownership to its real grammatical start, prove the executable local-span condition from all reachable implicit-key producers, and cover later/top-level property-prefixed opens. The R2 direct-or-enclosing packet domain is already proved by the concurrent writer work; incoming coverage remains open.
 
 Upstream #411 has merged. Item 560 is public in #412: its OpenFacts producer analysis leaves the implicit-key continuation clause open, which this packet partly addresses. The planned SDepth0 fold, third OpenFacts side and S/T park tie are excluded from this work; unpublished items 561–562 remain unreconciled. No production integration or maintainer message is claimed. Heath requested waiting until the work is complete before contacting Nicolas.

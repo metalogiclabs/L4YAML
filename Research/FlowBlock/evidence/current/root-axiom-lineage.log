@@ -1,0 +1,2 @@
+Generalized handoff axiom replay passed: 126 nonstandard claims independently checked
+End-to-end lineage passed: root producer constructs mapping origin -> saved-key preservation and local UTF-8 span -> generated flow key -> full actual colon -> value -> EOF fold; no hand-built key fallback

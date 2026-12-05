@@ -2,6 +2,7 @@ module
 public import Research.FlowBlock.ProofPacket
 public import Research.FlowBlock.Producer
 public import Research.FlowBlock.MappingContinuation
+public import Research.FlowBlock.RootProducer
 public meta import Research.FlowBlock.Producer
 public meta import Research.FlowBlock.ProofPacket
 public meta import L4YAML.Scanner.Scanner
@@ -67,8 +68,7 @@ lemma closedFromFlow : ClosedFlowAt (p 0) (p 0) [] (st 3) := by
 
 /-- The mapping route exists before opening the flow key. -/
 lemma originBeforeKey : MappingOrigin (p 0) (p 0) (p 0) [] := by
-  exact ⟨p 0,p 0,[],[],[],beforeColon.stream,.zero _,.bare rfl,rfl,
-    by simpa [p] using rootMapRoute⟩
+  exact RootProducer.origin_of_preprocess preprocess0 corrPrep rfl
 
 /-- The generic thaw produces the key, uses the owner's actual closing bundle,
 and applies the real colon production. -/
