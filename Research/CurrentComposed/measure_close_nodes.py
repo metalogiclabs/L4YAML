@@ -92,8 +92,14 @@ def measure_lite(log, source):
     return new
 
 
-def measure_commented_pin(log, source):
-    pattern = r"^error: Tests/Guards/Proofs/HypothesisReaderCensus\.lean:\d+:\d+: the MODULE CENSUS moved\.\nexpected:\s*([^\n]+)\ngot:\s*([^\n]+)\n"
+def measure_commented_pin(log, source, module="HypothesisReaderCensus"):
+    configs = {
+        "HypothesisReaderCensus": ("the MODULE CENSUS moved.", "expectedModuleTally"),
+        "PremiseNecessityCensus": ("the PEELED module census moved.", "expectedModuleTallyP"),
+    }
+    title, pin = configs[module]
+    path = "Tests/Guards/Proofs/" + module + ".lean"
+    pattern = r"^error: " + re.escape(path) + r":\d+:\d+: " + re.escape(title) + r"\nexpected:\s*([^\n]+)\ngot:\s*([^\n]+)\n"
     matches = list(re.finditer(pattern, log, re.M))
     if not matches:
         return source, log
@@ -108,7 +114,7 @@ def measure_commented_pin(log, source):
         return result
     before, after = fields(old), fields(actual)
     assert [x[0] for x in before] == [x[0] for x in after], "module field set changed"
-    header = re.search(r"^def expectedModuleTally : String :=", source, re.M)
+    header = re.search(r"^def " + pin + r" : String :=", source, re.M)
     assert header
     start = skip_trivia(source, header.end())
     end = literal_end(source, start)
@@ -120,7 +126,7 @@ def measure_commented_pin(log, source):
                       lambda m: m[1] + "=" + values[m[1]], body)
     assert runtime(new_body) == actual
     new = source[:start+1] + new_body + source[end:]
-    validate(source, new, "Tests/Guards/Proofs/HypothesisReaderCensus.lean")
+    validate(source, new, path)
     return new, log[:match.start()] + log[match.end():]
 
 def commented_controls():
@@ -147,14 +153,15 @@ def commented_controls():
 if __name__ == "__main__":
     if sys.argv[1] == "--commented":
         commented_controls()
-        path = pathlib.Path("Tests/Guards/Proofs/HypothesisReaderCensus.lean")
         log = pathlib.Path(sys.argv[2]).read_text()
-        old = path.read_text()
-        new, filtered = measure_commented_pin(log, old)
-        if new != old:
-            path.write_text(new)
-            print("measured expectedModuleTally; comments and literal layout preserved")
-        pathlib.Path(sys.argv[3]).write_text(filtered)
+        for module in ("HypothesisReaderCensus", "PremiseNecessityCensus"):
+            path = pathlib.Path("Tests/Guards/Proofs/" + module + ".lean")
+            old = path.read_text()
+            new, log = measure_commented_pin(log, old, module)
+            if new != old:
+                path.write_text(new)
+                print("measured " + module + "; comments and literal layout preserved")
+        pathlib.Path(sys.argv[3]).write_text(log)
         sys.exit(0)
 
     log=pathlib.Path(sys.argv[1]).read_text()
@@ -181,3 +188,4 @@ if __name__ == "__main__":
     if new != source:
         path.write_text(new)
         print("measured ValueLineOrigins liteNodes only")
+

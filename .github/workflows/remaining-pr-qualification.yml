@@ -1,14 +1,14 @@
-name: Qualify remaining PR snapshot repairs
+name: Qualify peeled census snapshot repair
 on:
   push:
-    branches: [test/remaining-pr-snapshot-retry]
+    branches: [test/remaining-pr-peeled-retry]
 jobs:
   qualify:
     name: qualify (${{ matrix.pr }})
     strategy:
       fail-fast: false
       matrix:
-        pr: [302, 384, 392]
+        pr: [384]
     permissions:
       contents: read
     runs-on: ubuntu-latest
