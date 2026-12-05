@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-          fetch-depth: 4
+          fetch-depth: 5
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
@@ -26,14 +26,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p qualification .lake/build/lib/lean/Research/FlowBlock
-          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD^^ HEAD^^^ | tee qualification/identity.txt
-          test "$(git rev-parse HEAD^)" = "bdf364c23084296748852a28a98c29d046e81e13"
-          test "$(git rev-parse HEAD^^)" = "d81970a7698372aad84c76a91546d2f196525fde"
-          test "$(git rev-parse HEAD^^^)" = "baa21391adb4190a048a24ccb5f2cc8a3e039e83"
-          git diff --exit-code HEAD^ HEAD -- . ':!Research/FlowBlock/BlockCarrier.lean' ':!Research/FlowBlock/BlockCarrierAudit.lean' ':!.github/workflows/actual-block-carrier.yml'
+          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD^^ HEAD^^^ HEAD^^^^ | tee qualification/identity.txt
+          test "$(git rev-parse HEAD^)" = "6cafb839699f04ba8263a9914b5731ae353c0799"
+          test "$(git rev-parse HEAD^^)" = "bdf364c23084296748852a28a98c29d046e81e13"
+          test "$(git rev-parse HEAD^^^)" = "d81970a7698372aad84c76a91546d2f196525fde"
+          test "$(git rev-parse HEAD^^^^)" = "baa21391adb4190a048a24ccb5f2cc8a3e039e83"
+          git diff --exit-code HEAD^ HEAD -- . ':!Research/FlowBlock/BlockCarrier.lean' ':!.github/workflows/actual-block-carrier.yml'
           test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
           lean --version | tee qualification/toolchain.txt
-          git diff HEAD^^^ HEAD --stat | tee qualification/diff.txt
+          git diff HEAD^^^^ HEAD --stat | tee qualification/diff.txt
           sha256sum Research/FlowBlock/*.lean > qualification/source-sha256.txt
           lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.CapstoneAttr > qualification/dependencies.log 2>&1 || { tail -100 qualification/dependencies.log; exit 1; }
           mkdir -p .lake/build/lib/lean/Research/FlowBlock

@@ -93,9 +93,15 @@ lemma rootOrigin {start keyStart base : SurfPos} {headEvents : List Event}
     exact .zero _
   · rw [column]
     intro finish events entries
+    have hself : SSLComments keyStart keyStart := by
+      cases keyStart with
+      | mk chars col =>
+        change col = 0 at column
+        subst col
+        exact .startOfLine _ _ (.nil _)
     simpa using TLYamlStream.bareRoute hprefix finish events
       (TBlockNode.blockMap 0 .blockIn 0 keyStart keyStart keyStart finish [] events
-        (.none _) (.startOfLine _ _ (.nil _)) entries)
+        (.none _) hself entries)
 
 /-- Actual seed hprefix supplies a bare mapping origin at its own cursor.
 Later preprocess moves and reachable property heads are not assumed away. -/
