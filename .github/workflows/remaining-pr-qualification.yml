@@ -1,4 +1,4 @@
-name: Qualify remaining three PRs on merged tag owner
+name: Qualify Core Schema on landed item 561
 on:
   push:
     branches: [test/remaining-pr-producer-retry]
@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pr: [302, 384, 392]
+        pr: [302]
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -17,7 +17,7 @@ jobs:
       LEAN_NUM_THREADS: 2
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
       PR: ${{ matrix.pr }}
-      OWNER: c360cca3d2b4b32a34fe0639a640b1aa31c178d0
+      OWNER: a6cb09ce935eee0fe01aff4fc5f0c4655c7b7a6b
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: nasa-jpl/L4YAML
-          ref: c360cca3d2b4b32a34fe0639a640b1aa31c178d0
+          ref: a6cb09ce935eee0fe01aff4fc5f0c4655c7b7a6b
           path: source
           fetch-depth: 0
           submodules: recursive
@@ -37,7 +37,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           mkdir -p ../results
-          old=$(python3 -c 'import json,os; print(json.load(open("../evidence/Research/RemainingPRs/merged-tag-manifest.json"))[os.environ["PR"]]["old"])')
+          old=$(python3 -c 'import json,os; print(json.load(open("../evidence/Research/RemainingPRs/item561-core-manifest.json"))["old"])')
           git config user.name 'Heath Sanchez'
           git config user.email 'heathsanchez@gmail.com'
           git fetch --no-tags https://github.com/metalogiclabs/L4YAML.git "$old"
@@ -45,9 +45,9 @@ jobs:
           test "$(git merge-base "$old" "$OWNER")" = 0f742ff2312863fd240110f178b7a6c6b2cdf469
           git merge --no-ff --no-commit "$OWNER" > ../results/merge.log 2>&1 || true
           test "$(git rev-parse MERGE_HEAD)" = "$OWNER"
-          python3 ../evidence/Research/RemainingPRs/merge-tag-owner.py | tee ../results/merge-verification.log
+          python3 ../evidence/Research/RemainingPRs/merge-item561-owner.py | tee ../results/merge-verification.log
           git diff --cached --check
-          git commit -m "Merge exact tag-landed owner into PR $PR for qualification"
+          git commit -m "Merge exact item561 owner into PR $PR for qualification"
           candidate=$(git rev-parse HEAD)
           tree=$(git rev-parse HEAD^{tree})
           test "$(git rev-parse HEAD^1)" = "$old"
