@@ -1,0 +1,63 @@
+name: Item 564 finite stream-phase induction probe
+on:
+  push:
+    branches: [research/item564-stream-phase]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: 2b4613bd284e59808901e2c00328975205c40c61
+          path: source
+          submodules: recursive
+          persist-credentials: false
+      - name: Compile exact historical dependencies
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p ../results
+          git rev-parse HEAD HEAD^{tree} | tee ../results/source.txt
+          test "$(git rev-parse HEAD)" = 2b4613bd284e59808901e2c00328975205c40c61
+          test "$(git rev-parse HEAD^{tree})" = 9666e3054c5e8913835c6558d48cc1d2519fb441
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean --version | tee ../results/toolchain.txt
+          lake build L4YAML.Proofs.Serialization.TraceOf.Converse > ../results/build.log 2>&1 || { tail -100 ../results/build.log; exit 1; }
+      - name: Price marker exclusion and conditional stream induction
+        working-directory: source
+        run: |
+          set -euo pipefail
+          cp ../evidence/Research/Language564/StreamPhase.lean ../results/
+          sha256sum ../results/StreamPhase.lean > ../results/phase.sha256
+          lake env lean ../results/StreamPhase.lean > ../results/phase.log 2>&1 || { cat ../results/phase.log; exit 1; }
+          cat ../results/phase.log
+          python3 - <<'PY'
+          import re
+          s=open('../results/phase.log').read()
+          assert not re.search(r'sorryAx|error:',s)
+          for n in ['noEnd_step','noEnd_star','noEnd_plus','liftInvariant','anchorPhase_noEnd','anchorAlias_classification_if_local']:
+              m=re.search(r"'StreamPhase\."+n+r"' depends on axioms: \[([^\]]*)\]",s)
+              if not m:
+                  assert f"'StreamPhase.{n}' does not depend on any axioms" in s,n
+              else:
+                  assert set(x.strip() for x in m[1].split(',')) <= {'propext','Classical.choice','Quot.sound'},(n,m[1])
+          PY
+          printf 'PASS: conditional stream classification only; local closure remains open\n' > ../results/phase-result.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: item564-stream-phase-${{ github.sha }}
+          path: results/
+          if-no-files-found: error
