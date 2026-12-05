@@ -11,6 +11,9 @@ fn = 'Tests/Guards/Proofs/ProducerDerivation.lean'
 source = subprocess.check_output(['git', '-C', sys.argv[1] if len(sys.argv)>1 else '/tmp/l4-all-current-3a3e', 'show', 'HEAD:'+fn], text=True)
 old = 'corrHyp=646 streamConcl=92 both=45 free=0 pairConcl=1 held=3 pairAny=8'
 new = 'corrHyp=645 streamConcl=91 both=44 free=0 pairConcl=1 held=3 pairAny=8'
+if source.count(old) == 0:
+    assert source.count(new) == 1, 'unrecognized producer census fixture'
+    old, new = new, old
 assert source.count(old) == 1
 v.validate(source, source.replace(old, new), fn)
 count = 1

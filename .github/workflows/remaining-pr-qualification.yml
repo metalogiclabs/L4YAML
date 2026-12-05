@@ -1,4 +1,4 @@
-name: Qualify four production PRs on merged TAG owner
+name: Qualify grammar refresh with current census control
 on:
   push:
     branches: [test/remaining-pr-producer-retry]
@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pr: [302, 370, 384, 392]
+        pr: [384]
     permissions:
       contents: read
     runs-on: ubuntu-latest
