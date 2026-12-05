@@ -1,12 +1,13 @@
-"""Copy only the exact nodes observation of CloseStackCover; all other fields fixed."""
+"""Copy exact nodes-only observations for two named censuses; all other fields fixed."""
 import pathlib
 import re
 import sys
 from verify import validate, skip_trivia, literal_end
 
-PATH = "Tests/Guards/Proofs/CloseStackCover.lean"
+NAME = "CloseStackCover"
+PATH = "Tests/Guards/Proofs/" + NAME + ".lean"
 def measure(log, source):
-    matches = re.findall(r'^error: Tests/Guards/Proofs/CloseStackCover\.lean:\d+:\d+: CloseStackCover moved:\n\s+got\s+([^\n]+)\n\s+expected\s+([^\n]+)', log, re.M)
+    matches = re.findall(r'^error: ' + re.escape(PATH) + r':\d+:\d+: ' + re.escape(NAME) + r' moved:\n\s+got\s+([^\n]+)\n\s+expected\s+([^\n]+)', log, re.M)
     if not matches:
         return source
     assert len(matches) == 1, "ambiguous census diagnostic"
@@ -34,7 +35,7 @@ def controls():
     new="positions=24 nodes=126411"
     src='def expectedLine : String :=\n-- comment\n "'+old+'"'
     def log(a,b=old):
-        return 'error: '+PATH+':1177:0: CloseStackCover moved:\n  got      '+a+'\n  expected '+b+'\n'
+        return 'error: '+PATH+':1177:0: '+NAME+' moved:\n  got      '+a+'\n  expected '+b+'\n'
     assert measure(log(new),src)==src.replace(old,new)
     assert measure("",src)==src
     for bad in [log("positions=25 nodes=126411"),log("positions=24 budget=126411"),log("positions=24 nodes=bogus"),log(new,"positions=24 nodes=1"),log(new)+log(new)]:
@@ -44,14 +45,16 @@ def controls():
             pass
         else:
             raise AssertionError("accepted invalid observation")
-    print("7/7 CloseStackCover controls passed")
+    print("7/7 " + NAME + " controls passed")
 
 if __name__ == "__main__":
-    controls()
     log=pathlib.Path(sys.argv[1]).read_text()
-    path=pathlib.Path(PATH)
-    src=path.read_text()
-    new=measure(log,src)
-    if new != src:
-        path.write_text(new)
-        print("measured CloseStackCover nodes only")
+    for NAME in ("CloseStackCover", "PuntCoverInputs"):
+        PATH = "Tests/Guards/Proofs/" + NAME + ".lean"
+        controls()
+        path=pathlib.Path(PATH)
+        source=path.read_text()
+        new=measure(log,source)
+        if new != source:
+            path.write_text(new)
+            print("measured " + NAME + " nodes only")
