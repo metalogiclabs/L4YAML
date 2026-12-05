@@ -1,0 +1,94 @@
+name: Combined depth-zero producers full qualification
+on:
+  push:
+    branches: [research/depth0-composed-full-cbe9105f]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - name: Install pinned Lean and dependencies
+        run: |
+          set -euo pipefail
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          sudo apt-get update -qq && sudo apt-get install -y libsqlite3-dev pkg-config ripgrep
+      - name: Compile production and both producers, independently replay claims
+        run: |
+          set -euo pipefail
+          mkdir -p qualification .lake/build/lib/lean/Research/FlowBlock
+          git rev-parse HEAD HEAD^{tree} HEAD^1 HEAD^2 | tee qualification/identity.txt
+          test "$(git rev-parse HEAD^1)" = cbe9105f8ee8d395ed0fcbb3bfdfff49fcb348c0
+          test "$(git rev-parse HEAD^2)" = 4f1c1cacae9070b85757d0fb67be9b85b93d33c0
+          git diff --exit-code HEAD^1 HEAD -- . ':!Tests/Guards/Proofs/DispatchPrice.lean' ':!.github/workflows/depth0-park-consumer-refresh.yml' ':!.github/workflows/depth0-composed-full.yml'
+          git diff --exit-code HEAD^2 HEAD -- Tests/Guards/Proofs/DispatchPrice.lean .github/workflows/depth0-park-consumer-refresh.yml
+          lean --version | tee qualification/toolchain.txt
+          sha256sum L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean Tests/AdversarialInstantiation.lean Research/FlowBlock/Depth0ParkConsumerAudit.lean Research/FlowBlock/Depth0DocEndConsumer.lean Research/FlowBlock/Depth0QuestionPark.lean Research/FlowBlock/Depth0ParkConsumer.lean > qualification/source-sha256.txt
+          git diff HEAD^ HEAD > qualification/patch.diff
+          lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.CapstoneAttr > qualification/build.log 2>&1 || { tail -100 qualification/build.log; exit 1; }
+          for mod in Depth0QuestionPark Depth0ParkConsumer Depth0DocEndConsumer; do
+            lake env lean -j1 "Research/FlowBlock/$mod.lean" -o ".lake/build/lib/lean/Research/FlowBlock/$mod.olean" > "qualification/$mod.log" 2>&1 || { cat "qualification/$mod.log"; exit 1; }
+            if rg -n 'sorryAx|error:' "qualification/$mod.log"; then exit 1; fi
+          done
+          lake env lean -j1 Research/FlowBlock/Depth0ParkConsumerAudit.lean > qualification/audit.log 2>&1 || { cat qualification/audit.log; exit 1; }
+          cat qualification/audit.log
+          if rg -n 'sorryAx|error:' qualification/audit.log; then exit 1; fi
+          rg -F 'Actual park consumer audit passed:' qualification/audit.log
+          printf 'PASS\n' > qualification/proof-result.txt
+      - name: Downstream adversarial producer compilation
+        run: |
+          set -euo pipefail
+          lake build Tests.AdversarialInstantiation > qualification/downstream.log 2>&1 || { tail -120 qualification/downstream.log; exit 1; }
+          git diff --exit-code
+          printf 'PASS\n' > qualification/downstream-result.txt
+      - name: Full unmodified repository gates and native tests
+        run: |
+          set -uo pipefail
+          failed=0
+          run_gate() {
+            local name="$1"; shift
+            if "$@" > "qualification/$name.log" 2>&1; then
+              printf '%s PASS\n' "$name" | tee -a qualification/gates.txt
+            else
+              printf '%s FAIL\n' "$name" | tee -a qualification/gates.txt
+              tail -100 "qualification/$name.log"
+              failed=1
+            fi
+          }
+          run_gate full-build lake build
+          run_gate native-executables lake build tests demo limittests
+          run_gate native-tests lake run run-all-tests -- docs/reports
+          run_gate stats lake exe collect-stats
+          run_gate theorem-keyword lake run check-theorem-keyword
+          run_gate import-closure lake run check-import-closure
+          run_gate serialization-proofs lake run check-serialization-proofs
+          run_gate gate-vocab lake run check-gate-vocab
+          run_gate closure-log lake run check-closure-log
+          run_gate doc-graphs lake run check-doc-graphs
+          run_gate dead-census lake run dead-census -- --check
+          run_gate dashboard lake run census-dashboard -- --check
+          run_gate hygiene lake run check-hygiene
+          git diff --exit-code || failed=1
+          test "$failed" = 0
+          printf 'PASS\n' > qualification/full-result.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: depth0-composed-full-${{ github.sha }}
+          path: |
+            qualification/
+            Tests/Guards/Proofs/DispatchPrice.lean
+            L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean
+            Tests/AdversarialInstantiation.lean
+            Research/FlowBlock/Depth0ParkConsumerAudit.lean
+            Research/FlowBlock/Depth0DocEndConsumer.lean
+            Research/FlowBlock/Depth0QuestionPark.lean
+            Research/FlowBlock/Depth0ParkConsumer.lean
