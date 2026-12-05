@@ -1,0 +1,53 @@
+name: Actual Depth0 OpenFacts source transport
+on:
+  push:
+    branches: [research/depth0-openfacts-source-61603158]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 4
+      - name: Install pinned Lean
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Install dependencies
+        run: sudo apt-get update -qq && sudo apt-get install -y libsqlite3-dev pkg-config ripgrep
+      - name: Compile changed production fold and independently replay axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qualification
+          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD^^ HEAD^^^ | tee qualification/identity.txt
+          test "$(git rev-parse HEAD^)" = "c79927b9e44bc8b6642eed317936fe742d6fe0a9"
+          test "$(git rev-parse HEAD^^)" = "7d1e9669032b25eb29d7bce815f3d81b8e7f7908"
+          test "$(git rev-parse HEAD^^^)" = "6160315825efeff4da45a5ce10c45a849d5fc7e0"
+          git diff --exit-code HEAD^ HEAD -- . ':!L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean' ':!Research/FlowBlock/Depth0OpenFactsAudit.lean' ':!.github/workflows/depth0-openfacts-source.yml'
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
+          lean --version | tee qualification/toolchain.txt
+          sha256sum L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean Research/FlowBlock/Depth0OpenFactsAudit.lean Research/FlowBlock/Depth0EventTransport.lean > qualification/source-sha256.txt
+          git diff HEAD^ HEAD -- L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean > qualification/production.patch
+          lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.CapstoneAttr > qualification/build.log 2>&1 || { tail -160 qualification/build.log; exit 1; }
+          lake env lean -j1 Research/FlowBlock/Depth0OpenFactsAudit.lean > qualification/audit.log 2>&1 || { cat qualification/audit.log; exit 1; }
+          cat qualification/audit.log
+          if rg -n 'sorryAx|error:' qualification/audit.log; then exit 1; fi
+          rg -F 'OpenFacts consumer audit passed:' qualification/audit.log
+          git diff --exit-code
+          printf 'PASS\n' > qualification/result.txt
+      - name: Retain evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: depth0-openfacts-source-${{ github.sha }}
+          path: |
+            qualification/
+            L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean
+            Research/FlowBlock/Depth0OpenFactsAudit.lean

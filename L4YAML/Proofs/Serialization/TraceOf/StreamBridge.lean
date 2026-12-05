@@ -8,6 +8,7 @@ public import L4YAML.Proofs.Serialization.TraceOf.DocBridge
 public import L4YAML.Proofs.Serialization.TraceOf.ContentBridge
 public import L4YAML.Proofs.Serialization.TraceOf.FlowBridge
 public import L4YAML.Proofs.Foundation.SurfaceSpan
+import all L4YAML.Proofs.Production.StreamAccum
 
 /-!
 # The depth-0 pending node, T side (item 527, β PR 1)
@@ -1504,8 +1505,50 @@ lemma flow_route_park {sp_start sp_scan sp_prep : SurfPos} {c : Char} {ev_c ev :
     simpa [List.append_assoc] using h_doc_route sp_mid evs (TAlt.left _ _ _ (TLBareDocument.mk _ _ _
       (.flowInBlock 0 .blockIn sp_scan sp_prep sp_tok sp_mid evs h0 (.content _ _ _ _ _ hT) h_ssl)))
 
+section OpenEventTransport
+
+open L4YAML.Proofs.EntryBoundaryLayout L4YAML.Proofs.CloseStaleExplicitKey
+
+/-- Every indentation pop is silent in the full event/handle pair. -/
+lemma open_unwind_events (s : ScannerState) (col : Int) (p : List String) :
+    goOut (unwindIndents s col).tokens.toList p = goOut s.tokens.toList p := by
+  obtain ⟨ends, he, hs⟩ := unwindIndents_tokens_append s col
+  rw [he, goOut_append]
+  have h : goOut ends (goOut s.tokens.toList p).2 = ([], (goOut s.tokens.toList p).2) := by
+    simpa using goOut_blockEnds ends hs [] (goOut s.tokens.toList p).2
+  rw [h]
+  simp
+
+/-- Key reservation changes no event and no held directive. -/
+lemma open_save_events (s : ScannerState) (p : List String) :
+    goOut (saveSimpleKey s).tokens.toList p = goOut s.tokens.toList p := by
+  rcases saveSimpleKey_tokens_shape s with he | ⟨t, ht, he⟩
+  · rw [he]
+  · have hs : ∀ r, goOut [t] r = ([], r) := fun r => by
+      rw [goOut_silent t (by rw [ht]; rfl) (by rw [ht]; simp)
+        (by intro a b; rw [ht]; simp)]
+      rfl
+    rw [he, Array.toList_push, Array.toList_push, goOut_append, goOut_append, hs, hs]
+    simp
+
+/-- All successful non-EOF preprocessing is silent, INCLUDING dedent.
+    The equality is for every incoming pending-handle list. -/
+lemma open_preprocess_events {sc prep : ScannerState} {c : Char}
+    (hpre : scanNextToken_preprocess sc = .ok (some (prep, c))) (p : List String) :
+    goOut prep.tokens.toList p = goOut sc.tokens.toList p := by
+  obtain ⟨u, sk, hsk, hprep, hu⟩ := preprocess_save_elim hpre
+  rw [hprep, closeStaleExplicitKey_tokens, open_save_events]
+  rcases hu with he | he
+  · rw [he, ScannerCorrectness.skipToContent_preserves_tokens sc sk hsk]
+  · rw [he]
+    change goOut (unwindIndents sk (sk.col : Int)).tokens.toList p = _
+    rw [open_unwind_events, ScannerCorrectness.skipToContent_preserves_tokens sc sk hsk]
+
+end OpenEventTransport
+
 /-- **What a depth-0 `[` / `{` needs from the block side** (item 558): the S-side tuple, the scanner
-bundle, the closed stream and the preprocessed token events, and the park with its floor.  The last
+bundle, the source trace (with no held handles), and the park with its floor. The fold derives the
+preprocessed token events from the source trace.  The last
 disjunction is the park (with its floor, the under-run excluded) or the line start (item 559:
 nothing pending at column 0, floor 0, the bare-document route). -/
 @[expose] def OpenFacts (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
@@ -1513,8 +1556,7 @@ nothing pending at column 0, floor 0, the bare-document route). -/
     SLYamlStream sp_start sp_gram ∧ BlockStack sp_gram sp_block ∧
     TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow [] ∧
     PendingNode sc false sp_start sp_flow sp_scan ∧ ScannerSurfCorr sc sp_scan ∧ ScanBundle sc ∧
-    TLYamlStream sp_start sp_blockT ev_c ∧
-    goOut s_prep.tokens.toList [] = (ev_c ++ ev, []) ∧
+    TSLYamlStream sp_start sc sp_blockT ev_c ev [] ∧
     ((ContentPark sp_start sp_scan c ev_c m ev ∧ IndentFloor sc m ∧ NextIsSep sc ∧
       (∀ sp_prep sp_mid, ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid → sp_mid.col = 0 →
         ¬ WhiteRunUnderRun m sp_mid sp_prep)) ∨
@@ -1567,7 +1609,9 @@ lemma flow_open_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
               · rename_i s_flow_out h_flow_disp
                 have h := Except.ok.inj h_ok; injection h with h; subst h
                 obtain ⟨sp_gram, sp_block, sp_base, sp_flow, sp_scan, sp_blockT, ev_c, ev_o, m, h_stream, h_stack,
-                  h_flowK, h_pending, h_corr, b, h_closed, h_go, h_side⟩ := hO _ _ h_pre
+                  h_flowK, h_pending, h_corr, b, h_trace, h_side⟩ := hO _ _ h_pre
+                have h_go := (open_preprocess_events h_pre []).trans h_trace.events
+                have h_closed := h_trace.stream
                 obtain ⟨g', bl', fl', sn', ev_g, q1, q2, arm, q4, _, q6, q7, q8⟩ :=
                   accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_flow_out c_pre
                     h_stream h_stack h_flowK (fun _ => h_pending) h_corr (fun h => by omega) h_pre b.sound h_dn h_fv
