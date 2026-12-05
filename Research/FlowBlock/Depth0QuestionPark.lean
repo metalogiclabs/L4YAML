@@ -15,6 +15,7 @@ open L4YAML.Proofs.Serialization.SerializationWellFormed
 open L4YAML.Proofs.Serialization.TokenEvents
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.DocBridge
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode
 open L4YAML.Proofs.StreamAccum L4YAML.Proofs.PreprocessIndentStable
 open L4YAML.Proofs.StructureProduction L4YAML.Proofs.CouplingBridge
 
