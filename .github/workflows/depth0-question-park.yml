@@ -1,0 +1,65 @@
+name: Depth0 question park (item 561)
+on:
+  push:
+    branches: [research/depth0-question-park-61603158]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  price:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 2
+      - name: Install pinned Lean
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Install native dependencies
+        run: sudo apt-get update -qq && sudo apt-get install -y libsqlite3-dev pkg-config ripgrep
+      - name: Exact item 561 and question park proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qualification
+          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD^^{tree} | tee qualification/identity.txt
+          test "$(git rev-parse HEAD^)" = "6160315825efeff4da45a5ce10c45a849d5fc7e0"
+          git diff --exit-code HEAD^ HEAD -- . ':!Research/FlowBlock/Depth0QuestionPark.lean' ':!.github/workflows/depth0-question-park.yml'
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
+          lean --version | tee qualification/toolchain.txt
+          sha256sum Research/FlowBlock/Depth0QuestionPark.lean > qualification/source-sha256.txt
+          lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge > qualification/dependencies.log 2>&1 || { tail -100 qualification/dependencies.log; exit 1; }
+          lake env lean -j1 Research/FlowBlock/Depth0QuestionPark.lean > qualification/proofs.log 2>&1 || { cat qualification/proofs.log; exit 1; }
+          cat qualification/proofs.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s = Path('qualification/proofs.log').read_text()
+          assert 'sorryAx' not in s and 'error:' not in s, s
+          names = {'map_width_agreement','question_park'}
+          allowed = {'propext','Classical.choice','Quot.sound'}
+          found = set()
+          for n, ax in re.findall(r"'FlowBlockResearch\.Depth0QuestionPark\.([A-Za-z_]+)' depends on axioms: \[([^\]]*)\]", s, re.S):
+              assert n in names, n
+              assert set(x.strip() for x in ax.split(',') if x.strip()) <= allowed, (n,ax)
+              found.add(n)
+          for n in re.findall(r"'FlowBlockResearch\.Depth0QuestionPark\.([A-Za-z_]+)' does not depend on any axioms", s):
+              assert n in names
+              found.add(n)
+          assert found == names, (found,names)
+          print('Both named declarations elaborated; standard axioms only.')
+          PY
+          git diff --exit-code
+          printf 'PASS\n' > qualification/result.txt
+      - name: Retain proof and compiler evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: depth0-question-park-${{ github.sha }}
+          path: |
+            qualification/
+            Research/FlowBlock/Depth0QuestionPark.lean
