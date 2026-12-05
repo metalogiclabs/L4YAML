@@ -170,6 +170,121 @@ lemma open_or_width_debt {start : SurfPos} {sc prep : ScannerState} {c : Char}
     · exact .inr (.inr ⟨block,scan,ec,eo,p,t,corr,.inl residual⟩)
   · exact .inr (.inl ⟨f,scan,corr,sr⟩)
 
+
+/-- The current seed prefix pays the bare-document arm directly. -/
+lemma bareFactsFromCurrent {start scan : SurfPos} {sc prep : ScannerState} {c : Char}
+    (d : Depth0 start sc) (clear : sc.directivesPresent = false)
+    (h0 : sc.flowLevel = 0)
+    (t : TSLYamlStream start sc scan [] [] [])
+    (corr : ScannerSurfCorr sc scan) (hcol : scan.col = 0)
+    (hprefix : GStar SLDocumentPrefix start scan) :
+    OpenFacts start sc prep c := by
+  obtain ⟨flag,g,bl,f,ss,hg,hf,hp,hd,hcorr,hbl⟩ := d.2.1
+  have he := ScannerSurfCorr_unique hcorr corr
+  subst ss
+  have hflag : flag = false := by
+    cases flag with
+    | false => rfl
+    | true =>
+      have ht := hd rfl
+      rw [clear] at ht
+      cases ht
+  subst flag
+  refine ⟨g,bl,bl,f,scan,scan,[],[],0,hg,hbl,emptyTraceStack h0 hf,
+    hp,corr,d.2.2,t,.inr (.inl ⟨rfl,hcol,?_⟩)⟩
+  intro mid ev hn
+  simpa using TLYamlStream.bareRoute hprefix mid ev hn
+
+open L4YAML.Proofs.StructureCoupling L4YAML.Proofs.LineOpenGuard
+open L4YAML.Proofs.SurfaceSpan L4YAML.Proofs.PreprocessProduction
+open L4YAML.Proofs.LandingTab L4YAML.Proofs.ScanStrictCoupling
+
+/-- The current marker witness pays the marker arm with its actual separator
+    and line-tail facts, without a preceding marker dispatcher premise. -/
+lemma markerFactsFromCurrent {start block scan : SurfPos} {sc prep : ScannerState}
+    {ec : List Event} {c : Char}
+    (d : Depth0 start sc) (clear : sc.directivesPresent = false)
+    (h0 : sc.flowLevel = 0)
+    (t : TSLYamlStream start sc block ec [.endDocument] [])
+    (corr : ScannerSurfCorr sc scan) (marker : SCDocumentEnd block scan)
+    (next : NextIsSep sc) (tail : LineTailSuffix scan.chars)
+    (hpre : scanNextToken_preprocess sc = .ok (some (prep,c))) :
+    OpenFacts start sc prep c := by
+  obtain ⟨flag,g,bl,f,ss,hg,hf,hp,hd,hcorr,hbl⟩ := d.2.1
+  have he := ScannerSurfCorr_unique hcorr corr
+  subst ss
+  have hflag : flag = false := by
+    cases flag with
+    | false => rfl
+    | true =>
+      have ht := hd rfl
+      rw [clear] at ht
+      cases ht
+  subst flag
+  exact ⟨g,bl,bl,f,scan,block,ec,[.endDocument],0,hg,hbl,
+    emptyTraceStack h0 hf,hp,corr,d.2.2,t,
+    .inr (.inr ⟨rfl,marker,rfl,fun hc =>
+      FlowBlockResearch.Depth0DocEndConsumer.route_of_preprocess t.stream marker corr next tail hpre hc⟩)⟩
+
+/-- Preserve the same original T witness when a payment is missing. -/
+def RemainingOpenDebt (start : SurfPos) (sc : ScannerState) (c : Char) : Prop :=
+  ∃ block scan ec eo p, TSLYamlStream start sc block ec eo p ∧ ScannerSurfCorr sc scan ∧
+    ((p = [] ∧ ∃ m, ContentPark start scan c ec m eo ∧
+        ((∃ f, SResidual start f scan sc) ∨ minContentIndentOf sc < m)) ∨
+     (SCDocumentEnd block scan ∧ eo = [.endDocument] ∧
+        ¬ (p = [] ∧ NextIsSep sc ∧ LineTailSuffix scan.chars)) ∨
+     (∃ gram, GStar SSWhite gram scan ∧
+        (∀ mid, SSLComments gram mid → TLYamlStream start mid (ec ++ eo)) ∧ p = []))
+
+lemma current_open_or_remaining {start : SurfPos} {sc prep : ScannerState} {c : Char}
+    (d : Depth0 start sc) (clear : sc.directivesPresent = false)
+    (h0 : sc.flowLevel = 0) (hpark : OpenParked sc prep)
+    (hpre : scanNextToken_preprocess sc = .ok (some (prep,c)))
+    (hc : c = '[' ∨ c = '{') :
+    OpenFacts start sc prep c ∨ RemainingOpenDebt start sc c := by
+  classical
+  obtain ⟨block,scan,ec,eo,p,t,corr,h⟩ := current_route_or_residual d clear hc
+  rcases h with ⟨hp,m,route⟩ | residual
+  · subst p
+    obtain ⟨flag,g,bl,f,ss,hg,hf,hp,hd,hcorr,hbl⟩ := d.2.1
+    have he := ScannerSurfCorr_unique hcorr corr
+    subst ss
+    have hflag : flag = false := by
+      cases flag with
+      | false => rfl
+      | true =>
+        have ht := hd rfl
+        rw [clear] at ht
+        cases ht
+    subst flag
+    have hnf : sc.inFlow = false := by
+      unfold ScannerState.inFlow
+      rw [h0]
+      rfl
+    rcases s_geometry_or_residual hp hnf with ⟨hnic,hnext,hpos⟩ | sr
+    · by_cases hm : m ≤ minContentIndentOf sc
+      · exact .inl (actualParkFacts d.2.1 d.2.2 h0 clear t corr route ⟨hnic,hm⟩
+          hnext hpark.1 (.inl hpos))
+      · exact .inr ⟨block,scan,ec,eo,[],t,corr,.inl ⟨rfl,m,route,.inr (by omega)⟩⟩
+    · exact .inr ⟨block,scan,ec,eo,[],t,corr,.inl ⟨rfl,m,route,.inl ⟨f,sr⟩⟩⟩
+  · rcases residual with ⟨hb,hcol,hprefix,hec,heo,hp⟩ | ⟨marker,heo⟩ | done
+    · subst block
+      subst ec
+      subst eo
+      subst p
+      exact .inl (bareFactsFromCurrent d clear h0 t corr hcol hprefix)
+    · by_cases pay : p = [] ∧ NextIsSep sc ∧ LineTailSuffix scan.chars
+      · rcases pay with ⟨hp,hn,ht⟩
+        subst p
+        subst eo
+        exact .inl (markerFactsFromCurrent d clear h0 t corr marker hn ht hpre)
+      · exact .inr ⟨block,scan,ec,eo,p,t,corr,.inr (.inl ⟨marker,heo,pay⟩)⟩
+    · exact .inr ⟨block,scan,ec,eo,p,t,corr,.inr (.inr done)⟩
+
+#print axioms bareFactsFromCurrent
+#print axioms markerFactsFromCurrent
+#print axioms current_open_or_remaining
+
 #print axioms s_geometry_or_residual
 #print axioms open_or_width_debt
 

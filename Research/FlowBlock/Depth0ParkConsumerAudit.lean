@@ -46,7 +46,10 @@ run_cmd do
       ``FlowBlockResearch.Depth0CurrentPark.current_route_or_residual,
       ``FlowBlockResearch.Depth0CurrentPark.open_or_debt,
       ``FlowBlockResearch.Depth0CurrentPark.s_geometry_or_residual,
-      ``FlowBlockResearch.Depth0CurrentPark.open_or_width_debt] do
+      ``FlowBlockResearch.Depth0CurrentPark.open_or_width_debt,
+      ``FlowBlockResearch.Depth0CurrentPark.bareFactsFromCurrent,
+      ``FlowBlockResearch.Depth0CurrentPark.markerFactsFromCurrent,
+      ``FlowBlockResearch.Depth0CurrentPark.current_open_or_remaining] do
     for a in (← liftCoreM (collectAxioms n)) do
       if standard.contains a then continue
       if checked.contains a then continue
