@@ -137,7 +137,7 @@ jobs:
           set -Eeuo pipefail
           mkdir -p docs/reports
           lake exe adversarialinstantiation > ../results/adversarial.log 2>&1
-          lake run run-all-tests -- docs/reports > ../results/native-suites.log 2>&1
+          lake run run-all-tests -- docs/reports > ../results/native-suites.log 2> ../results/native-suites.stderr.log
           python3 ../evidence/Research/CurrentComposed/strict-native.py ../results
           lake exe eventscore --suite yaml-test-suite > ../results/eventscore.log 2>&1
           for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
