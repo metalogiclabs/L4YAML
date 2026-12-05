@@ -119,11 +119,12 @@ lemma s_geometry_or_residual {start block scan : SurfPos} {sc : ScannerState}
       by assumption⟩
   | pendingDocStart _ _ scan _ hnic _ _ _ _ hnic0 =>
     refine .inl ⟨hnic, (show sc.inFlow = false → NextIsSep sc from by assumption) hnf, ?_⟩
-    by_contra hh
-    have hz : scan.col = 0 := by omega
-    have hbad := hnic0 hz
-    rw [hnic] at hbad
-    cases hbad
+    have hne : scan.col ≠ 0 := by
+      intro hz
+      have hbad := hnic0 hz
+      rw [hnic] at hbad
+      cases hbad
+    omega
   | pendingBlock _ _ scan n _ _ hf _ hcol =>
     exact .inl ⟨hf.1, (show sc.inFlow = false → NextIsSep sc from by assumption) hnf,
       by omega⟩
