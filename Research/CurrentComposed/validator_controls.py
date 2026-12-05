@@ -44,23 +44,29 @@ rows = ['scanNextToken_dispatchBlockIndicators holders=153 edge=1 chain=0',
         'scanNextToken_preprocess holders=265 edge=18 chain=4']
 log = 'error: Tests/Guards/Proofs/ParkGapWidth.lean:602:0: the ladder moved:\n'+'\n'.join(rows)+'\n'
 measured = measure(log, ladder_source)
+fixture_holders = '153'
+if measured == ladder_source:
+    # A fully measured source already has the retained compiler fixture; test a synthetic delta.
+    fixture_holders = '154'
+    log = log.replace('holders=153', 'holders=154', 1)
+    measured = measure(log, ladder_source)
 assert measured != ladder_source
 v.validate(ladder_source, measured, 'Tests/Guards/Proofs/ParkGapWidth.lean')
 assert measure('', ladder_source) == ladder_source
-for label, mutated in [('renamed function', measured.replace('scanNextToken_dispatchBlockIndicators holders=153', 'scanNextToken_other holders=153')),
-                       ('protected field', measured.replace('holders=153', 'budget=153')),
-                       ('non-numeric count', measured.replace('holders=153', 'holders=bogus'))]:
+for label, mutated in [('renamed function', measured.replace(f'scanNextToken_dispatchBlockIndicators holders={fixture_holders}', f'scanNextToken_other holders={fixture_holders}')),
+                       ('protected field', measured.replace(f'holders={fixture_holders}', f'budget={fixture_holders}')),
+                       ('non-numeric count', measured.replace(f'holders={fixture_holders}', 'holders=bogus'))]:
     try:
         v.validate(ladder_source, mutated, 'Tests/Guards/Proofs/ParkGapWidth.lean')
     except AssertionError:
         pass
     else:
         raise AssertionError(label)
-for bad in [log.replace('holders=153','budget=153'), log.replace('scanNextToken_preprocess','wrongFunction')]:
+for bad in [log.replace(f'holders={fixture_holders}',f'budget={fixture_holders}'), log.replace('scanNextToken_preprocess','wrongFunction')]:
     try:
         measure(bad, ladder_source)
     except AssertionError:
         pass
     else:
         raise AssertionError('accepted malformed measurement')
-print('7/7 ladder controls passed, including the actual compiler rows and rejection of altered names/fields')
+print('7/7 ladder controls passed, including actual source, a changed population fixture and rejection of altered names/fields')
