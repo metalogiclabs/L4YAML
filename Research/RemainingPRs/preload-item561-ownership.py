@@ -7,7 +7,10 @@ two are exact reported observations, not a change to the audit.
 import importlib.util, pathlib, subprocess, re
 def git(*args):
     return subprocess.check_output(["git", *args], text=True).strip()
-assert git("rev-parse","HEAD^{tree}")=="a4c363423dbddce5a87df804fc14b60896c99b5c"
+# Item 562 changed four non-guard paths only; bind exact parents and all
+# retained guard pre/post blob identities rather than the obsolete whole tree.
+assert git("rev-parse","HEAD^1")=="bb1a4cf77a5383c76c6495106a48aa94ed28c8e1"
+assert git("rev-parse","HEAD^2")=="d1bf06c2c52b62f28b3479d2f864d02884413339"
 assert not git("status","--porcelain","--untracked-files=no")
 spec=importlib.util.spec_from_file_location("validator",pathlib.Path(__file__).resolve().parents[1]/"CurrentComposed"/"verify.py")
 v=importlib.util.module_from_spec(spec)
@@ -20,11 +23,11 @@ rows=[
 ("PaidLeafDelta","58653349","83e4f5b8",[("nodes=125550","nodes=125546")]),
 ("PremiseNecessityCensus","0c3fb431","dfe6b797",[("constants=1752","constants=1753"),("decls=1393","decls=1394"),("RELAY=2717","RELAY=2718")]),
 ("PuntCoverInputs","04c6d285","20a9165a",[("nodes=125550","nodes=125546")]),
-("ValueLinePacks",None,None,[("nodes=14430","nodes=14426")]),
-("CapstonePathAudit",None,None,[("streamAccum-reached=1159/1269","streamAccum-reached=1160/1270")]),
+("ValueLinePacks","e9a2f893","1b69637a",[("nodes=14430","nodes=14426")]),
+("CapstonePathAudit","46b1f4bd","a9506b3c",[("streamAccum-reached=1159/1269","streamAccum-reached=1160/1270")]),
 # Exact syntax-only observation from 47564321030 / artifact 15951840194.
 # Independently verified ZIP SHA256 af5dac8892cda53b04212867730b3105330f4c9c189b63b49dbc6b7828663e5c.
-("ValueLineOrigins",None,None,[("positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=195 ctorRows=104 paramRows=91 packagedRows=29 punt=4 stamp=38 built=153 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=15 allHeld=2 someHeld=122 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=398 lets=760 lapps=1236 alts=5691 nodes=14465 liteNodes=695523","positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=195 ctorRows=104 paramRows=91 packagedRows=29 punt=4 stamp=38 built=153 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=15 allHeld=2 someHeld=122 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=398 lets=760 lapps=1236 alts=5843 nodes=14461 liteNodes=699406")]),
+("ValueLineOrigins","7e1af1db","41b6324e",[("positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=195 ctorRows=104 paramRows=91 packagedRows=29 punt=4 stamp=38 built=153 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=15 allHeld=2 someHeld=122 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=398 lets=760 lapps=1236 alts=5691 nodes=14465 liteNodes=695523","positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=195 ctorRows=104 paramRows=91 packagedRows=29 punt=4 stamp=38 built=153 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=15 allHeld=2 someHeld=122 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=398 lets=760 lapps=1236 alts=5843 nodes=14461 liteNodes=699406")]),
 ]
 changed=[]
 for name,oldhash,newhash,edits in rows:
