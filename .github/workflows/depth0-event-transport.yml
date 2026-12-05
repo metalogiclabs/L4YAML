@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-          fetch-depth: 2
+          fetch-depth: 3
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
@@ -26,9 +26,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p qualification
-          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD^{tree} | tee qualification/identity.txt
-          test "$(git rev-parse HEAD^)" = "6160315825efeff4da45a5ce10c45a849d5fc7e0"
-          git diff --exit-code HEAD^ HEAD -- . ':!Research/FlowBlock/Depth0EventTransport.lean' ':!.github/workflows/depth0-event-transport.yml'
+          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD^^ | tee qualification/identity.txt
+          test "$(git rev-parse HEAD^)" = "7d1e9669032b25eb29d7bce815f3d81b8e7f7908"
+          test "$(git rev-parse HEAD^^)" = "6160315825efeff4da45a5ce10c45a849d5fc7e0"
+          git diff --exit-code HEAD^ HEAD -- . ':!.github/workflows/depth0-event-transport.yml'
+          git diff --exit-code HEAD^^ HEAD -- . ':!Research/FlowBlock/Depth0EventTransport.lean' ':!.github/workflows/depth0-event-transport.yml'
           test "$(cat lean-toolchain)" = "leanprover/lean4:v4.36.0"
           lean --version | tee qualification/toolchain.txt
           sha256sum Research/FlowBlock/Depth0EventTransport.lean > qualification/source-sha256.txt
@@ -43,11 +45,11 @@ jobs:
           names = {'unwind_events','save_events','preprocess_events','stream_transport','depth0_transport','open_events'}
           allowed = {'propext','Classical.choice','Quot.sound'}
           found = set()
-          for n, ax in re.findall(r"'FlowBlockResearch\.Depth0EventTransport\.([A-Za-z_]+)' depends on axioms: \[([^\]]*)\]", s, re.S):
+          for n, ax in re.findall(r"'FlowBlockResearch\.Depth0EventTransport\.([A-Za-z_][A-Za-z0-9_]*)' depends on axioms: \[([^\]]*)\]", s, re.S):
               assert n in names, n
               assert set(x.strip() for x in ax.split(',') if x.strip()) <= allowed, (n,ax)
               found.add(n)
-          for n in re.findall(r"'FlowBlockResearch\.Depth0EventTransport\.([A-Za-z_]+)' does not depend on any axioms", s):
+          for n in re.findall(r"'FlowBlockResearch\.Depth0EventTransport\.([A-Za-z_][A-Za-z0-9_]*)' does not depend on any axioms", s):
               assert n in names
               found.add(n)
           assert found == names, (found,names)
