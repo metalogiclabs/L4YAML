@@ -10,7 +10,7 @@ def git(*args):
 # Item 562 changed four non-guard paths only; bind exact parents and all
 # retained guard pre/post blob identities rather than the obsolete whole tree.
 assert git("rev-parse","HEAD^1")=="bb1a4cf77a5383c76c6495106a48aa94ed28c8e1"
-assert git("rev-parse","HEAD^2")=="d1bf06c2c52b62f28b3479d2f864d02884413339"
+assert git("rev-parse","HEAD^2")=="73f3a164e3af6b4e8dc80220cc70f95f248ab271"
 assert not git("status","--porcelain","--untracked-files=no")
 spec=importlib.util.spec_from_file_location("validator",pathlib.Path(__file__).resolve().parents[1]/"CurrentComposed"/"verify.py")
 v=importlib.util.module_from_spec(spec)
