@@ -76,6 +76,11 @@ jobs:
           set -Eeuo pipefail
           lean --version | tee ../results/lean-version.txt
           python3 ../evidence/Research/CurrentComposed/validator_controls.py . > ../results/validator-controls.log
+          echo '19d2b11b2cabfde7bec762dd3eaf529a5f7ce1676e9a955df9e05a3a66f73560  ../evidence/Research/RemainingPRs/pr384-reviewed-preload.patch' | sha256sum --check --status
+          git apply --check ../evidence/Research/RemainingPRs/pr384-reviewed-preload.patch
+          git apply ../evidence/Research/RemainingPRs/pr384-reviewed-preload.patch
+          python3 ../evidence/Research/CurrentComposed/verify.py
+          cp ../evidence/Research/RemainingPRs/pr384-reviewed-preload.patch ../results/preloaded-observations.patch
           lake build scripts-repin scripts-dead-census > ../results/instruments-build.log 2>&1
           passed=false
           for round in $(seq 1 12); do

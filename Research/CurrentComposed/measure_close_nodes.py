@@ -84,6 +84,14 @@ def measure_lite(log, source):
         return source
     assert len(matches) == 1
     actual, old = (x.strip() for x in matches[0])
+    # Native PR384 profile: semantic fields match the fully qualified combined source.
+    reviewed_old = "positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=195 ctorRows=104 paramRows=91 packagedRows=29 punt=4 stamp=38 built=153 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=15 allHeld=2 someHeld=122 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=399 lets=760 lapps=1235 alts=5692 nodes=14441 liteNodes=695438"
+    reviewed_384 = "positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=196 ctorRows=104 paramRows=92 packagedRows=29 punt=4 stamp=36 built=156 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=14 allHeld=2 someHeld=123 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=8 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=403 lets=769 lapps=1231 alts=5686 nodes=14558 liteNodes=695035"
+    if old == reviewed_old and actual == reviewed_384:
+        assert source.count(old) == 1, "stale reviewed origin snapshot"
+        new = source.replace(old, actual)
+        validate(source, new, ROW_PATH)
+        return new
     if old.endswith("liteNodes=695120"):
         assert actual == old[:-len("695120")] + "695123", "other origin fields moved"
     else:

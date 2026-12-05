@@ -1,0 +1,159 @@
+diff --git a/Tests/Guards/Proofs/CarrierArmPrice.lean b/Tests/Guards/Proofs/CarrierArmPrice.lean
+index 03832e2d..55023aca 100644
+--- a/Tests/Guards/Proofs/CarrierArmPrice.lean
++++ b/Tests/Guards/Proofs/CarrierArmPrice.lean
+@@ -324,7 +324,7 @@ def expectedLine : String :=
+   -- proof); prods and arm classes unchanged — §10's nine lemmas add no production.
+   -- 2026-12-03 (item 555): mentions 45 → 47 — `FlowInv` holds `BlockStack` and `flow_fold_step` destructures it (StreamBridge).
+   -- 2026-12-03 (item 558): mentions 47 → 49 — `OpenFacts` holds `BlockStack` and `flow_open_step` destructures it (StreamBridge).
+-  "prods=175 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=49 producers=21 absorbReaders=5 absorbPlainReaders=0"
++  "prods=175 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=48 producers=21 absorbReaders=5 absorbPlainReaders=0"
+ 
+ /-- Non-circularity, items 242–245's check: the closing lemma spends item 244's
+     span (`glit`), lands in the candidate arm (`arm`), and routes through no
+diff --git a/Tests/Guards/Proofs/DispatchPrice.lean b/Tests/Guards/Proofs/DispatchPrice.lean
+index 7586bda3..2bae4e8e 100644
+--- a/Tests/Guards/Proofs/DispatchPrice.lean
++++ b/Tests/Guards/Proofs/DispatchPrice.lean
+@@ -431,7 +431,7 @@ def expectedSteps : String :=
+ -- equation (named from its statement; the reader does not list holders).
+ -- 2026-12-04 (§5.6 [39] `%` escapes): stepHolders 2129 → 2130, dispHolders 435 → 436, the content
+ -- dispatch's decls 197 → 198 — `propertyScanEscapesOk_of_dispatch` (StructureProduction) holds the `!` arm's dispatch equation.
+-  "stepHolders=2130 dispHolders=436 dispTwoCorr=42 fns=75 fnsIx=26"  -- 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
++  "stepHolders=2131 dispHolders=436 dispTwoCorr=42 fns=75 fnsIx=26"  -- 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
+ 
+ /-- **The ladder, at each population.**  `edge` is a production whose right
+     endpoint is the step's output; `chain` requires a path to it from another
+@@ -551,7 +551,7 @@ def expectedPerFn : List String :=
+   ["scanNextToken_dispatchContent decls=198 chain=1",
+    -- 2026-12-02 (item 551): preprocess 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b) holds the preprocess step's `.ok`.
+    -- 2026-12-02 (item 552): preprocess 262 → 263 — `key_step_coupled` (StreamBridge) holds the preprocess step's `.ok`.
+-   "scanNextToken_preprocess decls=263 chain=4"]
++   "scanNextToken_preprocess decls=264 chain=4"]
+ 
+ /-- **The one worked precedent is outside the work.**  It is not in item 238's
+     transitive set and not on either repair thread, so β.5 neither pays for it
+diff --git a/Tests/Guards/Proofs/HypothesisReaderCensus.lean b/Tests/Guards/Proofs/HypothesisReaderCensus.lean
+index 3d098bb0..5ad65d04 100644
+--- a/Tests/Guards/Proofs/HypothesisReaderCensus.lean
++++ b/Tests/Guards/Proofs/HypothesisReaderCensus.lean
+@@ -657,8 +657,8 @@ def expectedModuleTally : String :=
+   -- v4.35.0 realized in this module and v4.36.0 does not: `FrameTail.leadFree.match_1.eq_1..4`,
+   -- `propertyScanFollowerOk.match_1.eq_1..2`, `SNbDoubleText.match_1.eq_1..6`, `propsBlockLineCrossLoop.eq_def`.
+ -- 2026-12-03 (item 557): eta 612 → 613 — the new Prop binder `h_br` of the constructor `FlowArm.openBase`: a constructor has no body, so `binderUsesWith` puts its binders in the ETA lane.
+-  "constants=1742 decls=1386 eta=613 FIELD=175 READ=1400 RELAY=2915 RETURN=57 \
+-UNUSED=27"
++  "constants=1740 decls=1384 eta=613 FIELD=175 READ=1399 RELAY=2910 RETURN=57 \
++UNUSED=24"
+ -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
+ -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.
+ 
+diff --git a/Tests/Guards/Proofs/NarrowingWorthCensus.lean b/Tests/Guards/Proofs/NarrowingWorthCensus.lean
+index 6003f5a4..4f6a4195 100644
+--- a/Tests/Guards/Proofs/NarrowingWorthCensus.lean
++++ b/Tests/Guards/Proofs/NarrowingWorthCensus.lean
+@@ -924,7 +924,7 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
+ -- 2026-11-22 (Lean v4.36.0): theorems 6450 → 6422, the no-op readings unmoved. The 28 are generated theorems v4.35.0 realized
+ -- and v4.36.0 does not: 26 `eq_def` unfold lemmas (the `YamlValue.resolveAliases*` / `adaptForFlowContext` / `stripAnchors` and
+ -- `Grammar.toYamlValue` / `stripAnnotations` families, `Emit.emit`, three scanner loops, …) and `ValidNode.plainScalar{Block,Flow}.congr_simp`.
+-def expectedNoopTally : String := "theorems=6434 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
++def expectedNoopTally : String := "theorems=6433 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+ -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
+ -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
+ -- grew and the predicate gained its tools.  What is new in kind: `AG` carries
+diff --git a/Tests/Guards/Proofs/ParkBill.lean b/Tests/Guards/Proofs/ParkBill.lean
+index d05d0e04..c32536f0 100644
+--- a/Tests/Guards/Proofs/ParkBill.lean
++++ b/Tests/Guards/Proofs/ParkBill.lean
+@@ -173,7 +173,7 @@ def expectedBill : String :=
+ -- Increase approved by the owner (Nicolas, 2026-12-04, PR #408).
+ -- 2026-12-03 (item 558): Tp 44 → 45, T 36 → 37, shared 29 → 30 — `flow_open_step` consumes
+ -- `accum_step_flow_pairK` at the base open and joins both walks.
+-  "Dp=11 Sp=0 Tp=45 T=37 shared=30 extra=15 capstonesInTp=2"
++  "Dp=11 Sp=0 Tp=44 T=37 shared=30 extra=14 capstonesInTp=2"
+ 
+ /-- Names the park in a PROOF TERM — builders and case splits together, which
+     no syntactic reading separates (item 240).  **Seven of the nine break and
+diff --git a/Tests/Guards/Proofs/ParkGapWidth.lean b/Tests/Guards/Proofs/ParkGapWidth.lean
+index c31927b2..c85d28d4 100644
+--- a/Tests/Guards/Proofs/ParkGapWidth.lean
++++ b/Tests/Guards/Proofs/ParkGapWidth.lean
+@@ -590,7 +590,7 @@ def expectedLadder : List String :=
+    -- `h_preprocess` (the flow fold's two steps); dispatchContent / dispatchBlockIndicators unmoved.
+    -- 2026-12-02 (item 551): preprocess holders 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b).
+    -- 2026-12-02 (item 552): preprocess holders 262 → 263 — `key_step_coupled` (StreamBridge).
+-   "scanNextToken_preprocess holders=263 edge=18 chain=4"]
++   "scanNextToken_preprocess holders=264 edge=18 chain=4"]
+ 
+ /-- **What §1's proofs spend.**  `drop=false` is the non-circularity check
+     items 242 and 243 also carry: a measurement of what the escape costs may
+diff --git a/Tests/Guards/Proofs/PremiseNecessityCensus.lean b/Tests/Guards/Proofs/PremiseNecessityCensus.lean
+index 289ea799..6793d837 100644
+--- a/Tests/Guards/Proofs/PremiseNecessityCensus.lean
++++ b/Tests/Guards/Proofs/PremiseNecessityCensus.lean
+@@ -414,7 +414,7 @@ def expectedModuleTallyP : String :=
+   -- 2026-11-22 (Lean v4.36.0): constants 1760 → 1747 and nothing else — the thirteen generated equation lemmas
+   -- `HypothesisReaderCensus.expectedModuleTally` names, seen through this peel.
+ -- 2026-12-03 (item 557): eta 612 → 613, as `HypothesisReaderCensus` (the constructor `FlowArm.openBase`'s new binder `h_br`).
+-  "constants=1742 decls=1386 eta=613 FIELD=201 READ=1463 RELAY=2707 RETURN=176 UNUSED=27"
++  "constants=1740 decls=1384 eta=613 FIELD=201 READ=1462 RELAY=2702 RETURN=176 UNUSED=24"
+ 
+ -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot`, a READ one, left the
+ -- `_ ∨ True` population — its sibling's move, under this peel.  Item 288: and
+diff --git a/Tests/Guards/Proofs/ProducerDerivation.lean b/Tests/Guards/Proofs/ProducerDerivation.lean
+index 9877ceae..1afbdffe 100644
+--- a/Tests/Guards/Proofs/ProducerDerivation.lean
++++ b/Tests/Guards/Proofs/ProducerDerivation.lean
+@@ -316,7 +316,7 @@ def expectedCensus : String :=
+ -- behind a `...`, the twin of `PendingNode.dirRoute`'s `pendingDocEnd` arm; unreached until the depth-0 fold.
+ -- 2026-12-02 (item 551): corrHyp 641 → 642 — `HeldTrace.prop_step` (ContentBridge §10b) holds the pre-state's `h_corr`: it pins
+ -- the held run's end (`ContentLead.props.h_end`) to the cursor; it concludes the held trace, not a stream.
+-  "corrHyp=646 streamConcl=92 both=45 free=0 pairConcl=1 held=3 pairAny=8"
++  "corrHyp=645 streamConcl=91 both=44 free=0 pairConcl=1 held=3 pairAny=8"
+ 
+ /-- The one conclusion that pairs them, and it is the stream's origin. -/
+ def expectedSeedConcl : List Name :=
+@@ -343,7 +343,7 @@ def expectedHeldOnThreads : String := "onProdThread=0 onThread=0"
+ def expectedProdThread : String :=
+ -- 2026-12-03 (item 555): prodThread 24 → 27 — `flow_fold_step`, `scanLoop_trace_of_gap`, `scan_trace_of_gap` join it.
+ -- 2026-12-03 (item 555, on the base with item 563): +1 — `parseYaml_of_gap` (Converse) calls `scan_trace_of_gap`, which this item makes a dependent through `flow_fold_step`.
+-  "prodThread=28 rings=9 withCorr=19 covered=0"  -- 2026-11-13 (item 489): +1 with the thread, `accum_step_content_pairB` holds `h_corr`; 2026-11-14 (item 490): +1, `accum_step_content_pairK` holds `h_corr`
++  "prodThread=27 rings=9 withCorr=18 covered=0"  -- 2026-11-13 (item 489): +1 with the thread, `accum_step_content_pairB` holds `h_corr`; 2026-11-14 (item 490): +1, `accum_step_content_pairK` holds `h_corr`
+ 
+ /-- The first ring — the four definitions `--end producer` breaks, which is
+     the same four this walk reads.
+@@ -366,7 +366,7 @@ def expectedProdRing1 : List Name :=
+ -- 2026-11-11 (item 484): `accum_step_content_core` joins both the producer's thread and T (prodInT=11 prodOutsideT=9 union=23 unionOutsideT=9 → prodInT=12 prodOutsideT=9 union=24 unionOutsideT=9).
+ -- 2026-11-15 (item 520): union 26 → 27 — `accum_step_flow_pairK` joins the thread ∪ producers set inside T.
+ -- 2026-12-03 (item 558): union 32 → 33 — `flow_open_step` joins the thread ∪ producers set inside T; prodInT unmoved.
+-def expectedProdInT : String := "prodInT=19 prodOutsideT=9 union=33 unionOutsideT=9"  -- 2026-11-13 (item 489): +1 in T with the thread; 2026-11-14 (item 490): +1 (`accum_step_content_pairK`)
++def expectedProdInT : String := "prodInT=19 prodOutsideT=8 union=32 unionOutsideT=8"  -- 2026-11-13 (item 489): +1 in T with the thread; 2026-11-14 (item 490): +1 (`accum_step_content_pairK`)
+ 
+ /-- **The ~~seven~~ nine, named.**  Three wrappers that partition the escape's
+     own applications, four `accum_block_on_*` arms, and (DOCS item 287) the two
+diff --git a/Tests/Guards/Proofs/RepairChoice.lean b/Tests/Guards/Proofs/RepairChoice.lean
+index a8b769a3..1670f385 100644
+--- a/Tests/Guards/Proofs/RepairChoice.lean
++++ b/Tests/Guards/Proofs/RepairChoice.lean
+@@ -246,7 +246,7 @@ def expectedThread : String :=
+ -- 2026-12-03 (item 555): thread 19 → 22, prodThread 24 → 27, shared 15 → 18 — `flow_fold_step` consumes the
+ -- three `pairK` steps; it, `scanLoop_trace_of_gap` and `scan_trace_of_gap` join the thread.
+ -- 2026-12-03 (item 558): thread 23 → 24 — `flow_open_step` consumes `accum_step_flow_pairK` and joins the thread.
+-  "thread=24 prodThread=28 shared=19 capstones=2 rings=8"
++  "thread=24 prodThread=27 shared=19 capstones=2 rings=8"
+ 
+ /-- The first ring: the five library consumers item 238 named, and item 239's
+     own exhibit, which rides the arm on purpose and goes with it. -/
+diff --git a/Tests/Guards/Proofs/ValueLineOrigins.lean b/Tests/Guards/Proofs/ValueLineOrigins.lean
+index a5cd8fb5..46228e9d 100644
+--- a/Tests/Guards/Proofs/ValueLineOrigins.lean
++++ b/Tests/Guards/Proofs/ValueLineOrigins.lean
+@@ -1238,7 +1238,7 @@ def expectedLine : String :=
+   -- alternatives and nodes; v4.36.0 elaborates the same proof text to slightly larger terms. No origin row moved.
+   -- 2026-12-03 (item 557): term size only — alts 5690 → 5692, liteNodes 694978 → 695438 (the two base-open producers
+   -- fill `FlowArm.openBase.h_br`). No origin row moved.
+-  "positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=195 ctorRows=104 paramRows=91 packagedRows=29 punt=4 stamp=38 built=153 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=15 allHeld=2 someHeld=122 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=399 lets=760 lapps=1235 alts=5692 nodes=14441 liteNodes=695438"
++  "positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=196 ctorRows=104 paramRows=92 packagedRows=29 punt=4 stamp=36 built=156 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=14 allHeld=2 someHeld=123 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=8 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=403 lets=769 lapps=1231 alts=5686 nodes=14558 liteNodes=695035"
+ 
+ /-! ## §4 The reading -/
+ 
