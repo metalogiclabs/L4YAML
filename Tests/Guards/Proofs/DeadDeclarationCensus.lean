@@ -140,8 +140,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `propertyScanEscapesOk_emitAt`, `propertyScanEscapesOk_of_dispatch`.  All reached: unreached stays 6043.
 -- 2026-12-04 (item 561): population +5 (thm +3, def +2; 14177 with #361), unreached +3 (6053), A-campaign 1215 → 1218 —
 -- `SDepth0`, `Depth0`, `SDepth0.step` (StreamBridge, reached by the fold only); `seed_accum`, `seed_flow_inv` are reached by their capstones.
+-- 2026-12-05 (combined depth-zero consumers): +3 class (A) theorems, measured in run 47500695122;
+-- population, unreached and A-campaign each +3. B-roster membership/kinds, roots, orphan count and all other fields unchanged.
+-- The three new StreamBridge transport lemmas remain outside the capstone closure.
 def expectedDeadCensus : String :=
-  "population=14177 thm=10243 def=2545 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6053 thm=4309 A-campaign=1218 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
+  "population=14180 thm=10246 def=2545 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6056 thm=4312 A-campaign=1221 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
