@@ -1,4 +1,6 @@
 module
+import all Research.FlowBlock.Depth0FoldFacts
+import all Research.FlowBlock.Depth0IndicatorOpen
 import all Research.FlowBlock.Depth0DocEndConsumer
 import all Research.FlowBlock.Depth0ParkConsumer
 import all Research.FlowBlock.Depth0QuestionPark
@@ -33,7 +35,12 @@ run_cmd do
       ``FlowBlockResearch.Depth0DocEndConsumer.route_of_preprocess,
       ``FlowBlockResearch.Depth0DocEndConsumer.marker_payment,
       ``FlowBlockResearch.Depth0DocEndConsumer.actualMarkerFacts,
-      ``FlowBlockResearch.Depth0DocEndConsumer.openAfterMarker] do
+      ``FlowBlockResearch.Depth0DocEndConsumer.openAfterMarker,
+      ``FlowBlockResearch.Depth0IndicatorOpen.openAfterDash,
+      ``FlowBlockResearch.Depth0IndicatorOpen.openAfterColon,
+      ``FlowBlockResearch.Depth0FoldFacts.questionFacts,
+      ``FlowBlockResearch.Depth0FoldFacts.dashFacts,
+      ``FlowBlockResearch.Depth0FoldFacts.colonFacts] do
     for a in (← liftCoreM (collectAxioms n)) do
       if standard.contains a then continue
       if checked.contains a then continue

@@ -1,0 +1,65 @@
+name: Actual fold-facing OpenFacts producers
+on:
+  push:
+    branches: [research/depth0-fold-facts-5a9d44a8]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - name: Install pinned Lean and dependencies
+        run: |
+          set -euo pipefail
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          sudo apt-get update -qq && sudo apt-get install -y libsqlite3-dev pkg-config ripgrep
+      - name: Compile production and both producers, independently replay claims
+        run: |
+          set -euo pipefail
+          mkdir -p qualification .lake/build/lib/lean/Research/FlowBlock
+          git rev-parse HEAD HEAD^{tree} HEAD^1 HEAD^2 | tee qualification/identity.txt
+          test "$(git rev-parse HEAD^1)" = 5a9d44a8e40f6dd92111b319be766e8bf8b1ce98
+          test "$(git rev-parse HEAD^2)" = daba99552f1964138705d0097a1c88bf6c99fc9d
+          git diff --exit-code HEAD^1 HEAD -- . ':!Research/FlowBlock/Depth0IndicatorOpen.lean' ':!Research/FlowBlock/Depth0FoldFacts.lean' ':!Research/FlowBlock/Depth0ParkConsumerAudit.lean' ':!.github/workflows/depth0-fold-facts.yml'
+          git diff --exit-code HEAD^2 HEAD -- Research/FlowBlock/Depth0IndicatorOpen.lean L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean Tests/AdversarialInstantiation.lean
+          lean --version | tee qualification/toolchain.txt
+          sha256sum L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean Tests/AdversarialInstantiation.lean Research/FlowBlock/Depth0ParkConsumerAudit.lean Research/FlowBlock/Depth0DocEndConsumer.lean Research/FlowBlock/Depth0QuestionPark.lean Research/FlowBlock/Depth0ParkConsumer.lean Research/FlowBlock/Depth0IndicatorOpen.lean Research/FlowBlock/Depth0FoldFacts.lean > qualification/source-sha256.txt
+          git diff HEAD^ HEAD > qualification/patch.diff
+          lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.CapstoneAttr > qualification/build.log 2>&1 || { tail -100 qualification/build.log; exit 1; }
+          for mod in Depth0QuestionPark Depth0ParkConsumer Depth0DocEndConsumer Depth0IndicatorOpen Depth0FoldFacts; do
+            lake env lean -j1 "Research/FlowBlock/$mod.lean" -o ".lake/build/lib/lean/Research/FlowBlock/$mod.olean" > "qualification/$mod.log" 2>&1 || { cat "qualification/$mod.log"; exit 1; }
+            if rg -n 'sorryAx|error:' "qualification/$mod.log"; then exit 1; fi
+          done
+          lake env lean -j1 Research/FlowBlock/Depth0ParkConsumerAudit.lean > qualification/audit.log 2>&1 || { cat qualification/audit.log; exit 1; }
+          cat qualification/audit.log
+          if rg -n 'sorryAx|error:' qualification/audit.log; then exit 1; fi
+          rg -F 'Actual park consumer audit passed:' qualification/audit.log
+          printf 'PASS\n' > qualification/proof-result.txt
+      - name: Downstream adversarial producer compilation
+        run: |
+          set -euo pipefail
+          lake build Tests.AdversarialInstantiation > qualification/downstream.log 2>&1 || { tail -120 qualification/downstream.log; exit 1; }
+          git diff --exit-code
+          printf 'PASS\n' > qualification/downstream-result.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: depth0-fold-facts-${{ github.sha }}
+          path: |
+            qualification/
+            Research/FlowBlock/Depth0IndicatorOpen.lean
+            Research/FlowBlock/Depth0FoldFacts.lean
+            L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean
+            Tests/AdversarialInstantiation.lean
+            Research/FlowBlock/Depth0ParkConsumerAudit.lean
+            Research/FlowBlock/Depth0DocEndConsumer.lean
+            Research/FlowBlock/Depth0QuestionPark.lean
+            Research/FlowBlock/Depth0ParkConsumer.lean
