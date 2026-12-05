@@ -109,9 +109,9 @@ private def d3 : SurfPos := ⟨[' ', 'a'], 3⟩
 private def d4 : SurfPos := ⟨['a'], 4⟩
 private def d5 : SurfPos := ⟨[], 5⟩
 
-private lemma firstDirective : TLDirective d0 d1 [.declareTag "!!"] :=
+private lemma firstDirective : TLDirective d0 d1 [] :=
   ⟨lineGrammar _, by decide⟩
-private lemma secondDirective : TLDirective d1 d2 [.declareTag "!!"] :=
+private lemma secondDirective : TLDirective d1 d2 [] :=
   ⟨lineGrammar _, by decide⟩
 
 private lemma plainBody : TLExplicitBody d3 d5 [] := by
@@ -121,25 +121,88 @@ private lemma plainBody : TLExplicitBody d3 d5 [] := by
       (SNsPlainMultiLine.mk 0 .flowOut _ _ _
         (SNsPlainOneLine.mk .flowOut _ _ _
           (SNsPlainFirst.nonIndicator .flowOut 'a' _ 4
-            (by unfold isNsChar; decide) (by decide)) (.nil _)) (.nil _)))
+            (by unfold isNsPlainSafe isNsChar; decide) (by decide)) (.nil _)) (.nil _)))
   · exact .withComment _ _ _ (.noSep _ _ (.eof 5)) (.nil _)
 
 theorem duplicateTag_trace :
     TraceOf "%TAG !! t:\n%TAG !! t:\n--- a"
-      [.beginDocument, .declareTag "!!", .declareTag "!!"] := by
-  have dirs : TPlus TLDirective d0 d2 [.declareTag "!!", .declareTag "!!"] :=
-    .mk _ _ _ [.declareTag "!!"] [.declareTag "!!"] firstDirective
-      (.cons _ _ _ [.declareTag "!!"] [] secondDirective (.nil _))
-  have doc : TLDirectiveDocument d0 d5 [.beginDocument, .declareTag "!!", .declareTag "!!"] :=
-    .mk _ d2 d3 _ [.declareTag "!!", .declareTag "!!"] []
+      [.beginDocument] := by
+  have dirs : TPlus TLDirective d0 d2 [] :=
+    .mk _ _ _ [] [] firstDirective
+      (.cons _ _ _ [] [] secondDirective (.nil _))
+  have doc : TLDirectiveDocument d0 d5 [.beginDocument] :=
+    .mk _ d2 d3 _ [] []
       dirs (.mk [' ', 'a']) plainBody
-  exact ⟨5, .single d0 d0 d5 d5 [.beginDocument, .declareTag "!!", .declareTag "!!"] []
+  exact ⟨5, .single d0 d0 d5 d5 [.beginDocument] []
     (.nil _) (.some _ _ _ (.directive _ _ _ doc)) (.nil _)⟩
 
 theorem duplicateTag_witness_wf :
-    SerializationWellFormed [.beginDocument, .declareTag "!!", .declareTag "!!"] := by
+    SerializationWellFormed [.beginDocument] := by
   exact (serializationWellFormed_iff_check _).2 rfl
 
+
+private def namedLineChars (r : List Char) : List Char :=
+  '%' :: 'T' :: 'A' :: 'G' :: ' ' :: '!' :: 'e' :: '!' :: ' ' :: 't' :: ':' :: '\n' :: r
+
+private lemma namedLineGrammar (r : List Char) :
+    SLDirective ⟨namedLineChars r, 0⟩ ⟨r, 0⟩ := by
+  unfold namedLineChars
+  refine SLDirective.tag _ 0
+    ⟨'!' :: 'e' :: '!' :: ' ' :: 't' :: ':' :: '\n' :: r, 5⟩
+    ⟨' ' :: 't' :: ':' :: '\n' :: r, 8⟩
+    ⟨'t' :: ':' :: '\n' :: r, 9⟩
+    ⟨'\n' :: r, 11⟩
+    ⟨r, 0⟩ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · intro _ h
+    cases h with
+    | mk _ _ _ hp => exact (by unfold isNsChar; decide : ¬ isNsChar ' ') hp
+  · exact .cons _ _ _ (.space _ 4) (.nil _)
+  · exact .cons _ _ _ (GChar.mk '!' _ 5 (Or.inr rfl))
+      (.cons _ _ _ (GChar.mk 'e' _ 6 (Or.inl (by decide)))
+        (.cons _ _ _ (GChar.mk '!' _ 7 (Or.inr rfl)) (.nil _)))
+  · intro _ h
+    cases h with
+    | mk _ _ _ hp => exact (by decide : ¬ (isWordCharProp ' ' ∨ ' ' = '!')) hp
+  · exact .cons _ _ _ (.space _ 8) (.nil _)
+  · exact .cons _ _ _ (GChar.mk 't' _ 9 (by decide))
+      (.cons _ _ _ (GChar.mk ':' _ 10 (by decide)) (.nil _))
+  · exact .withComment _ _ _ (.noSep _ _ (.break _ _ (.lf _ 11))) (.nil _)
+  · exact ⟨['t', ':'], rfl, by decide⟩
+
+
+private def nd0 : SurfPos := ⟨namedLineChars (namedLineChars ['-', '-', '-', ' ', 'a']), 0⟩
+private def nd1 : SurfPos := ⟨namedLineChars ['-', '-', '-', ' ', 'a'], 0⟩
+private lemma namedFirst : TLDirective nd0 nd1 [.declareTag "!e!"] :=
+  ⟨namedLineGrammar _, by decide⟩
+private lemma namedSecond : TLDirective nd1 d2 [.declareTag "!e!"] :=
+  ⟨namedLineGrammar _, by decide⟩
+
+theorem duplicateNamedTag_trace :
+    TraceOf "%TAG !e! t:\n%TAG !e! t:\n--- a"
+      [.beginDocument, .declareTag "!e!", .declareTag "!e!"] := by
+  have dirs : TPlus TLDirective nd0 d2 [.declareTag "!e!", .declareTag "!e!"] :=
+    .mk _ _ _ [.declareTag "!e!"] [.declareTag "!e!"] namedFirst
+      (.cons _ _ _ [.declareTag "!e!"] [] namedSecond (.nil _))
+  have doc : TLDirectiveDocument nd0 d5 [.beginDocument, .declareTag "!e!", .declareTag "!e!"] :=
+    .mk _ d2 d3 _ [.declareTag "!e!", .declareTag "!e!"] []
+      dirs (.mk [' ', 'a']) plainBody
+  exact ⟨5, .single nd0 nd0 d5 d5 [.beginDocument, .declareTag "!e!", .declareTag "!e!"] []
+    (.nil _) (.some _ _ _ (.directive _ _ _ doc)) (.nil _)⟩
+
+theorem duplicateNamedTag_witness_wf :
+    SerializationWellFormed [.beginDocument, .declareTag "!e!", .declareTag "!e!"] :=
+  (serializationWellFormed_iff_check _).2 rfl
+
+-- Explicitly pin the source event projection, not the parser verdict.
+theorem builtinDeclaration_projection :
+    L4YAML.Proofs.Serialization.EventsOf.declaredHandle "%TAG !! t:\n".toList = none := by decide
+theorem namedDeclaration_projection :
+    L4YAML.Proofs.Serialization.EventsOf.declaredHandle "%TAG !e! t:\n".toList = some "!e!" := by decide
+
+#print axioms duplicateNamedTag_trace
+#print axioms duplicateNamedTag_witness_wf
+#print axioms builtinDeclaration_projection
+#print axioms namedDeclaration_projection
 #print axioms anchorAlias_trace
 #print axioms anchorAlias_witness_wf
 #print axioms duplicateDeclaration_invisible

@@ -46,7 +46,7 @@ jobs:
           import re
           s=open('../results/constructive.log').read()
           assert not re.search(r'sorryAx|error:',s)
-          names=['anchorAlias_trace','anchorAlias_witness_wf','duplicateDeclaration_invisible','duplicateDeclaration_wf_iff','aliasWithoutBoundary','aliasWithBoundary','duplicateTag_trace','duplicateTag_witness_wf']
+          names=['anchorAlias_trace','anchorAlias_witness_wf','duplicateDeclaration_invisible','duplicateDeclaration_wf_iff','aliasWithoutBoundary','aliasWithBoundary','duplicateTag_trace','duplicateTag_witness_wf','duplicateNamedTag_trace','duplicateNamedTag_witness_wf','builtinDeclaration_projection','namedDeclaration_projection']
           for n in names:
               m=re.search(r"'LanguageDistinction\."+n+r"' depends on axioms: \[([^\]]*)\]",s)
               if not m:
@@ -55,7 +55,7 @@ jobs:
                   assert set(x.strip() for x in m[1].split(',')) <= {'propext','Classical.choice','Quot.sound'},(n,m[1])
           PY
           printf 'PASS\n' > ../results/constructive-result.txt
-      - name: Price universal TraceWellFormed goal independently
+      - name: Price prefix inversion for universal TraceWellFormed independently
         if: always()
         working-directory: source
         run: |
@@ -69,7 +69,7 @@ jobs:
             printf 'PASS\n' > ../results/universal-result.txt
           else
             cat ../results/universal.log
-            printf 'UNKNOWN: compiler did not close universal proof\n' > ../results/universal-result.txt
+            printf 'UNKNOWN: compiler did not close prefix inversion\n' > ../results/universal-result.txt
             exit 1
           fi
       - uses: actions/upload-artifact@v4

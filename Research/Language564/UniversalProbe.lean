@@ -1,28 +1,49 @@
 import L4YAML.Proofs.Serialization.TraceOf.Document
 open L4YAML L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf
 open L4YAML.Proofs.Serialization.SerializationWellFormed
--- An independent compiler probe of the universal goal. No admitted proof.
+
+namespace PrefixClassification
+-- First missing inversion in the previous all-traces proof:
+-- a property/alias indicator cannot be consumed as a document prefix.
+-- Prove the single-step and star form, including epsilon prefixes.
 set_option maxHeartbeats 2000000 in
-theorem anchorAlias_allTracesWellFormed : TraceWellFormed "&a\n*a" := by
-  intro ev h
-  obtain ⟨col, ht⟩ := h
-  have target : ∀ s t (es : List Event), TLYamlStream s t es →
-      s = (⟨"&a\n*a".toList, 0⟩ : SurfPos) →
-      t.chars = [] → SerializationWellFormed es := by
-    intro s t es hst
-    induction hst with
-    | single s s₁ s₂ t e₁ e₂ hp hd hs =>
-      intro hstart hend
+lemma comment_not_at_indicator {c : Char} {rest : List Char} {col : Nat} {t : SurfPos}
+    (hc : c = '&' ∨ c = '*') :
+    ¬ SLComment ⟨c :: rest, col⟩ t := by
+  intro h
+  rcases hc with rfl | rfl <;>
+    grind [cases SLComment, cases SSeparateInLine, cases GPlus, cases SSWhite,
+      cases GOpt, cases SCNbCommentText, cases SBComment, cases SBBreak]
+
+lemma comments_stay_at_indicator {c : Char} {rest : List Char} {col : Nat} {t : SurfPos}
+    (hc : c = '&' ∨ c = '*') (h : GStar SLComment ⟨c :: rest, col⟩ t) :
+    t = ⟨c :: rest, col⟩ := by
+  cases h with
+  | nil => rfl
+  | cons _ _ _ h₁ _ => exact False.elim (comment_not_at_indicator hc h₁)
+
+lemma prefix_stays_at_indicator {c : Char} {rest : List Char} {col : Nat} {t : SurfPos}
+    (hc : c = '&' ∨ c = '*') (h : SLDocumentPrefix ⟨c :: rest, col⟩ t) :
+    t = ⟨c :: rest, col⟩ := by
+  rcases hc with rfl | rfl <;>
+    cases h <;> first | rfl | exact comments_stay_at_indicator (by simp) ‹GStar SLComment _ _›
+
+lemma prefixes_stay_at_indicator {c : Char} {rest : List Char} {col : Nat} {t : SurfPos}
+    (hc : c = '&' ∨ c = '*') (h : GStar SLDocumentPrefix ⟨c :: rest, col⟩ t) :
+    t = ⟨c :: rest, col⟩ := by
+  have aux : ∀ a b, GStar SLDocumentPrefix a b →
+      a = (⟨c :: rest, col⟩ : SurfPos) → b = ⟨c :: rest, col⟩ := by
+    intro a b h
+    induction h with
+    | nil => exact id
+    | cons s m e h₁ _ ih =>
+      intro he
       subst s
-      cases hd <;> cases hs <;> simp_all [SerializationWellFormed, WellFormedFrom]
-      all_goals grind
-    | suffixContinue s s₁ s₂ s₃ s₄ t e₀ e₁ e₂ e₃ hprev hsu hp hd hs ih =>
-      intro hstart hend
-      subst s
-      grind
-    | implicitContinue s s₁ s₂ s₃ t e₀ e₁ e₂ hprev hp hd hs ih =>
-      intro hstart hend
-      subst s
-      grind
-  exact target _ _ _ ht rfl rfl
-#print axioms anchorAlias_allTracesWellFormed
+      exact ih (prefix_stays_at_indicator hc h₁)
+  exact aux _ _ h rfl
+
+#print axioms comment_not_at_indicator
+#print axioms comments_stay_at_indicator
+#print axioms prefix_stays_at_indicator
+#print axioms prefixes_stay_at_indicator
+end PrefixClassification
