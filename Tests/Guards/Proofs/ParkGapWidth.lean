@@ -601,7 +601,8 @@ def expectedLadder : List String :=
    -- `h_preprocess` (the flow fold's two steps); dispatchContent / dispatchBlockIndicators unmoved.
    -- 2026-12-02 (item 551): preprocess holders 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b).
    -- 2026-12-02 (item 552): preprocess holders 262 → 263 — `key_step_coupled` (StreamBridge).
-   "scanNextToken_preprocess holders=263 edge=18 chain=4"]
+   -- 2026-12-05 (combined depth-zero consumers): open_preprocess_events holds the preprocess equation (+1); measured in run 47498742378, edge/chain unchanged.
+   "scanNextToken_preprocess holders=264 edge=18 chain=4"]
 
 /-- **What §1's proofs spend.**  `drop=false` is the non-circularity check
     items 242 and 243 also carry: a measurement of what the escape costs may
