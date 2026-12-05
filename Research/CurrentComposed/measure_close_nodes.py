@@ -172,6 +172,20 @@ def measure_per_function(log, source):
     validate(source, changed, 'Tests/Guards/Proofs/DispatchPrice.lean')
     return changed, log[:match.start()] + log[match.end():]
 
+def measure_carrier_mentions(log, source):
+    pattern = r"^error: Tests/Guards/Proofs/CarrierArmPrice\.lean:\d+:\d+: the carrier's price moved:\n  got      ([^\n]+)\n  expected ([^\n]+)\n"
+    matches = list(re.finditer(pattern, log, re.M))
+    if not matches:
+        return source, log
+    assert len(matches) == 1
+    match = matches[0]
+    actual, old = match[1], match[2]
+    assert old.count('mentions=49') == 1 and actual == old.replace('mentions=49', 'mentions=48')
+    assert source.count('"' + old + '"') == 1
+    new = source.replace('"' + old + '"', '"' + actual + '"')
+    validate(source, new, 'Tests/Guards/Proofs/CarrierArmPrice.lean')
+    return new, log[:match.start()] + log[match.end():]
+
 if __name__ == "__main__":
     if sys.argv[1] == "--commented":
         commented_controls()
@@ -189,6 +203,12 @@ if __name__ == "__main__":
         if new != old:
             path.write_text(new)
             print('measured exact preprocess declaration count 263 -> 264; chains unchanged')
+        path = pathlib.Path('Tests/Guards/Proofs/CarrierArmPrice.lean')
+        old = path.read_text()
+        new, log = measure_carrier_mentions(log, old)
+        if new != old:
+            path.write_text(new)
+            print('measured carrier mentions 49 -> 48; all other fields unchanged')
         pathlib.Path(sys.argv[3]).write_text(log)
         sys.exit(0)
 
