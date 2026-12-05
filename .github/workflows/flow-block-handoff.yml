@@ -1,7 +1,7 @@
 name: Isolated flow-block handoff qualification
 on:
   push:
-    branches: [feature/flow-block-handoff]
+    branches: [feature/flow-block-handoff, feature/flow-block-handoff-current]
     paths:
       - Research/FlowBlock/*.lean
       - Research/FlowBlock/qualify.sh
