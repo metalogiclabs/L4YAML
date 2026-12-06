@@ -1,0 +1,62 @@
+{
+  "status": "WARRANTED for exact source within full independent qualification",
+  "source_commit": "8de2bda8b788e04ee62616539644e2b3858f6bae",
+  "source_tree": "9922a5cb9354dc1c4937dbb36748966b5a72e885",
+  "owner": "15365e3a48e9cd305fe4f52d575e8e42b547e53d",
+  "original_EOF_unchanged": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+  "run_id": 47698730258,
+  "run_conclusion": "success",
+  "job_id": 146237609137,
+  "artifact_id": 16011706212,
+  "artifact_zip_sha256": "528bb776c77602ca3d3a0445d7146a9b74e8e600cb85e44b74dc75fff5f6ba6a",
+  "unique_zip_entries": 40,
+  "qualified_source_hash_checks": 2,
+  "source_bundle_sha256": "3cac123a2bc1a4781416d3538bfe8d91ebddccf8732576d4651d2737922cdedd",
+  "source_patch_sha256": "53058e1eb07676550eb419bc9243e9e96b68310bfbb60ed6ef20a96c95d7fc47",
+  "default_build_jobs": 2661,
+  "additional_build_jobs": 2198,
+  "API_build_jobs": 4078,
+  "native_passed": 67578,
+  "native_total": 67578,
+  "adversarial_passed": 65284,
+  "adversarial_total": 65284,
+  "theorems_audited": 17026,
+  "sorries": 0,
+  "unvalidated_axioms": 0,
+  "raw_nonstandard_axioms_replayed": 733,
+  "python_FFI_tests_passed": 78,
+  "python_package_tests_passed": 192,
+  "python_package_subtests_passed": 91,
+  "rust_workspace_tests": "PASS; zero failed",
+  "cross_language_parity": "all four backends identical for every preset; known safe_tags failures remain common to all backends",
+  "suiterunner": {
+    "passed": 869,
+    "failed": 0,
+    "skipped": 151
+  },
+  "eventscore": {
+    "correct": 347,
+    "total": 358
+  },
+  "EOF_completion_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "fields": [
+    "seed",
+    "block",
+    "flowOpen",
+    "flowStep",
+    "flowClose"
+  ],
+  "protected_roster_unchanged": true,
+  "runtime_and_pins_unchanged": true,
+  "directed_census_moves": 0,
+  "population_census_moves": 7,
+  "current_owner_port_qualified": false,
+  "universal_B_BF": "OPEN",
+  "three_R2_roots": "OPEN",
+  "closure_PR_submitted": false,
+  "boundary": "EOF/item566 integration only; all five remaining ScanTraceGap obligations are still open; no grammar biconditional claimed"
+}
