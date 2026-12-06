@@ -1,0 +1,24 @@
+{
+  "source": "f96493362601f742835d12f218046e74d67e572b",
+  "tree": "812aa2eebc7e5f0344d5399dc7ec7ef1cb02bb8f",
+  "base": "fd8a5480ed159f8d3ad8c4ee489f3fa3d5e13099",
+  "run": 47623128856,
+  "artifact": 15976940322,
+  "zip_sha256": "2083d5d78548ff5e6619d10dd8c9fe67bd5865ad764d9548ec68099774271656",
+  "provider_digest_matched": true,
+  "zip_entries_checked": 91,
+  "zip_crc_failures": 0,
+  "internal_sha256_checked": 85,
+  "internal_sha256_failures": 0,
+  "bundle_sha256": "1ad25ed6b6bf45cd3a4dfa1d6327b9439607a615a1929d383236072c3bd47b49",
+  "evidence_tar_sha256": "1a99bd6286ad09883421e0985c6857635c946115b10f2c6ba66a6cdd5e1e711b",
+  "full_index_patch_sha256": "ea0027613aed0e87b8c0f1a93ce645c5cb2f50accbde1e0500215edec800fdeb",
+  "boundary": "Independent transport/archive integrity. Lean qualification ran locally; no fresh hosted Lean/bindings/API or rendered-site qualification.",
+  "downloaded_bundle_roundtrip": {
+    "commit_matches": true,
+    "tree_matches": true,
+    "patch_byte_identical": true,
+    "fsck_exit": 0,
+    "baseline": "local shallow owner/#417 prerequisites"
+  }
+}
