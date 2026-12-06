@@ -1,0 +1,91 @@
+'L4YAML.Proofs.Serialization.TraceOf.OwnerSource.question_frame_kind' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'L4YAML.Proofs.Serialization.TraceOf.OwnerSource.question_frame_mark' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'L4YAML.Proofs.Serialization.TraceOf.OwnerSource.question_frame_depth0' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'L4YAML.Proofs.Serialization.TraceOf.OwnerSource.root_indents_of_negative' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'L4YAML.Proofs.Serialization.TraceOf.OwnerSource.root_pending_of_slots' depends on axioms: [propext, Quot.sound]
+'L4YAML.Proofs.Serialization.TraceOf.OwnerSource.preprocess_root_indents' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'L4YAML.Proofs.Serialization.TraceOf.OwnerSource.root_prefix_of_preprocess' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'L4YAML.Proofs.Serialization.TraceOf.OwnerSource.noPending_question_sources' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_2✝,
+ L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_3✝]
+'L4YAML.Proofs.Serialization.TraceOf.OwnerSource.seed_question_sources' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_2✝,
+ L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_3✝]
+'NoPendingRootSourcesFixture.produced' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ found._native.native_decide.ax_1_1,
+ prepChar._native.native_decide.ax_1_1,
+ prepFound._native.native_decide.ax_1_1,
+ L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_2✝,
+ L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_3✝]
+'NoPendingRootSourcesFixture.trace' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ found._native.native_decide.ax_1_1,
+ prepChar._native.native_decide.ax_1_1,
+ prepFound._native.native_decide.ax_1_1,
+ L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_2✝,
+ L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_3✝]
+'NoPendingRootSourcesFixture.ownSlotPays' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ cursor._native.native_decide.ax_1_1,
+ found._native.native_decide.ax_1_1,
+ prepChar._native.native_decide.ax_1_1,
+ prepFound._native.native_decide.ax_1_1,
+ L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_2✝,
+ L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_3✝]
+'L4YAML.Proofs.Serialization.TraceOf.OwnerSource.question_dispatch_of_next' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'L4YAML.Proofs.Serialization.TraceOf.OwnerSource.seed_question_sources_of_next' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_2✝,
+ L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_3✝]
+'QuestionDispatchRouteFixture.produced' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ NoPendingRootSourcesFixture.prepChar._native.native_decide.ax_1_1,
+ NoPendingRootSourcesFixture.prepFound._native.native_decide.ax_1_1,
+ candidate._native.native_decide.ax_1_1,
+ nextFound._native.native_decide.ax_1_1,
+ L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_2✝,
+ L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_3✝]
+'QuestionDispatchRouteFixture.trace' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ NoPendingRootSourcesFixture.prepChar._native.native_decide.ax_1_1,
+ NoPendingRootSourcesFixture.prepFound._native.native_decide.ax_1_1,
+ candidate._native.native_decide.ax_1_1,
+ nextFound._native.native_decide.ax_1_1,
+ L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_2✝,
+ L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_3✝]
+'QuestionDispatchRouteFixture.ownSlotPays' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ NoPendingRootSourcesFixture.prepChar._native.native_decide.ax_1_1,
+ NoPendingRootSourcesFixture.prepFound._native.native_decide.ax_1_1,
+ candidate._native.native_decide.ax_1_1,
+ cursor._native.native_decide.ax_1_1,
+ nextFound._native.native_decide.ax_1_1,
+ L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_2✝,
+ L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_3✝]
+Targeted new root suffix replay passed

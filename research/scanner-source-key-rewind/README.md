@@ -2,6 +2,16 @@
 
 Private research experiment, outside the library import graph. **Universal B/BF, all three R2 roots, remaining openings and capstone7.7 remain OPEN.** No upstream PR is submitted by this record.
 
+## Actual first-question production and full scanner routing
+
+`NoPendingRootSources` derives the supplied root facts of the earlier constructor from existing before no-pending facts and actual preprocessing. Its scanSeed specialization quantifies over every input: no caller source, prefix, indentation, new row, own mark, output frame or final trace is assumed. It derives negative-top singleton sentinel metadata, empty pending slots and actual comment/blank/BOM prefix; a located indentation tab is refuted by the actual block dispatch. The result shares one real question/slot/current-row width across S MapSource/own ParentSlot, original whole-map T continuation, typed nil history and actual empty-event T stream/pending park. The separate legacy MapQuestionFrame still hides its own existential choices; consumers can use the explicit aligned packet.
+
+`QuestionDispatchRoute` connects this to the full scanner: an actual successful next-token step, preprocessing at `?` and the actual isKeyCandidate projection produce the raw dispatcher premise. Every scanner validation gate remains in the actual success premise. The seed wrapper derives prepared block depth itself. The indicator/plain distinction matters: `?a` is a scalar, whereas `? a` is an indicator. The native controls cover that distinction, tab refusal, a flow question and an empty key.
+
+Both BOM/Unicode-comment/blank-line/two-space fixtures construct the new own source and spend its derived actual mark2 at the real colon/value to S grammar EOF. The full-step fixture obtains its after state directly from full scanNextToken and has no raw-dispatch native dependency. No desired source, owner, packet or EOF is decided natively. Eleven new generic profiles have only standard axioms, except the three real source producers inheriting exactly the two existing key-production native sites. The concrete execution and candidate/cursor observations are separate and printed.
+
+See `no-pending-root-receipt.json`, the three bounded reviews and `packaged-no-pending-root-replay.log`. This is an actual first bare-question branch producer, not a universal phase partition or B/BF: sequence, property, explicit-document/directive, implicit-colon births, current key/value history and the remaining openings still need production and preservation. No strict consumer changes; all three critical R2 roots remain open, zero positions retired. No full integrated qualification or submission-ready PR is claimed.
+
 ## Bare-document root source bootstrap
 
 `RootQuestionMappingSources` constructs the first bare-root map context/own slot and whole mapping family from actual sentinel-only/empty pending fields, real prefix/indentation, correspondence and dispatch. It requires no nonnegative parent source at sentinel -1 and introduces no marker-free stream restart. The root source preserves arbitrary supplied map tails. The generic producer inherits only standard three and the two existing key-production native sites.
