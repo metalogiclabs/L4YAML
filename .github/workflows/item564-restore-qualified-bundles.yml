@@ -1,4 +1,4 @@
-name: Restore exact item564 qualified source bundles
+name: Item 565 exact current-owner merge preflight
 on:
   push:
     branches: [research/item564-restore-qualified-bundles]
@@ -28,6 +28,7 @@ jobs:
     env:
       OLD: ${{ matrix.old }}
       OWNER: 73f3a164e3af6b4e8dc80220cc70f95f248ab271
+      NEW_OWNER: 025940e3b323c8b5c041d1f718750b78ed99581e
       QUALIFIED: ${{ matrix.qualified }}
       TREE: ${{ matrix.tree }}
       BUNDLE_HASH: ${{ matrix.bundle_hash }}
@@ -44,7 +45,7 @@ jobs:
           run-id: ${{ matrix.run }}
           name: pr-${{ matrix.pr }}-refresh-evidence
           path: archive
-      - name: Verify exact bundle ancestry and tree, export reconstruction objects
+      - name: Verify exact archived source and price new-owner conflicts
         working-directory: source
         run: |
           set -euo pipefail
@@ -58,38 +59,34 @@ jobs:
           test "$(git rev-parse "$QUALIFIED^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$OLD" "$QUALIFIED"
           git merge-base --is-ancestor "$OWNER" "$QUALIFIED"
-          git cat-file -p "$QUALIFIED" > ../results/qualified-commit.txt
-          git rev-parse "$OLD^{tree}" "$OWNER^{tree}" "$QUALIFIED^{tree}" > ../results/trees.txt
-          git diff --binary "$OLD" "$QUALIFIED" > ../results/exact-delta.patch
-          python3 - <<'PY'
-          import base64, json, os, subprocess
-          def git(*a):
-              return subprocess.check_output(['git',*a])
-          old=os.environ['OLD']; q=os.environ['QUALIFIED']
-          paths=git('diff','--name-only','-z',old,q).split(b'\0')
-          rows=[]
-          for p in paths:
-              if not p: continue
-              path=p.decode()
-              raw=git('ls-tree','-z',q,'--',path)
-              if not raw:
-                  rows.append({'path':path,'deleted':True})
-                  continue
-              header, actual=raw.rstrip(b'\0').split(b'\t',1)
-              assert actual==p
-              mode,kind,sha=header.decode().split()
-              row={'path':path,'mode':mode,'type':kind,'sha':sha}
-              if kind=='blob':
-                  row['content_base64']=base64.b64encode(git('cat-file','blob',sha)).decode()
-              rows.append(row)
-          with open('../results/reconstruction.json','w') as f:
-              json.dump({'old':old,'owner':os.environ['OWNER'],'qualified':q,'tree':os.environ['TREE'],'objects':rows},f)
-          print('Exact delta paths:',len(rows))
-          PY
-          printf 'PASS: bundle restored, exact tree and both ancestors verified\n' | tee ../results/result.txt
+          git fetch --no-tags https://github.com/nasa-jpl/L4YAML.git "$NEW_OWNER"
+          test "$(git rev-parse FETCH_HEAD)" = "$NEW_OWNER"
+          git merge-base --is-ancestor "$OWNER" "$NEW_OWNER"
+          test "$(git merge-base "$QUALIFIED" "$NEW_OWNER")" = "$OWNER"
+          git diff --name-status "$OWNER" "$NEW_OWNER" > ../results/owner-delta.txt
+          git diff --name-status "$OWNER" "$QUALIFIED" > ../results/qualified-delta.txt
+          git diff --name-only "$OWNER" "$NEW_OWNER" | sort > ../results/owner-paths.txt
+          git diff --name-only "$OWNER" "$QUALIFIED" | sort > ../results/qualified-paths.txt
+          comm -12 ../results/owner-paths.txt ../results/qualified-paths.txt | tee ../results/shared-paths.txt
+          printf '%s\n' "$OLD" "$OWNER" "$QUALIFIED" "$TREE" "$NEW_OWNER" > ../results/identities.txt
+          set +e
+          git merge-tree --write-tree --messages "$QUALIFIED" "$NEW_OWNER" > ../results/merge-tree.txt 2>&1
+          rc=$?
+          set -e
+          cat ../results/merge-tree.txt
+          printf 'merge-tree exit=%s\n' "$rc" | tee ../results/result.txt
+          test "$rc" = 0 || test "$rc" = 1
+          t="$(head -n 1 ../results/merge-tree.txt)"
+          test "$(git cat-file -t "$t")" = tree
+          if [ "$rc" = 0 ]; then
+            git diff --stat "$NEW_OWNER" "$t" | tee ../results/merged-stat.txt
+            printf 'CLEAN MERGE TREE ONLY: %s; no qualification or publication\n' "$t" | tee -a ../results/result.txt
+          else
+            printf 'CONFLICTS: candidate not qualified; no publication\n' | tee -a ../results/result.txt
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: restored-pr-${{ matrix.pr }}
+          name: item565-preflight-pr-${{ matrix.pr }}
           path: results/
           if-no-files-found: error
