@@ -61,7 +61,7 @@ export LEAN_PATH="$rewind_base_path:$rewind_run"
   lean QuestionAncestorTransportAxioms.lean > question-ancestor-axioms.log 2>&1
   lean -o SequenceTracePrefix.olean SequenceTracePrefix.lean > sequence-trace-proof.log 2>&1
   lean SequenceTracePrefixAxioms.lean > sequence-trace-axioms.log 2>&1
-  lean SequenceTraceRuntimeFixture.lean > sequence-trace-runtime-fixture.log 2>&1
+  lean -o SequenceTraceRuntimeFixture.olean SequenceTraceRuntimeFixture.lean > sequence-trace-runtime-fixture.log 2>&1
   lean -o MapSource.olean MapSource.lean > map-source-proof.log 2>&1
   lean MapSourceAxioms.lean > map-source-axioms.log 2>&1
   lean --run QuestionReplacementControl.lean > question-replacement-control.log 2>&1
@@ -73,10 +73,15 @@ export LEAN_PATH="$rewind_base_path:$rewind_run"
   lean -o MappingSources.olean MappingSources.lean > mapping-sources-proof.log 2>&1
   lean MappingSourcesAxioms.lean > mapping-sources-axioms.log 2>&1
   lean MappingSourcesFixture.lean > mapping-sources-fixture.log 2>&1
+  lean -o QuestionMappingSources.olean QuestionMappingSources.lean > question-mapping-sources-proof.log 2>&1
+  lean QuestionMappingSourcesAxioms.lean > question-mapping-sources-axioms.log 2>&1
+  lean -o QuestionMappingSourcesFixture.olean QuestionMappingSourcesFixture.lean > question-mapping-sources-fixture.log 2>&1
+  lean QuestionMappingSourcesPaymentFixture.lean > question-mapping-sources-payment-fixture.log 2>&1
   if rg -q 'sorryAx|error:' proof.log axioms.log fixture.log map-proof.log map-axioms.log map-fixture.log trace-proof.log trace-axioms.log trace-fixture.log receipt-proof.log receipt-axioms.log receipt-refusal-fixture.log trace-runtime-fixture.log; then exit 1; fi
   if rg -q 'sorryAx|error:' question-frame-proof.log question-frame-fixture.log frozen-history-proof.log frozen-history-axioms.log frozen-history-fixture.log; then exit 1; fi
   if rg -q 'sorryAx|error:' owner-source-proof.log owner-source-fixture.log owner-map-proof.log owner-map-axioms.log owner-map-fixture.log owner-row-proof.log owner-row-axioms.log owner-row-fixture.log owner-continuation-proof.log owner-continuation-axioms.log owner-continuation-fixture.log; then exit 1; fi
   if rg -q 'sorryAx|error[:(]|declaration uses .sorry' indentless-source-*.log indentless-return-*.log sequence-map-*.log sequence-bare-fixture.log question-ancestor-*.log sequence-trace-*.log map-source-*.log question-replacement-*.log frozen-map-source-*.log; then exit 1; fi
   if rg -q 'sorryAx|error[:(]|declaration uses .sorry' preprocess-rows-proof.log mapping-sources-*.log; then exit 1; fi
+  if rg -q 'sorryAx|error[:(]|declaration uses .sorry' question-mapping-sources-*.log; then exit 1; fi
 )
 printf 'Targeted replay passed; logs: %s\n' "$rewind_run"

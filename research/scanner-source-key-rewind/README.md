@@ -2,6 +2,14 @@
 
 Private research experiment, outside the library import graph. **Universal B/BF, all three R2 roots, remaining openings and capstone7.7 remain OPEN.** No upstream PR is submitted by this record.
 
+## Constructing a source for an actual pushed question row
+
+`QuestionMappingSources` preserves every old mapping context and constructs the newly appended mapping context and own-question ParentSlot at the actual dispatch cursor. The constructor consumes the original active ParentSlot or SeqSlot plus typed opening syntax, actual scanner correspondence and real stack invariants; it assumes no desired new context. The source disjunction carries full grammar capabilities, with no independent mode flag. The fixed-input SeqSlot case has a mapping-kind parent, genuinely adds a row, and co-inhabits the whole source family/new slot with actual TDepth0 at prefix5. The final combined proof uses the T producer directly, avoiding the unrelated older S fixture dependency described in the superseded review snapshot.
+
+The four generic profiles use at most standard three except the real dispatcher bridge, which inherits exactly two existing key-production native sites. The separate ParentSlot branch is kernel-checked but has no dedicated fixed-input replay here. Universal active source/opening production, bare-root/directive/implicit-colon births, current history/key completion and global B/BF remain open. See `question-birth-receipt.json`, the bounded review and dependency addendum, and `packaged-question-birth-replay.log`. No strict consumer changes or critical retirement follow from this conditional source-birth law.
+
+`QuestionMappingSourcesPaymentFixture` actually consumes the new constructor's created ParentSlot, retains the original width4 key certificate after own-mark consumption using the real surviving ancestor domain, and pays ancestor0's actual later colon through EOF. Its old key grammar position is retained explicitly; it is not claimed to equal the later value cursor. This is a new-factory bounded payment witness, not universal key/value preservation or a full T trace.
+
 ## Mapping-source family and actual surviving-row selection
 
 `MappingSources` packages an original whole-map context for every nonnegative current mapping row. Its seed is proved for all inputs. Actual preprocessing preserves this component through arbitrary stack unwinding, using `PreprocessRows` to derive surviving rows at their exact original indices and the existing operational mark cover. Successful questions reusing the top row preserve the whole family, and every successful inside-flow step preserves it including the outer close. These are universal laws for this component, not a universal B/BF or new-row producer. New mapping pushes and all active grammar/event phases remain open; current history must match the same original source position as its context.

@@ -1,0 +1,50 @@
+{
+  "state": "WARRANTED conditional actual pushed-question source birth and bounded payment; universal closure OPEN",
+  "production_commit": "488b334a67c0737c86e72f0b011035efbcd6a42e",
+  "production_tree": "a9242e28c808c846dabaa14242fdf047ea5ec25e",
+  "research_parent": "ebb3c4438dc9a213b2b6044f87768a91c1a59c29",
+  "previous_carrier": "6356ebfc50ca2f18a78597a33063b5a9a92b5d33",
+  "archive": "question-birth-evidence.tar.xz",
+  "archive_sha256": "bed382a623038ab09b5c0b057cfbe20766949c97058518778955ec0e03d2aefc",
+  "archive_bytes": 22096,
+  "internal_entries_checked": 25,
+  "source_sha256": {
+    "QuestionMappingSources.lean": "13fd6cd13867ac12707fe908762749e5e73affc07fb579d829547e3073c77375",
+    "QuestionMappingSourcesAxioms.lean": "4f4f72799a4da92d2145bd89c51e821516d8d0097adc0c32fe98cf6cd1578ca3",
+    "QuestionMappingSourcesFixture.lean": "27d0d0990a26bf03ed9f59577b23007e578236ad0cc72ddd67a932a9ce7e7171",
+    "QuestionMappingSourcesPaymentFixture.lean": "b929571aaa5117d2db12a387784203dd597b5c8b7ce04f105b405e0d67688370"
+  },
+  "generic_profiles": 4,
+  "generic_standard_only": 3,
+  "generic_inherits_two_existing_key_native_sites": 1,
+  "new_generic_native_custom_sorry_axioms": 0,
+  "reviews": [
+    "question-mapping-sources-review.md",
+    "question-mapping-sources-payment-review.md"
+  ],
+  "review_replays": "Core/axioms/first fixture3, revised dependency-clean fixture1, payment fixture1; all exit0",
+  "superseded_fixture_sha256": "e11e44f1106eac014c482eec645c8d76e3be71780ca883b6369943065f697897",
+  "final_fixture_sha256": "27d0d0990a26bf03ed9f59577b23007e578236ad0cc72ddd67a932a9ce7e7171",
+  "targeted_replay": {
+    "exit_code": 0,
+    "log": "packaged-question-birth-replay.log",
+    "scope": "Fresh new core/axioms/fixture with exact previously verified prerequisites and fresh unchanged runtime fixture export, then final created-question payment with fresh fixture export; entire updated research replay.sh not rerun",
+    "workspace": "/tmp/l4yaml-key-rewind.po9vLR"
+  },
+  "substantive_inputs": "Original active ParentSlot or SeqSlot, typed MapOpening to actual pre-dispatch cursor, actual mapping family and stack/scanner invariants; no desired new source or slot assumed",
+  "outputs": "All old contexts preserved, actual new row/own-question literal/cursor derived, new MapSource and own ParentSlot constructed",
+  "fixture_scope": "Real indentless sequence uses mapping-kind parent, actual row append and before[0]/after[0,4] marks; TDepth0 and new S family/slot co-inhabit exact prefix5",
+  "parent_arm": "kernel-checked generic branch; no dedicated fixed-input replay",
+  "bounded_payment": "Created ParentSlot -> original Owner4 retained with actual afterI marks[0] -> actual child colon/value -> ancestor0 packet -> root colon/value -> S grammar EOF. Original h-key endpoint differs from later i cursor; no later register reconstruction, pre-existing EOF proof or desired Owner/packet premise. Generic per-step interval preservation is not proved.",
+  "critical_positions_retired": 0,
+  "production_consumers_changed": false,
+  "strict_six_term_four_producer_failure": "unchanged",
+  "universal_B": "OPEN",
+  "full_BF": "OPEN",
+  "R2_roots": "all three OPEN",
+  "remaining_openings_and_five_gap_fields": "OPEN",
+  "full_integrated_qualification": "NOT RUN: universal producers uninhabited",
+  "submission_ready": false,
+  "upstream_submission_or_merge": false,
+  "next_residual": "Bare-root/explicit-document/implicit-colon source birth and universal active-source/opening/history/event phase production; then consume original certificates at strict R2 roots. A root bootstrap cannot use the negative sentinel as a nonnegative ParentSlot."
+}
