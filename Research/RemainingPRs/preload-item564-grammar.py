@@ -26,6 +26,8 @@ rows=[
 ("CarrierArmPrice",None,None,[("prods=175 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=48 producers=21 absorbReaders=5 absorbPlainReaders=0","prods=175 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=51 producers=22 absorbReaders=5 absorbPlainReaders=0")]),
 # Exact sole compiler residual from 47581285079, artifact 15958029065.
 ("StreamCompositions",None,None,[("sites=20 genuine=20 pairs=20 viaSites=0 segments=40 genuineSegs=39 facts=1 stacked=0 comps=14 byCtor=11 byFull=39 shapes=14 shapeComps=20 shapeCompsNoDrop=18 obtainedSites=8 approxSites=0 prev=16 new=5 missing=1 prevStyle=16 prevStyleOff=0 newVsStyle=5 styleOnly=1 segHops=11 segAbsorb=3 single=0 dropClose=1 directive=1 hops=13 hopMax=4 approx=37 dead=8 opaque=0 unmarked=156 reach=37","sites=20 genuine=20 pairs=20 viaSites=0 segments=40 genuineSegs=39 facts=1 stacked=0 comps=14 byCtor=11 byFull=39 shapes=14 shapeComps=20 shapeCompsNoDrop=18 obtainedSites=8 approxSites=0 prev=16 new=5 missing=1 prevStyle=16 prevStyleOff=0 newVsStyle=5 styleOnly=1 segHops=11 segAbsorb=3 single=0 dropClose=1 directive=1 hops=13 hopMax=4 approx=37 dead=8 opaque=0 unmarked=156 reach=38")]),
+# Exact OpenEntryRoute residual from 47585301109.
+("OpenEntryRoute",None,None,[("aPairs=10 aSites=13 t1Pairs=2 t1Sites=4 t2Pairs=7 t2Sites=8 nPairs=1 nSites=1 multi=0 inline=0 covered1=2 covered2=9 stackedPairs=0 stackedNoDrop=0 nonA=10 nonANoDrop=8 pairs21=20 pairs18=18 sites=20 pairs=20 exhibits=5 closedFirst=1 handedNode=4 avail=13 behindLemmas=5 behindOpeners=0 aheadOpeners=3 funnelApps=4 paid=2 punted=2 other=0 chainApps=2 entryApps=6 qApps=1 cApps=1 reach=37","aPairs=10 aSites=13 t1Pairs=2 t1Sites=4 t2Pairs=7 t2Sites=8 nPairs=1 nSites=1 multi=0 inline=0 covered1=2 covered2=9 stackedPairs=0 stackedNoDrop=0 nonA=10 nonANoDrop=8 pairs21=20 pairs18=18 sites=20 pairs=20 exhibits=5 closedFirst=1 handedNode=4 avail=13 behindLemmas=5 behindOpeners=0 aheadOpeners=3 funnelApps=4 paid=2 punted=2 other=0 chainApps=2 entryApps=6 qApps=1 cApps=1 reach=38")]),
 ]
 # Validate every candidate before writing any file.
 changes=[]
@@ -56,4 +58,4 @@ for path,new in changes:
     path.write_text(new)
     print(path,git("hash-object",str(path)))
 assert set(git("diff","--name-only").splitlines())=={str(p) for p,_ in changes}
-print("Retained observations only: 11 files; full fresh qualification required.")
+print("Retained observations only: 12 files; full fresh qualification required.")
