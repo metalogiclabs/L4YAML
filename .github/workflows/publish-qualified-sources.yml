@@ -1,0 +1,78 @@
+name: Publish exact qualified sources
+on:
+  push:
+    branches: [chore/qualified-source-publication]
+    paths: [.github/workflows/publish-qualified-sources.yml]
+permissions: {}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f174fd9d5b30dc9cb8b1a457461c2cc14fe18f6e
+          fetch-depth: 0
+          persist-credentials: false
+          path: source
+      - name: Restore and verify the exact successful archives without rebuilding
+        working-directory: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../archives ../receipt
+          test "$(gh api repos/metalogiclabs/L4YAML/actions/runs/47593263477 --jq .conclusion)" = success
+          git fetch --no-tags origin bb1a4cf77a5383c76c6495106a48aa94ed28c8e1
+          git fetch --no-tags https://github.com/nasa-jpl/L4YAML.git 025940e3b323c8b5c041d1f718750b78ed99581e
+          owner=025940e3b323c8b5c041d1f718750b78ed99581e
+          while read -r pr artifact old target tree initial bundle_hash patch_hash archive_hash; do
+            zip="../archives/pr-$pr.zip"
+            gh api "repos/metalogiclabs/L4YAML/actions/artifacts/$artifact/zip" > "$zip"
+            printf '%s  %s\n' "$archive_hash" "$zip" | sha256sum -c
+            unzip -tq "$zip"
+            for name in qualified.bundle qualified-source.txt final-snapshot.patch; do
+              unzip -p "$zip" "$name" > "../archives/pr-$pr-$name"
+            done
+            bundle="../archives/pr-$pr-qualified.bundle"
+            patch="../archives/pr-$pr-final-snapshot.patch"
+            printf '%s  %s\n' "$bundle_hash" "$bundle" "$patch_hash" "$patch" | sha256sum -c
+            printf '%s\n%s\n' "$target" "$tree" | cmp - "../archives/pr-$pr-qualified-source.txt"
+            git bundle verify "$bundle"
+            git fetch "$bundle" "HEAD:refs/heads/restored-$pr"
+            test "$(git rev-parse "restored-$pr")" = "$target"
+            test "$(git rev-parse "$target^{tree}")" = "$tree"
+            git merge-base --is-ancestor "$old" "$target"
+            git merge-base --is-ancestor "$owner" "$target"
+            git fsck --connectivity-only --no-dangling "$target"
+            git diff --binary "$initial" "$target" | cmp - "$patch"
+            git diff --exit-code "$owner" "$target" -- lean-toolchain lake-manifest.json doc/lean-toolchain doc/lake-manifest.json .gitmodules
+            printf 'VERIFIED PR=%s SOURCE=%s TREE=%s ARTIFACT=%s ARCHIVE_SHA256=%s BUNDLE_SHA256=%s PATCH_SHA256=%s\n' "$pr" "$target" "$tree" "$artifact" "$archive_hash" "$bundle_hash" "$patch_hash" | tee -a ../receipt/verified.txt
+          done <<'MANIFEST'
+          302 15966069657 f174fd9d5b30dc9cb8b1a457461c2cc14fe18f6e 71295e5ce6af78abf065e41057d06e29c6824280 01ab5bc33664b33723fb363563e04f8ccf252fbc 3fe6c7eeeb3d67725a56acb65e7169835abbd5ff 27455b37f4f493d8ad32817adf603c390898576b8c1b55f72fbb82d150896519 a261da1a443cbd271ecb6ed56b45d4ae8ddd6f87bc647346127a88aae6c548ad dd74a01906bd592a56ce134bc9486a2fc9c483d4cfeed7a27f90af873f27ee2a
+          392 15966738486 bb1a4cf77a5383c76c6495106a48aa94ed28c8e1 f5bda42f00d87a054d103025db591947ffb89826 031bb0206cbe5e5c6e9091ec45bae26a1beb191c c5c01ab323489281df47c9a4f806f28990efea56 9b75d6b76724fd73cb0f452f9e81a0b38efc4fc534a7c4e37018a5d21e35fd9d d216727be5a26b8b4e6374e78de766d4e9259f6d3975826d8ba9930485fbdc8f b0417f19cf5304712f7ff6183fff4d1f5c6020fcf3a46b37767a8dc8fde86bf9
+          MANIFEST
+      - name: Upload unchanged commit objects to dedicated evidence refs
+        working-directory: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test "$(git ls-remote https://github.com/nasa-jpl/L4YAML.git refs/heads/fix-a-grammar-completeness | cut -f1)" = 025940e3b323c8b5c041d1f718750b78ed99581e
+          test "$(git ls-remote origin refs/heads/fix/core-schema-spec-correspondence | cut -f1)" = f174fd9d5b30dc9cb8b1a457461c2cc14fe18f6e
+          test "$(git ls-remote origin refs/heads/fix/value-park-ownership | cut -f1)" = bb1a4cf77a5383c76c6495106a48aa94ed28c8e1
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push --atomic origin \
+            71295e5ce6af78abf065e41057d06e29c6824280:refs/heads/chore/core-schema-qualified \
+            f5bda42f00d87a054d103025db591947ffb89826:refs/heads/chore/value-park-qualified
+          git ls-remote origin refs/heads/chore/core-schema-qualified refs/heads/chore/value-park-qualified | tee ../receipt/published-refs.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-source-publication-receipt
+          path: receipt/
+          if-no-files-found: error
