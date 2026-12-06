@@ -1,0 +1,55 @@
+{
+  "status": "WARRANTED only within the declared conditional kernel and targeted native boundary",
+  "production_commit": "488b334a67c0737c86e72f0b011035efbcd6a42e",
+  "production_tree": "a9242e28c808c846dabaa14242fdf047ea5ec25e",
+  "generic_kernel_lemmas": 8,
+  "generic_axioms": "at most propext, Classical.choice, Quot.sound",
+  "fixture": "native-test axioms explicitly printed; final compile and independent reviewer replay exit0; no sorryAx",
+  "projection": {
+    "applicable": 31894,
+    "below_column_observations": 85627,
+    "root_rewinds": 7540,
+    "refuted": 0,
+    "boundary": "width/column projection; unique op lists; widths0,1,2,5; fuel0..3"
+  },
+  "acceptance_grid": {
+    "rows": 11880,
+    "scan_accepts": 4048,
+    "parse_accepts": 4048,
+    "reference_accepts": 3168,
+    "empty_key_oracle_controls": 880,
+    "controls_accept": 880,
+    "boundary": "finite; no warranted runtime counterexample"
+  },
+  "open": [
+    "universal B and BF",
+    "three R2 roots",
+    "remaining opening cases",
+    "production source/owner coverage",
+    "exact integrated full qualification",
+    "review-ready closure PR"
+  ],
+  "retired_critical_positions": 0,
+  "production_changes": false,
+  "archive_sha256": "9ed3490fd9c9c06e67027d63b64bcf60efed17cc0dc740d2d60af0a296088ac1",
+  "archive_entries": 35,
+  "source_hashes": {
+    "QuestionSwitch.lean": "1d42e8cb086054f210589b49b282bac25c4935eacfcf3798e53f3ca196caa195",
+    "QuestionSwitchFixture.lean": "481806c96185db60f2c66e69fc78ff2b78549b179bf0ca70f503338194a1932c",
+    "QuestionSwitchAdversarial.lean": "63c9e4d090280f2be21d2d79f7a4210da7276e1c72866c93465a3709eb5b917f"
+  },
+  "packaged_replay": {
+    "exit": 0,
+    "source_unchanged": true,
+    "inherited_prefix_warnings": 7,
+    "new_proof_warnings": 0,
+    "logs_sha256": {
+      "register.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prefix.log": "c26a919aff66ba85c5109305bfb487c2ead11a1de47b8b5207525803b774a942",
+      "proof.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "axioms.log": "8d7f321547b357ac13bcf5883810ab270cc48f596c5e5ee0d083d48edf7337cb",
+      "adversarial.log": "94420f3a8b853d535d439688c634738a436d40a48932fe2f0bf98e4814707a71",
+      "fixture.log": "2cc63543514abe8e9341890a44a7d53c16e2daeebb32eb9df564cfe5eae728f8"
+    }
+  }
+}

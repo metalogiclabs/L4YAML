@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+rewind_record=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+git diff --exit-code 488b334a67c0737c86e72f0b011035efbcd6a42e -- L4YAML lean-toolchain lake-manifest.json lakefile.lean
+(cd "$rewind_record" && sha256sum -c SHA256SUMS)
+rewind_run=$(mktemp -d /tmp/l4yaml-key-rewind.XXXXXX)
+tar -xJf "$rewind_record/evidence.tar.xz" -C "$rewind_run"
+(cd "$rewind_run" && sha256sum -c MANIFEST.sha256)
+cp "$rewind_record"/*.lean "$rewind_run/"
+rewind_base_path=$(lake env printenv LEAN_PATH)
+export LEAN_PATH="$rewind_base_path:$rewind_run"
+(
+  cd "$rewind_run"
+  lean -o R2Register.olean R2Register.lean > register.log 2>&1
+  lean -o R2Retained.olean R2Retained.lean > prefix.log 2>&1
+  lean -o QuestionSwitch.olean QuestionSwitch.lean > proof.log 2>&1
+  lean QuestionSwitchAxioms.lean > axioms.log 2>&1
+  lean --run QuestionSwitchAdversarial.lean > adversarial.log 2>&1
+  lean QuestionSwitchFixture.lean > fixture.log 2>&1
+  if rg -q 'sorryAx|error:' proof.log axioms.log fixture.log; then exit 1; fi
+)
+printf 'Targeted replay passed; logs: %s\n' "$rewind_run"
