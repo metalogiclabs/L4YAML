@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: dc3e5ec926cabea047f764ee9fe20005cd0f3c18
-      TREE: 1144ea8cb9bfd9070607c722303a698c12db958c
+      SOURCE: 3fa4a09ea93211defd06bcac73e6de0aae27daf3
+      TREE: 910ffe6ac947a73ac2896a8ef7ed49f2de96e026
       OWNER: d29909ddbddb57b328280291347eda4541f6ebad
     steps:
       - uses: actions/checkout@v4
@@ -35,13 +35,19 @@ jobs:
           printf '%s  %s\n' 854e643b58760d0cf92c8d6e0b591a8d27c1b65fbe355ab7117ce97808d2ca38 ../evidence/Research/ScannerCurrentOwner/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerCurrentOwner/source.bundle > ../results/bundle-verify.log 2>&1
           git fetch ../evidence/Research/ScannerCurrentOwner/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = dc3e5ec926cabea047f764ee9fe20005cd0f3c18
+          printf '%s  %s\n' c6537f2d1f9b905733052b4f9db1badf7005aaa225ac380fe3e52fe91fe8862b ../evidence/Research/ScannerCurrentOwner/valuepack.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerCurrentOwner/valuepack.bundle > ../results/valuepack-bundle-verify.log 2>&1
+          git fetch ../evidence/Research/ScannerCurrentOwner/valuepack.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           git checkout --detach "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
-          test "$(git rev-parse HEAD^)" = "$OWNER"
+          test "$(git rev-parse HEAD^)" = dc3e5ec926cabea047f764ee9fe20005cd0f3c18
+          test "$(git rev-parse HEAD^^)" = "$OWNER"
           git diff --exit-code "$OWNER" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
           git rev-parse HEAD HEAD^{tree} > ../results/source-identity.txt
           cp ../evidence/Research/ScannerCurrentOwner/source.bundle ../results/source.bundle
+          cp ../evidence/Research/ScannerCurrentOwner/valuepack.bundle ../results/valuepack.bundle
       - name: Install pinned Lean
         working-directory: source
         run: |

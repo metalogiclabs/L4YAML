@@ -1,0 +1,30 @@
+{
+  "source_commit": "3fa4a09ea93211defd06bcac73e6de0aae27daf3",
+  "source_tree": "910ffe6ac947a73ac2896a8ef7ed49f2de96e026",
+  "owner": "d29909ddbddb57b328280291347eda4541f6ebad",
+  "qualified_parent": "dc3e5ec926cabea047f764ee9fe20005cd0f3c18",
+  "qualified_parent_run": 47705053462,
+  "qualified_parent_artifact": 16011227083,
+  "qualified_parent_zip_sha256": "8a67d6daf1eac2b9eca2470acf5a5b278ac09e02fde716ccdc515b10d596a9cf",
+  "qualified_parent_zip_entries": 72,
+  "qualified_parent_internal_hashes": 71,
+  "source_layer_sha256": "c6537f2d1f9b905733052b4f9db1badf7005aaa225ac380fe3e52fe91fe8862b",
+  "fresh_local_replay_exit": 0,
+  "generic_consumer_standard_axiom_counts": [
+    1,
+    2
+  ],
+  "strict_value_pack_raw_axioms": 106,
+  "strict_value_pack_boolean_replays": 103,
+  "original_EOF_raw_axioms": 113,
+  "original_EOF_boolean_replays": 110,
+  "unvalidated_axioms": 0,
+  "all_current_marked_columns_funded_within_phase": true,
+  "universal_R2_retirements": 0,
+  "universal_B_BF": "OPEN",
+  "remaining_opening_production": "OPEN",
+  "original_reviewed_proof_files_recovered": 0,
+  "scope": "exact strict closeThenBlock.h_vpack payload produced from actual matched question-flow phase; universal production of that phase remains open",
+  "local_valuepack_evidence_sha256": "19b3da0efa35c05c8788f0446cca837cc320e8eba4077ba49a6aad225505f52a",
+  "local_valuepack_internal_hashes": 72
+}
