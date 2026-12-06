@@ -1,0 +1,15 @@
+{
+  "source": "a7a2cc9c74ed38371ebceba5108c79d3f1e74064",
+  "tree": "366ae75cc41c1bba2bd2e59e8d5b45517ba5d403",
+  "owner": "025940e3b323c8b5c041d1f718750b78ed99581e",
+  "scope": "Automatic original-state OpenFacts for stream seeds and document ends; no document-end pending-handles residue.",
+  "whole_gap_fields_retired": 0,
+  "open": [
+    "implicit-key openings",
+    "universal block preservation and three R2 continuation cases",
+    "EOF closure"
+  ],
+  "runtime": "65282/65282",
+  "axioms": "17038 library theorems, zero sorries/unvalidated,733/733 inherited native claims replayed",
+  "full_qualification": "PENDING; this is an experimental source, not a closure PR."
+}
