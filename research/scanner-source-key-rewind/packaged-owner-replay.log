@@ -1,0 +1,181 @@
+ℹ [233/285] Replayed L4YAML.Proofs.Serialization.SerializationWellFormed
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:463:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.checkFrom_correct' depends on axioms: [propext]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:464:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.scanner_alias_guard_exact' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:465:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.parser_tag_guard_exact' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:467:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.scanner_alias_guard_ext' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:468:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.parser_tag_guard_ext' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:470:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.alias_membership_separator' depends on axioms: [propext]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:471:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.tag_membership_separator' depends on axioms: [propext]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:473:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.scanner_alias_guard_set_ext' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:474:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.parser_tag_guard_set_ext' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:476:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.checkFrom_envEquivalent' depends on axioms: [propext, Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:477:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.wellFormedFrom_envEquivalent' depends on axioms: [propext,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:479:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.parser_alias_guard_exact' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:480:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.parser_declared_anchor_exact' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:482:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.parser_tag_guard_runtime' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:483:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.parser_alias_guard_runtime' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+ℹ [235/285] Replayed L4YAML.Proofs.Serialization.SourceEvents
+info: L4YAML/Proofs/Serialization/SourceEvents.lean:390:0: 'L4YAML.Proofs.Serialization.SourceEvents.spanWhile_all' depends on axioms: [propext]
+info: L4YAML/Proofs/Serialization/SourceEvents.lean:391:0: 'L4YAML.Proofs.Serialization.SourceEvents.alias_use_source_exact' depends on axioms: [propext]
+info: L4YAML/Proofs/Serialization/SourceEvents.lean:392:0: 'L4YAML.Proofs.Serialization.SourceEvents.named_tag_use_source_exact' depends on axioms: [propext]
+info: L4YAML/Proofs/Serialization/SourceEvents.lean:393:0: 'L4YAML.Proofs.Serialization.SourceEvents.source_alias_allowed_iff_scanner_guard' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SourceEvents.lean:394:0: 'L4YAML.Proofs.Serialization.SourceEvents.source_named_tag_allowed_iff_parser_guard' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SourceEvents.lean:396:0: 'L4YAML.Proofs.Serialization.SourceEvents.anchor_definition_surface' depends on axioms: [propext]
+info: L4YAML/Proofs/Serialization/SourceEvents.lean:397:0: 'L4YAML.Proofs.Serialization.SourceEvents.alias_use_surface' depends on axioms: [propext]
+info: L4YAML/Proofs/Serialization/SourceEvents.lean:398:0: 'L4YAML.Proofs.Serialization.SourceEvents.named_tag_use_surface' depends on axioms: [propext]
+ℹ [237/285] Replayed L4YAML.Proofs.Serialization.CommitTrace
+info: L4YAML/Proofs/Serialization/CommitTrace.lean:96:0: 'L4YAML.Proofs.Serialization.CommitTrace.current_l4yaml_enclosing_anchor_self_reference_rejected' depends on axioms: [propext]
+info: L4YAML/Proofs/Serialization/CommitTrace.lean:97:0: 'L4YAML.Proofs.Serialization.CommitTrace.later_sibling_alias_allowed' depends on axioms: [propext]
+info: L4YAML/Proofs/Serialization/CommitTrace.lean:98:0: 'L4YAML.Proofs.Serialization.CommitTrace.current_l4yaml_node_boundary_separator' depends on axioms: [propext]
+info: L4YAML/Proofs/Serialization/CommitTrace.lean:99:0: 'L4YAML.Proofs.Serialization.CommitTrace.anchored_then_rest_events' depends on axioms: [propext]
+info: L4YAML/Proofs/Serialization/CommitTrace.lean:101:0: 'L4YAML.Proofs.Serialization.CommitTrace.yaml_enclosing_anchor_self_reference_allowed' depends on axioms: [propext]
+info: L4YAML/Proofs/Serialization/CommitTrace.lean:102:0: 'L4YAML.Proofs.Serialization.CommitTrace.yaml_current_l4yaml_anchor_separator' depends on axioms: [propext]
+ℹ [239/285] Replayed L4YAML.Proofs.Serialization.SurfaceEvents
+info: L4YAML/Proofs/Serialization/SurfaceEvents.lean:118:0: 'L4YAML.Proofs.Serialization.SurfaceEvents.alias_surface_has_event' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SurfaceEvents.lean:119:0: 'L4YAML.Proofs.Serialization.SurfaceEvents.anchor_surface_has_pending' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SurfaceEvents.lean:120:0: 'L4YAML.Proofs.Serialization.SurfaceEvents.commit_pending_matches_commitNode' does not depend on any axioms
+info: L4YAML/Proofs/Serialization/SurfaceEvents.lean:121:0: 'L4YAML.Proofs.Serialization.SurfaceEvents.current_l4yaml_pending_anchor_does_not_authorize_inner_alias' depends on axioms: [propext]
+info: L4YAML/Proofs/Serialization/SurfaceEvents.lean:123:0: 'L4YAML.Proofs.Serialization.SurfaceEvents.yaml_anchor_authorizes_inner_alias' depends on axioms: [propext]
+ℹ [241/285] Replayed L4YAML.Proofs.Serialization.EventsOf
+info: L4YAML/Proofs/Serialization/EventsOf.lean:222:0: 'L4YAML.Proofs.Serialization.EventsOf.eventsOfSegs_append' depends on axioms: [propext]
+info: L4YAML/Proofs/Serialization/EventsOf.lean:223:0: 'L4YAML.Proofs.Serialization.EventsOf.skeleton_text' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [258/291] Replayed L4YAML.Proofs.Production.StreamAccum
+warning: L4YAML/Proofs/Production/StreamAccum.lean:19652:5: Variable name `h_mono` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h_mono
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [290/291] Replayed L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+warning: L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean:168:18: This simp argument is unused:
+  he
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Build completed successfully (291 jobs).
+B-domain-candidate.md: OK
+FrozenMapHistory.lean: OK
+FrozenMapHistoryAxioms.lean: OK
+FrozenMapHistoryFixture.lean: OK
+MapQuestionFrame.lean: OK
+MapQuestionFrameFixture.lean: OK
+MapSibling.lean: OK
+MapSiblingAdversarial.lean: OK
+MapSiblingAxioms.lean: OK
+MapSiblingFixture.lean: OK
+OwnerContinuation.lean: OK
+OwnerContinuationAxioms.lean: OK
+OwnerContinuationFixture.lean: OK
+OwnerMapPrefix.lean: OK
+OwnerMapPrefixAxioms.lean: OK
+OwnerMapPrefixFixture.lean: OK
+OwnerRoleControl.lean: OK
+OwnerRowGeometry.lean: OK
+OwnerRowGeometryAxioms.lean: OK
+OwnerRowGeometryFixture.lean: OK
+OwnerSource.lean: OK
+OwnerSourceFixture.lean: OK
+QuestionSwitch.lean: OK
+QuestionSwitchAdversarial.lean: OK
+QuestionSwitchAxioms.lean: OK
+QuestionSwitchFixture.lean: OK
+README.md: OK
+RunReceipt.lean: OK
+RunReceiptAdversarial.lean: OK
+RunReceiptAxioms.lean: OK
+RunReceiptRefusalFixture.lean: OK
+TracePrefix.lean: OK
+TracePrefixAdversarial.lean: OK
+TracePrefixAxioms.lean: OK
+TracePrefixFixture.lean: OK
+TracePrefixRuntimeFixture.lean: OK
+evidence.tar.xz: OK
+frozen-map-history-review.md: OK
+map-frame-evidence.tar.xz: OK
+map-frame-receipt.json: OK
+map-question-frame-review.md: OK
+map-sibling-evidence.tar.xz: OK
+map-sibling-receipt.json: OK
+map-sibling-review.md: OK
+owner-geometry-continuation-review.md: OK
+owner-map-prefix-review.md: OK
+owner-source-review.md: OK
+packaged-frame-replay.log: OK
+packaged-map-replay.log: OK
+packaged-replay.log: OK
+packaged-trace-replay.log: OK
+receipt.json: OK
+replay.sh: OK
+review.md: OK
+run-domain-review.md: OK
+trace-history-evidence.tar.xz: OK
+trace-history-receipt.json: OK
+trace-prefix-review.md: OK
+trace-prefix-runtime-review.md: OK
+R2Register.lean: OK
+R2Retained.lean: OK
+observations/AcceptanceGrid.lean: OK
+observations/QuestionSwitch.lean: OK
+observations/QuestionSwitchAdversarial.lean: OK
+observations/QuestionSwitchAxioms.lean: OK
+observations/QuestionSwitchFixture.lean: OK
+observations/SmallAcceptance.lean: OK
+observations/UnconsumedOpening.lean: OK
+observations/acceptance-comparison.json: OK
+observations/acceptance-grid.jsonl: OK
+observations/acceptance-grid.stderr: OK
+observations/oracle-controls-superseded-no-line-break.json: OK
+observations/oracle-controls.json: OK
+observations/question-switch-adversarial-before-proof.log: OK
+observations/question-switch-adversarial-root-zero-only.log: OK
+observations/question-switch-adversarial.log: OK
+observations/question-switch-axioms.log: OK
+observations/question-switch-before-returned-question.log: OK
+observations/question-switch-build-source-slot-mismatch.log: OK
+observations/question-switch-build.log: OK
+observations/question-switch-fixture-before-nonempty-tail.log: OK
+observations/question-switch-fixture-before-owner-handoff.log: OK
+observations/question-switch-fixture-char-namespace-failure.log: OK
+observations/question-switch-fixture-equality-instance-failure.log: OK
+observations/question-switch-fixture-kernel-reduction-failure.log: OK
+observations/question-switch-fixture-owner-elaboration-failure.log: OK
+observations/question-switch-fixture-plain-safe-instance-failure.log: OK
+observations/question-switch-fixture-review-replay.log: OK
+observations/question-switch-fixture.log: OK
+observations/question-switch-initial-build.log: OK
+observations/question-switch-review.md: OK
+observations/small-acceptance.log: OK
+observations/unconsumed-opening.jsonl: OK
+observations/unconsumed-opening.stderr: OK
+Targeted replay passed; logs: /tmp/l4yaml-key-rewind.10tlqI

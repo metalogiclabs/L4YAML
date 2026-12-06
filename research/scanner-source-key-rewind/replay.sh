@@ -37,7 +37,20 @@ export LEAN_PATH="$rewind_base_path:$rewind_run"
   lean -o FrozenMapHistory.olean FrozenMapHistory.lean > frozen-history-proof.log 2>&1
   lean FrozenMapHistoryAxioms.lean > frozen-history-axioms.log 2>&1
   lean FrozenMapHistoryFixture.lean > frozen-history-fixture.log 2>&1
+  lean -o OwnerSource.olean OwnerSource.lean > owner-source-proof.log 2>&1
+  lean OwnerSourceFixture.lean > owner-source-fixture.log 2>&1
+  lean -o OwnerMapPrefix.olean OwnerMapPrefix.lean > owner-map-proof.log 2>&1
+  lean OwnerMapPrefixAxioms.lean > owner-map-axioms.log 2>&1
+  lean -o OwnerMapPrefixFixture.olean OwnerMapPrefixFixture.lean > owner-map-fixture.log 2>&1
+  lean -o OwnerRowGeometry.olean OwnerRowGeometry.lean > owner-row-proof.log 2>&1
+  lean OwnerRowGeometryAxioms.lean > owner-row-axioms.log 2>&1
+  lean -o OwnerRowGeometryFixture.olean OwnerRowGeometryFixture.lean > owner-row-fixture.log 2>&1
+  lean -o OwnerContinuation.olean OwnerContinuation.lean > owner-continuation-proof.log 2>&1
+  lean OwnerContinuationAxioms.lean > owner-continuation-axioms.log 2>&1
+  lean OwnerContinuationFixture.lean > owner-continuation-fixture.log 2>&1
+  lean --run OwnerRoleControl.lean > owner-role-control.log 2>&1
   if rg -q 'sorryAx|error:' proof.log axioms.log fixture.log map-proof.log map-axioms.log map-fixture.log trace-proof.log trace-axioms.log trace-fixture.log receipt-proof.log receipt-axioms.log receipt-refusal-fixture.log trace-runtime-fixture.log; then exit 1; fi
   if rg -q 'sorryAx|error:' question-frame-proof.log question-frame-fixture.log frozen-history-proof.log frozen-history-axioms.log frozen-history-fixture.log; then exit 1; fi
+  if rg -q 'sorryAx|error:' owner-source-proof.log owner-source-fixture.log owner-map-proof.log owner-map-axioms.log owner-map-fixture.log owner-row-proof.log owner-row-axioms.log owner-row-fixture.log owner-continuation-proof.log owner-continuation-axioms.log owner-continuation-fixture.log; then exit 1; fi
 )
 printf 'Targeted replay passed; logs: %s\n' "$rewind_run"
