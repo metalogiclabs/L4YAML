@@ -1,0 +1,95 @@
+name: Restore exact item564 qualified source bundles
+on:
+  push:
+    branches: [research/item564-restore-qualified-bundles]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pr: 302
+            run: 47577776771
+            old: f174fd9d5b30dc9cb8b1a457461c2cc14fe18f6e
+            qualified: bae1a9435923a459c83ff43442f2ed9c39baa0fc
+            tree: 171b6cfd8f20c031b1c928254736c2a26e0b5164
+            bundle_hash: 5ca6aca469701d43f5d1272ed656049f523099418e7f3bdd2a39864a7240ff3a
+          - pr: 392
+            run: 47577827813
+            old: bb1a4cf77a5383c76c6495106a48aa94ed28c8e1
+            qualified: 74f10f6f075cfa9c04688a7ca2ea47694dce513a
+            tree: 1ea0b55e216e32c0f8fdea91787e53a34c4e9e2f
+            bundle_hash: 3ebde4af28dcb97db211d52378131936c486b531978d146633af124e7b32e473
+    env:
+      OLD: ${{ matrix.old }}
+      OWNER: 73f3a164e3af6b4e8dc80220cc70f95f248ab271
+      QUALIFIED: ${{ matrix.qualified }}
+      TREE: ${{ matrix.tree }}
+      BUNDLE_HASH: ${{ matrix.bundle_hash }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.old }}
+          fetch-depth: 0
+          persist-credentials: false
+          path: source
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ matrix.run }}
+          name: pr-${{ matrix.pr }}-refresh-evidence
+          path: archive
+      - name: Verify exact bundle ancestry and tree, export reconstruction objects
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p ../results
+          test "$(git rev-parse HEAD)" = "$OLD"
+          git fetch --no-tags https://github.com/nasa-jpl/L4YAML.git "$OWNER"
+          printf '%s  %s\n' "$BUNDLE_HASH" ../archive/qualified.bundle | sha256sum -c
+          git bundle verify ../archive/qualified.bundle 2>&1 | tee ../results/bundle-verify.log
+          git fetch ../archive/qualified.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = "$QUALIFIED"
+          test "$(git rev-parse "$QUALIFIED^{tree}")" = "$TREE"
+          git merge-base --is-ancestor "$OLD" "$QUALIFIED"
+          git merge-base --is-ancestor "$OWNER" "$QUALIFIED"
+          git cat-file -p "$QUALIFIED" > ../results/qualified-commit.txt
+          git rev-parse "$OLD^{tree}" "$OWNER^{tree}" "$QUALIFIED^{tree}" > ../results/trees.txt
+          git diff --binary "$OLD" "$QUALIFIED" > ../results/exact-delta.patch
+          python3 - <<'PY'
+          import base64, json, os, subprocess
+          def git(*a):
+              return subprocess.check_output(['git',*a])
+          old=os.environ['OLD']; q=os.environ['QUALIFIED']
+          paths=git('diff','--name-only','-z',old,q).split(b'\0')
+          rows=[]
+          for p in paths:
+              if not p: continue
+              path=p.decode()
+              raw=git('ls-tree','-z',q,'--',path)
+              if not raw:
+                  rows.append({'path':path,'deleted':True})
+                  continue
+              header, actual=raw.rstrip(b'\0').split(b'\t',1)
+              assert actual==p
+              mode,kind,sha=header.decode().split()
+              row={'path':path,'mode':mode,'type':kind,'sha':sha}
+              if kind=='blob':
+                  row['content_base64']=base64.b64encode(git('cat-file','blob',sha)).decode()
+              rows.append(row)
+          with open('../results/reconstruction.json','w') as f:
+              json.dump({'old':old,'owner':os.environ['OWNER'],'qualified':q,'tree':os.environ['TREE'],'objects':rows},f)
+          print('Exact delta paths:',len(rows))
+          PY
+          printf 'PASS: bundle restored, exact tree and both ancestors verified\n' | tee ../results/result.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: restored-pr-${{ matrix.pr }}
+          path: results/
+          if-no-files-found: error
