@@ -1,0 +1,82 @@
+{
+  "state": "WARRANTED within the local compiler/native/hygiene boundary; independent hosted qualification pending",
+  "source_commit": "8de2bda8b788e04ee62616539644e2b3858f6bae",
+  "source_tree": "9922a5cb9354dc1c4937dbb36748966b5a72e885",
+  "upstream_base": "15365e3a48e9cd305fe4f52d575e8e42b547e53d",
+  "immutable_original_eof": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+  "source_bundle_sha256": "3cac123a2bc1a4781416d3538bfe8d91ebddccf8732576d4651d2737922cdedd",
+  "source_patch_sha256": "53058e1eb07676550eb419bc9243e9e96b68310bfbb60ed6ef20a96c95d7fc47",
+  "full_build": {
+    "exit": 0,
+    "jobs": 2661
+  },
+  "native": {
+    "passed": 67578,
+    "total": 67578,
+    "adversarial_passed": 65284,
+    "adversarial_total": 65284
+  },
+  "hygiene": {
+    "theorems_audited": 17026,
+    "sorries": 0,
+    "unvalidated_axioms": 0,
+    "raw_nonstandard_claims": 733,
+    "replay_validated_claims": 733
+  },
+  "suiterunner": {
+    "passed": 869,
+    "failed": 0,
+    "skipped": 151
+  },
+  "eventscore": {
+    "correct": 347,
+    "total": 358
+  },
+  "gap_fields": [
+    "seed",
+    "block",
+    "flowOpen",
+    "flowStep",
+    "flowClose"
+  ],
+  "directed_census_moves": 0,
+  "population_moves_reported_by_dashboard": 7,
+  "protected_dead_roster_changed": false,
+  "original_research": {
+    "carrier": "8e8dcedee03dd27a2f3ec9bd523f5dbed2e71a8c",
+    "production": "488b334a67c0737c86e72f0b011035efbcd6a42e",
+    "packaged_replay_exit": 0,
+    "newly_reviewed_files_recovered": 0,
+    "newly_reviewed_files_expected": 12
+  },
+  "open": [
+    "universal original ownership production/preservation",
+    "closeThenBlock.h_vpack",
+    "pendingBlock.h_kslot",
+    "pendingBlockContent.h_kslot",
+    "universal B/BF",
+    "remaining opening cases",
+    "all five remaining ScanTraceGap fields"
+  ],
+  "critical_retirements": 0,
+  "upstream_submission": false,
+  "upstream_418_at_observation": {
+    "head": "e129179c2b26e250ec55a6d66e208894931bb42c",
+    "state": "open",
+    "scan_trace_fields_expected": 6
+  },
+  "local_gates_passed": [
+    "check-theorem-keyword",
+    "check-import-closure",
+    "check-reflection-index",
+    "check-doc-graphs",
+    "check-closure-log",
+    "check-gate-vocab",
+    "check-scripts-lean",
+    "check-pack-births",
+    "check-serialization-proofs",
+    "dead-census --check",
+    "census-dashboard --check",
+    "check-hygiene"
+  ]
+}
