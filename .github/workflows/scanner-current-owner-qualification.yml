@@ -1,0 +1,92 @@
+name: Qualify ownership on current owner item 567
+on:
+  push:
+    branches: [test/scanner-current-owner-qualification]
+permissions:
+  contents: read
+jobs:
+  current-owner-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      LEAN_NUM_THREADS: 1
+      ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
+      SOURCE: dc3e5ec926cabea047f764ee9fe20005cd0f3c18
+      TREE: 1144ea8cb9bfd9070607c722303a698c12db958c
+      OWNER: d29909ddbddb57b328280291347eda4541f6ebad
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: d29909ddbddb57b328280291347eda4541f6ebad
+          fetch-depth: 0
+          submodules: recursive
+          path: source
+          persist-credentials: false
+      - name: Restore and identify exact current-owner proof
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results
+          printf '%s  %s\n' 854e643b58760d0cf92c8d6e0b591a8d27c1b65fbe355ab7117ce97808d2ca38 ../evidence/Research/ScannerCurrentOwner/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerCurrentOwner/source.bundle > ../results/bundle-verify.log 2>&1
+          git fetch ../evidence/Research/ScannerCurrentOwner/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
+          git checkout --detach "$SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$TREE"
+          test "$(git rev-parse HEAD^)" = "$OWNER"
+          git diff --exit-code "$OWNER" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+          git rev-parse HEAD HEAD^{tree} > ../results/source-identity.txt
+          cp ../evidence/Research/ScannerCurrentOwner/source.bundle ../results/source.bundle
+      - name: Install pinned Lean
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: scanner-current-owner-436-${{ github.run_id }}
+          restore-keys: |
+            scanner-current-owner-436-
+            scanner-item566-436-
+            scanner-eof-436-
+      - name: Controls before fresh proof closure and independent claim replay
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          proof_status=0
+          bash research/scanner-current-ownership/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
+          receipt=$(sed -n 's/^Receipt directory: //p' ../results/replay.log | tail -1)
+          if [ -d "$receipt" ]; then
+            mkdir -p ../results/fresh-proof
+            find "$receipt" -maxdepth 1 -type f \( -name '*.log' -o -name '*.lean' -o -name '*.txt' -o -name '*.sha256' \) -exec cp '{}' ../results/fresh-proof/ \;
+          fi
+          if [ "$proof_status" != 0 ]; then
+            test ! -d ../results/fresh-proof || find ../results/fresh-proof -type f -name '*.log' -exec tail -15 '{}' \;
+            exit "$proof_status"
+          fi
+          git diff --exit-code "$OWNER" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+      - uses: actions/cache/save@v4
+        if: success()
+        with:
+          path: source/.lake
+          key: scanner-current-owner-436-${{ github.run_id }}
+      - name: Seal bounded proof receipt
+        if: always()
+        run: |
+          find results -type f -print0 | sort -z | xargs -0 sha256sum > results.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scanner-current-owner-${{ github.run_id }}
+          path: |
+            results
+            results.sha256
+          retention-days: 90

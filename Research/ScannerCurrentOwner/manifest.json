@@ -1,0 +1,26 @@
+{
+  "source_commit": "dc3e5ec926cabea047f764ee9fe20005cd0f3c18",
+  "source_tree": "1144ea8cb9bfd9070607c722303a698c12db958c",
+  "owner": "d29909ddbddb57b328280291347eda4541f6ebad",
+  "source_bundle_sha256": "854e643b58760d0cf92c8d6e0b591a8d27c1b65fbe355ab7117ce97808d2ca38",
+  "source_bundle_bytes": 63935,
+  "fresh_local_replay_exit": 0,
+  "production_streambridge_jobs": 291,
+  "private_Lean_files": 31,
+  "concrete_raw_axioms": 113,
+  "standard_foundations": 3,
+  "independent_boolean_replays": 110,
+  "unvalidated_axioms": 0,
+  "original_missing_files_recovered": 0,
+  "universal_R2_retirements": 0,
+  "B_BF": "OPEN",
+  "scope": "bounded nil-history explicit-question original-ancestor S EOF proof on current owner; no full integrated qualification",
+  "EOF_qualified_source_unchanged": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+  "lineage": [
+    "8e8dcedee03dd27a2f3ec9bd523f5dbed2e71a8c",
+    "d16c121d11cd4e18e1e624904d5b7d3f677cc074",
+    "347d1472ff249b2888c459128eaebeafc5476e00"
+  ],
+  "local_evidence_sha256": "ce77b925d8980a71af1ba2c20ed74975ef7233ea992c8d8392c45309a815d197",
+  "local_evidence_internal_hashes": 70
+}
