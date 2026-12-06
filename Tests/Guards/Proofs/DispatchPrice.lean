@@ -356,6 +356,8 @@ def expectedAlphabet : String := "prodTyped=175 prodSurf=96 prodSpec=58"
 -- `dispatchBlock_indents_of_inFlow`, `dispatchBlock_inFlow_cases` and `accum_step_key_pairK` hold the preprocess / block dispatcher; preprocess decls 257 → 261 (the four `h_pre` holders).
 -- 2026-11-17 (item 524, the deletion): stepHolders 2108 → 2100, preprocess decls 261 → 259 (`ad_implicitValueLine` / `ad_docStartLine` held `h_pre`) — the 23 `implicitValueLine` / `docStartLine` preservation lemmas
 -- (item 520's roster) deleted on the owner's ruling; eight of them held a scanner step as a premise.  dispHolders unmoved.
+-- Item 567 integration: 2135 → 2137, observed on this tree; the two added preprocess holders
+-- are `open_preprocess_events` and `openFacts_of_contentPark`.
 def expectedSteps : String :=
 -- 2026-10-24 (B3 [66] col-0 threading): stepHolders 1819 → 1874, dispHolders 332 → 348, dispTwoCorr 29 → 31 —
 -- the gate/JSON-key/reservation lemmas hold the preprocess and dispatch step equations (1878/351 on the
@@ -429,9 +431,7 @@ def expectedSteps : String :=
 -- dispatch's decls 197 → 198 — `propertyScanEscapesOk_of_dispatch` (StructureProduction) holds the `!` arm's dispatch equation.
 -- 2026-12-05 (item 565): stepHolders 2131 → 2132, dispHolders 436 → 437, the content dispatch's decls 198 → 199 —
 -- `TPendingNode.props_floor` (StreamBridge) holds the property arm's dispatch equation (named from its statement).
--- 2026-12-06 (item 566): stepHolders 2132 → 2134 — `open_preprocess_events` and
--- `openFacts_of_contentPark` hold the actual preprocessing equation; no dispatcher population changes.
-  "stepHolders=2134 dispHolders=437 dispTwoCorr=42 fns=75 fnsIx=26"  -- item 561: +1, `SDepth0.step` holds one `scanNextToken`; 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
+  "stepHolders=2137 dispHolders=437 dispTwoCorr=42 fns=75 fnsIx=26"  -- item 566: +3, `preprocess_goOut`, `open_facts_of_depth0`, `flow_open_of_depth0` (the first two hold a preprocess: decls 263 → 265; cause inferred from the statements)  -- item 561: +1, `SDepth0.step` holds one `scanNextToken`; 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
 
 /-- **The ladder, at each population.**  `edge` is a production whose right
     endpoint is the step's output; `chain` requires a path to it from another
@@ -551,7 +551,7 @@ def expectedPerFn : List String :=
   ["scanNextToken_dispatchContent decls=199 chain=1",
    -- 2026-12-02 (item 551): preprocess 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b) holds the preprocess step's `.ok`.
    -- 2026-12-02 (item 552): preprocess 262 → 263 — `key_step_coupled` (StreamBridge) holds the preprocess step's `.ok`.
-   "scanNextToken_preprocess decls=265 chain=4"]
+   "scanNextToken_preprocess decls=267 chain=4"]
 
 /-- **The one worked precedent is outside the work.**  It is not in item 238's
     transitive set and not on either repair thread, so β.5 neither pays for it

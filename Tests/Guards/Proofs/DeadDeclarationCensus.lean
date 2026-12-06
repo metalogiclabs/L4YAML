@@ -143,11 +143,13 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-05 (item 565): population 14183 → 14185 (thm +2), unreached 6053 → 6055, A-campaign 1218 → 1220 —
 -- `TPendingNode.props_floor` and `TPendingNode.contentPark` (StreamBridge).  A-orphan stays 94: `contentPark` read 95 while only anonymous
 -- examples applied it; the test lemma `P165.park_side` now references it (`dead-census` lists orphans by name; no library reader yet).
--- 2026-12-06 (item 566): population/thm/unreached/campaign +4 — the four new StreamBridge lemmas
--- (`open_unwind_events`, `open_save_events`, `open_preprocess_events`, `openFacts_of_contentPark`).
--- The exact B roster and the orphan count are unchanged; no obligation retirement is claimed.
+-- 2026-12-05 (item 566): population 14185 → 14190 (thm +4, def +1), unreached 6055 → 6060, A-campaign 1220 → 1225 —
+-- `preprocess_goOut`, `tflowStackK_of_depth0`, `OpenResidue`, `open_facts_of_depth0`, `flow_open_of_depth0` (StreamBridge).
+-- A-orphan stays 94: the test lemma `P166.open_of_depth0` references `flow_open_of_depth0` (no library reader yet).
+-- Item 567 integration: four retained pure helpers; measured with dead-census.
+-- The protected roster is unchanged as a set.
 def expectedDeadCensus : String :=
-  "population=14189 thm=10249 def=2551 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6059 thm=4315 A-campaign=1224 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
+  "population=14194 thm=10253 def=2552 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6064 thm=4319 A-campaign=1229 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
