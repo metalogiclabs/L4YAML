@@ -2,6 +2,14 @@
 
 Private research experiment, outside the library import graph. **Universal B/BF, all three R2 roots, remaining openings and capstone7.7 remain OPEN.** No upstream PR is submitted by this record.
 
+## Projection-aligned question phase and frozen history component
+
+`MapQuestionFrame.lean` represents one immediate-after-question phase. It keeps the original typed mapping history/context accessible, derives the mapping width from currentIndent, identifies the actual mapping-kind top and live explicit-key register, and pins that register to pendingKeys at the actual top index. Its generic actual-dispatch producer uses the existing SlotsOk/SentinelBase/current-column and question-producer prerequisites. It constructs the alignment and source frame; it does not assume the output frame. `MapQuestionFrameFixture.lean` inhabits it at the actual state6 above, deriving structural invariants along the real execution and preprocessing. Generic core: standard three plus the two previously inherited key-production native sites. The fixture prints its current inherited and local native boundary.
+
+`FrozenMapHistory.lean` extracts the original history/context and marked mapping level, without an opening-time ScannerState, old cursor or live key register. It proves pendingKeys equality for every actual successful next-token step starting in flow. Together with the existing indent-stack equality, this preserves the frozen component through all such steps, including the outer close. All its generic profiles contain at most the standard three. The separate `? [a]\n: b\n` fixture constructs the root source context at an actual reached flow opening, then transports it through the actual scalar and outer closing steps. Its local execution observations are explicit native sites.
+
+These are conditional semantic components, not universal B/BF: ancestor-owner coverage, active key/value syntax, exact event coupling inside flow, whole block-step preservation, thawing and remaining opening cases are still open. Zero critical positions or R2 roots are retired. The nonempty-history question fixture and the empty-history flow fixture are distinct fixed inputs; no single full integration claim combines them. No new source detector, saved-state snapshot, mirrored stack or extra control flag is introduced.
+
 ## Event-indexed history and real question-step consumer
 
 `TracePrefix.lean` adds six syntax laws preserving exactly past++live++tail assurance events through completed mapping history, compact and landed embeddings. They use only propext/Quot.sound. `question_step_from_history` derives the existing real question-step producer's entry continuation from the original map context/history and exact event coupling. It inherits the standard three plus two existing native key-production sites. Universal construction of its original context remains open.

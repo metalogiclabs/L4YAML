@@ -31,7 +31,13 @@ export LEAN_PATH="$rewind_base_path:$rewind_run"
   lean -o RunReceiptAdversarial.olean RunReceiptAdversarial.lean > receipt-adversarial-build.log 2>&1
   lean --run RunReceiptAdversarial.lean > receipt-adversarial.log 2>&1
   lean RunReceiptRefusalFixture.lean > receipt-refusal-fixture.log 2>&1
-  lean TracePrefixRuntimeFixture.lean > trace-runtime-fixture.log 2>&1
+  lean -o TracePrefixRuntimeFixture.olean TracePrefixRuntimeFixture.lean > trace-runtime-fixture.log 2>&1
+  lean -o MapQuestionFrame.olean MapQuestionFrame.lean > question-frame-proof.log 2>&1
+  lean MapQuestionFrameFixture.lean > question-frame-fixture.log 2>&1
+  lean -o FrozenMapHistory.olean FrozenMapHistory.lean > frozen-history-proof.log 2>&1
+  lean FrozenMapHistoryAxioms.lean > frozen-history-axioms.log 2>&1
+  lean FrozenMapHistoryFixture.lean > frozen-history-fixture.log 2>&1
   if rg -q 'sorryAx|error:' proof.log axioms.log fixture.log map-proof.log map-axioms.log map-fixture.log trace-proof.log trace-axioms.log trace-fixture.log receipt-proof.log receipt-axioms.log receipt-refusal-fixture.log trace-runtime-fixture.log; then exit 1; fi
+  if rg -q 'sorryAx|error:' question-frame-proof.log question-frame-fixture.log frozen-history-proof.log frozen-history-axioms.log frozen-history-fixture.log; then exit 1; fi
 )
 printf 'Targeted replay passed; logs: %s\n' "$rewind_run"
