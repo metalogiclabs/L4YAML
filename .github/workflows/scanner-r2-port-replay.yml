@@ -1,0 +1,134 @@
+name: Replay original ownership evidence on item 566
+on:
+  push:
+    branches: [test/scanner-r2-replay-20261207]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      LEAN_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: metalogiclabs/L4YAML
+          ref: 8e8dcedee03dd27a2f3ec9bd523f5dbed2e71a8c
+          fetch-depth: 0
+          path: historical
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: 15365e3a48e9cd305fe4f52d575e8e42b547e53d
+          fetch-depth: 0
+          submodules: recursive
+          path: source
+          persist-credentials: false
+      - name: Recover exact reviewed files and inventory archive
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p results/recovered
+          test "$(git -C historical rev-parse HEAD)" = 8e8dcedee03dd27a2f3ec9bd523f5dbed2e71a8c
+          python3 - <<'PY' | tee results/recovery.log
+          import hashlib, pathlib, subprocess, tarfile
+          root = pathlib.Path("historical/research/scanner-source-key-rewind")
+          expected = dict(line.split()[::-1] for line in pathlib.Path("evidence/Research/ScannerItem566/missing-reviewed-sources.sha256").read_text().splitlines() if line.strip())
+          recovered = set()
+          def check(name, data, origin):
+              if name in expected and hashlib.sha256(data).hexdigest() == expected[name]:
+                  pathlib.Path("results/recovered", name).write_bytes(data)
+                  recovered.add(name)
+                  print("MATCH", name, origin)
+          archive = root / "evidence.tar.xz"
+          assert hashlib.sha256(archive.read_bytes()).hexdigest() == "9ed3490fd9c9c06e67027d63b64bcf60efed17cc0dc740d2d60af0a296088ac1"
+          for p in sorted(root.glob("*.lean")):
+              check(p.name, p.read_bytes(), str(p))
+          for p in sorted(root.glob("*.tar.xz")):
+              with tarfile.open(p) as t:
+                  members = t.getmembers()
+                  print("ARCHIVE", p.name, len(members))
+                  for m in members:
+                      name = pathlib.PurePosixPath(m.name).name
+                      if m.isfile() and name in expected:
+                          check(name, t.extractfile(m).read(), p.name + ":" + m.name)
+          objects = subprocess.check_output(["git","-C","historical","rev-list","--objects","--all"], text=True)
+          for line in objects.splitlines():
+              sha, _, path = line.partition(" ")
+              name = pathlib.PurePosixPath(path).name
+              if name in expected and name not in recovered:
+                  data = subprocess.check_output(["git","-C","historical","cat-file","blob",sha])
+                  check(name,data,sha)
+          print("RECOVERED",len(recovered),"/",len(expected))
+          for name in sorted(set(expected)-recovered):
+              print("MISSING",name)
+          PY
+      - name: Restore immutable integrated source
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          printf '%s  %s\n' 3cac123a2bc1a4781416d3538bfe8d91ebddccf8732576d4651d2737922cdedd ../evidence/Research/ScannerItem566/source.bundle | sha256sum --check
+          git bundle verify ../evidence/Research/ScannerItem566/source.bundle
+          git fetch ../evidence/Research/ScannerItem566/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 8de2bda8b788e04ee62616539644e2b3858f6bae
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD^{tree})" = 9922a5cb9354dc1c4937dbb36748966b5a72e885
+          git submodule update --init --recursive
+          git rev-parse HEAD HEAD^{tree} > ../results/source-identity.txt
+      - name: Install pinned Lean
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: scanner-r2-port-436-${{ github.run_id }}
+          restore-keys: |
+            scanner-item566-436-
+            scanner-eof-436-
+      - name: Replay historical dependencies on current production (port diagnostic only)
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          historical=../historical/research/scanner-source-key-rewind
+          (cd "$historical" && sha256sum -c SHA256SUMS) > ../results/historical-integrity.log 2>&1
+          python3 - "$historical" <<'PY'
+          import pathlib, sys
+          p=pathlib.Path(sys.argv[1])
+          original=(p/"replay.sh").read_text()
+          lines=original.splitlines(keepends=True)
+          guards=[i for i,line in enumerate(lines) if line.startswith("git diff --exit-code 488b334a67c0737c86e72f0b011035efbcd6a42e ")]
+          assert len(guards)==1, guards
+          lines[guards[0]]="git rev-parse HEAD\n"
+          (p/"port-replay.sh").write_text("".join(lines))
+          PY
+          set +e
+          bash -x "$historical/port-replay.sh" > ../results/port-replay.log 2>&1
+          code=$?
+          set -e
+          printf '%s\n' "$code" > ../results/port-exit.txt
+          for d in /tmp/l4yaml-key-rewind.*; do
+            if [ -d "$d" ]; then
+              mkdir -p ../results/port-logs
+              find "$d" -maxdepth 1 -name '*.log' -exec cp {} ../results/port-logs/ \;
+            fi
+          done
+          git diff --exit-code
+          test "$code" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scanner-r2-replay-diagnostics
+          path: results/
+          if-no-files-found: error
