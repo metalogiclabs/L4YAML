@@ -1,0 +1,37 @@
+name: Export upstream item 566 review snapshot
+on:
+  push:
+    branches: [test/original-boundary-eof-evidence]
+    paths: [.github/workflows/export-417-review.yml]
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: fd8a5480ed159f8d3ad8c4ee489f3fa3d5e13099
+          fetch-depth: 0
+          persist-credentials: false
+          path: upstream
+      - name: Export exact reviewed upstream object and patch
+        working-directory: upstream
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test "$(git rev-parse HEAD)" = fd8a5480ed159f8d3ad8c4ee489f3fa3d5e13099
+          mkdir ../snapshot
+          git bundle create ../snapshot/upstream-review.bundle HEAD ^a8044089ac80fc6aa3130ac9912d558eafb6b740
+          git bundle verify ../snapshot/upstream-review.bundle
+          git diff --binary --full-index a8044089ac80fc6aa3130ac9912d558eafb6b740 HEAD > ../snapshot/upstream-review.patch
+          git show --no-patch --format=fuller HEAD > ../snapshot/source.txt
+          cd ../snapshot
+          sha256sum upstream-review.bundle upstream-review.patch source.txt > files.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upstream-417-review-fd8a
+          path: snapshot/
+          retention-days: 90
