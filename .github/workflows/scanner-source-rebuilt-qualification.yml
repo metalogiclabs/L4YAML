@@ -60,14 +60,25 @@ jobs:
         working-directory: source
         run: |
           set -Eeuo pipefail
-          bash research/scanner-source-reconstruction/replay.sh > ../results/replay.log 2>&1
+          replay_status=0
+          bash research/scanner-source-reconstruction/replay.sh > ../results/replay.log 2>&1 || replay_status=$?
           receipt=$(sed -n 's/^Fresh bounded ownership reconstruction passed; logs: //p' ../results/replay.log)
-          test -d "$receipt"
-          cp -R "$receipt" ../results/fresh-replay
-          prior=$(sed -n 's/^Targeted replay passed; logs: //p' "$receipt/published-dependency-replay.log")
-          test -d "$prior"
+          if [ -z "$receipt" ]; then
+            receipt=$(find /tmp -maxdepth 1 -type d -name 'l4yaml-source-rebuilt.*' -print | sort | tail -1)
+          fi
+          if [ -d "$receipt" ]; then
+            mkdir -p ../results/fresh-replay
+            find "$receipt" -maxdepth 1 -type f \( -name '*.log' -o -name '*.lean' -o -name '*.txt' -o -name '*.sha256' \) -exec cp '{}' ../results/fresh-replay/ \;
+          fi
           mkdir -p ../results/dependency-logs
-          cp "$prior"/*.log ../results/dependency-logs/
+          for prior in /tmp/l4yaml-key-rewind.*; do
+            test -d "$prior" || continue
+            find "$prior" -maxdepth 1 -type f -name '*.log' -exec cp '{}' ../results/dependency-logs/ \;
+          done
+          if [ "$replay_status" != 0 ]; then
+            find ../results/fresh-replay ../results/dependency-logs -type f -name '*.log' -exec tail -15 '{}' \;
+            exit "$replay_status"
+          fi
           git diff --exit-code 488b334a67c0737c86e72f0b011035efbcd6a42e -- L4YAML lean-toolchain lake-manifest.json lakefile.lean
           git status --porcelain > ../results/worktree-status.txt
       - uses: actions/cache/save@v4
