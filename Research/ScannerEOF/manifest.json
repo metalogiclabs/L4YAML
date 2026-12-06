@@ -1,28 +1,32 @@
 {
-  "source": "9c0f8aa62f9c3944eb3a0c80916b4d9880559cc6",
-  "tree": "31363e894e0b994e0cc5c9ff4f74be9da62a0190",
+  "source": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+  "tree": "076285589866d4f8f294f7ad725a1b927496c32e",
   "owner": "025940e3b323c8b5c041d1f718750b78ed99581e",
-  "scope": "Independent EOF trace proof on landed owner; no #417 or other unmerged dependency.",
-  "gap_fields_before": 6,
-  "gap_fields_after": 5,
-  "retired": "finish",
-  "caller_invariant": "Indicator fixture retains only actual terminal scanner state, without a completed EOF trace or final-event equality.",
-  "local": {
-    "guards": "1168/1168 jobs, exit 0 after measured pins",
-    "adversarial": "65274/65274 at proof source 22fef8d6; library/test source unchanged by guard-only 9c0f8aa62",
-    "axiom_profiles": "22 declarations; no unexpected axioms; full fold inherits 73 existing native sites",
-    "dead_roster": "No additions, removals or kind changes on measured final census; only population summary updated."
+  "bundle_sha256": "9f561b31afddbf2dbe1476614f7b1a3aa063965ca1a53a90cb67596fb653b5a6",
+  "scope": "Independent EOF proof on landed owner, without #417 dependency; retires ScanTraceGap.finish, six gap fields to five.",
+  "local_evidence": {
+    "proof_source": "22fef8d6bba72d70a03afb4f235b26497e0f4291",
+    "adversarial": "65274/65274; library/test source unchanged since that execution",
+    "guards": "1168 jobs passed before comment-only pin-reader correction; final fresh guard receipt pending",
+    "dead_census": "exit 0; exact summary agrees; protected roster unchanged",
+    "axioms": "22 profiles; no unexpected axioms; full fold inherits 73 existing native sites"
   },
-  "qualification": "CANDIDATE: full default/native/gates/bindings/API pending. Immutable source; no automatic pin or proof rewriting.",
-  "bundle_sha256": "670d153d2f4b95a7b54bae26fd66f3b40eaec002354157bb9019aeed63d266e9",
-  "residual": [
-    "universal block invariant and three R2 ownership/ancestor continuation cases",
-    "flow-opening producer obligations"
+  "qualification": "CANDIDATE; full exact-source default build, native/gates, bindings and API pending. No automatic pin/proof rewriting.",
+  "prior_experiments": [
+    {
+      "source": "22fef8d6",
+      "run": 47626104925,
+      "residual": "measured census pins not updated"
+    },
+    {
+      "source": "9c0f8aa62f9c3944eb3a0c80916b4d9880559cc6",
+      "run": 47627714531,
+      "residual": "pin-reader rejected explanatory comment before count literal; corrected by moving comment above declaration"
+    }
   ],
-  "lineage": [
-    "EOF mechanism extracted from e34493db/f9649336 onto landed owner025940e3",
-    "Raw document-end gate independently derived from third consumed dot; no boundary classifier dependency",
-    "22fef8d6 proof source locally compiled and run",
-    "9c0f8aa62 measured census pins only; previous qualifier47626104925 preserved"
+  "residual": [
+    "universal block invariant",
+    "three R2 ownership/ancestor continuation cases",
+    "remaining flow-opening producer obligations"
   ]
 }

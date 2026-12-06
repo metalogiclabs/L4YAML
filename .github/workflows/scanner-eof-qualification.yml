@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 9c0f8aa62f9c3944eb3a0c80916b4d9880559cc6
-      TREE: 31363e894e0b994e0cc5c9ff4f74be9da62a0190
+      SOURCE: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
+      TREE: 076285589866d4f8f294f7ad725a1b927496c32e
       OWNER: 025940e3b323c8b5c041d1f718750b78ed99581e
     steps:
       - uses: actions/checkout@v4
@@ -33,7 +33,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           mkdir -p ../results
-          printf '%s  %s\n' 670d153d2f4b95a7b54bae26fd66f3b40eaec002354157bb9019aeed63d266e9 ../evidence/Research/ScannerEOF/source.bundle | sha256sum --check
+          printf '%s  %s\n' 9f561b31afddbf2dbe1476614f7b1a3aa063965ca1a53a90cb67596fb653b5a6 ../evidence/Research/ScannerEOF/source.bundle | sha256sum --check
           git bundle verify ../evidence/Research/ScannerEOF/source.bundle > ../results/bundle-verify.log 2>&1
           git fetch ../evidence/Research/ScannerEOF/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
