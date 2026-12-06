@@ -1,0 +1,71 @@
+{
+  "status": "WARRANTED conditional trace-history laws, fixed reached producer and operational receipt laws; universal semantic B/BF OPEN",
+  "production_commit": "488b334a67c0737c86e72f0b011035efbcd6a42e",
+  "production_tree": "a9242e28c808c846dabaa14242fdf047ea5ec25e",
+  "landed_owner_base": "025940e3b323c8b5c041d1f718750b78ed99581e",
+  "owner_417": "open at fd8a5480ed159f8d3ad8c4ee489f3fa3d5e13099; not landed",
+  "source_hashes": {
+    "RunReceipt.lean": "08da10896c4c5d7f40c194b48b616559c883b05db627a30260d5791145008e48",
+    "RunReceiptAdversarial.lean": "43f918b4700d6fd4c07275a834c46d6d4ca580a630bc06d6144cefe6085a999f",
+    "RunReceiptAxioms.lean": "c7e199b7c0426e34239bd2be551fbccff6e95ab0277d52b46566c7aa1c4ac061",
+    "RunReceiptRefusalFixture.lean": "d36e9e12a73763ad1f673cc3916ef162b82df7a5e096aafc11301f6e5c41404e",
+    "TracePrefix.lean": "44944901b8ad2d7f4113332f13e1bd5d22b9c6b3cbb05aab544939dfdf59ef6a",
+    "TracePrefixAdversarial.lean": "1218ae70df783bb552485d81af0409242a0d06063ab99e17ade38ab9762044c6",
+    "TracePrefixAxioms.lean": "d8a2e9e8823fdb07ac522dcf89db8d6cac5daa6ef8f1b1bc2513797c7692642a",
+    "TracePrefixFixture.lean": "cff3cfca460c11a9cdbf61257b5956e5fcfae63f437cb002f4515f67ed54e6dd",
+    "TracePrefixRuntimeFixture.lean": "1e60cdbb8797c30a3a8f5a3140f197a7c01ff2c6e0e323fef3d1d4687137c711"
+  },
+  "syntax_axioms": "at most propext, Quot.sound",
+  "generic_bridge_axioms": "standard three plus two inherited dispatchBlockKey_full_prod native sites",
+  "receipt_axioms": "standard three only; no authored native/custom/sorry",
+  "fixed_fixture_axioms": "printed explicitly; local actual execution/metadata native sites and inherited bridge sites",
+  "warranted": [
+    "arbitrary grammar-certified mapping history preserves exact ordered assurance events",
+    "constructed fixed-input complete TLYamlStream; actual scanner TraceOf via one native event equality",
+    "actual full step5-to6 carries original history to a TDepth0 witness",
+    "same existing scan-success premise seeds/transports actual current-state successful-suffix receipts at unchanged budget",
+    "actual later-refused flow prefix has no receipt for any fuel or final output",
+    "independent bounded reviews and fresh packaged replay pass"
+  ],
+  "negative_controls": [
+    "invented bare beginDocument rejected",
+    "anchor deletion/reordering causing undefinedAlias rejected as vacuous event-mutation controls",
+    "whole tagged-entry deletion and later-sibling reversal have exact successful changed traces",
+    "later-refused -\\n[a]: b prefix retained and all-fuel receipt exclusion proved"
+  ],
+  "archive_sha256": "b48dabfc63ad00bc938fd44744f9bb754e7031af6bae557f807e3e42bace59d0",
+  "archive_bytes": 29416,
+  "internal_files": 69,
+  "packaged_log_hashes": {
+    "adversarial.log": "94420f3a8b853d535d439688c634738a436d40a48932fe2f0bf98e4814707a71",
+    "axioms.log": "8d7f321547b357ac13bcf5883810ab270cc48f596c5e5ee0d083d48edf7337cb",
+    "fixture.log": "2cc63543514abe8e9341890a44a7d53c16e2daeebb32eb9df564cfe5eae728f8",
+    "map-adversarial.log": "18301d144d99e781af9af77a1df5d34fd75af285274d1b615ae2923e5ef5a8ba",
+    "map-axioms.log": "40e080ce7ad8999fa86343d5bfee6dd012ae078cdf4978bcc39843696bba4dda",
+    "map-fixture.log": "bd813f94855f7779375c6a4b5299fa109487313899da9cfa621b71299936d4c9",
+    "map-proof.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prefix.log": "c26a919aff66ba85c5109305bfb487c2ead11a1de47b8b5207525803b774a942",
+    "proof.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "receipt-adversarial-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "receipt-adversarial.log": "b86839c37fd43b939fa80dd97cdbe4ee62bc83044f69f91b66789ab5ac11d4d0",
+    "receipt-axioms.log": "5da23e47ecb28bc1f90758edde4580d4cdc9f7c2d73a3a0edd1a5a76f56f25db",
+    "receipt-proof.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "receipt-refusal-fixture.log": "32965f5150e0b5a3a96fc37d52150f7871e4527e50d62d426ad550a5eb75517c",
+    "register.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trace-adversarial.log": "cac934e7965db373fd3c3fe1e4fca1cee16536efa94c42d92d7d9442ce0d2689",
+    "trace-axioms.log": "522b8b0ae895c8ee202098100f5c1de6034fd0005afe2bc024a1736b2f656887",
+    "trace-fixture.log": "77d40ca9e5ce19566e52e361811d08a8ee18673b027d2edc38dcb62a7e1795cb",
+    "trace-proof.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trace-runtime-fixture.log": "0bce0410682696e5ef7bb5e011253732acbb08b597995463a571fcfb2aa120be"
+  },
+  "retired_critical_positions": 0,
+  "production_changes": false,
+  "open": [
+    "universal semantic source-frame seed/preservation and actual scanner projection alignment",
+    "frozen BF",
+    "three R2 roots; prior strict six-term/four-producer residual unchanged",
+    "remaining implicit-key/completed-content and off-indent openings",
+    "all five ScanTraceGap fields",
+    "exact full integrated qualification and review-ready closure PR"
+  ]
+}

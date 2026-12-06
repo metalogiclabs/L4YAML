@@ -2,6 +2,7 @@
 set -Eeuo pipefail
 rewind_record=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 git diff --exit-code 488b334a67c0737c86e72f0b011035efbcd6a42e -- L4YAML lean-toolchain lake-manifest.json lakefile.lean
+lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 (cd "$rewind_record" && sha256sum -c SHA256SUMS)
 rewind_run=$(mktemp -d /tmp/l4yaml-key-rewind.XXXXXX)
 tar -xJf "$rewind_record/evidence.tar.xz" -C "$rewind_run"
@@ -21,6 +22,16 @@ export LEAN_PATH="$rewind_base_path:$rewind_run"
   lean MapSiblingAxioms.lean > map-axioms.log 2>&1
   lean --run MapSiblingAdversarial.lean > map-adversarial.log 2>&1
   lean MapSiblingFixture.lean > map-fixture.log 2>&1
-  if rg -q 'sorryAx|error:' proof.log axioms.log fixture.log map-proof.log map-axioms.log map-fixture.log; then exit 1; fi
+  lean -o TracePrefix.olean TracePrefix.lean > trace-proof.log 2>&1
+  lean TracePrefixAxioms.lean > trace-axioms.log 2>&1
+  lean --run TracePrefixAdversarial.lean > trace-adversarial.log 2>&1
+  lean -o TracePrefixFixture.olean TracePrefixFixture.lean > trace-fixture.log 2>&1
+  lean -o RunReceipt.olean RunReceipt.lean > receipt-proof.log 2>&1
+  lean RunReceiptAxioms.lean > receipt-axioms.log 2>&1
+  lean -o RunReceiptAdversarial.olean RunReceiptAdversarial.lean > receipt-adversarial-build.log 2>&1
+  lean --run RunReceiptAdversarial.lean > receipt-adversarial.log 2>&1
+  lean RunReceiptRefusalFixture.lean > receipt-refusal-fixture.log 2>&1
+  lean TracePrefixRuntimeFixture.lean > trace-runtime-fixture.log 2>&1
+  if rg -q 'sorryAx|error:' proof.log axioms.log fixture.log map-proof.log map-axioms.log map-fixture.log trace-proof.log trace-axioms.log trace-fixture.log receipt-proof.log receipt-axioms.log receipt-refusal-fixture.log trace-runtime-fixture.log; then exit 1; fi
 )
 printf 'Targeted replay passed; logs: %s\n' "$rewind_run"

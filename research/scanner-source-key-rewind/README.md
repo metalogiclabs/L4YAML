@@ -2,6 +2,20 @@
 
 Private research experiment, outside the library import graph. **Universal B/BF, all three R2 roots, remaining openings and capstone7.7 remain OPEN.** No upstream PR is submitted by this record.
 
+## Event-indexed history and real question-step consumer
+
+`TracePrefix.lean` adds six syntax laws preserving exactly past++live++tail assurance events through completed mapping history, compact and landed embeddings. They use only propext/Quot.sound. `question_step_from_history` derives the existing real question-step producer's entry continuation from the original map context/history and exact event coupling. It inherits the standard three plus two existing native key-production sites. Universal construction of its original context remains open.
+
+The separate two-entry fixture `? &a g\n: w\n? !t h\n: *a\n` constructs a complete TLYamlStream through EOF using only propext/Quot.sound, with events defineAnchor a, useTag !, useAlias a. Its actual scanner TraceOf proof adds one explicitly printed native scanner-event equality. Scanner and parser acceptance are separately checked. Its original-map continuation is constructed, not assumed.
+
+`TracePrefixRuntimeFixture.lean` then instantiates the actual question-step producer at this input's reached sixth scanner state. It derives the physical cursor correspondence from the seed and actual successful transitions, checks the real preprocessing and block dispatch, supplies exact token-event coupling, and constructs TDepth0 with the retained first entry. `reached_depth0` includes the actual full next-token transition, not only a successful inner dispatcher. Its fixed-input native observation sites and the two inherited key-production native sites are printed explicitly. No gap, trace or current-entry continuation is assumed.
+
+The native three-entry nested control keeps the defining anchor fixed while deleting an entire later completed tagged entry or reversing the last two entries. It pins exact successful Some event arrays for all variants. Earlier anchor-deletion/reordering controls were rejected because they provoked real undefinedAlias refusals; those failures and source are retained. The first control also incorrectly invented beginDocument for a bare document; the corrected inventory matches the actual scanner and typed grammar.
+
+`RunReceipt.lean` implements the operational component of the accepted-run domain: the exact unchanged-budget seed, forward transport through any actual successful step, exclusion of a next-step error, and exclusion of any finite chain ending in an actual next-token refusal. These proofs use at most the standard three axioms. The runtime fixture transports the same existing scan-success premise to its reached state. The native domain control checks accepted empty/scalar/flow/implicit-key/returned-question cases. `RunReceiptRefusalFixture.lean` observes an actual refusal within ten next-token transitions from the reached in-flow prefix of `-\n[a]: b\n`, then excludes a receipt for every output and every fuel. This improves on the native control's single-budget failure. Its two native sites are printed explicitly. A receipt supplies future acceptance, not past reachability or a semantic frame. The domain controls were added after the simple transport proofs; no pre-proof experiment ordering is claimed for this group.
+
+See `B-domain-candidate.md` and the independent contract review. The semantic B/BF design remains CANDIDATE: there is no universal frame producer, gap field or R2 retirement. These private modules are not a replacement for the failed strict production integration.
+
 ## Follow-up: original parent and every ancestor owner
 
 `MapSibling.lean` adds five generic lemmas using only propext/Quot.sound. A mapping prefix is the existing GStar of completed map entries followed by actual same-width indentation. No new datatype is introduced. Keeping the original parent Slot, its actual compact/landed opening and that completed syntax prefix preserves Slot.retain through both a returned question and its subsequent key/colon/value. This retains every original ancestor owner, beyond the single-owner continuation proved below.
