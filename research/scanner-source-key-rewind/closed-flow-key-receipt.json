@@ -1,0 +1,96 @@
+{
+  "state": "WARRANTED actual matched closed-flow explicit-key/owner construction; nonempty-ancestor instantiation CANDIDATE; B/BF/R2 OPEN",
+  "production_commit": "488b334a67c0737c86e72f0b011035efbcd6a42e",
+  "production_tree": "a9242e28c808c846dabaa14242fdf047ea5ec25e",
+  "research_parent": "9197d01f1be54cf745e1c9914756516aef373525",
+  "previous_carrier": "b043b6aa39c12b8b4f842579ce247f56515a563a",
+  "archive": "closed-flow-key-evidence.tar.xz",
+  "archive_sha256": "617e8cd0dc60b99622bd71d751e6e5c7e51e59143e91645125adee65ebb67c51",
+  "archive_bytes": 38584,
+  "internal_entries_checked": 73,
+  "source_sha256": {
+    "FlowCloseRuntimeControl.lean": "ec3f44b53df579491a8f26c7e720d97315dc596a37b9444fac178cf83cd732b3",
+    "AlignedFlow.lean": "b3a70f3ecfc4fc4a2d33c5bb7b32454c1f273ee1c96e0b866ffc696b35060287",
+    "AlignedFlowAxioms.lean": "2a4e982e607e9bfa6e9df6d28721c7a85f41075035eb730ecfc3e9913b321602",
+    "AlignedFlowFixture.lean": "08b369b00d3f9b8fca6bd96d95d46dd343b69a28ebfa49010792a390836d6b4c",
+    "AlignedFlowOpeningFixture.lean": "c86ce3276d02363d24e75dec39dbb5641cbdbdcf3a4c0b4520bda11e5611ae86",
+    "FlowSurfaceControl.lean": "1c47961accfdb2ff420ece594f6aec59c8aa86b548701472472ad8c0904820d9",
+    "FlowSurfaceProjection.lean": "9acec98ab4acd9a867f1090101930a098e92039611280697ecb251b4e09af85d",
+    "FlowSurfaceProjectionAxioms.lean": "d2f8592eea9e9ccfe3c3d8be6fcf6251dfbc00826f477124cf7df2969529ec01",
+    "FlowKeyFromClose.lean": "41c83041716f7ca1df603c92f90306c9ca238980ac50ea1fcd5638c80a5c2fe0",
+    "FlowKeyFromCloseAxioms.lean": "78baacad809ab9d364c1a7c402563a21fd7f72f8c2bee0ebe6fe1155f5b9893c",
+    "FlowKeyFromCloseFixture.lean": "8a193d40ec83cd9be7138a033b8b41b8cd01c00477628d3d71a84c6e5dc065a7",
+    "FlowKeyBoundary.lean": "c59badad10f2bbd9e125a1e63616bf496a9d724fb1d35e499fe5adb38f1e7a95",
+    "FlowAncestorControl.lean": "79867e7ab2edb099ba8d0349e2bb934d23371f14dc9c07386182a50a5b933d7c"
+  },
+  "generic_profiles": 18,
+  "generic_at_most_standard_three": 16,
+  "generic_inherited_boundaries": {
+    "FlowAt.step": {
+      "old_axioms": 76,
+      "new_axioms": 76,
+      "exact_same_set": true
+    },
+    "FlowAt.open_of_facts": {
+      "old_axioms": 23,
+      "new_axioms": 23,
+      "exact_same_set": true
+    }
+  },
+  "projection_profiles": 11,
+  "projection_boundary": "propext only",
+  "projection_flow_kinds": 10,
+  "projection_constructor_count_from_kernel_metadata": 51,
+  "additional_boundary_guard": "FlowKeyBoundary.lean enforces BOTH set inclusions for exact inherited fold/opening axiom identity, no sorry, propext-only projections and standard-only key producers. This independently resolves the historical review minor; original reviewed axiom file was not changed.",
+  "new_generic_native_custom_sorry_sites": 0,
+  "reviews": [
+    "aligned-flow-review.md",
+    "flow-key-from-close-review.md"
+  ],
+  "targeted_replay": {
+    "exit_code": 0,
+    "log": "packaged-closed-flow-key-replay.log",
+    "log_sha256": "4bd0ac497b73dd7f1f24a434adcfa8c041c484a607b6a09a64886351ab91dafd",
+    "scope": "Fresh13-file suffix plus unchanged RightOpeningMetadataFixture export against exact previously verified prerequisites. Extended full research script syntax checked, not entirely rerun.",
+    "workspace": "/tmp/l4yaml-key-rewind.po9vLR"
+  },
+  "derived": "Actual original-opening/floor/event-prefix source retained through every successful inside-flow step; actual current after-cursor, all-admissible-floor TFlowContent and goOut equality exposed at outer close. Opening producer fixes base from actual preprocess correspondence and prefix from actual event reading. S/T original explicit-question key and Owner/all proper-ancestor callbacks then derive from produced content and original context/history.",
+  "fixture": "? [a] / : b: full seed question factory, full source-aligned flow open, actual scalar and outer close, produced S/T key and Owner, real colon/value payment to S EOF and retained T context payment to grammar EOF. Final sourceOwner/ownerPays/tracePays profiles omit old hand-written flow-key syntax/payment proofs and emptyClosed/actualContent event oracle; only primitive separator/comments and b-value syntax reused.",
+  "trace_boundary": "T grammar through future EOF is coupled to CLOSED-key prefix goOut. No assertion of equality to final full scanner output/TraceOf without further integration.",
+  "remaining_input_boundary": "Original before-opening SSeparate at own width and retained source/history supplied, not yet universally produced. Factory is SBlockIndented/TBlockIndented explicit-question key, not a generic SImplicitKey/JSON-key producer.",
+  "candidate_probe": {
+    "state": "CANDIDATE for semantic instantiation, WARRANTED runtime observations only",
+    "input": "? ? [a]\\n  : b\\n: c\\n",
+    "scanner_and_parser_accept": true,
+    "closed_prefix": 5,
+    "closed_flow_level": 0,
+    "closed_current_indent": 2,
+    "closed_marks": [
+      0,
+      2
+    ],
+    "after_inner_value_prefix": 7,
+    "after_inner_value_marks": [
+      0
+    ],
+    "after_ancestor_colon_prefix": 8,
+    "after_ancestor_colon_marks": [],
+    "ordering": "After generic owner law, before planned nonempty-ancestor source proof; not claimed pre-proof for that law",
+    "corrected_failure": "First --run invocation executed imported global main; its output discarded and exact source/log retained. Corrected instrument explicitly #evals its named run."
+  },
+  "preserved_failures": "Runtime control namespace/Decidable/List.rec compiler attempts; projection index binders and by-cases structural recursion; accidental imported-main observation; all raw/superseded evidence retained.",
+  "critical_positions_retired": 0,
+  "production_consumers_changed": false,
+  "strict_six_term_four_producer_failure": "unchanged",
+  "universal_B": "OPEN",
+  "full_BF": "OPEN",
+  "R2_roots": "all three OPEN",
+  "remaining_openings_and_five_gap_fields": "OPEN",
+  "full_integrated_qualification": "NOT RUN: universal producers uninhabited",
+  "submission_ready": false,
+  "upstream_submission_or_merge": false,
+  "fresh_owner_target_branch": "fix-a-grammar-completeness",
+  "fresh_owner_base": "025940e3b323c8b5c041d1f718750b78ed99581e",
+  "fresh_417_head": "fd8a5480ed159f8d3ad8c4ee489f3fa3d5e13099",
+  "next_decisive_experiment": "Construct the actual nested-source/flow chain for the accepted nonempty-ancestor probe, invoke owner_from_flow and pay ancestor0 after own mark2 is consumed. Then integrate source/owner capabilities with strict block producers and universal B/BF phase supply. Preserve original source/history and grammar roles; do not coerce unrestricted BlockIndented into the implicit-value BlockNode role or assume implicit-key context narrowing. Split S interface/producers before downstream StreamBridge imports for final integration."
+}
