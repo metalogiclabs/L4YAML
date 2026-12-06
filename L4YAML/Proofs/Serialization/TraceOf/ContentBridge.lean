@@ -560,7 +560,9 @@ lemma content_leaf_at (n : Nat) {s_ad s' : ScannerState} {c : Char} {sp_prep : S
     (h_dispatch : scanNextToken_dispatchContent s_ad c = .ok s')
     (hn : n ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf s_ad) :
     ∃ sp_gram sp', TFlowContent n .flowOut sp_prep sp_gram [] ∧ GStar SSWhite sp_gram sp' ∧
-      ScannerSurfCorr s' sp' := by
+      ScannerSurfCorr s' sp' ∧
+      (sp_gram = sp' → s'.col ≠ 0 →
+        ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk s' ∧ s'.peek? = some '#')) := by
   obtain ⟨rest, hsp_prep⟩ := peek_some_sp hcorr hpeek
   have hglue := L4YAML.Proofs.StreamAccum.content_not_glue h_dispatch
   simp only [isFlowIndicatorBool, Bool.or_eq_false_iff, decide_eq_false_iff_not,
@@ -572,23 +574,23 @@ lemma content_leaf_at (n : Nat) {s_ad s' : ScannerState} {c : Char} {sp_prep : S
     omega
   by_cases hdq : c = '"'
   · subst hdq
-    obtain ⟨sp', hg, -, hcorr'⟩ :=
+    obtain ⟨sp', hg, hpb, hcorr'⟩ :=
       L4YAML.Proofs.StreamAccum.dispatchContent_doubleQuoted_prod_at n s_ad sp_prep hcorr hpeek
         h_dispatch hn_max
     exact ⟨sp', sp', .doubleQ _ _ _ _
-      (L4YAML.Proofs.ScalarFoldAt.SCDoubleQuoted_multiCtx .flowOut (Or.inl rfl) hg), GStar.nil _, hcorr'⟩
+      (L4YAML.Proofs.ScalarFoldAt.SCDoubleQuoted_multiCtx .flowOut (Or.inl rfl) hg), GStar.nil _, hcorr', fun _ => L4YAML.Proofs.StreamAccum.park_gate_of_peekBack hpb (by decide)⟩
   · by_cases hsq : c = '\''
     · subst hsq
-      obtain ⟨sp', hg, -, hcorr'⟩ :=
+      obtain ⟨sp', hg, hpb, hcorr'⟩ :=
         L4YAML.Proofs.StreamAccum.dispatchContent_singleQuoted_prod_at n s_ad sp_prep hcorr hpeek
           h_dispatch hn_max
       exact ⟨sp', sp', .singleQ _ _ _ _
-        (L4YAML.Proofs.ScalarFoldAt.SCSingleQuoted_multiCtx .flowOut (Or.inl rfl) hg), GStar.nil _, hcorr'⟩
-    · obtain ⟨sp_g, sp', hcont, hws, -, hcorr'⟩ :=
+        (L4YAML.Proofs.ScalarFoldAt.SCSingleQuoted_multiCtx .flowOut (Or.inl rfl) hg), GStar.nil _, hcorr', fun _ => L4YAML.Proofs.StreamAccum.park_gate_of_peekBack hpb (by decide)⟩
+    · obtain ⟨sp_g, sp', hcont, hws, hhash, hcorr'⟩ :=
         L4YAML.Proofs.StreamAccum.dispatchContent_plainScalar_content_prod_at n s_ad sp_prep hcorr hpeek
           h_amp h_star h_bang h_pipe h_gt hdq hsq h_not_doc h_dispatch h_flow hn
       subst hsp_prep
-      exact ⟨sp_g, sp', TFlowContent.of_scalar hcont hlb hlc, hws, hcorr'⟩
+      exact ⟨sp_g, sp', TFlowContent.of_scalar hcont hlb hlc, hws, hcorr', fun he _ h => hhash he h.2⟩
 
 /-! ## §5 The receive's premises, replayed from the core's inputs (item 487)
 

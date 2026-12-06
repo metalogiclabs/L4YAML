@@ -20064,7 +20064,7 @@ example (s_ad s' : ScannerState) (c : Char) (sp_prep : SurfPos)
     (h_amp : c ≠ '&') (h_star : c ≠ '*') (h_bang : c ≠ '!') (h_pipe : c ≠ '|') (h_gt : c ≠ '>')
     (h_dispatch : scanNextToken_dispatchContent s_ad c = .ok s') :
     ∃ sp_gram sp', TFlowContent (minContentIndentOf s_ad) .flowOut sp_prep sp_gram [] ∧ ScannerSurfCorr s' sp' := by
-  obtain ⟨sp_gram, sp', hT, -, hc⟩ := content_leaf_at _ hcorr hpeek h_flow h_not_doc h_amp h_star h_bang h_pipe
+  obtain ⟨sp_gram, sp', hT, -, hc, -⟩ := content_leaf_at _ hcorr hpeek h_flow h_not_doc h_amp h_star h_bang h_pipe
     h_gt h_dispatch (Nat.le_refl _)
   exact ⟨sp_gram, sp', hT, hc⟩
 
@@ -21650,9 +21650,6 @@ lemma gapEmpty : ScanTraceGap (· = StreamBridge.scanSeed "") (fun _ => False) "
   flowOpen := fun sc s' h _ _ hb => by rw [hb.2, seedEmpty_none] at h; cases h
   flowStep := fun _ _ _ _ _ h => h.elim
   flowClose := fun _ _ _ _ _ _ h => h.elim
-  finish := fun sc _ _ _ _ _ hb => by
-    rw [hb.2, seedEmpty_events]
-    exact ⟨0, .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _)⟩
 
 /-- The skeleton, spent unconditionally on the empty input: its scan's events are its trace. -/
 lemma scanTrace_empty (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
@@ -21809,13 +21806,6 @@ lemma gapInd {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toList
     · rw [hd.1] at h; cases h
   flowStep := fun _ _ _ _ _ h => h.elim
   flowClose := fun _ _ _ _ _ _ h => h.elim
-  finish := fun sc h _ _ _ _ hb => by
-    rcases hb.2 with rfl | hd
-    · have hb := hB
-      unfold indB at hb
-      simp only [Bool.and_eq_true] at hb
-      rw [h] at hb; simp at hb
-    · rw [hd.2.1]; exact hd.2.2
 
 lemma dashRoute0 (s' : ScannerState) (hf : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1) :
     TPendingNode.IndicatorRoute ⟨("-" : String).toList, 0⟩ s' ⟨("-" : String).toList, 0⟩ ([] ++ []) '-' :=
@@ -22820,12 +22810,13 @@ example {sp_start sp_block sp_base sp_tok : SurfPos} {s' : ScannerState} {m : Na
     (hT : TFlowContent m .flowOut sp_base sp_tok evs)
     (h_corr : ScannerSurfCorr s' sp_tok)
     (h_go : goOut s'.tokens.toList [] = (ev_c ++ ev_o ++ evs, []))
-    (h_token : contentToken s' = true) :
+    (h_token : contentToken s' = true)
+    (h_gate : s'.col ≠ 0 → ¬ (ScannerCoupling.CommentOk s' ∧ s'.peek? = some '#')) :
     TDepth0 sp_start s' :=
   ⟨false, sp_block, sp_tok, ev_c, ev_o ++ evs, [], ⟨h_stream, by simpa [List.append_assoc] using h_go⟩,
     .pendingContent sp_block sp_tok sp_tok ev_c (ev_o ++ evs)
       (fun sp_mid h_ssl => by simpa [List.append_assoc] using h_route sp_tok evs hT sp_mid h_ssl)
-      (GStar.nil _) h_token, h_corr, nofun⟩
+      (GStar.nil _) h_token (fun _ => h_gate), h_corr, nofun⟩
 
 -- The fold's step, both faces read: staying inside keeps the state; the base close is `TDepth0`.
 example {sp : SurfPos} {sc s' : ScannerState} (h : scanNextToken sc = .ok (some s'))
@@ -25086,17 +25077,6 @@ lemma dash_gap : ScanTraceGap
       have hf : s'.flowLevel = 1 := at_read (P := fun q => q.flowLevel = 1) hs' (by native_decide)
       omega
     · exact .inr (.inr (at_next hs step))
-  finish := fun sc hnone _ _ _ _ hb => by
-    rcases hb.2 with hs | hs | hs
-    · have hex : (match P158.stateAt "- [a]" 0 with
-        | some q => match scanNextToken q with | .ok (some _) => true | _ => false
-        | none => false) = true := by native_decide
-      simp [hs, hnone] at hex
-    · have hex : (match P158.stateAt "- [a]" 1 with
-        | some q => match scanNextToken q with | .ok (some _) => true | _ => false
-        | none => false) = true := by native_decide
-      simp [hs, hnone] at hex
-    · exact dash_finish hs hb.1
 
 lemma dash_trace (tokens : Array (Positioned YamlToken)) (h : scan "- [a]" = .ok tokens) :
     TraceOf "- [a]" (tokenEvents tokens) := scan_trace_of_gap "- [a]" tokens dash_gap h
@@ -25383,17 +25363,6 @@ lemma doc_gap : ScanTraceGap
       have hf : s'.flowLevel = 1 := at_read (P := fun q => q.flowLevel = 1) hs' (by native_decide)
       omega
     · exact .inr (.inr (at_next hs step))
-  finish := fun sc hnone _ _ _ _ hb => by
-    rcases hb.2 with hs | hs | hs
-    · have hex : (match P158.stateAt "...\n[a]" 0 with
-        | some q => match scanNextToken q with | .ok (some _) => true | _ => false
-        | none => false) = true := by native_decide
-      simp [hs, hnone] at hex
-    · have hex : (match P158.stateAt "...\n[a]" 1 with
-        | some q => match scanNextToken q with | .ok (some _) => true | _ => false
-        | none => false) = true := by native_decide
-      simp [hs, hnone] at hex
-    · exact doc_finish hs hb.1
 
 lemma doc_trace (tokens : Array (Positioned YamlToken)) (h : scan "...\n[a]" = .ok tokens) :
     TraceOf "...\n[a]" (tokenEvents tokens) := scan_trace_of_gap "...\n[a]" tokens doc_gap h
