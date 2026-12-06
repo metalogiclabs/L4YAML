@@ -143,8 +143,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-05 (item 565): population 14183 → 14185 (thm +2), unreached 6053 → 6055, A-campaign 1218 → 1220 —
 -- `TPendingNode.props_floor` and `TPendingNode.contentPark` (StreamBridge).  A-orphan stays 94: `contentPark` read 95 while only anonymous
 -- examples applied it; the test lemma `P165.park_side` now references it (`dead-census` lists orphans by name; no library reader yet).
+-- EOF adds nine gate/completion lemmas and deletes the finish projection.
+-- The net eight stay in the conditional trace campaign; the protected
+-- B-roster and the orphan/API/test-only populations are unchanged.
 def expectedDeadCensus : String :=
-  "population=14185 thm=10245 def=2551 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6055 thm=4311 A-campaign=1220 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
+  "population=14193 thm=10253 def=2551 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6063 thm=4319 A-campaign=1228 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
