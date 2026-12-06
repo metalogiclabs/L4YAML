@@ -434,7 +434,7 @@ def expectedTrans : List Name :=
    `L4YAML.Proofs.Serialization.TraceOf.Converse.parseYaml_of_gap,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.SDepth0.step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_fold_step,
-   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_from_original,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_of_depth0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanLoop_trace_of_gap,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scan_trace_of_gap,

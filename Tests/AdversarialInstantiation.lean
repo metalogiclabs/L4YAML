@@ -22965,15 +22965,6 @@ example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, b, _⟩ := h
   exact ⟨flow_open_step sp_start sc s' h_ok h0 h1 hO, b⟩
 
--- The fold derives the parked branch from the original depth-0 state; only
--- non-parked openings are supplied through `flowOpen`.
-example {B BF : ScannerState → Prop} {input : String} (g : ScanTraceGap B BF input)
-    {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
-    (h1 : 1 ≤ s'.flowLevel) (hb : Depth0 ⟨input.toList, 0⟩ sc ∧ B sc) :
-    FlowInv ⟨input.toList, 0⟩ s' ∧ BF s' :=
-  ⟨flow_open_from_original h_ok h0 h1 hb.1 (g.flowOpen sc s' h_ok h0 h1 hb).1,
-    (g.flowOpen sc s' h_ok h0 h1 hb).2⟩
-
 /-! Review of item 558: a concrete parked opener.  `OpenFacts` is built for the real scanner state
 after the `---` of `--- [a]`, and `flow_open_step` is run on it.  The seed's facts are the library's
 `StreamAccum.seed_accum` and `ScannerPlainScalarValid.seed_flow_inv` (extracted by item 561). -/
