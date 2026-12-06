@@ -420,6 +420,8 @@ def expectedRawElim : List Name :=
     instruments themselves. -/
 -- 2026-11-17 (item 522): `accum_step_key_pairK` / `accum_step_key_trace` / `dispatchBlock_*` (ContentBridge §12) and
 -- `scanValue_km_transport` join the walk; `KeyArm.colonQuestion.h_lead` loses its `∨ sp_prep = sp_flow` disjunct.
+-- Item 567 replaces the unused conditional flow_open_of_depth0 with the
+-- production fold reader flow_open_from_original; the roster size is unchanged.
 def expectedTrans : List Name :=
   [`L4YAML.Proofs.DocumentProduction.parse_strict_proof,
    `L4YAML.Proofs.DocumentProduction.scan_strict_proof,
@@ -432,7 +434,7 @@ def expectedTrans : List Name :=
    `L4YAML.Proofs.Serialization.TraceOf.Converse.parseYaml_of_gap,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.SDepth0.step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_fold_step,
-   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_of_depth0,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_from_original,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanLoop_trace_of_gap,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scan_trace_of_gap,

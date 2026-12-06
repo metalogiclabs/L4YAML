@@ -19212,15 +19212,16 @@ open L4YAML.Surface
 /-- `noPending` closes to the closed trace alone. -/
 example (sp_start sp sp_mid : SurfPos) (sc : ScannerState)
     (hS : TSLYamlStream sp_start sc sp [] [] []) (h_col : sp.col = 0)
-    (h_nodoc : GStar SLDocumentPrefix sp_start sp) (h_ssl : SSLComments sp sp_mid) :
+    (h_nodoc : GStar SLDocumentPrefix sp_start sp) (h_ssl : SSLComments sp sp_mid)
+    (h_token : parkToken sc = false) :
     TLYamlStream sp_start sp_mid [] := by
-  simpa using TPendingNode.close_with_ssl hS (.noPending sp [] h_col h_nodoc rfl) h_ssl
+  simpa using TPendingNode.close_with_ssl hS (.noPending sp [] h_col h_nodoc rfl h_token) h_ssl
 /-- `pendingDocEnd` closes with `endDocument` last. -/
 example (sp_start sp_block sp_scan sp_mid : SurfPos) (sc : ScannerState) (ev_c : List Event)
     (hS : TSLYamlStream sp_start sc sp_block ev_c [.endDocument] []) (hm : SCDocumentEnd sp_block sp_scan)
-    (h_ssl : SSLComments sp_scan sp_mid) :
+    (h_ssl : SSLComments sp_scan sp_mid) (h_token : parkToken sc = false) :
     TLYamlStream sp_start sp_mid (ev_c ++ [.endDocument]) :=
-  TPendingNode.close_with_ssl hS (.pendingDocEnd _ _ ev_c [] hm) h_ssl
+  TPendingNode.close_with_ssl hS (.pendingDocEnd _ _ ev_c [] hm h_token) h_ssl
 /-- `pendingDocStart` with two declarations closes on the empty body: `beginDocument` first, `!a!` before `!b!`. -/
 example (sp_start sp_block sp_scan sp_mid : SurfPos) (sc : ScannerState) (ev_c : List Event)
     (hS : TSLYamlStream sp_start sc sp_block ev_c [.beginDocument, .declareTag "!a!", .declareTag "!b!"] [])
@@ -22816,12 +22817,13 @@ example {sp_start sp_block sp_base sp_tok : SurfPos} {s' : ScannerState} {m : Na
     (h_route : FlowRoute sp_start sp_base m (ev_c ++ ev_o))
     (hT : TFlowContent m .flowOut sp_base sp_tok evs)
     (h_corr : ScannerSurfCorr s' sp_tok)
-    (h_go : goOut s'.tokens.toList [] = (ev_c ++ ev_o ++ evs, [])) :
+    (h_go : goOut s'.tokens.toList [] = (ev_c ++ ev_o ++ evs, []))
+    (h_token : parkToken s' = false) :
     TDepth0 sp_start s' :=
   ⟨false, sp_block, sp_tok, ev_c, ev_o ++ evs, [], ⟨h_stream, by simpa [List.append_assoc] using h_go⟩,
     .pendingContent sp_block sp_tok sp_tok ev_c (ev_o ++ evs)
       (fun sp_mid h_ssl => by simpa [List.append_assoc] using h_route sp_tok evs hT sp_mid h_ssl)
-      (GStar.nil _), h_corr, nofun⟩
+      (GStar.nil _) h_token, h_corr, nofun⟩
 
 -- The fold's step, both faces read: staying inside keeps the state; the base close is `TDepth0`.
 example {sp : SurfPos} {sc s' : ScannerState} (h : scanNextToken sc = .ok (some s'))
@@ -22970,13 +22972,13 @@ example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, b, _⟩ := h
   exact ⟨flow_open_step sp_start sc s' h_ok h0 h1 hO, b⟩
 
--- The fold's use of `flowOpen`: `OpenFacts` goes through `flow_open_step`; the `FlowInv` side comes
--- with `¬ OpenParked sc s_prep`, so it is not available behind a park's token.
+-- The fold derives the parked branch from the original depth-0 state; only
+-- non-parked openings are supplied through `flowOpen`.
 example {B BF : ScannerState → Prop} {input : String} (g : ScanTraceGap B BF input)
     {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
     (h1 : 1 ≤ s'.flowLevel) (hb : Depth0 ⟨input.toList, 0⟩ sc ∧ B sc) :
     FlowInv ⟨input.toList, 0⟩ s' ∧ BF s' :=
-  ⟨(g.flowOpen sc s' h_ok h0 h1 hb).1.elim (flow_open_step _ sc s' h_ok h0 h1) (·.2),
+  ⟨flow_open_from_original h_ok h0 h1 hb.1 (g.flowOpen sc s' h_ok h0 h1 hb).1,
     (g.flowOpen sc s' h_ok h0 h1 hb).2⟩
 
 /-! Review of item 558: a concrete parked opener.  `OpenFacts` is built for the real scanner state
@@ -24474,7 +24476,7 @@ example (s : ScannerState) (h : P158.stateAt "- [a]" 1 = some s) (ev_o : List Ev
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream ⟨"- [a]".toList, 0⟩ sp_mid ([] ++ ev_o)) ∧
         GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 1⟩) := by
   obtain ⟨hf, hn, hmax⟩ := floor_of_at h (by native_decide : floorAt "- [a]" 1 1 = true)
-  exact park_side (.pendingBlock ⟨"- [a]".toList, 0⟩ _ 0 [] ev_o h_close hf hn) (by decide) h_ev hmax
+  exact park_side (.pendingBlock ⟨"- [a]".toList, 0⟩ _ 0 [] ev_o h_close hf hn (by decide)) (by decide) h_ev hmax
 
 /-- `k: [a]`, the state behind `:`: `pendingMapValue 0`, level 1. -/
 example (s : ScannerState) (h : P158.stateAt "k: [a]" 2 = some s) (ev_o : List Event) (h_ev : ev_o ≠ [.endDocument])
@@ -24485,7 +24487,7 @@ example (s : ScannerState) (h : P158.stateAt "k: [a]" 2 = some s) (ev_o : List E
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream ⟨"k: [a]".toList, 0⟩ sp_mid ([] ++ ev_o)) ∧
         GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 2⟩) := by
   obtain ⟨hf, hn, hmax⟩ := floor_of_at h (by native_decide : floorAt "k: [a]" 2 1 = true)
-  exact park_side (.pendingMapValue ⟨"k: [a]".toList, 0⟩ _ 0 [] ev_o h_close hf hn) (by decide) h_ev hmax
+  exact park_side (.pendingMapValue ⟨"k: [a]".toList, 0⟩ _ 0 [] ev_o h_close hf hn (by decide)) (by decide) h_ev hmax
 
 /-- `&x [a]`, the state behind the anchor: `pendingProps 0`, level 0. -/
 example (s : ScannerState) (h : P158.stateAt "&x [a]" 1 = some s) (sp_node sp_p : SurfPos) (ev_p : List Event)
@@ -24530,7 +24532,7 @@ example (s : ScannerState) (h : P158.stateAt "[a]" 0 = some s)
     native_decide
   rw [h] at hnic
   rcases TPendingNode.contentPark (c := '[') (TPendingNode.noPending (sp_start := ⟨"[a]".toList, 0⟩) (sc := s)
-    ⟨"[a]".toList, 0⟩ [] rfl h_nodoc rfl) (by decide) with ⟨_, _, hf, _⟩ | ⟨_, h0, he, _⟩ | ⟨he, _⟩ | hc
+    ⟨"[a]".toList, 0⟩ [] rfl h_nodoc rfl (by cases h; native_decide)) (by decide) with ⟨_, _, hf, _⟩ | ⟨_, h0, he, _⟩ | ⟨he, _⟩ | hc
   · exact absurd hf.1 (by simp [hnic])
   · exact .inl ⟨h0, he⟩
   · cases he
@@ -24539,14 +24541,14 @@ example (s : ScannerState) (h : P158.stateAt "[a]" 0 = some s)
 /-- `...`: the events are a lone `endDocument`, which no `ContentPark` behind `---` or a property run
 has, and the seed side is refuted by them. -/
 example (s : ScannerState) (sp_start sp_block sp_scan : SurfPos) (ev_c : List Event)
-    (h_marker : SCDocumentEnd sp_block sp_scan) :
+    (h_marker : SCDocumentEnd sp_block sp_scan) (h_token : parkToken s = false) :
     (∃ m, TPendingNode.ContentPark sp_start sp_scan '[' ev_c m [.endDocument] ∧
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor s m ∧ L4YAML.Proofs.StreamAccum.NextIsSep s) ∨
       SCDocumentEnd sp_block sp_scan ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream sp_start sp_mid (ev_c ++ [.endDocument])) ∧
         GStar SSWhite sp_gram sp_scan) := by
   rcases TPendingNode.contentPark (c := '[') (TPendingNode.pendingDocEnd (sp_start := sp_start) (sc := s)
-    sp_block sp_scan ev_c [] h_marker) (by decide) with ⟨m, hp, hf, hn, _⟩ | ⟨_, _, he, _⟩ | ⟨_, hm⟩ | h
+    sp_block sp_scan ev_c [] h_marker h_token) (by decide) with ⟨m, hp, hf, hn, _⟩ | ⟨_, _, he, _⟩ | ⟨_, hm⟩ | h
   · exact .inl ⟨m, hp, hf, hn⟩
   · cases he
   · exact .inr (.inl hm)
@@ -24793,18 +24795,13 @@ example {sp : SurfPos} {sc s_prep : ScannerState} {c : Char} (hD : Depth0 sp sc)
       ScannerSurfCorr s_prep sp_prep → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep) :
     OpenFacts sp sc s_prep c ∨ OpenResidue sp sc := open_facts_of_depth0 hD h0 h_pre h_value h_nur h_land
 
-/-- The composite on any depth-0 state with no residue: the base open's `FlowInv`. -/
-lemma open_of_depth0 {sp : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
-    (h1 : 1 ≤ s'.flowLevel) (hD : Depth0 sp sc) (hR : ¬ OpenResidue sp sc)
-    (h_value : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*')
-    (h_nur : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
-      ∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m →
-      ScannerSurfCorr sc sp_scan → ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid →
-      sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep)
-    (h_land : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
-      ∀ sp_block sp_scan sp_prep, SCDocumentEnd sp_block sp_scan → ScannerSurfCorr sc sp_scan →
-      ScannerSurfCorr s_prep sp_prep → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep) :
-    FlowInv sp s' := (flow_open_of_depth0 h_ok h0 h1 hD h_value h_nur h_land).resolve_right hR
+/-- The fold's producer supplies its parked branch; the caller owes only
+non-parked openings. This replaces item 566's unused conditional composite. -/
+lemma open_of_depth0 {sp : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s'))
+    (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel) (hD : Depth0 sp sc)
+    (h_other : (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
+      ¬ OpenParked sc s_prep) → FlowInv sp s') : FlowInv sp s' :=
+  flow_open_from_original h_ok h0 h1 hD h_other
 end P166
 namespace P166Test
 def testOpenFactsProducer (state : IO.Ref TestCollector) : IO Unit := do
@@ -24813,6 +24810,328 @@ def testOpenFactsProducer (state : IO.Ref TestCollector) : IO Unit := do
   check state "P166 G2 the corpus reaches both writers (placeholders, blockEnds)" P166.g2
   check state "P166 G3 fixtures: dedents, pending handles, `...`, a property run" P166.g3
 end P166Test
+
+/-! ## Priority 168 — the original parked witness at a real flow opening.
+Statement before proof: real indicator/property parks end at a positive cursor;
+an actual depth-0 flow open has no pending directive and reads `[` or `{`.
+The scanner's final token distinguishes these parks from a completed node. -/
+namespace P168
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge L4YAML.Proofs.StreamAccum
+open L4YAML.Proofs.PreprocessIndentStable L4YAML.Proofs.CouplingBridge
+def parkTokenB (s : ScannerState) : Bool :=
+  match s.tokens.back? with
+  | some t => match t.val with
+    | .documentStart | .blockEntry | .key | .value | .anchor _ | .tag _ _ => true
+    | _ => false
+  | none => false
+
+def fixtures : List String :=
+  ["", "[a]", "{a: b}", "- [a]", "? {a: b}", "k: [a]", "--- [a]", "&x [a]",
+   "!t {a: b}", "- - [a]", "k:\n  - &x [a]", "-\n  [a]", "a\n...\n[b]",
+   "k: v\n[a]: b", "k:\n[a]: b", "%TAG !e! tag:x\n--- !e!x [a]",
+   "- a\r\n- [b]", "- a\r- [b]", "é:\n  - ü\nx: [b]"]
+
+def rows : List String := P113.allRows ++ P118.extraRows ++ P135.extraRows ++ fixtures
+
+def positiveParks : Bool := rows.all fun input =>
+  match P107.stepsOf input with
+  | none => true
+  | some sts => sts.all fun (_, post) =>
+    !parkTokenB post || decide (0 < post.col ∧ post.directivesPresent = false)
+
+def actualOpen : Bool := rows.all fun input =>
+  match P107.stepsOf input with
+  | none => true
+  | some sts => sts.all fun (pre, post) =>
+    if pre.flowLevel == 0 && 1 ≤ post.flowLevel then
+      match scanNextToken_preprocess pre with
+      | .ok (some (_, c)) => decide (pre.directivesPresent = false ∧ (c = '[' ∨ c = '{'))
+      | _ => false
+    else true
+
+def tokenBoundary : Bool := P92.kinds.all fun (_, tok) =>
+  let s := { ScannerState.mk' "" with tokens := #[{ pos := ⟨0, 0, 0⟩, val := tok }] }
+  !tok.isNodeBody || !parkTokenB s
+
+example : positiveParks = true := by native_decide
+example : actualOpen = true := by native_decide
+example : tokenBoundary = true := by native_decide
+
+open P148
+
+def birthB (inp : String) (c : Char) : Bool :=
+  let sc0 := StreamBridge.scanSeed inp
+  (match scanNextToken sc0 with | .ok (some _) => true | _ => false) &&
+  match scanNextToken_preprocess sc0 with
+  | .ok (some (s, c')) =>
+    c' == c && s.offset == 0 && s.col == 0 && s.input == inp && (adOf s).peek? == some c &&
+    goOut (adOf s).tokens.toList [] == ([], []) &&
+    (match scanNextToken_checkDanglingNode sc0 s with | .ok () => true | _ => false) &&
+    (match scanNextToken_checkFlowValueIndent sc0 s with | .ok () => true | _ => false) &&
+    (match scanNextToken_dispatchStructural s c with | .ok none => true | _ => false) &&
+    (match scanNextToken_checkNoPendingDirectives s with | .ok () => true | _ => false) &&
+    (match scanNextToken_checkBareDocument s with | .ok () => true | _ => false) &&
+    (match scanNextToken_dispatchFlowIndicators (adOf s) c with | .ok none => true | _ => false) &&
+    isPh (adOf s).tokens.toList[(adOf s).simpleKey.tokenIndex]? &&
+    isPh (adOf s).tokens.toList[(adOf s).simpleKey.tokenIndex + 1]? &&
+    (match scanNextToken_dispatchBlockIndicators (adOf s) c with
+      | .ok (some sb) => sb.flowLevel == 0 && P146.parkFactsB sb 1
+      | _ => false)
+  | _ => false
+
+lemma birthStep {inp : String} {c : Char} (hB : birthB inp c = true)
+    (h_route : ∀ s', L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1 → TPendingNode.IndicatorRoute ⟨inp.toList, 0⟩ s' ⟨inp.toList, 0⟩ ([] ++ []) c)
+    (s' : ScannerState) (h : scanNextToken (StreamBridge.scanSeed inp) = .ok (some s')) :
+    s'.flowLevel = 0 ∧ TDepth0 ⟨inp.toList, 0⟩ s' := by
+  have hb := hB
+  unfold birthB at hb
+  simp only [Bool.and_eq_true] at hb
+  obtain ⟨-, hb⟩ := hb
+  split at hb
+  · rename_i s c' h_pre
+    simp only [Bool.and_eq_true, beq_iff_eq] at hb
+    obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hc, hoff⟩, hcol⟩, hin⟩, hpeek⟩, hev⟩, hdn⟩, hfv⟩, hst⟩, hnd⟩, hbd⟩, hfl⟩, hp1⟩, hp2⟩, hd⟩ := hb
+    subst hc
+    have hdn' : scanNextToken_checkDanglingNode (StreamBridge.scanSeed inp) s = .ok () := by
+      revert hdn; cases scanNextToken_checkDanglingNode (StreamBridge.scanSeed inp) s <;> simp
+    have hfv' : scanNextToken_checkFlowValueIndent (StreamBridge.scanSeed inp) s = .ok () := by
+      revert hfv; cases scanNextToken_checkFlowValueIndent (StreamBridge.scanSeed inp) s <;> simp
+    have hst' : scanNextToken_dispatchStructural s c' = .ok none := by
+      revert hst; cases scanNextToken_dispatchStructural s c' with
+      | error e => simp
+      | ok o => cases o <;> simp
+    have hnd' : scanNextToken_checkNoPendingDirectives s = .ok () := by
+      revert hnd; cases scanNextToken_checkNoPendingDirectives s <;> simp
+    have hbd' : scanNextToken_checkBareDocument s = .ok () := by
+      revert hbd; cases scanNextToken_checkBareDocument s <;> simp
+    have hfl' : scanNextToken_dispatchFlowIndicators (adOf s) c' = .ok none := by
+      revert hfl; cases scanNextToken_dispatchFlowIndicators (adOf s) c' with
+      | error e => simp
+      | ok o => cases o <;> simp
+    split at hd
+    · rename_i sb h_disp
+      simp only [Bool.and_eq_true, beq_iff_eq] at hd
+      obtain ⟨hsbfl, hpf⟩ := hd
+      have hs' : s' = sb := step_blockInd h h_pre hdn' hfv' hst' hnd' hbd' hfl' h_disp
+      subst hs'
+      obtain ⟨sp0, _, h0, _, _⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix inp
+      obtain ⟨sp, hcorr⟩ :=
+        L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr _ _ h0 s c' h_pre
+      have hsp : sp = ⟨inp.toList, 0⟩ := by
+        have h1 := hcorr.chars_from
+        rw [hin, hoff] at h1
+        have h2 := CharsFromOffset_unique h1 (chars_from_zero_toList inp)
+        have h3 := hcorr.col_eq
+        cases sp; simp_all
+      subst hsp
+      have hcorr_ad : ScannerSurfCorr (adOf s) ⟨inp.toList, 0⟩ :=
+        L4YAML.Proofs.StreamAccum.corr_of_allowDirectives_update hcorr
+      have hS : TSLYamlStream ⟨inp.toList, 0⟩ (adOf s) ⟨inp.toList, 0⟩ [] [] [] :=
+        ⟨(TSLYamlStream.seed inp.toList (ScannerState.mk' "") (by simp [ScannerState.mk'])).stream,
+          by simpa using hev⟩
+      obtain ⟨sp', h_lit, hcorr', hS', hP⟩ := TPendingNode.indicator_step_park hS hcorr_ad hpeek h_disp
+        (fun _ i t hi ht => by
+          rcases hi with rfl | rfl
+          · rw [ht] at hp1; simpa [isPh] using hp1
+          · rw [ht] at hp2; simpa [isPh] using hp2) (h_route _ (P146.parkFacts_of_B hpf).1) (P146.parkFacts_of_B hpf).2
+      exact ⟨hsbfl, ⟨false, _, sp', [], [], [], hS', hP, hcorr', nofun⟩⟩
+    · cases hd
+  · cases hb
+
+
+lemma dash_birth {s : ScannerState} (hs : P158.stateAt "- [a]" 1 = some s) :
+    s.flowLevel = 0 ∧ TDepth0 ⟨"- [a]".toList, 0⟩ s := by
+  obtain ⟨seed, hseed, hstep⟩ := P158.stateAt_succ hs
+  cases hseed
+  exact birthStep (by native_decide : birthB "- [a]" '-' = true) (fun s' hf =>
+    .dash 0 hf fun sp' sp_k ev hl hn hi => by
+      simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
+        (TBlockNode.blockSeq 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
+          (.single 0 _ _ sp' sp' _ ev (.zero _) hl hn hi))) s hstep
+
+lemma dash_depth0 {s : ScannerState} (hs : P158.stateAt "- [a]" 1 = some s) :
+    Depth0 ⟨"- [a]".toList, 0⟩ s := by
+  obtain ⟨s0, hs0, d, b⟩ := P161.sdepth0_at "- [a]" 1 (by native_decide)
+  rw [hs] at hs0; cases hs0
+  exact ⟨(dash_birth hs).2, d, b⟩
+
+lemma dash_parked {s prep : ScannerState} {c : Char}
+    (hs : P158.stateAt "- [a]" 1 = some s)
+    (hp : scanNextToken_preprocess s = .ok (some (prep, c))) : OpenParked s prep := by
+  have hn : (match P158.stateAt "- [a]" 1 with
+    | some q => match scanNextToken_preprocess q with
+      | .ok (some (p, _)) => P158.parkedB q p
+      | _ => false
+    | none => false) = true := by native_decide
+  rw [hs] at hn
+  exact (P158.parkedB_iff s prep).1 (by simpa [hp] using hn)
+
+lemma dash_facts {s prep : ScannerState} {c : Char}
+    (hs : P158.stateAt "- [a]" 1 = some s)
+    (hp : scanNextToken_preprocess s = .ok (some (prep, c))) :
+    OpenFacts ⟨"- [a]".toList, 0⟩ s prep c := by
+  have hn : (match P158.stateAt "- [a]" 1 with
+    | some q => decide (q.directivesPresent = false)
+    | none => false) = true := by native_decide
+  rw [hs] at hn
+  have hc : (match P158.stateAt "- [a]" 1 with
+    | some q => match scanNextToken_preprocess q with
+      | .ok (some (_, c)) => decide (c = '[')
+      | _ => false
+    | none => false) = true := by native_decide
+  rw [hs] at hc
+  have hc' : c = '[' := by simpa [hp] using hc
+  subst c
+  exact open_facts_of_original_park (dash_depth0 hs) (dash_birth hs).1
+    (by simpa using hn) hp (by decide) (dash_parked hs hp)
+
+
+
+lemma at_read {k : Nat} {s : ScannerState} {P : ScannerState → Prop} [DecidablePred P]
+    (hs : P158.stateAt "- [a]" k = some s)
+    (h : (match P158.stateAt "- [a]" k with | some q => decide (P q) | none => false) = true) : P s := by
+  simpa [hs] using h
+
+lemma at_next {k : Nat} {s s' : ScannerState} (hs : P158.stateAt "- [a]" k = some s)
+    (h : scanNextToken s = .ok (some s')) : P158.stateAt "- [a]" (k + 1) = some s' := by
+  simp [P158.stateAt, hs, h]
+
+lemma at4_none {s : ScannerState} (hs : P158.stateAt "- [a]" 4 = some s) :
+    scanNextToken s = .ok none := by
+  have hn : (match P158.stateAt "- [a]" 4 with
+    | some q => match scanNextToken q with | .ok none => true | _ => false
+    | none => false) = true := by native_decide
+  rw [hs] at hn
+  revert hn
+  cases hx : scanNextToken s with
+  | error e => simp [hx]
+  | ok o => cases o <;> simp [hx]
+
+lemma dash_finish {s : ScannerState} (hs : P158.stateAt "- [a]" 4 = some s)
+    (hD : Depth0 ⟨"- [a]".toList, 0⟩ s) :
+    ∃ col, TLYamlStream ⟨"- [a]".toList, 0⟩ ⟨[], col⟩
+      (tokenEvents ((unwindIndents s (-1)).emit .streamEnd).tokens) := by
+  have hn : s.input = "- [a]" ∧ s.offset = 5 ∧ s.col = 5 ∧ s.directivesPresent = false ∧
+      tokenEvents ((unwindIndents s (-1)).emit .streamEnd).tokens = tokenEvents s.tokens :=
+    at_read (P := fun q => q.input = "- [a]" ∧ q.offset = 5 ∧ q.col = 5 ∧ q.directivesPresent = false ∧
+      tokenEvents ((unwindIndents q (-1)).emit .streamEnd).tokens = tokenEvents q.tokens) hs (by native_decide)
+  have hgo : (goOut s.tokens.toList []).2 = [] := at_read (P := fun q => (goOut q.tokens.toList []).2 = []) hs (by native_decide)
+  obtain ⟨⟨b, bl, sn, ec, eo, p, hS, hP, hcorr, hflag⟩, _⟩ := hD
+  have hb : b = false := by
+    cases b with
+    | false => rfl
+    | true => have := hflag rfl; simp [hn.2.2.2.1] at this
+  subst b
+  have hsn : sn = ⟨[], 5⟩ := by
+    have hf := hcorr.chars_from
+    rw [hn.1, hn.2.1] at hf
+    have hc := CharsFromOffset_unique hf (CharsFromOffset.at_end (input := "- [a]") 5 (by decide))
+    have hcol := hcorr.col_eq
+    cases sn
+    simp_all
+  subst sn
+  have hp : p = [] := by simpa [hS.events] using hgo
+  subst p
+  refine ⟨5, ?_⟩
+  rw [hn.2.2.2.2, hS.total]
+  exact TPendingNode.close_with_ssl hS hP
+    (.withComment _ _ _ (.noSep _ _ (.eof 5)) (.nil _))
+
+/-- One bounded, fully inhabited fold. Its state sets identify only the five
+actual scanner states of this fixture; they are not a universal block invariant. -/
+lemma dash_gap : ScanTraceGap
+    (fun s => P158.stateAt "- [a]" 0 = some s ∨ P158.stateAt "- [a]" 1 = some s ∨
+      P158.stateAt "- [a]" 4 = some s)
+    (fun s => P158.stateAt "- [a]" 2 = some s ∨ P158.stateAt "- [a]" 3 = some s) "- [a]" where
+  seed := .inl rfl
+  block := fun sc s' step _ hzero hb => by
+    rcases hb.2 with hs | hs | hs
+    · have hs' := at_next hs step
+      exact ⟨(dash_birth hs').2, .inr (.inl hs')⟩
+    · have hs' := at_next hs step
+      have hf : s'.flowLevel = 1 := at_read (P := fun q => q.flowLevel = 1) hs' (by native_decide)
+      omega
+    · rw [at4_none hs] at step; cases step
+  flowOpen := fun sc s' step _ hpos hb => by
+    rcases hb.2 with hs | hs | hs
+    · have hs' := at_next hs step
+      have hf := (dash_birth hs').1
+      omega
+    · have hs' := at_next hs step
+      refine ⟨?_, .inl hs'⟩
+      intro hother
+      have hex : (match P158.stateAt "- [a]" 1 with
+        | some q => match scanNextToken_preprocess q with | .ok (some _) => true | _ => false
+        | none => false) = true := by native_decide
+      rw [hs] at hex
+      cases hp : scanNextToken_preprocess sc with
+      | error e => simp [hp] at hex
+      | ok o => cases o with
+        | none => simp [hp] at hex
+        | some pc => exact (hother pc.1 pc.2 hp (dash_parked hs hp)).elim
+    · rw [at4_none hs] at step; cases step
+  flowStep := fun sc s' step _ hpos hb => by
+    rcases hb with hs | hs
+    · exact .inr (at_next hs step)
+    · have hs' := at_next hs step
+      have hf : s'.flowLevel = 0 := at_read (P := fun q => q.flowLevel = 0) hs' (by native_decide)
+      omega
+  flowClose := fun sc s' step _ hzero _ hb => by
+    rcases hb with hs | hs
+    · have hs' := at_next hs step
+      have hf : s'.flowLevel = 1 := at_read (P := fun q => q.flowLevel = 1) hs' (by native_decide)
+      omega
+    · exact .inr (.inr (at_next hs step))
+  finish := fun sc hnone _ _ _ _ hb => by
+    rcases hb.2 with hs | hs | hs
+    · have hex : (match P158.stateAt "- [a]" 0 with
+        | some q => match scanNextToken q with | .ok (some _) => true | _ => false
+        | none => false) = true := by native_decide
+      simp [hs, hnone] at hex
+    · have hex : (match P158.stateAt "- [a]" 1 with
+        | some q => match scanNextToken q with | .ok (some _) => true | _ => false
+        | none => false) = true := by native_decide
+      simp [hs, hnone] at hex
+    · exact dash_finish hs hb.1
+
+lemma dash_trace (tokens : Array (Positioned YamlToken)) (h : scan "- [a]" = .ok tokens) :
+    TraceOf "- [a]" (tokenEvents tokens) := scan_trace_of_gap "- [a]" tokens dash_gap h
+
+
+/-- A successful scan and its trace through the production fold, with no
+OpenFacts, FlowInv, route, landing or gap supplied by the test's caller. -/
+example : ∃ tokens, scan "- [a]" = .ok tokens ∧ TraceOf "- [a]" (tokenEvents tokens) := by
+  have hn : (match scan "- [a]" with | .ok _ => true | _ => false) = true := by native_decide
+  cases hscan : scan "- [a]" with
+  | error e => simp [hscan] at hn
+  | ok tokens => exact ⟨tokens, rfl, dash_trace tokens hscan⟩
+
+/-- Withdraw each scanner-side guard on the same real opening: the floor,
+the parked token, or the bracket's right-of-indent landing. -/
+def withdrawalControls : Bool :=
+  match P158.stateAt "- [a]" 1 with
+  | some q => match scanNextToken_preprocess q with
+    | .ok (some (p, _)) => P158.parkedB q p &&
+        !P158.parkedB { q with indents := #[⟨p.col, false⟩] } p &&
+        !P158.parkedB { q with tokens := #[] } p &&
+        !P158.parkedB q { p with col := 0 }
+    | _ => false
+  | none => false
+
+example : withdrawalControls = true := by native_decide
+end P168
+
+namespace P168Test
+def testOriginalPark (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P168 actual indicator/property parks end at a positive cursor with no pending directive" P168.positiveParks
+  check state "P168 actual depth-0 flow opens read a bracket and have no pending directive" P168.actualOpen
+  check state "P168 every node-body token is outside the parked-token classifier" P168.tokenBoundary
+  check state "P168 withdrawing each opening guard is rejected" P168.withdrawalControls
+end P168Test
 
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
@@ -25281,6 +25600,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P165Test.testParkTie state
   P166Test.testOpenFactsProducer state
   P167Test.testPreprocessEvents state
+  P168Test.testOriginalPark state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
