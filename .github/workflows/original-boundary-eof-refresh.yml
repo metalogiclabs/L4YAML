@@ -1,0 +1,90 @@
+name: Preserve refreshed original-boundary and EOF evidence
+on:
+  push:
+    branches: [test/original-boundary-eof-refreshed]
+    paths: [.github/workflows/original-boundary-eof-refresh.yml]
+permissions: {}
+env:
+  SOURCE: f96493362601f742835d12f218046e74d67e572b
+  TREE: 812aa2eebc7e5f0344d5399dc7ec7ef1cb02bb8f
+  BASE: fd8a5480ed159f8d3ad8c4ee489f3fa3d5e13099
+  BUNDLE_SHA256: 1ad25ed6b6bf45cd3a4dfa1d6327b9439607a615a1929d383236072c3bd47b49
+  EVIDENCE_SHA256: 1a99bd6286ad09883421e0985c6857635c946115b10f2c6ba66a6cdd5e1e711b
+jobs:
+  verify-transport:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          path: carrier
+      - name: Verify exact source objects and archived local evidence
+        shell: bash
+        working-directory: carrier
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../receipt
+          base64 -d eof-refresh-payload/source.bundle.b64 > ../receipt/source.bundle
+          cat eof-refresh-payload/evidence.tar.gz.b64.part-* | base64 -d > ../receipt/evidence.tar.gz
+          printf '%s  %s\n' "$BUNDLE_SHA256" ../receipt/source.bundle "$EVIDENCE_SHA256" ../receipt/evidence.tar.gz | sha256sum -c
+          git fetch --no-tags https://github.com/nasa-jpl/L4YAML.git "$BASE:refs/heads/qualified-owner-base"
+          test "$(git rev-parse qualified-owner-base)" = "$BASE"
+          git bundle verify ../receipt/source.bundle
+          git fetch ../receipt/source.bundle HEAD:refs/heads/restored-proof
+          test "$(git rev-parse restored-proof)" = "$SOURCE"
+          test "$(git rev-parse restored-proof^{tree})" = "$TREE"
+          git merge-base --is-ancestor "$BASE" "$SOURCE"
+          git checkout --detach "$SOURCE"
+          git diff --exit-code "$BASE" -- lean-toolchain lake-manifest.json .gitmodules
+          git fsck --full
+          git show --no-patch --format=fuller HEAD > ../receipt/source.txt
+          git diff --stat "$BASE" HEAD > ../receipt/scope.txt
+          mkdir ../receipt/local-evidence
+          tar -xzf ../receipt/evidence.tar.gz -C ../receipt/local-evidence
+          (cd ../receipt/local-evidence && sha256sum -c files.sha256)
+          printf 'Boundary: source and receipt transport verified; Lean qualifications in this archive ran locally. This workflow does not claim a fresh hosted Lean build.\n' > ../receipt/verification-boundary.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-boundary-eof-refresh-evidence
+          path: receipt/
+          retention-days: 90
+  publish-reviewed-fork-source:
+    needs: verify-transport
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          path: carrier
+      - name: Publish the verified exact commit on a new fork branch
+        working-directory: carrier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          base64 -d eof-refresh-payload/source.bundle.b64 > ../source.bundle
+          printf '%s  %s\n' "$BUNDLE_SHA256" ../source.bundle | sha256sum -c
+          git fetch --no-tags https://github.com/nasa-jpl/L4YAML.git "$BASE:refs/heads/qualified-owner-base"
+          test "$(git rev-parse qualified-owner-base)" = "$BASE"
+          git bundle verify ../source.bundle
+          git fetch ../source.bundle HEAD:refs/heads/restored-proof
+          test "$(git rev-parse restored-proof)" = "$SOURCE"
+          test "$(git rev-parse restored-proof^{tree})" = "$TREE"
+          target=refs/heads/feature/original-boundary-eof-refreshed
+          observed=$(git ls-remote origin "$target" | cut -f1)
+          if [ -n "$observed" ]; then
+            test "$observed" = "$SOURCE"
+          else
+            gh auth setup-git --hostname github.com
+            git push --force-with-lease="$target:" origin "$SOURCE:$target"
+          fi
+          test "$(git ls-remote origin "$target" | cut -f1)" = "$SOURCE"

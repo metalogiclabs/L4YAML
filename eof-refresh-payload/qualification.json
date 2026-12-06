@@ -1,0 +1,73 @@
+{
+  "source": "f96493362601f742835d12f218046e74d67e572b",
+  "tree": "812aa2eebc7e5f0344d5399dc7ec7ef1cb02bb8f",
+  "base": "fd8a5480ed159f8d3ad8c4ee489f3fa3d5e13099",
+  "full_build_exit": 0,
+  "dead_census_exit": 0,
+  "closure_log_exit": 0,
+  "gate_vocab_exit": 0,
+  "dashboard_exit": 0,
+  "runtime_and_toolchain_unchanged": true,
+  "protected_roster_byte_unchanged": true,
+  "library_proof_bytes_unchanged_since_review": true,
+  "epistemic_state": "WARRANTED within declared local proof/runtime boundary",
+  "owner": "025940e3b323c8b5c041d1f718750b78ed99581e",
+  "predecessor": "8b66ea0990b0112d7ad5206d186a8c06af2c1154",
+  "bundle_sha256": "1ad25ed6b6bf45cd3a4dfa1d6327b9439607a615a1929d383236072c3bd47b49",
+  "patch_sha256": "ea0027613aed0e87b8c0f1a93ce645c5cb2f50accbde1e0500215edec800fdeb",
+  "full_build_jobs": 2661,
+  "adversarial": [
+    65291,
+    65291
+  ],
+  "all_lean_suites_exit": 0,
+  "corpus": {
+    "correct": 358,
+    "applicable": 358,
+    "skipped": 48
+  },
+  "event_axis": [
+    347,
+    358
+  ],
+  "hygiene": {
+    "theorems_with_transitive_sorry": 0,
+    "theorems_with_direct_sorry": 0,
+    "theorems_with_custom_axiom": 0,
+    "theorems": 17038,
+    "replay_validated_axioms": 733,
+    "raw_nonstandard_axioms": 733,
+    "custom_axiom_names": [],
+    "axioms": 0
+  },
+  "final_repository_gates": {
+    "passed": 12,
+    "failed": 0
+  },
+  "protected_roster_names": 3113,
+  "directed_counts": {
+    "T": 39,
+    "Tp": 47,
+    "shared": 32
+  },
+  "independent_review": {
+    "proof_head": "6bf381f6ec9b042cf5fb59f86ceaa3a3dae269a1",
+    "library_bytes_unchanged_since_review": true,
+    "critical": 0,
+    "unresolved_important": 0,
+    "supplemental_prefix_coverage_reviewed": true,
+    "initial_four_step_prediction_refuted_actual_three": true
+  },
+  "roundtrip": {
+    "commit_and_tree_match": true,
+    "full_index_patch_byte_identical": true,
+    "git_fsck_exit": 0,
+    "boundary": "Local shallow owner/#417 prerequisites imported. No fresh hosted Lean/bindings/API or rendered-site qualification."
+  },
+  "remaining": [
+    "completed-content/off-indent openings",
+    "universal block invariant B",
+    "three R2 ownership/ancestor-continuation obligations"
+  ],
+  "upstream_submission": "Held until #417 lands and exact landed-base qualification; no upstream PR submitted"
+}
