@@ -2,6 +2,16 @@
 
 Private research experiment, outside the library import graph. **Universal B/BF, all three R2 roots, remaining openings and capstone7.7 remain OPEN.** No upstream PR is submitted by this record.
 
+## Follow-up: original parent and every ancestor owner
+
+`MapSibling.lean` adds five generic lemmas using only propext/Quot.sound. A mapping prefix is the existing GStar of completed map entries followed by actual same-width indentation. No new datatype is introduced. Keeping the original parent Slot, its actual compact/landed opening and that completed syntax prefix preserves Slot.retain through both a returned question and its subsequent key/colon/value. This retains every original ancestor owner, beyond the single-owner continuation proved below.
+
+`MapSiblingFixture.lean` constructs that parent and prefix on the same actual input, retains every marked owner at reached state7, retains every surviving owner at reached state9 after scalar i (with native reachability/cursor/mark checks), and pays both actual ancestor colons. It constructs SLYamlStream from the original start to the actual EOF. Generic cores have standard-only profiles; fixture native sites are printed. This is a full grammar witness for this single input, not an event-indexed trace or universal producer.
+
+The pre-proof control shows that the old source detector succeeds at the initial third question, but declines the actual returned question key slot at step6 despite full scan success. Detector success cannot be assumed universally. The retained parent/prefix supplies the missing context constructively in the fixture.
+
+This reduces a conditional representation gap. Production must still seed and maintain the parent/prefix frame and its marked-domain coverage through all actual scanner transitions, including root mapping siblings, sequence returns and flow freezes. No R2 root is retired by the new private helpers. The extended replay script now includes both experiments; the initial eight-lemma carrier remains immutable evidence for the earlier boundary.
+
 ## Source and boundary
 
 Production dependencies: commit `488b334a67c0737c86e72f0b011035efbcd6a42e`, tree `a9242e28c808c846dabaa14242fdf047ea5ec25e`, extending qualified `f96493362601f742835d12f218046e74d67e572b`. The original worktree remains unchanged; this separate research branch preserves the experiment without importing it into production.

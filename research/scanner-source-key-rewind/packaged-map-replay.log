@@ -1,0 +1,161 @@
+## register.log
+
+## prefix.log
+R2Retained.lean:2175:0: warning: Definition `Path.nested` is a proposition; use `theorem` instead of `def`
+
+Note: This linter can be disabled with `set_option linter.defProp false`
+R2Retained.lean:2553:37: warning: Variable name `m` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _m
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+R2Retained.lean:2555:33: warning: Variable name `m` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _m
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+R2Retained.lean:9848:15: warning: Variable name `col` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _col
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+R2Retained.lean:10107:57: warning: Variable name `e` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _e
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+R2Retained.lean:10129:59: warning: Variable name `e` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _e
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+R2Retained.lean:19656:15: warning: Variable name `xs` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _xs
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+
+## proof.log
+
+## axioms.log
+'L4YAML.Proofs.StreamAccum.PointerRoute.Steps.columns_below' depends on axioms: [propext, Quot.sound]
+'L4YAML.Proofs.StreamAccum.PointerRoute.Steps.switchQuestion' depends on axioms: [propext, Quot.sound]
+'L4YAML.Proofs.StreamAccum.PointerRoute.Steps.focusQuestion' depends on axioms: [propext, Quot.sound]
+'L4YAML.Proofs.StreamAccum.PointerRoute.DocumentSlot.rewindKey' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'L4YAML.Proofs.StreamAccum.PointerRoute.DocumentKey.ancestorReturn' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'L4YAML.Proofs.StreamAccum.PointerRoute.DocumentSlot.colonAncestorReturn' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'L4YAML.Proofs.StreamAccum.ContentOwnership.At.returnedQuestion' depends on axioms: [propext, Quot.sound]
+'L4YAML.Proofs.StreamAccum.ContentOwnership.At.colonAncestorReturn' depends on axioms: [propext]
+
+## adversarial.log
+{"below-column-checks":85627,"failed-hypothesis":53733,"inherited-column-selections-excluded":53733,"root-question-rewinds":7540,"scope":"width/column projection only; all eight Steps constructors, fuel 0..3","theorem-holds":31894,"theorem-refuted":0}
+
+## fixture.log
+'QuestionSwitchFixture.reached' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ reached._native.native_decide.ax_1_1]
+'QuestionSwitchFixture.fullScan' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ fullScan._native.native_decide.ax_1_1]
+'QuestionSwitchFixture.source' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ marks._native.native_decide.ax_1_1]
+'QuestionSwitchFixture.paid' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ marks._native.native_decide.ax_1_1]
+'QuestionSwitchFixture.actualOuterColon' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ hEnds._native.native_decide.ax_1_1,
+ hRead._native.native_decide.ax_1,
+ iEnds._native.native_decide.ax_1_1,
+ iRead._native.native_decide.ax_1,
+ marks._native.native_decide.ax_1_1,
+ wEnds._native.native_decide.ax_1_1,
+ wRead._native.native_decide.ax_1,
+ yEnds._native.native_decide.ax_1_1,
+ yRead._native.native_decide.ax_1]
+'QuestionSwitchFixture.nextOwner' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ marks._native.native_decide.ax_1_1,
+ nextMarks._native.native_decide.ax_1_1,
+ wEnds._native.native_decide.ax_1_1,
+ wRead._native.native_decide.ax_1]
+'QuestionSwitchFixture.actualReturnedOuterColon' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ hEnds._native.native_decide.ax_1_1,
+ hRead._native.native_decide.ax_1,
+ iEnds._native.native_decide.ax_1_1,
+ iRead._native.native_decide.ax_1,
+ marks._native.native_decide.ax_1_1,
+ nextLineEq._native.native_decide.ax_1_1,
+ nextMarks._native.native_decide.ax_1_1,
+ wEnds._native.native_decide.ax_1_1,
+ wRead._native.native_decide.ax_1,
+ yEnds._native.native_decide.ax_1_1,
+ yRead._native.native_decide.ax_1]
+
+## map-proof.log
+
+## map-axioms.log
+'L4YAML.Proofs.StreamAccum.PointerRoute.MapPrefix.complete' depends on axioms: [propext]
+'L4YAML.Proofs.StreamAccum.PointerRoute.MapPrefix.push' depends on axioms: [propext]
+'L4YAML.Proofs.StreamAccum.PointerRoute.mapOpening_embedAt' depends on axioms: [propext, Quot.sound]
+'L4YAML.Proofs.StreamAccum.PointerRoute.throughMapPrefixQuestion' depends on axioms: [propext, Quot.sound]
+'L4YAML.Proofs.StreamAccum.PointerRoute.throughMapPrefixValue' depends on axioms: [propext, Quot.sound]
+
+## map-adversarial.log
+{"actual-returned-question-reached":true,"full-scan-accepts":true,"initial-source-detected":true,"same-width-returned-source-detected":false,"status":"REFUTED: old source detector is not universal at actual key slots"}
+
+## map-fixture.log
+'MapSiblingFixture.originalParent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MapSiblingFixture.returnedSlot' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ wEnds._native.native_decide.ax_1_1,
+ wRead._native.native_decide.ax_1]
+'MapSiblingFixture.allOwnersAtH' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ nextMarks._native.native_decide.ax_1_1,
+ wEnds._native.native_decide.ax_1_1,
+ wRead._native.native_decide.ax_1]
+'MapSiblingFixture.allOwnersAfterI' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ iMarks._native.native_decide.ax_1_1,
+ hEnds._native.native_decide.ax_1_1,
+ hRead._native.native_decide.ax_1,
+ wEnds._native.native_decide.ax_1_1,
+ wRead._native.native_decide.ax_1]
+'MapSiblingFixture.grammar' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ iMarks._native.native_decide.ax_1_1,
+ zEnds._native.native_decide.ax_1_1,
+ zRead._native.native_decide.ax_1,
+ hEnds._native.native_decide.ax_1_1,
+ hRead._native.native_decide.ax_1,
+ wEnds._native.native_decide.ax_1_1,
+ wRead._native.native_decide.ax_1,
+ yEnds._native.native_decide.ax_1_1,
+ yRead._native.native_decide.ax_1]
+

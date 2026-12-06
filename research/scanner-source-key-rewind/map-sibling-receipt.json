@@ -1,0 +1,52 @@
+{
+  "status": "WARRANTED conditional parent/prefix preservation; universal production OPEN",
+  "production_commit": "488b334a67c0737c86e72f0b011035efbcd6a42e",
+  "production_tree": "a9242e28c808c846dabaa14242fdf047ea5ec25e",
+  "new_generic_lemmas": 5,
+  "generic_axioms": "propext, Quot.sound only",
+  "combined_private_generic_lemmas": 13,
+  "new_core_sha256": "30dac3f75889d5b1831b7a58f3e242584a36393d17e60fbfdd5842ab26f73c37",
+  "new_fixture_sha256": "a50404373c8ea03b1a07d9e3b1652baa01a0437d830b48ea300376295e57c768",
+  "warranted": [
+    "arbitrary finite completed mapping prefixes preserve original parent Slot.complete/resume/retain",
+    "all marked owners at actual state7 and actual state9 on fixed input",
+    "complete SLYamlStream fixed input to EOF",
+    "old detectDocument misses reached accepted same-width return",
+    "independent bounded replay exit0",
+    "fresh extended packaged replay exit0"
+  ],
+  "native_fixture_sites": "explicitly printed; no sorryAx or unexpected authored axioms",
+  "negative_result": {
+    "reached_returned_question": true,
+    "full_scan_accepts": true,
+    "initial_source_detected": true,
+    "returned_source_detected": false
+  },
+  "archive_sha256": "f12788c4dd930cae8f25cf2dbb47c040c3c15d63c9b3a5ccc764d98be30e5903",
+  "archive_bytes": 9884,
+  "internal_files": 16,
+  "retired_critical_positions": 0,
+  "production_changes": false,
+  "open": [
+    "source frame seed and preservation through all actual transitions",
+    "mark-domain coverage",
+    "root siblings and sequence returns",
+    "universal B and frozen BF",
+    "three R2 roots",
+    "remaining openings",
+    "event-indexed trace integration",
+    "full exact qualification and closure PR"
+  ],
+  "packaged_logs_sha256": {
+    "register.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prefix.log": "c26a919aff66ba85c5109305bfb487c2ead11a1de47b8b5207525803b774a942",
+    "proof.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "axioms.log": "8d7f321547b357ac13bcf5883810ab270cc48f596c5e5ee0d083d48edf7337cb",
+    "adversarial.log": "94420f3a8b853d535d439688c634738a436d40a48932fe2f0bf98e4814707a71",
+    "fixture.log": "2cc63543514abe8e9341890a44a7d53c16e2daeebb32eb9df564cfe5eae728f8",
+    "map-proof.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "map-axioms.log": "40e080ce7ad8999fa86343d5bfee6dd012ae078cdf4978bcc39843696bba4dda",
+    "map-adversarial.log": "18301d144d99e781af9af77a1df5d34fd75af285274d1b615ae2923e5ef5a8ba",
+    "map-fixture.log": "bd813f94855f7779375c6a4b5299fa109487313899da9cfa621b71299936d4c9"
+  }
+}

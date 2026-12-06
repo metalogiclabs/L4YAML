@@ -16,7 +16,11 @@ export LEAN_PATH="$rewind_base_path:$rewind_run"
   lean -o QuestionSwitch.olean QuestionSwitch.lean > proof.log 2>&1
   lean QuestionSwitchAxioms.lean > axioms.log 2>&1
   lean --run QuestionSwitchAdversarial.lean > adversarial.log 2>&1
-  lean QuestionSwitchFixture.lean > fixture.log 2>&1
-  if rg -q 'sorryAx|error:' proof.log axioms.log fixture.log; then exit 1; fi
+  lean -o QuestionSwitchFixture.olean QuestionSwitchFixture.lean > fixture.log 2>&1
+  lean -o MapSibling.olean MapSibling.lean > map-proof.log 2>&1
+  lean MapSiblingAxioms.lean > map-axioms.log 2>&1
+  lean --run MapSiblingAdversarial.lean > map-adversarial.log 2>&1
+  lean MapSiblingFixture.lean > map-fixture.log 2>&1
+  if rg -q 'sorryAx|error:' proof.log axioms.log fixture.log map-proof.log map-axioms.log map-fixture.log; then exit 1; fi
 )
 printf 'Targeted replay passed; logs: %s\n' "$rewind_run"
