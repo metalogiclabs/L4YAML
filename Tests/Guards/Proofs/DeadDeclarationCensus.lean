@@ -153,8 +153,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- The protected roster is unchanged as a set.
 -- Item 568: thirteen net new original-boundary/EOF declarations; the protected
 -- roster stays exactly3113 names; the A-orphan reading falls94→93.
+-- Item 566 review refresh: OpenFinished adds one def/campaign declaration;
+-- this item568 refresh retains the exact protected roster unchanged.
 def expectedDeadCensus : String :=
-  "population=14215 thm=10271 def=2555 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6085 thm=4337 A-campaign=1250 A-orphan=93 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
+  "population=14216 thm=10271 def=2556 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6086 thm=4337 A-campaign=1251 A-orphan=93 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
