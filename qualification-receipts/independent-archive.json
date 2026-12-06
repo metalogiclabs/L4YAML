@@ -1,0 +1,31 @@
+{
+  "provider_sha256": "396ce29b1d5746aca982923bb7147997f8acbf456a816c962cb973b33fe42dd7",
+  "zip_entries_crc_checked": 62,
+  "internal_files_sha256_checked": 56,
+  "bundle_sha256": "bad7710e2542af0764a9adc9b3284c85199ca43050db886daf25668a9db02615",
+  "evidence_tar_sha256": "a5d024e5705595afd29f4290ac1abb17628f708455c0ccb7ba7b6939ed840342",
+  "source_commit": "4967516bf1fbfcb2c3010c3c1bd9a3610d53fbf6",
+  "source_tree": "54b8c5c1c933b61411014f6aee3438f4934b471e",
+  "artifact_id": 15972252335,
+  "artifact_url": "https://github.com/metalogiclabs/L4YAML/actions/runs/47613335321/artifacts/15972252335",
+  "transport_run": "https://github.com/metalogiclabs/L4YAML/actions/runs/47613335321",
+  "source_branch": "https://github.com/metalogiclabs/L4YAML/tree/research/original-park-proof",
+  "patch_sha256": "58155c302a309b6a2d6b7ba8edcf3a1b415b2434deb917bbfe0b846f3d304e59",
+  "git_round_trip": "PASS: exact commit/tree and byte-identical patch reconstructed from downloaded ZIP bundle; git fsck --full exit 0. Local prerequisite history is bounded by the existing shallow a8044089/025940e3 baseline. Hosted transport verified source connectivity on a full checkout.",
+  "local_verification": {
+    "default_build_jobs": 2661,
+    "default_build_exit_code": 0,
+    "adversarial_passed": 65280,
+    "adversarial_total": 65280,
+    "all_behavioural_lean_suites_exit_code": 0,
+    "gate_checks": 12,
+    "gate_failures": 0,
+    "audited_theorems": 17026,
+    "sorries": 0,
+    "unvalidated_axioms": 0,
+    "replay_validated_raw_nonstandard_axioms": 733
+  },
+  "fresh_hosted_lean_qualification": false,
+  "upstream_submission": "HELD: PR #417 remains open; rebase and requalify its final landing before submission. Three R2 obligations and universal block invariant B remain open.",
+  "review": "Independent read-only review found no blocking soundness/circularity issue; its two minor test findings were addressed before final verification."
+}
