@@ -1,4 +1,5 @@
 import RebuiltNestedFixture
+import RebuiltValuePackFixture
 import Lean
 open Lean L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.OwnerSource
 
@@ -66,3 +67,22 @@ run_cmd Lean.Elab.Command.liftCoreM do
         throwError "Independent closed-Boolean replay failed: {claim}"
       replayed := replayed+1
   logInfo m!"Independent concrete-payment axiom replay PASS: {replayed}/{replayed}; no unvalidated axioms"
+  for name in #[``Owner.valueLines,``FrozenRootQuestion.marked_le] do
+    let claims ← collectAxioms name
+    unless claims.all standard.contains do
+      throwError "Strict consumer adapter exceeded standard foundations: {name}"
+    logInfo m!"Strict consumer adapter standard boundary PASS: {name}: {claims.size}"
+  let consumer := `RebuiltValuePackFixture.currentValuePack
+  let consumerUsed ← dependencyClosure consumer
+  for required in #[``RebuiltQuestionFlow.close_valuePack,``Owner.valueLines,
+      ``rebuilt_matched_question_push,``RebuiltQuestionFlow.close] do
+    unless consumerUsed.contains required do
+      throwError "Disconnected strict-consumer producer: {required}"
+  let consumerClaims ← collectAxioms consumer
+  let mut consumerReplays : Nat := 0
+  for claim in consumerClaims do
+    unless standard.contains claim do
+      unless ← L4YAML.replayBooleanAxiom claim do
+        throwError "Strict consumer replay failed: {claim}"
+      consumerReplays := consumerReplays+1
+  logInfo m!"Connected exact h_vpack payload PASS: raw={consumerClaims.size}; replay={consumerReplays}/{consumerReplays}"

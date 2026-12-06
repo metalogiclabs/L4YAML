@@ -5,7 +5,7 @@ New reconstruction on owner `d29909ddbddb57b328280291347eda4541f6ebad`
 preservation result, not universal scanner closure. No missing original
 reviewed file bytes were recovered.
 
-The 31 Lean files are the necessary import closure of the reconstructed
+The 33 Lean files are the necessary import closure of the reconstructed
 proof and before-proof control. Their lineage is the surviving source
 carrier `8e8dcede`, reconstruction `d16c121d` and its published exact
 source carrier `347d1472`. Only AlignedFlow and RebuiltNestedFixture change
@@ -27,6 +27,15 @@ generic standard-foundation profiles are 1/3/3/3/2/3; the matched factory
 inherits five axioms and flow step/close inherit 76. The concrete EOF proof
 has 113 raw axioms: three standard foundations and **110/110 independently
 replayed closed Boolean claims**, zero unvalidated axioms, no sorryAx.
+The same phase now produces the exact strict `closeThenBlock.h_vpack`
+payload for **every** current marked column, without PackAlt or an
+externally supplied value-line pack. Actual top-row monotonicity provides
+the domain bound. The connected concrete payload has106 raw axioms:
+the standard three plus **103/103 independently replayed Boolean claims**.
+The two new generic logical adapters have standard profiles1 and2.
+This pays that consumer's payload within this phase; universal source
+production and the other phases remain open, so no R2 root is retired.
+
 Before-proof runtime controls: preprocess142, colon17, content32,
 question53, flow22, violations0. The production StreamBridge build passes
 291 jobs. This does not claim a full integrated build, census, bindings

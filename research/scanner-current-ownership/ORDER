@@ -27,4 +27,6 @@ RightOpeningMetadata
 TracePrefixFixture
 TracePrefixRuntimeFixture
 RebuiltNestedFixture
+RebuiltValuePack
+RebuiltValuePackFixture
 RebuiltBoundary
