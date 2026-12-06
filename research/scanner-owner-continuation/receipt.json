@@ -1,0 +1,250 @@
+{
+  "epistemic_state": "WARRANTED within local kernel/targeted-build/native-runtime boundary; broader integration CANDIDATE",
+  "source_commit": "488b334a67c0737c86e72f0b011035efbcd6a42e",
+  "source_tree": "a9242e28c808c846dabaa14242fdf047ea5ec25e",
+  "base_commit": "f96493362601f742835d12f218046e74d67e572b",
+  "production_build": {
+    "exit": 0,
+    "jobs": 239
+  },
+  "adversarial_build": {
+    "exit": 0,
+    "jobs": 481
+  },
+  "adversarial_runtime": {
+    "exit": 0,
+    "passed": 65299,
+    "total": 65299
+  },
+  "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "p171": {
+    "input_rows": 5600,
+    "reached_residual_openings": 905,
+    "successful_scan_openings": 699,
+    "successful_parse_openings": 699,
+    "ownerless_openings": 205,
+    "ownerless_in_successful_scans": 0,
+    "missing_original_key_consumptions_in_successful_scans": 0,
+    "applicable_accepted_consumer_colons": 904,
+    "consumer_owner_failures": 0
+  },
+  "critical_roster": {
+    "positions": 7,
+    "root_obligations": 3,
+    "status": "byte-identical to base, none retired"
+  },
+  "review": {
+    "critical": 0,
+    "important": 1,
+    "issue": "The three reviewed population/reader pins have been measured and corrected; targeted guards pass. Full integration qualification remains pending.",
+    "important_resolved": 1
+  },
+  "full_qualification": false,
+  "open": [
+    "universal block invariant B/BF preservation",
+    "closeThenBlock.h_vpack ancestor continuation",
+    "pendingBlock.h_kslot ancestor continuation",
+    "pendingBlockContent.h_kslot ancestor continuation",
+    "completed-content/implicit-key and off-indent opening producers"
+  ],
+  "files": {
+    "restored-fsck.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "review-resolution.md": {
+      "sha256": "ecbb6568b3ed566b19f0c16757ca84c433e8a0be0fae2549ddf5bc2990142884",
+      "bytes": 427
+    },
+    "source.bundle": {
+      "sha256": "09bb4c3d279597211951e3dec1f761ca2d8563e71d64ffd59cf10f77bc3c6c07",
+      "bytes": 9073
+    },
+    "scanner-owner-closure-log-final.log": {
+      "sha256": "690a5255cce2d921afa803721a42abef0a061123315df54a321cfe2652aab469",
+      "bytes": 92
+    },
+    "scanner-owner-dispatch-census-final.log": {
+      "sha256": "63d68c145812898254d91abe4a008bbfb8b22eed1abf4b1fbfc325a19b8d79e0",
+      "bytes": 11785
+    },
+    "scanner-owner-dispatch-census.log": {
+      "sha256": "5dacb1935df6010720adc318d7549121a17395fa204d7ace6e84b45d81141afa",
+      "bytes": 13527
+    },
+    "scanner-owner-necessity-census-final.log": {
+      "sha256": "28c1aaf16e31a92d80733ce1fea776bbf7b3e997f9220d409390f5861040bd39",
+      "bytes": 529
+    },
+    "scanner-owner-necessity-census.log": {
+      "sha256": "8ef758f351c931c472255a15a26acf73ddf8169f74b7270894b15c2e1d98048a",
+      "bytes": 2294
+    },
+    "scanner-owner-reader-census.log": {
+      "sha256": "50c0bea6261724bad3ac92923d76c0d5360646dd60e864c2656460cb90b335c9",
+      "bytes": 2472
+    },
+    "bundle-verification.txt": {
+      "sha256": "ca294f03584d0d5967f7c19b55cb9a45d41182ea3049c497da3d42126cb310ed",
+      "bytes": 240
+    },
+    "source.patch": {
+      "sha256": "b5a0baf8a47fee0db116d344719ea64fa5f72fc3c52914a3f89e16ef0e6fce54",
+      "bytes": 29708
+    },
+    "scanner-owner-closure-log.log": {
+      "sha256": "02cd98e9b55331d38a1bcdf1f627dafc72e7253a9e417c30f2fb51327220e501",
+      "bytes": 92
+    },
+    "scanner-owner-theorem-keyword.log": {
+      "sha256": "4e2f63c9c42a0f4a197b5f89fc1a3ded64a3fb8cb1c343561a6df894e3f5689e",
+      "bytes": 53
+    },
+    "scanner-owner-consumer-full-runtime.log": {
+      "sha256": "97b5c63e87658bb288960e58c828a6cc74524ecf124f43dedbd056fe126122d7",
+      "bytes": 396
+    },
+    "scanner-owner-consumer-refuter-build-retry.log": {
+      "sha256": "117684c6d987773658fe11342ecec6ee7ee2bc3ea14b532a6aa2b38384261def",
+      "bytes": 11111
+    },
+    "scanner-owner-consumer-refuter-build.log": {
+      "sha256": "3a7df57b6fec5faac6315534a4c7a19735bd6026a9e08aaf5e9596e842e3dd5b",
+      "bytes": 12201
+    },
+    "scanner-consumed-key-owner-second-failure.log": {
+      "sha256": "11a05dfc3d273de2381264587fc23547e0b1c55d435192c8caa8c21866775482",
+      "bytes": 507
+    },
+    "scanner-consumed-key-owner-first-failure.log": {
+      "sha256": "e18f52d74e565564c5db03537f12542641e3666144677f7c8823dde3411868bb",
+      "bytes": 1088
+    },
+    "scanner-owner-consumer-refuter-standalone.log": {
+      "sha256": "6a1933b5ca4f372c21101ce8d5da182c17b96c19d3018ae743903ca89d1d65e4",
+      "bytes": 269
+    },
+    "scanner-owner-consumer-refuter-standalone.lean": {
+      "sha256": "f48e6aba0e004dce5cf95f91c074621a6997cecdadfd6d71d8ed0d178dbd13f2",
+      "bytes": 7143
+    },
+    "scanner-consumed-owner-review.md": {
+      "sha256": "1ef471d27b03a4bb318af0d55dd3475d12e2fde06a46464fc52e6d584c98c779",
+      "bytes": 6932
+    },
+    "scanner-owner-integrated-axioms.log": {
+      "sha256": "573f43dc01eee0bb992f5221e4db0df5b204f67c7a64fa19e9fe6638bd21695b",
+      "bytes": 230
+    },
+    "scanner-owner-production-build.log": {
+      "sha256": "b63314d39efbddb8f1dc523a1cd55c6a961aa5e430ea233811fe1de4f282a41f",
+      "bytes": 463
+    },
+    "scanner-owner-checked-build.log": {
+      "sha256": "e1598c6c4d3de2c2d485e1285786feac2e4d57fc4f3971a73accfd275237e771",
+      "bytes": 11523
+    },
+    "scanner-owner-checked-runtime.log": {
+      "sha256": "6bb0fa09c33668587dc5f89cab006811c5fe8af67c3f94796193e2bb8e59544d",
+      "bytes": 5681955
+    },
+    "r2-current-base-check/r2-retained-source.bundle": {
+      "sha256": "7dd8075452bc37289696a7a873ca0f68e613c6ab489849644f3475fcf8da72ed",
+      "bytes": 69903
+    },
+    "r2-current-base-check/r2-strict.patch": {
+      "sha256": "970ea14ebed9c8831d23801458c1e5a34755b0a06ec44bc619d78a66a6cf5693",
+      "bytes": 136867
+    },
+    "r2-current-base-check/StreamAccum.lean": {
+      "sha256": "def7d999a4175b7c6fbcb6dd56095280f6f069e872a5e5a5cdfc094b3588b39c",
+      "bytes": 2879034
+    },
+    "r2-current-base-check/patch-application.log": {
+      "sha256": "d613acbf87b63125a2166c5ac80d548cff2c6abd9f5ec793e80ec4d3f69821e5",
+      "bytes": 56
+    },
+    "r2-current-base-check/strict-build-api-refresh.log": {
+      "sha256": "b363bc771db21099959ce4d8606d512b03963425a28f21028044ae7bebfb3e38",
+      "bytes": 104687
+    },
+    "r2-current-base-check/strict-build-before-api-refresh.log": {
+      "sha256": "e1ffc05c941adb02a1b9f7af4127a7fe1823620958b079d7c08458cec881619f",
+      "bytes": 107446
+    },
+    "r2-current-base-check/register-path-failure.log": {
+      "sha256": "36da62653f2d1b3e980181e8aef5a9c766c35cc6855eb75b18e0633a351a2960",
+      "bytes": 176
+    },
+    "r2-current-base-check/register-root-failure.log": {
+      "sha256": "6f6850bde3185c9a3cdd45f638aba01b130612d9b778e22450127c4d691b2cd2",
+      "bytes": 145
+    },
+    "r2-current-base-check/register-axioms.log": {
+      "sha256": "d76b0e8371e9a3a487638ae55c188f691f165588079a88bff39395ca7479b8ba",
+      "bytes": 561
+    },
+    "r2-current-base-check/register-build.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "r2-current-base-check/RegisterAxioms.lean": {
+      "sha256": "2ed7c6b14bf75c83d3b492d9b1b92bb7b68b1b41160ba1e052c389a46a7b599c",
+      "bytes": 372
+    },
+    "r2-current-base-check/R2Register.lean": {
+      "sha256": "7a6fe2cb8f1a1f536f453f5438d3bf444375c337cb0819cedffdd5016ef44f28",
+      "bytes": 6429
+    }
+  },
+  "native_tested_commit": "6c09ced2267e400820b1c9ce710d9a6263c6c170",
+  "native_inheritance": "Only DOCS.md and three census pins change after the native-tested commit. The complete library proof source and adversarial test source are byte-identical.",
+  "targeted_guards": {
+    "HypothesisReaderCensus": "PASS within necessity rebuild",
+    "PremiseNecessityCensus": {
+      "jobs": 261,
+      "exit": 0
+    },
+    "DispatchPrice": {
+      "jobs": 587,
+      "exit": 0
+    },
+    "check-theorem-keyword": {
+      "sites": 27,
+      "exit": 0
+    },
+    "check-closure-log": {
+      "entries": 557,
+      "last_item": 569,
+      "exit": 0
+    }
+  },
+  "strict_r2_replay": {
+    "status": "UNKNOWN; failed experiment",
+    "exit": 1,
+    "source_sha256": "def7d999a4175b7c6fbcb6dd56095280f6f069e872a5e5a5cdfc094b3588b39c",
+    "unproved_goals": {
+      "colon_open_map_explicit": 1,
+      "accum_block_on_closeThenBlock": 3,
+      "accum_block_on_pendingBlockContent": 1,
+      "accum_block_on_pendingBlock": 1
+    },
+    "register_helpers": {
+      "count": 5,
+      "compile_exit": 0,
+      "axioms": "standard only"
+    },
+    "adaptation": "Four current tag/directive proof interfaces copied without changing strict ancestor contracts; isolated outside importable library."
+  },
+  "source_restoration": {
+    "commit": "488b334a67c0737c86e72f0b011035efbcd6a42e",
+    "tree": "a9242e28c808c846dabaa14242fdf047ea5ec25e",
+    "full_index_patch_byte_identical": true,
+    "fsck_exit": 0,
+    "boundary": "A shallow base needs explicit --update-shallow before importing the incremental bundle."
+  }
+}

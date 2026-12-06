@@ -1,0 +1,361 @@
+diff --git a/DOCS.md b/DOCS.md
+index 3ef0fc7fa2b4deb6719b84fe4de13d6e1a7da85e..97d969f869421d1387587f97ecc6c11207bc7465 100644
+--- a/DOCS.md
++++ b/DOCS.md
+@@ -55331,3 +55331,23 @@ For EOF, `content_leaf_at` retains its original consumed `SSWhite` span and equa
+ **Review refresh, qualified.** Predecessor `8b66ea09` was fully qualified and independently archived before #417 advanced to `fd8a5480`. The refresh retains the owner's state-based `OpenResidue`, separate `OpenFinished`, preferred `FlowInv` composite, and P166 refused-row measurement3092. The reviewed `flow_open_of_depth0` is restored verbatim; the original-state composite's single production reader is inlined in the fold. Its proof is identical after parameter substitution, as independently reviewed. The exact transitive roster substitutes that wrapper at unchanged T39; DropFalsity changes bound17→16/other4→5, total39. `OpenFinished` adds the one extra def in the refreshed declaration reading.
+ 
+ P169/P170 now retain reached prefixes of rows later refused. A seventeenth fixture, `...\n[a] @`, contributes a seventeenth document-end opening; the old walk discarded that row. The first four-step prediction was REFUTED: the isolated scanner probe and corrected integrated assertion both read three successful transitions. The failed prediction/log remains preserved. P166 adds two runtime checks and this refusal control adds one: fresh runtime65291/65291. All behavioural suites, full2661-job build,17038-theorem hygiene audit and733/733 native replays pass on the refreshed source. Twelve repository gates are checked after the measured declaration pin is reconciled. No prior-source qualification is substituted for this reading.
++
++### Item 569 (2026-12-06)
++
++**Consumed inherited-key ownership is PAID at the actual colon; universal B/R2/opening producers remain OPEN.** `mappingOwner_of_consumed_key` returns the actual indentation top, its equality with the saved key's column, and its mapping kind from successful `scanValue`. The existing `seqTopKey_refuted_at_colon` consumes it with exactly its previous premises and conclusion. This is a reusable consumer witness, not an ancestor-continuation payment.
++
++**The mandate.** Item 568's NEXT: "Then discharge completed-content/implicit-key and off-indent flow openings from actual scanner states, and construct universal `B` through the block dispatcher with the three remaining ownership/ancestor-continuation R2 cases." This bounded step identifies the correct ownership domain before strengthening B. Capstone chain: the real colon consumer feeds the production accumulator used by 7.7; no detached proof-only API is added.
++
++**Statement before proof.** P171 first observes actual successful transitions, including prefixes of inputs refused later. The proposed unconditional owner invariant is REFUTED by `-\n[a]: b`: an off-indent opening succeeds above a sequence top, and the real later colon refuses it at `(1,0)`. The prospective consumer statement instead requires successful raw `scanValue`, block context, a possible same-line key at a different offset, and the key column equal to the current indentation. Its test is registered before the library proof and checks the actual top without an ownership precondition or a final whole-input acceptance precondition.
++
++**The reading.** The finite sweep has 5600 rows and 905 residual opening observations. All 699 observations in successful scans (also 699 parse successes) have a mapping owner, a saved key at the top's column and a real later `.value` step consuming the same reservation token index/source offset. The 205 ownerless observations are from later-refused scans. The consuming-state refuter has 904 applicable accepted colons and zero ownership failures. Predicate-withdrawal controls are synthetic, explicitly not claimed reachable. These finite observations do not prove universal opening ownership or future key consumption.
++
++**The proof.** `scanValue` success supplies validation on its key-cleared state. The offset and same-line hypotheses preserve the inherited key through both clearing checks. An absent stack would have indentation `-1`, contradicting the natural key column. On the actual nonempty stack, `scanValue_top_not_sequence` reads the scanner's existing sequence-top guard. The caller identifies the returned owner with its own actual top and refutes `SeqTopKey`. Neither proof assumes a mapping owner, adds a new axiom, changes a scanner check or uses `PackAlt`, `scannerDrop`, or a new bare-document route.
++
++**Checks and boundary.** Targeted production239 jobs PASS; integrated adversarial executable481 jobs PASS; runtime65299/65299 PASS. The helper and changed consumer have only `propext`, `Classical.choice`, `Quot.sound`. Independent read-only review found no Critical/soundness issue and required fresh census reconciliation. Reader census: constants1743→1744, decls1387→1388, RELAY2916→2922; peeled reader RELAY2708→2714, with the other lanes unchanged. Both measured reader guards now PASS. The step-holder guard also PASSes at 2150 (2149→2150), with dispatch/correspondence/function populations unchanged; DropDependents retains T39 and DropFalsity its16/10/5/3/5 classification at total39. Remaining integration censuses and full default/executable qualification are not claimed for this item. The initial test build's memory137 failure, successful identical-toolchain retry, standalone refuter, elaboration corrections and native output are preserved. Native proof/test source is unchanged by census-only edits.
++
++**Directed boundary.** The original seven critical ON positions (three roots plus four relays) remain byte-identical to item568. No R2 position or ScanTraceGap field is retired by this witness. B must retain the original ancestor's width, source slot and grammatical continuation through inline dash creation, completed sequence items and returned question landings; knowing the owner at a later colon is insufficient. The private retained R2 branch and its optional empty banks are research lineage, not proof of current-base coverage.
++
++**Strict R2 replay, UNKNOWN.** The exact retained source blob `a48614701525e2b2be7d49855e68dcb7fd9785d1` accepts the retained strict patch with zero fuzz. The isolated replay imports the current scanner modules and the retained register helpers; the latter compile and all five helpers have standard-only axiom profiles. Four tag/directive proof interfaces are refreshed from this current source without altering the strict ancestor contract. The resulting private experiment (SHA256 `def7d999a4175b7c6fbcb6dd56095280f6f069e872a5e5a5cdfc094b3588b39c`) still exits1 with six proof goals in four producer declarations: `colon_open_map_explicit` (one), `accum_block_on_closeThenBlock` (three), and each pending-block root (one). The explicit-colon factory itself cannot yet produce the strengthened ancestor certificate; these failures are not six independent new R2 obligations or a paid current-base invariant. The exact failing source, full contexts, compatibility edits and prior failures are retained outside the importable library. No failed declaration is shipped as a completed proof.
++
++**NEXT —** close the actual ancestor-continuation producers and coverage at the three R2 roots, retaining refused-prefix alternatives and the original mapping certificate. Then construct B/BF through real block/flow transitions and discharge the remaining opening producers. Run and independently verify full qualification on the resulting exact source before preparing a closure PR; #417 must land and the final owner base must be reconciled first. The overall completion goal remains active; this item is not a submission-ready closure claim.
+diff --git a/L4YAML/Proofs/Production/StreamAccum.lean b/L4YAML/Proofs/Production/StreamAccum.lean
+index 19874ef091acd219d8ea280ca778d8e9d84aacdb..e658e097533fc594a166106e283413d2d38cb4d4 100644
+--- a/L4YAML/Proofs/Production/StreamAccum.lean
++++ b/L4YAML/Proofs/Production/StreamAccum.lean
+@@ -23176,20 +23176,18 @@ lemma implicit_colon_top_le {sc s_prep s' : ScannerState} {k : Nat}
+   rw [e1, h_kcol] at h_sd
+   exact h_sd
+ 
+-/-- **Item 372: the `:` refutes the sequence-top face.**  A `:` that dispatched
+-    (`scanValue … = .ok`) passed `scanValueValidate` on the key-cleared state;
+-    a live same-line key strictly behind the cursor survives the clear, so
+-    §8.2.1's check ran on it, and `scanValue_top_not_sequence` says the top
+-    entry at the key's column is not a sequence — which is what `SeqTopKey`
+-    asserts.  Stated on the dispatch state; the consumer transports the pack's
+-    face to it with `SeqTopKey.of_eq`. -/
+-lemma seqTopKey_refuted_at_colon {s s' : ScannerState}
+-    (h_dispatch : scanNextToken_dispatchBlockIndicators s ':' = .ok (some s'))
++/-- Consumer-side ownership: an inherited key accepted at the current floor
++has a real mapping owner. Feeds the sequence-top refutation, and hence the
++scanner-to-grammar accumulation used by capstone 7.7. -/
++lemma mappingOwner_of_consumed_key {s s' : ScannerState}
++    (h_value : scanValue s = .ok s')
+     (h_noflow : s.inFlow = false) (h_poss : s.simpleKey.possible = true)
+     (h_behind : s.simpleKey.pos.offset ≠ s.offset)
+-    (h_kline : s.simpleKey.pos.line = s.line) : ¬ SeqTopKey s := by
+-  intro h_seq
+-  have hv := EntryBoundaryLayout.scanValue_ok_validate_ok (dispatchBlock_colon_scanValue h_dispatch)
++    (h_kline : s.simpleKey.pos.line = s.line)
++    (h_at : s.currentIndent = (s.simpleKey.pos.col : Int)) :
++    ∃ top, s.indents.back? = some top ∧
++      top.column = (s.simpleKey.pos.col : Int) ∧ top.isSequence = false := by
++  have hv := EntryBoundaryLayout.scanValue_ok_validate_ok h_value
+   have h_keep : (scanValueClearKey s).simpleKey = s.simpleKey := by
+     unfold scanValueClearKey
+     split
+@@ -23206,22 +23204,45 @@ lemma seqTopKey_refuted_at_colon {s s' : ScannerState}
+     · rfl
+   have h_ind := (PendingKeySound.scanValueClearKey_core s).1
+   have h_fl := (ColFloor.scanValueClearKey_fields s).2.2.2.2.1
++  cases h_top : s.indents.back? with
++  | none =>
++    have : s.currentIndent = -1 := by simp [ScannerState.currentIndent, h_top]
++    omega
++  | some top =>
++    have h_col : top.column = (s.simpleKey.pos.col : Int) := by
++      simpa [ScannerState.currentIndent, h_top] using h_at
++    refine ⟨top, rfl, h_col, ?_⟩
++    exact PreprocessIndentStable.scanValue_top_not_sequence hv
++      (by rw [h_keep]; exact h_poss) (by rw [h_fl]; exact h_noflow)
++      (by rw [h_ind]; exact h_top) (by rw [h_keep]; exact h_col.symm)
++      (by rw [h_keep, PreprocessIndentStable.currentIndent_of_indents_eq h_ind, h_at]; exact Int.le_refl _)
++
++/-- **Item 372: the `:` refutes the sequence-top face.**  A `:` that dispatched
++    (`scanValue … = .ok`) passed `scanValueValidate` on the key-cleared state;
++    a live same-line key strictly behind the cursor survives the clear, so
++    §8.2.1's check ran on it, and `scanValue_top_not_sequence` says the top
++    entry at the key's column is not a sequence — which is what `SeqTopKey`
++    asserts.  Stated on the dispatch state; the consumer transports the pack's
++    face to it with `SeqTopKey.of_eq`. -/
++lemma seqTopKey_refuted_at_colon {s s' : ScannerState}
++    (h_dispatch : scanNextToken_dispatchBlockIndicators s ':' = .ok (some s'))
++    (h_noflow : s.inFlow = false) (h_poss : s.simpleKey.possible = true)
++    (h_behind : s.simpleKey.pos.offset ≠ s.offset)
++    (h_kline : s.simpleKey.pos.line = s.line) : ¬ SeqTopKey s := by
++  intro h_seq
+   unfold SeqTopKey at h_seq
+   cases h_top : s.indents.back? with
+   | none => rw [h_top] at h_seq; simp at h_seq
+   | some top =>
+     rw [h_top] at h_seq
+     simp only [Option.map_some, Option.some.injEq, Bool.and_eq_true, beq_iff_eq] at h_seq
+-    have h_ns : top.isSequence = false :=
+-      PreprocessIndentStable.scanValue_top_not_sequence hv
+-        (by rw [h_keep]; exact h_poss) (by rw [h_fl]; exact h_noflow)
+-        (by rw [h_ind]; exact h_top) (by rw [h_keep]; exact h_seq.2.symm)
+-        (by
+-          rw [h_keep, PreprocessIndentStable.currentIndent_of_indents_eq h_ind]
+-          unfold ScannerState.currentIndent
+-          rw [h_top]
+-          exact Int.le_of_eq h_seq.2.symm)
+-    rw [h_ns] at h_seq; exact Bool.false_ne_true h_seq.1
++    obtain ⟨owner, h_owner, _, h_map⟩ := mappingOwner_of_consumed_key
++      (dispatchBlock_colon_scanValue h_dispatch) h_noflow h_poss h_behind h_kline
++      (by simpa [ScannerState.currentIndent, h_top] using h_seq.2)
++    have : owner = top := Option.some.inj (h_owner.symm.trans h_top)
++    subst owner
++    rw [h_map] at h_seq
++    exact Bool.false_ne_true h_seq.1
+ 
+ /-- **K7's payer at the dispatch** (item 360): the `:` producers hold their dispatch over the
+     directive-reset twin of `s_prep`; the reset moves none of the six fields `Sound` reads, no
+diff --git a/Tests/AdversarialInstantiation.lean b/Tests/AdversarialInstantiation.lean
+index af6565361e693c3c90c721c83070e6d1f0c20f3b..c0c2d0eed4d2c086f815a793096a9255b4c2a346 100644
+--- a/Tests/AdversarialInstantiation.lean
++++ b/Tests/AdversarialInstantiation.lean
+@@ -25473,6 +25473,163 @@ def testEofGate (state : IO.Ref TestCollector) : IO Unit := do
+   check state "P170 original plain producer reaches the general EOF theorem" P170.paidB
+ end P170Test
+ 
++/-! ## Priority 171 — ownership at speculative and successful flow openings.
++A mapping owner is not an invariant of every reached prefix: a sequence can
++reach an off-indent flow key and be refused later. Measure both domains before
++asking the block invariant to supply an owner. This is a finite scanner
++experiment, not a universal ownership or continuation theorem. -/
++namespace P171
++open L4YAML L4YAML.Scanner
++
++def hasMappingOwner (s : ScannerState) : Bool :=
++  s.indents.any fun i => !i.isSequence && i.column == (s.col : Int)
++
++def fixtures : List String :=
++  ["k: v\n[a]: b", "?\n[a]: b", "?\n  ?\n  -\n: w", "? ? a\n  : - b\n: c",
++   "? &a g\n: - w", "k:\n[a]: b", "-\n[a]: b", "?\n  ? -\n- b"]
++
++def family : List String := Id.run do
++  let mut out := []
++  for before in ["", "k: v\n", "? a\n: b\n", "- a\n", "k:\n  x: y\n"] do
++    for pending in ["?", "k:", "-", "&a", "!t"] do
++      for i in [0, 2, 4, 6] do
++        for j in [0, 2, 4, 6] do
++          for br in ["\n", "\r\n", "\r"] do
++            for flow in ["[a]: b", "{a: b}: c", "[]: d", "{}: e"] do
++              out := out ++ [before ++ String.ofList (List.replicate i ' ') ++ pending ++ br ++
++                String.ofList (List.replicate j ' ') ++ flow]
++  return out
++
++def rows : List String := P113.allRows ++ P118.extraRows ++ P135.extraRows ++ fixtures ++ family
++
++/-- The reservation is consumed by a real successful value-indicator step.
++The caller supplies a reached step, not a hypothetical landing. -/
++def commitsKey (key : SimpleKeyState) (openedAt : Nat) (step : ScannerState × ScannerState) : Bool :=
++  let (before, after) := step
++  before.flowLevel == 0 && after.flowLevel == 0 &&
++    (match after.tokens.back? with | some t => t.val == .value | none => false) &&
++    !after.simpleKey.possible &&
++    match scanNextToken_preprocess before with
++    | .ok (some (atColon, ':')) => openedAt < atColon.offset && atColon.simpleKey.possible &&
++        atColon.simpleKey.tokenIndex == key.tokenIndex &&
++        atColon.simpleKey.pos.offset == key.pos.offset &&
++        atColon.indents.any (fun f => !f.isSequence && f.column == (atColon.simpleKey.pos.col : Int))
++    | _ => false
++
++structure Tally where
++  reached : Nat := 0
++  scans : Nat := 0
++  parses : Nat := 0
++  noOwner : Nat := 0
++  noOwnerScan : Nat := 0
++  noOwnerParse : Nat := 0
++  noSavedKeyScan : Nat := 0
++  noConsumingColonScan : Nat := 0
++  notAtTopScan : Nat := 0
++  deriving Repr
++
++def tally (inputs : List String) : Tally := Id.run do
++  let mut t : Tally := {}
++  for input in inputs do
++    let scans := (scan input).toOption.isSome
++    let parses := (L4YAML.TokenParser.parseYaml input).toOption.isSome
++    let steps := P166.reachedSteps input
++    for (pre, post) in steps do
++      if pre.flowLevel == 0 && 0 < post.flowLevel then
++        match scanNextToken_preprocess pre with
++        | .ok (some (prep, _)) =>
++          if P169.contentTokenB pre || !(pre.currentIndent < (prep.col : Int)) then
++            t := { t with
++              reached := t.reached + 1,
++              scans := t.scans + (if scans then 1 else 0),
++              parses := t.parses + (if parses then 1 else 0),
++              noOwner := t.noOwner + (if hasMappingOwner prep then 0 else 1),
++              noOwnerScan := t.noOwnerScan + (if scans && !hasMappingOwner prep then 1 else 0),
++              noOwnerParse := t.noOwnerParse + (if parses && !hasMappingOwner prep then 1 else 0),
++              noSavedKeyScan := t.noSavedKeyScan + (if scans && !prep.simpleKey.possible then 1 else 0),
++              noConsumingColonScan := t.noConsumingColonScan + (if scans && !steps.any (commitsKey prep.simpleKey prep.offset) then 1 else 0),
++              notAtTopScan := t.notAtTopScan + (if scans && prep.currentIndent != (prep.col : Int) then 1 else 0) }
++        | _ => pure ()
++  return t
++
++/-- This is an actual successful opening step before the later scanner refusal. -/
++def rejectedPrefix : Bool :=
++  match P158.stateAt "-\n[a]: b" 1 with
++  | some pre => match scanNextToken pre, scanNextToken_preprocess pre with
++    | .ok (some post), .ok (some (prep, '[')) =>
++        pre.flowLevel == 0 && post.flowLevel == 1 && !P169.contentTokenB pre &&
++          !(pre.currentIndent < (prep.col : Int)) && !hasMappingOwner prep &&
++          (match scan "-\n[a]: b" with | .error (.trailingContent 1 0) => true | _ => false)
++    | _, _ => false
++  | none => false
++
++/-- Predicate controls only; the perturbed states are not claimed reachable. -/
++def withdrawal : Bool :=
++  match P158.stateAt "?\n[a]: b" 1 with
++  | some pre => match scanNextToken_preprocess pre with
++    | .ok (some (prep, '[')) => hasMappingOwner prep &&
++        !hasMappingOwner { prep with indents := prep.indents.map fun f => { f with isSequence := true } } &&
++        !hasMappingOwner { prep with indents := prep.indents.map fun f => { f with column := (prep.col : Int) + 1 } }
++    | _ => false
++  | none => false
++/-- Refuter for the generic consumer lemma, before its proof. A successful
++value scan with an inherited same-line key at the indentation top must read a
++mapping top at that key's column. No final scan-success assumption is used. -/
++def checkedColonOwners : Nat × Nat := Id.run do
++  let mut applicable := 0
++  let mut failures := 0
++  for input in rows do
++    for (before, _) in P166.reachedSteps input do
++      match scanNextToken_preprocess before with
++      | .ok (some (s, ':')) =>
++        if !s.inFlow && s.simpleKey.possible && s.simpleKey.pos.offset != s.offset &&
++            s.simpleKey.pos.line == s.line && (s.simpleKey.pos.col : Int) == s.currentIndent then
++          match scanValue s with
++          | .ok _ =>
++            applicable := applicable + 1
++            let owns := match s.indents.back? with
++              | some top => !top.isSequence && top.column == (s.simpleKey.pos.col : Int)
++              | none => false
++            if !owns then failures := failures + 1
++          | _ => pure ()
++      | _ => pure ()
++  return (applicable, failures)
++
++/-- An ownerless speculative opening cannot consume its reservation at the
++sequence top: this control reaches the real colon, then changes no state. -/
++def sequenceColonRefused : Bool :=
++  (P166.reachedSteps "-\n[a]: b").any fun (_, before) =>
++    match scanNextToken_preprocess before with
++    | .ok (some (s, ':')) =>
++      !s.inFlow && s.simpleKey.possible && s.simpleKey.pos.offset != s.offset &&
++        s.simpleKey.pos.line == s.line && (s.simpleKey.pos.col : Int) == s.currentIndent &&
++        (match s.indents.back? with | some top => top.isSequence | none => false) &&
++        (match scanValue s with | .error (.trailingContent 1 0) => true | _ => false)
++    | _ => false
++
++end P171
++
++namespace P171Test
++def testOwnerContinuation (state : IO.Ref TestCollector) : IO Unit := do
++  let t := P171.tally P171.rows
++  IO.println s!"P171 rows={P171.rows.length} {repr t}"
++  check state "P171 5600 inputs reach 905 residual openings, including refused prefixes"
++    (P171.rows.length == 5600 && t.reached == 905)
++  check state "P171 699 openings in successful scans have a mapping owner and a saved key"
++    (t.scans == 699 && t.noOwnerScan == 0 && t.noSavedKeyScan == 0)
++  check state "P171 all 699 successful cases consume the original reservation at a checked mapping colon"
++    (t.noConsumingColonScan == 0 && t.notAtTopScan == 0)
++  check state "P171 the 205 ownerless reached openings belong to later-refused scans"
++    (t.noOwner == 205 && t.parses == 699 && t.noOwnerParse == 0)
++  check state "P171 a reached sequence-owned opening is later refused at its key's position" P171.rejectedPrefix
++  check state "P171 withdrawing the mapping kind or owner column invalidates the owner predicate" P171.withdrawal
++  let (applicable, failures) := P171.checkedColonOwners
++  IO.println s!"P171 checked-colon owners applicable={applicable} failures={failures}"
++  check state "P171 checked inherited colons at the top return a concrete mapping owner"
++    (applicable == 904 && failures == 0)
++  check state "P171 sequence-owned reservation is refused at the actual consuming colon" P171.sequenceColonRefused
++end P171Test
++
+ namespace P147Test
+ def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
+   let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+@@ -25943,6 +26100,7 @@ def collectTests : IO VerifiedSuiteResult := do
+   P168Test.testOriginalPark state
+   P169Test.testDocumentEndLanding state
+   P170Test.testEofGate state
++  P171Test.testOwnerContinuation state
+   P143Test.testRootEmptyDomain state
+   P144Test.testExplicitValueSlot state
+   P145Test.testDashLandingMarks state
+diff --git a/Tests/Guards/Proofs/DispatchPrice.lean b/Tests/Guards/Proofs/DispatchPrice.lean
+index b7f086041730b571e2c830b948aa434656ba52f3..e592331b410bfe9429210587ec8700f58b302f8e 100644
+--- a/Tests/Guards/Proofs/DispatchPrice.lean
++++ b/Tests/Guards/Proofs/DispatchPrice.lean
+@@ -362,6 +362,8 @@ def expectedAlphabet : String := "prodTyped=175 prodSurf=96 prodSpec=58"
+ -- token/bracket classifier helpers hold dispatch equations (+3 dispatch).
+ -- Item 568: actual dispatcher gate/follower and EOF helpers add seven equation holders;
+ -- document_end_open_landing adds one typed/surface preprocessing chain.
++-- Consumed-key owner: measured +1 scanValue-equation holder; dispatch,
++-- correspondence and function populations are unchanged.
+ def expectedSteps : String :=
+ -- 2026-10-24 (B3 [66] col-0 threading): stepHolders 1819 → 1874, dispHolders 332 → 348, dispTwoCorr 29 → 31 —
+ -- the gate/JSON-key/reservation lemmas hold the preprocess and dispatch step equations (1878/351 on the
+@@ -435,7 +437,7 @@ def expectedSteps : String :=
+ -- dispatch's decls 197 → 198 — `propertyScanEscapesOk_of_dispatch` (StructureProduction) holds the `!` arm's dispatch equation.
+ -- 2026-12-05 (item 565): stepHolders 2131 → 2132, dispHolders 436 → 437, the content dispatch's decls 198 → 199 —
+ -- `TPendingNode.props_floor` (StreamBridge) holds the property arm's dispatch equation (named from its statement).
+-  "stepHolders=2149 dispHolders=444 dispTwoCorr=42 fns=75 fnsIx=26"  -- item 566: +3, `preprocess_goOut`, `open_facts_of_depth0`, `flow_open_of_depth0` (the first two hold a preprocess: decls 263 → 265; cause inferred from the statements)  -- item 561: +1, `SDepth0.step` holds one `scanNextToken`; 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
++  "stepHolders=2150 dispHolders=444 dispTwoCorr=42 fns=75 fnsIx=26"  -- item 566: +3, `preprocess_goOut`, `open_facts_of_depth0`, `flow_open_of_depth0` (the first two hold a preprocess: decls 263 → 265; cause inferred from the statements)  -- item 561: +1, `SDepth0.step` holds one `scanNextToken`; 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
+ 
+ /-- **The ladder, at each population.**  `edge` is a production whose right
+     endpoint is the step's output; `chain` requires a path to it from another
+diff --git a/Tests/Guards/Proofs/HypothesisReaderCensus.lean b/Tests/Guards/Proofs/HypothesisReaderCensus.lean
+index dbe615f77c0276e544f5f056f1fe94e726bdf920..c6330ffb3735c26e1ce6888bd8235eecf0263674 100644
+--- a/Tests/Guards/Proofs/HypothesisReaderCensus.lean
++++ b/Tests/Guards/Proofs/HypothesisReaderCensus.lean
+@@ -647,6 +647,8 @@ adds.**   `constants` counts the module's non-internal constants, generated ones
+ -- 2026-11-26: RELAY +1 measured by the compiler: the existing h_sound
+ -- invariant is passed from accum_block_pending to accum_block_on_noPending
+ -- to pay the root key-slot supply. No declaration or UNUSED count changes.
++-- Consumed-key owner: one authored lemma; six net premise relays after
++-- extracting the existing sequence-top proof. Measured, no optional/UNUSED move.
+ def expectedModuleTally : String :=
+   -- 2026-10-26 (item 365): RELAY 2830 → 2836 — `h_sound` ×3, `h_fl0` ×2 and `h_alt` ×1 passed whole from
+   -- `accum_step_content`/`accum_content_pending`/the `_indented` pair to the content lane's payers.
+@@ -660,7 +662,7 @@ def expectedModuleTally : String :=
+   -- `propertyScanFollowerOk.match_1.eq_1..2`, `SNbDoubleText.match_1.eq_1..6`, `propsBlockLineCrossLoop.eq_def`.
+ -- 2026-12-03 (item 557): eta 612 → 613 — the new Prop binder `h_br` of the constructor `FlowArm.openBase`: a constructor has no body, so `binderUsesWith` puts its binders in the ETA lane.
+ -- 2026-12-04 (item 561): constants, decls and RELAY +1 each — `seed_accum`, the seed of `scan_content_gives_stream_v2` as its own lemma.
+-  "constants=1743 decls=1387 eta=613 FIELD=175 READ=1400 RELAY=2916 RETURN=57 \
++  "constants=1744 decls=1388 eta=613 FIELD=175 READ=1400 RELAY=2922 RETURN=57 \
+ UNUSED=27"
+ -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
+ -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.
+diff --git a/Tests/Guards/Proofs/PremiseNecessityCensus.lean b/Tests/Guards/Proofs/PremiseNecessityCensus.lean
+index e51a00505687bbe05445cca63212c3456c97f76f..357fd25fda8c1ca38d72c2d6dd7a976bdd5fa078 100644
+--- a/Tests/Guards/Proofs/PremiseNecessityCensus.lean
++++ b/Tests/Guards/Proofs/PremiseNecessityCensus.lean
+@@ -389,6 +389,8 @@ declarations' own binders and not by a rescoring of an existing one.
+ -- 2026-11-26: RELAY +1 measured by the compiler: the existing h_sound
+ -- invariant is passed from accum_block_pending to accum_block_on_noPending
+ -- to pay the root key-slot supply. No declaration or UNUSED count changes.
++-- Consumed-key owner: one authored lemma and six net premise relays;
++-- measured under the peeled reader, with READ/UNUSED and optional lanes unchanged.
+ def expectedModuleTallyP : String :=
+   -- 2026-10-24 (item 350): constants 1424 → 1430, decls 1132 → 1137, READ 1207 → 1209, RELAY 2233 → 2237,
+   -- RETURN 139 → 140 — `NotQuestionPark` and its three lemmas; `explFrameValueLine`'s split alternative.
+@@ -416,7 +418,7 @@ def expectedModuleTallyP : String :=
+   -- `HypothesisReaderCensus.expectedModuleTally` names, seen through this peel.
+ -- 2026-12-03 (item 557): eta 612 → 613, as `HypothesisReaderCensus` (the constructor `FlowArm.openBase`'s new binder `h_br`).
+ -- 2026-12-04 (item 561): constants, decls and RELAY +1 each, as `HypothesisReaderCensus` (`seed_accum`).
+-  "constants=1743 decls=1387 eta=613 FIELD=201 READ=1463 RELAY=2708 RETURN=176 UNUSED=27"
++  "constants=1744 decls=1388 eta=613 FIELD=201 READ=1463 RELAY=2714 RETURN=176 UNUSED=27"
+ 
+ -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot`, a READ one, left the
+ -- `_ ∨ True` population — its sibling's move, under this peel.  Item 288: and
