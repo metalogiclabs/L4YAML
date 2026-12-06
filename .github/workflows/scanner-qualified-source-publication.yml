@@ -1,0 +1,73 @@
+name: Publish exact independently qualified scanner sources
+on:
+  push:
+    branches: [test/scanner-qualified-source-publication]
+permissions:
+  contents: write
+jobs:
+  publish-frozen-sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Restore qualified source objects and verify exact trees
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p receipt
+          original=$(git ls-remote --refs origin refs/heads/chore/scanner-eof-qualified | cut -f1)
+          test "$original" = cd7163c6bbfad4813b00771c1029b7dc8a912a4d
+          printf '%s\n' "$original" > receipt/original-eof-before.txt
+          git fetch --no-tags https://github.com/nasa-jpl/L4YAML.git 15365e3a48e9cd305fe4f52d575e8e42b547e53d d29909ddbddb57b328280291347eda4541f6ebad
+          printf '%s  %s\n' 3cac123a2bc1a4781416d3538bfe8d91ebddccf8732576d4651d2737922cdedd Research/ScannerItem566/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerItem566/source.bundle > receipt/eof-bundle-verify.log 2>&1
+          git fetch Research/ScannerItem566/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 8de2bda8b788e04ee62616539644e2b3858f6bae
+          test "$(git rev-parse FETCH_HEAD^{tree})" = 9922a5cb9354dc1c4937dbb36748966b5a72e885
+          git merge-base --is-ancestor 15365e3a48e9cd305fe4f52d575e8e42b547e53d FETCH_HEAD
+          git diff --exit-code 15365e3a48e9cd305fe4f52d575e8e42b547e53d FETCH_HEAD -- L4YAML/Scanner L4YAML/Parser lean-toolchain lake-manifest.json lakefile.lean Tests/Guards/Proofs/DeadDeclarationRoster.lean
+          printf '%s  %s\n' 854e643b58760d0cf92c8d6e0b591a8d27c1b65fbe355ab7117ce97808d2ca38 Research/ScannerCurrentOwner/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerCurrentOwner/source.bundle > receipt/owner-base-bundle-verify.log 2>&1
+          git fetch Research/ScannerCurrentOwner/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = dc3e5ec926cabea047f764ee9fe20005cd0f3c18
+          printf '%s  %s\n' c6537f2d1f9b905733052b4f9db1badf7005aaa225ac380fe3e52fe91fe8862b Research/ScannerCurrentOwner/valuepack.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerCurrentOwner/valuepack.bundle > receipt/valuepack-bundle-verify.log 2>&1
+          git fetch Research/ScannerCurrentOwner/valuepack.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 3fa4a09ea93211defd06bcac73e6de0aae27daf3
+          test "$(git rev-parse FETCH_HEAD^{tree})" = 910ffe6ac947a73ac2896a8ef7ed49f2de96e026
+          test "$(git rev-parse FETCH_HEAD^)" = dc3e5ec926cabea047f764ee9fe20005cd0f3c18
+          test "$(git rev-parse FETCH_HEAD^^)" = d29909ddbddb57b328280291347eda4541f6ebad
+          git diff --exit-code d29909ddbddb57b328280291347eda4541f6ebad FETCH_HEAD -- L4YAML Tests lean-toolchain lake-manifest.json lakefile.lean
+      - name: Publish only the frozen source refs
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          publish_exact() {
+            target=$1
+            source=$2
+            observed=$(git ls-remote --refs origin "refs/heads/$target" | cut -f1)
+            if [ -n "$observed" ]; then
+              test "$observed" = "$source"
+            else
+              git push origin "$source:refs/heads/$target"
+            fi
+            test "$(git ls-remote --refs origin "refs/heads/$target" | cut -f1)" = "$source"
+            printf '%s\t%s\t%s\n' "$target" "$source" "$(git rev-parse "$source^{tree}")" >> receipt/publication.tsv
+          }
+          publish_exact chore/scanner-eof-item566-qualified 8de2bda8b788e04ee62616539644e2b3858f6bae
+          publish_exact research/scanner-original-ownership-item567-qualified 3fa4a09ea93211defd06bcac73e6de0aae27daf3
+          original=$(git ls-remote --refs origin refs/heads/chore/scanner-eof-qualified | cut -f1)
+          test "$original" = cd7163c6bbfad4813b00771c1029b7dc8a912a4d
+          printf '%s\n' "$original" > receipt/original-eof-after.txt
+          cmp receipt/original-eof-before.txt receipt/original-eof-after.txt
+          sha256sum receipt/* > publication.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-scanner-source-publication
+          path: |
+            receipt
+            publication.sha256
+          if-no-files-found: error
