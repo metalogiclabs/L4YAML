@@ -1,0 +1,60 @@
+{
+  "epistemic_state": "WARRANTED within declared local proof/runtime boundary",
+  "source": "8b66ea0990b0112d7ad5206d186a8c06af2c1154",
+  "tree": "182e6a50068598b6b497734f1b5df944a0fb1556",
+  "base": "a8044089ac80fc6aa3130ac9912d558eafb6b740",
+  "owner": "025940e3b323c8b5c041d1f718750b78ed99581e",
+  "bundle_sha256": "7668d988bafe50b3f1d762d1fc1bed4adde26ce02fe9db1d8bc36e6316b24a9c",
+  "patch_sha256": "975f122c874024b9d97c4828ec33118a792b882858e49e073f20c2150adeaaa3",
+  "full_build_jobs": 2661,
+  "full_build_exit": 0,
+  "adversarial": [
+    65288,
+    65288
+  ],
+  "all_lean_suites_exit": 0,
+  "corpus": {
+    "correct": 358,
+    "applicable": 358,
+    "skipped": 48
+  },
+  "event_axis": [
+    347,
+    358
+  ],
+  "hygiene": {
+    "theorems_with_transitive_sorry": 0,
+    "theorems_with_direct_sorry": 0,
+    "theorems_with_custom_axiom": 0,
+    "theorems": 17038,
+    "replay_validated_axioms": 733,
+    "raw_nonstandard_axioms": 733,
+    "custom_axiom_names": [],
+    "axioms": 0
+  },
+  "final_repository_gates": {
+    "passed": 12,
+    "failed": 0
+  },
+  "protected_roster_names": 3113,
+  "independent_review": {
+    "proof_head": "e34493db8a97abd6d2490aea86d087c012012d77",
+    "final_library_bytes_unchanged_since_review": true,
+    "supplemental_original_plain_eof_probe_reviewed": true,
+    "critical": 0,
+    "important": 0
+  },
+  "roundtrip": {
+    "commit_and_tree_match": true,
+    "patch_byte_identical": true,
+    "patch_format": "binary/full-index/no-ext-diff/no-textconv/myers/no-renames",
+    "git_fsck_exit": 0,
+    "boundary": "Local shallow prerequisite baseline imported. No fresh hosted Lean, bindings/API or rendered-site qualification."
+  },
+  "remaining": [
+    "completed-content/off-indent openings",
+    "universal block invariant B",
+    "three R2 ownership/ancestor-continuation obligations"
+  ],
+  "upstream_submission": "Held until prerequisite #417 lands and rebase/requalification; no upstream PR submitted"
+}

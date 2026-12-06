@@ -1,0 +1,86 @@
+name: Preserve reviewed original-boundary and EOF evidence
+on:
+  push:
+    branches: [test/original-boundary-eof-evidence]
+    paths: [.github/workflows/closed-open-eof-evidence.yml]
+permissions: {}
+env:
+  SOURCE: 8b66ea0990b0112d7ad5206d186a8c06af2c1154
+  TREE: 182e6a50068598b6b497734f1b5df944a0fb1556
+  BASE: a8044089ac80fc6aa3130ac9912d558eafb6b740
+  BUNDLE_SHA256: 7668d988bafe50b3f1d762d1fc1bed4adde26ce02fe9db1d8bc36e6316b24a9c
+  EVIDENCE_SHA256: 8aa2896db1a5a9048faa2ad0807d95900b4e6a5229d5cbfd93953a823c8b3888
+jobs:
+  verify-transport:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          path: carrier
+      - name: Verify exact source objects and archived local evidence
+        shell: bash
+        working-directory: carrier
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../receipt
+          base64 -d eof-qualification-payload/source.bundle.b64 > ../receipt/source.bundle
+          cat eof-qualification-payload/evidence.tar.gz.b64.part-* | base64 -d > ../receipt/evidence.tar.gz
+          printf '%s  %s\n' "$BUNDLE_SHA256" ../receipt/source.bundle "$EVIDENCE_SHA256" ../receipt/evidence.tar.gz | sha256sum -c
+          git bundle verify ../receipt/source.bundle
+          git fetch ../receipt/source.bundle HEAD:refs/heads/restored-proof
+          test "$(git rev-parse restored-proof)" = "$SOURCE"
+          test "$(git rev-parse restored-proof^{tree})" = "$TREE"
+          git merge-base --is-ancestor "$BASE" "$SOURCE"
+          git checkout --detach "$SOURCE"
+          git diff --exit-code "$BASE" -- lean-toolchain lake-manifest.json .gitmodules
+          git fsck --full
+          git show --no-patch --format=fuller HEAD > ../receipt/source.txt
+          git diff --stat "$BASE" HEAD > ../receipt/scope.txt
+          mkdir ../receipt/local-evidence
+          tar -xzf ../receipt/evidence.tar.gz -C ../receipt/local-evidence
+          (cd ../receipt/local-evidence && sha256sum -c files.sha256)
+          printf 'Boundary: source and receipt transport verified; Lean qualifications in this archive ran locally. This workflow does not claim a fresh hosted Lean build.\n' > ../receipt/verification-boundary.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-boundary-eof-evidence
+          path: receipt/
+          retention-days: 90
+  publish-reviewed-fork-source:
+    needs: verify-transport
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          path: carrier
+      - name: Publish the verified exact commit on a new fork branch
+        working-directory: carrier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          base64 -d eof-qualification-payload/source.bundle.b64 > ../source.bundle
+          printf '%s  %s\n' "$BUNDLE_SHA256" ../source.bundle | sha256sum -c
+          git bundle verify ../source.bundle
+          git fetch ../source.bundle HEAD:refs/heads/restored-proof
+          test "$(git rev-parse restored-proof)" = "$SOURCE"
+          test "$(git rev-parse restored-proof^{tree})" = "$TREE"
+          target=refs/heads/feature/original-boundary-eof
+          observed=$(git ls-remote origin "$target" | cut -f1)
+          if [ -n "$observed" ]; then
+            test "$observed" = "$SOURCE"
+          else
+            gh auth setup-git --hostname github.com
+            git push --force-with-lease="$target:" origin "$SOURCE:$target"
+          fi
+          test "$(git ls-remote origin "$target" | cut -f1)" = "$SOURCE"
