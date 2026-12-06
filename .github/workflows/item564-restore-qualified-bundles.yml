@@ -1,4 +1,4 @@
-name: Item 565 exact current-owner merge preflight
+name: Qualify exact item 565 Core and Ownership
 on:
   push:
     branches: [research/item564-restore-qualified-bundles]
@@ -6,33 +6,43 @@ permissions:
   contents: read
   actions: read
 jobs:
-  restore:
+  qualify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
         include:
           - pr: 302
+            harness: e041249578d7e4140e139c352471e0079bc7d5d0
             run: 47577776771
             old: f174fd9d5b30dc9cb8b1a457461c2cc14fe18f6e
             qualified: bae1a9435923a459c83ff43442f2ed9c39baa0fc
             tree: 171b6cfd8f20c031b1c928254736c2a26e0b5164
             bundle_hash: 5ca6aca469701d43f5d1272ed656049f523099418e7f3bdd2a39864a7240ff3a
           - pr: 392
+            harness: cd28f45696ee4e2f6865b37ba71929af896fcb3d
             run: 47577827813
             old: bb1a4cf77a5383c76c6495106a48aa94ed28c8e1
             qualified: 74f10f6f075cfa9c04688a7ca2ea47694dce513a
             tree: 1ea0b55e216e32c0f8fdea91787e53a34c4e9e2f
             bundle_hash: 3ebde4af28dcb97db211d52378131936c486b531978d146633af124e7b32e473
     env:
+      LEAN_NUM_THREADS: 2
+      ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
+      PR: ${{ matrix.pr }}
       OLD: ${{ matrix.old }}
-      OWNER: 73f3a164e3af6b4e8dc80220cc70f95f248ab271
-      NEW_OWNER: 025940e3b323c8b5c041d1f718750b78ed99581e
+      PREVIOUS_OWNER: 73f3a164e3af6b4e8dc80220cc70f95f248ab271
+      OWNER: 025940e3b323c8b5c041d1f718750b78ed99581e
       QUALIFIED: ${{ matrix.qualified }}
       TREE: ${{ matrix.tree }}
       BUNDLE_HASH: ${{ matrix.bundle_hash }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.harness }}
+          path: evidence
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           ref: ${{ matrix.old }}
@@ -45,48 +55,268 @@ jobs:
           run-id: ${{ matrix.run }}
           name: pr-${{ matrix.pr }}-refresh-evidence
           path: archive
-      - name: Verify exact archived source and price new-owner conflicts
+      - name: Restore exact qualified bundle and resolve only reviewed census conflicts
         working-directory: source
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
           mkdir -p ../results
           test "$(git rev-parse HEAD)" = "$OLD"
+          git config user.name 'Heath Sanchez'
+          git config user.email 'heathsanchez@gmail.com'
           git fetch --no-tags https://github.com/nasa-jpl/L4YAML.git "$OWNER"
+          test "$(git rev-parse FETCH_HEAD)" = "$OWNER"
+          git merge-base --is-ancestor "$PREVIOUS_OWNER" "$OWNER"
           printf '%s  %s\n' "$BUNDLE_HASH" ../archive/qualified.bundle | sha256sum -c
-          git bundle verify ../archive/qualified.bundle 2>&1 | tee ../results/bundle-verify.log
+          git bundle verify ../archive/qualified.bundle 2>&1 | tee ../results/restore.log
           git fetch ../archive/qualified.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$QUALIFIED"
           test "$(git rev-parse "$QUALIFIED^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$OLD" "$QUALIFIED"
-          git merge-base --is-ancestor "$OWNER" "$QUALIFIED"
-          git fetch --no-tags https://github.com/nasa-jpl/L4YAML.git "$NEW_OWNER"
-          test "$(git rev-parse FETCH_HEAD)" = "$NEW_OWNER"
-          git merge-base --is-ancestor "$OWNER" "$NEW_OWNER"
-          test "$(git merge-base "$QUALIFIED" "$NEW_OWNER")" = "$OWNER"
-          git diff --name-status "$OWNER" "$NEW_OWNER" > ../results/owner-delta.txt
-          git diff --name-status "$OWNER" "$QUALIFIED" > ../results/qualified-delta.txt
-          git diff --name-only "$OWNER" "$NEW_OWNER" | sort > ../results/owner-paths.txt
-          git diff --name-only "$OWNER" "$QUALIFIED" | sort > ../results/qualified-paths.txt
-          comm -12 ../results/owner-paths.txt ../results/qualified-paths.txt | tee ../results/shared-paths.txt
-          printf '%s\n' "$OLD" "$OWNER" "$QUALIFIED" "$TREE" "$NEW_OWNER" > ../results/identities.txt
+          git merge-base --is-ancestor "$PREVIOUS_OWNER" "$QUALIFIED"
+          test "$(git merge-base "$QUALIFIED" "$OWNER")" = "$PREVIOUS_OWNER"
+          git switch --detach "$QUALIFIED"
           set +e
-          git merge-tree --write-tree --messages "$QUALIFIED" "$NEW_OWNER" > ../results/merge-tree.txt 2>&1
+          git merge-tree --write-tree --messages "$QUALIFIED" "$OWNER" > ../results/merge-tree.txt 2>&1
           rc=$?
           set -e
-          cat ../results/merge-tree.txt
-          printf 'merge-tree exit=%s\n' "$rc" | tee ../results/result.txt
-          test "$rc" = 0 || test "$rc" = 1
-          t="$(head -n 1 ../results/merge-tree.txt)"
-          test "$(git cat-file -t "$t")" = tree
-          if [ "$rc" = 0 ]; then
-            git diff --stat "$NEW_OWNER" "$t" | tee ../results/merged-stat.txt
-            printf 'CLEAN MERGE TREE ONLY: %s; no qualification or publication\n' "$t" | tee -a ../results/result.txt
-          else
-            printf 'CONFLICTS: candidate not qualified; no publication\n' | tee -a ../results/result.txt
+          test "$rc" = 1
+          git merge --no-ff --no-commit "$OWNER" > ../results/merge.log 2>&1 || true
+          test "$(git rev-parse MERGE_HEAD)" = "$OWNER"
+          git ls-files -u | tee ../results/conflict-stages.txt
+          python3 - <<'PY'
+          import os, pathlib, subprocess, re
+          def git(*args):
+              return subprocess.check_output(["git", *args], text=True)
+          def replace_once(s,a,b):
+              assert s.count(a)==1,a
+              return s.replace(a,b)
+          pr=os.environ["PR"]
+          root="Tests/Guards/Proofs/"
+          dead=root+"DeadDeclarationCensus.lean"
+          dispatch=root+"DispatchPrice.lean"
+          expected={dead: ("a128aa50d34c6f02facc1556ef72fa6fede1715a", {"302":"33618eab2ed4eab7d3377efa10194d6e11ebe8e8","392":"9ebdbba76e9a4926ba33353368532a521bfd94e6"}[pr],"8d7d1414acd79486ffd55cb6034ef7fe47891ba3")}
+          if pr=="392":
+              expected[dispatch]=("2eb0fdc7ed043ea4fbd3c97d582adf004a7754dd","974d8cb24927ea7fae976dfb4d2c140fafd40876","0f73306e55e7c230f0993d358642993a4caa0d37")
+          stages={}
+          for line in git("ls-files","-u").splitlines():
+              meta,path=line.split("\t")
+              mode,sha,stage=meta.split()
+              assert mode=="100644"
+              stages.setdefault(path,{})[int(stage)]=sha
+          assert stages=={p:dict(enumerate(shas,1)) for p,shas in expected.items()},stages
+          for path in expected:
+              base,ours,theirs=[git("show",f":{i}:{path}") for i in (1,2,3)]
+              # Pin both preflight conflict blob sets; no arbitrary conflict resolution.
+              if path==dead:
+                  note=re.search(r"(?m)^-- 2026-12-05 \(item 565\): population[^\n]*\n--[^\n]*\n--[^\n]*\n",theirs).group()
+                  header="def expectedDeadCensus : String :=\n"
+                  assert note not in ours
+                  seed=re.search(r'(?m)^  "population=[^\n]*"$',ours).group()
+                  prior=re.search(r'(?m)^  "population=[^\n]*"$',base).group()
+                  new=re.search(r'(?m)^  "population=[^\n]*"$',theirs).group()
+                  assert replace_once(replace_once(base,header,note+header),prior,new)==theirs
+                  # Carry owner history, retain previous measured candidate seed until fresh dead-census.
+                  merged=replace_once(ours,header,note+header)
+                  assert seed in merged
+              else:
+                  note=re.search(r"(?m)^-- 2026-12-05 \(item 565\): stepHolders[^\n]*\n--[^\n]*\n",theirs).group()
+                  prior='"stepHolders=2131 dispHolders=436 dispTwoCorr=42 fns=75 fnsIx=26"'
+                  new='"stepHolders=2132 dispHolders=437 dispTwoCorr=42 fns=75 fnsIx=26"'
+                  seed='"stepHolders=2133 dispHolders=437 dispTwoCorr=42 fns=75 fnsIx=26"'
+                  a='"scanNextToken_dispatchContent decls=198 chain=1"'
+                  b='"scanNextToken_dispatchContent decls=199 chain=1"'
+                  assert replace_once(replace_once(base,"  "+prior,note+"  "+new),a,b)==theirs
+                  merged=replace_once(replace_once(ours,"  "+seed,note+"  "+seed),a,b)
+              pathlib.Path(path).write_text(merged)
+              subprocess.check_call(["git","add",path])
+          assert not git("ls-files","-u")
+          # All other staged paths must match Git's computed merge tree.
+          t=pathlib.Path("../results/merge-tree.txt").read_text().splitlines()[0]
+          diff=set(git("diff","--cached","--name-only",t).splitlines())
+          assert diff==set(expected),diff
+          print("Exact preflight conflict stages verified; only reviewed census hunks resolved")
+          PY
+          git diff --cached --check
+          git commit -m "Merge item 565 into exact qualified PR $PR; retain census history"
+          test "$(git rev-parse HEAD^1)" = "$QUALIFIED"
+          test "$(git rev-parse HEAD^2)" = "$OWNER"
+          git merge-base --is-ancestor "$OLD" HEAD
+          git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json doc/lean-toolchain doc/lake-manifest.json .gitmodules
+          git submodule update --init --recursive
+          printf 'OLD=%s\nINITIAL_SOURCE=%s\nINITIAL_TREE=%s\nOWNER=%s\n' "$OLD" "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$OWNER" | tee ../results/source.txt
+          echo "INITIAL_SOURCE=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          cp Tests/Guards/Proofs/DeadDeclarationRoster.lean ../results/initial-roster.lean
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: item558-refresh-436-${{ matrix.pr }}-${{ github.run_id }}
+          restore-keys: |
+            remaining-pr-436-${{ matrix.pr }}-
+            remaining-pr-436-
+            current-composed-436-51fa0f78-
+            current-composed-436-0206e5df-
+            item549-refresh-436-${{ matrix.pr }}-
+            item547-refresh-436-${{ matrix.pr }}-
+            item544-refresh-436-${{ matrix.pr }}-
+      - name: Build and remeasure only compiler-reported snapshots
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          lean --version | tee ../results/lean-version.txt
+          python3 ../evidence/Research/CurrentComposed/validator_controls.py . > ../results/validator-controls.log
+          lake build scripts-repin scripts-dead-census > ../results/instruments-build.log 2>&1
+          passed=false
+          for round in $(seq 1 12); do
+            echo "BUILD_ROUND $round"
+            if lake build > "../results/build-$round.log" 2>&1; then passed=true; break; fi
+            tail -100 "../results/build-$round.log"
+            before=$(git diff | sha256sum)
+            python3 ../evidence/Research/CurrentComposed/measure_close_nodes.py --commented "../results/build-$round.log" "../results/generic-build-$round.log" > "../results/commented-$round.log"
+            lake exe scripts-repin "../results/generic-build-$round.log" > "../results/observations-$round.log" || true
+            lean --run ../evidence/Research/CurrentComposed/Measure.lean "../results/generic-build-$round.log" > "../results/repin-$round.log" || true
+            python3 ../evidence/Research/CurrentComposed/measure_ladder.py "../results/build-$round.log" > "../results/ladder-$round.log"
+            python3 ../evidence/Research/CurrentComposed/measure_close_nodes.py "../results/build-$round.log" > "../results/close-nodes-$round.log"
+            git diff --binary > "../results/repin-diff-$round.patch"
+            python3 ../evidence/Research/CurrentComposed/verify.py
+            after=$(git diff | sha256sum)
+            test "$before" != "$after" || break
+          done
+          test "$passed" = true
+          lake build tests demo limittests > ../results/extra-build.log 2>&1
+          lake build L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > ../results/census-inputs-build.log 2>&1
+          lake run dead-census -- --write > ../results/census-write.log 2>&1
+          lake build > ../results/final-build.log 2>&1
+          lake run dead-census -- --check > ../results/census-check.log 2>&1
+          cmp ../results/initial-roster.lean Tests/Guards/Proofs/DeadDeclarationRoster.lean
+          git diff --check
+          git diff --binary > ../results/measured-snapshots.patch
+      - name: Recompile declaration ranges from the current source
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          src=L4YAML/Proofs/Production/StreamAccum.lean
+          obj=.lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.olean
+          if [ "$src" -nt "$obj" ]; then
+            rm -f "$obj" .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.trace
+            lake --no-cache build +L4YAML.Proofs.Production.StreamAccum:olean > ../results/fresh-declaration-ranges.log 2>&1
+            test "$obj" -nt "$src"
+            lake build > ../results/fresh-default-recheck.log 2>&1
           fi
+          python3 ../evidence/Research/CurrentComposed/verify.py
+      - name: Run native suites and all repository gates
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p docs/reports
+          lake exe adversarialinstantiation > ../results/adversarial.log 2>&1
+          lake run run-all-tests -- docs/reports > ../results/native-suites.log 2> ../results/native-suites.stderr.log
+          python3 ../evidence/Research/CurrentComposed/strict-native.py ../results
+          lake exe eventscore --suite yaml-test-suite > ../results/eventscore.log 2>&1
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
+            lake run "$gate" > "../results/$gate.log" 2>&1
+          done
+          lake run census-dashboard -- --check --md ../results/dashboard.md > ../results/dashboard-check.log 2>&1
+          lake run census-dashboard -- --diff "$OWNER" > ../results/dashboard-diff.log 2>&1
+          lake exe collect-stats > ../results/collect-stats.log 2>&1
+          lake run check-hygiene -- docs/reports/stats.json > ../results/hygiene.log 2>&1
+          cp docs/reports/stats.json ../results/stats.json
+      - name: Build and test language bindings
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y cmake libclang-dev python3-venv
+          python3 -m venv "$RUNNER_TEMP/bindings-venv"
+          "$RUNNER_TEMP/bindings-venv/bin/python3" -m pip install --quiet pytest pyyaml
+          export PYTHONNOUSERSITE=1
+          mkdir -p "$RUNNER_TEMP/bindings-venv/empty"
+          export PYTHONPATH="$RUNNER_TEMP/bindings-venv/empty"
+          export L4YAML_LIB="$PWD/ffi/out/libl4yaml.so"
+          export LD_LIBRARY_PATH="$PWD/ffi/out:$(lean --print-prefix)/lib/lean:${LD_LIBRARY_PATH:-}"
+          cmake -B ffi/out -S ffi > ../results/cmake-config.log 2>&1
+          cmake --build ffi/out --parallel 2 > ../results/cmake-build.log 2>&1
+          test -f ffi/out/libl4yaml.so && test -x ffi/out/tryparse_c
+          cargo build --manifest-path rust/l4yaml/Cargo.toml --release --example tryparse --jobs 2 > ../results/rust-build.log 2>&1
+          cargo test --manifest-path rust/Cargo.toml --workspace --release --locked --jobs 2 -- --test-threads=1 > ../results/rust-tests.log 2>&1
+          "$RUNNER_TEMP/bindings-venv/bin/python3" -m pytest Tests/test_python_ffi.py -q > ../results/python-ffi.log 2>&1
+          "$RUNNER_TEMP/bindings-venv/bin/python3" -m pytest python/tests/ -q > ../results/python-package.log 2>&1
+          export PATH="$RUNNER_TEMP/bindings-venv/bin:$PATH"
+          lake run cross-lang-compare -- docs/reports > ../results/cross-language.log 2>&1
+      - name: Replay the independent resolved-tag matrix on every merged TAG source
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p ../tag-check
+          cp ../evidence/Research/CurrentComposed/Qualification.lean ../tag-check/Qualification.lean
+          cp lean-toolchain ../tag-check/lean-toolchain
+          cat > ../tag-check/lakefile.lean <<'LAKE'
+          import Lake
+          open Lake DSL
+          package TagMatrix
+          require L4YAML from "../source"
+          lean_exe qualification where
+            root := `Qualification
+          LAKE
+          (cd ../tag-check && lake update && lake build qualification) > ../results/tag-matrix-build.log 2>&1
+          "$RUNNER_TEMP/bindings-venv/bin/python3" ../evidence/Research/CurrentComposed/replay.py ../tag-check/.lake/build/bin/qualification ../results/tag-matrix.json > ../results/tag-matrix.log 2>&1
+      - name: Freeze verified source and preserve exact candidate bundle
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 ../evidence/Research/CurrentComposed/verify.py
+          git diff --check
+          git add Tests/Guards/Proofs
+          if ! git diff --cached --quiet; then git commit -m "test(guards): measure PR $PR on exact current owner"; fi
+          test -z "$(git status --porcelain --untracked-files=no)"
+          git merge-base --is-ancestor "$OLD" HEAD
+          git merge-base --is-ancestor "$OWNER" HEAD
+          git rev-parse HEAD HEAD^{tree} > ../results/qualified-source.txt
+          git diff --binary "$INITIAL_SOURCE" HEAD > ../results/final-snapshot.patch
+          git bundle create ../results/qualified.bundle HEAD ^"$OLD" ^"$OWNER"
+          git bundle verify ../results/qualified.bundle > ../results/bundle-verify.log 2>&1
+          sha256sum ../results/qualified.bundle ../results/final-snapshot.patch > ../results/qualified.sha256
+          printf 'NATIVE_QUALIFIED PR=%s SOURCE=%s TREE=%s\n' "$PR" "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})"
+      - name: Verify API reference pages on the measured source
+        if: success()
+        working-directory: source
+        shell: bash
+        env:
+          LEAN_NUM_THREADS: 1
+        run: |
+          set -Eeuo pipefail
+          lake build :docs > ../results/api-docs.log 2>&1
+          test -s .lake/build/doc/index.html
+          if [ "$PR" = 302 ]; then
+            test -s .lake/build/doc/L4YAML/Output/Dump.html
+            test -s .lake/build/doc/L4YAML/Spec/CoreSchema.html
+            test -s .lake/build/doc/L4YAML/Proofs/Schema/CoreRecognizerBridge.html
+            grep -q coreTagCorrespondenceAll .lake/build/doc/L4YAML/Proofs/Schema/SchemaResolution.html
+          else
+            test -s .lake/build/doc/L4YAML/Output/Dump.html
+            test -s .lake/build/doc/L4YAML.html
+          fi
+          git diff --exit-code
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: source/.lake
+          key: remaining-pr-436-${{ matrix.pr }}-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: item565-preflight-pr-${{ matrix.pr }}
+          name: pr-${{ matrix.pr }}-refresh-evidence
           path: results/
           if-no-files-found: error
+
+
+
+
