@@ -1,0 +1,89 @@
+name: Qualify reconstructed original ownership
+on:
+  push:
+    branches: [test/scanner-source-rebuilt-qualification]
+permissions:
+  contents: read
+jobs:
+  bounded-reconstruction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      LEAN_NUM_THREADS: 1
+      ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
+      SOURCE: d16c121d11cd4e18e1e624904d5b7d3f677cc074
+      TREE: c88dc401b4f13083caefbca2142ba091f877ee4a
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: 025940e3b323c8b5c041d1f718750b78ed99581e
+          fetch-depth: 0
+          submodules: recursive
+          path: source
+          persist-credentials: false
+      - name: Restore exact new source and immutable production boundary
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results
+          printf '%s  %s\n' 76a75aafc0370afca7197ede1061631ade449cf6292d8fd085e48a3c1c04a067 ../evidence/Research/ScannerSourceRebuilt/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerSourceRebuilt/source.bundle > ../results/bundle-verify.log 2>&1
+          git fetch ../evidence/Research/ScannerSourceRebuilt/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
+          git checkout --detach "$SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$TREE"
+          git diff --exit-code 488b334a67c0737c86e72f0b011035efbcd6a42e -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests/Guards/Proofs/DeadDeclarationRoster.lean
+          git submodule update --init --recursive
+          git rev-parse HEAD HEAD^{tree} > ../results/source-identity.txt
+          cp ../evidence/Research/ScannerSourceRebuilt/source.bundle ../results/source.bundle
+      - name: Install pinned Lean
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: scanner-source-rebuilt-436-${{ github.run_id }}
+          restore-keys: |
+            scanner-source-rebuilt-436-
+            scanner-item566-436-
+            scanner-eof-436-
+      - name: Fresh dependency replay, controls, connected proof and independent axioms
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          bash research/scanner-source-reconstruction/replay.sh > ../results/replay.log 2>&1
+          receipt=$(sed -n 's/^Fresh bounded ownership reconstruction passed; logs: //p' ../results/replay.log)
+          test -d "$receipt"
+          cp -R "$receipt" ../results/fresh-replay
+          prior=$(sed -n 's/^Targeted replay passed; logs: //p' "$receipt/published-dependency-replay.log")
+          test -d "$prior"
+          mkdir -p ../results/dependency-logs
+          cp "$prior"/*.log ../results/dependency-logs/
+          git diff --exit-code 488b334a67c0737c86e72f0b011035efbcd6a42e -- L4YAML lean-toolchain lake-manifest.json lakefile.lean
+          git status --porcelain > ../results/worktree-status.txt
+      - uses: actions/cache/save@v4
+        if: success()
+        with:
+          path: source/.lake
+          key: scanner-source-rebuilt-436-${{ github.run_id }}
+      - name: Seal bounded qualification receipt
+        if: always()
+        run: |
+          find results -type f -print0 | sort -z | xargs -0 sha256sum > results.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scanner-source-rebuilt-${{ github.run_id }}
+          path: |
+            results
+            results.sha256
+          retention-days: 90
