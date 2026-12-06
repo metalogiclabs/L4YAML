@@ -25110,8 +25110,8 @@ example : ∃ tokens, scan "- [a]" = .ok tokens ∧ TraceOf "- [a]" (tokenEvents
   | error e => simp [hscan] at hn
   | ok tokens => exact ⟨tokens, rfl, dash_trace tokens hscan⟩
 
-/-- Withdraw each scanner-side guard on the same real opening: the floor,
-the parked token, or the bracket's right-of-indent landing. -/
+/-- Withdraw the parked token or move either side of the strict landing
+relation on the same real opening. Each perturbation must be rejected. -/
 def withdrawalControls : Bool :=
   match P158.stateAt "- [a]" 1 with
   | some q => match scanNextToken_preprocess q with
@@ -25122,6 +25122,16 @@ def withdrawalControls : Bool :=
     | _ => false
   | none => false
 
+/-- Keep the refuter's reach explicit: all fixtures yield steps, and the
+combined corpus/fixtures contain 270 depth-zero flow openings. -/
+def nonvacuous : Bool :=
+  fixtures.all (fun input => (P107.stepsOf input).isSome) &&
+  (rows.foldl (fun n input => match P107.stepsOf input with
+    | none => n
+    | some sts => n + (sts.filter fun (pre, post) => pre.flowLevel == 0 && 1 ≤ post.flowLevel).length) 0 == 270)
+
+example : nonvacuous = true := by native_decide
+
 example : withdrawalControls = true := by native_decide
 end P168
 
@@ -25131,6 +25141,7 @@ def testOriginalPark (state : IO.Ref TestCollector) : IO Unit := do
   check state "P168 actual depth-0 flow opens read a bracket and have no pending directive" P168.actualOpen
   check state "P168 every node-body token is outside the parked-token classifier" P168.tokenBoundary
   check state "P168 withdrawing each opening guard is rejected" P168.withdrawalControls
+  check state "P168 all 19 fixtures run and 270 base openings are exercised" P168.nonvacuous
 end P168Test
 
 namespace P147Test

@@ -558,6 +558,8 @@ corrBlock=0 corrScan=1 via="]
 -- 2026-11-23 (item 532, β PR 5): the content dispatch's holders 191 → 192 — `content_leaf_at` (ContentBridge).
 -- 2026-11-19 (item 529, β PR 3): `scanNextToken_dispatchContent` holders 186 → 187 — `TPendingNode.content_step_noPending`
 -- (StreamBridge) holds the content dispatch's `.ok`; edge / chain unmoved.
+-- Item 567: the same measured holder additions as DispatchPrice; content +1,
+-- preprocess +2. The edge and chain counts are unchanged.
 def expectedLadder : List String :=
   -- 2026-11-14: `StructDepth`'s `DInv_dispatchBlock` / `DInv_dispatchContent` / `DInv_preprocess` left with the module (owner's ruling,
   --   items 446–452): holders 144 → 143 (block), 185 → 184 (content), 256 → 255 (preprocess)
@@ -594,7 +596,7 @@ def expectedLadder : List String :=
    -- (`TraceOf/ContentBridge`) holds `hok` / `h_pre`: the T mask's content-step transport, route (μ).
    -- 2026-12-04 (§5.6 [39] `%` escapes): 197 → 198 — `propertyScanEscapesOk_of_dispatch` holds the `!` arm's `hok`.
    -- 2026-12-05 (item 565): 198 → 199 — `TPendingNode.props_floor` (StreamBridge) holds the property arm's `hok`.
-   "scanNextToken_dispatchContent holders=199 edge=3 chain=1",
+   "scanNextToken_dispatchContent holders=200 edge=3 chain=1",
    -- 2026-11-12 (item 487, S3 slice (4) PR 2): preprocess holders 251 → 254 — `tailOf_preprocess_eq`, `contentLead_of_interior`, `accum_step_content_traceK`.
    -- 2026-11-13 (item 489): 254 → 255 — `accum_step_content_pairB` holds `h_preprocess`.
    -- 2026-11-14 (item 490): 255 → 256 — `accum_step_content_pairK` holds `h_preprocess`.
@@ -602,7 +604,7 @@ def expectedLadder : List String :=
    -- `h_preprocess` (the flow fold's two steps); dispatchContent / dispatchBlockIndicators unmoved.
    -- 2026-12-02 (item 551): preprocess holders 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b).
    -- 2026-12-02 (item 552): preprocess holders 262 → 263 — `key_step_coupled` (StreamBridge).
-   "scanNextToken_preprocess holders=267 edge=18 chain=4"]
+   "scanNextToken_preprocess holders=269 edge=18 chain=4"]
 
 /-- **What §1's proofs spend.**  `drop=false` is the non-circularity check
     items 242 and 243 also carry: a measurement of what the escape costs may

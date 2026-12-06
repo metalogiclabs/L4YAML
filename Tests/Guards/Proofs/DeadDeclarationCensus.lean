@@ -147,9 +147,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `preprocess_goOut`, `tflowStackK_of_depth0`, `OpenResidue`, `open_facts_of_depth0`, `flow_open_of_depth0` (StreamBridge).
 -- A-orphan stays 94: the test lemma `P166.open_of_depth0` references `flow_open_of_depth0` (no library reader yet).
 -- Item 567 integration: four retained pure helpers; measured with dead-census.
+-- Original-park production fold: +8 net declarations (7 lemmas, parkToken);
+-- flow_open_from_original replaces flow_open_of_depth0. The measured campaign
+-- grows by eight; A-orphan and the exact protected roster are unchanged.
 -- The protected roster is unchanged as a set.
 def expectedDeadCensus : String :=
-  "population=14194 thm=10253 def=2552 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6064 thm=4319 A-campaign=1229 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
+  "population=14202 thm=10260 def=2553 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6072 thm=4326 A-campaign=1237 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

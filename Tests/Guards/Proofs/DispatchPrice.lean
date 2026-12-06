@@ -358,6 +358,8 @@ def expectedAlphabet : String := "prodTyped=175 prodSurf=96 prodSpec=58"
 -- (item 520's roster) deleted on the owner's ruling; eight of them held a scanner step as a premise.  dispHolders unmoved.
 -- Item 567 integration: 2135 → 2137, observed on this tree; the two added preprocess holders
 -- are `open_preprocess_events` and `openFacts_of_contentPark`.
+-- Item 567: six new holders replace flow_open_of_depth0 (+5); three
+-- token/bracket classifier helpers hold dispatch equations (+3 dispatch).
 def expectedSteps : String :=
 -- 2026-10-24 (B3 [66] col-0 threading): stepHolders 1819 → 1874, dispHolders 332 → 348, dispTwoCorr 29 → 31 —
 -- the gate/JSON-key/reservation lemmas hold the preprocess and dispatch step equations (1878/351 on the
@@ -431,7 +433,7 @@ def expectedSteps : String :=
 -- dispatch's decls 197 → 198 — `propertyScanEscapesOk_of_dispatch` (StructureProduction) holds the `!` arm's dispatch equation.
 -- 2026-12-05 (item 565): stepHolders 2131 → 2132, dispHolders 436 → 437, the content dispatch's decls 198 → 199 —
 -- `TPendingNode.props_floor` (StreamBridge) holds the property arm's dispatch equation (named from its statement).
-  "stepHolders=2137 dispHolders=437 dispTwoCorr=42 fns=75 fnsIx=26"  -- item 566: +3, `preprocess_goOut`, `open_facts_of_depth0`, `flow_open_of_depth0` (the first two hold a preprocess: decls 263 → 265; cause inferred from the statements)  -- item 561: +1, `SDepth0.step` holds one `scanNextToken`; 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
+  "stepHolders=2142 dispHolders=440 dispTwoCorr=42 fns=75 fnsIx=26"  -- item 566: +3, `preprocess_goOut`, `open_facts_of_depth0`, `flow_open_of_depth0` (the first two hold a preprocess: decls 263 → 265; cause inferred from the statements)  -- item 561: +1, `SDepth0.step` holds one `scanNextToken`; 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
 
 /-- **The ladder, at each population.**  `edge` is a production whose right
     endpoint is the step's output; `chain` requires a path to it from another
@@ -539,6 +541,8 @@ def expectedChainSpec : List Name :=
 -- `h_dispatch` / `h_preprocess`.
 -- 2026-11-14 (item 490): dispatchContent 184 → 185, preprocess 255 → 256 — `accum_step_content_pairK` holds
 -- `h_dispatch` / `h_preprocess`.
+-- Item 567: content_not_parkToken adds the content holder; the two new
+-- opening producers plus flow_open_inputs replace the old wrapper (+2 preprocess).
 def expectedPerFn : List String :=
   -- 2026-11-08 (item 459, review): dispatchContent decls 170 → 173 — the three `ScannerShape.dispatchContent_*_trace` consumers.
   -- 2026-11-08 (item 464, S3 slice (3) first PR): dispatchContent decls 173 → 175 — `ScannerShape.dispatchContent_{doubleQuoted,singleQuoted}_trace`.
@@ -548,10 +552,10 @@ def expectedPerFn : List String :=
   -- its two `dispatchContent_{plain,blockScalar}_tokens` helpers.
   -- 2026-11-14: `StructDepth.DInv_dispatchContent` / `DInv_preprocess` left with the module (owner's ruling, items 446–452); 2026-11-15 (item 512): +1 / +1, `marks_step_content`
   -- 2026-11-15 (item 517): +1 / +1, `content_km_transport_any` (`TraceOf/ContentBridge`) — the T mask's content-step transport.
-  ["scanNextToken_dispatchContent decls=199 chain=1",
+  ["scanNextToken_dispatchContent decls=200 chain=1",
    -- 2026-12-02 (item 551): preprocess 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b) holds the preprocess step's `.ok`.
    -- 2026-12-02 (item 552): preprocess 262 → 263 — `key_step_coupled` (StreamBridge) holds the preprocess step's `.ok`.
-   "scanNextToken_preprocess decls=267 chain=4"]
+   "scanNextToken_preprocess decls=269 chain=4"]
 
 /-- **The one worked precedent is outside the work.**  It is not in item 238's
     transitive set and not on either repair thread, so β.5 neither pays for it
