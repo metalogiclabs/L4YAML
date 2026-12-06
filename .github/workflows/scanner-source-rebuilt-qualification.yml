@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: d16c121d11cd4e18e1e624904d5b7d3f677cc074
-      TREE: c88dc401b4f13083caefbca2142ba091f877ee4a
+      SOURCE: 52b94f96d060e8ba6d3e34e1fc66890078fb2927
+      TREE: ef9176f8a2f6e1cf960808dfd821e85573808059
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,6 +34,10 @@ jobs:
           printf '%s  %s\n' 76a75aafc0370afca7197ede1061631ade449cf6292d8fd085e48a3c1c04a067 ../evidence/Research/ScannerSourceRebuilt/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerSourceRebuilt/source.bundle > ../results/bundle-verify.log 2>&1
           git fetch ../evidence/Research/ScannerSourceRebuilt/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = d16c121d11cd4e18e1e624904d5b7d3f677cc074
+          printf '%s  %s\n' f3b5a4416c52de9bea36fcc4bf0db9ba20ef444f220c3b9157988c9101ae7b4f ../evidence/Research/ScannerSourceRebuilt/log-repair.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerSourceRebuilt/log-repair.bundle > ../results/repair-bundle-verify.log 2>&1
+          git fetch ../evidence/Research/ScannerSourceRebuilt/log-repair.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           git checkout --detach "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
@@ -41,6 +45,7 @@ jobs:
           git submodule update --init --recursive
           git rev-parse HEAD HEAD^{tree} > ../results/source-identity.txt
           cp ../evidence/Research/ScannerSourceRebuilt/source.bundle ../results/source.bundle
+          cp ../evidence/Research/ScannerSourceRebuilt/log-repair.bundle ../results/log-repair.bundle
       - name: Install pinned Lean
         working-directory: source
         run: |

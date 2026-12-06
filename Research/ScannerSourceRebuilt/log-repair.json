@@ -1,0 +1,20 @@
+{
+  "source_commit": "52b94f96d060e8ba6d3e34e1fc66890078fb2927",
+  "source_tree": "ef9176f8a2f6e1cf960808dfd821e85573808059",
+  "base_source": "d16c121d11cd4e18e1e624904d5b7d3f677cc074",
+  "repair_bundle_sha256": "f3b5a4416c52de9bea36fcc4bf0db9ba20ef444f220c3b9157988c9101ae7b4f",
+  "change": "restore twelve historical packaged replay logs excluded by gitignore; exact original bytes from carrier8e8dcede",
+  "proof_files_changed": 0,
+  "original_reviewed_proof_files_recovered": 0,
+  "carrier_manifest_checks": 157,
+  "fresh_local_replay_exit": 0,
+  "concrete_boolean_replays": 108,
+  "unvalidated_axioms": 0,
+  "hosted_failures_explained": [
+    47702672263,
+    47704505988
+  ],
+  "independent_current_owner_supersedes_old_production_run": 47705053462,
+  "new_old_production_hosted_run_requested": false,
+  "repaired_local_evidence_sha256": "2ca774d36379a702f95da79fa0ffb610bdcfe4278e79d9971202611c733ec91a"
+}
