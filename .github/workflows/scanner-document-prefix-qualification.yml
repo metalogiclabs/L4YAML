@@ -1,0 +1,144 @@
+name: Qualify actual document-prefix ownership on item 569
+on:
+  push:
+    branches: [test/scanner-document-prefix-item569]
+permissions:
+  contents: read
+jobs:
+  document-prefix-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      LEAN_NUM_THREADS: 1
+      ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
+      SOURCE: 455b576bcb74eb9db999ac399732a4a499596c5d
+      TREE: c2ecd1f43c8f871141606e6fb49fb7a0ce7b35bd
+      OWNER: 4c4751598e47200c76b7669ba0f688ef34d64168
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: 4c4751598e47200c76b7669ba0f688ef34d64168
+          fetch-depth: 0
+          submodules: recursive
+          path: source
+          persist-credentials: false
+      - name: Restore frozen source and guard the production boundary
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results
+          printf '%s  %s\n' b10ca6738b3d8973cb8188b3b863f85710f846f18b57c1041dc519c90e5a6b6f ../evidence/Research/ScannerDocumentPrefix/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerDocumentPrefix/source.bundle > ../results/bundle-verify.log 2>&1
+          git fetch ../evidence/Research/ScannerDocumentPrefix/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
+          git checkout --detach "$SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$TREE"
+          git merge-base --is-ancestor "$OWNER" HEAD
+          git merge-base --is-ancestor 3fa4a09ea93211defd06bcac73e6de0aae27daf3 HEAD
+          git diff --exit-code "$OWNER" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+          git diff --exit-code 3fa4a09ea93211defd06bcac73e6de0aae27daf3 -- research/scanner-current-ownership
+          git rev-parse HEAD HEAD^{tree} > ../results/source-identity.txt
+          printf '%s\n' "$OWNER" > ../results/owner.txt
+          cp ../evidence/Research/ScannerDocumentPrefix/source.bundle ../results/source.bundle
+      - name: Install pinned Lean
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: scanner-document-prefix-436-${{ github.run_id }}
+          restore-keys: |
+            scanner-document-prefix-436-
+            scanner-current-owner-436-
+            scanner-item566-436-
+      - name: Controls, current-owner census, fresh proofs and independent replay
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          proof_status=0
+          bash research/scanner-prefix-ownership/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
+          receipt=$(sed -n 's/^Receipt directory: //p' ../results/replay.log | tail -1)
+          if [ -d "$receipt" ]; then
+            mkdir -p ../results/fresh-proof
+            find "$receipt" -maxdepth 1 -type f \( -name '*.log' -o -name '*.lean' -o -name '*.txt' -o -name '*.sha256' \) -exec cp '{}' ../results/fresh-proof/ \;
+          fi
+          if [ "$proof_status" != 0 ]; then
+            test ! -d ../results/fresh-proof || find ../results/fresh-proof -type f -name '*.log' -exec tail -15 '{}' \;
+            exit "$proof_status"
+          fi
+          git diff --exit-code "$OWNER" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+      - uses: actions/cache/save@v4
+        if: success()
+        with:
+          path: source/.lake
+          key: scanner-document-prefix-436-${{ github.run_id }}
+      - name: Seal exact bounded proof receipt
+        if: always()
+        run: |
+          find results -type f -print0 | sort -z | xargs -0 sha256sum > results.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scanner-document-prefix-${{ github.run_id }}
+          path: |
+            results
+            results.sha256
+          retention-days: 90
+  publish-qualified-source:
+    needs: document-prefix-proof
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      SOURCE: 455b576bcb74eb9db999ac399732a4a499596c5d
+      TREE: c2ecd1f43c8f871141606e6fb49fb7a0ce7b35bd
+      OWNER: 4c4751598e47200c76b7669ba0f688ef34d64168
+      TARGET: research/scanner-document-prefix-item569-qualified
+      ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publish only the qualified source and preserve original EOF
+        run: |
+          set -Eeuo pipefail
+          mkdir -p publication
+          printf '%s  %s\n' b10ca6738b3d8973cb8188b3b863f85710f846f18b57c1041dc519c90e5a6b6f Research/ScannerDocumentPrefix/source.bundle | sha256sum --strict -c
+          git ls-remote origin refs/heads/chore/scanner-eof-qualified > publication/original-before.txt
+          test "$(cut -f1 publication/original-before.txt)" = "$ORIGINAL"
+          git fetch https://github.com/nasa-jpl/L4YAML.git "$OWNER"
+          git bundle verify Research/ScannerDocumentPrefix/source.bundle
+          git fetch Research/ScannerDocumentPrefix/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
+          test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
+          git merge-base --is-ancestor "$OWNER" "$SOURCE"
+          git diff --exit-code "$OWNER" "$SOURCE" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+          existing=$(git ls-remote origin "refs/heads/$TARGET" | cut -f1)
+          if [ -n "$existing" ]; then
+            test "$existing" = "$SOURCE"
+          else
+            git push origin "$SOURCE:refs/heads/$TARGET"
+          fi
+          git ls-remote origin "refs/heads/$TARGET" > publication/published-source.txt
+          test "$(cut -f1 publication/published-source.txt)" = "$SOURCE"
+          git ls-remote origin refs/heads/chore/scanner-eof-qualified > publication/original-after.txt
+          cmp publication/original-before.txt publication/original-after.txt
+          printf '%s\t%s\t%s\n' "$TARGET" "$SOURCE" "$TREE" > publication/source.tsv
+          find publication -type f -print0 | sort -z | xargs -0 sha256sum > publication.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scanner-document-prefix-publication-${{ github.run_id }}
+          path: |
+            publication
+            publication.sha256
+          retention-days: 90
