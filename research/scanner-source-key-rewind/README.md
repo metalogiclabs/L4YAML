@@ -2,6 +2,12 @@
 
 Private research experiment, outside the library import graph. **Universal B/BF, all three R2 roots, remaining openings and capstone7.7 remain OPEN.** No upstream PR is submitted by this record.
 
+## Bare-document root source bootstrap
+
+`RootQuestionMappingSources` constructs the first bare-root map context/own slot and whole mapping family from actual sentinel-only/empty pending fields, real prefix/indentation, correspondence and dispatch. It requires no nonnegative parent source at sentinel -1 and introduces no marker-free stream restart. The root source preserves arbitrary supplied map tails. The generic producer inherits only standard three and the two existing key-production native sites.
+
+The two-space indented fixture starts at the real scanSeed and actual preprocessing. Full-state comparison caught an initial direct-preprocessed-dispatch mistake: the full scanner first clears allowDirectives and sets documentEverStarted. The corrected fixture follows that exact update, proves actual prefix1/full next-token identity, co-inhabits TDepth0 and the new S source, and really spends its created own mark2 at the actual colon/value through EOF. Both scanner and parser accept. No source/packet/EOF is asserted natively. See `root-birth-receipt.json`, `root-question-mapping-sources-review.md` and `packaged-root-birth-replay.log`. Universal root-prefix/phase supply and explicit-document/directive/implicit-colon births remain open; these bare-document roots are distinct from the three still-open critical R2 roots.
+
 ## Constructing a source for an actual pushed question row
 
 `QuestionMappingSources` preserves every old mapping context and constructs the newly appended mapping context and own-question ParentSlot at the actual dispatch cursor. The constructor consumes the original active ParentSlot or SeqSlot plus typed opening syntax, actual scanner correspondence and real stack invariants; it assumes no desired new context. The source disjunction carries full grammar capabilities, with no independent mode flag. The fixed-input SeqSlot case has a mapping-kind parent, genuinely adds a row, and co-inhabits the whole source family/new slot with actual TDepth0 at prefix5. The final combined proof uses the T producer directly, avoiding the unrelated older S fixture dependency described in the superseded review snapshot.
