@@ -1,17 +1,28 @@
 {
-  "source": "22fef8d6bba72d70a03afb4f235b26497e0f4291",
-  "tree": "01b6e80d5b11cf0828f34ed7f018c982058ca56f",
+  "source": "9c0f8aa62f9c3944eb3a0c80916b4d9880559cc6",
+  "tree": "31363e894e0b994e0cc5c9ff4f74be9da62a0190",
   "owner": "025940e3b323c8b5c041d1f718750b78ed99581e",
   "scope": "Independent EOF trace proof on landed owner; no #417 or other unmerged dependency.",
   "gap_fields_before": 6,
   "gap_fields_after": 5,
   "retired": "finish",
-  "caller_invariant": "Existing indicator fixture retains only actual terminal scanner state; no EOF trace or final-event equality.",
-  "local_adversarial": "65274/65274",
-  "qualification": "CANDIDATE. Full default/census/gates/bindings/API pending. Source is immutable; no automatic pin or proof rewriting.",
+  "caller_invariant": "Indicator fixture retains only actual terminal scanner state, without a completed EOF trace or final-event equality.",
+  "local": {
+    "guards": "1168/1168 jobs, exit 0 after measured pins",
+    "adversarial": "65274/65274 at proof source 22fef8d6; library/test source unchanged by guard-only 9c0f8aa62",
+    "axiom_profiles": "22 declarations; no unexpected axioms; full fold inherits 73 existing native sites",
+    "dead_roster": "No additions, removals or kind changes on measured final census; only population summary updated."
+  },
+  "qualification": "CANDIDATE: full default/native/gates/bindings/API pending. Immutable source; no automatic pin or proof rewriting.",
+  "bundle_sha256": "670d153d2f4b95a7b54bae26fd66f3b40eaec002354157bb9019aeed63d266e9",
   "residual": [
     "universal block invariant and three R2 ownership/ancestor continuation cases",
     "flow-opening producer obligations"
   ],
-  "lineage": "Extracted from e34493db/f9649336 reviewed EOF mechanism. Raw document-end gate separately derived from scanner execution; does not require their boundary classifier metadata."
+  "lineage": [
+    "EOF mechanism extracted from e34493db/f9649336 onto landed owner025940e3",
+    "Raw document-end gate independently derived from third consumed dot; no boundary classifier dependency",
+    "22fef8d6 proof source locally compiled and run",
+    "9c0f8aa62 measured census pins only; previous qualifier47626104925 preserved"
+  ]
 }
