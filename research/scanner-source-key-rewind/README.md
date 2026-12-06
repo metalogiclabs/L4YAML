@@ -2,6 +2,12 @@
 
 Private research experiment, outside the library import graph. **Universal B/BF, all three R2 roots, remaining openings and capstone7.7 remain OPEN.** No upstream PR is submitted by this record.
 
+## Mapping-source family and actual surviving-row selection
+
+`MappingSources` packages an original whole-map context for every nonnegative current mapping row. Its seed is proved for all inputs. Actual preprocessing preserves this component through arbitrary stack unwinding, using `PreprocessRows` to derive surviving rows at their exact original indices and the existing operational mark cover. Successful questions reusing the top row preserve the whole family, and every successful inside-flow step preserves it including the outer close. These are universal laws for this component, not a universal B/BF or new-row producer. New mapping pushes and all active grammar/event phases remain open; current history must match the same original source position as its context.
+
+The concrete family includes both real mapping rows before the same-width returned question, survives its actual preprocessing/scanKey, and is later restricted to the actual value state by explicit row/mark observations. A real preprocessing pop from three rows to two preserves the remaining root context and mark0. Eleven generic profiles use at most standard three, and the fixed-input native sites are printed. See `mapping-family-receipt.json`, `mapping-sources-review.md` and `packaged-mapping-family-replay.log`. The narrow replay freshly compiles this new suffix with exact previously verified prerequisites; the full research replay script includes it. No critical position or strict production consumer changes.
+
 ## Indentless sequence sources, question rebirth and frozen ancestor context
 
 `IndentlessSequenceSource` supplies the fixed block-in sequence-item/full-tail obligation at a real mapping row, from the original outer parent and actual implicit-key/value/dash syntax. `SequenceMapPrefix` preserves the original sequence source through a nested mapping question and value. The concrete cases retain owner0, preserve earlier completed sequence entries, and pay the later outer colon through EOF using the proper-ancestor packets. The enclosing sequence/map history must remain accessible for later siblings; a leaf slot alone is insufficient.

@@ -1,0 +1,52 @@
+{
+  "state": "WARRANTED mapping-source component laws; universal closure OPEN",
+  "production_commit": "488b334a67c0737c86e72f0b011035efbcd6a42e",
+  "production_tree": "a9242e28c808c846dabaa14242fdf047ea5ec25e",
+  "research_parent": "11030f0a67e929a23f483f569006ab59ce8cad5d",
+  "previous_carrier": "9f647c75dd5f35e55e0fc5e90b8530e072eaa072",
+  "archive": "mapping-family-evidence.tar.xz",
+  "archive_sha256": "7ca1fde93201878c65c7cd3507fc8e5803f3ab37f98b61649cb1a5ca1650de67",
+  "archive_bytes": 20208,
+  "internal_entries_checked": 26,
+  "new_lean_files": 4,
+  "generic_profiles": 11,
+  "generic_profiles_at_most_standard_three": 11,
+  "generic_native_custom_sorry_axioms": 0,
+  "source_sha256": {
+    "PreprocessRows.lean": "3011ac4ad055c472612cef2c9f5d03b1c729e133725fb419f8918a7f5c81812b",
+    "MappingSources.lean": "a6366f2744e9d0f7eb6dd947e20c5d901843b37ffa79a9aff99e5fbf415e859b",
+    "MappingSourcesAxioms.lean": "ab1eb25c27f80a6f4d4767fa77ed03451d062e7fafc01b7e6e357c5087154c9a",
+    "MappingSourcesFixture.lean": "dbfc9eee5cfe3782c2fc2e8cd60ac447652f17e0fba089d38102ed257178da38"
+  },
+  "prerequisite_source": {
+    "QuestionReplacementFixture.lean": "2fff8f50567cd426b0118174aafbd7b8d51e3eccbb1f32f14f667478aa5e3bf1"
+  },
+  "review": "mapping-sources-review.md",
+  "targeted_replay": {
+    "exit_code": 0,
+    "log": "packaged-mapping-family-replay.log",
+    "scope": "Fresh new core/axioms/fixture suffix plus fresh unchanged QuestionReplacementFixture export, reusing exact prior verified dependency workspace; replay.sh syntax checked and extended; entire updated script not rerun here",
+    "previous_verified_replay_directory": "/tmp/l4yaml-key-rewind.po9vLR"
+  },
+  "warranted": [
+    "empty seed component for every input",
+    "actual same-index surviving rows under arbitrary unwind and successful preprocessing",
+    "current entire mapping-source family preserved by successful preprocessing without caller row or mark survival assumptions",
+    "family preserved by all successful inside-flow steps including outer close",
+    "family preserved by real no-push block scanKey under actual declared stack invariants",
+    "concrete two-mapping-row family, actual question rebirth and actual child-row pop3to2"
+  ],
+  "post_pop_boundary": "Root whole-map context and actual mark0 preserved; no new Owner0 certificate or packet payment constructed after the pop. Histories and active syntax remain separate and must match the original source.",
+  "critical_positions_retired": 0,
+  "strict_six_term_four_producer_failure": "unchanged",
+  "new_row_source_birth": "OPEN",
+  "universal_B": "OPEN",
+  "full_BF": "OPEN",
+  "R2_roots": "all three OPEN",
+  "remaining_openings_and_five_gap_fields": "OPEN",
+  "production_consumers_changed": false,
+  "full_integrated_qualification": "NOT RUN: universal producers uninhabited",
+  "submission_ready": false,
+  "upstream_submission_or_merge": false,
+  "next_residual": "Construct source contexts for new mapping rows from original active parent/sequence/root/implicit-key syntax at actual scanner operations; retain matching source/history and own-question identity, active T/S syntax and event coupling. Existing-row family preservation is reusable without redoing these proofs."
+}
