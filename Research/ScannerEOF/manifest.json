@@ -1,0 +1,17 @@
+{
+  "source": "22fef8d6bba72d70a03afb4f235b26497e0f4291",
+  "tree": "01b6e80d5b11cf0828f34ed7f018c982058ca56f",
+  "owner": "025940e3b323c8b5c041d1f718750b78ed99581e",
+  "scope": "Independent EOF trace proof on landed owner; no #417 or other unmerged dependency.",
+  "gap_fields_before": 6,
+  "gap_fields_after": 5,
+  "retired": "finish",
+  "caller_invariant": "Existing indicator fixture retains only actual terminal scanner state; no EOF trace or final-event equality.",
+  "local_adversarial": "65274/65274",
+  "qualification": "CANDIDATE. Full default/census/gates/bindings/API pending. Source is immutable; no automatic pin or proof rewriting.",
+  "residual": [
+    "universal block invariant and three R2 ownership/ancestor continuation cases",
+    "flow-opening producer obligations"
+  ],
+  "lineage": "Extracted from e34493db/f9649336 reviewed EOF mechanism. Raw document-end gate separately derived from scanner execution; does not require their boundary classifier metadata."
+}
