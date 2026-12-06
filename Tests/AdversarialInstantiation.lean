@@ -24733,6 +24733,12 @@ def statesOf (s : String) : List ScannerState := Id.run do
     | _ => return acc.reverse
   return acc.reverse
 
+/-- Successful steps of every reached prefix, including a row later refused. -/
+def reachedSteps (input : String) : List (ScannerState × ScannerState) :=
+  (statesOf input).filterMap fun pre => match scanNextToken pre with
+    | .ok (some post) => some (pre, post)
+    | _ => none
+
 def tally (rows : List String) : Row := Id.run do
   let mut n := 0; let mut same := 0; let mut ph := 0; let mut be := 0; let mut id := 0; let mut other := 0
   for s in rows do
@@ -25170,13 +25176,11 @@ def fixtures : List String :=
   ["...\n[a]", "...\r\n{a: b}", "...\r[a]", "... \n  [a]", "... # c\n[a]",
    "...\n# c\n\n[a]", "a\n...\n[b]", "[a]\n...\n{b: c}",
    "--- a\n...\n[b]", "%TAG !e! tag:x\n--- !e!a a\n...\n[b]",
-   "... [a]", "...\t[a]", "...#c\n[a]", "...", "", "[a]"]
+   "... [a]", "...\t[a]", "...#c\n[a]", "...", "", "[a]", "...\n[a] @"]
 
 def rows : List String := P113.allRows ++ P118.extraRows ++ P135.extraRows ++ fixtures
 
-def landing : Bool := rows.all fun input => match P107.stepsOf input with
-  | none => true
-  | some steps => steps.all fun (pre, post) =>
+def landing : Bool := rows.all fun input => (P166.reachedSteps input).all fun (pre, post) =>
     if pre.flowLevel == 0 && 1 ≤ post.flowLevel && afterEnd pre then
       match scanNextToken_preprocess pre with
       | .ok (some (prep, c)) => decide (pre.line < prep.line ∧ (c = '[' ∨ c = '{')) &&
@@ -25184,9 +25188,7 @@ def landing : Bool := rows.all fun input => match P107.stepsOf input with
       | _ => false
     else true
 
-def openings : Nat := rows.foldl (fun n input => match P107.stepsOf input with
-  | none => n
-  | some steps => n + (steps.filter fun (pre, post) =>
+def openings : Nat := rows.foldl (fun n input => n + ((P166.reachedSteps input).filter fun (pre, post) =>
       pre.flowLevel == 0 && 1 ≤ post.flowLevel && afterEnd pre).length) 0
 
 def lowLevelVsProduction (input : String) : Bool × Bool :=
@@ -25205,9 +25207,7 @@ def contentBoundary : Bool := P92.kinds.all fun (_, tok) =>
   (!tok.isNodeBody || contentTokenB s) &&
     (!contentTokenB s || (!P168.parkTokenB s && !afterEnd s))
 
-def dispatchTokens : Bool := rows.all fun input => match P107.stepsOf input with
-  | none => true
-  | some steps => steps.all fun (pre, _) => match scanNextToken_preprocess pre with
+def dispatchTokens : Bool := rows.all fun input => (P166.reachedSteps input).all fun (pre, _) => match scanNextToken_preprocess pre with
     | .ok (some (prep, c)) =>
       let ad := P148.adOf prep
       (match scanNextToken_dispatchFlowIndicators ad c with
@@ -25220,8 +25220,12 @@ def dispatchTokens : Bool := rows.all fun input => match P107.stepsOf input with
        else true)
     | _ => true
 
+def refusedPrefixRetained : Bool :=
+  (P107.stepsOf "...\n[a] @").isNone && (P166.reachedSteps "...\n[a] @").length == 3
+
+example : refusedPrefixRetained = true := by native_decide
 example : landing = true := by native_decide
-example : openings = 16 := by native_decide
+example : openings = 17 := by native_decide
 example : contentBoundary = true := by native_decide
 example : dispatchTokens = true := by native_decide
 example : lowLevelVsProduction "...#c\n[a]" = (true, false) := by native_decide
@@ -25377,7 +25381,8 @@ end P169
 namespace P169Test
 def testDocumentEndLanding (state : IO.Ref TestCollector) : IO Unit := do
   check state "P169 document-end flow openings cross a line and hold no pending handles" P169.landing
-  check state "P169 document-end opening observations count 16" (P169.openings == 16)
+  check state "P169 document-end opening observations count 17" (P169.openings == 17)
+  check state "P169 refused row retains its three successful prefix steps" P169.refusedPrefixRetained
   check state "P169 completed-content tokens distinguish parks and document markers" P169.contentBoundary
   check state "P169 real content/flow dispatch tokens match the classifier" P169.dispatchTokens
 end P169Test
@@ -25401,9 +25406,7 @@ def commentOkB (s : ScannerState) : Bool := s.col == 0 || match s.peekBack? with
   | none => true
   | some c => L4YAML.CharPredicates.isWhiteSpaceBool c || L4YAML.CharPredicates.isLineBreakBool c || c == '\uFEFF'
 
-def states (input : String) : List ScannerState :=
-  [L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanSeed input] ++
-    ((P107.stepsOf input).getD []).map (·.2)
+def states (input : String) : List ScannerState := P166.statesOf input
 
 def rows : List String := P113.allRows ++ P118.extraRows ++ P135.extraRows ++ fixtures
 

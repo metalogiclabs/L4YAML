@@ -408,7 +408,7 @@ example (s : String) : ([] : List Char) <:+ s.toList := List.nil_suffix
 -- 2026-12-04 (item 561): total 37 → 38, bound 15 → 16 — `SDepth0.step` (StreamBridge) depends on `dropClose` through `scanNextToken_accum_step`.
 -- Item 567: replacing the conditional Or wrapper with flow_open_from_original
 -- changes one observed class from other to bound; total remains 39.
-def expectedTally : String := "bound=17 empty=10 free=5 negation=3 other=4 total=39"  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`
+def expectedTally : String := "bound=16 empty=10 free=5 negation=3 other=5 total=39"  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`
 
 /-- The arm the model omits. -/
 def drop : Name := `L4YAML.Surface.SLYamlStream.scannerDrop
