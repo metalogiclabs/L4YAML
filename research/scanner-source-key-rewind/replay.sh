@@ -87,6 +87,14 @@ export LEAN_PATH="$rewind_base_path:$rewind_run"
   lean -o QuestionDispatchRoute.olean QuestionDispatchRoute.lean > question-dispatch-route-proof.log 2>&1
   lean QuestionDispatchRouteAxioms.lean > question-dispatch-route-axioms.log 2>&1
   lean QuestionDispatchRouteFixture.lean > question-dispatch-route-fixture.log 2>&1
+  lean -o FrozenRootQuestionControl.olean FrozenRootQuestionControl.lean > frozen-root-question-control.log 2>&1
+  lean -o FrozenRootQuestion.olean FrozenRootQuestion.lean > frozen-root-question-proof.log 2>&1
+  lean FrozenRootQuestionAxioms.lean > frozen-root-question-axioms.log 2>&1
+  lean -o FrozenRootQuestionFixture.olean FrozenRootQuestionFixture.lean > frozen-root-question-fixture.log 2>&1
+  lean RightOpeningControl.lean > right-opening-control.log 2>&1
+  lean -o RightOpeningMetadata.olean RightOpeningMetadata.lean > right-opening-metadata-proof.log 2>&1
+  lean RightOpeningMetadataAxioms.lean > right-opening-metadata-axioms.log 2>&1
+  lean RightOpeningMetadataFixture.lean > right-opening-metadata-fixture.log 2>&1
   if rg -q 'sorryAx|error:' proof.log axioms.log fixture.log map-proof.log map-axioms.log map-fixture.log trace-proof.log trace-axioms.log trace-fixture.log receipt-proof.log receipt-axioms.log receipt-refusal-fixture.log trace-runtime-fixture.log; then exit 1; fi
   if rg -q 'sorryAx|error:' question-frame-proof.log question-frame-fixture.log frozen-history-proof.log frozen-history-axioms.log frozen-history-fixture.log; then exit 1; fi
   if rg -q 'sorryAx|error:' owner-source-proof.log owner-source-fixture.log owner-map-proof.log owner-map-axioms.log owner-map-fixture.log owner-row-proof.log owner-row-axioms.log owner-row-fixture.log owner-continuation-proof.log owner-continuation-axioms.log owner-continuation-fixture.log; then exit 1; fi
@@ -95,5 +103,6 @@ export LEAN_PATH="$rewind_base_path:$rewind_run"
   if rg -q 'sorryAx|error[:(]|declaration uses .sorry' question-mapping-sources-*.log; then exit 1; fi
   if rg -q 'sorryAx|error[:(]|declaration uses .sorry' root-question-mapping-sources-*.log; then exit 1; fi
   if rg -q 'sorryAx|error[:(]|declaration uses .sorry' no-pending-root-sources-*.log question-dispatch-route-*.log; then exit 1; fi
+  if rg -q 'sorryAx|error[:(]|declaration uses .sorry' frozen-root-question-*.log right-opening-*.log; then exit 1; fi
 )
 printf 'Targeted replay passed; logs: %s\n' "$rewind_run"
