@@ -22811,7 +22811,7 @@ example {sp_start sp_block sp_base sp_tok : SurfPos} {s' : ScannerState} {m : Na
     (h_corr : ScannerSurfCorr s' sp_tok)
     (h_go : goOut s'.tokens.toList [] = (ev_c ++ ev_o ++ evs, []))
     (h_token : contentToken s' = true)
-    (h_gate : s'.col ≠ 0 → ¬ (ScannerCoupling.CommentOk s' ∧ s'.peek? = some '#')) :
+    (h_gate : s'.col ≠ 0 → ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk s' ∧ s'.peek? = some '#')) :
     TDepth0 sp_start s' :=
   ⟨false, sp_block, sp_tok, ev_c, ev_o ++ evs, [], ⟨h_stream, by simpa [List.append_assoc] using h_go⟩,
     .pendingContent sp_block sp_tok sp_tok ev_c (ev_o ++ evs)
@@ -25006,36 +25006,6 @@ lemma at4_none {s : ScannerState} (hs : P158.stateAt "- [a]" 4 = some s) :
   | error e => simp [hx]
   | ok o => cases o <;> simp [hx]
 
-lemma dash_finish {s : ScannerState} (hs : P158.stateAt "- [a]" 4 = some s)
-    (hD : Depth0 ⟨"- [a]".toList, 0⟩ s) :
-    ∃ col, TLYamlStream ⟨"- [a]".toList, 0⟩ ⟨[], col⟩
-      (tokenEvents ((unwindIndents s (-1)).emit .streamEnd).tokens) := by
-  have hn : s.input = "- [a]" ∧ s.offset = 5 ∧ s.col = 5 ∧ s.directivesPresent = false ∧
-      tokenEvents ((unwindIndents s (-1)).emit .streamEnd).tokens = tokenEvents s.tokens :=
-    at_read (P := fun q => q.input = "- [a]" ∧ q.offset = 5 ∧ q.col = 5 ∧ q.directivesPresent = false ∧
-      tokenEvents ((unwindIndents q (-1)).emit .streamEnd).tokens = tokenEvents q.tokens) hs (by native_decide)
-  have hgo : (goOut s.tokens.toList []).2 = [] := at_read (P := fun q => (goOut q.tokens.toList []).2 = []) hs (by native_decide)
-  obtain ⟨⟨b, bl, sn, ec, eo, p, hS, hP, hcorr, hflag⟩, _⟩ := hD
-  have hb : b = false := by
-    cases b with
-    | false => rfl
-    | true => have := hflag rfl; simp [hn.2.2.2.1] at this
-  subst b
-  have hsn : sn = ⟨[], 5⟩ := by
-    have hf := hcorr.chars_from
-    rw [hn.1, hn.2.1] at hf
-    have hc := CharsFromOffset_unique hf (CharsFromOffset.at_end (input := "- [a]") 5 (by decide))
-    have hcol := hcorr.col_eq
-    cases sn
-    simp_all
-  subst sn
-  have hp : p = [] := by simpa [hS.events] using hgo
-  subst p
-  refine ⟨5, ?_⟩
-  rw [hn.2.2.2.2, hS.total]
-  exact TPendingNode.close_with_ssl hS hP
-    (.withComment _ _ _ (.noSep _ _ (.eof 5)) (.nil _))
-
 /-- One bounded, fully inhabited fold. Its state sets identify only the five
 actual scanner states of this fixture; they are not a universal block invariant. -/
 lemma dash_gap : ScanTraceGap
@@ -25293,36 +25263,6 @@ lemma at4_none {s : ScannerState} (hs : P158.stateAt "...\n[a]" 4 = some s) :
   | error e => simp [hx]
   | ok o => cases o <;> simp [hx]
 
-lemma doc_finish {s : ScannerState} (hs : P158.stateAt "...\n[a]" 4 = some s)
-    (hD : Depth0 ⟨"...\n[a]".toList, 0⟩ s) :
-    ∃ col, TLYamlStream ⟨"...\n[a]".toList, 0⟩ ⟨[], col⟩
-      (tokenEvents ((unwindIndents s (-1)).emit .streamEnd).tokens) := by
-  have hn : s.input = "...\n[a]" ∧ s.offset = 7 ∧ s.col = 3 ∧ s.directivesPresent = false ∧
-      tokenEvents ((unwindIndents s (-1)).emit .streamEnd).tokens = tokenEvents s.tokens :=
-    at_read (P := fun q => q.input = "...\n[a]" ∧ q.offset = 7 ∧ q.col = 3 ∧ q.directivesPresent = false ∧
-      tokenEvents ((unwindIndents q (-1)).emit .streamEnd).tokens = tokenEvents q.tokens) hs (by native_decide)
-  have hgo : (goOut s.tokens.toList []).2 = [] := at_read (P := fun q => (goOut q.tokens.toList []).2 = []) hs (by native_decide)
-  obtain ⟨⟨b, bl, sn, ec, eo, p, hS, hP, hcorr, hflag⟩, _⟩ := hD
-  have hb : b = false := by
-    cases b with
-    | false => rfl
-    | true => have := hflag rfl; simp [hn.2.2.2.1] at this
-  subst b
-  have hsn : sn = ⟨[], 3⟩ := by
-    have hf := hcorr.chars_from
-    rw [hn.1, hn.2.1] at hf
-    have hc := CharsFromOffset_unique hf (CharsFromOffset.at_end (input := "...\n[a]") 7 (by decide))
-    have hcol := hcorr.col_eq
-    cases sn
-    simp_all
-  subst sn
-  have hp : p = [] := by simpa [hS.events] using hgo
-  subst p
-  refine ⟨3, ?_⟩
-  rw [hn.2.2.2.2, hS.total]
-  exact TPendingNode.close_with_ssl hS hP
-    (.withComment _ _ _ (.noSep _ _ (.eof 3)) (.nil _))
-
 /-- One bounded, fully inhabited fold. Its state sets identify only the five
 actual scanner states of this fixture; they are not a universal block invariant. -/
 lemma doc_gap : ScanTraceGap
@@ -25389,6 +25329,11 @@ end P169Test
 The naive gate at every completed scanner cursor is false: a plain scalar
 can consume the whitespace that makes the following comment legal. -/
 namespace P170
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.StreamAccum
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.DocBridge
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.Serialization.TokenEvents
 open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TokenEvents
 
 def fixtures : List String :=
@@ -25419,6 +25364,45 @@ def needsConsumedWhite : Bool :=
 example : transport = true := by native_decide
 example : 0 < eofCount := by native_decide
 example : needsConsumedWhite = true := by native_decide
+/-- Direct production content dispatch retains the original consumed comment separator. -/
+def before : ScannerState :=
+  { (ScannerState.mk' "a # c").emit .streamStart with allowDirectives := false, documentEverStarted := true }
+
+def paidB : Bool := match scanNextToken_dispatchContent before 'a' with
+  | .ok post => contentToken post && post.directivesPresent == false &&
+    goOut post.tokens.toList [] == ([], []) &&
+    (match scanNextToken post with | .ok none => true | _ => false)
+  | _ => false
+
+lemma actual_plain_eof : ∃ post, scanNextToken_dispatchContent before 'a' = .ok post ∧
+    ∃ col, TLYamlStream ⟨"a # c".toList, 0⟩ ⟨[], col⟩
+      (tokenEvents ((unwindIndents post (-1)).emit .streamEnd).tokens) := by
+  have hb : paidB = true := by native_decide
+  unfold paidB at hb
+  split at hb
+  · rename_i post hd
+    simp only [Bool.and_eq_true, beq_iff_eq] at hb
+    obtain ⟨⟨⟨hct, hdir⟩, hgo⟩, hn⟩ := hb
+    have hnone : scanNextToken post = .ok none := by
+      revert hn
+      cases scanNextToken post with
+      | error e => simp
+      | ok o => cases o <;> simp
+    have hinit := initial_corr "a # c" "a # c".toList (chars_from_zero_toList _)
+    have hc : ScannerSurfCorr before ⟨"a # c".toList, 0⟩ :=
+      ⟨hinit.chars_from, hinit.col_eq, hinit.end_eq, hinit.input_prefix, hinit.indent_cols_nonneg⟩
+    obtain ⟨gram, scan, ht, hrun, hc', hgate⟩ := ContentBridge.content_leaf_at 0 hc
+      (by native_decide) (by native_decide) (fun _ => by native_decide)
+      (by decide) (by decide) (by decide) (by decide) (by decide) hd (Nat.zero_le _)
+    have hs : TSLYamlStream ⟨"a # c".toList, 0⟩ post ⟨"a # c".toList, 0⟩ [] [] [] :=
+      ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), hgo⟩
+    have hp : TPendingNode ⟨"a # c".toList, 0⟩ post false ⟨"a # c".toList, 0⟩ scan [] [] [] :=
+      .pendingContent _ scan gram [] [] (fun mid hssl =>
+        TLYamlStream.bareRoute (.nil _) mid []
+          (.flowInBlock 0 .blockIn _ _ gram mid [] (.inline _ _ _ (.startOfLine _))
+            (.content _ _ _ _ _ ht) hssl)) hrun hct hgate
+    exact ⟨post, hd, finish_of_tdepth0 ⟨false, _, _, [], [], [], hs, hp, hc', nofun⟩ hdir hnone⟩
+  · cases hb
 end P170
 
 namespace P170Test
@@ -25426,6 +25410,7 @@ def testEofGate (state : IO.Ref TestCollector) : IO Unit := do
   check state "P170 EOF unwind and stream end preserve the complete token events" P170.transport
   check state "P170 actual EOF observations are nonempty" (0 < P170.eofCount)
   check state "P170 plain scalar consumes the comment's required whitespace" P170.needsConsumedWhite
+  check state "P170 original plain producer reaches the general EOF theorem" P170.paidB
 end P170Test
 
 namespace P147Test
