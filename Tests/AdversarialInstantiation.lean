@@ -23081,7 +23081,7 @@ lemma park_openFacts (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) (s_
       (.nil _) (hl ▸ SCDirectivesEnd.mk [' ', '[', 'a', ']']) hb
     simpa using this
   · unfold NextIsSep; rw [hpk]; decide
-  · rintro _ _ _ _ _ ⟨j, _, hj, _⟩; omega
+  · left; rintro _ _ _ _ _ ⟨j, _, hj, _⟩; omega
 
 /-- **`flow_open_step` run on it**: `FlowInv` for the real state after the `[` of `--- [a]`. -/
 lemma flowInv_parked (s2 : ScannerState) (h : stateAt "--- [a]" 2 = some s2) :
@@ -23576,7 +23576,7 @@ example {sp_start sp_gram sp_block sp_flow sp_scan sp_blockT : SurfPos} {sc s_pr
       ¬ WhiteRunUnderRun m sp_mid sp_prep) :
     OpenFacts sp_start sc s_prep c :=
   ⟨sp_gram, sp_block, sp_block, sp_flow, sp_scan, sp_blockT, ev_c, ev_o, m, h_stream, h_stack, h_flowT,
-    h_pending, h_corr, b, hS.stream, h_tr.trans hS.events, .inl ⟨park, h_floor, h_next, h_nur⟩⟩
+    h_pending, h_corr, b, hS.stream, h_tr.trans hS.events, .inl ⟨park, h_floor, h_next, .inl h_nur⟩⟩
 
 -- the producer, line start: nothing beyond the transport
 example {sp_start sp_gram sp_block sp_flow sp sp_blockT : SurfPos} {sc s_prep : ScannerState} {c : Char}
@@ -24560,6 +24560,166 @@ def testParkTie (state : IO.Ref TestCollector) : IO Unit := do
   check state "P165 G3 fixtures row by row; a key open behind a scalar lands left of the floor" P165.g3
 end P165Test
 
+/-! ## Priority 166 — successful preprocessing preserves the full event/handle pair.
+Written before integrating the retained proof. Read every actual step, including dedents,
+and distinguish a successful preprocessing from a refused or EOF case. -/
+namespace P166
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+
+def handles : List (List String) := [[], ["!e!"], ["!!", "!e!"], ["!e!", "!e!"]]
+
+def transport (input : String) : Bool :=
+  match P107.stepsOf input with
+  | none => true
+  | some steps => steps.all fun (s, _) =>
+    match scanNextToken_preprocess s with
+    | .ok (some (p, _)) => handles.all fun hs =>
+      decide (goOut p.tokens.toList hs = goOut s.tokens.toList hs)
+    | _ => true
+
+def fixtures : List String :=
+  ["", "[a]", "- [a]", "? [a]", "k: [a]", "&x [a]", "!t {a: b}", "--- [a]",
+   "k:\n  - a\nx: [b]", "k:\n  x:\n    - a\ny: {b: c}", "a\n...\n[b]",
+   "%TAG !e! tag:example.com,2026:\n--- !e!x [a]", "- a\r\n- [b]",
+   "- a\r- [b]", "é:\n  - ü\nx: [b]", "k:\n\t[a]", "--- [", "&x\n*x"]
+
+def g1 : Bool := (P113.allRows ++ P118.extraRows ++ P135.extraRows ++ fixtures).all transport
+
+/-- At least one actual preprocessing writes block ends; testing only unchanged
+arrays or reserved placeholders would miss the block-context transport. -/
+def g2 : Bool := fixtures.any fun input =>
+  match P107.stepsOf input with
+  | none => false
+  | some steps => steps.any fun (s, _) =>
+    match scanNextToken_preprocess s with
+    | .ok (some (p, _)) => decide (p.indents.size < s.indents.size) &&
+      (p.tokens.toList.drop s.tokens.size).any (fun t => t.val == .blockEnd)
+    | _ => false
+
+/-- All 23 token constructors, no tokens / singleton / prefix / suffix,
+empty and nested stacks, and unwind budgets 0/1/2/3. The equality includes
+pending handles, so directives and document markers cannot be silently lost. -/
+def g3 : Bool := P92.kinds.all fun (_, tok) =>
+  ([[], [tok], [.tagDirective "!e!" "tag:x", tok], [tok, .documentStart]] : List (List YamlToken)).all fun ts =>
+  ([#[], #[⟨-1, false⟩], #[⟨-1, false⟩, ⟨0, false⟩, ⟨2, true⟩]] : List (Array IndentEntry)).all fun inds =>
+  let s := { ScannerState.mk' " [a]" with
+    tokens := (ts.map fun t => { pos := ⟨0, 0, 0⟩, val := t }).toArray, indents := inds }
+  handles.all fun hs =>
+    decide (goOut (saveSimpleKey s).tokens.toList hs = goOut s.tokens.toList hs) &&
+    (List.range 4).all fun fuel =>
+      decide (goOut (unwindIndentsLoop s (-1) fuel).tokens.toList hs = goOut s.tokens.toList hs)
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+
+section ParkProducer
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge L4YAML.Proofs.StreamAccum
+open L4YAML.Proofs.PreprocessIndentStable L4YAML.Proofs.CouplingBridge
+
+/-- A nonzero-floor park, built on the actual state after `-`. The enclosing
+sequence route is constructed, not assumed; preprocessing events are derived
+by the library. The only premise identifies the actual scanner state. -/
+lemma dash_openFacts {s prep : ScannerState} {c : Char}
+    (hs : P158.stateAt "- [a]" 1 = some s)
+    (hp : scanNextToken_preprocess s = .ok (some (prep, c))) :
+    OpenFacts ⟨"- [a]".toList, 0⟩ s prep c := by
+  obtain ⟨s0, hs0, d, b⟩ := P161.sdepth0_at "- [a]" 1 (by native_decide)
+  rw [hs] at hs0
+  cases hs0
+  obtain ⟨flag, g, bl, fl, sn, hg, hfl, hpn, hdir, hcorr, hbl⟩ := d
+  have hn : (match P158.stateAt "- [a]" 1 with
+    | some q => decide (q.input = "- [a]" ∧ q.offset = 1 ∧ q.col = 1 ∧
+        q.flowLevel = 0 ∧ q.directivesPresent = false ∧
+        goOut q.tokens.toList [] = ([], []))
+    | none => false) = true := by native_decide
+  rw [hs] at hn
+  obtain ⟨hi, ho, hc, hz, hd, he⟩ : s.input = "- [a]" ∧ s.offset = 1 ∧ s.col = 1 ∧
+      s.flowLevel = 0 ∧ s.directivesPresent = false ∧ goOut s.tokens.toList [] = ([], []) := by
+    simpa using hn
+  have hchars : CharsFromOffset "- [a]" 1 [' ', '[', 'a', ']'] := by
+    have h := chars_from_zero_toList "- [a]"
+    change CharsFromOffset "- [a]" 0 ('-' :: [' ', '[', 'a', ']']) at h
+    have ht := chars_from_cons_tail h
+    have hnext : (String.Pos.Raw.next "- [a]" ⟨0⟩).byteIdx = 1 := by decide
+    rwa [hnext] at ht
+  have hsn : sn = ⟨[' ', '[', 'a', ']'], 1⟩ := by
+    have hf := hcorr.chars_from
+    rw [hi, ho] at hf
+    have hch := CharsFromOffset_unique hf hchars
+    have hco := hcorr.col_eq
+    cases sn
+    simp_all
+  subst sn
+  have ht : TSLYamlStream ⟨"- [a]".toList, 0⟩ s ⟨"- [a]".toList, 0⟩ [] [] [] :=
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by simpa using he⟩
+  have park : ContentPark ⟨"- [a]".toList, 0⟩ ⟨[' ', '[', 'a', ']'], 1⟩ c [] 1 [] := by
+    refine .block 0 [] fun mid ev node => ?_
+    have hnode : TBlockNode 0 .blockIn ⟨"- [a]".toList, 0⟩ mid ev := by
+      simpa using TBlockNode.blockSeq 0 .blockIn 0 _ _ _ mid [] ev (.none _)
+        (sslComments_refl_of_col0 (by rfl))
+        (.single 0 _ _ _ ⟨[' ', '[', 'a', ']'], 1⟩ mid ev (.zero _) (.mk _ 0) (by intro mid h; cases h with | mk _ _ _ hns => exact (not_isNsChar_of_white ' ' (by decide)) hns) node)
+    simpa using TLYamlStream.bareRoute (.nil ⟨"- [a]".toList, 0⟩) mid ev hnode
+  obtain ⟨floor, next, _⟩ := P165.floor_of_at hs (by native_decide : P165.floorAt "- [a]" 1 1 = true)
+  have right : s.currentIndent < (prep.col : Int) := by
+    have hr : (match P158.stateAt "- [a]" 1 with
+      | some q => match scanNextToken_preprocess q with
+        | .ok (some (p, _)) => decide (q.currentIndent < (p.col : Int))
+        | _ => false
+      | none => false) = true := by native_decide
+    rw [hs] at hr
+    simpa [hp] using hr
+  apply openFacts_of_contentPark ⟨flag, g, bl, fl, _, hg, hfl, hpn, hdir, hcorr, hbl⟩ b hz hd ht
+    hcorr park floor next hp right
+  exact .inl (by decide)
+
+lemma dash_flowInv {s : ScannerState} (hs : P158.stateAt "- [a]" 2 = some s) :
+    FlowInv ⟨"- [a]".toList, 0⟩ s := by
+  obtain ⟨before, hb, hok⟩ := P158.stateAt_succ hs
+  have hn : (match P158.stateAt "- [a]" 1, P158.stateAt "- [a]" 2 with
+    | some a, some b => decide (a.flowLevel = 0 ∧ 1 ≤ b.flowLevel)
+    | _, _ => false) = true := by native_decide
+  rw [hb, hs] at hn
+  have hd : before.flowLevel = 0 ∧ 1 ≤ s.flowLevel := by simpa using hn
+  exact flow_open_step _ before s hok hd.1 hd.2 (fun _ _ hp => dash_openFacts hb hp)
+
+/-- Carry that same real opening through the scalar and the base close. -/
+lemma dash_closed {s4 : ScannerState} (h4 : P158.stateAt "- [a]" 4 = some s4) :
+    Depth0 ⟨"- [a]".toList, 0⟩ s4 := by
+  obtain ⟨s3, h3, step34⟩ := P158.stateAt_succ h4
+  obtain ⟨s2, h2, step23⟩ := P158.stateAt_succ h3
+  have hn : (match P158.stateAt "- [a]" 2, P158.stateAt "- [a]" 3, P158.stateAt "- [a]" 4 with
+    | some a, some b, some c => decide (1 ≤ a.flowLevel ∧ 1 ≤ b.flowLevel ∧ c.flowLevel = 0)
+    | _, _, _ => false) = true := by native_decide
+  rw [h2, h3, h4] at hn
+  have hd : 1 ≤ s2.flowLevel ∧ 1 ≤ s3.flowLevel ∧ s4.flowLevel = 0 := by simpa using hn
+  have f3 := (flow_fold_step _ s2 s3 step23 hd.1 (dash_flowInv h2)).1 hd.2.1
+  exact (flow_fold_step _ s3 s4 step34 hd.2.1 f3).2 hd.2.2
+
+example : ∃ s, P158.stateAt "- [a]" 2 = some s ∧ FlowInv ⟨"- [a]".toList, 0⟩ s := by
+  have hex : (P158.stateAt "- [a]" 2).isSome = true := by native_decide
+  cases hs : P158.stateAt "- [a]" 2 with
+  | none => simp [hs] at hex
+  | some s => exact ⟨s, rfl, dash_flowInv hs⟩
+
+example : ∃ s, P158.stateAt "- [a]" 4 = some s ∧ Depth0 ⟨"- [a]".toList, 0⟩ s := by
+  have hex : (P158.stateAt "- [a]" 4).isSome = true := by native_decide
+  cases hs : P158.stateAt "- [a]" 4 with
+  | none => simp [hs] at hex
+  | some s => exact ⟨s, rfl, dash_closed hs⟩
+end ParkProducer
+end P166
+namespace P166Test
+def testPreprocessEvents (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P166 successful preprocessing preserves events and pending handles on corpus and fixtures" P166.g1
+  check state "P166 nonvacuous dedent control writes blockEnd" P166.g2
+  check state "P166 every token kind, handles, stack boundaries and unwind budgets 0/1/2/3" P166.g3
+end P166Test
+
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -25025,6 +25185,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P163Test.testConverseSkeleton state
   P164Test.testLang0 state
   P165Test.testParkTie state
+  P166Test.testPreprocessEvents state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
