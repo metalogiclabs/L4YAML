@@ -1,0 +1,13 @@
+Actual first close:inside_steps=5;marks=[0];assurance=([L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "x",
+  L4YAML.Proofs.Serialization.SerializationWellFormed.Event.useAlias "x"],
+ [])
+Actual first close:inside_steps=5;marks=[0];assurance=([L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "x",
+  L4YAML.Proofs.Serialization.SerializationWellFormed.Event.useAlias "x"],
+ [])
+Actual first close:inside_steps=5;marks=[0, 2];assurance=([L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "x",
+  L4YAML.Proofs.Serialization.SerializationWellFormed.Event.useAlias "x"],
+ [])
+Actual first close:inside_steps=5;marks=[0, 2];assurance=([L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "x",
+  L4YAML.Proofs.Serialization.SerializationWellFormed.Event.useAlias "x"],
+ [])
+Common family execution control:4 accepted;exact nonempty assurance prefix observed before composed-chain proofs. Generic adapter prototype predates this control.
