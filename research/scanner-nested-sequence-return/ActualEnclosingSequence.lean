@@ -18,8 +18,8 @@ the enclosing row and the next dash produces its resumed arbitrary-tail
 S/T source and live park. No after grammar,source,owner or row premise. -/
 lemma NestedSequenceCompletedOrigins.actual_enclosing_dash {start : SurfPos} {prior : List Event}
     {before prep after : ScannerState}
-    {old : Fin before.indents.size}
-    (phase : NestedSequenceCompletedOrigins start prior before old) (bundle : ScanBundle before)
+    {old : Fin before.indents.size} {oldSlot : SurfPos}
+    (phase : NestedSequenceCompletedOrigins start prior before old oldSlot) (bundle : ScanBundle before)
     (walk : scanNextToken_preprocess before = .ok (some (prep,'-')))
     (block : prep.inFlow = false)
     (dispatch : scanNextToken_dispatchBlockIndicators
@@ -29,7 +29,7 @@ lemma NestedSequenceCompletedOrigins.actual_enclosing_dash {start : SurfPos} {pr
     (real : LastTokenReal before.tokens) (later : before.line < prep.line)
     (nonzero : before.col ≠ 0)
     (landingColumn : before.indents[old].column = (prep.col : Int)) : SequenceTraceOrigins start prior after := by
-  obtain ⟨child,oldSlot,innerSlot,gram,scan,childTop,proper,source,retained,context,_,_,corr,whites,itemS,itemT⟩ := phase.origin
+  obtain ⟨child,innerSlot,gram,scan,childTop,proper,source,retained,context,_,_,corr,whites,itemS,itemT⟩ := phase.origin
   obtain ⟨dash,prepared⟩ := scanNextToken_preprocess_corr before scan corr prep '-' walk
   obtain ⟨line,comments,_,indent⟩ := actual_sequence_continuation_layout corr whites next nic real later
     walk prepared block dispatch

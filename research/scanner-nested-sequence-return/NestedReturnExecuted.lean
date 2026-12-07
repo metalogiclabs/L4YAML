@@ -196,34 +196,35 @@ lemma outerItemFlags (n b : Bool) : (outerItemPrep n b).inFlow = false ∧
     (outerDashState n b).currentIndent < ((outerItemPrep n b).col:Int) := by cases n <;> cases b <;> native_decide
 lemma outerItemBundle (n b : Bool) : ScanBundle (outerItemState n b) := (outerDashBundle n b).step (outerItemStep n b)
 
-lemma nestedStarted (n b : Bool) : ∃ parent : Fin (nestedDashState n b).indents.size,
-    parent.val = (dash n b).indents.size-1 ∧ NestedSequenceOrigins (start n b) [] (nestedDashState n b) parent :=
-  (dashOrigins n b).actual_nested_dash (dashBundle n b) (nestedDashWalk n b)
+lemma nestedStarted (n b : Bool) : ∃ (parent : Fin (nestedDashState n b).indents.size) (parentSlot : SurfPos),
+    parent.val = (dash n b).indents.size-1 ∧ NestedSequenceOrigins (start n b) [] (nestedDashState n b) parent parentSlot := by
+  obtain ⟨parent,parentSlot,index,_,current⟩ := (dashOrigins n b).actual_nested_dash (dashBundle n b) (nestedDashWalk n b)
     (nestedDashFlags n b).1 (nestedDashRaw n b) (nestedDashFlags n b).2
+  exact ⟨parent,parentSlot,index,current⟩
 
-lemma innerCompleted1 (n b : Bool) : ∃ parent : Fin (firstItemState n b).indents.size,
-    parent.val = (dash n b).indents.size-1 ∧ NestedSequenceCompletedOrigins (start n b) [] (firstItemState n b) parent := by
-  obtain ⟨parent,index,current⟩ := nestedStarted n b
+lemma innerCompleted1 (n b : Bool) : ∃ (parent : Fin (firstItemState n b).indents.size) (parentSlot : SurfPos),
+    parent.val = (dash n b).indents.size-1 ∧ NestedSequenceCompletedOrigins (start n b) [] (firstItemState n b) parent parentSlot := by
+  obtain ⟨parent,parentSlot,index,current⟩ := nestedStarted n b
   obtain ⟨returned,same,finished⟩ := current.actual_leaf (nestedDashBundle n b) (firstItemWalk n b)
     (firstItemFlags n b).1 (firstItemFlags n b).2.1 (by decide) (by decide) (by decide) (by decide) (by decide)
     (firstItemRaw n b) (firstItemFlags n b).2.2
-  exact ⟨returned,same.trans index,finished⟩
+  exact ⟨returned,parentSlot,same.trans index,finished⟩
 
-lemma innerContinued (n b : Bool) : ∃ parent : Fin (nextInnerState n b).indents.size,
-    parent.val = (dash n b).indents.size-1 ∧ NestedSequenceOrigins (start n b) [] (nextInnerState n b) parent := by
-  obtain ⟨parent,index,current⟩ := innerCompleted1 n b
+lemma innerContinued (n b : Bool) : ∃ (parent : Fin (nextInnerState n b).indents.size) (parentSlot : SurfPos),
+    parent.val = (dash n b).indents.size-1 ∧ NestedSequenceOrigins (start n b) [] (nextInnerState n b) parent parentSlot := by
+  obtain ⟨parent,parentSlot,index,current⟩ := innerCompleted1 n b
   obtain ⟨returned,same,continued⟩ := current.actual_inner_dash (firstItemBundle n b) (nextInnerWalk n b)
     (nextInnerFlags n b).1 (nextInnerRaw n b) (nextInnerFlags n b).2.1 (nextInnerFlags n b).2.2.1
     (nextInnerFlags n b).2.2.2.1 (nextInnerFlags n b).2.2.2.2.1 (nextInnerFlags n b).2.2.2.2.2
-  exact ⟨returned,same.trans index,continued⟩
+  exact ⟨returned,parentSlot,same.trans index,continued⟩
 
-lemma innerCompleted2 (n b : Bool) : ∃ parent : Fin (secondItemState n b).indents.size,
-    parent.val = (dash n b).indents.size-1 ∧ NestedSequenceCompletedOrigins (start n b) [] (secondItemState n b) parent := by
-  obtain ⟨parent,index,current⟩ := innerContinued n b
+lemma innerCompleted2 (n b : Bool) : ∃ (parent : Fin (secondItemState n b).indents.size) (parentSlot : SurfPos),
+    parent.val = (dash n b).indents.size-1 ∧ NestedSequenceCompletedOrigins (start n b) [] (secondItemState n b) parent parentSlot := by
+  obtain ⟨parent,parentSlot,index,current⟩ := innerContinued n b
   obtain ⟨returned,same,finished⟩ := current.actual_leaf (nextInnerBundle n b) (secondItemWalk n b)
     (secondItemFlags n b).1 (secondItemFlags n b).2.1 (by decide) (by decide) (by decide) (by decide) (by decide)
     (secondItemRaw n b) (secondItemFlags n b).2.2
-  exact ⟨returned,same.trans index,finished⟩
+  exact ⟨returned,parentSlot,same.trans index,finished⟩
 
 /-- Observe optional rows before using any proof-dependent Fin index. -/
 lemma originalParentObservation (n b : Bool) :
@@ -236,7 +237,7 @@ lemma originalParentColumn (n b : Bool) (parent : Fin (secondItemState n b).inde
   have changed := congrArg (fun i : Nat => ((secondItemState n b).indents[i]?).map IndentEntry.column) index
   exact Option.some.inj (found.symm.trans (changed.trans (originalParentObservation n b)))
 lemma produced (n b : Bool) : SequenceTraceOrigins (start n b) [] (outerDashState n b) := by
-  obtain ⟨parent,index,current⟩ := innerCompleted2 n b
+  obtain ⟨parent,parentSlot,index,current⟩ := innerCompleted2 n b
   exact current.actual_enclosing_dash (secondItemBundle n b) (outerDashWalk n b)
     (outerDashFlags n b).1 (outerDashRaw n b) (outerDashFlags n b).2.1 (outerDashFlags n b).2.2.1
     (outerDashFlags n b).2.2.2.1 (outerDashFlags n b).2.2.2.2.1 (outerDashFlags n b).2.2.2.2.2
@@ -263,10 +264,10 @@ lemma strictCompleted (n b : Bool) : ∃ (_slot gram scan : SurfPos) (level : Fi
   obtain ⟨slot,level,gram,scan,top,source,_,corr,whites,itemS,_⟩ := (completed n b).origin
   exact ⟨slot,gram,scan,level,corr,whites,source.pending_content_pack (marked_le_top_row (outerItemBundle n b).mono top) itemS⟩
 lemma connected (n b : Bool) :
-    (∃ parent : Fin (firstItemState n b).indents.size, parent.val = (dash n b).indents.size-1 ∧
-      NestedSequenceCompletedOrigins (start n b) [] (firstItemState n b) parent) ∧
-    (∃ parent : Fin (secondItemState n b).indents.size, parent.val = (dash n b).indents.size-1 ∧
-      NestedSequenceCompletedOrigins (start n b) [] (secondItemState n b) parent) ∧
+    (∃ (parent : Fin (firstItemState n b).indents.size) (parentSlot : SurfPos), parent.val = (dash n b).indents.size-1 ∧
+      NestedSequenceCompletedOrigins (start n b) [] (firstItemState n b) parent parentSlot) ∧
+    (∃ (parent : Fin (secondItemState n b).indents.size) (parentSlot : SurfPos), parent.val = (dash n b).indents.size-1 ∧
+      NestedSequenceCompletedOrigins (start n b) [] (secondItemState n b) parent parentSlot) ∧
     SequenceTraceOrigins (start n b) [] (outerDashState n b) ∧ CompletedTraceOrigins (start n b) [] (outerItemState n b) ∧
     CompletedOwnerFamily (start n b) [] (outerItemState n b) ∧
     L4YAML.Proofs.RegisterWitness.markedCols (outerItemState n b) = (if n then [0,2] else [0]) ∧ (scan (input n b)).isOk = true :=

@@ -1,4 +1,44 @@
-# Original nested-sequence continuation and enclosing return
+# Current candidate:one original root and actual frame continuations
+
+New parent-slot-indexed API/frame invariant CANDIDATE after independently
+qualified9f37de99/run47835655133. Original source9f remains frozen,separate
+from this refinement. Six affected API/execution modules recompile;all four
+prior concrete nested/repeated/dedented chains still compile.
+
+OriginalSequencePending stores ONE original root SeqSlotPair/SeqTraceRetain,
+actual mapping-source family,live T stream/park and exact prior++events,
+and paired grammar continuations over sequenceFramePath. That path is
+computed from ACTUAL rows;the established root is a sequence ROLE even if
+its row kind is mapping,all higher sequence-subtree rows are physical.
+No independent current SequenceTraceOrigins/source is assumed or stored.
+Current S/T source and recursive owners are PRODUCED from this root/path.
+Existing KeyFrames/TResumeFrames substitution retains every outer future
+tail instead of flattening intermediate levels through nil.
+
+Initialization from the actual current sequence producer and actual proper
+nested-dash preservation compile WITHOUT a depth bound. Root identity,event
+prefix and arbitrary future tails remain exact;after sources/owners/grammar/
+paths are not inputs. The matching parent slot now remains an explicit
+index and the producer returns its real BEFORE cursor correspondence.
+
+Fourteen proof/profile modules compile. Current18-root local profile PASS:
+17 standard-only;actual_push raw5 with2/2 nonstandard claims independently
+Boolean-replayed under unchanged policy. Invariant shape checks forbid an
+independent current-source field/True escape;actual producer input checks
+forbid caller after-source/grammar/owner premises. This profile DOES NOT yet
+replace the full prior27-root construction/dependency/cohort audit,which
+must rerun after the API refinement,nor independent qualification.
+
+Reader/completed and dedented continuation transfers for THIS SAME invariant
+remain OPEN. The next decisive experiment is a real depth3 subtree with
+repeated inner items and TWO enclosing returns,retaining all intermediate
+future tails. Other phases/physical alternatives and total all-phase B/BF
+remain OPEN;all3 global R2/ScanTraceGap OPEN;retirements0. EOFcd7163c6 remains
+exact,separate;reviewed recovery0/12;typed siblingdb75b63f not integrated;
+no production/runtime/guard/census edits or closure PR.
+
+Historical source9f37de99 boundary (its exact independent receipt is the
+authority;these measurements do not qualify the current refinement):
 
 NEW RECONSTRUCTION,CANDIDATE after full local compilation/audit. Independent
 qualification pending. Base7564c382 independently qualified inrun47828862470/

@@ -1,0 +1,21 @@
+Original-frame standard profile PASS:L4YAML.Proofs.StreamAccum.KeyFrames.pop;raw=1
+Original-frame standard profile PASS:L4YAML.Proofs.StreamAccum.KeyFrames.substitute;raw=1
+Original-frame standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TResumeFrames.substitute;raw=1
+Original-frame standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlotPair.item_frames;raw=2
+Original-frame standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceItemContext.item_frames;raw=2
+Original-frame standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceItemContext.route_frames;raw=2
+Original-frame standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.rowFrame_width;raw=0
+Original-frame standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.sequenceFramePath_top;raw=2
+Original-frame standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.sequenceFramePath_push;raw=2
+Original-frame standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.RowsFrom.prefix;raw=2
+Original-frame standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.sequenceFramePath_prefix;raw=2
+Original-frame standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.sequenceFramePath_head;raw=3
+Original-frame standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.sequenceFramePath_width;raw=2
+Original-frame standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceTraceOrigins.original_frames;raw=3
+Original-frame standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.fill_context;raw=3
+Original-frame standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.original_source;raw=3
+Original-frame standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.trace_origins;raw=3
+Original-frame actual profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.actual_push;raw=5;replay=2/2
+ONE retained original root and ACTUAL row-derived paired frame path produce the current S/T source and recursive owners.
+Initial producer and actual proper nested-dash preservation have no depth bound;arbitrary prefixes/tails retained.
+Reader/completed/dedented transfers and total phase coverage still OPEN;all3 global R2/B/BF/ScanTraceGap OPEN;retirements0.

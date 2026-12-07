@@ -14,9 +14,9 @@ namespace L4YAML.Proofs.Serialization.TraceOf.OwnerSource
 /-- Actual current inner role plus the ORIGINAL outer sequence role and
 its grammar context. A mapping-kind outer row is allowed. -/
 structure NestedSequenceOrigins (start : SurfPos) (prior : List Event) (sc : ScannerState)
-    (parent : Fin sc.indents.size) : Prop where
+    (parent : Fin sc.indents.size) (parentSlot : SurfPos) : Prop where
   phase : SequenceTraceOrigins start prior sc
-  enclosing : ∃ (child : Fin sc.indents.size) (parentSlot slot : SurfPos),
+  enclosing : ∃ (child : Fin sc.indents.size) (slot : SurfPos),
     child.val = sc.indents.size-1 ∧ parent.val < child.val ∧ ScannerSurfCorr sc slot ∧
     SeqSlotPair start parentSlot prior sc parent ∧ SeqTraceRetain start parentSlot prior sc parent ∧
     SequenceItemContext sc parent child parentSlot slot []
@@ -32,8 +32,8 @@ lemma SequenceTraceOrigins.actual_nested_dash {start : SurfPos} {prior : List Ev
     (dispatch : scanNextToken_dispatchBlockIndicators
       (if prep.allowDirectives then {prep with allowDirectives := false,documentEverStarted := true} else prep)
       '-' = .ok (some after))
-    (right : before.currentIndent < (prep.col : Int)) : ∃ parent : Fin after.indents.size, parent.val = before.indents.size-1 ∧
-      NestedSequenceOrigins start prior after parent := by
+    (right : before.currentIndent < (prep.col : Int)) : ∃ (parent : Fin after.indents.size) (parentSlot : SurfPos), parent.val = before.indents.size-1 ∧
+      ScannerSurfCorr before parentSlot ∧ NestedSequenceOrigins start prior after parent parentSlot := by
   obtain ⟨parentSlot,old,top,parentColumn,original,retained,corr⟩ := phase.origin
   obtain ⟨dash,prepared⟩ := scanNextToken_preprocess_corr before parentSlot corr prep '-' walk
   have arrays := preprocess_indents_at_or_right walk (Int.le_of_lt right)
@@ -172,7 +172,7 @@ lemma SequenceTraceOrigins.actual_nested_dash {start : SurfPos} {prior : List Ev
     change old.val < after.indents.size-1
     have := old.isLt
     omega
-  exact ⟨parent,top,⟨result,slot,child,rfl,slotColumn,sequenceSource,childRetained,atSlot⟩,
-    child,parentSlot,slot,rfl,proper,atSlot,originalAfter,retainedAfter,context⟩
+  exact ⟨parent,parentSlot,top,corr,⟨result,slot,child,rfl,slotColumn,sequenceSource,childRetained,atSlot⟩,
+    child,slot,rfl,proper,atSlot,originalAfter,retainedAfter,context⟩
 
 end L4YAML.Proofs.Serialization.TraceOf.OwnerSource

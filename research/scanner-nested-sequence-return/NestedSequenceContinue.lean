@@ -14,8 +14,8 @@ namespace L4YAML.Proofs.Serialization.TraceOf.OwnerSource
 /-- Reuse the independently qualified actual same-column producer AND
 preserve the enclosing ORIGINAL sequence source/grammar context. -/
 lemma NestedSequenceCompletedOrigins.actual_inner_dash {start : SurfPos} {prior : List Event}
-    {before prep after : ScannerState} {parent : Fin before.indents.size}
-    (current : NestedSequenceCompletedOrigins start prior before parent) (bundle : ScanBundle before)
+    {before prep after : ScannerState} {parent : Fin before.indents.size} {parentSlot : SurfPos}
+    (current : NestedSequenceCompletedOrigins start prior before parent parentSlot) (bundle : ScanBundle before)
     (walk : scanNextToken_preprocess before = .ok (some (prep,'-')))
     (block : prep.inFlow = false)
     (dispatch : scanNextToken_dispatchBlockIndicators
@@ -24,9 +24,9 @@ lemma NestedSequenceCompletedOrigins.actual_inner_dash {start : SurfPos} {prior 
     (next : NextIsSep before) (nic : before.needIndentCheck = false)
     (real : LastTokenReal before.tokens) (later : before.line < prep.line)
     (sameColumn : before.currentIndent = (prep.col : Int)) :
-    ∃ returned : Fin after.indents.size, returned.val = parent.val ∧ NestedSequenceOrigins start prior after returned := by
+    ∃ returned : Fin after.indents.size, returned.val = parent.val ∧ NestedSequenceOrigins start prior after returned parentSlot := by
   have produced := current.inner.actual_sequence_continue bundle walk block dispatch next nic real later sameColumn
-  obtain ⟨child,parentSlot,oldSlot,gram,scan,top,lower,original,retained,context,_,_,corr,whites,itemS,itemT⟩ := current.origin
+  obtain ⟨child,oldSlot,gram,scan,top,lower,original,retained,context,_,_,corr,whites,itemS,itemT⟩ := current.origin
   obtain ⟨slot,level,levelTop,slotColumn,_,_,atSlot⟩ := produced.origin
   obtain ⟨dash,prepared⟩ := scanNextToken_preprocess_corr before scan corr prep '-' walk
   obtain ⟨line,comments,_,indent⟩ := actual_sequence_continuation_layout corr whites next nic real later walk prepared block dispatch
@@ -82,7 +82,7 @@ lemma NestedSequenceCompletedOrigins.actual_inner_dash {start : SurfPos} {prior 
   have movedContext := (context.reindex parentRow childRow).following_dash completedS completedT indentation token safe
   have nextContext : SequenceItemContext after returned level parentSlot slot [] := by
     simpa only [List.nil_append] using movedContext
-  exact ⟨returned,rfl,produced,level,parentSlot,slot,levelTop,by change parent.val < level.val; omega,atSlot,
+  exact ⟨returned,rfl,produced,level,slot,levelTop,by change parent.val < level.val; omega,atSlot,
     original.reindex parentRow (fun c member _ => cover c member),
     retained.reindex parentRow (fun c member _ => cover c member),nextContext⟩
 

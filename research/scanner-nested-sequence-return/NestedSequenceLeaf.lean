@@ -13,9 +13,9 @@ namespace L4YAML.Proofs.Serialization.TraceOf.OwnerSource
 /-- The completed INNER item with both original roles and their linked
 S/T grammar context. Every selected level is an actual current row. -/
 structure NestedSequenceCompletedOrigins (start : SurfPos) (prior : List Event) (sc : ScannerState)
-    (parent : Fin sc.indents.size) : Prop where
+    (parent : Fin sc.indents.size) (parentSlot : SurfPos) : Prop where
   phase : CompletedSequenceProduced start prior sc
-  origin : ∃ (child : Fin sc.indents.size) (parentSlot slot gram scan : SurfPos),
+  origin : ∃ (child : Fin sc.indents.size) (slot gram scan : SurfPos),
     child.val = sc.indents.size-1 ∧ parent.val < child.val ∧
     SeqSlotPair start parentSlot prior sc parent ∧ SeqTraceRetain start parentSlot prior sc parent ∧
     SequenceItemContext sc parent child parentSlot slot [] ∧
@@ -25,14 +25,15 @@ structure NestedSequenceCompletedOrigins (start : SurfPos) (prior : List Event) 
     (∀ mid, SSLComments gram mid → TBlockIndented (width sc child) .blockIn slot mid [])
 
 lemma NestedSequenceCompletedOrigins.inner {start : SurfPos} {prior : List Event} {sc : ScannerState}
-    {parent : Fin sc.indents.size} (current : NestedSequenceCompletedOrigins start prior sc parent) : CompletedTraceOrigins start prior sc := by
-  obtain ⟨child,outerSlot,slot,gram,scan,top,_,_,_,_,source,retained,corr,white,itemS,itemT⟩ := current.origin
+    {parent : Fin sc.indents.size} {parentSlot : SurfPos}
+    (current : NestedSequenceCompletedOrigins start prior sc parent parentSlot) : CompletedTraceOrigins start prior sc := by
+  obtain ⟨child,slot,gram,scan,top,_,_,_,_,source,retained,corr,white,itemS,itemT⟩ := current.origin
   exact ⟨current.phase,slot,child,gram,scan,top,source,retained,corr,white,itemS,itemT⟩
 
 lemma NestedSequenceOrigins.actual_leaf {start : SurfPos} {prior : List Event}
     {before prep after : ScannerState} {ch : Char}
-    {parent : Fin before.indents.size}
-    (current : NestedSequenceOrigins start prior before parent) (bundle : ScanBundle before)
+    {parent : Fin before.indents.size} {parentSlot : SurfPos}
+    (current : NestedSequenceOrigins start prior before parent parentSlot) (bundle : ScanBundle before)
     (walk : scanNextToken_preprocess before = .ok (some (prep,ch)))
     (block : prep.inFlow = false)
     (notDoc : (if prep.allowDirectives then {prep with allowDirectives := false,documentEverStarted := true} else prep).col = 0 →
@@ -41,8 +42,8 @@ lemma NestedSequenceOrigins.actual_leaf {start : SurfPos} {prior : List Event}
     (step : scanNextToken_dispatchContent
       (if prep.allowDirectives then {prep with allowDirectives := false,documentEverStarted := true} else prep) ch = .ok after)
     (proper : before.currentIndent < (prep.col : Int)) : ∃ returned : Fin after.indents.size, returned.val = parent.val ∧
-      NestedSequenceCompletedOrigins start prior after returned := by
-  obtain ⟨child,parentSlot,slot,top,lower,corr,original,retained,context⟩ := current.enclosing
+      NestedSequenceCompletedOrigins start prior after returned parentSlot := by
+  obtain ⟨child,slot,top,lower,corr,original,retained,context⟩ := current.enclosing
   obtain ⟨actual,gram,scan,index,topAfter,childSource,childRetained,atScan,whites,itemT,itemS,_⟩ :=
     current.phase.actual_leaf_at bundle corr top walk block notDoc amp alias tag literal folded step proper
   have arrays := preprocess_indents_at_or_right walk (Int.le_of_lt proper)
@@ -71,7 +72,7 @@ lemma NestedSequenceOrigins.actual_leaf {start : SurfPos} {prior : List Event}
   have retainedAfter : SeqTraceRetain start parentSlot prior after actualParent := retainedActive.content step rfl
   have contextAfter := context.reindex parentRow childRow
   have completed := current.phase.phase.actual_leaf_live bundle walk block notDoc amp alias tag literal folded step proper
-  exact ⟨actualParent,rfl,completed,actual,parentSlot,slot,gram,scan,topAfter,by change parent.val < actual.val; omega,
+  exact ⟨actualParent,rfl,completed,actual,slot,gram,scan,topAfter,by change parent.val < actual.val; omega,
     originalAfter,retainedAfter,contextAfter,childSource,childRetained,atScan,whites,itemS,itemT⟩
 
 end L4YAML.Proofs.Serialization.TraceOf.OwnerSource

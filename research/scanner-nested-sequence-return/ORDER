@@ -7,4 +7,9 @@ NestedSequenceLeaf
 ActualEnclosingSequence
 NestedSequenceContinue
 NestedReturnExecuted
+OriginalFrameSubstitution
+OriginalFramePath
+OriginalSequencePending
+OriginalSequencePush
+OriginalSequenceFrameProfile
 NestedReturnBoundary
