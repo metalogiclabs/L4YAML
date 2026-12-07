@@ -1,0 +1,103 @@
+name: Item 583 completed sequence cover probe
+on:
+  push:
+    branches: [test/item583-completed-sequence-cover-probe]
+    paths:
+      - '.github/workflows/item583-completed-sequence-cover-probe.yml'
+      - 'Research/Item583CompletedSequenceCover/**'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      LEAN_NUM_THREADS: 1
+      OWNER: d1ed51182c266e4ad0345b147dc2ba571a1ed996
+      MODULE: L4YAML/Proofs/Production/StreamAccum.lean
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: d1ed51182c266e4ad0345b147dc2ba571a1ed996
+          submodules: recursive
+          path: source
+          persist-credentials: false
+      - name: Install pinned Lean and verify owner source
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results
+          test "$(git rev-parse HEAD)" = "$OWNER"
+          test "$(git hash-object "$MODULE")" = 0a8194eaef81229d12306ef6ed4a9279978aceab
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: scanner-item583-probe-436-${{ github.run_id }}
+          restore-keys: |
+            scanner-document-prefix-436-
+            scanner-current-owner-436-
+            scanner-item566-436-
+      - name: Build baseline and run candidate and falsification probes
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          script=../evidence/Research/Item583CompletedSequenceCover/probe.py
+          lake build +L4YAML.Proofs.Production.StreamAccum > ../results/baseline-build.log 2>&1 || { tail -80 ../results/baseline-build.log; exit 1; }
+          run_check() {
+            local label="$1"
+            local rc=0
+            lake env lean -DElab.async=false -j1 "$MODULE" > "../results/$label.log" 2>&1 || rc=$?
+            printf '%s\n' "$rc" > "../results/$label.exit"
+            grep -E 'error:|warning:.*sorry' "../results/$label.log" | head -80 || true
+          }
+          restore() {
+            git restore -- "$MODULE"
+            test "$(git hash-object "$MODULE")" = 0a8194eaef81229d12306ef6ed4a9279978aceab
+          }
+          trap 'restore' EXIT
+          python3 "$script" candidate
+          git diff -- "$MODULE" > ../results/candidate.patch
+          run_check candidate
+          python3 "$script" strict
+          run_check candidate-strict
+          restore
+          python3 "$script" strict
+          run_check baseline-strict
+          restore
+          python3 "$script" floor
+          git diff -- "$MODULE" > ../results/floor.patch
+          run_check floor
+          restore
+          git diff --exit-code "$OWNER"
+          python3 - <<'PY' | tee ../results/summary.json
+          import pathlib, json, re
+          p = pathlib.Path("../results")
+          report = {}
+          for n in ["candidate", "baseline-strict", "candidate-strict", "floor"]:
+              lines = (p / (n + ".log")).read_text().splitlines()
+              report[n] = {"exit": int((p / (n + ".exit")).read_text()), "error_lines": [l for l in lines if "error:" in l], "sorry_warnings": [l for l in lines if "warning:" in l and "sorry" in l]}
+          print(json.dumps(report, indent=2))
+          PY
+          test "$(cat ../results/candidate.exit)" = 0
+          test "$(cat ../results/baseline-strict.exit)" != 0
+      - name: Seal probe receipts
+        if: always()
+        run: |
+          mkdir -p results
+          find results -type f -print0 | sort -z | xargs -0 -r sha256sum > results.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: item583-completed-sequence-cover-${{ github.run_id }}
+          path: |
+            results
+            results.sha256
+          retention-days: 90
