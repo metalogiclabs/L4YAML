@@ -1,0 +1,2 @@
+Original mark before/after real item: "? - a\n: b\n"; dash=[0]; item=[0]; sequence-kind=(some true); PASS
+Original mark before/after real item: "?\n- a\n: b\n"; dash=[0]; item=[0]; sequence-kind=(some false); PASS

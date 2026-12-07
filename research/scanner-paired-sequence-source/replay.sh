@@ -51,7 +51,7 @@ cp "$return_record/FROZEN_FILES.sha256" "$return_run/runtime/FROZEN_FILES.sha256
 (cd "$return_run/runtime" && sha256sum --strict -c FROZEN_FILES.sha256 > frozen-integrity.log)
 lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.Serialization.TraceOf.Converse Tests.Guards.Proofs.IffGapCensus > "$return_run/production-build.log" 2>&1
 return_base=$(lake env printenv LEAN_PATH)
-return_controls=(research/scanner-paired-sequence-source/PairedSequenceControl.lean research/scanner-question-same-row/SameRowControl.lean research/scanner-question-opening-geometry/QuestionGeometryControl.lean research/scanner-paired-map-source/PairedSourceControl.lean research/scanner-opening-key-line/OpeningLineControl.lean research/scanner-fresh-empty-return/FreshEmptyControl.lean research/scanner-current-ownership/RebuiltOwnerControl.lean research/scanner-prefix-ownership/PrefixControl.lean research/scanner-sequence-ownership/SequenceControl.lean research/scanner-history-ownership/HistoryControl.lean research/scanner-question-history/QuestionHistoryControl.lean research/scanner-implicit-key-route/ImplicitKeyRouteControl.lean research/scanner-flow-motion/FlowMotionControl.lean research/scanner-executed-key-route/ExecutedKeyRouteControl.lean research/scanner-trace-key-conversion/TraceKeyConversionControl.lean)
+return_controls=(research/scanner-paired-sequence-source/PairedSequenceControl.lean research/scanner-paired-sequence-source/OwnedSequenceControl.lean research/scanner-question-same-row/SameRowControl.lean research/scanner-question-opening-geometry/QuestionGeometryControl.lean research/scanner-paired-map-source/PairedSourceControl.lean research/scanner-opening-key-line/OpeningLineControl.lean research/scanner-fresh-empty-return/FreshEmptyControl.lean research/scanner-current-ownership/RebuiltOwnerControl.lean research/scanner-prefix-ownership/PrefixControl.lean research/scanner-sequence-ownership/SequenceControl.lean research/scanner-history-ownership/HistoryControl.lean research/scanner-question-history/QuestionHistoryControl.lean research/scanner-implicit-key-route/ImplicitKeyRouteControl.lean research/scanner-flow-motion/FlowMotionControl.lean research/scanner-executed-key-route/ExecutedKeyRouteControl.lean research/scanner-trace-key-conversion/TraceKeyConversionControl.lean)
 for return_control in "${return_controls[@]}"; do
   return_name=$(basename "$return_control" .lean)
   LEAN_PATH="$return_base" lean --run "$return_control" > "$return_run/control-$return_name-before-proofs.log" 2>&1
@@ -104,7 +104,7 @@ export LEAN_PATH="$return_base:$return_run/prior:$return_run/runtime:$return_run
 while IFS= read -r return_module; do
   (cd "$return_run/same" && lean -o "$return_module.olean" "$return_module.lean" > "$return_module.log" 2>&1)
 done < "$same_record/ORDER"
-cp "$sequence_record/"*.lean "$sequence_record/ORDER" "$sequence_record/README.md" "$sequence_record/SHA256SUMS" "$sequence_record/replay.sh" "$sequence_record/control-before-proofs.txt" "$return_run/sequence/"
+cp "$sequence_record/"*.lean "$sequence_record/ORDER" "$sequence_record/README.md" "$sequence_record/SHA256SUMS" "$sequence_record/replay.sh" "$sequence_record/control-before-proofs.txt" "$sequence_record/owned-control-before-fixtures.txt" "$sequence_record/rejected-bound-dependent-replay.txt" "$return_run/sequence/"
 export LEAN_PATH="$return_base:$return_run/prior:$return_run/runtime:$return_run/bridge:$return_run/fresh:$return_run/origin:$return_run/paired:$return_run/geometry:$return_run/same:$return_run/sequence"
 while IFS= read -r return_module; do
   (cd "$return_run/sequence" && lean -o "$return_module.olean" "$return_module.lean" > "$return_module.log" 2>&1)
@@ -117,4 +117,4 @@ fi
 printf 'Required diagnostic filter executed successfully: no error/sorry diagnostics\n' > "$return_run/diagnostic-exclusion.log"
 (cd "$return_run" && find . -type f \( -name '*.lean' -o -name '*.log' -o -name '*.txt' -o -name '*.sha256' -o -name '*.bundle' -o -name '*.md' -o -name '*.sh' -o -name ORDER -o -name SHA256SUMS \) ! -name MANIFEST.sha256 ! -name integrity.log -print0 | sort -z | xargs -0 sha256sum > MANIFEST.sha256)
 (cd "$return_run" && sha256sum --strict -c MANIFEST.sha256 > integrity.log)
-printf 'Fresh item576 replay with paired original sequence-role constructors PASS: %s\n' "$return_run"
+printf 'Fresh item576 replay with actual paired question/dash/item production PASS: %s\n' "$return_run"

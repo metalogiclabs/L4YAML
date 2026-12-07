@@ -1,42 +1,73 @@
-# Paired original sequence role · local candidate only
+# Actual paired question → dash → item source production
 
-Predecessor source4d226aa7, production44b41bfc/item576. EOFcd7163c6 separate.
-Original missing reviewed sources0/12. This cohort is NOT covered by the
-independent same-row question run47762132537.
+CANDIDATE new reconstruction on production44b41bfc/item576, descending from
+independently qualified same-row source4d226aa7/run47762132537. EOFcd7163c6
+remains separate and unchanged. Original reviewed source recovery:0/12.
+This source requires its own independent replay; the predecessor's run does
+not qualify these additions.
 
-Before proofs:81 runtime inputs cover compact/landed/same-column dash roles,
-LF/CRLF, comments, plain/flow items and illegal tabs.54 reached roles,
-27 mapping-kind sequence roles,36 landed roles,27 other/refused,54 full scan
-accepts,0 geometry/row refutations. Full accepts are counted separately.
+## Boundary and result
 
-Existing SeqSlot already has the correct inclusive ancestor domain and
-can select a MAPPING row for an indentless sequence. No new interpretation
-of that domain is claimed. SeqSlotPair adds the matching T continuation at
-the same actual row/slot, over the current item AND arbitrary remaining
-sequence tail. It does not infer sequence role from row.isSequence.
+From the CURRENT paired question phase, existing ScanBundle, real dash
+preprocessing/dispatch and the physical top≤landing guard, actual_dash
+PRODUCES the original paired parent, current selected row, compact/landed
+SeqOpening, mark coverage, original S/T item-and-arbitrary-tail contexts,
+every older mapping context and the live T dash park. No caller after-row,
+parent, source, completed item or grammar opening is supplied.
 
-The generic SeqOpening preserves compact and landed grammar geometry. Its
-landed floor is seqSpaces(parent+1,current-parent-context), allowing equal
-parent/child widths in blockOut, without changing the grammar's BlockNode
-index. Both S and T embeddings retain the whole current item/tail.
+From that produced phase, actual proper plain/quoted content preprocessing
+and dispatch PRODUCE separation, reading floor, original after source, both
+actual S/T item witnesses and live pendingBlockContent with actual assurance
+event coupling. The proper-column guard is physical; all other content and
+return phases remain separate obligations. The lower content_leaf helper
+has explicit source/separation/floor inputs, all paid by actual_leaf_live.
 
-ParentSlotPair.sequence_source uses the SAME original parent, typed opening
-and actual marked-column bound to create both sequence continuations. The
-existing exact pendingBlock/pendingBlockContent payloads are reused through
-SeqSlot; no explicit ParentSlot is invented for implicit sequence values.
-Original paired source transport across actual preprocess/content is paid
-within the stated retained-row domain.9 generic profiles compile/audit using
-standard foundations only; no custom axiom, native proof or sorry introduced.
+Existing SeqSlot has an inclusive ancestor domain and can select a MAPPING
+row for equal-column indentless sequences. SeqOpening uses the exact
+seqSpaces(parent+1,parentContext) floor. No explicit parent is invented for
+implicit empty-value sequence starts; siblingabfe9858's consumers remain
+separate and must be normalized/reused rather than rediscovered.
 
-UNPAID: universal production of the paired parent, source geometry, selected
-row and marked bound through actual dash execution; preservation of every
-older mapping/sequence role; live T park/coupling and current-phase assembly.
-These remain explicit inputs/separate work, not replacement global
-assumptions. This cohort is CANDIDATE and does not retire any global R2 root.
-B/BF, all3 R2 roots and remaining ScanTraceGap remain OPEN. No production /
-guard/census edits or closure PR. Existing siblingabfe9858 already pays
-fresh-colon and implicit empty-value sequence consumers; reuse them later.
+The connected executions use "? - a\n: b\n" and "?\n- a\n: b\n": actual
+seed/question/dash/item steps, surviving markedCols=[0], both row kinds,
+accepted whole scans, both exact sequence R2 return packets and arbitrary
+remaining T sequence tails. They use the actual universal producers rather
+than old source/item/separation fixtures. These TWO executions are bounded
+controls; they do not establish universal scanner-phase reachability.
 
-Next decisive experiment: actual current paired question plus real dash
-walk/dispatch at or right of its top must produce these inputs, including
-equal-width landed roles, without after-row/source/opening premises.
+## Controls and audit
+
+Before proofs:81 dash inputs;54 reached roles,27 mapping-kind sequence roles,
+36 landed,27 other/refused,54 separately counted full-scan accepts,0 geometry
+refutations. The two original-owned cases were also executed before their
+formal fixtures; both retain mark[0] after dash and item.
+
+The audit checks28 roots:18 standard-only transport/geometry/floor/consumer
+roots,5 actual-production roots and5 connected-execution roots. Every raw
+nonstandard axiom is retained in counts and independently Boolean-replayed.
+Direct input checks reject semantic after-source/item/opening escapes in the
+outer producers. Dependency checks require actual reader, source, event
+coupling and both exact consumers, exclude old semantic fixtures and forbid
+TLYamlStream.implicitContinue construction; P171 is the positive control.
+
+An initial fixture row observation depended on a computed index-bound
+proof and failed the existing Boolean replay independence gate. The rejected
+log is retained. The replacement observes the actual optional array row
+without a proof-dependent index, then proves its relation to the typed row.
+The gate and production remain unchanged.
+
+Run replay.sh for122 fresh modules,140 exact Lean sources,18 before-proof
+controls and the299-job targeted production build. This is not the full
+default/native/bindings/API qualification required for final closure.
+
+## Residual
+
+All3 global R2 roots, all-phase original ownership/history production,
+remaining openings, B/BF and ScanTraceGap remain OPEN; zero global
+retirements. No runtime/guard/census changes or closure PR. Local initial
+source0e115542 only supplied the conditional sequence constructors and is
+superseded by this actual production cohort, with its lineage retained.
+
+Next decisive experiment: completed actual sequence phase through a real
+ancestor-colon return, deriving the original return history/source without
+caller-supplied completed grammar, ancestor owner or after-phase evidence.
