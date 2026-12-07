@@ -1,0 +1,12 @@
+Sequence-map source profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapOpening.traceSeqEmbed;raw=2;replay=0/0
+Sequence-map source profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlotPair.map_child_source;raw=2;replay=0/0
+Sequence-map source profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqTraceRetain.map;raw=2;replay=0/0
+Sequence-map source profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlotPair.scanKey;raw=3;replay=0/0
+Sequence-map source profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqTraceRetain.scanKey;raw=3;replay=0/0
+Sequence-map source profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.paired_sequence_question_push;raw=5;replay=2/2
+Sequence-map source profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.actual_question;raw=5;replay=2/2
+Actual proper '?' from ANY established original pending sequence produces new paired map source,OWN original question and recursive trace provenance.
+Mapping-kind sequence roles and arbitrary prior/events prefixes retained;actual source/opening/row/park produced,no after-semantic premise.
+Existing qualified surface MapSource.of_sequence reused;five trace/original transport laws standard-only.
+No concrete mixed execution replay or outer sequence resumption theorem yet;not independent qualification or total B.
+All3 GLOBAL R2/B/BF/remaining ScanTraceGap OPEN;universal retirements0.

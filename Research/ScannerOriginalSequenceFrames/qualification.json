@@ -1,0 +1,144 @@
+{
+  "source": "8f0e3d56e74f4ec6fd97e247147167f40432a4c8",
+  "tree": "b245c693494db57703cb0b47bca3413fcaab243b",
+  "owner": "44b41bfcb907f86c52b3896288aa68059a2f176b",
+  "harness": "5cfe62d0607a8e3f42b871872193777d63903bdb",
+  "run": 47852442636,
+  "proof_job": 146744396246,
+  "publication_job": 146768270205,
+  "conclusion": "success",
+  "qualified_ref": "research/scanner-original-frame-history-item576-qualified",
+  "eof": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+  "artifacts": [
+    {
+      "eof_unchanged": true,
+      "published_source": "8f0e3d56e74f4ec6fd97e247147167f40432a4c8",
+      "published_tree": "b245c693494db57703cb0b47bca3413fcaab243b",
+      "artifact_id": 16078105517,
+      "bytes": 1296,
+      "sha256": "c768ea988cf57e0d13e194885cca9230d445d2b8f5935070f9f6ed7d6510af3e",
+      "entries": 5,
+      "hash_checks": 4
+    },
+    {
+      "lean_sources_matched": 203,
+      "modules": 177,
+      "controls": 26,
+      "primary_bundles": 30,
+      "nested_parallel_bundles": 1,
+      "predecessor_paired_source_profiles": 29,
+      "value_admission": {
+        "profiles": 9,
+        "unique_nonstandard_claims": 231,
+        "admissions": 913,
+        "cached": 682,
+        "profiles_raw_replay": [
+          [
+            2,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            54,
+            51
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            202,
+            199
+          ],
+          [
+            210,
+            207
+          ],
+          [
+            226,
+            223
+          ],
+          [
+            234,
+            231
+          ]
+        ]
+      },
+      "physical_admission": {
+        "profiles": 13,
+        "unique": 241,
+        "admissions": 1020,
+        "cached": 779
+      },
+      "new_admission": {
+        "profiles": 15,
+        "standard_only": 6,
+        "unique": 135,
+        "admissions": 778,
+        "cached": 643
+      },
+      "family_admission": {
+        "profiles": 12,
+        "standard_only": 2,
+        "unique": 243,
+        "admissions": 1384,
+        "cached": 1141
+      },
+      "sequence_admission": {
+        "profiles": 13,
+        "standard_only": 4,
+        "unique": 269,
+        "admissions": 1874,
+        "cached": 1605
+      },
+      "nested_admission": {
+        "profiles": 27,
+        "standard_only": 11,
+        "unique": 289,
+        "admissions": 2397,
+        "cached": 2108
+      },
+      "frame_history_admission": {
+        "profiles": 42,
+        "standard_only": 25,
+        "unique": 145,
+        "admissions": 1153,
+        "cached": 1008
+      },
+      "cohort_profiles": 175,
+      "standard_only": 82,
+      "artifact_id": 16076999617,
+      "bytes": 1328535,
+      "sha256": "3e275f5567b180df5472385d7729432ee5ee51fb53a04db705106d39bd8ebc33",
+      "entries": 558,
+      "hash_checks": 1281
+    }
+  ],
+  "fresh_modules": 177,
+  "lean_sources": 203,
+  "controls": 26,
+  "target_production_jobs": 299,
+  "cohort_profiles": 175,
+  "standard_only": 82,
+  "new_profiles": 42,
+  "new_standard_only": 25,
+  "new_unique_boolean_claims": 145,
+  "new_admissions": 1153,
+  "new_cached": 1008,
+  "global_R2_retirements": 0,
+  "universal_B_BF": "OPEN",
+  "reviewed_source_recovery": "0/12",
+  "production_changed": false,
+  "later_candidates_not_qualified": [
+    "c6d76c22dfa1f7d4d6c26869e76bc3828403f3c1",
+    "c69d8b0ba6952177319e07a4a40f7e95dcba8522",
+    "3eff9cf95e6f4aec1e385b943f4bf6f3bf187679"
+  ]
+}
