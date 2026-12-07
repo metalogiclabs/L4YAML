@@ -1,0 +1,20 @@
+DIAGNOSTIC ONLY: all structural guards,6 standard and3 generic production profiles. The4 execution-profile Boolean replays are omitted and remain mandatory in the full13-root boundary.
+
+Colon-physical profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.marked_column_le_current; raw=2; replay=0/0; fresh=0; cached=0
+Colon-physical profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.marked_register_at_top; raw=3; replay=0/0; fresh=0; cached=0
+Colon-physical profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.scanValue_top_at_cursor; raw=3; replay=0/0; fresh=0; cached=0
+Colon-physical profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.scanValue_selected_survives_false; raw=3; replay=0/0; fresh=0; cached=0
+Colon-physical profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.scanValue_selected_consumed; raw=3; replay=0/0; fresh=0; cached=0
+Colon-physical profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_marked_colon_top; raw=3; replay=0/0; fresh=0; cached=0
+Colon-physical profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_marked_colon_physical; raw=5; replay=2/2; fresh=2; cached=0
+Colon-physical profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedTraceOrigins.actual_colon_value; raw=72; replay=69/69; fresh=67; cached=2
+Colon-physical profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedValueTraceOrigins.actual_colon_value; raw=72; replay=69/69; fresh=0; cached=69
+Actual marked later-line colon PRODUCES post-row and own-mark consumption; both sequence-completed and value-completed phases compose it with the proper actual reader without caller row/consumed-mark/after-source.
+Four actual colon/value executions produce all original S/T owners; two nested chains repeat the same producer through the outer colon AND final value, with nonempty intermediate mark[0].
+Remaining physical/question/sequence/property/flow/finished/opening/EOF phases and all3 global R2/B/BF/ScanTraceGap remain OPEN; zero universal retirements.
+/tmp/l4yaml-colon-physical-diagnostic.lean:49:6: warning: Variable name `actual` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _actual
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`

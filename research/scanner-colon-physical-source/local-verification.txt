@@ -1,0 +1,5 @@
+Lean4.36.0:ColonPhysicalSource,ActualColonValue,ColonValueExecuted compile exit0.
+Generic actual top is standard-only raw3. Actual colon physical raw5/replay2; both composed producers raw72/replay69.
+Execution raw profiles produced202,connected210,repeated236,repeatedConnected244; full admission pending.
+Old source d3666998 unchanged; production/runtime/test/census/toolchain unchanged.
+All3 global R2/B/BF/ScanTraceGap OPEN;universal retirements0;reviewed missing source recovery0/12.
