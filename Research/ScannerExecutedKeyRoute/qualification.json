@@ -1,0 +1,49 @@
+{
+  "status": "WARRANTED_WITHIN_FIXED_UNDER_RUN_OPENING_BOUNDARY",
+  "source": "72fea8605520ba7e326420807aa94c2c4a5cb862",
+  "tree": "57b1dfc97e42674e8cd9e555e6296c056db8b0d8",
+  "owner": "9a1797603c78244c9da2177318e8605bfe0ba325",
+  "live_owner_reconciled": "0854d5446628e55b8a76f8f5762397c2b736cb6a",
+  "production_identical": true,
+  "run": 47731008153,
+  "harness": "e7628b9699f68b6a2cbc5f2d915a33f94c6ba463",
+  "production_jobs": 299,
+  "lean_sources": 75,
+  "fresh_private_modules": 67,
+  "controls_before_proofs": 8,
+  "boundary_audits": 8,
+  "profiles": {
+    "path_uniqueness": 3,
+    "full_colon_extraction": 3,
+    "sequence_projection": 1,
+    "produced_close_route": 3,
+    "actual_route": {
+      "raw": 118,
+      "standard": 3,
+      "boolean_replay": 115
+    },
+    "actual_opening_and_same_source": {
+      "raw": 120,
+      "standard": 3,
+      "boolean_replay": 117
+    }
+  },
+  "artifact": {
+    "id": 16021178736,
+    "bytes": 347225,
+    "entries": 172,
+    "hash_assertions": 325,
+    "sha256": "59368b49e68cf6bf104a0e52609d3795c38e615c449c7921b9209f2510687e9e"
+  },
+  "publication": {
+    "id": 16021817418,
+    "bytes": 1294,
+    "entries": 5,
+    "hash_assertions": 4,
+    "sha256": "3bf9ed25eecbf2a0e80eb3f53bb91e814fae81cd779e3f7ce9becd22d246e020"
+  },
+  "bundle_sha256": "fc922b06c7924e7e40e0af31c82a9f633868ad71171c427a9d7a98764e884c3a",
+  "published_ref": "research/scanner-executed-under-run-route-item570-qualified",
+  "original_eof_before_after": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+  "boundary": "Actual accepted k:\\n[a]: b\\n future closed flow content and actual full colon produce FlowRoute then FlowAt, retaining SAME original nonempty-history S/T map contexts and actual row. No fixed written future sequence/route, after owner/source oracle, bare-document append or new axiom. TImplicitKey blockKey conversion remains OPEN at this exact qualified source. All universal original-source/opening/R2/B/BF and unconditional scanner trace remain OPEN; no full integrated closure qualification/PR."
+}
