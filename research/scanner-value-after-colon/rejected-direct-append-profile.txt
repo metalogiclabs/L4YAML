@@ -1,0 +1,27 @@
+/tmp/l4yaml-value-guard-diagnostic.lean:43:0: error: Completed value lost actual event coupling: List.append
+
+The first event-coupling guard looked for direct List.append. Lean elaborates ++ to HAppend.hAppend with List.instAppend; the exact field type still states closed++opened=prior. The corrected guard requires HAppend.hAppend, List.instAppend and Eq, plus TSLYamlStream/TPendingNode. No carrier field or qualification gate was removed.
+∀ {start : L4YAML.Surface.SurfPos} {prior : List L4YAML.Proofs.Serialization.SerializationWellFormed.Event}
+  {sc : L4YAML.Scanner.ScannerState},
+  CompletedValueTraceOrigins start prior sc →
+    ∃ block scan closed opened,
+      L4YAML.Proofs.Serialization.TraceOf.DocBridge.TSLYamlStream start sc block closed opened [] ∧
+        L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode start sc false block scan closed opened [] ∧
+          L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc scan ∧ closed ++ opened = prior
+[L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedValueTraceOrigins,
+ String,
+ L4YAML.Proofs.CouplingBridge.ScannerSurfCorr,
+ Exists,
+ L4YAML.Scanner.ScannerState,
+ instHAppendOfAppend,
+ List,
+ And,
+ L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode,
+ L4YAML.Surface.SurfPos,
+ L4YAML.Proofs.Serialization.TraceOf.DocBridge.TSLYamlStream,
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event,
+ List.instAppend,
+ Bool.false,
+ Eq,
+ HAppend.hAppend,
+ List.nil]

@@ -1,0 +1,6 @@
+Lean4.36.0, owner44b41bfcb907f86c52b3896288aa68059a2f176b unchanged.
+Compiled CompletedValueOwners,ActualValueLeaf,ActualAncestorColon,ActualValueExecuted; all four Lean invocations exit0.
+Three standard profiles measured raw2,1,3. Generic leaf raw54/replay51; generic next colon5/2.
+Execution raw counts before independent replay:produced202,connected210,returned226,nestedConnected234. No full local admission claimed.
+Generic leaf guards include right/current-row/consumed-mark; every guard produced by all four actual fixtures. Nested next-colon output compiles for compact and landed cases.
+All3 global R2/B/BF/ScanTraceGap remain OPEN; universal retirements0; no production/runtime/gate/census modifications.
