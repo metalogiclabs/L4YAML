@@ -1,0 +1,99 @@
+{
+  "status": "WARRANTED within exact actual deeper-question phase preservation boundary",
+  "source": "8c0b6dd94a0ef94aef52057f3b8c6bf8fff1dd75",
+  "tree": "b6ce2979e1310677478d78271d36356c01df1a25",
+  "owner": "44b41bfcb907f86c52b3896288aa68059a2f176b",
+  "run": 47759484796,
+  "harness_commit": "fd3116df2a0a6a4c69b6aadeb3af1ef29ae75a00",
+  "harness_tree": "7ed093a5dd04cb08c5fb1d1f657d6d58a987b871",
+  "result": "Current paired question phase plus ScanBundle and real deeper question preprocess/block/dispatch/right landing PRODUCES original parent, current row indices, whitespace MapOpening, child S/T source, every old mapping pair and live T park. No parent/opening/history/after-source input. Same accepted nested execution retains maps and marks[0,2].",
+  "checks": {
+    "fresh_modules": 110,
+    "lean_sources_matched": 125,
+    "before_proof_controls": 15,
+    "production_jobs": 299,
+    "new_generic_roots": 4,
+    "new_standard_roots": 3,
+    "new_generic_phase": {
+      "raw": 5,
+      "replayed": 2
+    },
+    "actual_phase": {
+      "raw": 34,
+      "replayed": 31
+    },
+    "actual_closed_family": {
+      "raw": 44,
+      "replayed": 41
+    },
+    "reused_paired_profiles": 29,
+    "required_diagnostic_filter": "executed; no unexpected error/sorry",
+    "preserved_expected_negative": "Successful later question need not push; source includes rejected-unconditional-push.log; diagnostic gate includes required positive replay logs and controls",
+    "universal_R2_retirements": 0,
+    "original_missing_sources_recovered": 0
+  },
+  "qualification": {
+    "artifact_id": 16033692872,
+    "size": 724202,
+    "sha256": "1d50be9a7933894ecea7b3eb39d155254850f8a11ea690e75b591b78473a09d4",
+    "entries": 310,
+    "hash_checks": 651,
+    "primary_bundles": 17,
+    "nested_parallel_bundles": 1
+  },
+  "publication": {
+    "artifact_id": 16033233823,
+    "size": 1293,
+    "sha256": "ffdd01bee8512d0fc740c4a74ae1131de4974dd56eb7058779f03533d8035314",
+    "entries": 5,
+    "hash_checks": 4,
+    "ref": "research/scanner-question-geometry-item576-qualified",
+    "eof_before_after": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d"
+  },
+  "source_bundle": {
+    "size": 13443,
+    "sha256": "25961d5c7cf0ef9da0dbd6116e39f495562ea3d49f56c8d95880cca1aeaa1b4b"
+  },
+  "control": {
+    "inputs": 36,
+    "deeper_questions": 16,
+    "landed": 7,
+    "nonpush": 3,
+    "refused_before_second_success": 17,
+    "full_accepts": 8,
+    "refutations": 0
+  },
+  "next_local_candidate": {
+    "source": "b4d40112edcf2c7ccf69e59dc5d1d5b294208332",
+    "tree": "3e740b67db8d384de0d17c25370b9a95ed82e0fd",
+    "bundle_size": 8838,
+    "bundle_sha256": "a1e3fc1b9fb6fb35f0e58e8737835b8ca3be37b822fead80a8afa3567ec71a27",
+    "status": "Local kernel and standard-only audit PASS; NOT covered by hosted run47759484796",
+    "result": "Actual same-column question produces both completed empty-entry histories, folds same original context, and exports advanced pair at retained BEFORE row from current phase. It does not claim after-row survival or live after-phase.",
+    "control": {
+      "inputs": 28,
+      "same_row": 20,
+      "other_or_refused": 8,
+      "whole_scan_accepts": 24,
+      "refutations": 0
+    },
+    "profiles": {
+      "count": 3,
+      "standard_only": true,
+      "raw": 3
+    },
+    "next": "Reuse actual surviving-row/no-pop production, transport advanced context to after row and assemble actual live next phase; do not add row/source or history output premises."
+  },
+  "open": [
+    "actual same-row live after-phase and selected row production",
+    "dedented question/scalar/property/sequence roles",
+    "finished openings",
+    "all-phase original ownership/history/role production and preservation",
+    "universal B/BF",
+    "all three R2 roots",
+    "remaining ScanTraceGap fields",
+    "combined sibling module normalization",
+    "full independent default/native/bindings/API integrated qualification"
+  ],
+  "limitations": "No global R2 retirement or full native/bindings/API integrated qualification. EOF remains independently landable. Strong grammar biconditional separate P171/P175 issues. No closure PR."
+}

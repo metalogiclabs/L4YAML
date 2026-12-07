@@ -1,0 +1,5 @@
+Actual same-row history standard profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_same_question_history; raw=3
+Actual same-row history standard profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapSourcePair.actual_same_question; raw=3
+Actual same-row history standard profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.QuestionSourcePairs.actual_same_question_source; raw=3
+Same-column question produces both completed empty-entry histories and advances current original S/T context at retained BEFORE row.
+After-row production/live next-phase assembly, dedented questions, other phases, global B/BF and all3 R2 roots remain OPEN.
