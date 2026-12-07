@@ -1,0 +1,102 @@
+{
+  "state": "WARRANTED within declared qualification boundary",
+  "source": "abfe98588754f9033dc97a26a71768eed8c32cc1",
+  "tree": "1863b9ea7ee6822c5744fe2806dd66491742883b",
+  "owner": "4897b2b856dd04571e9300d8877ded5ba12f90e0",
+  "predecessor": "dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b",
+  "harness": "03371769a3ec13cc6e24e200c45d801adad46920",
+  "run": {
+    "id": 47751479282,
+    "url": "https://github.com/metalogiclabs/L4YAML/actions/runs/47751479282",
+    "proof": "success",
+    "publication": "success"
+  },
+  "qualified_source_ref": "refs/heads/research/scanner-role-routing-item574-qualified",
+  "archives": [
+    {
+      "path": "qualification-47751479282.zip",
+      "artifact": 16029834878,
+      "bytes": 337369,
+      "sha256": "d9de7c45a0854b12ae95ca0415c64fc1d8aad8abd0ac35cf91e5703cb19c84ed",
+      "git_blob": "b28b709a1348104b43f34f4233b81a19f97a25e5"
+    },
+    {
+      "path": "publication-47751479282.zip",
+      "artifact": 16030832052,
+      "bytes": 1280,
+      "sha256": "ed8716914f95165b08a484406c4b8afec3e3f244140b9c943482dd02bd06dee1",
+      "git_blob": "61177dd0b951dc0b78fa08900d6fcaa2fee949e2"
+    }
+  ],
+  "source_bundle_sha256": "a4eec25caaf636d8f6b9cd5e2bec0ce1a1dbbe91943e4dcd27e449cb9184c567",
+  "verified": {
+    "provider_archive_digests": true,
+    "outer_qualification_hashes": 251,
+    "prior_manifest_hashes": 213,
+    "new_manifest_hashes": 26,
+    "runtime_frozen_hashes": 19,
+    "publication_hashes": 4,
+    "total_hash_checks": 513,
+    "qualification_files": 252,
+    "publication_files": 5,
+    "source_lean_files_byte_matched": 111,
+    "production_build_jobs": 299,
+    "private_modules_freshly_compiled": 99,
+    "predecessor_modules": 90,
+    "new_modules": 9,
+    "controls_before_proofs": 12,
+    "new_scanner_cases": 15,
+    "new_unwind_cases": 80,
+    "generic_profiles": 30,
+    "standard_only_profiles": 28,
+    "colon_profiles": {
+      "count": 2,
+      "raw": 5,
+      "inherited_closed_boolean_replay": "2/2"
+    },
+    "actual_current_phase": {
+      "raw": 117,
+      "closed_boolean_replay": "114/114"
+    },
+    "unvalidated_axioms": 0,
+    "sorry_dependency": false
+  },
+  "scope": "Actual accepted fresh-empty-key CURRENT phase with original and advanced paired S/T map sources, produced history, real T value park; generic actual row survival, flow/value history, fresh landing and conditional implicit empty-value sequence payloads.",
+  "limitations": [
+    "No whole-input trace theorem is claimed for the new current-phase fixture.",
+    "Universal source/history/role birth and all-phase preservation remain OPEN.",
+    "B/BF, all three R2 roots and remaining ScanTraceGap assumptions remain OPEN; universal R2 retirements=0.",
+    "No port/integration onto item576 or full native/bindings/API qualification.",
+    "Generic producers still require original before-state sources and histories; sequence payloads retain stated domain/top conditions."
+  ],
+  "original_EOF": {
+    "sha": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+    "unchanged_before_after": true,
+    "live_ref_rechecked": true
+  },
+  "lineage": {
+    "overlap_with_independent_sibling_fresh_source": "132a2995543d0942b0eafe4ce18727483450963d",
+    "reuse_under_run_origin": "16cb389aaf3a91dd510a0e13ace7c761f6308b09",
+    "new_bounded_distinctions": [
+      "Derive actual surviving after row instead of supplying sameRow.",
+      "Preserve arbitrary map tails and original plus advanced S/T contexts.",
+      "Exact implicit empty-value sequence domain; no manufactured explicit ParentSlot."
+    ],
+    "failed_native_metadata": "Historical rejected-native-metadata.log preserved in source; replaced by kernel reduction; no admission weakening."
+  },
+  "next_experiment": {
+    "state": "finite local reading WARRANTED; universal candidate UNKNOWN",
+    "source": "c2717fdf0a61f1d62001fc537bc6ec4ba0a9c1e3",
+    "tree": "35885002d49aec57080dd9863bba644d74bb9a6b",
+    "bundle_path": "finished-opening-local-source.bundle",
+    "bundle_sha256": "e06d9a9e79e54cd1c930b6d22771552dc81fe788902cf84c0882284d53008ad3",
+    "included_in_hosted_qualification": false,
+    "grid_inputs": 1127,
+    "full_scan_accepts": 147,
+    "accepted_opening_observations": 72,
+    "all_including_later_refused_openings": 735,
+    "fresh_origin_exceptions": 0,
+    "semantic_OpenFinished_produced": false,
+    "residual": "Derive finished-phase origin and universal original S/T source/history/role production from existing phase/parent invariants; reuse under-run origin and existing ParkSlot guards."
+  }
+}
