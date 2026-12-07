@@ -1,0 +1,49 @@
+{
+  "status": "WARRANTED_WITHIN_DECLARED_PHASE",
+  "source": "86bd987d23b85691888ea9635af7534575e6926d",
+  "tree": "aedbbfd9850edaab0e8885da9473bea153b32b55",
+  "owner": "9a1797603c78244c9da2177318e8605bfe0ba325",
+  "run": 47728635249,
+  "harness": "f5c136c32d32fe27228055302014a5a053de6aac",
+  "production_jobs": 299,
+  "lean_sources": 58,
+  "private_modules": 53,
+  "controls_before_proofs": 5,
+  "profiles": {
+    "root": {
+      "raw": 63,
+      "replayed": 60
+    },
+    "ancestor_eof": {
+      "raw": 138,
+      "replayed": 135
+    },
+    "strict_value_pack": {
+      "raw": 131,
+      "replayed": 128
+    },
+    "paired_history": {
+      "raw": 59,
+      "replayed": 56
+    }
+  },
+  "standard_foundations": 3,
+  "artifact": {
+    "id": 16020237986,
+    "bytes": 285884,
+    "sha256": "6a9e5015511d3ab14472a07987f80afd458fb80f106cbcd4714487a03cf13a92",
+    "entries": 135,
+    "hash_assertions": 254
+  },
+  "publication": {
+    "id": 16021280945,
+    "bytes": 1302,
+    "sha256": "d720bb0963344b5155f79275964387f28444b3b838e15dc2f15de145a6b86718",
+    "entries": 5,
+    "hash_assertions": 4
+  },
+  "source_bundle_sha256": "77348bf98fea36bfbf5598de84114e22d6d3bd8e92506376cca6573b11704714",
+  "published_ref": "research/scanner-completed-history-question-item570-qualified",
+  "original_eof_before_after": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+  "boundary": "Actual completed entry k: feeds existing-row question, pushed nested question and actual flow, original proper-ancestor0 EOF payment and all-current-mark strict closeThenBlock.h_vpack. No bare-document append or after owner/source oracle. All three universal R2 roots, universal original source production, B/BF and unconditional scanner trace remain OPEN. No full integrated qualification or final PR claimed. Original reviewed source recovery0/12."
+}
