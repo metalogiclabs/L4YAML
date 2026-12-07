@@ -1,0 +1,13 @@
+# Actual accepted future → inline colon → under-run outer route
+
+New source on production9a179760, descending from qualified3aa11c6c. Latest owner0854d544/item572 has byte-identical production; no new owner-test qualification is implied. Original EOFcd7163c6 and production/guards are untouched. No universal scanner gap or R2 root is retired.
+
+Before proofs, three complete under-run inputs scan/parse and show the actual outer close followed immediately by a colon on the same line. FlowClosePath.unique identifies the accepted future's produced state with the separately observed real full-step path. The new universal colon_dispatch_of_next derives its raw colon dispatcher from the actual successful full next-token step and actual isValueCandidate, preserving all validation gates. No native raw-dispatch oracle is used by the final source.
+
+For actual `k:\n[a]: b\n`, route-free FlowMotion and the original acceptance receipt produce closed flow content/cursor/events at the real outer close, retaining the same original nonempty-history S/T map contexts and actual row. The actual following full colon step produces its delimiter. Annotated flow-sequence span determinism then excludes [79] closure before that colon and constructs FlowRoute. The real opening dispatcher consumes it to build FlowAt. The earlier kernel-written futureSequence/route/actualOpen are excluded from this root's dependencies, as are old owner witnesses and bare-document append; the real upstream P171 bad construction is detected as a control.
+
+Four generic profiles are standard-only: path uniqueness3, full-colon extraction3, sequence projection1, produced-close route3. Local connected outer-route root118 raw = standard3 +115/115 Boolean replay; connected opening/source root120 raw = standard3 +117/117. These are separate profiles, not additive totals. No sorryAx/unvalidated claim or replay exemption. Exact frozen-source independent CI must pass before promotion.
+
+This pays the outer route/opening for this FIXED accepted under-run using actual future execution. TImplicitKey in blockKey context, general implicit-key/finished openings, universal original ownership production, all three universal R2 roots, B/BF and unconditional scanner trace remain OPEN. Current result is not a full TraceOf for every accepted input, full integrated qualification or final PR.
+
+Run replay.sh with Lean4.36: all production boundaries/manifests, eight controls before proofs,75 Lean sources/67 fresh modules, eight boundary audits. The prior explicit future-key fixture remains preserved in its earlier source; this root does not use it.
