@@ -1,0 +1,4 @@
+flag dependencies:[propext, Classical.choice, Quot.sound, OriginalSequenceFlowExecuted.flags._native.native_decide.ax_1]
+Isolated original opening flag:true
+[L4YAML.axiomReplay] native fallback: OriginalSequenceFlowExecuted.flags._native.native_decide.ax_1
+[L4YAML.axiomReplay] native validated: OriginalSequenceFlowExecuted.flags._native.native_decide.ax_1

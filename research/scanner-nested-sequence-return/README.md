@@ -1,3 +1,44 @@
+# Produced flow guards through original eventful return — CANDIDATE
+
+The current-state FlowSync invariant is produced at scanSeed and rides
+EVERY actual next-token step. New actual_flow_value_from_path derives the
+two opening stack synchronies from that current physical invariant and
+derives the consumed closing character from the actual first-close path.
+The SAME original source,root,slot and BOTH open outer paths are supplied
+by the existing producer. No caller after owner,source,opening,key,outer
+route or observed closing character is added. Its whole-map source prefix
+is BEFORE the key;actual live stream contains the key delta exactly once.
+
+Five new proof/execution modules compile. Four root/nested compact/landed
+executions use this producer twice,retain the original slot through the
+real value/dedented-dash return and second mapping,then preserve both
+anchor events through the two ancestor returns. All3 scoped R2 consumer
+proofs compile. This is NOT a local full-audit PASS:the new13-root combined
+audit was host-killed. Legacy32-root replay was also host-killed. Both
+remain mandatory,unchanged,for independent source qualification.
+
+Fresh joined parent audits PASS:12-root original opening (77 unique
+Boolean claims/277admissions),26-root eventful value/return (137unique/
+2047admissions),5-root physical close (93unique/166admissions). An initial
+opening flag replay failed once;its exact isolated replay and complete
+unchanged gate then passed. The initial cause is UNKNOWN;all records and
+resource failures are retained. No replay exemption or guard change.
+
+Owner at this local compile boundary isba237e35. Live owner has since
+advanced to352f1626 (item579):actual virgin noPending resume face paid at
+empty frames,public API root added,corresponding census/tests updated.
+Scanner/parser runtime is unchanged by that owner advance. Integration
+and INDEPENDENT requalification on352f1626 are still required. No prior
+run qualifies this new source. Exact EOFcd7163c6 remains separate.
+
+All3 GLOBAL R2/universal B/BF/remaining ScanTraceGap OPEN;retirements0.
+The total operational-domain invariant remains the highest residual.
+Reviewed exact recovery0/12;all these reconstructions are NEW source.
+No incomplete closure PR. Dependency chain:actual original source/flow
+key/value/return→original R2 packets→B/BF→scan_trace_of_gap.
+
+## Preserved joined parent and failed-experiment lineage
+
 # Original eventful return + physical close production — integration CANDIDATE
 
 This merge preserves exact parents32798465 and21dae2b5,including source

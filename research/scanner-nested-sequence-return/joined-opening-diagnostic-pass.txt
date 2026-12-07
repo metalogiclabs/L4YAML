@@ -1,0 +1,98 @@
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.freeze;raw=3;replay=0/0;fresh=0;cached=0
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalSequence.restrict;raw=3;replay=0/0;fresh=0;cached=0
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalSequence.transport;raw=3;replay=0/0;fresh=0;cached=0
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalSequence.flow_step;raw=3;replay=0/0;fresh=0;cached=0
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalSequence.flow_path;raw=3;replay=0/0;fresh=0;cached=0
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.proper_sequence_flow_separation;raw=3;replay=0/0;fresh=0;cached=0
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.actual_flow_source;raw=23;replay=20/20;fresh=20;cached=0
+Original-sequence-flow profile PASS:OriginalSequenceFlowExecuted.original;raw=30;replay=27/27;fresh=7;cached=20
+Original-sequence-flow profile PASS:OriginalSequenceFlowExecuted.surface;raw=78;replay=75/75;fresh=49;cached=26
+Original-sequence-flow profile PASS:OriginalSequenceFlowExecuted.opening;raw=79;replay=76/76;fresh=0;cached=76
+Original-sequence-flow profile PASS:OriginalSequenceFlowExecuted.path;raw=5;replay=2/2;fresh=0;cached=2
+Original-sequence-flow profile PASS:OriginalSequenceFlowExecuted.closed;raw=80;replay=77/77;fresh=1;cached=76
+Original-sequence-flow admissions:roots=12;standardOnly=6;unique=77;admissions=277;cached=200
+Actual pending sequence→flow open PRODUCES SAME original root/slot/sources and BOTH open return paths,located separation/flow layout and live FlowAt.
+No caller after source/owner,layout,separation,route,universal under-run ban or explicit-key-column bound.
+Real anchored [&a a] execution USES the producer and arbitrary actual first-close transport;Depth0 and nonempty event delta both produced.
+Before-key prefix and newly read key events remain distinct;positive implicit colon/value/ancestor thaw still OPEN.
+Local candidate;original broad ban/P171/Boolean policy unchanged;all3 GLOBAL R2/B/BF/ScanTraceGap OPEN;retirements0.
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.consumeNewline_line_succ._native.native_decide.ax_1_2
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.consumeNewline_line_succ._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.isPlainSafe_not_newline._native.native_decide.ax_1_1
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.isPlainSafe_not_newline._native.native_decide.ax_1_2
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.ScannerPlainContent.0.L4YAML.Proofs.ScannerPlainContent.getLast_append_space._native.native_decide.ax_1_1
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.ScannerPlainContent.0.L4YAML.Proofs.ScannerPlainContent.head_space._native.native_decide.ax_1_1
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.ScannerPlainContent.0.L4YAML.Proofs.ScannerPlainContent.noColonSpaceProp_space._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.ScannerPlainContent.0.L4YAML.Proofs.ScannerPlainContent.noFlowIndicatorsProp_space._native.native_decide.ax_1_1
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.ScannerPlainContent.0.L4YAML.Proofs.ScannerPlainContent.noSpaceHashProp_space._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.ScannerPlainScalar.0.L4YAML.Proofs.ScannerPlainScalar.canStart_not_linebreak._native.native_decide.ax_1_1
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.ScannerPlainScalar.0.L4YAML.Proofs.ScannerPlainScalar.canStart_not_linebreak._native.native_decide.ax_1_2
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.ScannerPlainScalar.0.L4YAML.Proofs.ScannerPlainScalar.canStart_not_linebreak._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.ScannerPlainScalar.0.L4YAML.Proofs.ScannerPlainScalar.canStart_not_whitespace._native.native_decide.ax_1_1
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.ScannerPlainScalar.0.L4YAML.Proofs.ScannerPlainScalar.canStart_not_whitespace._native.native_decide.ax_1_2
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.ScannerPlainScalar.0.L4YAML.Proofs.ScannerPlainScalar.canStart_not_whitespace._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.ScannerProofs.0.L4YAML.Proofs.ScannerProofs.isFlowIndicator_implies_isIndicator._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.ScannerProofs.0.L4YAML.Proofs.ScannerProofs.isFlowIndicator_implies_isIndicator._native.native_decide.ax_1_4
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.ScannerProofs.0.L4YAML.Proofs.ScannerProofs.isFlowIndicator_implies_isIndicator._native.native_decide.ax_1_5
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.ScannerProofs.0.L4YAML.Proofs.ScannerProofs.isFlowIndicator_implies_isIndicator._native.native_decide.ax_1_6
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.ScannerProofs.0.L4YAML.Proofs.ScannerProofs.isFlowIndicator_implies_isIndicator._native.native_decide.ax_1_7
+[L4YAML.axiomReplay] native fallback: OriginalSequenceFlowExecuted.flags._native.native_decide.ax_1
+[L4YAML.axiomReplay] native validated: OriginalSequenceFlowExecuted.flags._native.native_decide.ax_1
+[L4YAML.axiomReplay] kernel validated: OriginalSequenceFlowExecuted.prepsFound._native.native_decide.ax_1
+[L4YAML.axiomReplay] native fallback: OriginalSequenceFlowExecuted.stepsFound._native.native_decide.ax_1
+[L4YAML.axiomReplay] native validated: OriginalSequenceFlowExecuted.stepsFound._native.native_decide.ax_1
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StreamAccum.0.L4YAML.Proofs.StreamAccum.dispatchBlockEntry_full_prod._native.native_decide.ax_1_2
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StreamAccum.0.L4YAML.Proofs.StreamAccum.dispatchBlockEntry_full_prod._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StreamAccum.0.L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_2
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StreamAccum.0.L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.canStartPlainScalar_not_ws._native.native_decide.ax_1_1
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.canStartPlainScalar_not_ws._native.native_decide.ax_1_2
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.canStartPlainScalar_not_ws._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.canStartPlain_implies_safe._native.native_decide.ax_1_1
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.canStartPlain_implies_safe._native.native_decide.ax_1_2
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.canStartPlain_implies_safe._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.canStartPlain_implies_safe._native.native_decide.ax_1_4
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.canStartPlain_implies_safe._native.native_decide.ax_1_5
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.canStartPlain_implies_safe._native.native_decide.ax_1_6
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.headerChar_notWsLbBom._native.native_decide.ax_1_2
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.headerChar_notWsLbBom._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.headerChar_notWsLbBom._native.native_decide.ax_1_4
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.headerChar_notWsLbBom._native.native_decide.ax_1_5
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.headerChar_notWsLbBom._native.native_decide.ax_1_6
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.headerChar_notWsLbBom._native.native_decide.ax_1_7
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.isDigitNotZero_indentDigit._native.native_decide.ax_1_5
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.isDigitNotZero_indentDigit._native.native_decide.ax_1_6
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.isDigitNotZero_indentDigit._native.native_decide.ax_1_7
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.isDigitNotZero_isBlockHeaderChar._native.native_decide.ax_1_7
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.isDigitNotZero_isBlockHeaderChar._native.native_decide.ax_1_8
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.parseBlockHeaderLoop_offset_preserves._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.scanBlockScalar_prod._native.native_decide.ax_1_4
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.scanBlockScalar_prod._native.native_decide.ax_1_5
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.scanBlockScalar_prod._native.native_decide.ax_1_6
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.scanBlockScalar_prod._native.native_decide.ax_1_7
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.scanBlockScalar_prod._native.native_decide.ax_1_8
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.scanBlockScalar_prod._native.native_decide.ax_1_9
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StreamAccum.0.L4YAML.Proofs.StreamAccum.dispatchBlockValue_full_prod._native.native_decide.ax_1_2
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StreamAccum.0.L4YAML.Proofs.StreamAccum.dispatchBlockValue_full_prod._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StructureProduction.0.L4YAML.Proofs.StructureProduction.collectAnchorNameLoop_prod._native.native_decide.ax_1_2
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StructureProduction.0.L4YAML.Proofs.StructureProduction.collectAnchorNameLoop_prod._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StructureProduction.0.L4YAML.Proofs.StructureProduction.collectTagHandleLoop_prod._native.native_decide.ax_1_2
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StructureProduction.0.L4YAML.Proofs.StructureProduction.collectTagHandleLoop_prod._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StructureProduction.0.L4YAML.Proofs.StructureProduction.collectTagHandleLoop_run._native.native_decide.ax_1_2
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StructureProduction.0.L4YAML.Proofs.StructureProduction.collectTagHandleLoop_run._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StructureProduction.0.L4YAML.Proofs.StructureProduction.collectTagSuffixLoop_prod._native.native_decide.ax_1_2
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StructureProduction.0.L4YAML.Proofs.StructureProduction.collectTagSuffixLoop_prod._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StructureProduction.0.L4YAML.Proofs.StructureProduction.collectTagSuffixLoop_run._native.native_decide.ax_1_2
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StructureProduction.0.L4YAML.Proofs.StructureProduction.collectTagSuffixLoop_run._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StructureProduction.0.L4YAML.Proofs.StructureProduction.collectVerbatimTagLoop_prod._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StructureProduction.0.L4YAML.Proofs.StructureProduction.collectVerbatimTagLoop_prod._native.native_decide.ax_1_4
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StructureProduction.0.L4YAML.Proofs.StructureProduction.collectVerbatimTagLoop_run._native.native_decide.ax_1_2
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Production.StructureProduction.0.L4YAML.Proofs.StructureProduction.collectVerbatimTagLoop_run._native.native_decide.ax_1_3
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.BlockScalarIndentFloor.0.L4YAML.Proofs.BlockScalarIndentFloor.scanBlockScalar_prod_at._native.native_decide.ax_1_10
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.BlockScalarIndentFloor.0.L4YAML.Proofs.BlockScalarIndentFloor.scanBlockScalar_prod_at._native.native_decide.ax_1_11
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.BlockScalarIndentFloor.0.L4YAML.Proofs.BlockScalarIndentFloor.scanBlockScalar_prod_at._native.native_decide.ax_1_6
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.BlockScalarIndentFloor.0.L4YAML.Proofs.BlockScalarIndentFloor.scanBlockScalar_prod_at._native.native_decide.ax_1_7
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.BlockScalarIndentFloor.0.L4YAML.Proofs.BlockScalarIndentFloor.scanBlockScalar_prod_at._native.native_decide.ax_1_8
+[L4YAML.axiomReplay] kernel validated: _private.L4YAML.Proofs.Scanner.BlockScalarIndentFloor.0.L4YAML.Proofs.BlockScalarIndentFloor.scanBlockScalar_prod_at._native.native_decide.ax_1_9
+[L4YAML.axiomReplay] native fallback: ImplicitFlowEventBoundary.observed._native.native_decide.ax_1_1
+[L4YAML.axiomReplay] native validated: ImplicitFlowEventBoundary.observed._native.native_decide.ax_1_1

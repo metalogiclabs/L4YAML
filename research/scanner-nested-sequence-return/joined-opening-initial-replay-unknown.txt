@@ -1,0 +1,8 @@
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.freeze;raw=3;replay=0/0;fresh=0;cached=0
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalSequence.restrict;raw=3;replay=0/0;fresh=0;cached=0
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalSequence.transport;raw=3;replay=0/0;fresh=0;cached=0
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalSequence.flow_step;raw=3;replay=0/0;fresh=0;cached=0
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalSequence.flow_path;raw=3;replay=0/0;fresh=0;cached=0
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.proper_sequence_flow_separation;raw=3;replay=0/0;fresh=0;cached=0
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.actual_flow_source;raw=23;replay=20/20;fresh=20;cached=0
+/tmp/l4yaml-paired-retention/research/scanner-nested-sequence-return/OriginalSequenceFlowBoundary.lean:49:0: error: Original sequence flow Boolean replay failed:OriginalSequenceFlowExecuted.original:OriginalSequenceFlowExecuted.flags._native.native_decide.ax_1

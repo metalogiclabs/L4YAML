@@ -80,3 +80,9 @@ OriginalImplicitBoundary
 EventfulOriginalR2
 EventfulOriginalAncestorReturn
 EventfulValueBoundary
+OriginalFlowValueFromPath
+EventfulOriginalPathSeed
+EventfulOriginalPathCycle
+EventfulOriginalPathR2
+EventfulOriginalPathReturn
+EventfulOriginalPathBoundary
