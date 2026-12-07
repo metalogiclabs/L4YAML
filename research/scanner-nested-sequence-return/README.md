@@ -1,3 +1,46 @@
+# Original ownership through implicit mapping/sequence histories — local CANDIDATE
+
+NEW reconstruction over83988b3 on owner44b41bfc. It is NOT covered by
+independently qualified43c5d07a/run47876457614/receipte89a9801.
+All3 GLOBAL R2 roots,B/BF and remaining ScanTraceGap OPEN;retirements0.
+Original reviewed exact source recovery remains0/12.
+
+The SAME original root,slot,prior/events and BOTH open outer routes survive
+actual fresh plain/quoted scalar read→live nonempty saved-key colon→proper
+value→real dedented sequence dash→second implicit mapping item. The read
+phase preserves both the completed ITEM and the original open item/key
+hole until actual ':' decides. Current saved position/source/span remain
+linked. Actual colon tab validation and produced pre-key layout pay
+MapOpening;actual scanValue pushes the row at the SAVED KEY column.
+The new mapping's paired source/recursive retention come from the SAME
+original sequence certificate. No caller after opening,row,key,no-break,
+owner,source or route is added. No production/parser/scanner/guard edit.
+
+The value cursor may be right of row+1. The shared actual reader now
+exposes its T/SBlockNode production;both existing indented APIs retain
+exact signatures and54raw/51replayed profiles as wrappers. Shared
+OriginalOwnedHistory includes explicit AND implicit map cycles beside
+all prior proper/empty sequence histories. Constructors require actual
+steps/physical guards only;no finite nesting/history bound or semantic
+coverage assumption. Eight LF root/nested compact/landed plain/quoted
+executions USE induction,derive all3 exact scoped original-root R2
+packets,and perform ancestor colon/value returns. Nested columns consume
+[0,2]→[0]→[]. All-phase coverage is still OPEN.
+
+Full32-root local audit PASS:5 standard-only,209 unique Boolean claims,
+2669 admissions,2460 cached. Actual original read54/51;colon25/22;
+value54/51;segment/history76/73;final root144/141;ancestor connected188/185.
+Broad original implicitContinue ban/P171 positive control,source/input,
+physical history-constructor and dependency gates PASS. Every nonstandard
+claim replays under the existing policy;no exemption or new axiom.
+
+Live owner rechecked25e57c9b/item578;owner run47877004241 QUEUED. StreamAccum,
+StreamBridge,Converse and S/T document sources remain byte-unchanged from
+44b41bfc. Latest-owner integration/fresh independent component replay are
+next. EOFcd7163c6 stays exact and separate. No closure PR submitted.
+
+## Preserved predecessor record (scoped implicit-cycle residual superseded)
+
 # Actual saved-position implicit scalar key — local CANDIDATE
 
 This extends preserved6cae95c1,NOT independently qualified source43c5d07a

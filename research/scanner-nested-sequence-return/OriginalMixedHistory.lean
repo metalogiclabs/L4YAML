@@ -1,3 +1,4 @@
+import OriginalImplicitValue
 import OriginalSequenceMapReturn
 import OriginalSequenceHistory
 open L4YAML L4YAML.Scanner L4YAML.Surface
@@ -13,7 +14,7 @@ namespace L4YAML.Proofs.Serialization.TraceOf.OwnerSource
 its actual mapping-item phases. Original root/slot/prior never change. -/
 inductive OriginalOwnedMode where
   | sequence (mode : SequenceMode)
-  | mapPending | mapKey | mapCompleted
+  | mapPending | mapKey | mapCompleted | implicitRead | implicitValue
 
 def OriginalOwnedAt (start rootSlot : SurfPos) (prior events : List Event)
     (rootIndex : Nat) (mode : OriginalOwnedMode) (sc : ScannerState) : Prop :=
@@ -22,6 +23,8 @@ def OriginalOwnedAt (start rootSlot : SurfPos) (prior events : List Event)
   | .mapPending => ∃ root : Fin sc.indents.size, root.val=rootIndex ∧ OriginalSequenceMapPending start prior events sc root rootSlot
   | .mapKey => ∃ root : Fin sc.indents.size, root.val=rootIndex ∧ OriginalSequenceMapKeyCompleted start prior events sc root rootSlot
   | .mapCompleted => ∃ root : Fin sc.indents.size, root.val=rootIndex ∧ OriginalSequenceMapCompleted start prior events sc root rootSlot
+  | .implicitRead => ∃ root : Fin sc.indents.size, root.val=rootIndex ∧ OriginalSequenceImplicitRead start prior events sc root rootSlot
+  | .implicitValue => ∃ root : Fin sc.indents.size, root.val=rootIndex ∧ OriginalSequenceImplicitValue start prior events sc root rootSlot
 
 /-- ACTUAL operational segments with physical before-state guards only.
 The colon/value segment contains two actual scanner steps. No constructor
@@ -69,6 +72,30 @@ inductive OriginalOwnedSegment (rootIndex : Nat) :
       (column : before.indents[landing].column = (prep.col:Int)) (actual : scanNextToken before = .ok (some after)) :
       OriginalOwnedSegment rootIndex .mapCompleted before (.sequence .pending) after
 
+  | implicitRead {before prep after : ScannerState} {ch : Char}
+      (walk : scanNextToken_preprocess before=.ok (some (prep,ch))) (block : prep.inFlow=false)
+      (amp : ch≠'&') (alias : ch≠'*') (tag : ch≠'!') (literal : ch≠'|') (folded : ch≠'>')
+      (raw : scanNextToken_dispatchContent
+        (if prep.allowDirectives then {prep with allowDirectives:=false,documentEverStarted:=true} else prep) ch=.ok after)
+      (proper : before.currentIndent<(prep.col:Int)) (live : prep.simpleKey.possible=true)
+      (fresh : prep.simpleKey.pos=prep.currentPos) (actual : scanNextToken before=.ok (some after)) :
+      OriginalOwnedSegment rootIndex (.sequence .pending) before .implicitRead after
+  | implicitColon {before prep after : ScannerState}
+      (walk : scanNextToken_preprocess before=.ok (some (prep,':'))) (block : prep.inFlow=false)
+      (raw : scanNextToken_dispatchBlockIndicators
+        (if prep.allowDirectives then {prep with allowDirectives:=false,documentEverStarted:=true} else prep) ':'=.ok (some after))
+      (actual : scanNextToken before=.ok (some after))
+      (live : (scanValueClearKey (if prep.allowDirectives then {prep with allowDirectives:=false,documentEverStarted:=true} else prep)).simpleKey.possible=true)
+      (nonempty : prep.simpleKey.pos.offset<prep.offset) :
+      OriginalOwnedSegment rootIndex .implicitRead before .implicitValue after
+  | implicitValue {before prep after : ScannerState} {ch : Char}
+      (walk : scanNextToken_preprocess before=.ok (some (prep,ch))) (block : prep.inFlow=false)
+      (amp : ch≠'&') (alias : ch≠'*') (tag : ch≠'!') (literal : ch≠'|') (folded : ch≠'>')
+      (raw : scanNextToken_dispatchContent
+        (if prep.allowDirectives then {prep with allowDirectives:=false,documentEverStarted:=true} else prep) ch=.ok after)
+      (proper : before.currentIndent<(prep.col:Int)) (actual : scanNextToken before=.ok (some after)) :
+      OriginalOwnedSegment rootIndex .implicitValue before .mapCompleted after
+
 lemma SequencePhysicalHistory.scan_bundle {rootIndex : Nat} {first last : SequenceMode} {before after : ScannerState}
     (history : SequencePhysicalHistory rootIndex first before last after) (bundle : ScanBundle before) : ScanBundle after := by
   induction history with
@@ -83,6 +110,9 @@ lemma OriginalOwnedSegment.scan_bundle {rootIndex : Nat} {first last : OriginalO
   | key _ _ _ _ _ _ _ _ _ actual => exact bundle.step actual
   | colonValue _ _ _ colonStep _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ leafStep => exact (bundle.step colonStep).step leafStep
   | mapDash _ _ _ _ _ _ _ _ _ _ _ _ actual => exact bundle.step actual
+  | implicitRead _ _ _ _ _ _ _ _ _ _ _ actual => exact bundle.step actual
+  | implicitColon _ _ _ actual _ _ => exact bundle.step actual
+  | implicitValue _ _ _ _ _ _ _ _ _ actual => exact bundle.step actual
 
 /-- ONE original certificate and both open routes are produced at every
 phase of any segment. No after-certificate appears among the inputs. -/
@@ -110,6 +140,18 @@ lemma OriginalOwnedSegment.preserve {start rootSlot : SurfPos} {prior events : L
     obtain ⟨root,index,current⟩ := current
     obtain ⟨returned,same,produced⟩ := current.actual_dash bundle walk block raw next nic real later nonzero (by omega) below column
     exact ⟨returned,same.trans index,produced⟩
+  | implicitRead walk block amp alias tag literal folded raw proper live fresh actual =>
+    obtain ⟨root,index,current⟩ := current
+    obtain ⟨returned,same,produced⟩ := current.actual_implicit_read bundle walk block amp alias tag literal folded raw proper live fresh
+    exact ⟨returned,same.trans index,produced⟩
+  | implicitColon walk block raw actual live nonempty =>
+    obtain ⟨root,index,current⟩ := current
+    obtain ⟨returned,same,produced⟩ := current.actual_colon bundle walk block raw actual live nonempty
+    exact ⟨returned,same.trans index,produced⟩
+  | implicitValue walk block amp alias tag literal folded raw proper actual =>
+    obtain ⟨root,index,current⟩ := current
+    obtain ⟨returned,same,produced⟩ := current.actual_leaf bundle walk block amp alias tag literal folded raw proper
+    exact ⟨returned,same.trans index,produced⟩
 
 inductive OriginalOwnedHistory (rootIndex : Nat) :
     OriginalOwnedMode → ScannerState → OriginalOwnedMode → ScannerState → Prop where
@@ -127,7 +169,7 @@ lemma OriginalOwnedHistory.append {rootIndex : Nat} {first middle last : Origina
   | cons segment rest ih => exact .cons segment (ih trailing)
 
 /-- Arbitrary finite nesting/history in the declared operational domain:
-old proper/empty sequence histories and repeated mapping-item cycles share
+old proper/empty sequence histories and repeated explicit/implicit mapping-item cycles share
 ONE fixed original root,slot,prior prefix and open future-tail semantics. -/
 lemma OriginalOwnedHistory.preserve {start rootSlot : SurfPos} {prior events : List Event}
     {rootIndex : Nat} {first last : OriginalOwnedMode} {before after : ScannerState}
