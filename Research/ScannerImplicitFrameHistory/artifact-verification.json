@@ -1,0 +1,720 @@
+[
+  {
+    "lean_sources_matched": 244,
+    "modules": 216,
+    "controls": 29,
+    "primary_bundles": 34,
+    "nested_parallel_bundles": 1,
+    "predecessor_paired_source_profiles": 29,
+    "value_admission": {
+      "profiles": 9,
+      "unique_nonstandard_claims": 231,
+      "admissions": 913,
+      "cached": 682,
+      "profiles_raw_replay": [
+        [
+          2,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          54,
+          51
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          202,
+          199
+        ],
+        [
+          210,
+          207
+        ],
+        [
+          226,
+          223
+        ],
+        [
+          234,
+          231
+        ]
+      ]
+    },
+    "physical_admission": {
+      "profiles": 13,
+      "unique": 241,
+      "admissions": 1020,
+      "cached": 779
+    },
+    "new_admission": {
+      "profiles": 15,
+      "standard_only": 6,
+      "unique": 135,
+      "admissions": 778,
+      "cached": 643
+    },
+    "family_admission": {
+      "profiles": 12,
+      "standard_only": 2,
+      "unique": 243,
+      "admissions": 1384,
+      "cached": 1141
+    },
+    "sequence_admission": {
+      "profiles": 13,
+      "standard_only": 4,
+      "unique": 269,
+      "admissions": 1874,
+      "cached": 1605
+    },
+    "nested_admission": {
+      "profiles": 27,
+      "standard_only": 11,
+      "unique": 289,
+      "admissions": 2397,
+      "cached": 2108
+    },
+    "frame_history_admission": {
+      "profiles": 45,
+      "standard_only": 27,
+      "unique": 145,
+      "admissions": 1155,
+      "cached": 1010
+    },
+    "ancestor_return_admission": {
+      "profiles": 6,
+      "standard_only": 0,
+      "unique": 161,
+      "admissions": 856,
+      "cached": 695
+    },
+    "empty_admission": {
+      "profiles": 14,
+      "standard_only": 0,
+      "unique": 161,
+      "admissions": 1545,
+      "cached": 1384
+    },
+    "extra_admission": {
+      "SequenceMapSourceBoundary": {
+        "profiles": 7,
+        "standard_only": 5,
+        "raw_matrix": [
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapOpening.traceSeqEmbed",
+            2,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlotPair.map_child_source",
+            2,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqTraceRetain.map",
+            2,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlotPair.scanKey",
+            3,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqTraceRetain.scanKey",
+            3,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.paired_sequence_question_push",
+            5,
+            2
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.actual_question",
+            5,
+            2
+          ]
+        ]
+      },
+      "OriginalSequenceMapFrameBoundary": {
+        "profiles": 18,
+        "standard_only": 11,
+        "raw_matrix": [
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapOpening.sequence_item",
+            2,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapOpening.trace_sequence_item",
+            2,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapOpening.sequence_frames",
+            2,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapOpening.trace_sequence_frames",
+            2,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapOpening.traceSeqEmbed",
+            2,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlotPair.map_child_source",
+            2,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqTraceRetain.map",
+            2,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlotPair.scanKey",
+            3,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqTraceRetain.scanKey",
+            3,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.QuestionTraceAt.to_origins",
+            3,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceMapPending.question_origins",
+            3,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.paired_sequence_question_push_at",
+            5,
+            2
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.paired_sequence_question_push",
+            5,
+            2
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.actual_question",
+            5,
+            2
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.actual_question_frames",
+            5,
+            2
+          ],
+          [
+            "SequenceMapQuestionExecuted.produced",
+            89,
+            86
+          ],
+          [
+            "SequenceMapQuestionExecuted.currentQuestion",
+            89,
+            86
+          ],
+          [
+            "SequenceMapQuestionExecuted.connected",
+            97,
+            94
+          ]
+        ],
+        "unique": 94,
+        "admissions": 274,
+        "cached": 180
+      },
+      "SequenceMapKeyBoundary": {
+        "profiles": 8,
+        "standard_only": 2,
+        "raw_matrix": [
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MappingKeyTraceAt.owner_family",
+            3,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceMapKeyCompleted.owner_family",
+            3,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_proper_block_leaf",
+            54,
+            51
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceMapPending.actual_key",
+            54,
+            51
+          ],
+          [
+            "SequenceMapKeyExecuted.produced",
+            156,
+            153
+          ],
+          [
+            "SequenceMapKeyExecuted.family",
+            160,
+            157
+          ],
+          [
+            "SequenceMapKeyExecuted.strictValue",
+            160,
+            157
+          ],
+          [
+            "SequenceMapKeyExecuted.connected",
+            168,
+            165
+          ]
+        ],
+        "unique": 165,
+        "admissions": 734,
+        "cached": 569
+      },
+      "MixedHistoryBoundary": {
+        "profiles": 30,
+        "standard_only": 5,
+        "raw_matrix": [
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.scanValue_rows_at_current",
+            3,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.sequenceFramePath_map_head",
+            2,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceMapCompleted.owner_family",
+            3,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceMapCompleted.pending_content_pack_root",
+            3,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalOwnedHistory.append",
+            3,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequencePhysicalHistory.scan_bundle",
+            23,
+            20
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalOwnedSegment.scan_bundle",
+            23,
+            20
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceMapKeyCompleted.actual_colon_value_frames",
+            72,
+            69
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceMapCompleted.actual_dash",
+            5,
+            2
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalOwnedSegment.preserve",
+            76,
+            73
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalOwnedHistory.preserve",
+            76,
+            73
+          ],
+          [
+            "SequenceMapCycleExecuted.first",
+            174,
+            171
+          ],
+          [
+            "SequenceMapCycleExecuted.returned",
+            178,
+            175
+          ],
+          [
+            "SequenceMapCycleExecuted.secondKey",
+            182,
+            179
+          ],
+          [
+            "SequenceMapCycleExecuted.second",
+            182,
+            179
+          ],
+          [
+            "SequenceMapCycleExecuted.connected",
+            186,
+            183
+          ],
+          [
+            "MixedHistoryExecuted.pendingHistory",
+            19,
+            16
+          ],
+          [
+            "MixedHistoryExecuted.history",
+            23,
+            20
+          ],
+          [
+            "MixedHistoryExecuted.pendingRoot",
+            178,
+            175
+          ],
+          [
+            "MixedHistoryExecuted.finalRoot",
+            182,
+            179
+          ],
+          [
+            "MixedHistoryExecuted.family",
+            182,
+            179
+          ],
+          [
+            "MixedHistoryExecuted.strictPending",
+            178,
+            175
+          ],
+          [
+            "MixedHistoryExecuted.strictCompleted",
+            182,
+            179
+          ],
+          [
+            "MixedHistoryExecuted.strictValue",
+            182,
+            179
+          ],
+          [
+            "MixedHistoryExecuted.connected",
+            190,
+            187
+          ],
+          [
+            "MixedHistoryColonReturn.first",
+            194,
+            191
+          ],
+          [
+            "MixedHistoryColonReturn.returnedFamily",
+            194,
+            191
+          ],
+          [
+            "MixedHistoryColonReturn.second",
+            194,
+            191
+          ],
+          [
+            "MixedHistoryColonReturn.finalFamily",
+            194,
+            191
+          ],
+          [
+            "MixedHistoryColonReturn.connected",
+            204,
+            201
+          ]
+        ],
+        "unique": 205,
+        "admissions": 3398,
+        "cached": 3193
+      },
+      "ImplicitScalarKeyBoundary": {
+        "profiles": 9,
+        "standard_only": 2,
+        "raw_matrix": [
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.scalar_dispatch_key_motion",
+            3,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.scalar_content_at_with_gate",
+            14,
+            11
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_saved_scalar_read",
+            14,
+            11
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.content_inline_colon",
+            3,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SavedScalarRead.actual_colon_key",
+            5,
+            2
+          ],
+          [
+            "ImplicitScalarKeyExecuted.producedReading",
+            38,
+            35
+          ],
+          [
+            "ImplicitScalarKeyExecuted.actualKey",
+            40,
+            37
+          ],
+          [
+            "ImplicitScalarKeyExecuted.rejected_guards",
+            19,
+            16
+          ],
+          [
+            "ImplicitScalarKeyExecuted.accepted",
+            11,
+            8
+          ]
+        ],
+        "unique": 53,
+        "admissions": 120,
+        "cached": 67
+      },
+      "OriginalImplicitBoundary": {
+        "profiles": 32,
+        "standard_only": 5,
+        "raw_matrix": [
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_scalar_key_layout",
+            3,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.scanValue_live_saved_key_no_tab",
+            3,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SavedScalarRead.original_cursor_of_walk",
+            3,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SavedScalarRead.actual_colon_key_spaces",
+            3,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ScalarKeyLayout.map_opening",
+            3,
+            0
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_proper_block_node_at_or_right",
+            54,
+            51
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_proper_block_leaf_at_or_right",
+            54,
+            51
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_proper_block_leaf",
+            54,
+            51
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.actual_implicit_read",
+            54,
+            51
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceImplicitRead.actual_colon",
+            25,
+            22
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceImplicitValue.actual_leaf",
+            54,
+            51
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalOwnedSegment.scan_bundle",
+            23,
+            20
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalOwnedSegment.preserve",
+            76,
+            73
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalOwnedHistory.preserve",
+            76,
+            73
+          ],
+          [
+            "OriginalImplicitExecuted.firstCompleted",
+            136,
+            133
+          ],
+          [
+            "OriginalImplicitExecuted.pendingRoot",
+            144,
+            141
+          ],
+          [
+            "OriginalImplicitExecuted.finalRoot",
+            144,
+            141
+          ],
+          [
+            "OriginalImplicitHistoryExecuted.pendingHistory",
+            51,
+            48
+          ],
+          [
+            "OriginalImplicitHistoryExecuted.history",
+            51,
+            48
+          ],
+          [
+            "OriginalImplicitHistoryExecuted.pendingRoot",
+            144,
+            141
+          ],
+          [
+            "OriginalImplicitHistoryExecuted.finalRoot",
+            144,
+            141
+          ],
+          [
+            "OriginalImplicitHistoryExecuted.family",
+            144,
+            141
+          ],
+          [
+            "OriginalImplicitHistoryExecuted.strictPending",
+            144,
+            141
+          ],
+          [
+            "OriginalImplicitHistoryExecuted.strictCompleted",
+            144,
+            141
+          ],
+          [
+            "OriginalImplicitHistoryExecuted.strictValue",
+            144,
+            141
+          ],
+          [
+            "OriginalImplicitColonReturn.first",
+            168,
+            165
+          ],
+          [
+            "OriginalImplicitColonReturn.returnedFamily",
+            168,
+            165
+          ],
+          [
+            "OriginalImplicitColonReturn.second",
+            168,
+            165
+          ],
+          [
+            "OriginalImplicitColonReturn.finalFamily",
+            168,
+            165
+          ],
+          [
+            "OriginalImplicitColonReturn.connected",
+            188,
+            185
+          ],
+          [
+            "ImplicitScalarKeyExecuted.rejected_guards",
+            19,
+            16
+          ],
+          [
+            "ImplicitScalarKeyExecuted.accepted",
+            11,
+            8
+          ]
+        ]
+      },
+      "GeneralReaderBoundary": {
+        "profiles": 3,
+        "standard_only": 2,
+        "raw_matrix": [
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.scanValue_implicit_rows",
+            "3",
+            "0",
+            "0"
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.implicit_colon_preserves_original",
+            "3",
+            "0",
+            "0"
+          ],
+          [
+            "L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_proper_block_leaf_at_or_right",
+            "54",
+            "51",
+            "51"
+          ]
+        ]
+      }
+    },
+    "cohort_profiles": 305,
+    "standard_only": 116,
+    "artifact_id": 16097236075,
+    "bytes": 1626370,
+    "sha256": "8d6e403c94f8f624d3dd9316808008c6aa5eb2038c6088c5a5ca7a260072bb45",
+    "entries": 660,
+    "hash_checks": 1537
+  },
+  {
+    "eof_unchanged": true,
+    "published_source": "a40daea68077ce6f64a5e024882525d59a1f63af",
+    "published_tree": "1ecb97757cfb1fdea1d4590cac6aaf654d6ab611",
+    "artifact_id": 16095213065,
+    "bytes": 1294,
+    "sha256": "4f2d6478e51dc798ceae850d56ca5b617f2db1743b91b569b4e21ca184d5c117",
+    "entries": 5,
+    "hash_checks": 4
+  }
+]
