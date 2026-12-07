@@ -1,0 +1,272 @@
+{
+  "status": "WARRANTED within declared nested-sequence boundary",
+  "source": "9f37de998bc76cfedcdf617b10896f4863ae5460",
+  "tree": "8f2568efc4686f5904651ce6b908e87dabea2a6a",
+  "owner": "44b41bfcb907f86c52b3896288aa68059a2f176b",
+  "run_id": 47835655133,
+  "proof_job": 146685757220,
+  "publication_job": 146714594597,
+  "harness": "2e2e0a85c79537d44ea449fe92178b0369f484f4",
+  "harness_tree": "79bc85b863c02a10dd40252930e3afd914acdead",
+  "verification": [
+    {
+      "eof_unchanged": true,
+      "published_source": "9f37de998bc76cfedcdf617b10896f4863ae5460",
+      "published_tree": "8f2568efc4686f5904651ce6b908e87dabea2a6a",
+      "artifact_id": 16069844526,
+      "bytes": 1298,
+      "sha256": "e9660143ad07bbbc24d358dc13ed33ec3ef12da3338af732f0ff0a8fb612cbee",
+      "entries": 5,
+      "hash_checks": 4
+    },
+    {
+      "lean_sources_matched": 194,
+      "modules": 168,
+      "controls": 26,
+      "primary_bundles": 29,
+      "nested_parallel_bundles": 1,
+      "predecessor_paired_source_profiles": 29,
+      "value_admission": {
+        "profiles": 9,
+        "unique_nonstandard_claims": 231,
+        "admissions": 913,
+        "cached": 682,
+        "profiles_raw_replay": [
+          [
+            2,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            54,
+            51
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            202,
+            199
+          ],
+          [
+            210,
+            207
+          ],
+          [
+            226,
+            223
+          ],
+          [
+            234,
+            231
+          ]
+        ]
+      },
+      "physical_admission": {
+        "profiles": 13,
+        "unique": 241,
+        "admissions": 1020,
+        "cached": 779
+      },
+      "new_admission": {
+        "profiles": 15,
+        "standard_only": 6,
+        "unique": 135,
+        "admissions": 778,
+        "cached": 643
+      },
+      "family_admission": {
+        "profiles": 12,
+        "standard_only": 2,
+        "unique": 243,
+        "admissions": 1384,
+        "cached": 1141
+      },
+      "sequence_admission": {
+        "profiles": 13,
+        "standard_only": 4,
+        "unique": 269,
+        "admissions": 1874,
+        "cached": 1605
+      },
+      "nested_admission": {
+        "profiles": 27,
+        "standard_only": 11,
+        "unique": 289,
+        "admissions": 2397,
+        "cached": 2108
+      },
+      "artifact_id": 16068299800,
+      "bytes": 1259796,
+      "sha256": "3625fc33c0db284bdd79ec4ddd87629e3cb71d26f8fca1ad6589451250f79340",
+      "entries": 536,
+      "hash_checks": 1226
+    }
+  ],
+  "source_bundle": {
+    "source": "9f37de998bc76cfedcdf617b10896f4863ae5460",
+    "tree": "8f2568efc4686f5904651ce6b908e87dabea2a6a",
+    "bundle_bytes": 37394,
+    "bundle_sha256": "74849c3b5a401b1cb1196ad1d085ef01889c976a3163736cb9a50db007f7a74f",
+    "prerequisite": "7564c38272dfb7680dd87b57e2b6c575babfcded",
+    "profiles_raw_replay": [
+      [
+        2,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        5,
+        2
+      ],
+      [
+        48,
+        45
+      ],
+      [
+        54,
+        51
+      ],
+      [
+        5,
+        2
+      ],
+      [
+        5,
+        2
+      ],
+      [
+        89,
+        86
+      ],
+      [
+        156,
+        153
+      ],
+      [
+        196,
+        193
+      ],
+      [
+        216,
+        213
+      ],
+      [
+        7,
+        4
+      ],
+      [
+        260,
+        257
+      ],
+      [
+        280,
+        277
+      ],
+      [
+        284,
+        281
+      ],
+      [
+        264,
+        261
+      ],
+      [
+        284,
+        281
+      ],
+      [
+        292,
+        289
+      ]
+    ],
+    "new_profiles": 27,
+    "standard_only": 11,
+    "unique_nonstandard": 289,
+    "admissions": 2397,
+    "cached": 2108
+  },
+  "modules": 168,
+  "lean_sources": 194,
+  "controls": 26,
+  "target_production_jobs": 299,
+  "cohort_profiles": 133,
+  "cohort_standard_only": 57,
+  "new_roots": {
+    "profiles": 27,
+    "standard_only": 11,
+    "unique_nonstandard": 289,
+    "admissions": 2397,
+    "cached": 2108
+  },
+  "eof": {
+    "source": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+    "unchanged": true,
+    "separate": true
+  },
+  "reviewed_exact_sources_recovered": 0,
+  "global_roots": {
+    "closeThenBlock_h_vpack": "OPEN",
+    "pendingBlock_h_kslot": "OPEN",
+    "pendingBlockContent_h_kslot": "OPEN",
+    "universal_B_BF": "OPEN",
+    "remaining_ScanTraceGap": "OPEN"
+  },
+  "universal_retirements": 0,
+  "closure_pr": false,
+  "separate_unqualified_candidate": {
+    "source": "d8b5a55655bd179c5741d4a04ef7b32bd361ee26",
+    "tree": "4b4978ca44910dd5b33c82bc6e79207d29f6aef1",
+    "bundle_bytes": 16268,
+    "bundle_sha256": "9e4c7b120cc80b62abc28043f55de260c05af0d395ca9bcd825632d5d149440d",
+    "prerequisite": "9f37de998bc76cfedcdf617b10896f4863ae5460",
+    "status": "CANDIDATE;local compilation and18-root frame profile only;full cohort/constructor/dependency/independent qualification pending"
+  }
+}
