@@ -43,3 +43,21 @@ Run `bash research/scanner-sequence-ownership/replay.sh`. It checks exact
 owner production bytes and all three manifests, runs every control before
 fresh private proofs, rebuilds42 modules and validates all three boundary
 audits. This is bounded qualification, not a full integrated build.
+
+## Item570 reconciliation
+
+Live owner advanced to9a1797603c78244c9da2177318e8605bfe0ba325
+(#421). Its accepted under-run example `k:\n[a]: b` refutes universal
+under-run exclusion: OpenUnderRun is now a side the producer must consume
+into FlowInv, alongside OpenFinished. Our inline question-opening facts
+exclude comments only within their proved local domain. They do not prove
+that false universal claim. This port leaves every Lean proof source
+unchanged and changes only the replay owner pin/receipt metadata. Previous
+qualification evidence remains scoped to exact40daec5a on owner4c475159.
+Fresh item570 qualification is required before transferring that warrant.
+
+Next actual history/opening experiment should target the newly identified
+implicit outer key after `k:`: preserve the original map source, complete
+the first entry empty, then derive the next implicit-key flow route from
+that source and real history. Universal B/BF, R2 roots and this new route
+remain OPEN.
