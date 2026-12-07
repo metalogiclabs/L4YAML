@@ -1,18 +1,18 @@
-name: Reconcile exact runtime key-return and line-span evidence on item574
+name: Qualify completed flow-value history and fresh empty-key return on item574
 on:
   push:
     branches: [test/scanner-document-prefix-item569]
 permissions:
   contents: read
 jobs:
-  runtime-key-return-proof:
+  fresh-empty-return-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b
-      TREE: f8a40706cbacb742f9a2d30b4e21d408ede5cf0c
+      SOURCE: 132a2995543d0942b0eafe4ce18727483450963d
+      TREE: 00afd66edebad5d17856ed7bca3d6da40fa082fc
       OWNER: 4897b2b856dd04571e9300d8877ded5ba12f90e0
     steps:
       - uses: actions/checkout@v4
@@ -83,6 +83,10 @@ jobs:
           printf '%s  %s\n' 81db38ab32fe5b4bfb50c5ae64ec6decc742bef53fce965cea3d711f840f2dbe ../evidence/Research/ScannerRuntimeKeyReturn/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerRuntimeKeyReturn/source.bundle
           git fetch ../evidence/Research/ScannerRuntimeKeyReturn/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b
+          printf '%s  %s\\n' 734eef6edff03230ad2946522f5f29c250ffea44ed410cba55b27a3347684547 ../evidence/Research/ScannerFreshEmptyReturn/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerFreshEmptyReturn/source.bundle
+          git fetch ../evidence/Research/ScannerFreshEmptyReturn/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           git checkout --detach "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
@@ -98,7 +102,8 @@ jobs:
           git diff --exit-code 6ec56da8138649a5a9cbb4ccc9cccf854adef72c -- research/scanner-implicit-key-route
           git diff --exit-code 3aa11c6cb8231923e62a0890671e8e5d7a239ccb -- research/scanner-flow-motion
           git diff --exit-code 72fea8605520ba7e326420807aa94c2c4a5cb862 -- research/scanner-executed-key-route
-          git diff --exit-code 3e54257d90091602b9f558e0e74a42d5c5aec4a2 -- research ':(exclude)research/scanner-runtime-key-return/**'
+          git diff --exit-code 3e54257d90091602b9f558e0e74a42d5c5aec4a2 -- research ':(exclude)research/scanner-runtime-key-return/**' ':(exclude)research/scanner-fresh-empty-return/**'
+          git diff --exit-code dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b -- research ':(exclude)research/scanner-fresh-empty-return/**'
           git rev-parse HEAD HEAD^{tree} > ../results/source-identity.txt
           printf '%s\n' "$OWNER" > ../results/owner.txt
           cp ../evidence/Research/ScannerDocumentPrefix/source.bundle ../results/source.bundle
@@ -114,6 +119,7 @@ jobs:
           cp ../evidence/Research/ScannerScalarRead/source.bundle ../results/scalar-read.bundle
           cp ../evidence/Research/ScannerPropertyRead/source.bundle ../results/property-read.bundle
           cp ../evidence/Research/ScannerRuntimeKeyReturn/source.bundle ../results/runtime-key-return.bundle
+          cp ../evidence/Research/ScannerFreshEmptyReturn/source.bundle ../results/fresh-empty-return.bundle
       - name: Install pinned Lean
         working-directory: source
         run: |
@@ -129,16 +135,16 @@ jobs:
             scanner-document-prefix-436-
             scanner-current-owner-436-
             scanner-item566-436-
-      - name: Eleven controls, fresh semantic/runtime graphs and five bridges
+      - name: Twelve controls and ninety-five fresh semantic/runtime modules
         working-directory: source
         run: |
           set -Eeuo pipefail
           proof_status=0
-          bash research/scanner-runtime-key-return/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
+          bash research/scanner-fresh-empty-return/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
           receipt=$(sed -n 's/^Receipt directory: //p' ../results/replay.log | tail -1)
           if [ -d "$receipt" ]; then
             mkdir -p ../results/fresh-proof
-            find "$receipt" -type f \( -name '*.log' -o -name '*.lean' -o -name '*.txt' -o -name '*.sha256' -o -name '*.md' -o -name '*.bundle' -o -name ORDER \) -printf '%P\0' | (cd "$receipt" && tar --null -T - -cf -) | tar -xf - -C ../results/fresh-proof
+            find "$receipt" -type f \( -name '*.log' -o -name '*.lean' -o -name '*.txt' -o -name '*.sha256' -o -name '*.md' -o -name '*.bundle' -o -name ORDER -o -name SHA256SUMS -o -name '*.sh' \) -printf '%P\0' | (cd "$receipt" && tar --null -T - -cf -) | tar -xf - -C ../results/fresh-proof
           fi
           if [ "$proof_status" != 0 ]; then
             test ! -d ../results/fresh-proof || find ../results/fresh-proof -type f -name '*.log' -exec tail -15 '{}' \;
@@ -157,21 +163,21 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-runtime-key-return-${{ github.run_id }}
+          name: scanner-fresh-empty-return-${{ github.run_id }}
           path: |
             results
             results.sha256
           retention-days: 90
   publish-qualified-source:
-    needs: runtime-key-return-proof
+    needs: fresh-empty-return-proof
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      SOURCE: dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b
-      TREE: f8a40706cbacb742f9a2d30b4e21d408ede5cf0c
+      SOURCE: 132a2995543d0942b0eafe4ce18727483450963d
+      TREE: 00afd66edebad5d17856ed7bca3d6da40fa082fc
       OWNER: 4897b2b856dd04571e9300d8877ded5ba12f90e0
-      TARGET: research/scanner-runtime-key-return-item574-qualified
+      TARGET: research/scanner-fresh-empty-return-item574-qualified
       ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
     steps:
       - uses: actions/checkout@v4
@@ -235,6 +241,10 @@ jobs:
           printf '%s  %s\n' 81db38ab32fe5b4bfb50c5ae64ec6decc742bef53fce965cea3d711f840f2dbe Research/ScannerRuntimeKeyReturn/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerRuntimeKeyReturn/source.bundle
           git fetch Research/ScannerRuntimeKeyReturn/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b
+          printf '%s  %s\\n' 734eef6edff03230ad2946522f5f29c250ffea44ed410cba55b27a3347684547 Research/ScannerFreshEmptyReturn/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerFreshEmptyReturn/source.bundle
+          git fetch Research/ScannerFreshEmptyReturn/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$OWNER" "$SOURCE"
@@ -254,7 +264,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-runtime-key-return-publication-${{ github.run_id }}
+          name: scanner-fresh-empty-return-publication-${{ github.run_id }}
           path: |
             publication
             publication.sha256
