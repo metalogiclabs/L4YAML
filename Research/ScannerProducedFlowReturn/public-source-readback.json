@@ -1,0 +1,10 @@
+{
+  "result": "PASS",
+  "bytes": 119123,
+  "sha256": "96183a1af41fc5455fbc9bfe43ab6ba45c310196a02df0540d3ff41b571c6d47",
+  "source": "4a201ab9649dd2d675bc36afb56aae9497c12e7b",
+  "tree": "85b0f78ae74da6c68b11cb675d8c08a5ad7070eb",
+  "receipt": "cfd0d6bf98e20d2a833c290f220b2b9f87bc18c6",
+  "receipt_tree": "91459624a029cc72f322bd90bff38cdce0658f86",
+  "workflow_exact_bytes": 40591
+}
