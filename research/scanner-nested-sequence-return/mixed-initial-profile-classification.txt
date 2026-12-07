@@ -1,0 +1,27 @@
+Mixed-history profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.scanValue_rows_at_current;raw=3;replay=0/0;fresh=0;cached=0
+Mixed-history profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.sequenceFramePath_map_head;raw=2;replay=0/0;fresh=0;cached=0
+Mixed-history profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceMapCompleted.owner_family;raw=3;replay=0/0;fresh=0;cached=0
+Mixed-history profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceMapCompleted.pending_content_pack_root;raw=3;replay=0/0;fresh=0;cached=0
+/tmp/l4yaml-paired-retention/research/scanner-nested-sequence-return/MixedHistoryBoundary.lean:48:0: error: Mixed standard profile exceeded:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequencePhysicalHistory.scan_bundle:[propext,
+ Classical.choice,
+ Quot.sound,
+ _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.consumeNewline_line_succ._native.native_decide.ax_1_2,
+ _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.consumeNewline_line_succ._native.native_decide.ax_1_3,
+ _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.isPlainSafe_not_newline._native.native_decide.ax_1_1,
+ _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.isPlainSafe_not_newline._native.native_decide.ax_1_2,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainContent.0.L4YAML.Proofs.ScannerPlainContent.getLast_append_space._native.native_decide.ax_1_1,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainContent.0.L4YAML.Proofs.ScannerPlainContent.head_space._native.native_decide.ax_1_1,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainContent.0.L4YAML.Proofs.ScannerPlainContent.noColonSpaceProp_space._native.native_decide.ax_1_3,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainContent.0.L4YAML.Proofs.ScannerPlainContent.noFlowIndicatorsProp_space._native.native_decide.ax_1_1,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainContent.0.L4YAML.Proofs.ScannerPlainContent.noSpaceHashProp_space._native.native_decide.ax_1_3,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainScalar.0.L4YAML.Proofs.ScannerPlainScalar.canStart_not_linebreak._native.native_decide.ax_1_1,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainScalar.0.L4YAML.Proofs.ScannerPlainScalar.canStart_not_linebreak._native.native_decide.ax_1_2,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainScalar.0.L4YAML.Proofs.ScannerPlainScalar.canStart_not_linebreak._native.native_decide.ax_1_3,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainScalar.0.L4YAML.Proofs.ScannerPlainScalar.canStart_not_whitespace._native.native_decide.ax_1_1,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainScalar.0.L4YAML.Proofs.ScannerPlainScalar.canStart_not_whitespace._native.native_decide.ax_1_2,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainScalar.0.L4YAML.Proofs.ScannerPlainScalar.canStart_not_whitespace._native.native_decide.ax_1_3,
+ _private.L4YAML.Proofs.Scanner.ScannerProofs.0.L4YAML.Proofs.ScannerProofs.isFlowIndicator_implies_isIndicator._native.native_decide.ax_1_3,
+ _private.L4YAML.Proofs.Scanner.ScannerProofs.0.L4YAML.Proofs.ScannerProofs.isFlowIndicator_implies_isIndicator._native.native_decide.ax_1_4,
+ _private.L4YAML.Proofs.Scanner.ScannerProofs.0.L4YAML.Proofs.ScannerProofs.isFlowIndicator_implies_isIndicator._native.native_decide.ax_1_5,
+ _private.L4YAML.Proofs.Scanner.ScannerProofs.0.L4YAML.Proofs.ScannerProofs.isFlowIndicator_implies_isIndicator._native.native_decide.ax_1_6,
+ _private.L4YAML.Proofs.Scanner.ScannerProofs.0.L4YAML.Proofs.ScannerProofs.isFlowIndicator_implies_isIndicator._native.native_decide.ax_1_7]

@@ -1,3 +1,58 @@
+# Original root through mixed mapping/sequence histories — local CANDIDATE
+
+NEW source reconstruction on owner44b41bfc/item576. Not an independent
+qualification or universal B/BF. Original reviewed exact sources0/12;
+EOFcd7163c6 remains exact,unchanged,separate and independently landable.
+
+The actual question/key/colon-value/map-dedent phases preserve the SAME
+original sequence root/slot and recursive S/T ownership. The newly pushed
+map key has its own paired source and actual question/slot/row indices.
+Its own colon consumes its mark;proper silent value reading completes the
+entry,retaining a mixed mapping head and BOTH OPEN outer sequence routes.
+The actual dedented dash pops only removed actual frames and resumes the
+original enclosing sequence,including mapping-kind sequence roles.
+
+OriginalOwnedHistory embeds the independently qualified proper/empty
+sequence history and adds these actual mapping-item segments. Its generic
+preservation induction has no depth/step bound and fixes original root,
+slot,prior/events and all future tails. Segment constructors contain only
+actual scanner steps and physical branch/landing guards. The two-step
+colon/value segment carries both actual scanner steps;no semantic after
+certificate or universal coverage premise is assumed.
+
+Four precontrolled root/nested compact/landed executions USE this history
+through two mapping items with an intervening real sequence return. They
+produce all3 exact OUTER-root R2 packets and a common CompletedOwnerFamily,
+then reuse the generic ancestor colon/value producer through both returns.
+The completed packet selects the ORIGINAL outer sequence row,not the
+current mapping row. Pending/own-value/completed payloads do not retire
+any GLOBAL R2 root.
+
+This domain permits proper plain/quoted keys/values,own marked later-line
+colon,and a matching actual sequence landing below the top map. Arbitrary
+finite existing sequence histories may interleave at sequence phases.
+It does not yet cover arbitrary nested mapping roles,all scanner phases,
+all readers/properties/flow/openings or total accepted executions. Universal
+B/BF and every remaining ScanTraceGap remain OPEN;universal retirements0.
+
+No production/runtime/parser/test/constructor/admission/census/toolchain
+changes. Broad implicitContinue construction ban and P171 positive control,
+all predecessor audits,physical controls and native independence remain.
+All43 nested modules compile locally. Full30-root mixed audit PASS:
+5 standard-only,205 distinct raw Boolean claims replay3398 times,3193
+cached. Earlier source7/indexed18/key8 gates also pass locally. No local
+audit substitutes for fresh independent qualification. The exact source
+and independent replay receipt must precede promotion.
+
+Initial new-audit classification incorrectly labeled two scan-bundle
+transport producers standard-only. The audit rejected that claim: both
+invoke existing ScanBundle.step and inherit20 computational Boolean
+claims. mixed-initial-profile-classification.txt preserves the failure.
+They are replayed as actual scanner producers under the SAME admission
+policy;no prior standard-only expectation or admission gate was removed.
+
+---
+
 # One original root through finite actual sequence histories
 
 NEW RECONSTRUCTION,CANDIDATE;independent qualification pending.

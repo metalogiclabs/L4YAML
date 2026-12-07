@@ -34,3 +34,10 @@ ActualProperBlockLeaf
 OriginalSequenceMapKey
 SequenceMapKeyExecuted
 SequenceMapKeyBoundary
+OriginalSequenceMapValue
+OriginalSequenceMapReturn
+SequenceMapCycleExecuted
+OriginalMixedHistory
+MixedHistoryExecuted
+MixedHistoryColonReturn
+MixedHistoryBoundary

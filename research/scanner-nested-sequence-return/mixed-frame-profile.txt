@@ -1,0 +1,36 @@
+Mixed-history profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.scanValue_rows_at_current;raw=3;replay=0/0;fresh=0;cached=0
+Mixed-history profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.sequenceFramePath_map_head;raw=2;replay=0/0;fresh=0;cached=0
+Mixed-history profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceMapCompleted.owner_family;raw=3;replay=0/0;fresh=0;cached=0
+Mixed-history profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceMapCompleted.pending_content_pack_root;raw=3;replay=0/0;fresh=0;cached=0
+Mixed-history profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalOwnedHistory.append;raw=3;replay=0/0;fresh=0;cached=0
+Mixed-history profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequencePhysicalHistory.scan_bundle;raw=23;replay=20/20;fresh=20;cached=0
+Mixed-history profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalOwnedSegment.scan_bundle;raw=23;replay=20/20;fresh=0;cached=20
+Mixed-history profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceMapKeyCompleted.actual_colon_value_frames;raw=72;replay=69/69;fresh=49;cached=20
+Mixed-history profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceMapCompleted.actual_dash;raw=5;replay=2/2;fresh=2;cached=0
+Mixed-history profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalOwnedSegment.preserve;raw=76;replay=73/73;fresh=2;cached=71
+Mixed-history profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalOwnedHistory.preserve;raw=76;replay=73/73;fresh=0;cached=73
+Mixed-history profile PASS:SequenceMapCycleExecuted.first;raw=174;replay=171/171;fresh=98;cached=73
+Mixed-history profile PASS:SequenceMapCycleExecuted.returned;raw=178;replay=175/175;fresh=4;cached=171
+Mixed-history profile PASS:SequenceMapCycleExecuted.secondKey;raw=182;replay=179/179;fresh=4;cached=175
+Mixed-history profile PASS:SequenceMapCycleExecuted.second;raw=182;replay=179/179;fresh=0;cached=179
+Mixed-history profile PASS:SequenceMapCycleExecuted.connected;raw=186;replay=183/183;fresh=4;cached=179
+Mixed-history profile PASS:MixedHistoryExecuted.pendingHistory;raw=19;replay=16/16;fresh=0;cached=16
+Mixed-history profile PASS:MixedHistoryExecuted.history;raw=23;replay=20/20;fresh=0;cached=20
+Mixed-history profile PASS:MixedHistoryExecuted.pendingRoot;raw=178;replay=175/175;fresh=0;cached=175
+Mixed-history profile PASS:MixedHistoryExecuted.finalRoot;raw=182;replay=179/179;fresh=0;cached=179
+Mixed-history profile PASS:MixedHistoryExecuted.family;raw=182;replay=179/179;fresh=0;cached=179
+Mixed-history profile PASS:MixedHistoryExecuted.strictPending;raw=178;replay=175/175;fresh=0;cached=175
+Mixed-history profile PASS:MixedHistoryExecuted.strictCompleted;raw=182;replay=179/179;fresh=0;cached=179
+Mixed-history profile PASS:MixedHistoryExecuted.strictValue;raw=182;replay=179/179;fresh=0;cached=179
+Mixed-history profile PASS:MixedHistoryExecuted.connected;raw=190;replay=187/187;fresh=4;cached=183
+Mixed-history profile PASS:MixedHistoryColonReturn.first;raw=194;replay=191/191;fresh=12;cached=179
+Mixed-history profile PASS:MixedHistoryColonReturn.returnedFamily;raw=194;replay=191/191;fresh=0;cached=191
+Mixed-history profile PASS:MixedHistoryColonReturn.second;raw=194;replay=191/191;fresh=0;cached=191
+Mixed-history profile PASS:MixedHistoryColonReturn.finalFamily;raw=194;replay=191/191;fresh=0;cached=191
+Mixed-history profile PASS:MixedHistoryColonReturn.connected;raw=204;replay=201/201;fresh=6;cached=195
+Mixed-history admissions:unique=205;admissions=3398;cached=3193
+SAME original root/new mapping source survives actual key→own colon/value→actual enclosing sequence return→second mapping item.
+One finite mixed operational-history induction includes prior proper/empty sequence histories and repeated mapping-item cycles;no depth/step bound.
+Four real root/nested compact/landed chains USE induction and derive all3 exact outer-root R2 packets,then ancestor colon/value returns.
+Operational-domain coverage/all scanner phases still OPEN;this is not total B or independent qualification.
+Original broad implicitContinue ban/P171 positive control/native independence unchanged;all3 GLOBAL R2/B/BF/ScanTraceGap OPEN;retirements0.
