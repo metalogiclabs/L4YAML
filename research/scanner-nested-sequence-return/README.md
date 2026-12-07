@@ -1,3 +1,10 @@
+# Integration of complementary original-hole freeze — local CANDIDATE
+
+Merges exact freeze source acd2d078 into eventful-key source2c730d3a.
+The frozen original root/open hole and changing key-event delta are kept
+as complementary evidence;neither independent component receipt qualifies
+this combined source. New live value-prefix/return generalization is next.
+
 # Eventful implicit flow key and open continuation — locally WARRANTED boundary
 
 Descends from exact item578 integrated scalar source a40daea6, whose independent

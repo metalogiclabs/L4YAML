@@ -63,3 +63,5 @@ EventfulImplicitFrames
 EventfulFlowExecuted
 EventfulFlowContextExecuted
 EventfulFlowBoundary
+FrozenOriginalSequence
+FrozenOriginalSequenceBoundary

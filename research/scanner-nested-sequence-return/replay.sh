@@ -31,6 +31,7 @@ git diff --exit-code f63d5edeb1653e854892ce685ed9b57ca6c30d71 -- research/scanne
 git diff --exit-code 2ae2b92e16b472f64b98e8a2000d4634a012f943 -- research/scanner-nested-sequence-return/EmptySequenceControl.lean research/scanner-nested-sequence-return/empty-control-before-proofs.txt
 git diff --exit-code e40f789774e7e86a3184246ca8bdd3cf1d8e0009 -- research/scanner-nested-sequence-return/MixedSequenceMapControl.lean research/scanner-nested-sequence-return/mixed-control-before-proofs.txt
 git diff --exit-code 64c68dbaf930848f8eff04b5b6c77ebb26714f22 -- research/scanner-nested-sequence-return/ImplicitSequenceMapControl.lean research/scanner-nested-sequence-return/implicit-control-before-proofs.txt
+git diff --exit-code 9df83f30bf81620dc93abfcaf5777a561ad2e8dc -- research/scanner-nested-sequence-return/ImplicitFlowEventControl.lean research/scanner-nested-sequence-return/implicit-flow-event-control-before-proofs.txt
 (cd "$nested_record" && sha256sum --strict -c SHA256SUMS)
 git diff --exit-code 7fc59066e777915f10b820f9e0351531e1d872f1 -- research/scanner-original-sequence-continuation/SequenceContinueControl.lean research/scanner-original-sequence-continuation/control-before-proofs.txt
 (cd "$cycle_record" && sha256sum --strict -c SHA256SUMS)

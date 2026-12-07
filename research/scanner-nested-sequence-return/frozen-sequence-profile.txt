@@ -1,0 +1,7 @@
+Frozen-original-sequence profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.freeze;raw=3;replay=0/0
+Frozen-original-sequence profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalSequence.transport;raw=3;replay=0/0
+Frozen-original-sequence profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalSequence.flow_step;raw=3;replay=0/0
+Frozen-original-sequence profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalSequence.flow_path;raw=3;replay=0/0
+Original root/slot/both open outer routes and BEFORE-key assurance prefix freeze over arbitrary actual first-close paths.
+Current actual flow cursor/new event delta belong to FlowAt;they are not erased or copied into frozen metadata.
+Local candidate;actual opening/close thaw into event-bearing implicit map and universal B/BF remain OPEN.
