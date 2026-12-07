@@ -1,0 +1,11 @@
+CursorSpan
+WhitespaceMotion
+PreprocessMotion
+ScalarMotion
+PlainMotion
+PropertyMotion
+IndicatorMotion
+FlowStepMotion
+FlowPathSpan
+ExecutionKeyFixture
+LineSpanBoundary
