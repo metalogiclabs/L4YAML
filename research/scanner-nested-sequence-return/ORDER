@@ -30,3 +30,7 @@ SequenceMapSourceBoundary
 OriginalSequenceMapFrames
 SequenceMapQuestionExecuted
 OriginalSequenceMapFrameBoundary
+ActualProperBlockLeaf
+OriginalSequenceMapKey
+SequenceMapKeyExecuted
+SequenceMapKeyBoundary

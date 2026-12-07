@@ -1,0 +1,14 @@
+Mapping-key profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MappingKeyTraceAt.owner_family;raw=3;replay=0/0;fresh=0;cached=0
+Mapping-key profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceMapKeyCompleted.owner_family;raw=3;replay=0/0;fresh=0;cached=0
+Mapping-key profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_proper_block_leaf;raw=54;replay=51/51;fresh=51;cached=0
+Mapping-key profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceMapPending.actual_key;raw=54;replay=51/51;fresh=0;cached=51
+Mapping-key profile PASS:SequenceMapKeyExecuted.produced;raw=156;replay=153/153;fresh=102;cached=51
+Mapping-key profile PASS:SequenceMapKeyExecuted.family;raw=160;replay=157/157;fresh=4;cached=153
+Mapping-key profile PASS:SequenceMapKeyExecuted.strictValue;raw=160;replay=157/157;fresh=0;cached=157
+Mapping-key profile PASS:SequenceMapKeyExecuted.connected;raw=168;replay=165/165;fresh=8;cached=157
+Mapping-key admissions:unique=165;admissions=734;cached=569
+Actual proper key reader preserves SAME indexed original mapping key,original sequence root and BOTH open outer routes.
+New OWN mapping owner and all surviving original ancestors are PRODUCED from actual key S/T reading and retained provenance.
+Four real root/nested compact/landed chains USE the same producer;higher new marks remain live;exact closeThenBlock.h_vpack packet derives.
+Actual colon/value completion and SAME outer sequence resumption still OPEN;not independent qualification or total B.
+Original constructor ban/P171 positive control/native independence unchanged;all3 GLOBAL R2/B/BF/ScanTraceGap OPEN;retirements0.
