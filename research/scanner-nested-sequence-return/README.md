@@ -1,3 +1,23 @@
+# Latest-owner integration — CANDIDATE for independent replay
+
+Locally audited proof source792f9511/tree4bbacf00 is integrated with current
+upstreamba237e35,one commit beyond25e57c9b. Upstream changes onlyDOCS.md,
+Scripts/Docs/ClosureLog.lean andTests/AdversarialInstantiation.lean(P175).
+Production proof/scanner/parser sources and every research proof are byte-
+unchanged by this integration. replay.sh now pinsba237e35. The fresh
+independent replay must qualify THIS exact integrated source/tree.
+
+Current local26-root audit PASS:5 standard-only,137 distinct Boolean claims,
+2047 admissions,1910 cached. Frozen source-time audit-pending note below
+is superseded by the sealed current-source audit receipt. All3 scoped R2
+packets and actual original sequence/ancestor returns are connected.
+
+P175 constructs an under-run FlowRoute with implicitContinue. The original
+broad construction ban/P171 positive control remains active on OUR roots;
+that upstream route is not used to erase original continuation/event debt.
+No production/test/guard delta against the latest owner. Global R2/B/BF/
+ScanTraceGap OPEN;retirements0;EOF exact/separate;no final closure PR.
+
 # Actual eventful implicit mapping/value/sequence/ancestor return — CANDIDATE
 
 Exact continuation work descends from2c730d3a plus complementary freeze
