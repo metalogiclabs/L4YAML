@@ -1,18 +1,18 @@
-name: Qualify generic actual colon metadata and repeated ownership phase on item576
+name: Qualify typed explicit continuation with full default and all scanner ownership gates
 on:
   push:
     branches: [test/scanner-document-prefix-item569]
 permissions:
   contents: read
 jobs:
-  colon-physical-source-proof:
+  typed-continuation-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: cf5fda6f05e429eb92d2e8918f578c0aea7df423
-      TREE: 72b005f8e6fcf20fbeb045b4adf4aa06b1963cf6
+      SOURCE: db75b63fa2135f2d6f3bd7bcb8cd97ef5cc615ce
+      TREE: feeeb1134089e121504e74fcc7715c6f965c16fa
       OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
     steps:
       - uses: actions/checkout@v4
@@ -131,13 +131,21 @@ jobs:
           printf '%s  %s\n' d6224ceeef51e4dab8a884587ac66cbf20578c869af3a8c8d0be4f1fb6895a83 ../evidence/Research/ScannerColonPhysicalSource/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerColonPhysicalSource/source.bundle
           git fetch ../evidence/Research/ScannerColonPhysicalSource/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = cf5fda6f05e429eb92d2e8918f578c0aea7df423
+          printf '%s  %s\n' 9612ace786ddf068a41e2c3f55a8cd00449372c3de935df0063af0480735318b ../evidence/Research/ScannerTypedExplicitStream/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerTypedExplicitStream/source.bundle
+          git fetch ../evidence/Research/ScannerTypedExplicitStream/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           git checkout --detach "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           printf '%s  %s\n' 01d8583727e0874a6285d86de9f2d1d16f0ff01b041147c8357996f3c8b6f387 research/scanner-runtime-key-return/parallel-source.bundle | sha256sum --strict -c
           git merge-base --is-ancestor "$OWNER" HEAD
           git merge-base --is-ancestor 3fa4a09ea93211defd06bcac73e6de0aae27daf3 HEAD
-          git diff --exit-code "$OWNER" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+          git diff --exit-code "$OWNER" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests \
+            ':(exclude)L4YAML/Proofs/Serialization/TraceOf/Document.lean' \
+            ':(exclude)L4YAML/Proofs/Serialization/TraceOf/DocBridge.lean' \
+            ':(exclude)L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean'
+          sha256sum --strict -c research/scanner-typed-explicit-stream/PRODUCTION_FILES.sha256
           git diff --exit-code 3fa4a09ea93211defd06bcac73e6de0aae27daf3 -- research/scanner-current-ownership
           git diff --exit-code 455b576bcb74eb9db999ac399732a4a499596c5d -- research/scanner-prefix-ownership
           git diff --exit-code 4032a7a4c942195efa8d1d46c38d9988f5e5c52d -- research/scanner-sequence-ownership
@@ -147,7 +155,7 @@ jobs:
           git diff --exit-code 3aa11c6cb8231923e62a0890671e8e5d7a239ccb -- research/scanner-flow-motion
           git diff --exit-code 72fea8605520ba7e326420807aa94c2c4a5cb862 -- research/scanner-executed-key-route
           git diff --exit-code 719ac59654da2e7b83a6f949b862f095261e68fc -- research/scanner-opening-key-line/OpeningLineControl.lean research/scanner-opening-key-line/control-before-proofs.txt
-          git diff --exit-code d36669980a85e05424a901b6b1790bcf9f8992a0 -- research ':(exclude)research/scanner-colon-physical-source/**'
+          git diff --exit-code cf5fda6f05e429eb92d2e8918f578c0aea7df423 -- research ':(exclude)research/scanner-typed-explicit-stream/**'
           git rev-parse HEAD HEAD^{tree} > ../results/source-identity.txt
           printf '%s\n' "$OWNER" > ../results/owner.txt
           cp ../evidence/Research/ScannerDocumentPrefix/source.bundle ../results/source.bundle
@@ -175,6 +183,7 @@ jobs:
           cp ../evidence/Research/ScannerValueAncestorReturn/source.bundle ../results/value-ancestor-return.bundle
           cp ../evidence/Research/ScannerPairedOriginalRetention/source.bundle ../results/paired-original-retention.bundle
           cp ../evidence/Research/ScannerColonPhysicalSource/source.bundle ../results/colon-physical-source.bundle
+          cp ../evidence/Research/ScannerTypedExplicitStream/source.bundle ../results/typed-explicit-stream.bundle
       - name: Install pinned Lean
         working-directory: source
         run: |
@@ -190,12 +199,12 @@ jobs:
             scanner-document-prefix-436-
             scanner-current-owner-436-
             scanner-item566-436-
-      - name: Twenty-two controls and 145 fresh semantic/runtime modules
+      - name: Full default build,23 controls and148 fresh semantic/runtime modules
         working-directory: source
         run: |
           set -Eeuo pipefail
           proof_status=0
-          bash research/scanner-colon-physical-source/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
+          bash research/scanner-typed-explicit-stream/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
           receipt=$(sed -n 's/^Receipt directory: //p' ../results/replay.log | tail -1)
           if [ -d "$receipt" ]; then
             mkdir -p ../results/fresh-proof
@@ -205,34 +214,38 @@ jobs:
             test ! -d ../results/fresh-proof || find ../results/fresh-proof -type f -name '*.log' -exec tail -15 '{}' \;
             exit "$proof_status"
           fi
-          git diff --exit-code "$OWNER" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+          git diff --exit-code "$OWNER" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests \
+            ':(exclude)L4YAML/Proofs/Serialization/TraceOf/Document.lean' \
+            ':(exclude)L4YAML/Proofs/Serialization/TraceOf/DocBridge.lean' \
+            ':(exclude)L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean'
+          sha256sum --strict -c research/scanner-typed-explicit-stream/PRODUCTION_FILES.sha256
       - uses: actions/cache/save@v4
         if: success()
         with:
           path: source/.lake
           key: scanner-document-prefix-436-${{ github.run_id }}
-      - name: Seal exact generic actual colon metadata and repeated ownership receipt
+      - name: Seal exact typed continuation and all scanner ownership gates receipt
         if: always()
         run: |
           find results -type f -print0 | sort -z | xargs -0 sha256sum > results.sha256
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-colon-physical-source-${{ github.run_id }}
+          name: scanner-typed-explicit-stream-${{ github.run_id }}
           path: |
             results
             results.sha256
           retention-days: 90
   publish-qualified-source:
-    needs: colon-physical-source-proof
+    needs: typed-continuation-proof
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      SOURCE: cf5fda6f05e429eb92d2e8918f578c0aea7df423
-      TREE: 72b005f8e6fcf20fbeb045b4adf4aa06b1963cf6
+      SOURCE: db75b63fa2135f2d6f3bd7bcb8cd97ef5cc615ce
+      TREE: feeeb1134089e121504e74fcc7715c6f965c16fa
       OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
-      TARGET: research/scanner-colon-physical-source-item576-qualified
+      TARGET: research/scanner-typed-explicit-stream-item576-qualified
       ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
     steps:
       - uses: actions/checkout@v4
@@ -344,6 +357,10 @@ jobs:
           printf '%s  %s\n' d6224ceeef51e4dab8a884587ac66cbf20578c869af3a8c8d0be4f1fb6895a83 Research/ScannerColonPhysicalSource/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerColonPhysicalSource/source.bundle
           git fetch Research/ScannerColonPhysicalSource/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = cf5fda6f05e429eb92d2e8918f578c0aea7df423
+          printf '%s  %s\n' 9612ace786ddf068a41e2c3f55a8cd00449372c3de935df0063af0480735318b Research/ScannerTypedExplicitStream/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerTypedExplicitStream/source.bundle
+          git fetch Research/ScannerTypedExplicitStream/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$OWNER" "$SOURCE"
@@ -363,9 +380,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-colon-physical-source-publication-${{ github.run_id }}
+          name: scanner-typed-explicit-stream-publication-${{ github.run_id }}
           path: |
             publication
             publication.sha256
           retention-days: 90
-
