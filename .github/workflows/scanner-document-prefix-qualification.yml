@@ -1,18 +1,18 @@
-name: Qualify original enclosing sequence return through actual nested repeated items on item576
+name: Qualify one original root through finite actual sequence histories on item576
 on:
   push:
     branches: [test/scanner-document-prefix-item569]
 permissions:
   contents: read
 jobs:
-  original-enclosing-sequence-proof:
+  original-sequence-frame-history-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 9f37de998bc76cfedcdf617b10896f4863ae5460
-      TREE: 8f2568efc4686f5904651ce6b908e87dabea2a6a
+      SOURCE: 8f0e3d56e74f4ec6fd97e247147167f40432a4c8
+      TREE: b245c693494db57703cb0b47bca3413fcaab243b
       OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
     steps:
       - uses: actions/checkout@v4
@@ -147,6 +147,10 @@ jobs:
           printf '%s  %s\n' 74849c3b5a401b1cb1196ad1d085ef01889c976a3163736cb9a50db007f7a74f ../evidence/Research/ScannerNestedSequenceReturn/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerNestedSequenceReturn/source.bundle
           git fetch ../evidence/Research/ScannerNestedSequenceReturn/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 9f37de998bc76cfedcdf617b10896f4863ae5460
+          printf '%s  %s\n' e56e02cdbf2756528b55de385ac61b0903aaad4e25b1cfbfe24e9d6a86bdba63 ../evidence/Research/ScannerOriginalSequenceFrames/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerOriginalSequenceFrames/source.bundle
+          git fetch ../evidence/Research/ScannerOriginalSequenceFrames/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           git checkout --detach "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
@@ -195,6 +199,7 @@ jobs:
           cp ../evidence/Research/ScannerCompletedOwnerFamily/source.bundle ../results/completed-owner-family.bundle
           cp ../evidence/Research/ScannerOriginalSequenceContinue/source.bundle ../results/original-sequence-continue.bundle
           cp ../evidence/Research/ScannerNestedSequenceReturn/source.bundle ../results/nested-sequence-return.bundle
+          cp ../evidence/Research/ScannerOriginalSequenceFrames/source.bundle ../results/original-frame-history.bundle
       - name: Install pinned Lean
         working-directory: source
         run: |
@@ -210,7 +215,7 @@ jobs:
             scanner-document-prefix-436-
             scanner-current-owner-436-
             scanner-item566-436-
-      - name: Twenty-six controls and168 fresh semantic/runtime modules
+      - name: Twenty-six controls and177 fresh semantic/runtime modules
         working-directory: source
         run: |
           set -Eeuo pipefail
@@ -231,28 +236,28 @@ jobs:
         with:
           path: source/.lake
           key: scanner-document-prefix-436-${{ github.run_id }}
-      - name: Seal exact original enclosing sequence return and actual nested-repeated-item receipt
+      - name: Seal exact original root and finite actual sequence history receipt
         if: always()
         run: |
           find results -type f -print0 | sort -z | xargs -0 sha256sum > results.sha256
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-original-enclosing-sequence-${{ github.run_id }}
+          name: scanner-original-frame-history-${{ github.run_id }}
           path: |
             results
             results.sha256
           retention-days: 90
   publish-qualified-source:
-    needs: original-enclosing-sequence-proof
+    needs: original-sequence-frame-history-proof
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      SOURCE: 9f37de998bc76cfedcdf617b10896f4863ae5460
-      TREE: 8f2568efc4686f5904651ce6b908e87dabea2a6a
+      SOURCE: 8f0e3d56e74f4ec6fd97e247147167f40432a4c8
+      TREE: b245c693494db57703cb0b47bca3413fcaab243b
       OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
-      TARGET: research/scanner-original-enclosing-sequence-item576-qualified
+      TARGET: research/scanner-original-frame-history-item576-qualified
       ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
     steps:
       - uses: actions/checkout@v4
@@ -380,6 +385,10 @@ jobs:
           printf '%s  %s\n' 74849c3b5a401b1cb1196ad1d085ef01889c976a3163736cb9a50db007f7a74f Research/ScannerNestedSequenceReturn/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerNestedSequenceReturn/source.bundle
           git fetch Research/ScannerNestedSequenceReturn/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 9f37de998bc76cfedcdf617b10896f4863ae5460
+          printf '%s  %s\n' e56e02cdbf2756528b55de385ac61b0903aaad4e25b1cfbfe24e9d6a86bdba63 Research/ScannerOriginalSequenceFrames/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerOriginalSequenceFrames/source.bundle
+          git fetch Research/ScannerOriginalSequenceFrames/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$OWNER" "$SOURCE"
@@ -399,7 +408,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-original-enclosing-sequence-publication-${{ github.run_id }}
+          name: scanner-original-frame-history-publication-${{ github.run_id }}
           path: |
             publication
             publication.sha256

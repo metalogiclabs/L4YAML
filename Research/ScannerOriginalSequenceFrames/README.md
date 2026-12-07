@@ -1,9 +1,28 @@
-# Original root/frame invariant — LOCAL CANDIDATE
+# One original root through finite actual sequence histories — CANDIDATE
 
-Exact sourced8b5a55655bd179c5741d4a04ef7b32bd361ee26,tree4b4978ca44910dd5b33c82bc6e79207d29f6aef1. source-candidate.bundle delta16268 bytes,SHA9e4c7b120cc80b62abc28043f55de260c05af0d395ca9bcd825632d5d149440d,prerequisitequalified9f37de998bc76cfedcdf617b10896f4863ae5460. No independent qualification or full current-source cohort audit. Earlier source9f37de99 remains independently qualified separately.
+Frozen source 8f0e3d56e74f4ec6fd97e247147167f40432a4c8,tree b245c693494db57703cb0b47bca3413fcaab243b,owner44b41bfc/item576.
+Delta34754 bytes/SHA256 e56e02cdbf2756528b55de385ac61b0903aaad4e25b1cfbfe24e9d6a86bdba63,prerequisite9f37de998bc76cfedcdf617b10896f4863ae5460.
+New reconstruction;reviewed recovery0/12. Independent qualification pending.
 
-One original root SeqSlotPair/SeqTraceRetain,actual mapping-source family,live T stream/park with exact prior++events,and paired KeyFrames/TResumeFrames continuations over a path computed from actual scanner rows. No independent current-source field,mirrored stack or column list. Current original S/T source/recursive owners are PRODUCED. Existing-frame substitution keeps all intermediate future tails. Parent-slot index and actual BEFORE cursor correspondence remain visible through nested-push API.
+Local19 modules compile. Full new42-root audit PASS,25 standard-only;
+145 unique raw Boolean claims independently replayed1153 times(1008 cached).
+Original implicitContinue ban/P171 positive control,shape/input/physical-history
+and concrete induction/producer/dependency/packet gates unchanged.
+Prior27-root indexed-API audit replayed unchanged289 unique/2397 admissions.
 
-Initial producer and actual proper nested-dash transfer compile WITHOUT depth bound;arbitrary prefixes/tails exact,no after-source/owner/grammar/path input. Fourteen proof/profile modules compile;18-root local profile PASS,17 standard-only,actual_push5raw/2replayed under unchanged policy. Basic shape/input guards pass. Full previous27-root constructor/dependency/cohort audit must rerun after API refinement;this18-root profile is not a replacement. No independent promotion.
+ONE original root/slot and actual row-derived paired frames survive any finite
+proper-sequence push/read/matching-row history;every future tail retained.
+Four real depth3 executions use that induction through TWO enclosing returns;
+both exact sequence R2 payloads and shared original completed family derive.
+Scope excludes other scanner phases and physical alternatives;it does NOT
+assert total phase coverage or complete B/BF. Generic prefixes/tails arbitrary;
+actual plain-reader executions silent. Controlf63d5ede predates these proofs.
 
-Reader/completed/dedented transfers for THIS SAME invariant remain OPEN. Next decisive experiment:real depth3 subtree,repeated inner items,TWO enclosing returns,all intermediate tails preserved. All3 global R2/B/BF/ScanTraceGap OPEN;retirements0;EOF exact/separate;reviewed recovery0/12;no production/runtime/guard/census edits or closure PR.
+Expected independent replay:177 fresh modules,203 exact Lean sources,26 controls,
+299 target production jobs,175 cohort profiles/82 standard-only.
+All3 GLOBAL R2/B/BF/remaining ScanTraceGap OPEN;universal retirements0.
+EOFcd7163c6 exact,separate,unchanged;typed siblingdb75b63f not integrated.
+No production/runtime/parser/guard/census/toolchain change or closure PR.
+
+Earlier d8b5a556 root/push-only source-candidate.bundle remains preserved here;
+this new source.bundle includes its refinement and the reader/return/history.
