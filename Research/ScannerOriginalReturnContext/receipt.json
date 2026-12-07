@@ -1,0 +1,85 @@
+{
+  "status": "WARRANTED within exact original trace owner production/preservation branches",
+  "source": "4b46ff7c842db7da54b0fbc4ce262ae81550fce4",
+  "tree": "6f347e9f3710bbef9db8788eb59ac27f4848684f",
+  "owner": "44b41bfcb907f86c52b3896288aa68059a2f176b",
+  "run": 47777205384,
+  "harness_commit": "14b31ef843b68fe9331db7d8a7794930129142a6",
+  "harness_tree": "1b22fc31eec48b9385417fd0b55d353dac7cb19e",
+  "result": "Actual seed, deeper question, dash and proper plain/quoted item branches PRODUCE and preserve original trace-return provenance. Completed phase yields EVERY original S/T owner and both S/T value-return packets with arbitrary remaining map tails. Four actual executions include nested markedCols[0,2].",
+  "checks": {
+    "fresh_modules": 131,
+    "lean_sources_matched": 151,
+    "before_proof_controls": 20,
+    "production_jobs": 299,
+    "new_profiles": 32,
+    "standard_only_profiles": 19,
+    "production_profiles": 7,
+    "executed_profiles": 6,
+    "actual_deeper_question": {
+      "raw": 5,
+      "replayed": 2
+    },
+    "actual_dash": {
+      "raw": 5,
+      "replayed": 2
+    },
+    "actual_leaf_live": {
+      "raw": 54,
+      "replayed": 51
+    },
+    "connected": {
+      "raw": 148,
+      "replayed": 145
+    },
+    "required_diagnostic_filter": "executed; no unexpected error/sorry",
+    "universal_R2_retirements": 0,
+    "original_missing_sources_recovered": 0
+  },
+  "qualification": {
+    "artifact_id": 16039794907,
+    "size": 891957,
+    "sha256": "b616bbc776b40159e1dddc27d53bb6eae45d36bac56350ae8587c01949649c06",
+    "entries": 385,
+    "hash_checks": 841,
+    "primary_bundles": 20,
+    "nested_parallel_bundles": 1
+  },
+  "publication": {
+    "artifact_id": 16040982910,
+    "size": 1295,
+    "sha256": "bd5e18568584f16bb90c2d5d1e7cfff4e5203e1be8f734d895a2b4444fca6637",
+    "entries": 5,
+    "hash_checks": 4,
+    "ref": "research/scanner-original-trace-ownership-item576-qualified",
+    "eof_before_after": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d"
+  },
+  "source_bundle": {
+    "size": 32847,
+    "sha256": "44ccd16dbbd37eb8b7842b60c09e69829190f3337b7607fe1aa3f0f6bd80dbbd"
+  },
+  "control": {
+    "ancestor_inputs": 72,
+    "ancestor_full_accepts": 72,
+    "marked_colon_returns": 120,
+    "multiple_mark_returns": 48,
+    "question_chain_inputs": 20,
+    "question_chain_depths": "1..5",
+    "actual_question_pushes": 60,
+    "new_mark_refutations": 0,
+    "chain_control_source": "d78e6c137604ddab0698cb9fb08577ff9c748a22"
+  },
+  "lineage": "Supersedes local7f22ae0d for actual seed/deeper-question/dash/item production. Initial foundation classification failure retained; exact prior7f source and local log preserved in receipt0daaf1bd.",
+  "open": [
+    "actual ancestor-colon landing and AFTER-value phase production",
+    "retained ancestor-source callback after selecting an original owner",
+    "same-row/dedented question and arbitrary sequence/property/flow/finished phases",
+    "all-phase original ownership/history preservation",
+    "all three global R2 roots",
+    "B/BF",
+    "remaining ScanTraceGap fields",
+    "exact sibling normalization",
+    "full independent integrated default/native/bindings/API qualification"
+  ],
+  "limitations": "Only declared current strong-phase branches qualified. Current TraceOwner exposes immediate original key/context but not retained ancestor-source callback; extension under local experiment, not covered by this run. No non-derivability theorem claimed. EOF separate; no closure PR."
+}
