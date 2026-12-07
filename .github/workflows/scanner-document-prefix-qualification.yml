@@ -1,19 +1,19 @@
-name: Qualify actual preprocessing and scalar reads on item573
+name: Qualify actual flow-content read production on item574
 on:
   push:
     branches: [test/scanner-document-prefix-item569]
 permissions:
   contents: read
 jobs:
-  scalar-read-proof:
+  property-read-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 89ccdf6e3fb3213c4b9be2cf505a84e5d14dba13
-      TREE: fa6cf94bfc454885c871cfd56bbd4fe8640dbe20
-      OWNER: 1d50c91879c8647851f424cbcddec4028366c1c6
+      SOURCE: 3e54257d90091602b9f558e0e74a42d5c5aec4a2
+      TREE: e1b0fbb7334cfc3cdd104678f3b723610d606ea9
+      OWNER: 4897b2b856dd04571e9300d8877ded5ba12f90e0
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: nasa-jpl/L4YAML
-          ref: 1d50c91879c8647851f424cbcddec4028366c1c6
+          ref: 4897b2b856dd04571e9300d8877ded5ba12f90e0
           fetch-depth: 0
           submodules: recursive
           path: source
@@ -75,6 +75,10 @@ jobs:
           printf '%s  %s\n' 15826521b8418557f7c24b74e4bc6b6a43b0bf5c37ed468d9e212fd29c3f7dd2 ../evidence/Research/ScannerScalarRead/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerScalarRead/source.bundle
           git fetch ../evidence/Research/ScannerScalarRead/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 89ccdf6e3fb3213c4b9be2cf505a84e5d14dba13
+          printf '%s  %s\n' 1a6395b88bfd686dbe5e368fe93f20e2c32040ca677cd5151c5855a98aa49fae ../evidence/Research/ScannerPropertyRead/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerPropertyRead/source.bundle
+          git fetch ../evidence/Research/ScannerPropertyRead/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           git checkout --detach "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
@@ -89,7 +93,7 @@ jobs:
           git diff --exit-code 6ec56da8138649a5a9cbb4ccc9cccf854adef72c -- research/scanner-implicit-key-route
           git diff --exit-code 3aa11c6cb8231923e62a0890671e8e5d7a239ccb -- research/scanner-flow-motion
           git diff --exit-code 72fea8605520ba7e326420807aa94c2c4a5cb862 -- research/scanner-executed-key-route
-          git diff --exit-code 6997da7c401795abacfd9b7d7c9545c2b2f5142b -- research ':(exclude)research/scanner-scalar-line-span/**'
+          git diff --exit-code 89ccdf6e3fb3213c4b9be2cf505a84e5d14dba13 -- research ':(exclude)research/scanner-property-line-span/**'
           git rev-parse HEAD HEAD^{tree} > ../results/source-identity.txt
           printf '%s\n' "$OWNER" > ../results/owner.txt
           cp ../evidence/Research/ScannerDocumentPrefix/source.bundle ../results/source.bundle
@@ -103,6 +107,7 @@ jobs:
           cp ../evidence/Research/ScannerTraceKeyProduction/source.bundle ../results/trace-key.bundle
           cp ../evidence/Research/ScannerLineSpan/source.bundle ../results/line-span.bundle
           cp ../evidence/Research/ScannerScalarRead/source.bundle ../results/scalar-read.bundle
+          cp ../evidence/Research/ScannerPropertyRead/source.bundle ../results/property-read.bundle
       - name: Install pinned Lean
         working-directory: source
         run: |
@@ -118,12 +123,12 @@ jobs:
             scanner-document-prefix-436-
             scanner-current-owner-436-
             scanner-item566-436-
-      - name: Six controls, current-owner census and eleven fresh reader modules
+      - name: Eight controls, current-owner census and fourteen fresh reader modules
         working-directory: source
         run: |
           set -Eeuo pipefail
           proof_status=0
-          bash research/scanner-scalar-line-span/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
+          bash research/scanner-property-line-span/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
           receipt=$(sed -n 's/^Receipt directory: //p' ../results/replay.log | tail -1)
           if [ -d "$receipt" ]; then
             mkdir -p ../results/fresh-proof
@@ -139,28 +144,28 @@ jobs:
         with:
           path: source/.lake
           key: scanner-document-prefix-436-${{ github.run_id }}
-      - name: Seal exact scoped scalar-read receipt
+      - name: Seal exact scoped property-read receipt
         if: always()
         run: |
           find results -type f -print0 | sort -z | xargs -0 sha256sum > results.sha256
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-scalar-read-${{ github.run_id }}
+          name: scanner-property-read-${{ github.run_id }}
           path: |
             results
             results.sha256
           retention-days: 90
   publish-qualified-source:
-    needs: scalar-read-proof
+    needs: property-read-proof
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      SOURCE: 89ccdf6e3fb3213c4b9be2cf505a84e5d14dba13
-      TREE: fa6cf94bfc454885c871cfd56bbd4fe8640dbe20
-      OWNER: 1d50c91879c8647851f424cbcddec4028366c1c6
-      TARGET: research/scanner-scalar-read-item573-qualified
+      SOURCE: 3e54257d90091602b9f558e0e74a42d5c5aec4a2
+      TREE: e1b0fbb7334cfc3cdd104678f3b723610d606ea9
+      OWNER: 4897b2b856dd04571e9300d8877ded5ba12f90e0
+      TARGET: research/scanner-property-read-item574-qualified
       ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
     steps:
       - uses: actions/checkout@v4
@@ -216,6 +221,10 @@ jobs:
           printf '%s  %s\n' 15826521b8418557f7c24b74e4bc6b6a43b0bf5c37ed468d9e212fd29c3f7dd2 Research/ScannerScalarRead/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerScalarRead/source.bundle
           git fetch Research/ScannerScalarRead/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 89ccdf6e3fb3213c4b9be2cf505a84e5d14dba13
+          printf '%s  %s\n' 1a6395b88bfd686dbe5e368fe93f20e2c32040ca677cd5151c5855a98aa49fae Research/ScannerPropertyRead/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerPropertyRead/source.bundle
+          git fetch Research/ScannerPropertyRead/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$OWNER" "$SOURCE"
@@ -235,7 +244,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-scalar-read-publication-${{ github.run_id }}
+          name: scanner-property-read-publication-${{ github.run_id }}
           path: |
             publication
             publication.sha256
