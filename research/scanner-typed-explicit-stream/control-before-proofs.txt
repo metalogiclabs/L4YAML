@@ -1,0 +1,4 @@
+Pre-change blanket guard rejects: L4YAML.Proofs.Serialization.TraceOf.DocBridge.TLYamlStream.explicitRoute
+Pre-change blanket guard rejects: L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TLYamlStream.extendComments
+Pre-change blanket guard rejects: P171.traceOf_folded
+Typed continuation control: valid_inputs=11; scanner/parser/event_count_matches=11; invalid_bare_adjacencies_refused=2; legacy_unsafe_constructor_readings=3
