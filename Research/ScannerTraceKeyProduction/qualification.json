@@ -1,0 +1,68 @@
+{
+  "status": "WARRANTED_WITHIN_DECLARED_CONVERSION_AND_CURRENT_PHASE_BOUNDARY",
+  "source": "10a7ba9df2b4866017c1d71d364ecf7c79bd3655",
+  "tree": "2cfb50f38765df1e7273d9070ff0f488edb5c2e8",
+  "owner": "9a1797603c78244c9da2177318e8605bfe0ba325",
+  "live_owner_reconciled": "0854d5446628e55b8a76f8f5762397c2b736cb6a",
+  "production_identical": true,
+  "run": 47733061079,
+  "harness": "3d2133e2217e30f1659f1ff0ee329b13c7b929ed",
+  "production_jobs": 299,
+  "lean_sources": 83,
+  "fresh_private_modules": 74,
+  "controls_before_proofs": 9,
+  "boundary_audits": 9,
+  "generic_conversion": {
+    "trace_types": 10,
+    "actual_constructor_arms": 51,
+    "property_and_ten_family_profiles": "propext only (raw1)",
+    "surface_projection": 1,
+    "produced_key_wrapper": 3,
+    "map_source_scanValue_transport": 3,
+    "conclusion": "Same span and ordered events, or existing SepResidue. No True escape."
+  },
+  "actual_profiles": {
+    "key": {
+      "raw": 117,
+      "standard": 3,
+      "replay": 114
+    },
+    "colon": {
+      "raw": 121,
+      "standard": 3,
+      "replay": 118
+    },
+    "paired_current_source": {
+      "raw": 125,
+      "standard": 3,
+      "replay": 122
+    }
+  },
+  "artifact": {
+    "id": 16022457482,
+    "bytes": 378114,
+    "entries": 189,
+    "hash_assertions": 358,
+    "sha256": "949a3615521528e2277b89fc777dbb2836deb09e0a39742f15d2adccc62ac7ab"
+  },
+  "publication": {
+    "id": 16023116966,
+    "bytes": 1292,
+    "entries": 5,
+    "hash_assertions": 4,
+    "sha256": "b3e42d03eff9e05526a2093b78ae19ea7338d79462f3f9ecce8994314298857f"
+  },
+  "bundle_sha256": "13dbb8b6d856d8ed55f8c9921353eee5fbdefdf4855a5a0083b561b756daa61f",
+  "published_ref": "research/scanner-trace-key-production-item570-qualified",
+  "original_eof_before_after": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+  "boundary": "Generic event-preserving trace conversion is qualified. Actual accepted k:\\n[a]: b\\n produces TImplicitKey at blockKey from actual future flow content, kernel span no-break and actual colon; colon_step builds actual T value park, preserving SAME original S/T map contexts at CURRENT actual row. No written future collection/key, after source/owner oracle, True escape, bare-document append or new axiom. Universal scanner-line/span evidence production, original source/phase/landing production, all3 R2 roots/B/BF and unconditional scanner trace remain OPEN. No full integrated closure qualification/PR.",
+  "next_controls": {
+    "status": "LOCAL_ASSERTED_CONTROL_ONLY",
+    "source": "1c75b55916d6285fb91988c953678b1c09ab96a4",
+    "tree": "45115536e761a7d5fb2614c09549db32a4fc9dd6",
+    "base": "10a7ba9df2b4866017c1d71d364ecf7c79bd3655",
+    "bundle_sha256": "f9c02f7280544634ae6b28831705306ab00b643c9cea1aaaf7739e6451460101",
+    "observations": "9 multiline implicit-key inputs refused; multiline explicit question key accepted. No-break producer must use actual implicit role. Not a universal proof or defect claim.",
+    "packaging_lineage": "c862 manifest referenced ignored .log; repaired to tracked observations.txt and manifest verified before publication. No packaged replay claimed for c862."
+  }
+}
