@@ -1,18 +1,18 @@
-name: Qualify actual marked colon return phase on item576
+name: Qualify actual value and next original-ancestor return phase on item576
 on:
   push:
     branches: [test/scanner-document-prefix-item569]
 permissions:
   contents: read
 jobs:
-  actual-colon-return-proof:
+  actual-value-return-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: aedd9bfa47286bafa383b65794aa75c8c0b828cf
-      TREE: 08896cc09c135fc828e1c7e1ec1a9a7f526ae078
+      SOURCE: b1f97dc223409e9976296fe0f68237294139c11e
+      TREE: a5c35af640b82a8c1b097ec27951705a31a4d566
       OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
     steps:
       - uses: actions/checkout@v4
@@ -119,6 +119,10 @@ jobs:
           printf '%s  %s\n' 6999869b154d7c7d31a649fa06d11192c1a88202d66c8e56673226060e90d5d6 ../evidence/Research/ScannerActualColonReturn/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerActualColonReturn/source.bundle
           git fetch ../evidence/Research/ScannerActualColonReturn/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = aedd9bfa47286bafa383b65794aa75c8c0b828cf
+          printf '%s  %s\n' d73cc2468c699b35d11e662d262a6d2f445d3d7a7aa5b8b2305839d3dd1719d2 ../evidence/Research/ScannerValueAncestorReturn/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerValueAncestorReturn/source.bundle
+          git fetch ../evidence/Research/ScannerValueAncestorReturn/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           git checkout --detach "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
@@ -135,7 +139,8 @@ jobs:
           git diff --exit-code 3aa11c6cb8231923e62a0890671e8e5d7a239ccb -- research/scanner-flow-motion
           git diff --exit-code 72fea8605520ba7e326420807aa94c2c4a5cb862 -- research/scanner-executed-key-route
           git diff --exit-code 719ac59654da2e7b83a6f949b862f095261e68fc -- research/scanner-opening-key-line/OpeningLineControl.lean research/scanner-opening-key-line/control-before-proofs.txt
-          git diff --exit-code 093ef078c56687e83b90dd0bb360add2ac2e9149 -- research ':(exclude)research/scanner-original-return-context/**'
+          git diff --exit-code 093ef078c56687e83b90dd0bb360add2ac2e9149 -- research ':(exclude)research/scanner-original-return-context/**' ':(exclude)research/scanner-value-after-colon/**'
+          git diff --exit-code aedd9bfa47286bafa383b65794aa75c8c0b828cf -- research ':(exclude)research/scanner-value-after-colon/**'
           git rev-parse HEAD HEAD^{tree} > ../results/source-identity.txt
           printf '%s\n' "$OWNER" > ../results/owner.txt
           cp ../evidence/Research/ScannerDocumentPrefix/source.bundle ../results/source.bundle
@@ -160,6 +165,7 @@ jobs:
           cp ../evidence/Research/ScannerOriginalReturnContext/source.bundle ../results/original-trace-ownership.bundle
           cp ../evidence/Research/ScannerRecursiveOriginalOwner/source.bundle ../results/recursive-original-owner.bundle
           cp ../evidence/Research/ScannerActualColonReturn/source.bundle ../results/actual-colon-return.bundle
+          cp ../evidence/Research/ScannerValueAncestorReturn/source.bundle ../results/value-ancestor-return.bundle
       - name: Install pinned Lean
         working-directory: source
         run: |
@@ -175,12 +181,12 @@ jobs:
             scanner-document-prefix-436-
             scanner-current-owner-436-
             scanner-item566-436-
-      - name: Twenty controls and 135 fresh semantic/runtime modules
+      - name: Twenty-one controls and 140 fresh semantic/runtime modules
         working-directory: source
         run: |
           set -Eeuo pipefail
           proof_status=0
-          bash research/scanner-original-return-context/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
+          bash research/scanner-value-after-colon/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
           receipt=$(sed -n 's/^Receipt directory: //p' ../results/replay.log | tail -1)
           if [ -d "$receipt" ]; then
             mkdir -p ../results/fresh-proof
@@ -196,28 +202,28 @@ jobs:
         with:
           path: source/.lake
           key: scanner-document-prefix-436-${{ github.run_id }}
-      - name: Seal exact actual marked colon return receipt
+      - name: Seal exact actual value and next original-ancestor return receipt
         if: always()
         run: |
           find results -type f -print0 | sort -z | xargs -0 sha256sum > results.sha256
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-actual-colon-return-${{ github.run_id }}
+          name: scanner-value-ancestor-return-${{ github.run_id }}
           path: |
             results
             results.sha256
           retention-days: 90
   publish-qualified-source:
-    needs: actual-colon-return-proof
+    needs: actual-value-return-proof
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      SOURCE: aedd9bfa47286bafa383b65794aa75c8c0b828cf
-      TREE: 08896cc09c135fc828e1c7e1ec1a9a7f526ae078
+      SOURCE: b1f97dc223409e9976296fe0f68237294139c11e
+      TREE: a5c35af640b82a8c1b097ec27951705a31a4d566
       OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
-      TARGET: research/scanner-actual-colon-return-item576-qualified
+      TARGET: research/scanner-value-ancestor-return-item576-qualified
       ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
     steps:
       - uses: actions/checkout@v4
@@ -317,6 +323,10 @@ jobs:
           printf '%s  %s\n' 6999869b154d7c7d31a649fa06d11192c1a88202d66c8e56673226060e90d5d6 Research/ScannerActualColonReturn/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerActualColonReturn/source.bundle
           git fetch Research/ScannerActualColonReturn/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = aedd9bfa47286bafa383b65794aa75c8c0b828cf
+          printf '%s  %s\n' d73cc2468c699b35d11e662d262a6d2f445d3d7a7aa5b8b2305839d3dd1719d2 Research/ScannerValueAncestorReturn/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerValueAncestorReturn/source.bundle
+          git fetch Research/ScannerValueAncestorReturn/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$OWNER" "$SOURCE"
@@ -336,7 +346,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-actual-colon-return-publication-${{ github.run_id }}
+          name: scanner-value-ancestor-return-publication-${{ github.run_id }}
           path: |
             publication
             publication.sha256
