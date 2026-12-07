@@ -1,18 +1,18 @@
-name: Qualify original frame histories through ancestor colon and value returns on item576
+name: Qualify original frame histories through empty entries and ancestor values on item576
 on:
   push:
     branches: [test/scanner-document-prefix-item569]
 permissions:
   contents: read
 jobs:
-  original-frame-ancestor-return-proof:
+  original-empty-frame-history-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: c6d76c22dfa1f7d4d6c26869e76bc3828403f3c1
-      TREE: 59ee3a0833c68de8076a5985bebfc21b2a009a8d
+      SOURCE: c69d8b0ba6952177319e07a4a40f7e95dcba8522
+      TREE: 896bfa3806a6b9b08c6f182c8ad53b7fe6dd601c
       OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
     steps:
       - uses: actions/checkout@v4
@@ -155,6 +155,10 @@ jobs:
           printf '%s  %s\n' e024151ebe9905608ed0e3d531043e9495363f3f4018c8e46213181a125121b5 ../evidence/Research/ScannerFrameAncestorReturn/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerFrameAncestorReturn/source.bundle
           git fetch ../evidence/Research/ScannerFrameAncestorReturn/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = c6d76c22dfa1f7d4d6c26869e76bc3828403f3c1
+          printf '%s  %s\n' 525eb0feda177162e7bdec3159c6e5e5281ee957ebc82cfe559cc965997136b8 ../evidence/Research/ScannerEmptyFrameHistory/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerEmptyFrameHistory/source.bundle
+          git fetch ../evidence/Research/ScannerEmptyFrameHistory/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           git checkout --detach "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
@@ -205,6 +209,7 @@ jobs:
           cp ../evidence/Research/ScannerNestedSequenceReturn/source.bundle ../results/nested-sequence-return.bundle
           cp ../evidence/Research/ScannerOriginalSequenceFrames/source.bundle ../results/original-frame-history.bundle
           cp ../evidence/Research/ScannerFrameAncestorReturn/source.bundle ../results/frame-ancestor-return.bundle
+          cp ../evidence/Research/ScannerEmptyFrameHistory/source.bundle ../results/empty-frame-history.bundle
       - name: Install pinned Lean
         working-directory: source
         run: |
@@ -220,7 +225,7 @@ jobs:
             scanner-document-prefix-436-
             scanner-current-owner-436-
             scanner-item566-436-
-      - name: Twenty-six controls and179 fresh semantic/runtime modules
+      - name: Twenty-eight controls and183 fresh semantic/runtime modules
         working-directory: source
         run: |
           set -Eeuo pipefail
@@ -241,28 +246,28 @@ jobs:
         with:
           path: source/.lake
           key: scanner-document-prefix-436-${{ github.run_id }}
-      - name: Seal exact original frame history and ancestor colon value return receipt
+      - name: Seal exact original frame history empty entry and ancestor value receipt
         if: always()
         run: |
           find results -type f -print0 | sort -z | xargs -0 sha256sum > results.sha256
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-frame-ancestor-return-${{ github.run_id }}
+          name: scanner-empty-frame-history-${{ github.run_id }}
           path: |
             results
             results.sha256
           retention-days: 90
   publish-qualified-source:
-    needs: original-frame-ancestor-return-proof
+    needs: original-empty-frame-history-proof
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      SOURCE: c6d76c22dfa1f7d4d6c26869e76bc3828403f3c1
-      TREE: 59ee3a0833c68de8076a5985bebfc21b2a009a8d
+      SOURCE: c69d8b0ba6952177319e07a4a40f7e95dcba8522
+      TREE: 896bfa3806a6b9b08c6f182c8ad53b7fe6dd601c
       OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
-      TARGET: research/scanner-frame-ancestor-return-item576-qualified
+      TARGET: research/scanner-empty-frame-history-item576-qualified
       ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
     steps:
       - uses: actions/checkout@v4
@@ -398,6 +403,10 @@ jobs:
           printf '%s  %s\n' e024151ebe9905608ed0e3d531043e9495363f3f4018c8e46213181a125121b5 Research/ScannerFrameAncestorReturn/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerFrameAncestorReturn/source.bundle
           git fetch Research/ScannerFrameAncestorReturn/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = c6d76c22dfa1f7d4d6c26869e76bc3828403f3c1
+          printf '%s  %s\n' 525eb0feda177162e7bdec3159c6e5e5281ee957ebc82cfe559cc965997136b8 Research/ScannerEmptyFrameHistory/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerEmptyFrameHistory/source.bundle
+          git fetch Research/ScannerEmptyFrameHistory/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$OWNER" "$SOURCE"
@@ -417,7 +426,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-frame-ancestor-return-publication-${{ github.run_id }}
+          name: scanner-empty-frame-history-publication-${{ github.run_id }}
           path: |
             publication
             publication.sha256
