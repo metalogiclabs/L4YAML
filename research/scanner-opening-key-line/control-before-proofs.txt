@@ -1,0 +1,2 @@
+Opening-line operational control: inputs=1560; openings=1140; live=1140; refutations=0
+Opening step alone (forged nonreachable key origin) REFUTED=true
