@@ -1,3 +1,31 @@
+# Latest-owner integration — independent full replay REQUIRED
+
+Produced-guard sourcef443f95d/treeedf368cc is integrated with exact live
+owner352f1626c7442142c461a8c42a890239b8f1cb48,item579. The owner's
+virgin noPending empty-frame resume face is now PAID;public API root and
+associated tests/census changes are inherited EXACTLY. No scanner/parser
+runtime diff;no production,guard or toolchain change from this owner.
+Every research proof is unchanged from its ba237e35 compile boundary.
+
+All13 new roots have now passed same-environment axiom-IDENTITY footprint
+verification:their axioms are subsets of the exact137 Boolean claims plus
+3standard axioms already freshly replayed by the26-root eventful value
+boundary. The new generic producer retains EXACTLY its old76/73 axiom set.
+New connected root raw140;original slot/real sequence and ancestor paths
+raw118/130/140. Footprint check1536MiB failed with memory_exception;the
+identical check2304MiB PASSED. Exact diagnostic source and both results are
+preserved. This is NOT a fresh Boolean replay or independent qualification
+of this integrated source. Full13-root and legacy32-root audits remain
+mandatory;their host-kill records are retained without waiver.
+
+Next decisive gate is fresh independent restoration/build/all controls/
+all proof and Boolean audits against THIS exact source/tree andowner352.
+Global original ownership production and total phase coverage remain OPEN.
+All3 GLOBAL R2/universal B/BF/remaining ScanTraceGap OPEN;retirements0.
+EOFcd7163c6 remains exact/separate;no incomplete closure PR.
+
+## Preserved ba237e35 compile boundary and lineage
+
 # Produced flow guards through original eventful return — CANDIDATE
 
 The current-state FlowSync invariant is produced at scanSeed and rides
