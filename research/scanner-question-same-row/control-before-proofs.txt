@@ -1,0 +1,1 @@
+Same-row questions: inputs=28; reached=20; other_or_refused=8; full_accepts=24; history/row refutations=0
