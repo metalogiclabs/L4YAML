@@ -47,11 +47,17 @@ if mode != "strict":
                         rw [hecol, Int.toNat_natCast] at hframe
                         exact (hmem hframe).elim
                       · by_cases hk : n = k
-                        · subst k
-                          rcases h_mt with route | noRoute
-                          · exact Or.inl ⟨ks, h_ltF, fun sp_fin h_tail =>
-                              route (mapTop_of_indents_eq h_eq.symm ⟨e, he, hm⟩)
-                                sp_mid h_ssl sp_mid (SCompactSeqTail.nil n sp_mid) sp_fin h_tail⟩
+                        · rcases h_mt with route | noRoute
+                          · refine Or.inl ⟨ks, ?_, ?_⟩
+                            · intro fr hf
+                              have hb := h_ltF fr hf
+                              omega
+                            · intro sp_fin h_tail
+                              have h_tail_n : SCompactMapTail n sp_mid sp_fin := by
+                                rw [hk]
+                                exact h_tail
+                              exact route (mapTop_of_indents_eq h_eq.symm ⟨e, he, hm⟩)
+                                sp_mid h_ssl sp_mid (SCompactSeqTail.nil n sp_mid) sp_fin h_tail_n
                           · exact Or.inr noRoute
                         · exact Or.inr trivial
                     · exact Or.inr trivial)"""
