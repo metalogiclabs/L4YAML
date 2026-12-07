@@ -1,0 +1,13 @@
+# Actual implicit scalar key from saved position — local CANDIDATE
+
+Exact source83988b399d1ad9ffa3d0c4db10834a12daafe9a7/treee1e6d46b671b76e952db144be297e61bd729dd30. Delta13503bytes/SHA256 effbac38474024cf9dd0e9e7a1421af18a9f7f1487bcfcc302a508cc55e42476;prerequisite6cae95c16f5b96ba5c2fc1f3335e417b8441ef03 preserved in Research/ScannerImplicitMapReader. This later component is NOT covered by independently qualified43c5d07a/run47876457614/receipte89a9801.
+
+Actual scalar dispatch produces complete source Motion and saved KEY POSITION/live-flag preservation;quoted endLine may change,so full SimpleKeyState identity is not assumed. SavedScalarRead binds the current saved position to actual first chars/prefix/column,produced T content and real line/span. Successful live nonempty actual ':' produces original key identity,same-line/no-break,inline separator and BOTH S/T implicit key. No caller key/no-break/inline premise or old concrete fixture. Qualified runtime3647c097 Motion,line-read and post-preprocess identity helpers REUSED.
+
+Eight real root/nested compact/landed plain/quoted executions USE these producers. Two initial interfaces were REJECTED:post-dash saved flag is already LIVE,and adjacent key ':' does not satisfy NextIsSep. Machine-checked negative controls preserve both. Actual reader comment gate and actual fresh prepared position replace those assumptions; no after-owner/opening premise. The exact key index is0;ordinary value floors remain separate.
+
+Four new proof/execution/audit modules compile;the frozen control module is compiled as an input-generator dependency. Full9-root local audit PASS:2 standard-only,53 distinct Boolean claims/120 admissions/67cached. Raw/replay matrix:motion3/0,content14/11,savedread14/11,inline3/0,colonkey5/2,actualread38/35,actualkey40/37,negative19/16,acceptance11/8. Original broad implicitContinue ban/P171 positive control,type/input/source/native/Boolean guards PASS. Not independent qualification.
+
+Residual:join this reading to SAME original sequence certificate and BOTH OPEN item/outer routes;produce MapOpening via real saved-key colon tab validation;complete implicit value andactual sequence return. Preserve item-versus-key alternative until actual colon resolves it. No caller opening/after-owner premise may replace production. Existing generic flow-original-frame no-break/implicit-key producer is separate and reusable.
+
+All3 GLOBAL R2 roots,universal all-phase B/BF andremaining ScanTraceGap OPEN;universal retirements0. Latest owner25e57c9b/item578 requalification owed. EOFcd7163c6 exact/unchanged/separate;reviewed exact recovery0/12;typed siblingdb75b63f separate. No production/runtime/parser/test/constructor/admission/census/toolchain changes or final closure PR.
