@@ -96,3 +96,31 @@ full fresh independent replay:183 modules,211 exact Lean sources,28 controls,
 299 targeted production jobs,198 cohort profiles/84 standard-only.
 This full current-source replay is still PENDING;do not promote from the
 predecessor receipts or local results alone.
+
+
+## Original sequence→mapping source production — local candidate
+
+Reused the previously qualified surface MapSource.of_sequence/seqEmbed.
+Added paired trace embedding and SAME sequence source/recursive retained
+ancestry transport through actual scanKey. Actual proper '?' from ANY
+established original pending sequence subtree PRODUCES the new map's
+paired original source,OWN actual question,cursor/live park,and recursive
+trace provenance;no caller after source/owner/MapOpening/row premise.
+Mapping-kind sequence roles and arbitrary prior/events prefixes retained.
+
+All4 added modules compile. Full7-root audit PASS:five standard-only,
+paired low-level producer raw5/replay2/2,and actual phase producer raw5/
+replay2/2. Original constructor ban/P171 positive control,native admission
+independence,input/dependency gates unchanged. New source CANDIDATE,not
+independently qualified. Earlier initial3-module source4a74c8d5 is a
+preserved predecessor. Exact future fresh replay includes29 local modules;
+no hosted promotion inferred from earlier8f/c6/c69 source runs.
+
+Concrete mixed input proof replay and the mapping focus→completed value→
+SAME original outer sequence resumption remain OPEN. The source-only
+QuestionTraceOrigins result does not expose the still-open outer future
+tail route. Next API must preserve actual original root and map→outer-
+item grammar context TOGETHER;do not discard the root context and then
+assume an after owner. The eight pre-proof inputs/16 new higher owner
+marks are pinned by e40f7897. All3 GLOBAL R2/B/BF/remaining ScanTraceGap
+OPEN;universal retirements0;EOFcd7163c6 separate;recovery0/12;no closure PR.

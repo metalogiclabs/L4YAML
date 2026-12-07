@@ -23,3 +23,7 @@ OriginalFramesColonBoundary
 EmptyFramesExecuted
 EmptyFramesColonReturn
 EmptyFramesBoundary
+SequenceMapTraceSource
+ActualSequenceQuestion
+OriginalSequenceQuestion
+SequenceMapSourceBoundary
