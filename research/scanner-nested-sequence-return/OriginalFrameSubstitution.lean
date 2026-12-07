@@ -7,6 +7,21 @@ open L4YAML.Proofs.Serialization.SerializationWellFormed
 open L4YAML.Proofs.StreamAccum L4YAML.Proofs.IndentStackCover
 set_option autoImplicit false
 
+/-- Continue the actual sequence frame while retaining its entire outer
+continuation. This is the S twin of TResumeFrames.seqNext. -/
+lemma L4YAML.Proofs.StreamAccum.KeyFrames.seqNext {P : SurfPos → Prop}
+    {n : Nat} {outer : List FrameLevel} {line dash slot ending : SurfPos}
+    (current : KeyFrames P (FrameLevel.seq n::outer) line)
+    (indent : SIndent n line dash) (token : GLit '-' dash slot) (safe : GNot SNsChar slot)
+    (item : SBlockIndented n .blockIn slot ending) :
+    KeyFrames P (FrameLevel.seq n::outer) ending := by
+  cases current with
+  | level _ _ _ below continuation =>
+    refine .seqLevel n outer ending below ?_
+    intro final tail
+    exact continuation final (by simpa only [FrameLevel.tail,FrameLevel.seq,ite_true] using
+      (SCompactSeqTail.cons n line dash slot ending final indent token safe item tail))
+
 /-- The S-side mixed frames have the same prefix-pop operation as the
 annotated frames. Only the actually removed prefix is closed. -/
 lemma L4YAML.Proofs.StreamAccum.KeyFrames.pop {P : SurfPos → Prop} :

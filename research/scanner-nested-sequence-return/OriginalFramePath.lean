@@ -19,6 +19,15 @@ Everything above it comes from actual rows; no independent frame list. -/
 def sequenceFramePath (sc : ScannerState) (root : Fin sc.indents.size) : List FrameLevel :=
   ((sc.indents.toList.drop (root.val+1)).map rowFrame).reverse ++ [FrameLevel.seq (width sc root)]
 
+lemma sequenceFramePath_reindex {before after : ScannerState}
+    {root : Fin before.indents.size} {returned : Fin after.indents.size}
+    (arrays : after.indents = before.indents) (same : returned.val = root.val)
+    (original : after.indents[returned] = before.indents[root]) :
+    sequenceFramePath after returned = sequenceFramePath before root := by
+  have widths : width after returned = width before root := by simp only [width,original]
+  simp only [sequenceFramePath]
+  rw [widths,same,arrays]
+
 lemma sequenceFramePath_top {sc : ScannerState} {root : Fin sc.indents.size}
     (top : root.val = sc.indents.size-1) :
     sequenceFramePath sc root = [FrameLevel.seq (width sc root)] := by

@@ -1,0 +1,32 @@
+Nested-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceItemOpening.context; raw=2; replay=0/0; fresh=0; cached=0
+Nested-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceItemContext.following_dash; raw=2; replay=0/0; fresh=0; cached=0
+Nested-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceItemContext.reindex; raw=2; replay=0/0; fresh=0; cached=0
+Nested-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceItemContext.completed; raw=2; replay=0/0; fresh=0; cached=0
+Nested-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceItemContext.child_source; raw=2; replay=0/0; fresh=0; cached=0
+Nested-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceItemContext.child_retained; raw=2; replay=0/0; fresh=0; cached=0
+Nested-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.unwind_original_row; raw=2; replay=0/0; fresh=0; cached=0
+Nested-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.preprocess_original_row; raw=3; replay=0/0; fresh=0; cached=0
+Nested-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.original_row_top; raw=2; replay=0/0; fresh=0; cached=0
+Nested-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.preprocess_original_top; raw=3; replay=0/0; fresh=0; cached=0
+Nested-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.NestedSequenceCompletedOrigins.inner; raw=3; replay=0/0; fresh=0; cached=0
+Nested-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceTraceOrigins.actual_nested_dash; raw=5; replay=2/2; fresh=2; cached=0
+Nested-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceTraceOrigins.actual_leaf_at; raw=48; replay=45/45; fresh=45; cached=0
+Nested-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.NestedSequenceOrigins.actual_leaf; raw=54; replay=51/51; fresh=6; cached=45
+Nested-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.NestedSequenceCompletedOrigins.actual_inner_dash; raw=5; replay=2/2; fresh=0; cached=2
+Nested-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.NestedSequenceCompletedOrigins.actual_enclosing_dash; raw=5; replay=2/2; fresh=0; cached=2
+Nested-return profile PASS: NestedReturnExecuted.nestedStarted; raw=89; replay=86/86; fresh=80; cached=6
+Nested-return profile PASS: NestedReturnExecuted.innerCompleted1; raw=156; replay=153/153; fresh=20; cached=133
+Nested-return profile PASS: NestedReturnExecuted.innerContinued; raw=196; replay=193/193; fresh=40; cached=153
+Nested-return profile PASS: NestedReturnExecuted.innerCompleted2; raw=216; replay=213/213; fresh=20; cached=193
+Nested-return profile PASS: NestedReturnExecuted.originalParentColumn; raw=7; replay=4/4; fresh=4; cached=0
+Nested-return profile PASS: NestedReturnExecuted.produced; raw=260; replay=257/257; fresh=40; cached=217
+Nested-return profile PASS: NestedReturnExecuted.completed; raw=280; replay=277/277; fresh=20; cached=257
+Nested-return profile PASS: NestedReturnExecuted.finalFamily; raw=284; replay=281/281; fresh=4; cached=277
+Nested-return profile PASS: NestedReturnExecuted.strictPending; raw=264; replay=261/261; fresh=0; cached=261
+Nested-return profile PASS: NestedReturnExecuted.strictCompleted; raw=284; replay=281/281; fresh=0; cached=281
+Nested-return profile PASS: NestedReturnExecuted.connected; raw=292; replay=289/289; fresh=8; cached=281
+Nested-return admissions:unique=289;admissions=2397;cached=2108
+SAME original outer sequence role,recursive S/T ancestors and grammar context survive actual nested dash,two real inner items and their following dash,then real dedent and enclosing dash/item.
+Original parent is indexed by an ACTUAL current row. Optional-array observation precedes kernel Fin conversion; native admission independence unchanged.
+Both exact sequence R2 payloads and shared completed-owner family are produced on four root/nested compact/landed executions;marks[0]/[0,2].
+All3 global R2 roots,universal all-phase ownership/B/BF andremaining ScanTraceGap OPEN;universal retirements0.

@@ -11,5 +11,9 @@ OriginalFrameSubstitution
 OriginalFramePath
 OriginalSequencePending
 OriginalSequencePush
+OriginalSequenceCompleted
+OriginalSequenceAdvance
+OriginalSequenceHistory
+OriginalFramesExecuted
 OriginalSequenceFrameProfile
 NestedReturnBoundary

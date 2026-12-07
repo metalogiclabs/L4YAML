@@ -33,9 +33,10 @@ structure OriginalSequencePending (start : SurfPos) (prior events : List Event)
     (∀ ending actual, TBlockIndented (width sc level) .blockIn slot ending actual →
       TResumeFrames (TraceSeqFill sc root rootSlot) (sequenceFramePath sc root) ending (events++actual))
 
-lemma SequenceTraceOrigins.original_frames {start : SurfPos} {prior : List Event} {sc : ScannerState}
+lemma SequenceTraceOrigins.original_frames_at {start : SurfPos} {prior : List Event} {sc : ScannerState}
     (current : SequenceTraceOrigins start prior sc) (bundle : ScanBundle sc) :
-    ∃ (root : Fin sc.indents.size) (rootSlot : SurfPos), OriginalSequencePending start prior [] sc root rootSlot := by
+    ∃ (root : Fin sc.indents.size) (rootSlot : SurfPos), root.val = sc.indents.size-1 ∧
+      OriginalSequencePending start prior [] sc root rootSlot := by
   obtain ⟨slot,level,top,column,source,retained,corr⟩ := current.origin
   obtain ⟨oldSlot,oldLevel,block,closed,opened,oldTop,_,_,oldCorr,state,pending,coupled⟩ := current.phase.active
   have slotEq : oldSlot = slot := ScannerSurfCorr_unique oldCorr corr
@@ -43,7 +44,7 @@ lemma SequenceTraceOrigins.original_frames {start : SurfPos} {prior : List Event
   subst oldSlot
   subst oldLevel
   have path := sequenceFramePath_top top
-  refine ⟨level,slot,source,retained,marked_le_top_row bundle.mono top,?_,current.phase.sources,
+  refine ⟨level,slot,top,source,retained,marked_le_top_row bundle.mono top,?_,current.phase.sources,
     current.phase.next,current.phase.offer,current.phase.nic,slot,level,block,closed,opened,top,column,corr,state,pending,?_,?_,?_⟩
   · intro higher above
     have := higher.isLt
@@ -61,6 +62,12 @@ lemma SequenceTraceOrigins.original_frames {start : SurfPos} {prior : List Event
     have actualTail : TCompactSeqTail (width sc level) ending final future := by
       simpa only [frameTail,FrameLevel.seq,ite_true] using tail
     exact .bottom final _ ⟨ending,actual,future,item,actualTail,by simp⟩
+
+lemma SequenceTraceOrigins.original_frames {start : SurfPos} {prior : List Event} {sc : ScannerState}
+    (current : SequenceTraceOrigins start prior sc) (bundle : ScanBundle sc) :
+    ∃ (root : Fin sc.indents.size) (rootSlot : SurfPos), OriginalSequencePending start prior [] sc root rootSlot := by
+  obtain ⟨root,slot,_,linked⟩ := current.original_frames_at bundle
+  exact ⟨root,slot,linked⟩
 
 /-- Closing the ACTUAL active tail and remaining frames gives the SAME
 original root fill,with exact assurance history. Tail closure is delayed

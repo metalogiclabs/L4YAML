@@ -1,3 +1,7 @@
-CURRENT full-cohort audit PENDING after parent-slot-indexed API refinement.
-The exact source9f37de99 full local audit is preserved in full-audit-9f37de99.txt.
-The current17-standard-root/one-actual-root frame profile is frame-profile.txt;it is not a full constructor/dependency/cohort or independent qualification.
+LOCAL current API/frame-history audits PASS. Independent current-source qualification PENDING.
+Old indexed API27 roots:289 unique claims/2397 admissions/2108 cached;original guards unchanged.
+New42 roots:25 standard-only;145 unique claims/1153 admissions/1008 cached.
+Includes raw Boolean replay,original implicitContinue constructor ban/P171 positive control,
+shape/current-source/True/history-physical/input guards,and concrete induction/producer/packet dependencies.
+All19 proof/execution/audit modules compile locally;fresh complete cohort replay still required.
+All3 GLOBAL R2/B/BF/remaining ScanTraceGap OPEN;universal retirements0;no closure PR.
