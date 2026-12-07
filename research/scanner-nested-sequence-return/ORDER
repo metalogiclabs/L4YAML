@@ -27,3 +27,6 @@ SequenceMapTraceSource
 ActualSequenceQuestion
 OriginalSequenceQuestion
 SequenceMapSourceBoundary
+OriginalSequenceMapFrames
+SequenceMapQuestionExecuted
+OriginalSequenceMapFrameBoundary

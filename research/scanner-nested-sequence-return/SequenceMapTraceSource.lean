@@ -6,8 +6,56 @@ open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.Serialization.SerializationWellFormed
 open L4YAML.Proofs.StreamAccum
 open L4YAML.Proofs.PreprocessIndentStable
+open L4YAML.Proofs.NodeProduction
 set_option autoImplicit false
 namespace L4YAML.Proofs.Serialization.TraceOf.OwnerSource
+
+/-- Open sequence-item hole,with every enclosing sequence tail still open.
+The mapping's own tail belongs to entries;no outer nil tail is chosen. -/
+lemma MapOpening.sequence_item {sc : ScannerState} {parent child : Fin sc.indents.size}
+    {slot first ending : SurfPos} (opening : MapOpening sc parent child slot first)
+    (entries : SCompactMap (width sc child) first ending) :
+    SBlockIndented (width sc parent) .blockIn slot ending := by
+  cases opening with
+  | compact widths indent =>
+    rw [widths] at entries
+    exact .compactMap _ _ _ _ _ _ indent entries
+  | landed fits comments indent =>
+    cases entries with
+    | mk _ _ _ _ entry tail =>
+      exact .node _ _ _ _ (nestedBlockMap fits comments
+        (SBlockMapEntries_of_compactTail indent entry tail))
+
+lemma MapOpening.trace_sequence_item {sc : ScannerState} {parent child : Fin sc.indents.size}
+    {slot first ending : SurfPos} {events : List Event}
+    (opening : MapOpening sc parent child slot first)
+    (entries : TCompactMap (width sc child) first ending events) :
+    TBlockIndented (width sc parent) .blockIn slot ending events := by
+  cases opening with
+  | compact widths indent =>
+    rw [widths] at entries
+    exact .compactMap _ _ _ _ _ _ _ indent entries
+  | landed fits comments indent =>
+    exact .node _ _ _ _ _ (compactMap_to_blockNode fits comments indent entries)
+
+/-- Composition into OPEN outer frames. This operator never closes an
+outer sequence tail;the actual producer supplies its before-state route. -/
+lemma MapOpening.sequence_frames {sc : ScannerState} {parent child : Fin sc.indents.size}
+    {slot first : SurfPos} {target : SurfPos → Prop} {path : List L4YAML.Proofs.IndentStackCover.FrameLevel}
+    (opening : MapOpening sc parent child slot first)
+    (route : ∀ ending, SBlockIndented (width sc parent) .blockIn slot ending → KeyFrames target path ending) :
+    ∀ ending, SCompactMap (width sc child) first ending → KeyFrames target path ending :=
+  fun ending entries => route ending (opening.sequence_item entries)
+
+lemma MapOpening.trace_sequence_frames {sc : ScannerState} {parent child : Fin sc.indents.size}
+    {slot first : SurfPos} {leading : List Event} {target : SurfPos → List Event → Prop}
+    {path : List L4YAML.Proofs.IndentStackCover.FrameLevel}
+    (opening : MapOpening sc parent child slot first)
+    (route : ∀ ending events, TBlockIndented (width sc parent) .blockIn slot ending events →
+      TResumeFrames target path ending (leading++events)) :
+    ∀ ending events, TCompactMap (width sc child) first ending events →
+      TResumeFrames target path ending (leading++events) :=
+  fun ending events entries => route ending events (opening.trace_sequence_item entries)
 
 /-- Trace twin of the already qualified seqEmbed. The parent is the
 established SEQUENCE ROLE,independent of its physical row kind. -/

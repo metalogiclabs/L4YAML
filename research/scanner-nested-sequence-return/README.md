@@ -124,3 +124,35 @@ item grammar context TOGETHER;do not discard the root context and then
 assume an after owner. The eight pre-proof inputs/16 new higher owner
 marks are pinned by e40f7897. All3 GLOBAL R2/B/BF/remaining ScanTraceGap
 OPEN;universal retirements0;EOFcd7163c6 separate;recovery0/12;no closure PR.
+
+
+## Indexed original-root mapping focus — LOCAL CANDIDATE
+
+The source-only interface3eff9cf9 is superseded locally by a stronger
+focus. QuestionTraceAt keeps first question and child row as explicit
+indices. OriginalSequenceMapPending keeps the SAME original sequence root/
+recursive retention,NEW map key's original paired source/retention,actual
+old-root OR new-child marked domain,actual outer sequence rows,and paired
+whole-map→OPEN outer frame routes. No copied state/stack,column list,
+independent current sequence source or caller after-semantic premise.
+
+Actual proper '?' produces all of these from OriginalSequencePending at
+arbitrary finite sequence depth;no nil-history/event restriction. Four
+real root/nested compact/landed inputs from pre-proofe40f7897 USE this
+producer;new marked owners ABOVE original root are retained with its
+outer context. The separate sequence_frames/trace_sequence_frames
+construction gate forbids KeyFrames.close/TResumeFrames.close so outer
+future tails are not silently committed during composition.
+
+All32 local modules compile. Extended18-root full audit PASS:11 standard-
+only,94 unique Boolean claims/274 admissions/180 cached. Inherited7-root
+source audit freshly replayed. Original broad constructor ban/P171 positive
+control,native independence,new focus shape,input and actual source/mark/
+open-route dependencies PASS. Independent current-source qualification
+PENDING;predecessor runs qualify their OWN frozen sources only.
+
+Residual:key reader→actual colon/value completion→real dedent and SAME
+outer sequence resumption. This is a produced mapping-focus invariant,
+not universal B or a completed mixed-cycle theorem. All3 GLOBAL R2/B/BF/
+remaining ScanTraceGap OPEN;universal retirements0;EOFcd7163c6 unchanged/
+separate;reviewed recovery0/12;typed sibling separate;no closure PR.

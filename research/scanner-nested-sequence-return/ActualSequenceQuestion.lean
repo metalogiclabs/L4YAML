@@ -7,7 +7,23 @@ open L4YAML.Proofs.Serialization.SerializationWellFormed
 open L4YAML.Proofs.StreamAccum L4YAML.Proofs.CouplingBridge L4YAML.Proofs.PreprocessIndentStable
 set_option autoImplicit false
 namespace L4YAML.Proofs.Serialization.TraceOf.OwnerSource
-lemma paired_sequence_question_push {start slot question blockPos : SurfPos} {prior closed opened : List Event}
+/-- Keep the actual first question and child row as explicit indices;
+existential erasure here would disconnect the outer resumption context. -/
+structure QuestionTraceAt (start : SurfPos) (prior : List Event) (sc : ScannerState)
+    (first : SurfPos) (child : Fin sc.indents.size) : Prop where
+  phase : QuestionSourcePairs start prior sc
+  top : child.val = sc.indents.size-1
+  column : first.col = width sc child
+  origin : ∃ slot, GLit '?' first slot ∧ ScannerSurfCorr sc slot ∧
+    MapSourcePair start first prior sc child ∧ MapTraceRetain start first prior sc child
+
+lemma QuestionTraceAt.to_origins {start first : SurfPos} {prior : List Event}
+    {sc : ScannerState} {child : Fin sc.indents.size}
+    (current : QuestionTraceAt start prior sc first child) : QuestionTraceOrigins start prior sc := by
+  obtain ⟨slot,token,corr,source,retained⟩ := current.origin
+  exact ⟨current.phase,first,slot,child,current.top,current.column,token,corr,source,retained⟩
+
+lemma paired_sequence_question_push_at {start slot question blockPos : SurfPos} {prior closed opened : List Event}
     {before after : ScannerState} {oldParent : Fin before.indents.size}
     {parent child : Fin after.indents.size}
     (sources : MappingSourcePairs start before)
@@ -26,7 +42,7 @@ lemma paired_sequence_question_push {start slot question blockPos : SurfPos} {pr
     (sameParent : parent.val = oldParent.val) (newChild : child.val = before.indents.size)
     (adjacent : child.val = parent.val+1)
     (opening : MapOpening after parent child slot question) :
-    QuestionTraceOrigins start prior after := by
+    QuestionTraceAt start prior after question child := by
   have step := dispatchBlock_question_scanKey dispatch
   have afterMono := L4YAML.Proofs.IndentStackMono.scanKey_mono block step mono base
   have lower := row_le_top mono base oldParent
@@ -78,6 +94,28 @@ lemma paired_sequence_question_push {start slot question blockPos : SurfPos} {pr
 
   have parentRetained := retained.scanKey block step slots base (Int.le_of_lt push) sameParent proper
   have childRetained := parentRetained.map opening afterMono adjacent
-  exact ⟨phase,question,value,child,(by omega),widths.symm,token,afterCorr,source,childRetained⟩
+  exact ⟨phase,(by omega),widths.symm,value,token,afterCorr,source,childRetained⟩
+
+lemma paired_sequence_question_push {start slot question blockPos : SurfPos} {prior closed opened : List Event}
+    {before after : ScannerState} {oldParent : Fin before.indents.size}
+    {parent child : Fin after.indents.size}
+    (sources : MappingSourcePairs start before)
+    (original : SeqSlotPair start slot prior before oldParent)
+    (retained : SeqTraceRetain start slot prior before oldParent)
+    (state : DocBridge.TSLYamlStream start before blockPos closed opened [])
+    (coupled : closed ++ opened = prior)
+    (corr : ScannerSurfCorr before question) (peek : before.peek? = some '?')
+    (block : before.inFlow = false)
+    (dispatch : scanNextToken_dispatchBlockIndicators before '?' = .ok (some after))
+    (slots : L4YAML.Proofs.PendingKeySound.SlotsOk before)
+    (base : L4YAML.Proofs.IndentStackBase.SentinelBase before)
+    (mono : L4YAML.Proofs.IndentStackMono.Mono before)
+    (nic : before.needIndentCheck = false)
+    (push : before.currentIndent < (before.col : Int))
+    (sameParent : parent.val = oldParent.val) (newChild : child.val = before.indents.size)
+    (adjacent : child.val = parent.val+1)
+    (opening : MapOpening after parent child slot question) :
+    QuestionTraceOrigins start prior after :=
+  (paired_sequence_question_push_at sources original retained state coupled corr peek block dispatch slots base mono nic push sameParent newChild adjacent opening).to_origins
 
 end L4YAML.Proofs.Serialization.TraceOf.OwnerSource
