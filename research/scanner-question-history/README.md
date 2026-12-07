@@ -1,0 +1,11 @@
+# Actual completed history → existing-row question → nested flow
+
+New reconstructed research source on owner9a179760 (item570); original reviewed source bytes are not recovered. Original EOFcd7163c6 and all production sources/guards are unchanged. No universal root retirement or full closure qualification is claimed.
+
+Before proofs, five accepted scanner/parser inputs and two refused variants established that a question after completed `k:` reuses the actual mapping row at0. `matched_existing_question` consumes the original before MapSource and matching T context, and the real raw question dispatcher, to construct the after question phase. It assumes no after source, owner, selected new row or desired frame. Its axiom boundary is exactly within the inherited question-frame producer (raw5).
+
+For actual accepted `k:\n? ? [a]\n  : b\n: c\n`, scalar and colon production, real column-zero preprocessing/comments, and completed-entry history produce original paired S/T contexts. These feed the existing-row question constructor, then the pushed nested question, real flow open/scalar/outer close, original owner transport and actual proper ancestor0 payment to EOF. The same phase supplies strict closeThenBlock.h_vpack for all current marked columns. No bare-document append or old semantic witness is constructed. The audit detects the actual upstream P171 implicitContinue proof as a negative control.
+
+Local boundary: root source raw63 = standard3 +60/60 Boolean replays; nonempty-ancestor EOF raw138 = standard3 +135/135; strict value pack raw131 = standard3 +128/128. Actual paired history/accepted future raw59 = standard3 +56/56. Profiles are separate, not additive totals. Independent frozen-source qualification must pass before promotion. All universal R2 roots, general original source production, OpenUnderRun/Finished FlowInv, universal B/BF and unconditional scanner trace remain OPEN.
+
+Run `bash research/scanner-question-history/replay.sh` with Lean4.36 available. It guards production identity, checks every research manifest, runs all five controls before compiling fresh private modules, then independently replays all nonstandard Boolean claims and enforces causal dependencies/construction exclusions.
