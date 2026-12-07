@@ -1,3 +1,52 @@
+# Actual eventful implicit mapping/value/sequence/ancestor return — CANDIDATE
+
+Exact continuation work descends from2c730d3a plus complementary freeze
+acd2d078. The actual original-hole freeze/restriction/flow-path proofs are
+USED by the operational colon producer,not imported solely for appearance.
+Target remains StreamAccum.scan_content_gives_stream_v2 and trace converse.
+
+The implicit value carrier now distinguishes before-key original source
+prefix from consumed keyEvents. Existing scalar API defaults to[];its
+value-reader wrapper retains exactly54raw/51replayed assumptions. New
+arbitrary-key-event value reader and actual real dash return preserve the
+SAME original root/slot/sources/recursive ownership and BOTH open routes,
+appending key events exactly once. Current-event and non-erasure laws are
+standard-only candidates until the combined source audit completes.
+
+Actual proper flow opening→ANY finite first-close path→successful real
+implicit colon PRODUCES the live value phase. The original root actually
+passes through freeze→restriction at open→arbitrary flow_path;real saved
+frame/source motion and colon tab/line validation produce key syntax,
+geometry,new mapping row/source and event coupling. No caller after key,
+MapOpening,row,owner,source,route or value phase. The helper's transient
+rewind is derived from CURRENT source/saved-position projections,not a
+stored historical scanner. Mark restriction extends exact-mark transport;
+the old API remains a wrapper and no guard is removed.
+
+Four controlled root/nested compact/landed anchored inputs USE the actual
+producer twice with a real original sequence return between. sameSlotChain
+exposes ONE original slot at return and second completion. Both anchor
+events survive. All3 exact original-root R2 consumer packets derive in
+this domain;actual inner/outer colon/value returns consume[0,2]→[0]→[].
+All producer/connected execution modules compile. Combined26-root source
+assumption/construction/input/dependency audit is RUNNING at source freeze.
+Its receipt,not this source-time note,will determine local promotion.
+
+The inherited32-root scalar cohort was freshly rebuilt after the value
+carrier generalization:5 standard-only,209 distinct Boolean claims,
+2669 admissions,2460 cached;all guards PASS. The independently qualified
+SCALAR source remainsa40daea6/run47893765182 with sealed receipt3f95617a;
+that run does NOT qualify this later eventful source. Source2c replays
+47899326146/47899487247 also cannot qualify this later source.
+
+Residual:total production across ALL reachable scanner phases,including
+properties/other values/empty/finished branches not covered by these
+physical branch guards. Generic flow paths/history prefixes are unbounded;
+concrete fixture depth/step bounds do not assert total operational coverage.
+All3 GLOBAL R2 roots,universal B/BF and remaining ScanTraceGap OPEN;
+universal retirements0. No production/parser/scanner/tests/census/toolchain
+change;original EOF exact/separate. No final closure PR.
+
 # Integration of complementary original-hole freeze — local CANDIDATE
 
 Merges exact freeze source acd2d078 into eventful-key source2c730d3a.

@@ -65,3 +65,11 @@ EventfulFlowContextExecuted
 EventfulFlowBoundary
 FrozenOriginalSequence
 FrozenOriginalSequenceBoundary
+OriginalImplicitEventReturn
+ActualFlowKeyMetadata
+ActualOriginalFlowValuePark
+EventfulOriginalSeed
+EventfulOriginalCycle
+EventfulOriginalR2
+EventfulOriginalAncestorReturn
+EventfulValueBoundary
