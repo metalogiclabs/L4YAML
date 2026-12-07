@@ -1,0 +1,13 @@
+{
+  "state": "CANDIDATE; current-owner qualification pending",
+  "source": "381c4d00b63859a8b1bf77bc0df0b69f713d6b0b",
+  "tree": "ff1603c36880626414718ec0a803d35b22159cb2",
+  "owner": "352f1626c7442142c461a8c42a890239b8f1cb48",
+  "original_eof": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+  "bundle_sha256": "25082e8f2314a66d811d42246c091a50b593327cc58d68e6f54fcc2368d56fc3",
+  "local_resource_failures": [
+    "eof-target-build.log: ExplicitKeyCoupling exit137; unchanged dependency passed on single-worker retry",
+    "eof-target-serial.log: StreamAccum exit137; source unchanged from owner",
+    "eof-accum-isolated.log: identical StreamAccum isolated retry with one worker and eager memory purging, exit137"
+  ]
+}
