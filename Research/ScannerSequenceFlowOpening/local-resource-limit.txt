@@ -1,0 +1,15 @@
+Local resource failure and successful replay,2026-12-07 UTC.
+The mark-restriction extension initially exited137 (OS killed compiler).
+-M1024 and -j1 -DElab.async=false -M1536 exited134 with:
+libc++abi: terminating due to uncaught exception of type lean::memory_exception: excessive memory consumption detected at interpreter.
+The exact PRECEDING acd2d078 FrozenOriginalSequence.lean also exits134
+at the same1536MiB cap. This isolates a resource bound,not a refuted theorem.
+After preserving and relocating reproducible RAM-backed cache directories,
+-j1 -DElab.async=false -M2560 compiles FrozenOriginalSequence,
+OriginalSequenceFlowOpening,OriginalSequenceFlowExecuted and the complete
+12-root OriginalSequenceFlowBoundary audit successfully. No source/guard
+weakening or proof admission change. All6 generic roots are standard-only;
+77 unique closed Boolean claims replay,277 admissions,200 cached.
+Keep one heavy compiler/audit active;the imported environment needs more
+than1536MiB in this configuration. Remote qualification47893765182 uses
+its exact frozen a40daea6 source and is independent of this later revision.
