@@ -1,0 +1,20 @@
+Eventful flow boundary PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapOpening.eventful_implicit_frames;raw=2;fresh=0;cached=0
+Eventful flow boundary PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlotPair.eventful_map_completion;raw=2;fresh=0;cached=0
+Eventful flow boundary PASS:L4YAML.Proofs.Serialization.TraceOf.StreamBridge.FlowMotion.actual_implicit_key;raw=76;fresh=73;cached=0
+Eventful flow boundary PASS:EventfulFlowExecuted.firstSource;raw=92;fresh=16;cached=73
+Eventful flow boundary PASS:EventfulFlowExecuted.secondSurface;raw=96;fresh=4;cached=89
+Eventful flow boundary PASS:EventfulFlowExecuted.source;raw=96;fresh=0;cached=93
+Eventful flow boundary PASS:EventfulFlowExecuted.actualKey;raw=96;fresh=0;cached=93
+Eventful flow boundary PASS:EventfulFlowExecuted.actualFrames;raw=96;fresh=0;cached=93
+Eventful flow boundary PASS:EventfulFlowExecuted.accepted;raw=7;fresh=4;cached=0
+Actual anchored flow key+colon preserves exact key event delta:four root/nested compact/landed inputs,two successive keys each,eight real closes;second key consumes nonempty prefix. Both internal open-tail composition laws are standard-only.
+Operational original sequence source/opening→flow→eventful value park→actual sequence return integration is still OPEN;this is NOT universal R2/B/BF closure.
+Audit-start:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapOpening.eventful_implicit_frames
+Audit-start:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlotPair.eventful_map_completion
+Audit-start:L4YAML.Proofs.Serialization.TraceOf.StreamBridge.FlowMotion.actual_implicit_key
+Audit-start:EventfulFlowExecuted.firstSource
+Audit-start:EventfulFlowExecuted.secondSurface
+Audit-start:EventfulFlowExecuted.source
+Audit-start:EventfulFlowExecuted.actualKey
+Audit-start:EventfulFlowExecuted.actualFrames
+Audit-start:EventfulFlowExecuted.accepted

@@ -56,3 +56,10 @@ OriginalImplicitExecuted
 OriginalImplicitHistoryExecuted
 OriginalImplicitColonReturn
 OriginalImplicitBoundary
+ImplicitFlowEventControl
+ImplicitFlowEventBoundary
+EventfulFlowImplicitKey
+EventfulImplicitFrames
+EventfulFlowExecuted
+EventfulFlowContextExecuted
+EventfulFlowBoundary

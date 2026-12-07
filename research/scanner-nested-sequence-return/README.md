@@ -1,3 +1,48 @@
+# Eventful implicit flow key and open continuation — locally WARRANTED boundary
+
+Descends from exact item578 integrated scalar source a40daea6, whose independent
+run47893765182 is still in progress. Reuses pre-proof control9df83f30:
+12 accepted root/nested compact/landed inputs,24 actual outer closes,
+16 eventful deltas,24 unchanged rows/marks. The original scalar phase is
+machine-refuted on the anchored flow close if its old event prefix is reused.
+
+FlowMotion.actual_implicit_key consumes actual open/first-close path/colon
+and physical saved-key/stack/close guards. It PRODUCES delimiter cursors,
+implicit key with its EXACT event delta,inline separation and same-line/
+no-break evidence. No caller implicit key/inline/no-break/after correspondence.
+It reuses universal saved-frame identity,runtime Motion and actual flow
+production;no concrete old key fixture or handwritten future key grammar.
+
+Four real root/nested compact/landed anchored inputs USE this producer for
+two successive keys each. The second consumes a NONEMPTY original event
+prefix. All8 produced keys have exactly[defineAnchor "a"],and their actual
+scanner events retain prefix++keyEvents. The execution-produced keys feed
+BOTH open context composition callbacks,retaining arbitrary mapping and
+outer tails with key events exactly once before value/future events.
+
+Local9-root audit PASS:2 standard-only internal composition laws;
+97 distinct Boolean claims replayed across538 admissions(441 cached).
+Broad original implicitContinue ban/P171 positive control,actual source/
+frame/path dependencies,old-fixture exclusion and no premature outer close
+all PASS. No admission exemption,new axiom,production or guard edit.
+Raw profiles and resource/rejected-fixture lineage retained.
+
+Boundary:the context API is INTERNAL grammar composition. Its MapOpening,
+paired value and original callbacks still have to be PRODUCED and carried
+through the operational live eventful value park and real sequence return.
+This is not a new global block invariant or an operational after-state
+assumption disguised as coverage. Scalar OriginalOwnedHistory remains exact;
+no silent event index is changed to conceal the eventful-flow residual.
+All3 global R2 roots,universal B/BF and remaining ScanTraceGap OPEN;
+universal retirements0. No final closure PR. EOF remains exact/separate.
+
+Prior independent source1be37cc9/run47887707970 FAILED after299 targeted
+production jobs and earlier cohorts:its ORDER omitted the compiled
+ImplicitSequenceMapControl dependency. Artifact16093134400 SHA256
+1f87443ffb62f0d21910b18b0d345f58720031ef17c43266277a123cbc185ee4
+verified;no qualified-source publication. Current a40 source already lists
+that dependency,so its ongoing qualification is a distinct corrected source.
+
 # Item578 integration — CANDIDATE, independent replay pending
 
 Exact locally audited proof527d43aa/tree1d2e469b is integrated with actual

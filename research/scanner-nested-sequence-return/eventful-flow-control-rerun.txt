@@ -1,0 +1,33 @@
+flow-close:nested=false;landed=false;key=[a];before=[];delta=[];after=[]
+flow-close:nested=false;landed=false;key=[a];before=[];delta=[];after=[]
+flow-close:nested=false;landed=false;key=[&a a];before=[];delta=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"];after=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"]
+flow-close:nested=false;landed=false;key=[&a a];before=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"];delta=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"];after=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"]
+flow-close:nested=false;landed=false;key={a: &b b};before=[];delta=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"];after=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"]
+flow-close:nested=false;landed=false;key={a: &b b};before=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"];delta=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"];after=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"]
+flow-close:nested=false;landed=true;key=[a];before=[];delta=[];after=[]
+flow-close:nested=false;landed=true;key=[a];before=[];delta=[];after=[]
+flow-close:nested=false;landed=true;key=[&a a];before=[];delta=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"];after=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"]
+flow-close:nested=false;landed=true;key=[&a a];before=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"];delta=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"];after=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"]
+flow-close:nested=false;landed=true;key={a: &b b};before=[];delta=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"];after=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"]
+flow-close:nested=false;landed=true;key={a: &b b};before=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"];delta=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"];after=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"]
+flow-close:nested=true;landed=false;key=[a];before=[];delta=[];after=[]
+flow-close:nested=true;landed=false;key=[a];before=[];delta=[];after=[]
+flow-close:nested=true;landed=false;key=[&a a];before=[];delta=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"];after=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"]
+flow-close:nested=true;landed=false;key=[&a a];before=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"];delta=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"];after=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"]
+flow-close:nested=true;landed=false;key={a: &b b};before=[];delta=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"];after=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"]
+flow-close:nested=true;landed=false;key={a: &b b};before=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"];delta=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"];after=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"]
+flow-close:nested=true;landed=true;key=[a];before=[];delta=[];after=[]
+flow-close:nested=true;landed=true;key=[a];before=[];delta=[];after=[]
+flow-close:nested=true;landed=true;key=[&a a];before=[];delta=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"];after=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"]
+flow-close:nested=true;landed=true;key=[&a a];before=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"];delta=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"];after=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"]
+flow-close:nested=true;landed=true;key={a: &b b};before=[];delta=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"];after=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"]
+flow-close:nested=true;landed=true;key={a: &b b};before=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"];delta=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"];after=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "b"]
+Implicit flow event control:inputs=12;accepts=12;outer_closes=24;eventful_closes=16;unchanged_rows_marks=24;event_prefix_changes=16

@@ -1,0 +1,159 @@
+research/scanner-nested-sequence-return/EventfulFlowExecuted.lean:28:26: error: Tactic `native_decide` evaluated that the proposition
+  ∀ (k : Fin 18), (scanNextToken (stage false false ↑k)).toOption.join.isSome = true
+is false
+research/scanner-nested-sequence-return/EventfulFlowExecuted.lean:28:26: error: Tactic `native_decide` evaluated that the proposition
+  ∀ (k : Fin 18), (scanNextToken (stage false true ↑k)).toOption.join.isSome = true
+is false
+research/scanner-nested-sequence-return/EventfulFlowExecuted.lean:30:26: error: Tactic `native_decide` evaluated that the proposition
+  ∀ (k : Fin 18), (scanNextToken_preprocess (stage false false ↑k)).toOption.join.isSome = true
+is false
+research/scanner-nested-sequence-return/EventfulFlowExecuted.lean:30:26: error: Tactic `native_decide` evaluated that the proposition
+  ∀ (k : Fin 18), (scanNextToken_preprocess (stage false true ↑k)).toOption.join.isSome = true
+is false
+research/scanner-nested-sequence-return/EventfulFlowExecuted.lean:44:11: error: Application type mismatch: The argument
+  cursor
+has type
+  List Event
+but is expected to have type
+  SurfPos
+in the application
+  Exists.intro cursor
+research/scanner-nested-sequence-return/EventfulFlowExecuted.lean:54:23: error: Type mismatch
+  (scanSeed_depth0 (input n b)).right.left
+has type
+  TDepth0 { chars := (input n b).toList, col := 0 } (scanSeed (input n b))
+but is expected to have type
+  SDepth0 (start n b) (stage n b 0)
+research/scanner-nested-sequence-return/EventfulFlowExecuted.lean:59:42: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  0 ≤ d ≤ 3
+  c ≥ 0
+  2 ≤ a ≤ 3
+  a - c ≥ 1
+  a - d ≤ -1
+where
+ a := ↑(firstIndex n)
+ c := ↑k
+ d := ↑↑⟨k, ⋯⟩
+research/scanner-nested-sequence-return/EventfulFlowExecuted.lean:78:26: error: failed to synthesize
+  Decidable
+    (∀ (j : Fin 2),
+      let k := keyIndex false j;
+      (pair false false k).snd = '[' ∧
+        (stage false false k).flowLevel = 0 ∧
+          (stage false false k).directivesPresent = false ∧
+            goOut (prep false false k).tokens.toList [] = (beforeEvents j, []) ∧
+              (scanNextToken_dispatchFlowIndicators (prep false false k) '[').toOption =
+                  some (some (stage false false (k + 1))) ∧
+                (prep false false k).flowLevel = 0 ∧
+                  Proofs.FlowSync.FlowSync (prep false false k) ∧
+                    Proofs.FlowSync.FlowSync (stage false false (k + 1)) ∧
+                      1 ≤ (stage false false (k + 1)).flowLevel ∧
+                        (prep false false k).simpleKey.pos = (prep false false k).currentPos ∧
+                          1 ≤ (stage false false (k + 2)).flowLevel ∧
+                            1 ≤ (stage false false (k + 3)).flowLevel ∧
+                              (stage false false (k + 4)).flowLevel = 0 ∧
+                                (stage false false (k + 4)).peekBack? = some ']' ∧
+                                  (pair false false (k + 4)).snd = ':' ∧
+                                    (scanNextToken_dispatchBlockIndicators (prep false false (k + 4)) ':').toOption =
+                                        some (some (stage false false (k + 5))) ∧
+                                      (prep false false (k + 4)).inFlow = false ∧
+                                        (scanValueClearKey (prep false false (k + 4))).simpleKey.possible = true ∧
+                                          (prep false false (k + 4)).simpleKey.pos.offset <
+                                              (prep false false (k + 4)).offset ∧
+                                            goOut (stage false false (k + 4)).tokens.toList [] =
+                                              (beforeEvents j ++ [Event.defineAnchor "a"], []))
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+research/scanner-nested-sequence-return/EventfulFlowExecuted.lean:78:26: error: failed to synthesize
+  Decidable
+    (∀ (j : Fin 2),
+      let k := keyIndex false j;
+      (pair false true k).snd = '[' ∧
+        (stage false true k).flowLevel = 0 ∧
+          (stage false true k).directivesPresent = false ∧
+            goOut (prep false true k).tokens.toList [] = (beforeEvents j, []) ∧
+              (scanNextToken_dispatchFlowIndicators (prep false true k) '[').toOption =
+                  some (some (stage false true (k + 1))) ∧
+                (prep false true k).flowLevel = 0 ∧
+                  Proofs.FlowSync.FlowSync (prep false true k) ∧
+                    Proofs.FlowSync.FlowSync (stage false true (k + 1)) ∧
+                      1 ≤ (stage false true (k + 1)).flowLevel ∧
+                        (prep false true k).simpleKey.pos = (prep false true k).currentPos ∧
+                          1 ≤ (stage false true (k + 2)).flowLevel ∧
+                            1 ≤ (stage false true (k + 3)).flowLevel ∧
+                              (stage false true (k + 4)).flowLevel = 0 ∧
+                                (stage false true (k + 4)).peekBack? = some ']' ∧
+                                  (pair false true (k + 4)).snd = ':' ∧
+                                    (scanNextToken_dispatchBlockIndicators (prep false true (k + 4)) ':').toOption =
+                                        some (some (stage false true (k + 5))) ∧
+                                      (prep false true (k + 4)).inFlow = false ∧
+                                        (scanValueClearKey (prep false true (k + 4))).simpleKey.possible = true ∧
+                                          (prep false true (k + 4)).simpleKey.pos.offset <
+                                              (prep false true (k + 4)).offset ∧
+                                            goOut (stage false true (k + 4)).tokens.toList [] =
+                                              (beforeEvents j ++ [Event.defineAnchor "a"], []))
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+research/scanner-nested-sequence-return/EventfulFlowExecuted.lean:78:26: error: failed to synthesize
+  Decidable
+    (∀ (j : Fin 2),
+      let k := keyIndex true j;
+      (pair true false k).snd = '[' ∧
+        (stage true false k).flowLevel = 0 ∧
+          (stage true false k).directivesPresent = false ∧
+            goOut (prep true false k).tokens.toList [] = (beforeEvents j, []) ∧
+              (scanNextToken_dispatchFlowIndicators (prep true false k) '[').toOption =
+                  some (some (stage true false (k + 1))) ∧
+                (prep true false k).flowLevel = 0 ∧
+                  Proofs.FlowSync.FlowSync (prep true false k) ∧
+                    Proofs.FlowSync.FlowSync (stage true false (k + 1)) ∧
+                      1 ≤ (stage true false (k + 1)).flowLevel ∧
+                        (prep true false k).simpleKey.pos = (prep true false k).currentPos ∧
+                          1 ≤ (stage true false (k + 2)).flowLevel ∧
+                            1 ≤ (stage true false (k + 3)).flowLevel ∧
+                              (stage true false (k + 4)).flowLevel = 0 ∧
+                                (stage true false (k + 4)).peekBack? = some ']' ∧
+                                  (pair true false (k + 4)).snd = ':' ∧
+                                    (scanNextToken_dispatchBlockIndicators (prep true false (k + 4)) ':').toOption =
+                                        some (some (stage true false (k + 5))) ∧
+                                      (prep true false (k + 4)).inFlow = false ∧
+                                        (scanValueClearKey (prep true false (k + 4))).simpleKey.possible = true ∧
+                                          (prep true false (k + 4)).simpleKey.pos.offset <
+                                              (prep true false (k + 4)).offset ∧
+                                            goOut (stage true false (k + 4)).tokens.toList [] =
+                                              (beforeEvents j ++ [Event.defineAnchor "a"], []))
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+research/scanner-nested-sequence-return/EventfulFlowExecuted.lean:78:26: error: failed to synthesize
+  Decidable
+    (∀ (j : Fin 2),
+      let k := keyIndex true j;
+      (pair true true k).snd = '[' ∧
+        (stage true true k).flowLevel = 0 ∧
+          (stage true true k).directivesPresent = false ∧
+            goOut (prep true true k).tokens.toList [] = (beforeEvents j, []) ∧
+              (scanNextToken_dispatchFlowIndicators (prep true true k) '[').toOption =
+                  some (some (stage true true (k + 1))) ∧
+                (prep true true k).flowLevel = 0 ∧
+                  Proofs.FlowSync.FlowSync (prep true true k) ∧
+                    Proofs.FlowSync.FlowSync (stage true true (k + 1)) ∧
+                      1 ≤ (stage true true (k + 1)).flowLevel ∧
+                        (prep true true k).simpleKey.pos = (prep true true k).currentPos ∧
+                          1 ≤ (stage true true (k + 2)).flowLevel ∧
+                            1 ≤ (stage true true (k + 3)).flowLevel ∧
+                              (stage true true (k + 4)).flowLevel = 0 ∧
+                                (stage true true (k + 4)).peekBack? = some ']' ∧
+                                  (pair true true (k + 4)).snd = ':' ∧
+                                    (scanNextToken_dispatchBlockIndicators (prep true true (k + 4)) ':').toOption =
+                                        some (some (stage true true (k + 5))) ∧
+                                      (prep true true (k + 4)).inFlow = false ∧
+                                        (scanValueClearKey (prep true true (k + 4))).simpleKey.possible = true ∧
+                                          (prep true true (k + 4)).simpleKey.pos.offset <
+                                              (prep true true (k + 4)).offset ∧
+                                            goOut (stage true true (k + 4)).tokens.toList [] =
+                                              (beforeEvents j ++ [Event.defineAnchor "a"], []))
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+research/scanner-nested-sequence-return/EventfulFlowExecuted.lean:120:32: error: omega could not prove the goal:
+No usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.
