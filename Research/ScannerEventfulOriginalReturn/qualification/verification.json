@@ -1,0 +1,27 @@
+{
+  "outer_manifest": 707,
+  "fresh_manifest": 662,
+  "publication_manifest": 4,
+  "lean_sources": 261,
+  "source": "21dae2b5ba933dcb641a7afdb79eb6c1418f61de",
+  "tree": "e5ec4fe608d18053552a5eebf39450c3828e8d07",
+  "OriginalImplicitBoundary": {
+    "roots": 32,
+    "standard_only": 5,
+    "unique_boolean": 209,
+    "admissions": 2669,
+    "cached": 2460
+  },
+  "EventfulValueBoundary": {
+    "roots": 26,
+    "standard_only": 5,
+    "unique_boolean": 137,
+    "admissions": 2047,
+    "cached": 1910
+  },
+  "production_jobs": [
+    "299"
+  ],
+  "controls": 30,
+  "fresh_modules": 233
+}

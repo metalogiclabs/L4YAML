@@ -1,0 +1,17 @@
+F1 birth control:prior=false;indentless=false;aliasValue=false;accepted=true;noExplicitMarksThroughout=true;actualOuterMappingSibling=true;events=some [L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "v"]
+F1 birth control:prior=false;indentless=false;aliasValue=true;accepted=true;noExplicitMarksThroughout=true;actualOuterMappingSibling=true;events=some [L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.useAlias "a"]
+F1 birth control:prior=false;indentless=true;aliasValue=false;accepted=true;noExplicitMarksThroughout=true;actualOuterMappingSibling=true;events=some [L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "v"]
+F1 birth control:prior=false;indentless=true;aliasValue=true;accepted=true;noExplicitMarksThroughout=true;actualOuterMappingSibling=true;events=some [L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.useAlias "a"]
+F1 birth control:prior=true;indentless=false;aliasValue=false;accepted=true;noExplicitMarksThroughout=true;actualOuterMappingSibling=true;events=some [L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "v"]
+F1 birth control:prior=true;indentless=false;aliasValue=true;accepted=true;noExplicitMarksThroughout=true;actualOuterMappingSibling=true;events=some [L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.useAlias "a"]
+F1 birth control:prior=true;indentless=true;aliasValue=false;accepted=true;noExplicitMarksThroughout=true;actualOuterMappingSibling=true;events=some [L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "v"]
+F1 birth control:prior=true;indentless=true;aliasValue=true;accepted=true;noExplicitMarksThroughout=true;actualOuterMappingSibling=true;events=some [L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.useAlias "a"]
+F1 boundary PASS:8 accepted original outer mappings,8 empty explicit-mark histories,8 actual mapping siblings after sequence return. Mark-indexed R2 owners alone do not measure this enclosing-map continuation. No universal invariant refutation or closure claimed.

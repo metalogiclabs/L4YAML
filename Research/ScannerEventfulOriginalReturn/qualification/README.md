@@ -1,0 +1,9 @@
+# Independent original continuation qualification
+
+WARRANTED exact source21dae2b5ba933dcb641a7afdb79eb6c1418f61de/treee5ec4fe608d18053552a5eebf39450c3828e8d07 on pinned ownerba237e35659923514a433f6ca88027370689eaff. Run47905767808 proof146929740480 and publication146977796915 SUCCESS. Qualified source published at research/scanner-eventful-original-return-qualified,exact source/tree read back in the publication receipt. This promotes the original flow-key→scalar-value→same sequence→second mapping→ancestor-return source only.
+
+Proof artifact16104024020:1,743,315 bytes;SHA256b65fbcb8934b88c207a34a24ec25f57bae6328451ac8bafc0736244742267ad0;Git blob72f432248b7b4627f5fc7eaaeb44caa986cb5cd7. Publication artifact16105600265:1,286 bytes;SHA256af9450daf6f48c7eaf5a431a238de2f49d48c601b92897366e0252627457aff9;Git blob413f05b74b71fbb813f4eb0d037b6d32ad695c9f. Downloaded bytes,digests,707 outer/662 fresh/four publication manifest entries verified.233 fresh modules,261 Lean source files,30 controls BEFORE proofs,299 targeted production jobs;diagnostic exclusion verified. Frozen source bundle SHA256218c66fc992fefdbdf44a4d7d05f0b1f820fc655c4132592bdef40aeeddabccc matches. Original EOFcd7163c6 unchanged before/after publication.
+
+32-root inherited scalar audit:5 standard-only,209 distinct Boolean claims/2669 admissions/2460 cached.26-root original eventful-key/live scalar value/return audit:5 standard-only,137/2047/1910. Broad original implicitContinue construction ban/P171 positive control,actual root/slot/frame/path/input/source gates,Boolean replay and exact scalar54/51 API profile passed. Zero error/sorry diagnostics. All3 SCOPED R2 packets supplied. No universal retirement.
+
+Later proof1b2f63f1/new eventful VALUE extension and owner579 integrationfb7cb4bb are NOT covered by this success. Their separate253-module/33-control run47917809778 is RUNNING. Universal B/BF,all3 GLOBAL R2 and remaining ScanTraceGap OPEN.
