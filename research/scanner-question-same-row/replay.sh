@@ -16,6 +16,7 @@ git merge-base --is-ancestor "$return_previous" HEAD
 git diff --exit-code "$return_owner" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
 git diff --exit-code 719ac59654da2e7b83a6f949b862f095261e68fc -- research/scanner-opening-key-line/OpeningLineControl.lean research/scanner-opening-key-line/control-before-proofs.txt
 git diff --exit-code 8c0b6dd94a0ef94aef52057f3b8c6bf8fff1dd75 -- research ':(exclude)research/scanner-question-same-row/**'
+git diff --exit-code b4d40112edcf2c7ccf69e59dc5d1d5b294208332 -- research/scanner-question-same-row/SameRowControl.lean research/scanner-question-same-row/control-before-proofs.txt
 (cd "$same_record" && sha256sum --strict -c SHA256SUMS)
 (cd "$geometry_record" && sha256sum --strict -c SHA256SUMS)
 (cd "$paired_record" && sha256sum --strict -c SHA256SUMS)
