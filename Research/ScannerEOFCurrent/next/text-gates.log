@@ -1,0 +1,16 @@
+check-closure-log.log exit=0
+CLOSURE-LOG: 567 entries, items 11..579, ascending; dates non-decreasing; 2 gap(s) declared
+
+check-doc-graphs.log exit=0
+ci-rendered: graphs/import-graph.svg (doc/Doc/L4YAML/Architecture.lean:148)
+doc graphs: refs=12 distinct=12 ci-rendered=1 missing=0
+
+check-reflection-index.log exit=0
+Reflections index OK: 20 sub-themes, 230 bulleted demos, 249 reflections indexed, 355 demos imported.
+
+check-scripts-lean.log exit=0
+scripts-check-ledger: OK — py=0 rows=49 todo=0 exception=0 lean=49 open=0 pin=0 python-calls: script=0 inline=0 module=18
+
+check-theorem-keyword.log exit=0
+OK: all 27 `theorem` sites are whitelisted capstones
+

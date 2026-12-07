@@ -1,0 +1,14 @@
+{
+  "state": "CANDIDATE; not covered by the first running qualification",
+  "source": "9bee85a671eaee28bda97c5698ca27454da4ea90",
+  "tree": "bea4e3bb39a3fac92e6a3dcabc40fc3632819699",
+  "owner": "352f1626c7442142c461a8c42a890239b8f1cb48",
+  "bundle_sha256": "1adc581b16e47d80bda07d19de023ce46573bef6dbf6205ef8151888c64ce24e",
+  "predecessor_candidate": "381c4d00b63859a8b1bf77bc0df0b69f713d6b0b",
+  "changes": [
+    "Correct newer biconditional caller after gapInd API generalization",
+    "Use owner NextIsSep.gate for document-end EOF closure",
+    "Index document-end pending handles directly by [] instead of an equality witness"
+  ],
+  "verification_boundary": "Five standalone text gates pass; full compiler/native/hygiene qualification pending. First run 47916723099 covers predecessor 381 only."
+}
