@@ -1,0 +1,2 @@
+Upstream item571 statement refutation independently PASS: P171.iff_refuted; raw=4; nonstandard replay=1/1
+Upstream item571 statement refutation independently PASS: P171.verdict_refuted; raw=5; nonstandard replay=2/2
