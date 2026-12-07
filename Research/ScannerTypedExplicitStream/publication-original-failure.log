@@ -1,0 +1,1174 @@
+﻿2026-12-07T12:34:14.7614996Z Current runner version: '2.338.2'
+2026-12-07T12:34:14.7641058Z ##[group]Runner Image Provisioner
+2026-12-07T12:34:14.7641970Z Hosted Compute Agent
+2026-12-07T12:34:14.7642565Z Version: 20261111.635
+2026-12-07T12:34:14.7643459Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-07T12:34:14.7644205Z Build Date: 2026-11-11T01:49:01Z
+2026-12-07T12:34:14.7644962Z Worker ID: {8fda44f7-6532-4138-950b-879452e907a9}
+2026-12-07T12:34:14.7645696Z Region: westus
+2026-12-07T12:34:14.7646260Z Cloud: Azure
+2026-12-07T12:34:14.7646894Z ##[endgroup]
+2026-12-07T12:34:14.7648522Z ##[group]Operating System
+2026-12-07T12:34:14.7649253Z Ubuntu
+2026-12-07T12:34:14.7649810Z 26.04.1
+2026-12-07T12:34:14.7650337Z LTS
+2026-12-07T12:34:14.7650914Z ##[endgroup]
+2026-12-07T12:34:14.7651477Z ##[group]Runner Image
+2026-12-07T12:34:14.7652117Z Image: ubuntu-26.04
+2026-12-07T12:34:14.7652948Z Version: 20261129.15.1
+2026-12-07T12:34:14.7654423Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-07T12:34:14.7656038Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-07T12:34:14.7657014Z ##[endgroup]
+2026-12-07T12:34:14.7658240Z ##[group]GITHUB_TOKEN Permissions
+2026-12-07T12:34:14.7660601Z Contents: write
+2026-12-07T12:34:14.7661388Z Metadata: read
+2026-12-07T12:34:14.7661994Z ##[endgroup]
+2026-12-07T12:34:14.7664828Z Secret source: Actions
+2026-12-07T12:34:14.7665784Z Cache mode: write
+2026-12-07T12:34:14.7666569Z Prepare workflow directory
+2026-12-07T12:34:14.8132617Z Prepare all required actions
+2026-12-07T12:34:14.8202337Z Getting action download info
+2026-12-07T12:34:15.2062066Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-07T12:34:15.3028568Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-07T12:34:15.4885009Z Complete job name: publish-qualified-source
+2026-12-07T12:34:15.5826173Z ##[group]Run actions/checkout@v4
+2026-12-07T12:34:15.5827289Z with:
+2026-12-07T12:34:15.5828005Z   fetch-depth: 0
+2026-12-07T12:34:15.5828592Z   repository: metalogiclabs/L4YAML
+2026-12-07T12:34:15.5832983Z   token: ***
+2026-12-07T12:34:15.5833551Z   ssh-strict: true
+2026-12-07T12:34:15.5834053Z   ssh-user: git
+2026-12-07T12:34:15.5834562Z   persist-credentials: true
+2026-12-07T12:34:15.5835128Z   clean: true
+2026-12-07T12:34:15.5835638Z   sparse-checkout-cone-mode: true
+2026-12-07T12:34:15.5836233Z   fetch-tags: false
+2026-12-07T12:34:15.5836738Z   show-progress: true
+2026-12-07T12:34:15.5837257Z   lfs: false
+2026-12-07T12:34:15.5837724Z   submodules: false
+2026-12-07T12:34:15.5838235Z   set-safe-directory: true
+2026-12-07T12:34:15.5838812Z   allow-unsafe-pr-checkout: false
+2026-12-07T12:34:15.5839709Z env:
+2026-12-07T12:34:15.5840267Z   SOURCE: db75b63fa2135f2d6f3bd7bcb8cd97ef5cc615ce
+2026-12-07T12:34:15.5840990Z   TREE: feeeb1134089e121504e74fcc7715c6f965c16fa
+2026-12-07T12:34:15.5841740Z   OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
+2026-12-07T12:34:15.5842587Z   TARGET: research/scanner-typed-explicit-stream-item576-qualified
+2026-12-07T12:34:15.5843628Z   ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
+2026-12-07T12:34:15.5844290Z ##[endgroup]
+2026-12-07T12:34:15.8527249Z Syncing repository: metalogiclabs/L4YAML
+2026-12-07T12:34:15.8529542Z ##[group]Getting Git version info
+2026-12-07T12:34:15.8530505Z Working directory is '/home/runner/work/L4YAML/L4YAML'
+2026-12-07T12:34:15.8532279Z [command]/usr/bin/git version
+2026-12-07T12:34:15.8574113Z git version 2.56.1
+2026-12-07T12:34:15.8625645Z ##[endgroup]
+2026-12-07T12:34:15.8632644Z Temporarily overriding HOME='/home/runner/work/_temp/8e40dda7-0f6e-4841-870d-2b44f139c2ac' before making global git config changes
+2026-12-07T12:34:15.8634722Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-07T12:34:15.8638564Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/L4YAML/L4YAML
+2026-12-07T12:34:15.8752480Z Deleting the contents of '/home/runner/work/L4YAML/L4YAML'
+2026-12-07T12:34:15.8755636Z ##[group]Initializing the repository
+2026-12-07T12:34:15.8757687Z [command]/usr/bin/git init /home/runner/work/L4YAML/L4YAML
+2026-12-07T12:34:15.8883066Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-07T12:34:15.8887912Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-07T12:34:15.8890866Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-07T12:34:15.8914531Z hint: call:
+2026-12-07T12:34:15.8923768Z hint:
+2026-12-07T12:34:15.8928527Z hint: 	git config --global init.defaultBranch <name>
+2026-12-07T12:34:15.8930208Z hint:
+2026-12-07T12:34:15.8931964Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-07T12:34:15.8934577Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-07T12:34:15.8936578Z hint:
+2026-12-07T12:34:15.8937948Z hint: 	git branch -m <name>
+2026-12-07T12:34:15.8939559Z hint:
+2026-12-07T12:34:15.8941117Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-07T12:34:15.8944090Z Initialized empty Git repository in /home/runner/work/L4YAML/L4YAML/.git/
+2026-12-07T12:34:15.8973765Z [command]/usr/bin/git remote add origin https://github.com/metalogiclabs/L4YAML
+2026-12-07T12:34:15.9016909Z ##[endgroup]
+2026-12-07T12:34:15.9018376Z ##[group]Disabling automatic garbage collection
+2026-12-07T12:34:15.9019599Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-07T12:34:15.9065927Z ##[endgroup]
+2026-12-07T12:34:15.9067317Z ##[group]Setting up auth
+2026-12-07T12:34:15.9068832Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-07T12:34:15.9111271Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-07T12:34:15.9631692Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-07T12:34:15.9683646Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-07T12:34:16.0004699Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-07T12:34:16.0048300Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-07T12:34:16.0334620Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-07T12:34:16.0379014Z ##[endgroup]
+2026-12-07T12:34:16.0380770Z ##[group]Fetching the repository
+2026-12-07T12:34:16.0391371Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-07T12:34:30.9511772Z From https://github.com/metalogiclabs/L4YAML
+2026-12-07T12:34:30.9513135Z  * [new branch]        audit/review-209-base   -> origin/audit/review-209-base
+2026-12-07T12:34:30.9514053Z  * [new branch]        audit/review-209-head   -> origin/audit/review-209-head
+2026-12-07T12:34:30.9514896Z  * [new branch]        audit/review-211-base   -> origin/audit/review-211-base
+2026-12-07T12:34:30.9515726Z  * [new branch]        audit/review-211-head   -> origin/audit/review-211-head
+2026-12-07T12:34:30.9516741Z  * [new branch]        audit/review-212-base   -> origin/audit/review-212-base
+2026-12-07T12:34:30.9517854Z  * [new branch]        audit/review-212-head   -> origin/audit/review-212-head
+2026-12-07T12:34:30.9518980Z  * [new branch]        chore/content-slot-evidence -> origin/chore/content-slot-evidence
+2026-12-07T12:34:30.9520590Z  * [new branch]        chore/content-slot-qualified -> origin/chore/content-slot-qualified
+2026-12-07T12:34:30.9521693Z  * [new branch]        chore/core-schema-qualified -> origin/chore/core-schema-qualified
+2026-12-07T12:34:30.9523975Z  * [new branch]        chore/core-tag-docs-qualification -> origin/chore/core-tag-docs-qualification
+2026-12-07T12:34:30.9525049Z  * [new branch]        chore/five-way-current-qualification -> origin/chore/five-way-current-qualification
+2026-12-07T12:34:30.9526592Z  * [new branch]        chore/qualified-source-publication -> origin/chore/qualified-source-publication
+2026-12-07T12:34:30.9527716Z  * [new branch]        chore/root-domain-evidence -> origin/chore/root-domain-evidence
+2026-12-07T12:34:30.9528561Z  * [new branch]        chore/scanner-eof-item566-qualified -> origin/chore/scanner-eof-item566-qualified
+2026-12-07T12:34:30.9529395Z  * [new branch]        chore/scanner-eof-qualified -> origin/chore/scanner-eof-qualified
+2026-12-07T12:34:30.9530080Z  * [new branch]        chore/value-park-qualified -> origin/chore/value-park-qualified
+2026-12-07T12:34:30.9530851Z  * [new branch]        ci/junit-doctype-quoted-20261105 -> origin/ci/junit-doctype-quoted-20261105
+2026-12-07T12:34:30.9531634Z  * [new branch]        ci/junit-doctype-syntax-20261105 -> origin/ci/junit-doctype-syntax-20261105
+2026-12-07T12:34:30.9533487Z  * [new branch]        ci/junit-merged-head-20261107 -> origin/ci/junit-merged-head-20261107
+2026-12-07T12:34:30.9535107Z  * [new branch]        ci/junit-report-qualification-20261105 -> origin/ci/junit-report-qualification-20261105
+2026-12-07T12:34:30.9535959Z  * [new branch]        docs/explicit-key-fresh-evidence -> origin/docs/explicit-key-fresh-evidence
+2026-12-07T12:34:30.9536943Z  * [new branch]        evidence/scanner-accepted-flow-motion-item570-qualified -> origin/evidence/scanner-accepted-flow-motion-item570-qualified
+2026-12-07T12:34:30.9539016Z  * [new branch]        evidence/scanner-actual-colon-return-item576-qualified -> origin/evidence/scanner-actual-colon-return-item576-qualified
+2026-12-07T12:34:30.9541590Z  * [new branch]        evidence/scanner-colon-physical-source-item576-qualified -> origin/evidence/scanner-colon-physical-source-item576-qualified
+2026-12-07T12:34:30.9544029Z  * [new branch]        evidence/scanner-completed-history-question-item570-qualified -> origin/evidence/scanner-completed-history-question-item570-qualified
+2026-12-07T12:34:30.9546154Z  * [new branch]        evidence/scanner-current-owner-qualification -> origin/evidence/scanner-current-owner-qualification
+2026-12-07T12:34:30.9548066Z  * [new branch]        evidence/scanner-document-prefix-item569-qualified -> origin/evidence/scanner-document-prefix-item569-qualified
+2026-12-07T12:34:30.9549747Z  * [new branch]        evidence/scanner-eof-item566-qualified -> origin/evidence/scanner-eof-item566-qualified
+2026-12-07T12:34:30.9551551Z  * [new branch]        evidence/scanner-executed-under-run-route-item570-qualified -> origin/evidence/scanner-executed-under-run-route-item570-qualified
+2026-12-07T12:34:30.9553409Z  * [new branch]        evidence/scanner-fresh-empty-return-item574-qualified -> origin/evidence/scanner-fresh-empty-return-item574-qualified
+2026-12-07T12:34:30.9554631Z  * [new branch]        evidence/scanner-inline-key-route-candidate -> origin/evidence/scanner-inline-key-route-candidate
+2026-12-07T12:34:30.9555691Z  * [new branch]        evidence/scanner-line-span-item573-qualified -> origin/evidence/scanner-line-span-item573-qualified
+2026-12-07T12:34:30.9556761Z  * [new branch]        evidence/scanner-nonempty-history-item570-qualified -> origin/evidence/scanner-nonempty-history-item570-qualified
+2026-12-07T12:34:30.9557904Z  * [new branch]        evidence/scanner-original-flow-retention-item576-qualified -> origin/evidence/scanner-original-flow-retention-item576-qualified
+2026-12-07T12:34:30.9559037Z  * [new branch]        evidence/scanner-original-sources-item570-qualified -> origin/evidence/scanner-original-sources-item570-qualified
+2026-12-07T12:34:30.9560186Z  * [new branch]        evidence/scanner-original-trace-ownership-item576-qualified -> origin/evidence/scanner-original-trace-ownership-item576-qualified
+2026-12-07T12:34:30.9561600Z  * [new branch]        evidence/scanner-paired-map-source-item576-qualified -> origin/evidence/scanner-paired-map-source-item576-qualified
+2026-12-07T12:34:30.9563244Z  * [new branch]        evidence/scanner-paired-original-retention-item576-qualified -> origin/evidence/scanner-paired-original-retention-item576-qualified
+2026-12-07T12:34:30.9564570Z  * [new branch]        evidence/scanner-paired-sequence-item576-qualified -> origin/evidence/scanner-paired-sequence-item576-qualified
+2026-12-07T12:34:30.9565677Z  * [new branch]        evidence/scanner-property-read-item574-qualified -> origin/evidence/scanner-property-read-item574-qualified
+2026-12-07T12:34:30.9566808Z  * [new branch]        evidence/scanner-question-geometry-item576-qualified -> origin/evidence/scanner-question-geometry-item576-qualified
+2026-12-07T12:34:30.9568060Z  * [new branch]        evidence/scanner-recursive-original-owner-item576-qualified -> origin/evidence/scanner-recursive-original-owner-item576-qualified
+2026-12-07T12:34:30.9569370Z  * [new branch]        evidence/scanner-runtime-key-return-item574-qualified -> origin/evidence/scanner-runtime-key-return-item574-qualified
+2026-12-07T12:34:30.9570523Z  * [new branch]        evidence/scanner-same-row-question-item576-qualified -> origin/evidence/scanner-same-row-question-item576-qualified
+2026-12-07T12:34:30.9571632Z  * [new branch]        evidence/scanner-scalar-read-item573-qualified -> origin/evidence/scanner-scalar-read-item573-qualified
+2026-12-07T12:34:30.9572687Z  * [new branch]        evidence/scanner-sequence-r2-item569-qualified -> origin/evidence/scanner-sequence-r2-item569-qualified
+2026-12-07T12:34:30.9574072Z  * [new branch]        evidence/scanner-trace-key-production-item570-qualified -> origin/evidence/scanner-trace-key-production-item570-qualified
+2026-12-07T12:34:30.9575415Z  * [new branch]        evidence/scanner-under-run-origin-item574-qualified -> origin/evidence/scanner-under-run-origin-item574-qualified
+2026-12-07T12:34:30.9576626Z  * [new branch]        evidence/scanner-value-ancestor-return-item576-qualified -> origin/evidence/scanner-value-ancestor-return-item576-qualified
+2026-12-07T12:34:30.9577804Z  * [new branch]        experiment/axiom-371-374-native-qualified-20261124 -> origin/experiment/axiom-371-374-native-qualified-20261124
+2026-12-07T12:34:30.9578860Z  * [new branch]        experiment/axiom-371-cb899c0-qualified-20261125 -> origin/experiment/axiom-371-cb899c0-qualified-20261125
+2026-12-07T12:34:30.9579821Z  * [new branch]        experiment/axiom-profile-eadc-20261123 -> origin/experiment/axiom-profile-eadc-20261123
+2026-12-07T12:34:30.9580723Z  * [new branch]        experiment/bindings-docs-eadc-20261123 -> origin/experiment/bindings-docs-eadc-20261123
+2026-12-07T12:34:30.9581660Z  * [new branch]        experiment/cb899c0-dump-axiom-docs-20261125 -> origin/experiment/cb899c0-dump-axiom-docs-20261125
+2026-12-07T12:34:30.9582691Z  * [new branch]        experiment/cb899c0-fiveway-docs-recovery-20261125 -> origin/experiment/cb899c0-fiveway-docs-recovery-20261125
+2026-12-07T12:34:30.9583984Z  * [new branch]        experiment/cb899c0-python300-docs-20261125 -> origin/experiment/cb899c0-python300-docs-20261125
+2026-12-07T12:34:30.9585152Z  * [new branch]        experiment/cb899c0-remaining-production-qualification-20261125 -> origin/experiment/cb899c0-remaining-production-qualification-20261125
+2026-12-07T12:34:30.9586333Z  * [new branch]        experiment/cb899c0-tag361-docs-recovery-20261125 -> origin/experiment/cb899c0-tag361-docs-recovery-20261125
+2026-12-07T12:34:30.9587335Z  * [new branch]        experiment/combined-core-tag-2836-20261123 -> origin/experiment/combined-core-tag-2836-20261123
+2026-12-07T12:34:30.9588354Z  * [new branch]        experiment/combined-qualified-heads-2836-20261123 -> origin/experiment/combined-qualified-heads-2836-20261123
+2026-12-07T12:34:30.9589508Z  * [new branch]        experiment/compose-302-361-2836-qualified-gpt6-20261123 -> origin/experiment/compose-302-361-2836-qualified-gpt6-20261123
+2026-12-07T12:34:30.9590737Z  * [new branch]        experiment/compose-core-tag-2836-20261123 -> origin/experiment/compose-core-tag-2836-20261123
+2026-12-07T12:34:30.9591731Z  * [new branch]        experiment/compose-qualified-pr-heads-20261123 -> origin/experiment/compose-qualified-pr-heads-20261123
+2026-12-07T12:34:30.9593030Z  * [new branch]        experiment/core-302-374-native-qualified-20261124 -> origin/experiment/core-302-374-native-qualified-20261124
+2026-12-07T12:34:30.9594181Z  * [new branch]        experiment/core-302-cb899c0-native-qualified-20261125 -> origin/experiment/core-302-cb899c0-native-qualified-20261125
+2026-12-07T12:34:30.9595397Z  * [new branch]        experiment/core-302-d40320b-native-qualified-20261125 -> origin/experiment/core-302-d40320b-native-qualified-20261125
+2026-12-07T12:34:30.9596511Z  * [new branch]        experiment/core-tag-374-native-qualified-20261124 -> origin/experiment/core-tag-374-native-qualified-20261124
+2026-12-07T12:34:30.9597645Z  * [new branch]        experiment/core-tag-cb899c0-native-qualified-20261125 -> origin/experiment/core-tag-cb899c0-native-qualified-20261125
+2026-12-07T12:34:30.9598651Z  * [new branch]        experiment/core-tag-cc830190-20261126 -> origin/experiment/core-tag-cc830190-20261126
+2026-12-07T12:34:30.9599531Z  * [new branch]        experiment/core-tag-cc830190-docs-20261126 -> origin/experiment/core-tag-cc830190-docs-20261126
+2026-12-07T12:34:30.9600524Z  * [new branch]        experiment/core-tag-cc830190-materialize-20261126 -> origin/experiment/core-tag-cc830190-materialize-20261126
+2026-12-07T12:34:30.9601543Z  * [new branch]        experiment/core-tag-cc830190-qualified-20261126 -> origin/experiment/core-tag-cc830190-qualified-20261126
+2026-12-07T12:34:30.9602621Z  * [new branch]        experiment/core-tag-d40320b-native-qualified-20261125 -> origin/experiment/core-tag-d40320b-native-qualified-20261125
+2026-12-07T12:34:30.9604033Z  * [new branch]        experiment/core-tag-e7b4eabe-20261126 -> origin/experiment/core-tag-e7b4eabe-20261126
+2026-12-07T12:34:30.9605002Z  * [new branch]        experiment/core302-cc830190-qualified-20261126 -> origin/experiment/core302-cc830190-qualified-20261126
+2026-12-07T12:34:30.9605917Z  * [new branch]        experiment/docs-repair-eadc-20261123 -> origin/experiment/docs-repair-eadc-20261123
+2026-12-07T12:34:30.9606882Z  * [new branch]        experiment/dump-370-374-native-qualified-20261124 -> origin/experiment/dump-370-374-native-qualified-20261124
+2026-12-07T12:34:30.9607901Z  * [new branch]        experiment/dump-370-cb899c0-qualified-20261125 -> origin/experiment/dump-370-cb899c0-qualified-20261125
+2026-12-07T12:34:30.9608940Z  * [new branch]        experiment/eb821055-fiveway-readonly-docs-20261125 -> origin/experiment/eb821055-fiveway-readonly-docs-20261125
+2026-12-07T12:34:30.9609966Z  * [new branch]        experiment/five-pr-merge-probe-2836-20261123 -> origin/experiment/five-pr-merge-probe-2836-20261123
+2026-12-07T12:34:30.9610973Z  * [new branch]        experiment/five-pr-qualification-2836-20261123 -> origin/experiment/five-pr-qualification-2836-20261123
+2026-12-07T12:34:30.9611898Z  * [new branch]        experiment/five-way-78797230-20261125 -> origin/experiment/five-way-78797230-20261125
+2026-12-07T12:34:30.9612837Z  * [new branch]        experiment/five-way-cb899c0-20261125 -> origin/experiment/five-way-cb899c0-20261125
+2026-12-07T12:34:30.9613836Z  * [new branch]        experiment/five-way-cb899c0-native-qualified-20261125 -> origin/experiment/five-way-cb899c0-native-qualified-20261125
+2026-12-07T12:34:30.9614827Z  * [new branch]        experiment/five-way-eb821055-20261125 -> origin/experiment/five-way-eb821055-20261125
+2026-12-07T12:34:30.9615820Z  * [new branch]        experiment/five-way-eb821055-native-qualified-20261125 -> origin/experiment/five-way-eb821055-native-qualified-20261125
+2026-12-07T12:34:30.9616940Z  * [new branch]        experiment/five-way-independent-candidate-20261125 -> origin/experiment/five-way-independent-candidate-20261125
+2026-12-07T12:34:30.9618012Z  * [new branch]        experiment/five-way-independent-replay-20261125 -> origin/experiment/five-way-independent-replay-20261125
+2026-12-07T12:34:30.9619135Z  * [new branch]        experiment/five-way-merge-order-20261125 -> origin/experiment/five-way-merge-order-20261125
+2026-12-07T12:34:30.9620010Z  * [new branch]        experiment/five-way-replay-20261125 -> origin/experiment/five-way-replay-20261125
+2026-12-07T12:34:30.9620940Z  * [new branch]        experiment/fiveway-order-compare-2836-20261123 -> origin/experiment/fiveway-order-compare-2836-20261123
+2026-12-07T12:34:30.9621867Z  * [new branch]        experiment/issue6-native-374-20261124 -> origin/experiment/issue6-native-374-20261124
+2026-12-07T12:34:30.9622828Z  * [new branch]        experiment/merge-302-361-2836-20261123 -> origin/experiment/merge-302-361-2836-20261123
+2026-12-07T12:34:30.9623687Z  * [new branch]        experiment/merge-374-core-tag-20261124 -> origin/experiment/merge-374-core-tag-20261124
+2026-12-07T12:34:30.9624497Z  * [new branch]        experiment/metagraph-solution -> origin/experiment/metagraph-solution
+2026-12-07T12:34:30.9625413Z  * [new branch]        experiment/python-300-cb899c0-qualified-20261125 -> origin/experiment/python-300-cb899c0-qualified-20261125
+2026-12-07T12:34:30.9626394Z  * [new branch]        experiment/qualify-combined-eadc-20261123 -> origin/experiment/qualify-combined-eadc-20261123
+2026-12-07T12:34:30.9627290Z  * [new branch]        experiment/qualify-e3e5-0fcf-20261123 -> origin/experiment/qualify-e3e5-0fcf-20261123
+2026-12-07T12:34:30.9628266Z  * [new branch]        experiment/qualify-pinned-302-361-2836-gpt6-20261123 -> origin/experiment/qualify-pinned-302-361-2836-gpt6-20261123
+2026-12-07T12:34:30.9629221Z  * [new branch]        experiment/refresh-302-2836-20261123 -> origin/experiment/refresh-302-2836-20261123
+2026-12-07T12:34:30.9630078Z  * [new branch]        experiment/refresh-361-2836-20261123 -> origin/experiment/refresh-361-2836-20261123
+2026-12-07T12:34:30.9631164Z  * [new branch]        experiment/refresh-370-374-20261124-1 -> origin/experiment/refresh-370-374-20261124-1
+2026-12-07T12:34:30.9632043Z  * [new branch]        experiment/refresh-371-374-20261124-1 -> origin/experiment/refresh-371-374-20261124-1
+2026-12-07T12:34:30.9633075Z  * [new branch]        experiment/refresh-374-individual-20261124-1 -> origin/experiment/refresh-374-individual-20261124-1
+2026-12-07T12:34:30.9634045Z  * [new branch]        experiment/refresh-cb899c0-core-tag-20261125 -> origin/experiment/refresh-cb899c0-core-tag-20261125
+2026-12-07T12:34:30.9635005Z  * [new branch]        experiment/refresh-d40320b-core-tag-20261125 -> origin/experiment/refresh-d40320b-core-tag-20261125
+2026-12-07T12:34:30.9636002Z  * [new branch]        experiment/semantic-composition-300-370-20261123 -> origin/experiment/semantic-composition-300-370-20261123
+2026-12-07T12:34:30.9637043Z  * [new branch]        experiment/tag-361-374-native-qualified-20261124 -> origin/experiment/tag-361-374-native-qualified-20261124
+2026-12-07T12:34:30.9638103Z  * [new branch]        experiment/tag-361-cb899c0-native-qualified-20261125 -> origin/experiment/tag-361-cb899c0-native-qualified-20261125
+2026-12-07T12:34:30.9639445Z  * [new branch]        experiment/tag-361-d40320b-native-qualified-20261125 -> origin/experiment/tag-361-d40320b-native-qualified-20261125
+2026-12-07T12:34:30.9640611Z  * [new branch]        experiment/tag361-cc830190-qualified-20261126 -> origin/experiment/tag361-cc830190-qualified-20261126
+2026-12-07T12:34:30.9641781Z  * [new branch]        experiment/tag361-docs-swap-20261124 -> origin/experiment/tag361-docs-swap-20261124
+2026-12-07T12:34:30.9643174Z  * [new branch]        experiment/upstream-374-base-20261124 -> origin/experiment/upstream-374-base-20261124
+2026-12-07T12:34:30.9644256Z  * [new branch]        experiment/validyaml-source-boundary-20261122 -> origin/experiment/validyaml-source-boundary-20261122
+2026-12-07T12:34:30.9645416Z  * [new branch]        feature/flow-block-handoff -> origin/feature/flow-block-handoff
+2026-12-07T12:34:30.9646206Z  * [new branch]        feature/flow-block-handoff-current -> origin/feature/flow-block-handoff-current
+2026-12-07T12:34:30.9647257Z  * [new branch]        feature/original-boundary-eof -> origin/feature/original-boundary-eof
+2026-12-07T12:34:30.9648159Z  * [new branch]        feature/original-boundary-eof-refreshed -> origin/feature/original-boundary-eof-refreshed
+2026-12-07T12:34:30.9649082Z  * [new branch]        fix/anchored-word-alias-assurance -> origin/fix/anchored-word-alias-assurance
+2026-12-07T12:34:30.9649964Z  * [new branch]        fix/anchored-word-assurance -> origin/fix/anchored-word-assurance
+2026-12-07T12:34:30.9650748Z  * [new branch]        fix/axiom-admission     -> origin/fix/axiom-admission
+2026-12-07T12:34:30.9651488Z  * [new branch]        fix/content-pack-payments -> origin/fix/content-pack-payments
+2026-12-07T12:34:30.9652884Z  * [new branch]        fix/content-slot-state-domain -> origin/fix/content-slot-state-domain
+2026-12-07T12:34:30.9654446Z  * [new branch]        fix/core-schema-spec-correspondence -> origin/fix/core-schema-spec-correspondence
+2026-12-07T12:34:30.9655926Z  * [new branch]        fix/dump-expanded-tags  -> origin/fix/dump-expanded-tags
+2026-12-07T12:34:30.9657156Z  * [new branch]        fix/explicit-key-content-consumer -> origin/fix/explicit-key-content-consumer
+2026-12-07T12:34:30.9658653Z  * [new branch]        fix/explicit-key-fresh-reservation -> origin/fix/explicit-key-fresh-reservation
+2026-12-07T12:34:30.9659447Z  * [new branch]        fix/explicit-key-native-fold -> origin/fix/explicit-key-native-fold
+2026-12-07T12:34:30.9660215Z  * [new branch]        fix/explicit-key-reachable-route -> origin/fix/explicit-key-reachable-route
+2026-12-07T12:34:30.9661205Z  * [new branch]        fix/ffi-embedded-nul    -> origin/fix/ffi-embedded-nul
+2026-12-07T12:34:30.9662426Z  * [new branch]        fix/five-way-qualified-docs-recovery -> origin/fix/five-way-qualified-docs-recovery
+2026-12-07T12:34:30.9663678Z  * [new branch]        fix/generated-ledger-boundaries -> origin/fix/generated-ledger-boundaries
+2026-12-07T12:34:30.9664521Z  * [new branch]        fix/junit-error-classification -> origin/fix/junit-error-classification
+2026-12-07T12:34:30.9665318Z  * [new branch]        fix/junit-report-wellformedness -> origin/fix/junit-report-wellformedness
+2026-12-07T12:34:30.9666180Z  * [new branch]        fix/l4yaml-6-meaning-preserving-scalars -> origin/fix/l4yaml-6-meaning-preserving-scalars
+2026-12-07T12:34:30.9667059Z  * [new branch]        fix/lean-scientific-zero-valuation -> origin/fix/lean-scientific-zero-valuation
+2026-12-07T12:34:30.9667868Z  * [new branch]        fix/ledger-python-option-prefix -> origin/fix/ledger-python-option-prefix
+2026-12-07T12:34:30.9668641Z  * [new branch]        fix/native-axiom-classification -> origin/fix/native-axiom-classification
+2026-12-07T12:34:30.9669511Z  * [new branch]        fix/nested-anchor-obligation -> origin/fix/nested-anchor-obligation
+2026-12-07T12:34:30.9670464Z  * [new branch]        fix/no-pop-route-continuations-recovery -> origin/fix/no-pop-route-continuations-recovery
+2026-12-07T12:34:30.9671348Z  * [new branch]        fix/python-compat-scalar-escaping -> origin/fix/python-compat-scalar-escaping
+2026-12-07T12:34:30.9672146Z  * [new branch]        fix/python-compat-scalar-probe -> origin/fix/python-compat-scalar-probe
+2026-12-07T12:34:30.9673170Z  * [new branch]        fix/python-core-schema-numerics -> origin/fix/python-core-schema-numerics
+2026-12-07T12:34:30.9674004Z  * [new branch]        fix/python-core-schema-numerics-pr -> origin/fix/python-core-schema-numerics-pr
+2026-12-07T12:34:30.9674799Z  * [new branch]        fix/python-explicit-core-tags -> origin/fix/python-explicit-core-tags
+2026-12-07T12:34:30.9675593Z  * [new branch]        fix/python-explicit-core-tags-pr -> origin/fix/python-explicit-core-tags-pr
+2026-12-07T12:34:30.9676306Z  * [new branch]        fix/retain-tag-identity -> origin/fix/retain-tag-identity
+2026-12-07T12:34:30.9676950Z  * [new branch]        fix/root-slot-payment   -> origin/fix/root-slot-payment
+2026-12-07T12:34:30.9677938Z  * [new branch]        fix/schema-style-and-typed-scalars-20261019 -> origin/fix/schema-style-and-typed-scalars-20261019
+2026-12-07T12:34:30.9678760Z  * [new branch]        fix/sequence-indent-colon -> origin/fix/sequence-indent-colon
+2026-12-07T12:34:30.9679519Z  * [new branch]        fix/sequence-indent-colon-20261121 -> origin/fix/sequence-indent-colon-20261121
+2026-12-07T12:34:30.9680265Z  * [new branch]        fix/suite-outcome-evidence -> origin/fix/suite-outcome-evidence
+2026-12-07T12:34:30.9680967Z  * [new branch]        fix/tag-directive-uniqueness -> origin/fix/tag-directive-uniqueness
+2026-12-07T12:34:30.9681782Z  * [new branch]        fix/traceof-nested-comments-20261104 -> origin/fix/traceof-nested-comments-20261104
+2026-12-07T12:34:30.9682535Z  * [new branch]        fix/value-park-ownership -> origin/fix/value-park-ownership
+2026-12-07T12:34:30.9683556Z  * [new branch]        heath-serialization-review-v2 -> origin/heath-serialization-review-v2
+2026-12-07T12:34:30.9684403Z  * [new branch]        heath-serialization-wellformed-v1 -> origin/heath-serialization-wellformed-v1
+2026-12-07T12:34:30.9685182Z  * [new branch]        integration/pr302-b9e0a5b -> origin/integration/pr302-b9e0a5b
+2026-12-07T12:34:30.9685776Z  * [new branch]        main                    -> origin/main
+2026-12-07T12:34:30.9686543Z  * [new branch]        mathgraph/admitted-keyword-fba155bf-578b095e -> origin/mathgraph/admitted-keyword-fba155bf-578b095e
+2026-12-07T12:34:30.9687423Z  * [new branch]        mathgraph/leading-redirection-v1 -> origin/mathgraph/leading-redirection-v1
+2026-12-07T12:34:30.9688238Z  * [new branch]        mathgraph/pr-2-fba155bf31-5c1e5350f6 -> origin/mathgraph/pr-2-fba155bf31-5c1e5350f6
+2026-12-07T12:34:30.9689068Z  * [new branch]        mathgraph/pr-2-fba155bf31-ca4eff561c -> origin/mathgraph/pr-2-fba155bf31-ca4eff561c
+2026-12-07T12:34:30.9690123Z  * [new branch]        mathgraph/pr-27-74ac6223bd-8a0c70541a -> origin/mathgraph/pr-27-74ac6223bd-8a0c70541a
+2026-12-07T12:34:30.9691265Z  * [new branch]        mathgraph/pr-27-74ac6223bd-df2f3859f2 -> origin/mathgraph/pr-27-74ac6223bd-df2f3859f2
+2026-12-07T12:34:30.9692548Z  * [new branch]        mathgraph/pr-35-5012783982-edfae7b27b -> origin/mathgraph/pr-35-5012783982-edfae7b27b
+2026-12-07T12:34:30.9693764Z  * [new branch]        mathgraph/pr-37-3e855548af-6a41725997 -> origin/mathgraph/pr-37-3e855548af-6a41725997
+2026-12-07T12:34:30.9694646Z  * [new branch]        mathgraph/pr-42-c0794d7f18-6a41725997 -> origin/mathgraph/pr-42-c0794d7f18-6a41725997
+2026-12-07T12:34:30.9695644Z  * [new branch]        pilot/clean-generator-20261104 -> origin/pilot/clean-generator-20261104
+2026-12-07T12:34:30.9696826Z  * [new branch]        pilot/clean-generator-repair-20261104 -> origin/pilot/clean-generator-repair-20261104
+2026-12-07T12:34:30.9697647Z  * [new branch]        pilot/clean-reports-20261104 -> origin/pilot/clean-reports-20261104
+2026-12-07T12:34:30.9698462Z  * [new branch]        pilot/clean-reports-repair-20261104 -> origin/pilot/clean-reports-repair-20261104
+2026-12-07T12:34:30.9699460Z  * [new branch]        pilot/clean-requests-20261104 -> origin/pilot/clean-requests-20261104
+2026-12-07T12:34:30.9700608Z  * [new branch]        pilot/generator-example -> origin/pilot/generator-example
+2026-12-07T12:34:30.9701321Z  * [new branch]        pilot/generator-example-base -> origin/pilot/generator-example-base
+2026-12-07T12:34:30.9702361Z  * [new branch]        pilot/import-217-1f5af2c7cb3c-5b8e558d81f8 -> origin/pilot/import-217-1f5af2c7cb3c-5b8e558d81f8
+2026-12-07T12:34:30.9704144Z  * [new branch]        pilot/import-base-217-1f5af2c7cb3c-5b8e558d81f8 -> origin/pilot/import-base-217-1f5af2c7cb3c-5b8e558d81f8
+2026-12-07T12:34:30.9705354Z  * [new branch]        pilot/import-base-metalogiclabs-41-395434c12eeb-5b8e558d81f8-g1 -> origin/pilot/import-base-metalogiclabs-41-395434c12eeb-5b8e558d81f8-g1
+2026-12-07T12:34:30.9706678Z  * [new branch]        pilot/import-base-metalogiclabs-41-dbc49598fdd6-5b8e558d81f8 -> origin/pilot/import-base-metalogiclabs-41-dbc49598fdd6-5b8e558d81f8
+2026-12-07T12:34:30.9708121Z  * [new branch]        pilot/import-metalogiclabs-41-395434c12eeb-5b8e558d81f8-g1 -> origin/pilot/import-metalogiclabs-41-395434c12eeb-5b8e558d81f8-g1
+2026-12-07T12:34:30.9786266Z  * [new branch]        pilot/import-metalogiclabs-41-dbc49598fdd6-5b8e558d81f8 -> origin/pilot/import-metalogiclabs-41-dbc49598fdd6-5b8e558d81f8
+2026-12-07T12:34:30.9787546Z  * [new branch]        pilot/mathgraph-check-repaired-failure -> origin/pilot/mathgraph-check-repaired-failure
+2026-12-07T12:34:30.9788374Z  * [new branch]        pilot/mathgraph-claims  -> origin/pilot/mathgraph-claims
+2026-12-07T12:34:30.9789095Z  * [new branch]        pilot/mathgraph-key-evidence -> origin/pilot/mathgraph-key-evidence
+2026-12-07T12:34:30.9789798Z  * [new branch]        pilot/mathgraph-nul-key -> origin/pilot/mathgraph-nul-key
+2026-12-07T12:34:30.9790514Z  * [new branch]        pilot/mathgraph-ordinary-key -> origin/pilot/mathgraph-ordinary-key
+2026-12-07T12:34:30.9791408Z  * [new branch]        pilot/mathgraph-pr403-document-boundary -> origin/pilot/mathgraph-pr403-document-boundary
+2026-12-07T12:34:30.9792323Z  * [new branch]        pilot/mathgraph-preserve-key-suffix -> origin/pilot/mathgraph-preserve-key-suffix
+2026-12-07T12:34:30.9793372Z  * [new branch]        pilot/report-example    -> origin/pilot/report-example
+2026-12-07T12:34:30.9794049Z  * [new branch]        pilot/report-example-base -> origin/pilot/report-example-base
+2026-12-07T12:34:30.9794697Z  * [new branch]        pilot/request-inbox     -> origin/pilot/request-inbox
+2026-12-07T12:34:30.9795345Z  * [new branch]        pilot/request-inbox-base -> origin/pilot/request-inbox-base
+2026-12-07T12:34:30.9796068Z  * [new branch]        qualification/pr302-651e30be -> origin/qualification/pr302-651e30be
+2026-12-07T12:34:30.9796804Z  * [new branch]        qualification/pr302-item544-docs -> origin/qualification/pr302-item544-docs
+2026-12-07T12:34:30.9797867Z  * [new branch]        qualification/pr302-pr370-651e30be -> origin/qualification/pr302-pr370-651e30be
+2026-12-07T12:34:30.9798662Z  * [new branch]        qualification/pr370-651e30be -> origin/qualification/pr370-651e30be
+2026-12-07T12:34:30.9799458Z  * [new branch]        qualification/pr370-651e30be-api-docs -> origin/qualification/pr370-651e30be-api-docs
+2026-12-07T12:34:30.9800224Z  * [new branch]        qualification/pr370-690c0cec -> origin/qualification/pr370-690c0cec
+2026-12-07T12:34:30.9800961Z  * [new branch]        qualification/tag-serialization -> origin/qualification/tag-serialization
+2026-12-07T12:34:30.9801793Z  * [new branch]        research/actual-block-carrier-51fa0f78 -> origin/research/actual-block-carrier-51fa0f78
+2026-12-07T12:34:30.9802696Z  * [new branch]        research/ancestor-colon-completion -> origin/research/ancestor-colon-completion
+2026-12-07T12:34:30.9803901Z  * [new branch]        research/anchored-word-alias-probe -> origin/research/anchored-word-alias-probe
+2026-12-07T12:34:30.9804829Z  * [new branch]        research/annotated-colon-decision-20261121 -> origin/research/annotated-colon-decision-20261121
+2026-12-07T12:34:30.9805753Z  * [new branch]        research/capstone-source-completion -> origin/research/capstone-source-completion
+2026-12-07T12:34:30.9806623Z  * [new branch]        research/colon-two-bare-route-20261121 -> origin/research/colon-two-bare-route-20261121
+2026-12-07T12:34:30.9807541Z  * [new branch]        research/contract-boundary-native-20261121 -> origin/research/contract-boundary-native-20261121
+2026-12-07T12:34:30.9808562Z  * [new branch]        research/contract-boundary-repair-control-20261121 -> origin/research/contract-boundary-repair-control-20261121
+2026-12-07T12:34:30.9809505Z  * [new branch]        research/current-composed-3a51ee15 -> origin/research/current-composed-3a51ee15
+2026-12-07T12:34:30.9810321Z  * [new branch]        research/current-composed-51fa0f78 -> origin/research/current-composed-51fa0f78
+2026-12-07T12:34:30.9811251Z  * [new branch]        research/depth0-actual-park-consumer-61603158 -> origin/research/depth0-actual-park-consumer-61603158
+2026-12-07T12:34:30.9812371Z  * [new branch]        research/depth0-census-sweep-e68584af -> origin/research/depth0-census-sweep-e68584af
+2026-12-07T12:34:30.9813447Z  * [new branch]        research/depth0-colon-dash-producers-0736c478 -> origin/research/depth0-colon-dash-producers-0736c478
+2026-12-07T12:34:30.9814395Z  * [new branch]        research/depth0-composed-full-cbe9105f -> origin/research/depth0-composed-full-cbe9105f
+2026-12-07T12:34:30.9815270Z  * [new branch]        research/depth0-current-park-98fd971b -> origin/research/depth0-current-park-98fd971b
+2026-12-07T12:34:30.9816233Z  * [new branch]        research/depth0-docend-shared-consumer-439a2286 -> origin/research/depth0-docend-shared-consumer-439a2286
+2026-12-07T12:34:30.9817213Z  * [new branch]        research/depth0-event-transport-61603158 -> origin/research/depth0-event-transport-61603158
+2026-12-07T12:34:30.9818086Z  * [new branch]        research/depth0-fold-facts-5a9d44a8 -> origin/research/depth0-fold-facts-5a9d44a8
+2026-12-07T12:34:30.9819002Z  * [new branch]        research/depth0-indicator-park-width-61603158 -> origin/research/depth0-indicator-park-width-61603158
+2026-12-07T12:34:30.9819961Z  * [new branch]        research/depth0-openfacts-source-61603158 -> origin/research/depth0-openfacts-source-61603158
+2026-12-07T12:34:30.9820862Z  * [new branch]        research/depth0-park-consumer-5b553b41 -> origin/research/depth0-park-consumer-5b553b41
+2026-12-07T12:34:30.9821751Z  * [new branch]        research/depth0-question-park-61603158 -> origin/research/depth0-question-park-61603158
+2026-12-07T12:34:30.9822593Z  * [new branch]        research/depth0-transport-61603158 -> origin/research/depth0-transport-61603158
+2026-12-07T12:34:30.9823808Z  * [new branch]        research/directive-colon-discriminator-20261121 -> origin/research/directive-colon-discriminator-20261121
+2026-12-07T12:34:30.9824890Z  * [new branch]        research/directive-context-bridge -> origin/research/directive-context-bridge
+2026-12-07T12:34:30.9825701Z  * [new branch]        research/directive-flow-origin -> origin/research/directive-flow-origin
+2026-12-07T12:34:30.9826453Z  * [new branch]        research/directive-flow-return -> origin/research/directive-flow-return
+2026-12-07T12:34:30.9827200Z  * [new branch]        research/directive-map-return -> origin/research/directive-map-return
+2026-12-07T12:34:30.9827980Z  * [new branch]        research/directive-paired-content -> origin/research/directive-paired-content
+2026-12-07T12:34:30.9828783Z  * [new branch]        research/directive-source-closure -> origin/research/directive-source-closure
+2026-12-07T12:34:30.9829638Z  * [new branch]        research/distinction-native-20261110 -> origin/research/distinction-native-20261110
+2026-12-07T12:34:30.9830522Z  * [new branch]        research/doc-end-opening-route-7c0190a8 -> origin/research/doc-end-opening-route-7c0190a8
+2026-12-07T12:34:30.9831453Z  * [new branch]        research/explicit-key-owner-content-step -> origin/research/explicit-key-owner-content-step
+2026-12-07T12:34:30.9832377Z  * [new branch]        research/explicit-key-property-bounds -> origin/research/explicit-key-property-bounds
+2026-12-07T12:34:30.9833515Z  * [new branch]        research/explicit-value-pair-relays -> origin/research/explicit-value-pair-relays
+2026-12-07T12:34:30.9834346Z  * [new branch]        research/explicit-word-fragment -> origin/research/explicit-word-fragment
+2026-12-07T12:34:30.9835241Z  * [new branch]        research/flow-base-open-reservation-51fa0f78 -> origin/research/flow-base-open-reservation-51fa0f78
+2026-12-07T12:34:30.9836133Z  * [new branch]        research/flow-block-exact-62c9230 -> origin/research/flow-block-exact-62c9230
+2026-12-07T12:34:30.9836919Z  * [new branch]        research/flow-key-context-62c9230 -> origin/research/flow-key-context-62c9230
+2026-12-07T12:34:30.9837739Z  * [new branch]        research/flow-key-event-lift-62c9230 -> origin/research/flow-key-event-lift-62c9230
+2026-12-07T12:34:30.9838775Z  * [new branch]        research/flow-key-line-span-62c9230 -> origin/research/flow-key-line-span-62c9230
+2026-12-07T12:34:30.9839813Z  * [new branch]        research/flow-key-origin-matrix-c2370e7 -> origin/research/flow-key-origin-matrix-c2370e7
+2026-12-07T12:34:30.9840752Z  * [new branch]        research/flow-key-reservation-split-c2370e7 -> origin/research/flow-key-reservation-split-c2370e7
+2026-12-07T12:34:30.9841658Z  * [new branch]        research/flow-original-stack-c2370e7 -> origin/research/flow-original-stack-c2370e7
+2026-12-07T12:34:30.9842542Z  * [new branch]        research/flow-trace-key-producer-62c9230 -> origin/research/flow-trace-key-producer-62c9230
+2026-12-07T12:34:30.9843818Z  * [new branch]        research/global-directive-reachability -> origin/research/global-directive-reachability
+2026-12-07T12:34:30.9844738Z  * [new branch]        research/graph-compose-boundary-20261111 -> origin/research/graph-compose-boundary-20261111
+2026-12-07T12:34:30.9845821Z  * [new branch]        research/group21-reachable-capstone-candidate-20261125 -> origin/research/group21-reachable-capstone-candidate-20261125
+2026-12-07T12:34:30.9846927Z  * [new branch]        research/group77-colon-role-partition-20261125 -> origin/research/group77-colon-role-partition-20261125
+2026-12-07T12:34:30.9847861Z  * [new branch]        research/group77-consumer-376-20261125 -> origin/research/group77-consumer-376-20261125
+2026-12-07T12:34:30.9848770Z  * [new branch]        research/group77-corrected-376-consumer-cut -> origin/research/group77-corrected-376-consumer-cut
+2026-12-07T12:34:30.9849722Z  * [new branch]        research/group77-directive-landing-20261125 -> origin/research/group77-directive-landing-20261125
+2026-12-07T12:34:30.9850876Z  * [new branch]        research/group77-initial-filtered-boundary-20261125 -> origin/research/group77-initial-filtered-boundary-20261125
+2026-12-07T12:34:30.9851898Z  * [new branch]        research/group77-key-comment-gate-20261125 -> origin/research/group77-key-comment-gate-20261125
+2026-12-07T12:34:30.9853312Z  * [new branch]        research/group77-key-comment-landing-20261125 -> origin/research/group77-key-comment-landing-20261125
+2026-12-07T12:34:30.9854372Z  * [new branch]        research/group77-landing-producer-20261125 -> origin/research/group77-landing-producer-20261125
+2026-12-07T12:34:30.9855346Z  * [new branch]        research/group77-native-leaf-replay-20261125 -> origin/research/group77-native-leaf-replay-20261125
+2026-12-07T12:34:30.9856302Z  * [new branch]        research/group77-native-none-eof-20261125 -> origin/research/group77-native-none-eof-20261125
+2026-12-07T12:34:30.9857211Z  * [new branch]        research/group77-owner-377-fold-20261125 -> origin/research/group77-owner-377-fold-20261125
+2026-12-07T12:34:30.9858288Z  * [new branch]        research/group77-owner-377-native-event-transport-20261125 -> origin/research/group77-owner-377-native-event-transport-20261125
+2026-12-07T12:34:30.9859447Z  * [new branch]        research/group77-owner-explicit-key-park-20261125 -> origin/research/group77-owner-explicit-key-park-20261125
+2026-12-07T12:34:30.9860538Z  * [new branch]        research/group77-owner-key-property-floor-20261125 -> origin/research/group77-owner-key-property-floor-20261125
+2026-12-07T12:34:30.9861561Z  * [new branch]        research/group77-owner-key-replay-20261125 -> origin/research/group77-owner-key-replay-20261125
+2026-12-07T12:34:30.9862613Z  * [new branch]        research/group77-private-environment-replay-20261125 -> origin/research/group77-private-environment-replay-20261125
+2026-12-07T12:34:30.9863855Z  * [new branch]        research/group77-reachable-eof-20261125 -> origin/research/group77-reachable-eof-20261125
+2026-12-07T12:34:30.9864808Z  * [new branch]        research/group77-root-composed-trace-20261125 -> origin/research/group77-root-composed-trace-20261125
+2026-12-07T12:34:30.9865762Z  * [new branch]        research/group77-root-event-eof-20261125 -> origin/research/group77-root-event-eof-20261125
+2026-12-07T12:34:30.9866727Z  * [new branch]        research/group77-root-key-value-fold-20261125 -> origin/research/group77-root-key-value-fold-20261125
+2026-12-07T12:34:30.9867874Z  * [new branch]        research/group77-root-prefix-geometry-20261125 -> origin/research/group77-root-prefix-geometry-20261125
+2026-12-07T12:34:30.9868886Z  * [new branch]        research/group77-scalar-key-producer-20261125 -> origin/research/group77-scalar-key-producer-20261125
+2026-12-07T12:34:30.9869975Z  * [new branch]        research/group77-uncut-scalar-key-composition-20261125 -> origin/research/group77-uncut-scalar-key-composition-20261125
+2026-12-07T12:34:30.9870967Z  * [new branch]        research/item558-361-native-f33ddd21 -> origin/research/item558-361-native-f33ddd21
+2026-12-07T12:34:30.9871827Z  * [new branch]        research/item558-392-measured-f33ddd21 -> origin/research/item558-392-measured-f33ddd21
+2026-12-07T12:34:30.9872671Z  * [new branch]        research/item558-combined-f33ddd21 -> origin/research/item558-combined-f33ddd21
+2026-12-07T12:34:30.9873682Z  * [new branch]        research/item558-combined-tag-f33ddd21 -> origin/research/item558-combined-tag-f33ddd21
+2026-12-07T12:34:30.9874583Z  * [new branch]        research/item558-qualified-302-caa5b26b -> origin/research/item558-qualified-302-caa5b26b
+2026-12-07T12:34:30.9875476Z  * [new branch]        research/item558-qualified-361-2600aa2b -> origin/research/item558-qualified-361-2600aa2b
+2026-12-07T12:34:30.9876369Z  * [new branch]        research/item558-qualified-384-9c956281 -> origin/research/item558-qualified-384-9c956281
+2026-12-07T12:34:30.9877265Z  * [new branch]        research/item558-qualified-392-2b9473a2 -> origin/research/item558-qualified-392-2b9473a2
+2026-12-07T12:34:30.9878151Z  * [new branch]        research/item558-qualified-tag-b2c74925 -> origin/research/item558-qualified-tag-b2c74925
+2026-12-07T12:34:30.9879019Z  * [new branch]        research/item558-standalone-f33ddd21 -> origin/research/item558-standalone-f33ddd21
+2026-12-07T12:34:30.9879976Z  * [new branch]        research/item561-ownership-refresh -> origin/research/item561-ownership-refresh
+2026-12-07T12:34:30.9880785Z  * [new branch]        research/item562-grammar-refresh -> origin/research/item562-grammar-refresh
+2026-12-07T12:34:30.9881613Z  * [new branch]        research/item564-language-distinction -> origin/research/item564-language-distinction
+2026-12-07T12:34:30.9882519Z  * [new branch]        research/item564-restore-qualified-bundles -> origin/research/item564-restore-qualified-bundles
+2026-12-07T12:34:30.9883493Z  * [new branch]        research/item564-stream-phase -> origin/research/item564-stream-phase
+2026-12-07T12:34:30.9884447Z  * [new branch]        research/l4yaml-capstone-contract-refutation-20261121 -> origin/research/l4yaml-capstone-contract-refutation-20261121
+2026-12-07T12:34:30.9885503Z  * [new branch]        research/l4yaml-parser-to-trace-iff-20261109 -> origin/research/l4yaml-parser-to-trace-iff-20261109
+2026-12-07T12:34:30.9886452Z  * [new branch]        research/l4yaml-trace-decision-20261109 -> origin/research/l4yaml-trace-decision-20261109
+2026-12-07T12:34:30.9887292Z  * [new branch]        research/live-tag-probe-392e67a2 -> origin/research/live-tag-probe-392e67a2
+2026-12-07T12:34:30.9888186Z  * [new branch]        research/mathgraph-s3-alias-adequacy-20261109 -> origin/research/mathgraph-s3-alias-adequacy-20261109
+2026-12-07T12:34:30.9889419Z  * [new branch]        research/ncol-adapted-obligations-20261105 -> origin/research/ncol-adapted-obligations-20261105
+2026-12-07T12:34:30.9890411Z  * [new branch]        research/ncol-carrier-qualification-20261105 -> origin/research/ncol-carrier-qualification-20261105
+2026-12-07T12:34:30.9891302Z  * [new branch]        research/ncol-two-residual-20261105 -> origin/research/ncol-two-residual-20261105
+2026-12-07T12:34:30.9892055Z  * [new branch]        research/normative-comments -> origin/research/normative-comments
+2026-12-07T12:34:30.9893110Z  * [new branch]        research/original-park-evidence-20261206 -> origin/research/original-park-evidence-20261206
+2026-12-07T12:34:30.9893964Z  * [new branch]        research/original-park-proof -> origin/research/original-park-proof
+2026-12-07T12:34:30.9894965Z  * [new branch]        research/owner-a6cb09ce-merge-preflight -> origin/research/owner-a6cb09ce-merge-preflight
+2026-12-07T12:34:30.9895889Z  * [new branch]        research/owner-d1bf06c2-merge-preflight -> origin/research/owner-d1bf06c2-merge-preflight
+2026-12-07T12:34:30.9896810Z  * [new branch]        research/owner-tracewf-refutation-20261121 -> origin/research/owner-tracewf-refutation-20261121
+2026-12-07T12:34:30.9897726Z  * [new branch]        research/paired-211-bare-route-landing -> origin/research/paired-211-bare-route-landing
+2026-12-07T12:34:30.9898745Z  * [new branch]        research/park-consumer-census-differential-439a2286 -> origin/research/park-consumer-census-differential-439a2286
+2026-12-07T12:34:30.9899741Z  * [new branch]        research/post261-soh-contract-20261109 -> origin/research/post261-soh-contract-20261109
+2026-12-07T12:34:30.9900682Z  * [new branch]        research/proof-adequacy-lean-parser-20261109 -> origin/research/proof-adequacy-lean-parser-20261109
+2026-12-07T12:34:30.9901646Z  * [new branch]        research/proof-adequacy-same-sha-20261109 -> origin/research/proof-adequacy-same-sha-20261109
+2026-12-07T12:34:30.9902539Z  * [new branch]        research/qualified-combined-0f742ff2 -> origin/research/qualified-combined-0f742ff2
+2026-12-07T12:34:30.9903648Z  * [new branch]        research/qualified-combined-51fa0f78 -> origin/research/qualified-combined-51fa0f78
+2026-12-07T12:34:30.9904541Z  * [new branch]        research/qualified-tags-409-410-1599b625 -> origin/research/qualified-tags-409-410-1599b625
+2026-12-07T12:34:30.9905446Z  * [new branch]        research/qualify-409-410-bde8602e-stream -> origin/research/qualify-409-410-bde8602e-stream
+2026-12-07T12:34:30.9906366Z  * [new branch]        research/r2-compact-continuation-20261205 -> origin/research/r2-compact-continuation-20261205
+2026-12-07T12:34:30.9907425Z  * [new branch]        research/r2-original-frame-spend-20261205 -> origin/research/r2-original-frame-spend-20261205
+2026-12-07T12:34:30.9908352Z  * [new branch]        research/r2-stored-value-dash-0c1ec58a -> origin/research/r2-stored-value-dash-0c1ec58a
+2026-12-07T12:34:30.9909273Z  * [new branch]        research/refute-first-live-l4yaml-20261019 -> origin/research/refute-first-live-l4yaml-20261019
+2026-12-07T12:34:30.9910264Z  * [new branch]        research/right-wall-359-corrected-trace-20261120 -> origin/research/right-wall-359-corrected-trace-20261120
+2026-12-07T12:34:30.9911335Z  * [new branch]        research/right-wall-359-lawful-directives-20261120 -> origin/research/right-wall-359-lawful-directives-20261120
+2026-12-07T12:34:30.9912434Z  * [new branch]        research/right-wall-359-provenance-carrier-20261120 -> origin/research/right-wall-359-provenance-carrier-20261120
+2026-12-07T12:34:30.9913758Z  * [new branch]        research/right-wall-359-route-ablation-20261120 -> origin/research/right-wall-359-route-ablation-20261120
+2026-12-07T12:34:30.9914714Z  * [new branch]        research/right-wall-closure-20261120 -> origin/research/right-wall-closure-20261120
+2026-12-07T12:34:30.9916189Z  * [new branch]        research/right-wall-directive-history-step-20261120 -> origin/research/right-wall-directive-history-step-20261120
+2026-12-07T12:34:30.9917278Z  * [new branch]        research/right-wall-event-alignment-20261120 -> origin/research/right-wall-event-alignment-20261120
+2026-12-07T12:34:30.9918627Z  * [new branch]        research/right-wall-global-closure-cut-20261120 -> origin/research/right-wall-global-closure-cut-20261120
+2026-12-07T12:34:30.9919978Z  * [new branch]        research/right-wall-global-cut-20261120 -> origin/research/right-wall-global-cut-20261120
+2026-12-07T12:34:30.9921059Z  * [new branch]        research/right-wall-hroute-closure-20261120 -> origin/research/right-wall-hroute-closure-20261120
+2026-12-07T12:34:30.9922543Z  * [new branch]        research/right-wall-integrated-directive-state-20261120 -> origin/research/right-wall-integrated-directive-state-20261120
+2026-12-07T12:34:30.9924106Z  * [new branch]        research/right-wall-paired-a-20261120 -> origin/research/right-wall-paired-a-20261120
+2026-12-07T12:34:30.9925126Z  * [new branch]        research/right-wall-paired-b-20261120 -> origin/research/right-wall-paired-b-20261120
+2026-12-07T12:34:30.9926106Z  * [new branch]        research/right-wall-parser-observation-20261121 -> origin/research/right-wall-parser-observation-20261121
+2026-12-07T12:34:30.9927120Z  * [new branch]        research/right-wall-s3-adversarial-20261120 -> origin/research/right-wall-s3-adversarial-20261120
+2026-12-07T12:34:30.9928150Z  * [new branch]        research/right-wall-scanner-drop-ablation-20261120 -> origin/research/right-wall-scanner-drop-ablation-20261120
+2026-12-07T12:34:30.9929216Z  * [new branch]        research/right-wall-token-algebra-fast-20261120 -> origin/research/right-wall-token-algebra-fast-20261120
+2026-12-07T12:34:30.9930468Z  * [new branch]        research/right-wall-token-history-20261120 -> origin/research/right-wall-token-history-20261120
+2026-12-07T12:34:30.9931744Z  * [new branch]        research/right-wall-verdict-coherence-20261120 -> origin/research/right-wall-verdict-coherence-20261120
+2026-12-07T12:34:30.9932981Z  * [new branch]        research/row19-explicit-continuation-20261109 -> origin/research/row19-explicit-continuation-20261109
+2026-12-07T12:34:30.9933967Z  * [new branch]        research/s3-consumer-current-20261121 -> origin/research/s3-consumer-current-20261121
+2026-12-07T12:34:30.9934872Z  * [new branch]        research/s3-universal-native-qual-20261121 -> origin/research/s3-universal-native-qual-20261121
+2026-12-07T12:34:30.9935953Z  * [new branch]        research/scanner-accepted-flow-motion-item570-qualified -> origin/research/scanner-accepted-flow-motion-item570-qualified
+2026-12-07T12:34:30.9937290Z  * [new branch]        research/scanner-actual-colon-return-item576-qualified -> origin/research/scanner-actual-colon-return-item576-qualified
+2026-12-07T12:34:30.9938495Z  * [new branch]        research/scanner-colon-physical-source-item576-qualified -> origin/research/scanner-colon-physical-source-item576-qualified
+2026-12-07T12:34:30.9939865Z  * [new branch]        research/scanner-completed-history-question-item570-qualified -> origin/research/scanner-completed-history-question-item570-qualified
+2026-12-07T12:34:30.9941186Z  * [new branch]        research/scanner-document-prefix-item569-qualified -> origin/research/scanner-document-prefix-item569-qualified
+2026-12-07T12:34:30.9942372Z  * [new branch]        research/scanner-executed-under-run-route-item570-qualified -> origin/research/scanner-executed-under-run-route-item570-qualified
+2026-12-07T12:34:30.9943826Z  * [new branch]        research/scanner-fresh-empty-return-item574-qualified -> origin/research/scanner-fresh-empty-return-item574-qualified
+2026-12-07T12:34:30.9944752Z  * [new branch]        research/scanner-key-snapshot -> origin/research/scanner-key-snapshot
+2026-12-07T12:34:30.9945628Z  * [new branch]        research/scanner-line-span-item573-qualified -> origin/research/scanner-line-span-item573-qualified
+2026-12-07T12:34:30.9946684Z  * [new branch]        research/scanner-nonempty-history-item570-qualified -> origin/research/scanner-nonempty-history-item570-qualified
+2026-12-07T12:34:30.9947851Z  * [new branch]        research/scanner-original-flow-retention-item576-qualified -> origin/research/scanner-original-flow-retention-item576-qualified
+2026-12-07T12:34:30.9949027Z  * [new branch]        research/scanner-original-ownership-item567-qualified -> origin/research/scanner-original-ownership-item567-qualified
+2026-12-07T12:34:30.9950149Z  * [new branch]        research/scanner-original-sources-item570-qualified -> origin/research/scanner-original-sources-item570-qualified
+2026-12-07T12:34:30.9951989Z  * [new branch]        research/scanner-original-trace-ownership-item576-qualified -> origin/research/scanner-original-trace-ownership-item576-qualified
+2026-12-07T12:34:30.9954230Z  * [new branch]        research/scanner-paired-map-source-item576-qualified -> origin/research/scanner-paired-map-source-item576-qualified
+2026-12-07T12:34:30.9955782Z  * [new branch]        research/scanner-paired-original-retention-item576-qualified -> origin/research/scanner-paired-original-retention-item576-qualified
+2026-12-07T12:34:30.9956977Z  * [new branch]        research/scanner-paired-sequence-item576-qualified -> origin/research/scanner-paired-sequence-item576-qualified
+2026-12-07T12:34:30.9958065Z  * [new branch]        research/scanner-property-read-item574-qualified -> origin/research/scanner-property-read-item574-qualified
+2026-12-07T12:34:30.9959158Z  * [new branch]        research/scanner-question-geometry-item576-qualified -> origin/research/scanner-question-geometry-item576-qualified
+2026-12-07T12:34:30.9960354Z  * [new branch]        research/scanner-recursive-original-owner-item576-qualified -> origin/research/scanner-recursive-original-owner-item576-qualified
+2026-12-07T12:34:30.9961386Z  * [new branch]        research/scanner-replay-log-repair -> origin/research/scanner-replay-log-repair
+2026-12-07T12:34:30.9962336Z  * [new branch]        research/scanner-role-routing-item574-qualified -> origin/research/scanner-role-routing-item574-qualified
+2026-12-07T12:34:30.9963577Z  * [new branch]        research/scanner-role-routing-receipt -> origin/research/scanner-role-routing-receipt
+2026-12-07T12:34:30.9964608Z  * [new branch]        research/scanner-runtime-key-return-item574-qualified -> origin/research/scanner-runtime-key-return-item574-qualified
+2026-12-07T12:34:30.9965751Z  * [new branch]        research/scanner-same-row-question-item576-qualified -> origin/research/scanner-same-row-question-item576-qualified
+2026-12-07T12:34:30.9966708Z  * [new branch]        research/scanner-saved-frame-path -> origin/research/scanner-saved-frame-path
+2026-12-07T12:34:30.9967934Z  * [new branch]        research/scanner-scalar-read-item573-qualified -> origin/research/scanner-scalar-read-item573-qualified
+2026-12-07T12:34:30.9969025Z  * [new branch]        research/scanner-sequence-r2-item569-qualified -> origin/research/scanner-sequence-r2-item569-qualified
+2026-12-07T12:34:30.9970014Z  * [new branch]        research/scanner-source-span-local-receipt -> origin/research/scanner-source-span-local-receipt
+2026-12-07T12:34:30.9970947Z  * [new branch]        research/scanner-source-span-qualified -> origin/research/scanner-source-span-qualified
+2026-12-07T12:34:30.9971966Z  * [new branch]        research/scanner-source-span-receipt -> origin/research/scanner-source-span-receipt
+2026-12-07T12:34:30.9973396Z  * [new branch]        research/scanner-trace-key-production-item570-qualified -> origin/research/scanner-trace-key-production-item570-qualified
+2026-12-07T12:34:30.9974620Z  * [new branch]        research/scanner-under-run-origin-item574-qualified -> origin/research/scanner-under-run-origin-item574-qualified
+2026-12-07T12:34:30.9975904Z  * [new branch]        research/scanner-value-ancestor-return-item576-qualified -> origin/research/scanner-value-ancestor-return-item576-qualified
+2026-12-07T12:34:30.9977164Z  * [new branch]        research/schema-style-api-compat-20261019 -> origin/research/schema-style-api-compat-20261019
+2026-12-07T12:34:30.9978167Z  * [new branch]        research/schema-style-clean-head-ci-20261019 -> origin/research/schema-style-clean-head-ci-20261019
+2026-12-07T12:34:30.9979340Z  * [new branch]        research/schema-style-focused-gate-20261019 -> origin/research/schema-style-focused-gate-20261019
+2026-12-07T12:34:30.9980475Z  * [new branch]        research/schema-style-full-repair-20261019 -> origin/research/schema-style-full-repair-20261019
+2026-12-07T12:34:30.9981398Z  * [new branch]        research/schema-style-law-gate-20261019 -> origin/research/schema-style-law-gate-20261019
+2026-12-07T12:34:30.9982303Z  * [new branch]        research/schema-style-proof-gate-20261019 -> origin/research/schema-style-proof-gate-20261019
+2026-12-07T12:34:30.9983512Z  * [new branch]        research/sequence-colon-would-reject -> origin/research/sequence-colon-would-reject
+2026-12-07T12:34:30.9985030Z  * [new branch]        research/source-stream-rule211-20261121 -> origin/research/source-stream-rule211-20261121
+2026-12-07T12:34:30.9985976Z  * [new branch]        research/structural-boundaries-20261106 -> origin/research/structural-boundaries-20261106
+2026-12-07T12:34:30.9986811Z  * [new branch]        research/t-stream-rule211-port -> origin/research/t-stream-rule211-port
+2026-12-07T12:34:30.9987618Z  * [new branch]        research/tag-domain-evidence-20261205 -> origin/research/tag-domain-evidence-20261205
+2026-12-07T12:34:30.9988458Z  * [new branch]        research/tag-stream-409-410-f33ddd21 -> origin/research/tag-stream-409-410-f33ddd21
+2026-12-07T12:34:30.9989358Z  * [new branch]        research/trace-continuation-repair-20261106 -> origin/research/trace-continuation-repair-20261106
+2026-12-07T12:34:30.9990304Z  * [new branch]        research/trace-decision-adequacy-20261109 -> origin/research/trace-decision-adequacy-20261109
+2026-12-07T12:34:30.9991251Z  * [new branch]        review/junit-doctype-grammar-20261105 -> origin/review/junit-doctype-grammar-20261105
+2026-12-07T12:34:30.9992277Z  * [new branch]        review/junit-doctype-quoted-20261105 -> origin/review/junit-doctype-quoted-20261105
+2026-12-07T12:34:30.9993396Z  * [new branch]        review/junit-doctype-syntax-20261105 -> origin/review/junit-doctype-syntax-20261105
+2026-12-07T12:34:30.9994183Z  * [new branch]        review/junit-feedback-20261105 -> origin/review/junit-feedback-20261105
+2026-12-07T12:34:30.9994951Z  * [new branch]        test/actual-on-kslot-normalized -> origin/test/actual-on-kslot-normalized
+2026-12-07T12:34:30.9995652Z  * [new branch]        test/all-contributions  -> origin/test/all-contributions
+2026-12-07T12:34:30.9996313Z  * [new branch]        test/anchored-word-fragment -> origin/test/anchored-word-fragment
+2026-12-07T12:34:30.9997165Z  * [new branch]        test/audit-calibration-v1 -> origin/test/audit-calibration-v1
+2026-12-07T12:34:30.9997890Z  * [new branch]        test/check-broad-base-20261103 -> origin/test/check-broad-base-20261103
+2026-12-07T12:34:30.9998614Z  * [new branch]        test/check-cli-base-20261103 -> origin/test/check-cli-base-20261103
+2026-12-07T12:34:30.9999418Z  * [new branch]        test/check-cli-unreviewed-base-20261103 -> origin/test/check-cli-unreviewed-base-20261103
+2026-12-07T12:34:31.0000225Z  * [new branch]        test/check-lifecycle-20261103 -> origin/test/check-lifecycle-20261103
+2026-12-07T12:34:31.0000961Z  * [new branch]        test/check-shared-head-20261103 -> origin/test/check-shared-head-20261103
+2026-12-07T12:34:31.0001694Z  * [new branch]        test/colon-annotated-decision -> origin/test/colon-annotated-decision
+2026-12-07T12:34:31.0002413Z  * [new branch]        test/colon-contract-boundary -> origin/test/colon-contract-boundary
+2026-12-07T12:34:31.0003434Z  * [new branch]        test/content-slot-item540-qualification -> origin/test/content-slot-item540-qualification
+2026-12-07T12:34:31.0004327Z  * [new branch]        test/content-slot-item541-integration -> origin/test/content-slot-item541-integration
+2026-12-07T12:34:31.0005210Z  * [new branch]        test/content-slot-item541-qualification -> origin/test/content-slot-item541-qualification
+2026-12-07T12:34:31.0006064Z  * [new branch]        test/content-slot-owner-qualified -> origin/test/content-slot-owner-qualified
+2026-12-07T12:34:31.0006838Z  * [new branch]        test/content-slot-qualification -> origin/test/content-slot-qualification
+2026-12-07T12:34:31.0007585Z  * [new branch]        test/content-slot-root-refresh -> origin/test/content-slot-root-refresh
+2026-12-07T12:34:31.0008399Z  * [new branch]        test/content-slot-root-refresh-replay -> origin/test/content-slot-root-refresh-replay
+2026-12-07T12:34:31.0009255Z  * [new branch]        test/continuation-contract-ablation -> origin/test/continuation-contract-ablation
+2026-12-07T12:34:31.0009977Z  * [new branch]        test/contract-213-base  -> origin/test/contract-213-base
+2026-12-07T12:34:31.0010803Z  * [new branch]        test/contract-213-head  -> origin/test/contract-213-head
+2026-12-07T12:34:31.0011454Z  * [new branch]        test/contract-regression -> origin/test/contract-regression
+2026-12-07T12:34:31.0012140Z  * [new branch]        test/contract-rename    -> origin/test/contract-rename
+2026-12-07T12:34:31.0013138Z  * [new branch]        test/contract-withdrawal -> origin/test/contract-withdrawal
+2026-12-07T12:34:31.0013942Z  * [new branch]        test/core-schema-integer-premise-spike -> origin/test/core-schema-integer-premise-spike
+2026-12-07T12:34:31.0014708Z  * [new branch]        test/core-schema-item529 -> origin/test/core-schema-item529
+2026-12-07T12:34:31.0015340Z  * [new branch]        test/core-schema-lean436 -> origin/test/core-schema-lean436
+2026-12-07T12:34:31.0015985Z  * [new branch]        test/core-tag-integration -> origin/test/core-tag-integration
+2026-12-07T12:34:31.0016864Z  * [new branch]        test/core-tag-lean436   -> origin/test/core-tag-lean436
+2026-12-07T12:34:31.0017798Z  * [new branch]        test/explicit-value-ancestor-price -> origin/test/explicit-value-ancestor-price
+2026-12-07T12:34:31.0018661Z  * [new branch]        test/explicit-value-pair-composition -> origin/test/explicit-value-pair-composition
+2026-12-07T12:34:31.0019513Z  * [new branch]        test/explicit-value-pair-transport -> origin/test/explicit-value-pair-transport
+2026-12-07T12:34:31.0020299Z  * [new branch]        test/hosted-contract-lifecycle -> origin/test/hosted-contract-lifecycle
+2026-12-07T12:34:31.0021211Z  * [new branch]        test/item540-source-publication -> origin/test/item540-source-publication
+2026-12-07T12:34:31.0022077Z  * [new branch]        test/item541-compact-question-provenance -> origin/test/item541-compact-question-provenance
+2026-12-07T12:34:31.0023236Z  * [new branch]        test/item541-landed-domain-relay -> origin/test/item541-landed-domain-relay
+2026-12-07T12:34:31.0024320Z  * [new branch]        test/item544-qualified-361 -> origin/test/item544-qualified-361
+2026-12-07T12:34:31.0025108Z  * [new branch]        test/item544-qualified-371 -> origin/test/item544-qualified-371
+2026-12-07T12:34:31.0025872Z  * [new branch]        test/item544-qualified-384 -> origin/test/item544-qualified-384
+2026-12-07T12:34:31.0026618Z  * [new branch]        test/item544-qualified-392 -> origin/test/item544-qualified-392
+2026-12-07T12:34:31.0027518Z  * [new branch]        test/item544-qualified-source-transport -> origin/test/item544-qualified-source-transport
+2026-12-07T12:34:31.0028391Z  * [new branch]        test/item544-six-evidence -> origin/test/item544-six-evidence
+2026-12-07T12:34:31.0029088Z  * [new branch]        test/item544-six-qualification -> origin/test/item544-six-qualification
+2026-12-07T12:34:31.0029958Z  * [new branch]        test/item546-qualified-302 -> origin/test/item546-qualified-302
+2026-12-07T12:34:31.0030659Z  * [new branch]        test/item546-qualified-361 -> origin/test/item546-qualified-361
+2026-12-07T12:34:31.0031773Z  * [new branch]        test/item546-qualified-370 -> origin/test/item546-qualified-370
+2026-12-07T12:34:31.0032466Z  * [new branch]        test/item546-qualified-371 -> origin/test/item546-qualified-371
+2026-12-07T12:34:31.0033344Z  * [new branch]        test/item546-qualified-384 -> origin/test/item546-qualified-384
+2026-12-07T12:34:31.0033999Z  * [new branch]        test/item546-qualified-392 -> origin/test/item546-qualified-392
+2026-12-07T12:34:31.0034646Z  * [new branch]        test/item546-refresh    -> origin/test/item546-refresh
+2026-12-07T12:34:31.0035318Z  * [new branch]        test/item546-verified-objects -> origin/test/item546-verified-objects
+2026-12-07T12:34:31.0036019Z  * [new branch]        test/item547-qualified-302 -> origin/test/item547-qualified-302
+2026-12-07T12:34:31.0036675Z  * [new branch]        test/item547-qualified-361 -> origin/test/item547-qualified-361
+2026-12-07T12:34:31.0037351Z  * [new branch]        test/item547-qualified-370 -> origin/test/item547-qualified-370
+2026-12-07T12:34:31.0038055Z  * [new branch]        test/item547-qualified-371 -> origin/test/item547-qualified-371
+2026-12-07T12:34:31.0039068Z  * [new branch]        test/item547-qualified-384 -> origin/test/item547-qualified-384
+2026-12-07T12:34:31.0039733Z  * [new branch]        test/item547-qualified-392 -> origin/test/item547-qualified-392
+2026-12-07T12:34:31.0040358Z  * [new branch]        test/item547-refresh    -> origin/test/item547-refresh
+2026-12-07T12:34:31.0041004Z  * [new branch]        test/item549-361-roster-seed -> origin/test/item549-361-roster-seed
+2026-12-07T12:34:31.0041734Z  * [new branch]        test/item549-census-only-370-371 -> origin/test/item549-census-only-370-371
+2026-12-07T12:34:31.0042586Z  * [new branch]        test/item549-four-overlap-qualification -> origin/test/item549-four-overlap-qualification
+2026-12-07T12:34:31.0043724Z  * [new branch]        test/item549-publish-302 -> origin/test/item549-publish-302
+2026-12-07T12:34:31.0044416Z  * [new branch]        test/item549-publish-361 -> origin/test/item549-publish-361
+2026-12-07T12:34:31.0045081Z  * [new branch]        test/item549-publish-four -> origin/test/item549-publish-four
+2026-12-07T12:34:31.0045807Z  * [new branch]        test/landed-tag-combined-native -> origin/test/landed-tag-combined-native
+2026-12-07T12:34:31.0046565Z  * [new branch]        test/lean-core-schema-fidelity -> origin/test/lean-core-schema-fidelity
+2026-12-07T12:34:31.0047273Z  * [new branch]        test/ledger-option-baseline -> origin/test/ledger-option-baseline
+2026-12-07T12:34:31.0047986Z  * [new branch]        test/maintainer-report-pass -> origin/test/maintainer-report-pass
+2026-12-07T12:34:31.0049191Z  * [new branch]        test/maintainer-report-regression -> origin/test/maintainer-report-regression
+2026-12-07T12:34:31.0050525Z  * [new branch]        test/mathgraph-membership-sensitivity -> origin/test/mathgraph-membership-sensitivity
+2026-12-07T12:34:31.0051288Z  * [new branch]        test/matrix-201-base    -> origin/test/matrix-201-base
+2026-12-07T12:34:31.0052085Z  * [new branch]        test/matrix-201-head    -> origin/test/matrix-201-head
+2026-12-07T12:34:31.0052950Z  * [new branch]        test/matrix-202-base    -> origin/test/matrix-202-base
+2026-12-07T12:34:31.0053624Z  * [new branch]        test/matrix-202-head    -> origin/test/matrix-202-head
+2026-12-07T12:34:31.0054213Z  * [new branch]        test/matrix-203-base    -> origin/test/matrix-203-base
+2026-12-07T12:34:31.0054811Z  * [new branch]        test/matrix-203-head    -> origin/test/matrix-203-head
+2026-12-07T12:34:31.0055397Z  * [new branch]        test/matrix-204-base    -> origin/test/matrix-204-base
+2026-12-07T12:34:31.0055976Z  * [new branch]        test/matrix-204-head    -> origin/test/matrix-204-head
+2026-12-07T12:34:31.0056569Z  * [new branch]        test/matrix-205-base    -> origin/test/matrix-205-base
+2026-12-07T12:34:31.0057157Z  * [new branch]        test/matrix-205-head    -> origin/test/matrix-205-head
+2026-12-07T12:34:31.0057756Z  * [new branch]        test/matrix-206-base    -> origin/test/matrix-206-base
+2026-12-07T12:34:31.0058354Z  * [new branch]        test/matrix-206-head    -> origin/test/matrix-206-head
+2026-12-07T12:34:31.0058945Z  * [new branch]        test/matrix-207-base    -> origin/test/matrix-207-base
+2026-12-07T12:34:31.0059525Z  * [new branch]        test/matrix-207-head    -> origin/test/matrix-207-head
+2026-12-07T12:34:31.0060116Z  * [new branch]        test/matrix-208-base    -> origin/test/matrix-208-base
+2026-12-07T12:34:31.0060699Z  * [new branch]        test/matrix-208-head    -> origin/test/matrix-208-head
+2026-12-07T12:34:31.0061286Z  * [new branch]        test/matrix-209-base    -> origin/test/matrix-209-base
+2026-12-07T12:34:31.0061871Z  * [new branch]        test/matrix-209-head    -> origin/test/matrix-209-head
+2026-12-07T12:34:31.0062455Z  * [new branch]        test/matrix-210-base    -> origin/test/matrix-210-base
+2026-12-07T12:34:31.0063164Z  * [new branch]        test/matrix-210-head    -> origin/test/matrix-210-head
+2026-12-07T12:34:31.0063776Z  * [new branch]        test/matrix-211-base    -> origin/test/matrix-211-base
+2026-12-07T12:34:31.0064527Z  * [new branch]        test/matrix-211-head    -> origin/test/matrix-211-head
+2026-12-07T12:34:31.0065119Z  * [new branch]        test/matrix-212-base    -> origin/test/matrix-212-base
+2026-12-07T12:34:31.0065701Z  * [new branch]        test/matrix-212-head    -> origin/test/matrix-212-head
+2026-12-07T12:34:31.0066320Z  * [new branch]        test/no-pop-route-audit -> origin/test/no-pop-route-audit
+2026-12-07T12:34:31.0067063Z  * [new branch]        test/original-boundary-eof-evidence -> origin/test/original-boundary-eof-evidence
+2026-12-07T12:34:31.0067903Z  * [new branch]        test/original-boundary-eof-refreshed -> origin/test/original-boundary-eof-refreshed
+2026-12-07T12:34:31.0068692Z  * [new branch]        test/owner-node-tail-boundary -> origin/test/owner-node-tail-boundary
+2026-12-07T12:34:31.0069375Z  * [new branch]        test/pilot-follow-base  -> origin/test/pilot-follow-base
+2026-12-07T12:34:31.0070027Z  * [new branch]        test/pilot-follow-source -> origin/test/pilot-follow-source
+2026-12-07T12:34:31.0070671Z  * [new branch]        test/pr-refresh-item544 -> origin/test/pr-refresh-item544
+2026-12-07T12:34:31.0071358Z  * [new branch]        test/pr-refresh-qualification -> origin/test/pr-refresh-qualification
+2026-12-07T12:34:31.0072151Z  * [new branch]        test/proper-ancestor-producer-price -> origin/test/proper-ancestor-producer-price
+2026-12-07T12:34:31.0073175Z  * [new branch]        test/python-core-numeric-probe -> origin/test/python-core-numeric-probe
+2026-12-07T12:34:31.0073962Z  * [new branch]        test/python-explicit-tag-probe -> origin/test/python-explicit-tag-probe
+2026-12-07T12:34:31.0074721Z  * [new branch]        test/python-typed-key-collision -> origin/test/python-typed-key-collision
+2026-12-07T12:34:31.0075469Z  * [new branch]        test/qualified-compact-source -> origin/test/qualified-compact-source
+2026-12-07T12:34:31.0076360Z  * [new branch]        test/r2-actual-value-suppliers -> origin/test/r2-actual-value-suppliers
+2026-12-07T12:34:31.0077109Z  * [new branch]        test/r2-close-family-verified -> origin/test/r2-close-family-verified
+2026-12-07T12:34:31.0077806Z  * [new branch]        test/r2-close-value-family -> origin/test/r2-close-value-family
+2026-12-07T12:34:31.0078471Z  * [new branch]        test/r2-colon-composition -> origin/test/r2-colon-composition
+2026-12-07T12:34:31.0079160Z  * [new branch]        test/r2-colon-entry-supplier -> origin/test/r2-colon-entry-supplier
+2026-12-07T12:34:31.0079818Z  * [new branch]        test/r2-compact-slot    -> origin/test/r2-compact-slot
+2026-12-07T12:34:31.0080448Z  * [new branch]        test/r2-completion-context -> origin/test/r2-completion-context
+2026-12-07T12:34:31.0081132Z  * [new branch]        test/r2-consumption-closure -> origin/test/r2-consumption-closure
+2026-12-07T12:34:31.0081807Z  * [new branch]        test/r2-content-completion -> origin/test/r2-content-completion
+2026-12-07T12:34:31.0082618Z  * [new branch]        test/r2-empty-entry-actual-producers -> origin/test/r2-empty-entry-actual-producers
+2026-12-07T12:34:31.0083638Z  * [new branch]        test/r2-entry-preservation -> origin/test/r2-entry-preservation
+2026-12-07T12:34:31.0084310Z  * [new branch]        test/r2-entry-provenance -> origin/test/r2-entry-provenance
+2026-12-07T12:34:31.0085002Z  * [new branch]        test/r2-entry-supplier-closure -> origin/test/r2-entry-supplier-closure
+2026-12-07T12:34:31.0085665Z  * [new branch]        test/r2-flow-context    -> origin/test/r2-flow-context
+2026-12-07T12:34:31.0086283Z  * [new branch]        test/r2-invariant-payload -> origin/test/r2-invariant-payload
+2026-12-07T12:34:31.0086954Z  * [new branch]        test/r2-joint-frame-context -> origin/test/r2-joint-frame-context
+2026-12-07T12:34:31.0087725Z  * [new branch]        test/r2-key-completion-retention-541 -> origin/test/r2-key-completion-retention-541
+2026-12-07T12:34:31.0088567Z  * [new branch]        test/r2-keyframes-landing-ownership -> origin/test/r2-keyframes-landing-ownership
+2026-12-07T12:34:31.0089481Z  * [new branch]        test/r2-landed-continuation -> origin/test/r2-landed-continuation
+2026-12-07T12:34:31.0090148Z  * [new branch]        test/r2-mandatory-context -> origin/test/r2-mandatory-context
+2026-12-07T12:34:31.0090919Z  * [new branch]        test/r2-question-entry-provenance-541 -> origin/test/r2-question-entry-provenance-541
+2026-12-07T12:34:31.0091708Z  * [new branch]        test/r2-scanner-map-ownership -> origin/test/r2-scanner-map-ownership
+2026-12-07T12:34:31.0092381Z  * [new branch]        test/r2-sequence-context -> origin/test/r2-sequence-context
+2026-12-07T12:34:31.0093287Z  * [new branch]        test/r2-sequence-retirement -> origin/test/r2-sequence-retirement
+2026-12-07T12:34:31.0093950Z  * [new branch]        test/r2-survivor-domain -> origin/test/r2-survivor-domain
+2026-12-07T12:34:31.0094576Z  * [new branch]        test/r2-unmarked-owner  -> origin/test/r2-unmarked-owner
+2026-12-07T12:34:31.0095277Z  * [new branch]        test/refresh-source-publication -> origin/test/refresh-source-publication
+2026-12-07T12:34:31.0096077Z  * [new branch]        test/remaining-pair-producers-386 -> origin/test/remaining-pair-producers-386
+2026-12-07T12:34:31.0096869Z  * [new branch]        test/remaining-pr-ownership-retry -> origin/test/remaining-pr-ownership-retry
+2026-12-07T12:34:31.0097643Z  * [new branch]        test/remaining-pr-peeled-retry -> origin/test/remaining-pr-peeled-retry
+2026-12-07T12:34:31.0098400Z  * [new branch]        test/remaining-pr-producer-retry -> origin/test/remaining-pr-producer-retry
+2026-12-07T12:34:31.0099178Z  * [new branch]        test/remaining-pr-qualification -> origin/test/remaining-pr-qualification
+2026-12-07T12:34:31.0099890Z  * [new branch]        test/remaining-pr-retry-384 -> origin/test/remaining-pr-retry-384
+2026-12-07T12:34:31.0100616Z  * [new branch]        test/remaining-pr-snapshot-retry -> origin/test/remaining-pr-snapshot-retry
+2026-12-07T12:34:31.0101484Z  * [new branch]        test/repaired-plain-alias -> origin/test/repaired-plain-alias
+2026-12-07T12:34:31.0102158Z  * [new branch]        test/right-wall-grammar -> origin/test/right-wall-grammar
+2026-12-07T12:34:31.0103170Z  * [new branch]        test/root-domain-qualification -> origin/test/root-domain-qualification
+2026-12-07T12:34:31.0103930Z  * [new branch]        test/root-marker-qualification -> origin/test/root-marker-qualification
+2026-12-07T12:34:31.0104718Z  * [new branch]        test/scanner-boundary-qualification -> origin/test/scanner-boundary-qualification
+2026-12-07T12:34:31.0105567Z  * [new branch]        test/scanner-closed-flow-key-evidence -> origin/test/scanner-closed-flow-key-evidence
+2026-12-07T12:34:31.0106415Z  * [new branch]        test/scanner-current-owner-evidence -> origin/test/scanner-current-owner-evidence
+2026-12-07T12:34:31.0107294Z  * [new branch]        test/scanner-current-owner-qualification -> origin/test/scanner-current-owner-qualification
+2026-12-07T12:34:31.0108195Z  * [new branch]        test/scanner-document-prefix-item569 -> origin/test/scanner-document-prefix-item569
+2026-12-07T12:34:31.0108997Z  * [new branch]        test/scanner-eof-qualification -> origin/test/scanner-eof-qualification
+2026-12-07T12:34:31.0109769Z  * [new branch]        test/scanner-item566-qualification -> origin/test/scanner-item566-qualification
+2026-12-07T12:34:31.0110600Z  * [new branch]        test/scanner-line-span-qualification -> origin/test/scanner-line-span-qualification
+2026-12-07T12:34:31.0111405Z  * [new branch]        test/scanner-map-frame-evidence -> origin/test/scanner-map-frame-evidence
+2026-12-07T12:34:31.0112210Z  * [new branch]        test/scanner-mapping-family-evidence -> origin/test/scanner-mapping-family-evidence
+2026-12-07T12:34:31.0113210Z  * [new branch]        test/scanner-matched-root-flow-evidence -> origin/test/scanner-matched-root-flow-evidence
+2026-12-07T12:34:31.0114098Z  * [new branch]        test/scanner-no-pending-root-evidence -> origin/test/scanner-no-pending-root-evidence
+2026-12-07T12:34:31.0115003Z  * [new branch]        test/scanner-owner-continuation-evidence -> origin/test/scanner-owner-continuation-evidence
+2026-12-07T12:34:31.0116033Z  * [new branch]        test/scanner-parent-prefix-evidence -> origin/test/scanner-parent-prefix-evidence
+2026-12-07T12:34:31.0116939Z  * [new branch]        test/scanner-qualified-source-publication -> origin/test/scanner-qualified-source-publication
+2026-12-07T12:34:31.0117828Z  * [new branch]        test/scanner-question-birth-evidence -> origin/test/scanner-question-birth-evidence
+2026-12-07T12:34:31.0118627Z  * [new branch]        test/scanner-r2-replay-20261207 -> origin/test/scanner-r2-replay-20261207
+2026-12-07T12:34:31.0119463Z  * [new branch]        test/scanner-role-routing-qualification -> origin/test/scanner-role-routing-qualification
+2026-12-07T12:34:31.0120308Z  * [new branch]        test/scanner-root-source-evidence -> origin/test/scanner-root-source-evidence
+2026-12-07T12:34:31.0121145Z  * [new branch]        test/scanner-sequence-source-evidence -> origin/test/scanner-sequence-source-evidence
+2026-12-07T12:34:31.0122031Z  * [new branch]        test/scanner-source-key-rewind-evidence -> origin/test/scanner-source-key-rewind-evidence
+2026-12-07T12:34:31.0123074Z  * [new branch]        test/scanner-source-rebuilt-qualification -> origin/test/scanner-source-rebuilt-qualification
+2026-12-07T12:34:31.0123955Z  * [new branch]        test/scanner-trace-history-evidence -> origin/test/scanner-trace-history-evidence
+2026-12-07T12:34:31.0124759Z  * [new branch]        test/suite-evidence-qualification -> origin/test/suite-evidence-qualification
+2026-12-07T12:34:31.0125533Z  * [new branch]        test/suite-runtime-qualification -> origin/test/suite-runtime-qualification
+2026-12-07T12:34:31.0126227Z  * [new branch]        test/tag-api-doc-memory -> origin/test/tag-api-doc-memory
+2026-12-07T12:34:31.0126827Z  * [new branch]        test/tag-api-docs       -> origin/test/tag-api-docs
+2026-12-07T12:34:31.0127595Z  * [new branch]        test/tag-directive-contract -> origin/test/tag-directive-contract
+2026-12-07T12:34:31.0128295Z  * [new branch]        test/tag-directive-lean436 -> origin/test/tag-directive-lean436
+2026-12-07T12:34:31.0128941Z  * [new branch]        test/tag-serialization  -> origin/test/tag-serialization
+2026-12-07T12:34:31.0129612Z  * [new branch]        test/value-park-ownership -> origin/test/value-park-ownership
+2026-12-07T12:34:31.0131460Z [command]/usr/bin/git branch --list --remote origin/test/scanner-document-prefix-item569
+2026-12-07T12:34:31.0132061Z   origin/test/scanner-document-prefix-item569
+2026-12-07T12:34:31.0133352Z [command]/usr/bin/git rev-parse refs/remotes/origin/test/scanner-document-prefix-item569
+2026-12-07T12:34:31.0133946Z 549f204bf51bc959b9d3234e383fe58663e8b499
+2026-12-07T12:34:31.0135390Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules origin +96f216e66fa750f9033f4ee0efc3f4691ea18d78:refs/remotes/origin/test/scanner-document-prefix-item569
+2026-12-07T12:34:31.0136510Z From https://github.com/metalogiclabs/L4YAML
+2026-12-07T12:34:31.0137288Z  + 549f204b...96f216e6 96f216e66fa750f9033f4ee0efc3f4691ea18d78 -> origin/test/scanner-document-prefix-item569  (forced update)
+2026-12-07T12:34:31.0138510Z ##[endgroup]
+2026-12-07T12:34:31.0139012Z ##[group]Determining the checkout info
+2026-12-07T12:34:31.0139533Z ##[endgroup]
+2026-12-07T12:34:31.0139885Z [command]/usr/bin/git sparse-checkout disable
+2026-12-07T12:34:31.0140818Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-07T12:34:31.0141862Z ##[group]Checking out the ref
+2026-12-07T12:34:31.0142665Z [command]/usr/bin/git checkout --progress --force -B test/scanner-document-prefix-item569 refs/remotes/origin/test/scanner-document-prefix-item569
+2026-12-07T12:34:31.0471265Z Switched to a new branch 'test/scanner-document-prefix-item569'
+2026-12-07T12:34:31.0476429Z branch 'test/scanner-document-prefix-item569' set up to track 'origin/test/scanner-document-prefix-item569'.
+2026-12-07T12:34:31.0490718Z ##[endgroup]
+2026-12-07T12:34:31.0542344Z [command]/usr/bin/git log -1 --format=%H
+2026-12-07T12:34:31.0568354Z 96f216e66fa750f9033f4ee0efc3f4691ea18d78
+2026-12-07T12:34:31.0796975Z ##[group]Run set -Eeuo pipefail
+2026-12-07T12:34:31.0797513Z [36;1mset -Eeuo pipefail[0m
+2026-12-07T12:34:31.0797842Z [36;1mmkdir -p publication[0m
+2026-12-07T12:34:31.0798626Z [36;1mprintf '%s  %s\n' b10ca6738b3d8973cb8188b3b863f85710f846f18b57c1041dc519c90e5a6b6f Research/ScannerDocumentPrefix/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0799617Z [36;1mgit ls-remote origin refs/heads/chore/scanner-eof-qualified > publication/original-before.txt[0m
+2026-12-07T12:34:31.0800285Z [36;1mtest "$(cut -f1 publication/original-before.txt)" = "$ORIGINAL"[0m
+2026-12-07T12:34:31.0800830Z [36;1mgit fetch https://github.com/nasa-jpl/L4YAML.git "$OWNER"[0m
+2026-12-07T12:34:31.0801394Z [36;1mgit bundle verify Research/ScannerDocumentPrefix/source.bundle[0m
+2026-12-07T12:34:31.0801928Z [36;1mgit fetch Research/ScannerDocumentPrefix/source.bundle HEAD[0m
+2026-12-07T12:34:31.0802550Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = 455b576bcb74eb9db999ac399732a4a499596c5d[0m
+2026-12-07T12:34:31.0803742Z [36;1mprintf '%s  %s\n' abd353fc40521f2a03303c608b908491dd31e832bba3a0e868642122c91ab52f Research/ScannerSequenceR2/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0804572Z [36;1mgit bundle verify Research/ScannerSequenceR2/source.bundle[0m
+2026-12-07T12:34:31.0805064Z [36;1mgit fetch Research/ScannerSequenceR2/source.bundle HEAD[0m
+2026-12-07T12:34:31.0805605Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = 40daec5a5ced6a61bbb9c926e86ecb4fca2fe8e9[0m
+2026-12-07T12:34:31.0806475Z [36;1mprintf '%s  %s\n' 4a97d00d3befa50dd75456ae03fa72dc4d111690f5da573cb189aab3e96c20e0 Research/ScannerItem570/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0807275Z [36;1mgit bundle verify Research/ScannerItem570/source.bundle[0m
+2026-12-07T12:34:31.0807743Z [36;1mgit fetch Research/ScannerItem570/source.bundle HEAD[0m
+2026-12-07T12:34:31.0808271Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = 4032a7a4c942195efa8d1d46c38d9988f5e5c52d[0m
+2026-12-07T12:34:31.0809162Z [36;1mprintf '%s  %s\n' 67a28f961bf34fa83d9be36bdfd81eb38bad712a33d847422075479164a578c6 Research/ScannerActualHistory/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0810004Z [36;1mgit bundle verify Research/ScannerActualHistory/source.bundle[0m
+2026-12-07T12:34:31.0810526Z [36;1mgit fetch Research/ScannerActualHistory/source.bundle HEAD[0m
+2026-12-07T12:34:31.0811069Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = 94638256e8b7b9866c025d97b24a856c06365979[0m
+2026-12-07T12:34:31.0811951Z [36;1mprintf '%s  %s\n' 77348bf98fea36bfbf5598de84114e22d6d3bd8e92506376cca6573b11704714 Research/ScannerQuestionHistory/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0812931Z [36;1mgit bundle verify Research/ScannerQuestionHistory/source.bundle[0m
+2026-12-07T12:34:31.0813468Z [36;1mgit fetch Research/ScannerQuestionHistory/source.bundle HEAD[0m
+2026-12-07T12:34:31.0814012Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = 86bd987d23b85691888ea9635af7534575e6926d[0m
+2026-12-07T12:34:31.0814898Z [36;1mprintf '%s  %s\n' fadf821f8589b53e76e3ea8dab318ba83f405e8b5e9a5654c063e848ac42e384 Research/ScannerInlineKeyRoute/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0815754Z [36;1mgit bundle verify Research/ScannerInlineKeyRoute/source.bundle[0m
+2026-12-07T12:34:31.0816269Z [36;1mgit fetch Research/ScannerInlineKeyRoute/source.bundle HEAD[0m
+2026-12-07T12:34:31.0816813Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = 6ec56da8138649a5a9cbb4ccc9cccf854adef72c[0m
+2026-12-07T12:34:31.0817667Z [36;1mprintf '%s  %s\n' 9b00128a8538c9d96d4c520ee87947e081cecef8d129f53bcc4aedac166f9c4a Research/ScannerFlowMotion/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0818470Z [36;1mgit bundle verify Research/ScannerFlowMotion/source.bundle[0m
+2026-12-07T12:34:31.0818950Z [36;1mgit fetch Research/ScannerFlowMotion/source.bundle HEAD[0m
+2026-12-07T12:34:31.0819488Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = 3aa11c6cb8231923e62a0890671e8e5d7a239ccb[0m
+2026-12-07T12:34:31.0820714Z [36;1mprintf '%s  %s\n' fc922b06c7924e7e40e0af31c82a9f633868ad71171c427a9d7a98764e884c3a Research/ScannerExecutedKeyRoute/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0821582Z [36;1mgit bundle verify Research/ScannerExecutedKeyRoute/source.bundle[0m
+2026-12-07T12:34:31.0822156Z [36;1mgit fetch Research/ScannerExecutedKeyRoute/source.bundle HEAD[0m
+2026-12-07T12:34:31.0822896Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = 72fea8605520ba7e326420807aa94c2c4a5cb862[0m
+2026-12-07T12:34:31.0823848Z [36;1mprintf '%s  %s\n' 13dbb8b6d856d8ed55f8c9921353eee5fbdefdf4855a5a0083b561b756daa61f Research/ScannerTraceKeyProduction/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0824732Z [36;1mgit bundle verify Research/ScannerTraceKeyProduction/source.bundle[0m
+2026-12-07T12:34:31.0825283Z [36;1mgit fetch Research/ScannerTraceKeyProduction/source.bundle HEAD[0m
+2026-12-07T12:34:31.0825856Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = 10a7ba9df2b4866017c1d71d364ecf7c79bd3655[0m
+2026-12-07T12:34:31.0826712Z [36;1mprintf '%s  %s\n' fa276900f8c51286e8a5c377d81604a1b92dab26a5b6993ebe6306902e29de29 Research/ScannerLineSpan/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0827503Z [36;1mgit bundle verify Research/ScannerLineSpan/source.bundle[0m
+2026-12-07T12:34:31.0827982Z [36;1mgit fetch Research/ScannerLineSpan/source.bundle HEAD[0m
+2026-12-07T12:34:31.0828511Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = 6997da7c401795abacfd9b7d7c9545c2b2f5142b[0m
+2026-12-07T12:34:31.0829371Z [36;1mprintf '%s  %s\n' 15826521b8418557f7c24b74e4bc6b6a43b0bf5c37ed468d9e212fd29c3f7dd2 Research/ScannerScalarRead/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0830179Z [36;1mgit bundle verify Research/ScannerScalarRead/source.bundle[0m
+2026-12-07T12:34:31.0830668Z [36;1mgit fetch Research/ScannerScalarRead/source.bundle HEAD[0m
+2026-12-07T12:34:31.0831196Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = 89ccdf6e3fb3213c4b9be2cf505a84e5d14dba13[0m
+2026-12-07T12:34:31.0832072Z [36;1mprintf '%s  %s\n' 1a6395b88bfd686dbe5e368fe93f20e2c32040ca677cd5151c5855a98aa49fae Research/ScannerPropertyRead/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0833071Z [36;1mgit bundle verify Research/ScannerPropertyRead/source.bundle[0m
+2026-12-07T12:34:31.0833606Z [36;1mgit fetch Research/ScannerPropertyRead/source.bundle HEAD[0m
+2026-12-07T12:34:31.0834135Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = 3e54257d90091602b9f558e0e74a42d5c5aec4a2[0m
+2026-12-07T12:34:31.0835024Z [36;1mprintf '%s  %s\n' 81db38ab32fe5b4bfb50c5ae64ec6decc742bef53fce965cea3d711f840f2dbe Research/ScannerRuntimeKeyReturn/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0835892Z [36;1mgit bundle verify Research/ScannerRuntimeKeyReturn/source.bundle[0m
+2026-12-07T12:34:31.0836435Z [36;1mgit fetch Research/ScannerRuntimeKeyReturn/source.bundle HEAD[0m
+2026-12-07T12:34:31.0837002Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b[0m
+2026-12-07T12:34:31.0837901Z [36;1mprintf '%s  %s\n' 734eef6edff03230ad2946522f5f29c250ffea44ed410cba55b27a3347684547 Research/ScannerFreshEmptyReturn/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0838755Z [36;1mgit bundle verify Research/ScannerFreshEmptyReturn/source.bundle[0m
+2026-12-07T12:34:31.0839291Z [36;1mgit fetch Research/ScannerFreshEmptyReturn/source.bundle HEAD[0m
+2026-12-07T12:34:31.0839838Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = 132a2995543d0942b0eafe4ce18727483450963d[0m
+2026-12-07T12:34:31.0840692Z [36;1mprintf '%s  %s\n' 9e17f37e10f7f3c73e0e2bb46011372cce45eb58d04a195285a0689e60716b12 Research/ScannerUnderRunOrigin/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0841526Z [36;1mgit bundle verify Research/ScannerUnderRunOrigin/source.bundle[0m
+2026-12-07T12:34:31.0842044Z [36;1mgit fetch Research/ScannerUnderRunOrigin/source.bundle HEAD[0m
+2026-12-07T12:34:31.0842589Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = 16cb389aaf3a91dd510a0e13ace7c761f6308b09[0m
+2026-12-07T12:34:31.0844044Z [36;1mprintf '%s  %s\n' b32a19de830af3444cf2fe8209e69824eb9e2c6d81e3fda3ca077810ebf471d3 Research/ScannerPairedMapSource/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0844919Z [36;1mgit bundle verify Research/ScannerPairedMapSource/source.bundle[0m
+2026-12-07T12:34:31.0845452Z [36;1mgit fetch Research/ScannerPairedMapSource/source.bundle HEAD[0m
+2026-12-07T12:34:31.0846012Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = e79bcd1ba51e2722d05edce61bdaac931cee00c9[0m
+2026-12-07T12:34:31.0846911Z [36;1mprintf '%s  %s\n' 25961d5c7cf0ef9da0dbd6116e39f495562ea3d49f56c8d95880cca1aeaa1b4b Research/ScannerQuestionGeometry/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0847771Z [36;1mgit bundle verify Research/ScannerQuestionGeometry/source.bundle[0m
+2026-12-07T12:34:31.0848303Z [36;1mgit fetch Research/ScannerQuestionGeometry/source.bundle HEAD[0m
+2026-12-07T12:34:31.0848865Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = 8c0b6dd94a0ef94aef52057f3b8c6bf8fff1dd75[0m
+2026-12-07T12:34:31.0849746Z [36;1mprintf '%s  %s\n' 509acd388d5e5e105c3e38a20b852049fc040e5c976691538ca226b34db0b492 Research/ScannerSameRowQuestion/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0850592Z [36;1mgit bundle verify Research/ScannerSameRowQuestion/source.bundle[0m
+2026-12-07T12:34:31.0851116Z [36;1mgit fetch Research/ScannerSameRowQuestion/source.bundle HEAD[0m
+2026-12-07T12:34:31.0851666Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = 4d226aa744040d9ba354bcf0aaf8d34b666a4ff3[0m
+2026-12-07T12:34:31.0852560Z [36;1mprintf '%s  %s\n' a7e8a6b6702f746fd34b539ea3d21173725c9add88a4e8e12c824c5f82864faf Research/ScannerPairedSequenceSource/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0853589Z [36;1mgit bundle verify Research/ScannerPairedSequenceSource/source.bundle[0m
+2026-12-07T12:34:31.0854157Z [36;1mgit fetch Research/ScannerPairedSequenceSource/source.bundle HEAD[0m
+2026-12-07T12:34:31.0854748Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = 093ef078c56687e83b90dd0bb360add2ac2e9149[0m
+2026-12-07T12:34:31.0855676Z [36;1mprintf '%s  %s\n' 44ccd16dbbd37eb8b7842b60c09e69829190f3337b7607fe1aa3f0f6bd80dbbd Research/ScannerOriginalReturnContext/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0856596Z [36;1mgit bundle verify Research/ScannerOriginalReturnContext/source.bundle[0m
+2026-12-07T12:34:31.0857174Z [36;1mgit fetch Research/ScannerOriginalReturnContext/source.bundle HEAD[0m
+2026-12-07T12:34:31.0857750Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = 4b46ff7c842db7da54b0fbc4ce262ae81550fce4[0m
+2026-12-07T12:34:31.0858662Z [36;1mprintf '%s  %s\n' 4ff1ea9c9f6234259a9294ed7e3e2d710a45a96762cc43ef2f914e61e3bf8e9b Research/ScannerRecursiveOriginalOwner/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0859581Z [36;1mgit bundle verify Research/ScannerRecursiveOriginalOwner/source.bundle[0m
+2026-12-07T12:34:31.0860174Z [36;1mgit fetch Research/ScannerRecursiveOriginalOwner/source.bundle HEAD[0m
+2026-12-07T12:34:31.0860770Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = 448f1babc5b4bcdc12575e24787d23fef539c588[0m
+2026-12-07T12:34:31.0861647Z [36;1mprintf '%s  %s\n' 6999869b154d7c7d31a649fa06d11192c1a88202d66c8e56673226060e90d5d6 Research/ScannerActualColonReturn/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0862505Z [36;1mgit bundle verify Research/ScannerActualColonReturn/source.bundle[0m
+2026-12-07T12:34:31.0863147Z [36;1mgit fetch Research/ScannerActualColonReturn/source.bundle HEAD[0m
+2026-12-07T12:34:31.0863714Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = aedd9bfa47286bafa383b65794aa75c8c0b828cf[0m
+2026-12-07T12:34:31.0864611Z [36;1mprintf '%s  %s\n' d73cc2468c699b35d11e662d262a6d2f445d3d7a7aa5b8b2305839d3dd1719d2 Research/ScannerValueAncestorReturn/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0865489Z [36;1mgit bundle verify Research/ScannerValueAncestorReturn/source.bundle[0m
+2026-12-07T12:34:31.0866046Z [36;1mgit fetch Research/ScannerValueAncestorReturn/source.bundle HEAD[0m
+2026-12-07T12:34:31.0866858Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = b1f97dc223409e9976296fe0f68237294139c11e[0m
+2026-12-07T12:34:31.0867786Z [36;1mprintf '%s  %s\n' d18e602cd1ddd7b3966358420d8cb434bbc9dcad5a7d9988a9a3f9d1adb49cee Research/ScannerPairedOriginalRetention/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0868725Z [36;1mgit bundle verify Research/ScannerPairedOriginalRetention/source.bundle[0m
+2026-12-07T12:34:31.0869328Z [36;1mgit fetch Research/ScannerPairedOriginalRetention/source.bundle HEAD[0m
+2026-12-07T12:34:31.0869912Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = d36669980a85e05424a901b6b1790bcf9f8992a0[0m
+2026-12-07T12:34:31.0870803Z [36;1mprintf '%s  %s\n' d6224ceeef51e4dab8a884587ac66cbf20578c869af3a8c8d0be4f1fb6895a83 Research/ScannerColonPhysicalSource/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0871692Z [36;1mgit bundle verify Research/ScannerColonPhysicalSource/source.bundle[0m
+2026-12-07T12:34:31.0872264Z [36;1mgit fetch Research/ScannerColonPhysicalSource/source.bundle HEAD[0m
+2026-12-07T12:34:31.0872986Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = cf5fda6f05e429eb92d2e8918f578c0aea7df423[0m
+2026-12-07T12:34:31.0873876Z [36;1mprintf '%s  %s\n' 9612ace786ddf068a41e2c3f55a8cd00449372c3de935df0063af0480735318b Research/ScannerTypedExplicitStream/source.bundle | sha256sum --strict -c[0m
+2026-12-07T12:34:31.0874746Z [36;1mgit bundle verify Research/ScannerTypedExplicitStream/source.bundle[0m
+2026-12-07T12:34:31.0875298Z [36;1mgit fetch Research/ScannerTypedExplicitStream/source.bundle HEAD[0m
+2026-12-07T12:34:31.0875779Z [36;1mtest "$(git rev-parse FETCH_HEAD)" = "$SOURCE"[0m
+2026-12-07T12:34:31.0876189Z [36;1mtest "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"[0m
+2026-12-07T12:34:31.0876610Z [36;1mgit merge-base --is-ancestor "$OWNER" "$SOURCE"[0m
+2026-12-07T12:34:31.0877214Z [36;1mgit diff --exit-code "$OWNER" "$SOURCE" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests[0m
+2026-12-07T12:34:31.0877879Z [36;1mexisting=$(git ls-remote origin "refs/heads/$TARGET" | cut -f1)[0m
+2026-12-07T12:34:31.0878309Z [36;1mif [ -n "$existing" ]; then[0m
+2026-12-07T12:34:31.0878629Z [36;1m  test "$existing" = "$SOURCE"[0m
+2026-12-07T12:34:31.0878934Z [36;1melse[0m
+2026-12-07T12:34:31.0879231Z [36;1m  git push origin "$SOURCE:refs/heads/$TARGET"[0m
+2026-12-07T12:34:31.0879582Z [36;1mfi[0m
+2026-12-07T12:34:31.0879971Z [36;1mgit ls-remote origin "refs/heads/$TARGET" > publication/published-source.txt[0m
+2026-12-07T12:34:31.0880542Z [36;1mtest "$(cut -f1 publication/published-source.txt)" = "$SOURCE"[0m
+2026-12-07T12:34:31.0881170Z [36;1mgit ls-remote origin refs/heads/chore/scanner-eof-qualified > publication/original-after.txt[0m
+2026-12-07T12:34:31.0881835Z [36;1mcmp publication/original-before.txt publication/original-after.txt[0m
+2026-12-07T12:34:31.0882391Z [36;1mprintf '%s\t%s\t%s\n' "$TARGET" "$SOURCE" "$TREE" > publication/source.tsv[0m
+2026-12-07T12:34:31.0883244Z [36;1mfind publication -type f -print0 | sort -z | xargs -0 sha256sum > publication.sha256[0m
+2026-12-07T12:34:31.0921177Z shell: /usr/bin/bash -e {0}
+2026-12-07T12:34:31.0921514Z env:
+2026-12-07T12:34:31.0921813Z   SOURCE: db75b63fa2135f2d6f3bd7bcb8cd97ef5cc615ce
+2026-12-07T12:34:31.0922277Z   TREE: feeeb1134089e121504e74fcc7715c6f965c16fa
+2026-12-07T12:34:31.0922660Z   OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
+2026-12-07T12:34:31.0923251Z   TARGET: research/scanner-typed-explicit-stream-item576-qualified
+2026-12-07T12:34:31.0923713Z   ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
+2026-12-07T12:34:31.0924064Z ##[endgroup]
+2026-12-07T12:34:31.1058479Z Research/ScannerDocumentPrefix/source.bundle: OK
+2026-12-07T12:34:31.8289214Z From https://github.com/nasa-jpl/L4YAML
+2026-12-07T12:34:31.8290495Z  * branch              44b41bfcb907f86c52b3896288aa68059a2f176b -> FETCH_HEAD
+2026-12-07T12:34:31.8452474Z Research/ScannerDocumentPrefix/source.bundle is okay
+2026-12-07T12:34:31.8453722Z The bundle contains this ref:
+2026-12-07T12:34:31.8454437Z 455b576bcb74eb9db999ac399732a4a499596c5d HEAD
+2026-12-07T12:34:31.8455019Z The bundle requires these 2 refs:
+2026-12-07T12:34:31.8455513Z d29909ddbddb57b328280291347eda4541f6ebad 
+2026-12-07T12:34:31.8456114Z 4c4751598e47200c76b7669ba0f688ef34d64168 
+2026-12-07T12:34:31.8456827Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:31.8631244Z From Research/ScannerDocumentPrefix/source.bundle
+2026-12-07T12:34:31.8632118Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:31.8685001Z Research/ScannerSequenceR2/source.bundle: OK
+2026-12-07T12:34:31.8808954Z Research/ScannerSequenceR2/source.bundle is okay
+2026-12-07T12:34:31.8809542Z The bundle contains this ref:
+2026-12-07T12:34:31.8809977Z 40daec5a5ced6a61bbb9c926e86ecb4fca2fe8e9 HEAD
+2026-12-07T12:34:31.8810324Z The bundle requires this ref:
+2026-12-07T12:34:31.8810807Z 455b576bcb74eb9db999ac399732a4a499596c5d 
+2026-12-07T12:34:31.8811356Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:31.8977849Z From Research/ScannerSequenceR2/source.bundle
+2026-12-07T12:34:31.8978275Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:31.9027511Z Research/ScannerItem570/source.bundle: OK
+2026-12-07T12:34:31.9160736Z Research/ScannerItem570/source.bundle is okay
+2026-12-07T12:34:31.9161372Z The bundle contains this ref:
+2026-12-07T12:34:31.9162051Z 4032a7a4c942195efa8d1d46c38d9988f5e5c52d HEAD
+2026-12-07T12:34:31.9162683Z The bundle requires these 2 refs:
+2026-12-07T12:34:31.9163348Z 9a1797603c78244c9da2177318e8605bfe0ba325 
+2026-12-07T12:34:31.9163770Z 40daec5a5ced6a61bbb9c926e86ecb4fca2fe8e9 
+2026-12-07T12:34:31.9164197Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:31.9341919Z From Research/ScannerItem570/source.bundle
+2026-12-07T12:34:31.9342592Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:31.9396642Z Research/ScannerActualHistory/source.bundle: OK
+2026-12-07T12:34:31.9525105Z Research/ScannerActualHistory/source.bundle is okay
+2026-12-07T12:34:31.9525774Z The bundle contains this ref:
+2026-12-07T12:34:31.9526451Z 94638256e8b7b9866c025d97b24a856c06365979 HEAD
+2026-12-07T12:34:31.9527027Z The bundle requires this ref:
+2026-12-07T12:34:31.9527424Z 4032a7a4c942195efa8d1d46c38d9988f5e5c52d 
+2026-12-07T12:34:31.9527804Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:31.9700924Z From Research/ScannerActualHistory/source.bundle
+2026-12-07T12:34:31.9701545Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:31.9750861Z Research/ScannerQuestionHistory/source.bundle: OK
+2026-12-07T12:34:31.9876016Z Research/ScannerQuestionHistory/source.bundle is okay
+2026-12-07T12:34:31.9876659Z The bundle contains this ref:
+2026-12-07T12:34:31.9877146Z 86bd987d23b85691888ea9635af7534575e6926d HEAD
+2026-12-07T12:34:31.9877686Z The bundle requires this ref:
+2026-12-07T12:34:31.9878158Z 94638256e8b7b9866c025d97b24a856c06365979 
+2026-12-07T12:34:31.9878519Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.0050798Z From Research/ScannerQuestionHistory/source.bundle
+2026-12-07T12:34:32.0051442Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.0100406Z Research/ScannerInlineKeyRoute/source.bundle: OK
+2026-12-07T12:34:32.0225443Z Research/ScannerInlineKeyRoute/source.bundle is okay
+2026-12-07T12:34:32.0226139Z The bundle contains this ref:
+2026-12-07T12:34:32.0226691Z 6ec56da8138649a5a9cbb4ccc9cccf854adef72c HEAD
+2026-12-07T12:34:32.0227267Z The bundle requires this ref:
+2026-12-07T12:34:32.0227638Z 86bd987d23b85691888ea9635af7534575e6926d 
+2026-12-07T12:34:32.0227989Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.0398815Z From Research/ScannerInlineKeyRoute/source.bundle
+2026-12-07T12:34:32.0399501Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.0448740Z Research/ScannerFlowMotion/source.bundle: OK
+2026-12-07T12:34:32.0578099Z Research/ScannerFlowMotion/source.bundle is okay
+2026-12-07T12:34:32.0578819Z The bundle contains this ref:
+2026-12-07T12:34:32.0579414Z 3aa11c6cb8231923e62a0890671e8e5d7a239ccb HEAD
+2026-12-07T12:34:32.0580428Z The bundle requires this ref:
+2026-12-07T12:34:32.0581271Z 6ec56da8138649a5a9cbb4ccc9cccf854adef72c 
+2026-12-07T12:34:32.0581708Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.0790543Z From Research/ScannerFlowMotion/source.bundle
+2026-12-07T12:34:32.0791285Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.0862612Z Research/ScannerExecutedKeyRoute/source.bundle: OK
+2026-12-07T12:34:32.1052441Z Research/ScannerExecutedKeyRoute/source.bundle is okay
+2026-12-07T12:34:32.1053377Z The bundle contains this ref:
+2026-12-07T12:34:32.1054000Z 72fea8605520ba7e326420807aa94c2c4a5cb862 HEAD
+2026-12-07T12:34:32.1054621Z The bundle requires this ref:
+2026-12-07T12:34:32.1055060Z 3aa11c6cb8231923e62a0890671e8e5d7a239ccb 
+2026-12-07T12:34:32.1055422Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.1230865Z From Research/ScannerExecutedKeyRoute/source.bundle
+2026-12-07T12:34:32.1283757Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.1284441Z Research/ScannerTraceKeyProduction/source.bundle: OK
+2026-12-07T12:34:32.1413243Z Research/ScannerTraceKeyProduction/source.bundle is okay
+2026-12-07T12:34:32.1413920Z The bundle contains this ref:
+2026-12-07T12:34:32.1415411Z 10a7ba9df2b4866017c1d71d364ecf7c79bd3655 HEAD
+2026-12-07T12:34:32.1415772Z The bundle requires this ref:
+2026-12-07T12:34:32.1416066Z 72fea8605520ba7e326420807aa94c2c4a5cb862 
+2026-12-07T12:34:32.1416388Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.1608831Z From Research/ScannerTraceKeyProduction/source.bundle
+2026-12-07T12:34:32.1609251Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.1662358Z Research/ScannerLineSpan/source.bundle: OK
+2026-12-07T12:34:32.1794464Z Research/ScannerLineSpan/source.bundle is okay
+2026-12-07T12:34:32.1794864Z The bundle contains this ref:
+2026-12-07T12:34:32.1795186Z 6997da7c401795abacfd9b7d7c9545c2b2f5142b HEAD
+2026-12-07T12:34:32.1795519Z The bundle requires these 2 refs:
+2026-12-07T12:34:32.1795835Z 9a1797603c78244c9da2177318e8605bfe0ba325 
+2026-12-07T12:34:32.1796158Z 10a7ba9df2b4866017c1d71d364ecf7c79bd3655 
+2026-12-07T12:34:32.1796469Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.1970343Z From Research/ScannerLineSpan/source.bundle
+2026-12-07T12:34:32.1970743Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.2019206Z Research/ScannerScalarRead/source.bundle: OK
+2026-12-07T12:34:32.2143240Z Research/ScannerScalarRead/source.bundle is okay
+2026-12-07T12:34:32.2143643Z The bundle contains this ref:
+2026-12-07T12:34:32.2143955Z 89ccdf6e3fb3213c4b9be2cf505a84e5d14dba13 HEAD
+2026-12-07T12:34:32.2144291Z The bundle requires this ref:
+2026-12-07T12:34:32.2144571Z 6997da7c401795abacfd9b7d7c9545c2b2f5142b 
+2026-12-07T12:34:32.2144924Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.2321102Z From Research/ScannerScalarRead/source.bundle
+2026-12-07T12:34:32.2321501Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.2369773Z Research/ScannerPropertyRead/source.bundle: OK
+2026-12-07T12:34:32.2495790Z Research/ScannerPropertyRead/source.bundle is okay
+2026-12-07T12:34:32.2496182Z The bundle contains this ref:
+2026-12-07T12:34:32.2496471Z 3e54257d90091602b9f558e0e74a42d5c5aec4a2 HEAD
+2026-12-07T12:34:32.2496788Z The bundle requires these 2 refs:
+2026-12-07T12:34:32.2497070Z 1d50c91879c8647851f424cbcddec4028366c1c6 
+2026-12-07T12:34:32.2497422Z 89ccdf6e3fb3213c4b9be2cf505a84e5d14dba13 
+2026-12-07T12:34:32.2497943Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.2670041Z From Research/ScannerPropertyRead/source.bundle
+2026-12-07T12:34:32.2670448Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.2719170Z Research/ScannerRuntimeKeyReturn/source.bundle: OK
+2026-12-07T12:34:32.2842373Z Research/ScannerRuntimeKeyReturn/source.bundle is okay
+2026-12-07T12:34:32.2843013Z The bundle contains this ref:
+2026-12-07T12:34:32.2843508Z dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b HEAD
+2026-12-07T12:34:32.2844403Z The bundle requires this ref:
+2026-12-07T12:34:32.2844873Z 3e54257d90091602b9f558e0e74a42d5c5aec4a2 
+2026-12-07T12:34:32.2845674Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.3025046Z From Research/ScannerRuntimeKeyReturn/source.bundle
+2026-12-07T12:34:32.3025460Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.3074948Z Research/ScannerFreshEmptyReturn/source.bundle: OK
+2026-12-07T12:34:32.3200724Z Research/ScannerFreshEmptyReturn/source.bundle is okay
+2026-12-07T12:34:32.3201125Z The bundle contains this ref:
+2026-12-07T12:34:32.3201416Z 132a2995543d0942b0eafe4ce18727483450963d HEAD
+2026-12-07T12:34:32.3201748Z The bundle requires this ref:
+2026-12-07T12:34:32.3202038Z dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b 
+2026-12-07T12:34:32.3202423Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.3374754Z From Research/ScannerFreshEmptyReturn/source.bundle
+2026-12-07T12:34:32.3375173Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.3424124Z Research/ScannerUnderRunOrigin/source.bundle: OK
+2026-12-07T12:34:32.3548355Z Research/ScannerUnderRunOrigin/source.bundle is okay
+2026-12-07T12:34:32.3548751Z The bundle contains this ref:
+2026-12-07T12:34:32.3549056Z 16cb389aaf3a91dd510a0e13ace7c761f6308b09 HEAD
+2026-12-07T12:34:32.3549384Z The bundle requires this ref:
+2026-12-07T12:34:32.3549658Z 132a2995543d0942b0eafe4ce18727483450963d 
+2026-12-07T12:34:32.3550130Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.3721484Z From Research/ScannerUnderRunOrigin/source.bundle
+2026-12-07T12:34:32.3770827Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.3771468Z Research/ScannerPairedMapSource/source.bundle: OK
+2026-12-07T12:34:32.3897877Z Research/ScannerPairedMapSource/source.bundle is okay
+2026-12-07T12:34:32.3898556Z The bundle contains this ref:
+2026-12-07T12:34:32.3899095Z e79bcd1ba51e2722d05edce61bdaac931cee00c9 HEAD
+2026-12-07T12:34:32.3899690Z The bundle requires these 2 refs:
+2026-12-07T12:34:32.3900195Z 16cb389aaf3a91dd510a0e13ace7c761f6308b09 
+2026-12-07T12:34:32.3900730Z 44b41bfcb907f86c52b3896288aa68059a2f176b 
+2026-12-07T12:34:32.3901241Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.4072079Z From Research/ScannerPairedMapSource/source.bundle
+2026-12-07T12:34:32.4072696Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.4119963Z Research/ScannerQuestionGeometry/source.bundle: OK
+2026-12-07T12:34:32.4243332Z Research/ScannerQuestionGeometry/source.bundle is okay
+2026-12-07T12:34:32.4244115Z The bundle contains this ref:
+2026-12-07T12:34:32.4244728Z 8c0b6dd94a0ef94aef52057f3b8c6bf8fff1dd75 HEAD
+2026-12-07T12:34:32.4245409Z The bundle requires this ref:
+2026-12-07T12:34:32.4245997Z e79bcd1ba51e2722d05edce61bdaac931cee00c9 
+2026-12-07T12:34:32.4246582Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.4414611Z From Research/ScannerQuestionGeometry/source.bundle
+2026-12-07T12:34:32.4415269Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.4461976Z Research/ScannerSameRowQuestion/source.bundle: OK
+2026-12-07T12:34:32.4585006Z Research/ScannerSameRowQuestion/source.bundle is okay
+2026-12-07T12:34:32.4585642Z The bundle contains this ref:
+2026-12-07T12:34:32.4586135Z 4d226aa744040d9ba354bcf0aaf8d34b666a4ff3 HEAD
+2026-12-07T12:34:32.4586692Z The bundle requires this ref:
+2026-12-07T12:34:32.4587178Z 8c0b6dd94a0ef94aef52057f3b8c6bf8fff1dd75 
+2026-12-07T12:34:32.4587565Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.4756752Z From Research/ScannerSameRowQuestion/source.bundle
+2026-12-07T12:34:32.4757367Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.4806942Z Research/ScannerPairedSequenceSource/source.bundle: OK
+2026-12-07T12:34:32.4932241Z Research/ScannerPairedSequenceSource/source.bundle is okay
+2026-12-07T12:34:32.4933119Z The bundle contains this ref:
+2026-12-07T12:34:32.4933639Z 093ef078c56687e83b90dd0bb360add2ac2e9149 HEAD
+2026-12-07T12:34:32.4934203Z The bundle requires this ref:
+2026-12-07T12:34:32.4934668Z 4d226aa744040d9ba354bcf0aaf8d34b666a4ff3 
+2026-12-07T12:34:32.4935277Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.5106865Z From Research/ScannerPairedSequenceSource/source.bundle
+2026-12-07T12:34:32.5107539Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.5157275Z Research/ScannerOriginalReturnContext/source.bundle: OK
+2026-12-07T12:34:32.5282134Z Research/ScannerOriginalReturnContext/source.bundle is okay
+2026-12-07T12:34:32.5283084Z The bundle contains this ref:
+2026-12-07T12:34:32.5283677Z 4b46ff7c842db7da54b0fbc4ce262ae81550fce4 HEAD
+2026-12-07T12:34:32.5284347Z The bundle requires this ref:
+2026-12-07T12:34:32.5284834Z 093ef078c56687e83b90dd0bb360add2ac2e9149 
+2026-12-07T12:34:32.5285248Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.5454679Z From Research/ScannerOriginalReturnContext/source.bundle
+2026-12-07T12:34:32.5455316Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.5505759Z Research/ScannerRecursiveOriginalOwner/source.bundle: OK
+2026-12-07T12:34:32.5631427Z Research/ScannerRecursiveOriginalOwner/source.bundle is okay
+2026-12-07T12:34:32.5632179Z The bundle contains this ref:
+2026-12-07T12:34:32.5632889Z 448f1babc5b4bcdc12575e24787d23fef539c588 HEAD
+2026-12-07T12:34:32.5633502Z The bundle requires this ref:
+2026-12-07T12:34:32.5633922Z 4b46ff7c842db7da54b0fbc4ce262ae81550fce4 
+2026-12-07T12:34:32.5634277Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.5804254Z From Research/ScannerRecursiveOriginalOwner/source.bundle
+2026-12-07T12:34:32.5804915Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.5852649Z Research/ScannerActualColonReturn/source.bundle: OK
+2026-12-07T12:34:32.5975885Z Research/ScannerActualColonReturn/source.bundle is okay
+2026-12-07T12:34:32.5976562Z The bundle contains this ref:
+2026-12-07T12:34:32.5977099Z aedd9bfa47286bafa383b65794aa75c8c0b828cf HEAD
+2026-12-07T12:34:32.5977685Z The bundle requires this ref:
+2026-12-07T12:34:32.5978164Z 448f1babc5b4bcdc12575e24787d23fef539c588 
+2026-12-07T12:34:32.5978540Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.6149350Z From Research/ScannerActualColonReturn/source.bundle
+2026-12-07T12:34:32.6149995Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.6200427Z Research/ScannerValueAncestorReturn/source.bundle: OK
+2026-12-07T12:34:32.6324930Z Research/ScannerValueAncestorReturn/source.bundle is okay
+2026-12-07T12:34:32.6325349Z The bundle contains this ref:
+2026-12-07T12:34:32.6325648Z b1f97dc223409e9976296fe0f68237294139c11e HEAD
+2026-12-07T12:34:32.6325970Z The bundle requires this ref:
+2026-12-07T12:34:32.6326249Z aedd9bfa47286bafa383b65794aa75c8c0b828cf 
+2026-12-07T12:34:32.6326707Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.6496078Z From Research/ScannerValueAncestorReturn/source.bundle
+2026-12-07T12:34:32.6496486Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.6545111Z Research/ScannerPairedOriginalRetention/source.bundle: OK
+2026-12-07T12:34:32.6668750Z Research/ScannerPairedOriginalRetention/source.bundle is okay
+2026-12-07T12:34:32.6669444Z The bundle contains this ref:
+2026-12-07T12:34:32.6669748Z d36669980a85e05424a901b6b1790bcf9f8992a0 HEAD
+2026-12-07T12:34:32.6670063Z The bundle requires this ref:
+2026-12-07T12:34:32.6670417Z b1f97dc223409e9976296fe0f68237294139c11e 
+2026-12-07T12:34:32.6670941Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.6838365Z From Research/ScannerPairedOriginalRetention/source.bundle
+2026-12-07T12:34:32.6838789Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.6886366Z Research/ScannerColonPhysicalSource/source.bundle: OK
+2026-12-07T12:34:32.7009045Z Research/ScannerColonPhysicalSource/source.bundle is okay
+2026-12-07T12:34:32.7009692Z The bundle contains this ref:
+2026-12-07T12:34:32.7010009Z cf5fda6f05e429eb92d2e8918f578c0aea7df423 HEAD
+2026-12-07T12:34:32.7010326Z The bundle requires this ref:
+2026-12-07T12:34:32.7010595Z d36669980a85e05424a901b6b1790bcf9f8992a0 
+2026-12-07T12:34:32.7011158Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.7178982Z From Research/ScannerColonPhysicalSource/source.bundle
+2026-12-07T12:34:32.7179610Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.7229298Z Research/ScannerTypedExplicitStream/source.bundle: OK
+2026-12-07T12:34:32.7352390Z Research/ScannerTypedExplicitStream/source.bundle is okay
+2026-12-07T12:34:32.7353091Z The bundle contains this ref:
+2026-12-07T12:34:32.7353582Z db75b63fa2135f2d6f3bd7bcb8cd97ef5cc615ce HEAD
+2026-12-07T12:34:32.7354090Z The bundle requires this ref:
+2026-12-07T12:34:32.7354602Z cf5fda6f05e429eb92d2e8918f578c0aea7df423 
+2026-12-07T12:34:32.7355137Z The bundle uses this hash algorithm: sha1
+2026-12-07T12:34:32.7768139Z From Research/ScannerTypedExplicitStream/source.bundle
+2026-12-07T12:34:32.7768744Z  * branch              HEAD       -> FETCH_HEAD
+2026-12-07T12:34:32.7874191Z diff --git a/L4YAML/Proofs/Serialization/TraceOf/DocBridge.lean b/L4YAML/Proofs/Serialization/TraceOf/DocBridge.lean
+2026-12-07T12:34:32.7875240Z index 61c99dda..a684d6dc 100644
+2026-12-07T12:34:32.7875825Z --- a/L4YAML/Proofs/Serialization/TraceOf/DocBridge.lean
+2026-12-07T12:34:32.7876522Z +++ b/L4YAML/Proofs/Serialization/TraceOf/DocBridge.lean
+2026-12-07T12:34:32.7877869Z @@ -865,14 +865,14 @@ lemma TLYamlStream.closeSuffix {s s₁ s₂ s' : SurfPos} {e : List Event}
+2026-12-07T12:34:32.7878522Z      (TPlus.mk _ _ _ _ [] (TLDocumentSuffix.mk s₁ s₂ s' hm hc) (TStar.nil _))
+2026-12-07T12:34:32.7878966Z      (GStar.nil _) (TOpt.none _) (TStar.nil _)
+2026-12-07T12:34:32.7879377Z  
+2026-12-07T12:34:32.7880034Z -/-- `---` body: an explicit document continues the stream (the twin of `h_doc_route`). -/
+2026-12-07T12:34:32.7880881Z +/-- `---` body: the explicit-only `[211]` rule continues the stream
+2026-12-07T12:34:32.7881630Z +without admitting a bare document (the twin of `h_doc_route`). -/
+2026-12-07T12:34:32.7882341Z  lemma TLYamlStream.explicitRoute {s s₁ s₂ s₃ s' : SurfPos} {e eb : List Event}
+2026-12-07T12:34:32.7883244Z      (h : TLYamlStream s s₁ e) (hp : GStar SLDocumentPrefix s₁ s₂)
+2026-12-07T12:34:32.7883784Z      (hde : SCDirectivesEnd s₂ s₃) (hb : TLExplicitBody s₃ s' eb) :
+2026-12-07T12:34:32.7887950Z      TLYamlStream s s' (e ++ .beginDocument :: eb) := by
+2026-12-07T12:34:32.7888773Z -  simpa using TLYamlStream.implicitContinue s s₁ s₂ s' s' e (.beginDocument :: eb) [] h hp
+2026-12-07T12:34:32.7889303Z -    (TOpt.some _ _ _ (TLAnyDocument.explicit _ _ _
+2026-12-07T12:34:32.7889788Z -      (TLExplicitDocument.withContent s₂ s₃ s' eb hde hb))) (TStar.nil _)
+2026-12-07T12:34:32.7890462Z +  simpa using TLYamlStream.explicitContinue s s₁ s₂ s' s' e (.beginDocument :: eb) [] h hp
+2026-12-07T12:34:32.7891134Z +    (TOpt.some _ _ _ (TLExplicitDocument.withContent s₂ s₃ s' eb hde hb)) (TStar.nil _)
+2026-12-07T12:34:32.7891552Z  
+2026-12-07T12:34:32.7891915Z  /-- Where a `%` run may start (the twin of item 138's `PendingNode.dirRoute` domain): behind it is
+2026-12-07T12:34:32.7892614Z  `[202]*` alone, or a stream, `[205]+` and `[202]*` — `[211]`'s two arms that take `l-any-document`. -/
+2026-12-07T12:34:32.7893663Z diff --git a/L4YAML/Proofs/Serialization/TraceOf/Document.lean b/L4YAML/Proofs/Serialization/TraceOf/Document.lean
+2026-12-07T12:34:32.7894229Z index 29f20ab3..ad88ee56 100644
+2026-12-07T12:34:32.7894539Z --- a/L4YAML/Proofs/Serialization/TraceOf/Document.lean
+2026-12-07T12:34:32.7894916Z +++ b/L4YAML/Proofs/Serialization/TraceOf/Document.lean
+2026-12-07T12:34:32.7895279Z @@ -68,8 +68,10 @@ inductive TLDocumentSuffix : TRel where
+2026-12-07T12:34:32.7895680Z        SCDocumentEnd s s₁ → SSLComments s₁ s' →
+2026-12-07T12:34:32.7895997Z        TLDocumentSuffix s s' [.endDocument]
+2026-12-07T12:34:32.7896270Z  
+2026-12-07T12:34:32.7896614Z -/-- Annotated `[211] l-yaml-stream` — the three grammar constructors of
+2026-12-07T12:34:32.7897034Z -`SLYamlStream`, without `scannerDrop`. -/
+2026-12-07T12:34:32.7897386Z +/-- Annotated `[211] l-yaml-stream`, without `scannerDrop`.
+2026-12-07T12:34:32.7897840Z +`explicitContinue` exposes the specification's explicit-only continuation
+2026-12-07T12:34:32.7898696Z +directly. The older unrestricted `implicitContinue` remains available for
+2026-12-07T12:34:32.7899229Z +existing gap/refutation results; scanner assurance paths must not use it. -/
+2026-12-07T12:34:32.7899665Z  inductive TLYamlStream : TRel where
+2026-12-07T12:34:32.7900045Z    | single (s s₁ s₂ s' : SurfPos) (e₁ e₂ : List Event) :
+2026-12-07T12:34:32.7900408Z        GStar SLDocumentPrefix s s₁ →
+2026-12-07T12:34:32.7900715Z @@ -89,6 +91,15 @@ inductive TLYamlStream : TRel where
+2026-12-07T12:34:32.7901061Z        TOpt TLAnyDocument s₂ s₃ e₁ →
+2026-12-07T12:34:32.7901384Z        TStar TLDocumentSuffix s₃ s' e₂ →
+2026-12-07T12:34:32.7901706Z        TLYamlStream s s' (e₀ ++ e₁ ++ e₂)
+2026-12-07T12:34:32.7902077Z +  /-- `[211]` continuation by prefixes and an optional EXPLICIT document.
+2026-12-07T12:34:32.7902559Z +      In the empty-document arm this extends the stream by comments alone.
+2026-12-07T12:34:32.7903426Z +      It never admits an arbitrary bare document after an existing stream. -/
+2026-12-07T12:34:32.7904016Z +  | explicitContinue (s s₁ s₂ s₃ s' : SurfPos) (e₀ e₁ e₂ : List Event) :
+2026-12-07T12:34:32.7904434Z +      TLYamlStream s s₁ e₀ →
+2026-12-07T12:34:32.7904731Z +      GStar SLDocumentPrefix s₁ s₂ →
+2026-12-07T12:34:32.7905053Z +      TOpt TLExplicitDocument s₂ s₃ e₁ →
+2026-12-07T12:34:32.7905386Z +      TStar TLDocumentSuffix s₃ s' e₂ →
+2026-12-07T12:34:32.7905707Z +      TLYamlStream s s' (e₀ ++ e₁ ++ e₂)
+2026-12-07T12:34:32.7905963Z  
+2026-12-07T12:34:32.7906269Z  /-- The serialization trace of a whole input, by the annotated grammar. -/
+2026-12-07T12:34:32.7906713Z  def TraceOf (input : String) (ev : List Event) : Prop :=
+2026-12-07T12:34:32.7907351Z diff --git a/L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean b/L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean
+2026-12-07T12:34:32.7907941Z index 3d5a85aa..b2d1c24f 100644
+2026-12-07T12:34:32.7908264Z --- a/L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean
+2026-12-07T12:34:32.7908668Z +++ b/L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean
+2026-12-07T12:34:32.7909226Z @@ -50,7 +50,7 @@ open L4YAML.Proofs.Serialization.TraceOf.ContentBridge (accum_step_content_trace
+2026-12-07T12:34:32.7909881Z  lemma TLYamlStream.extendComments {s s₁ s' : SurfPos} {e : List Event}
+2026-12-07T12:34:32.7910428Z      (h : TLYamlStream s s₁ e) (hcol : s₁.col = 0) (hc : SSLComments s₁ s') :
+2026-12-07T12:34:32.7910823Z      TLYamlStream s s' e := by
+2026-12-07T12:34:32.7911223Z -  simpa using TLYamlStream.implicitContinue s s₁ s' s' s' e [] [] h
+2026-12-07T12:34:32.7911745Z +  simpa using TLYamlStream.explicitContinue s s₁ s' s' s' e [] [] h
+2026-12-07T12:34:32.7912343Z      (GStar.cons s₁ s' s' (SLDocumentPrefix.comments s₁ s' (SSLComments_to_GStar s₁ s' hc hcol))
+2026-12-07T12:34:32.7912960Z        (GStar.nil _))
+2026-12-07T12:34:32.7913197Z      (TOpt.none _) (TStar.nil _)
+2026-12-07T12:34:32.7925563Z ##[error]Process completed with exit code 1.
+2026-12-07T12:34:32.8030944Z ##[group]Run actions/upload-artifact@v4
+2026-12-07T12:34:32.8031279Z with:
+2026-12-07T12:34:32.8031595Z   name: scanner-typed-explicit-stream-publication-47813301638
+2026-12-07T12:34:32.8032005Z   path: publication
+publication.sha256
+
+2026-12-07T12:34:32.8032295Z   retention-days: 90
+2026-12-07T12:34:32.8032527Z   if-no-files-found: warn
+2026-12-07T12:34:32.8032918Z   compression-level: 6
+2026-12-07T12:34:32.8033151Z   overwrite: false
+2026-12-07T12:34:32.8033388Z   include-hidden-files: false
+2026-12-07T12:34:32.8033640Z env:
+2026-12-07T12:34:32.8033875Z   SOURCE: db75b63fa2135f2d6f3bd7bcb8cd97ef5cc615ce
+2026-12-07T12:34:32.8034211Z   TREE: feeeb1134089e121504e74fcc7715c6f965c16fa
+2026-12-07T12:34:32.8034530Z   OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
+2026-12-07T12:34:32.8034941Z   TARGET: research/scanner-typed-explicit-stream-item576-qualified
+2026-12-07T12:34:32.8035367Z   ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
+2026-12-07T12:34:32.8035675Z ##[endgroup]
+2026-12-07T12:34:32.9748027Z (node:2591) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-07T12:34:32.9749128Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-07T12:34:32.9816909Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-07T12:34:32.9825757Z The least common ancestor is /home/runner/work/L4YAML/L4YAML. This will be the root directory of the artifact
+2026-12-07T12:34:32.9826954Z With the provided path, there will be 1 file uploaded
+2026-12-07T12:34:32.9828093Z Artifact name is valid!
+2026-12-07T12:34:32.9828730Z Root directory input is valid!
+2026-12-07T12:34:33.3860483Z Beginning upload of artifact content to blob storage
+2026-12-07T12:34:33.4055562Z (node:2591) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-07T12:34:33.7159134Z Uploaded bytes 249
+2026-12-07T12:34:33.8014438Z Finished uploading artifact content to blob storage!
+2026-12-07T12:34:33.8034218Z SHA256 digest of uploaded artifact zip is 6897568b2d38dfcc90776337d926bdbbba7aa673e7f6d1aed0b119d28b58b113
+2026-12-07T12:34:33.8035207Z Finalizing artifact upload
+2026-12-07T12:34:34.1805283Z Artifact scanner-typed-explicit-stream-publication-47813301638.zip successfully finalized. Artifact ID 16061165359
+2026-12-07T12:34:34.1806492Z Artifact scanner-typed-explicit-stream-publication-47813301638 has been successfully uploaded! Final size is 249 bytes. Artifact ID is 16061165359
+2026-12-07T12:34:34.1813124Z Artifact download URL: https://github.com/metalogiclabs/L4YAML/actions/runs/47813301638/artifacts/16061165359
+2026-12-07T12:34:34.2036128Z Post job cleanup.
+2026-12-07T12:34:34.2911088Z [command]/usr/bin/git version
+2026-12-07T12:34:34.2957453Z git version 2.56.1
+2026-12-07T12:34:34.3005711Z Temporarily overriding HOME='/home/runner/work/_temp/03c5b60d-f35b-46b3-ab98-d1df9c8c1c04' before making global git config changes
+2026-12-07T12:34:34.3007116Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-07T12:34:34.3011862Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/L4YAML/L4YAML
+2026-12-07T12:34:34.3059920Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-07T12:34:34.3101097Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-07T12:34:34.3433591Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-07T12:34:34.3536264Z http.https://github.com/.extraheader
+2026-12-07T12:34:34.3538035Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-07T12:34:34.3540416Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-07T12:34:34.3893604Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-07T12:34:34.3932941Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-07T12:34:34.4353729Z Cleaning up orphan processes
+2026-12-07T12:34:34.4734511Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

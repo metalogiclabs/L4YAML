@@ -1,0 +1,156 @@
+name: Publish already qualified typed explicit continuation with exact three-file boundary
+'on':
+  push:
+    branches:
+    - publish/scanner-typed-explicit-stream-item576
+permissions:
+  contents: read
+  actions: read
+jobs:
+  publish-exact-qualified-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    env:
+      SOURCE: db75b63fa2135f2d6f3bd7bcb8cd97ef5cc615ce
+      TREE: feeeb1134089e121504e74fcc7715c6f965c16fa
+      OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
+      TARGET: research/scanner-typed-explicit-stream-item576-qualified
+      ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Verify existing successful full/default qualification and provider receipt
+      run: 'set -Eeuo pipefail
+
+        mkdir -p publication
+
+        gh api repos/metalogiclabs/L4YAML/actions/jobs/146608970731 > publication/qualification-job.json
+
+        gh api repos/metalogiclabs/L4YAML/actions/artifacts/16059753412 > publication/qualification-artifact.json
+
+        python3 - <<''RECEIPT_GATE''
+
+        import json
+
+        job=json.load(open(''publication/qualification-job.json''));artifact=json.load(open(''publication/qualification-artifact.json''))
+
+        assert job[''run_id'']==47813301638 and job[''id'']==146608970731 and job[''status'']==''completed'' and job[''conclusion'']==''success''
+
+        assert artifact[''id'']==16059753412 and artifact[''size_in_bytes'']==1249524
+
+        assert artifact[''digest'']==''sha256:d981157363871cb5dc4756e4eb227f110135931c1495f3a2ca4fe190f382d3d4''
+
+        assert artifact[''workflow_run''][''head_sha'']==''96f216e66fa750f9033f4ee0efc3f4691ea18d78''
+
+        print(''Independent full/default qualification job and exact provider artifact identity PASS'')
+
+        RECEIPT_GATE
+
+        '
+    - name: Restore exact qualified source,verify all receipt bytes,and publish with exact production pins
+      run: "set -Eeuo pipefail\nmkdir -p publication\nprintf '%s  %s\\n' b10ca6738b3d8973cb8188b3b863f85710f846f18b57c1041dc519c90e5a6b6f\
+        \ Research/ScannerDocumentPrefix/source.bundle | sha256sum --strict -c\ngit ls-remote origin refs/heads/chore/scanner-eof-qualified\
+        \ > publication/original-before.txt\ntest \"$(cut -f1 publication/original-before.txt)\" = \"$ORIGINAL\"\ngit fetch\
+        \ https://github.com/nasa-jpl/L4YAML.git \"$OWNER\"\ngit bundle verify Research/ScannerDocumentPrefix/source.bundle\n\
+        git fetch Research/ScannerDocumentPrefix/source.bundle HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = 455b576bcb74eb9db999ac399732a4a499596c5d\n\
+        printf '%s  %s\\n' abd353fc40521f2a03303c608b908491dd31e832bba3a0e868642122c91ab52f Research/ScannerSequenceR2/source.bundle\
+        \ | sha256sum --strict -c\ngit bundle verify Research/ScannerSequenceR2/source.bundle\ngit fetch Research/ScannerSequenceR2/source.bundle\
+        \ HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = 40daec5a5ced6a61bbb9c926e86ecb4fca2fe8e9\nprintf '%s  %s\\n' 4a97d00d3befa50dd75456ae03fa72dc4d111690f5da573cb189aab3e96c20e0\
+        \ Research/ScannerItem570/source.bundle | sha256sum --strict -c\ngit bundle verify Research/ScannerItem570/source.bundle\n\
+        git fetch Research/ScannerItem570/source.bundle HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = 4032a7a4c942195efa8d1d46c38d9988f5e5c52d\n\
+        printf '%s  %s\\n' 67a28f961bf34fa83d9be36bdfd81eb38bad712a33d847422075479164a578c6 Research/ScannerActualHistory/source.bundle\
+        \ | sha256sum --strict -c\ngit bundle verify Research/ScannerActualHistory/source.bundle\ngit fetch Research/ScannerActualHistory/source.bundle\
+        \ HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = 94638256e8b7b9866c025d97b24a856c06365979\nprintf '%s  %s\\n' 77348bf98fea36bfbf5598de84114e22d6d3bd8e92506376cca6573b11704714\
+        \ Research/ScannerQuestionHistory/source.bundle | sha256sum --strict -c\ngit bundle verify Research/ScannerQuestionHistory/source.bundle\n\
+        git fetch Research/ScannerQuestionHistory/source.bundle HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = 86bd987d23b85691888ea9635af7534575e6926d\n\
+        printf '%s  %s\\n' fadf821f8589b53e76e3ea8dab318ba83f405e8b5e9a5654c063e848ac42e384 Research/ScannerInlineKeyRoute/source.bundle\
+        \ | sha256sum --strict -c\ngit bundle verify Research/ScannerInlineKeyRoute/source.bundle\ngit fetch Research/ScannerInlineKeyRoute/source.bundle\
+        \ HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = 6ec56da8138649a5a9cbb4ccc9cccf854adef72c\nprintf '%s  %s\\n' 9b00128a8538c9d96d4c520ee87947e081cecef8d129f53bcc4aedac166f9c4a\
+        \ Research/ScannerFlowMotion/source.bundle | sha256sum --strict -c\ngit bundle verify Research/ScannerFlowMotion/source.bundle\n\
+        git fetch Research/ScannerFlowMotion/source.bundle HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = 3aa11c6cb8231923e62a0890671e8e5d7a239ccb\n\
+        printf '%s  %s\\n' fc922b06c7924e7e40e0af31c82a9f633868ad71171c427a9d7a98764e884c3a Research/ScannerExecutedKeyRoute/source.bundle\
+        \ | sha256sum --strict -c\ngit bundle verify Research/ScannerExecutedKeyRoute/source.bundle\ngit fetch Research/ScannerExecutedKeyRoute/source.bundle\
+        \ HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = 72fea8605520ba7e326420807aa94c2c4a5cb862\nprintf '%s  %s\\n' 13dbb8b6d856d8ed55f8c9921353eee5fbdefdf4855a5a0083b561b756daa61f\
+        \ Research/ScannerTraceKeyProduction/source.bundle | sha256sum --strict -c\ngit bundle verify Research/ScannerTraceKeyProduction/source.bundle\n\
+        git fetch Research/ScannerTraceKeyProduction/source.bundle HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = 10a7ba9df2b4866017c1d71d364ecf7c79bd3655\n\
+        printf '%s  %s\\n' fa276900f8c51286e8a5c377d81604a1b92dab26a5b6993ebe6306902e29de29 Research/ScannerLineSpan/source.bundle\
+        \ | sha256sum --strict -c\ngit bundle verify Research/ScannerLineSpan/source.bundle\ngit fetch Research/ScannerLineSpan/source.bundle\
+        \ HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = 6997da7c401795abacfd9b7d7c9545c2b2f5142b\nprintf '%s  %s\\n' 15826521b8418557f7c24b74e4bc6b6a43b0bf5c37ed468d9e212fd29c3f7dd2\
+        \ Research/ScannerScalarRead/source.bundle | sha256sum --strict -c\ngit bundle verify Research/ScannerScalarRead/source.bundle\n\
+        git fetch Research/ScannerScalarRead/source.bundle HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = 89ccdf6e3fb3213c4b9be2cf505a84e5d14dba13\n\
+        printf '%s  %s\\n' 1a6395b88bfd686dbe5e368fe93f20e2c32040ca677cd5151c5855a98aa49fae Research/ScannerPropertyRead/source.bundle\
+        \ | sha256sum --strict -c\ngit bundle verify Research/ScannerPropertyRead/source.bundle\ngit fetch Research/ScannerPropertyRead/source.bundle\
+        \ HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = 3e54257d90091602b9f558e0e74a42d5c5aec4a2\nprintf '%s  %s\\n' 81db38ab32fe5b4bfb50c5ae64ec6decc742bef53fce965cea3d711f840f2dbe\
+        \ Research/ScannerRuntimeKeyReturn/source.bundle | sha256sum --strict -c\ngit bundle verify Research/ScannerRuntimeKeyReturn/source.bundle\n\
+        git fetch Research/ScannerRuntimeKeyReturn/source.bundle HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b\n\
+        printf '%s  %s\\n' 734eef6edff03230ad2946522f5f29c250ffea44ed410cba55b27a3347684547 Research/ScannerFreshEmptyReturn/source.bundle\
+        \ | sha256sum --strict -c\ngit bundle verify Research/ScannerFreshEmptyReturn/source.bundle\ngit fetch Research/ScannerFreshEmptyReturn/source.bundle\
+        \ HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = 132a2995543d0942b0eafe4ce18727483450963d\nprintf '%s  %s\\n' 9e17f37e10f7f3c73e0e2bb46011372cce45eb58d04a195285a0689e60716b12\
+        \ Research/ScannerUnderRunOrigin/source.bundle | sha256sum --strict -c\ngit bundle verify Research/ScannerUnderRunOrigin/source.bundle\n\
+        git fetch Research/ScannerUnderRunOrigin/source.bundle HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = 16cb389aaf3a91dd510a0e13ace7c761f6308b09\n\
+        printf '%s  %s\\n' b32a19de830af3444cf2fe8209e69824eb9e2c6d81e3fda3ca077810ebf471d3 Research/ScannerPairedMapSource/source.bundle\
+        \ | sha256sum --strict -c\ngit bundle verify Research/ScannerPairedMapSource/source.bundle\ngit fetch Research/ScannerPairedMapSource/source.bundle\
+        \ HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = e79bcd1ba51e2722d05edce61bdaac931cee00c9\nprintf '%s  %s\\n' 25961d5c7cf0ef9da0dbd6116e39f495562ea3d49f56c8d95880cca1aeaa1b4b\
+        \ Research/ScannerQuestionGeometry/source.bundle | sha256sum --strict -c\ngit bundle verify Research/ScannerQuestionGeometry/source.bundle\n\
+        git fetch Research/ScannerQuestionGeometry/source.bundle HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = 8c0b6dd94a0ef94aef52057f3b8c6bf8fff1dd75\n\
+        printf '%s  %s\\n' 509acd388d5e5e105c3e38a20b852049fc040e5c976691538ca226b34db0b492 Research/ScannerSameRowQuestion/source.bundle\
+        \ | sha256sum --strict -c\ngit bundle verify Research/ScannerSameRowQuestion/source.bundle\ngit fetch Research/ScannerSameRowQuestion/source.bundle\
+        \ HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = 4d226aa744040d9ba354bcf0aaf8d34b666a4ff3\nprintf '%s  %s\\n' a7e8a6b6702f746fd34b539ea3d21173725c9add88a4e8e12c824c5f82864faf\
+        \ Research/ScannerPairedSequenceSource/source.bundle | sha256sum --strict -c\ngit bundle verify Research/ScannerPairedSequenceSource/source.bundle\n\
+        git fetch Research/ScannerPairedSequenceSource/source.bundle HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = 093ef078c56687e83b90dd0bb360add2ac2e9149\n\
+        printf '%s  %s\\n' 44ccd16dbbd37eb8b7842b60c09e69829190f3337b7607fe1aa3f0f6bd80dbbd Research/ScannerOriginalReturnContext/source.bundle\
+        \ | sha256sum --strict -c\ngit bundle verify Research/ScannerOriginalReturnContext/source.bundle\ngit fetch Research/ScannerOriginalReturnContext/source.bundle\
+        \ HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = 4b46ff7c842db7da54b0fbc4ce262ae81550fce4\nprintf '%s  %s\\n' 4ff1ea9c9f6234259a9294ed7e3e2d710a45a96762cc43ef2f914e61e3bf8e9b\
+        \ Research/ScannerRecursiveOriginalOwner/source.bundle | sha256sum --strict -c\ngit bundle verify Research/ScannerRecursiveOriginalOwner/source.bundle\n\
+        git fetch Research/ScannerRecursiveOriginalOwner/source.bundle HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = 448f1babc5b4bcdc12575e24787d23fef539c588\n\
+        printf '%s  %s\\n' 6999869b154d7c7d31a649fa06d11192c1a88202d66c8e56673226060e90d5d6 Research/ScannerActualColonReturn/source.bundle\
+        \ | sha256sum --strict -c\ngit bundle verify Research/ScannerActualColonReturn/source.bundle\ngit fetch Research/ScannerActualColonReturn/source.bundle\
+        \ HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = aedd9bfa47286bafa383b65794aa75c8c0b828cf\nprintf '%s  %s\\n' d73cc2468c699b35d11e662d262a6d2f445d3d7a7aa5b8b2305839d3dd1719d2\
+        \ Research/ScannerValueAncestorReturn/source.bundle | sha256sum --strict -c\ngit bundle verify Research/ScannerValueAncestorReturn/source.bundle\n\
+        git fetch Research/ScannerValueAncestorReturn/source.bundle HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = b1f97dc223409e9976296fe0f68237294139c11e\n\
+        printf '%s  %s\\n' d18e602cd1ddd7b3966358420d8cb434bbc9dcad5a7d9988a9a3f9d1adb49cee Research/ScannerPairedOriginalRetention/source.bundle\
+        \ | sha256sum --strict -c\ngit bundle verify Research/ScannerPairedOriginalRetention/source.bundle\ngit fetch Research/ScannerPairedOriginalRetention/source.bundle\
+        \ HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = d36669980a85e05424a901b6b1790bcf9f8992a0\nprintf '%s  %s\\n' d6224ceeef51e4dab8a884587ac66cbf20578c869af3a8c8d0be4f1fb6895a83\
+        \ Research/ScannerColonPhysicalSource/source.bundle | sha256sum --strict -c\ngit bundle verify Research/ScannerColonPhysicalSource/source.bundle\n\
+        git fetch Research/ScannerColonPhysicalSource/source.bundle HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = cf5fda6f05e429eb92d2e8918f578c0aea7df423\n\
+        printf '%s  %s\\n' 9612ace786ddf068a41e2c3f55a8cd00449372c3de935df0063af0480735318b Research/ScannerTypedExplicitStream/source.bundle\
+        \ | sha256sum --strict -c\ngit bundle verify Research/ScannerTypedExplicitStream/source.bundle\ngit fetch Research/ScannerTypedExplicitStream/source.bundle\
+        \ HEAD\ntest \"$(git rev-parse FETCH_HEAD)\" = \"$SOURCE\"\ntest \"$(git rev-parse \"$SOURCE^{tree}\")\" = \"$TREE\"\
+        \ngit merge-base --is-ancestor \"$OWNER\" \"$SOURCE\"\ngit diff --exit-code \"$OWNER\" \"$SOURCE\" -- L4YAML lean-toolchain\
+        \ lake-manifest.json lakefile.lean Tests \\\n  ':(exclude)L4YAML/Proofs/Serialization/TraceOf/Document.lean' \\\n\
+        \  ':(exclude)L4YAML/Proofs/Serialization/TraceOf/DocBridge.lean' \\\n  ':(exclude)L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean'\n\
+        python3 - <<'SOURCE_PINS'\nimport subprocess,hashlib,os\nsource=os.environ['SOURCE']\nmanifest=subprocess.check_output(['git','show',source+':research/scanner-typed-explicit-stream/PRODUCTION_FILES.sha256']).decode()\n\
+        allowed={'L4YAML/Proofs/Serialization/TraceOf/Document.lean','L4YAML/Proofs/Serialization/TraceOf/DocBridge.lean','L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean'}\n\
+        seen=set()\nfor line in manifest.splitlines():\n h,path=line.split('  ',1);assert path in allowed and path not in\
+        \ seen\n data=subprocess.check_output(['git','show',source+':'+path]);assert hashlib.sha256(data).hexdigest()==h\n\
+        \ seen.add(path)\nassert seen==allowed\nprint('Exact three production proof-file hashes PASS;all other production\
+        \ bytes frozen')\nSOURCE_PINS\ngit show \"$SOURCE:research/scanner-runtime-key-return/parallel-source.bundle\" > \"\
+        $RUNNER_TEMP/typed-parallel-source.bundle\"\nprintf '%s  %s\\n' 01d8583727e0874a6285d86de9f2d1d16f0ff01b041147c8357996f3c8b6f387\
+        \ \"$RUNNER_TEMP/typed-parallel-source.bundle\" | sha256sum --strict -c\ngit fetch \"$RUNNER_TEMP/typed-parallel-source.bundle\"\
+        \ refs/heads/research/imported-key-return-3647\ntest \"$(git rev-parse FETCH_HEAD)\" = 3647c097f709368390bf6ed0edf19d8a3a4a4bd8\n\
+        cp .github/workflows/scanner-document-prefix-qualification.yml /tmp/l4yaml-typed-continuation-workflow.yml\npython3\
+        \ Research/ScannerTypedExplicitStream/verify-qualified-artifact.py\ncp /tmp/l4yaml-typed-continuation-artifact-verification.json\
+        \ publication/qualification-verification.json\n\nexisting=$(git ls-remote origin \"refs/heads/$TARGET\" | cut -f1)\n\
+        if [ -n \"$existing\" ]; then\n  test \"$existing\" = \"$SOURCE\"\nelse\n  git push origin \"$SOURCE:refs/heads/$TARGET\"\
+        \nfi\ngit ls-remote origin \"refs/heads/$TARGET\" > publication/published-source.txt\ntest \"$(cut -f1 publication/published-source.txt)\"\
+        \ = \"$SOURCE\"\ngit ls-remote origin refs/heads/chore/scanner-eof-qualified > publication/original-after.txt\ncmp\
+        \ publication/original-before.txt publication/original-after.txt\nprintf '%s\\t%s\\t%s\\n' \"$TARGET\" \"$SOURCE\"\
+        \ \"$TREE\" > publication/source.tsv\nfind publication -type f -print0 | sort -z | xargs -0 sha256sum > publication.sha256\n"
+    - name: Seal publication receipt
+      if: always()
+      run: 'find publication -type f -print0 | sort -z | xargs -0 sha256sum > publication.sha256
+
+        '
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: scanner-typed-explicit-stream-exact-publication-${{ github.run_id }}
+        path: 'publication
+
+          publication.sha256'
+        retention-days: 90
