@@ -1,18 +1,18 @@
-name: Qualify completed-history existing-row question
+name: Qualify accepted-flow syntax and original-source preservation
 on:
   push:
     branches: [test/scanner-document-prefix-item569]
 permissions:
   contents: read
 jobs:
-  completed-history-question-proof:
+  accepted-flow-motion-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 86bd987d23b85691888ea9635af7534575e6926d
-      TREE: aedbbfd9850edaab0e8885da9473bea153b32b55
+      SOURCE: 3aa11c6cb8231923e62a0890671e8e5d7a239ccb
+      TREE: 8ca49783a01eaaf9c11be7d11c08a47f684c5549
       OWNER: 9a1797603c78244c9da2177318e8605bfe0ba325
     steps:
       - uses: actions/checkout@v4
@@ -51,6 +51,14 @@ jobs:
           printf '%s  %s\n' 77348bf98fea36bfbf5598de84114e22d6d3bd8e92506376cca6573b11704714 ../evidence/Research/ScannerQuestionHistory/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerQuestionHistory/source.bundle
           git fetch ../evidence/Research/ScannerQuestionHistory/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 86bd987d23b85691888ea9635af7534575e6926d
+          printf '%s  %s\n' fadf821f8589b53e76e3ea8dab318ba83f405e8b5e9a5654c063e848ac42e384 ../evidence/Research/ScannerInlineKeyRoute/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerInlineKeyRoute/source.bundle
+          git fetch ../evidence/Research/ScannerInlineKeyRoute/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 6ec56da8138649a5a9cbb4ccc9cccf854adef72c
+          printf '%s  %s\n' 9b00128a8538c9d96d4c520ee87947e081cecef8d129f53bcc4aedac166f9c4a ../evidence/Research/ScannerFlowMotion/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerFlowMotion/source.bundle
+          git fetch ../evidence/Research/ScannerFlowMotion/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           git checkout --detach "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
@@ -61,6 +69,8 @@ jobs:
           git diff --exit-code 455b576bcb74eb9db999ac399732a4a499596c5d -- research/scanner-prefix-ownership
           git diff --exit-code 4032a7a4c942195efa8d1d46c38d9988f5e5c52d -- research/scanner-sequence-ownership
           git diff --exit-code 94638256e8b7b9866c025d97b24a856c06365979 -- research/scanner-history-ownership
+          git diff --exit-code 86bd987d23b85691888ea9635af7534575e6926d -- research/scanner-question-history
+          git diff --exit-code 6ec56da8138649a5a9cbb4ccc9cccf854adef72c -- research/scanner-implicit-key-route
           git rev-parse HEAD HEAD^{tree} > ../results/source-identity.txt
           printf '%s\n' "$OWNER" > ../results/owner.txt
           cp ../evidence/Research/ScannerDocumentPrefix/source.bundle ../results/source.bundle
@@ -68,6 +78,8 @@ jobs:
           cp ../evidence/Research/ScannerItem570/source.bundle ../results/item570.bundle
           cp ../evidence/Research/ScannerActualHistory/source.bundle ../results/history.bundle
           cp ../evidence/Research/ScannerQuestionHistory/source.bundle ../results/question-history.bundle
+          cp ../evidence/Research/ScannerInlineKeyRoute/source.bundle ../results/inline-key.bundle
+          cp ../evidence/Research/ScannerFlowMotion/source.bundle ../results/flow-motion.bundle
       - name: Install pinned Lean
         working-directory: source
         run: |
@@ -88,7 +100,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           proof_status=0
-          bash research/scanner-question-history/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
+          bash research/scanner-flow-motion/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
           receipt=$(sed -n 's/^Receipt directory: //p' ../results/replay.log | tail -1)
           if [ -d "$receipt" ]; then
             mkdir -p ../results/fresh-proof
@@ -111,21 +123,21 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-completed-history-question-${{ github.run_id }}
+          name: scanner-accepted-flow-motion-${{ github.run_id }}
           path: |
             results
             results.sha256
           retention-days: 90
   publish-qualified-source:
-    needs: completed-history-question-proof
+    needs: accepted-flow-motion-proof
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      SOURCE: 86bd987d23b85691888ea9635af7534575e6926d
-      TREE: aedbbfd9850edaab0e8885da9473bea153b32b55
+      SOURCE: 3aa11c6cb8231923e62a0890671e8e5d7a239ccb
+      TREE: 8ca49783a01eaaf9c11be7d11c08a47f684c5549
       OWNER: 9a1797603c78244c9da2177318e8605bfe0ba325
-      TARGET: research/scanner-completed-history-question-item570-qualified
+      TARGET: research/scanner-accepted-flow-motion-item570-qualified
       ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
     steps:
       - uses: actions/checkout@v4
@@ -157,6 +169,14 @@ jobs:
           printf '%s  %s\n' 77348bf98fea36bfbf5598de84114e22d6d3bd8e92506376cca6573b11704714 Research/ScannerQuestionHistory/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerQuestionHistory/source.bundle
           git fetch Research/ScannerQuestionHistory/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 86bd987d23b85691888ea9635af7534575e6926d
+          printf '%s  %s\n' fadf821f8589b53e76e3ea8dab318ba83f405e8b5e9a5654c063e848ac42e384 Research/ScannerInlineKeyRoute/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerInlineKeyRoute/source.bundle
+          git fetch Research/ScannerInlineKeyRoute/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 6ec56da8138649a5a9cbb4ccc9cccf854adef72c
+          printf '%s  %s\n' 9b00128a8538c9d96d4c520ee87947e081cecef8d129f53bcc4aedac166f9c4a Research/ScannerFlowMotion/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerFlowMotion/source.bundle
+          git fetch Research/ScannerFlowMotion/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$OWNER" "$SOURCE"
@@ -176,7 +196,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-completed-history-question-publication-${{ github.run_id }}
+          name: scanner-accepted-flow-motion-publication-${{ github.run_id }}
           path: |
             publication
             publication.sha256
