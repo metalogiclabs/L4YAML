@@ -1,0 +1,1 @@
+Colon physical control: inputs=216; accepts=216; selected_colons=360; nonempty_ancestor_outputs=144; metadata_refutations=0
