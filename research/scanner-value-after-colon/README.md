@@ -1,6 +1,11 @@
 # Actual value completion and next original ancestor colon
 
-CANDIDATE new reconstruction on owner44b41bfc/item576, descending from
+CURRENT paired-owner extension is a new CANDIDATE after frozenb1f97dc2; see
+../scanner-paired-original-retention/README.md. The earlier reconstruction
+and its measurements below remain frozen inb1f97dc2 and do not independently
+qualify these strengthened sources.
+
+Earlier reconstruction on owner44b41bfc/item576, descending from
 independently qualified aedd9bfa/run47786916383/receipt88b780f2. This extension
 requires its own independent admission and exact-source publication. The
 qualified EOFcd7163c6 and all predecessor source bytes remain unchanged.
@@ -29,13 +34,14 @@ TSLYamlStream/TPendingNode. Keeping only TDepth0 would discard that matching
 event boundary. Its active return retains TResumeFrames over the remaining
 mapping tail, rather than only a closed stream. Older T owners preserve their
 original completed key, original question and strictly decreasing recursive
-ancestor callback. S outputs are value-line demands; this extension does not
-claim a new family of original S Owner certificates after value completion.
+ancestor callback. The stronger current certificate additionally preserves the original S
+key/context. Its surface projection and completed-value original_owners
+produce BOTH original S and T owners at every surviving marked column.
 
 CompletedValueTraceOrigins.actual_landed_colon consumes this produced phase
 and the next REAL marked later-line colon preprocessing/raw dispatch. It
-PRODUCES comments/indentation, the selected original T owner at the after
-state and actual TDepth0 with exact event coupling inside its construction.
+PRODUCES comments/indentation and reusable ValueTraceOrigins containing
+the selected original S/T owner, actual T park and exact event coupling.
 Its physical Next/NIC/last-real/later/nonzero guards are explicit. The next
 value remains a future grammar operand; its actual read is not proved here.
 
@@ -79,8 +85,9 @@ aedd9bfa dependencies; it is not independent base qualification.
 
 All3 global R2 roots, universal all-phase ownership/history production, B/BF
 and remaining ScanTraceGap fields remain OPEN; universal retirements0.
-Remaining work includes original S ownership retention across completed
-values, generic after-colon row/consumed-mark production, unhandled physical
+The bounded completed-value phase now retains original S/T owners; its
+independent admission is pending. Remaining work includes universal
+production/preservation, generic after-colon row/consumed-mark production, unhandled physical
 guards, subsequent value/EOF and other question/sequence/property/flow/
 finished/opening phases. No production/runtime/guard/census edits or closure
 PR. Full independent default/native/bindings/API integrated qualification

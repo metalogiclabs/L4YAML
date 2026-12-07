@@ -137,7 +137,7 @@ lemma CompletedTraceOrigins.original_owners {start : SurfPos} {prior : List Even
   intro column marked
   refine ⟨owners column marked,?_⟩
   have paid := retained gram sc [] (fun _ member _ => member)
-    (fun ending comments => ⟨ending,[],[],itemT ending comments,.nil _ _,rfl⟩)
+    (fun ending comments => ⟨⟨ending,itemS ending comments,.nil _ _⟩,ending,[],[],itemT ending comments,.nil _ _,rfl⟩)
     column marked (bound column marked)
   simpa only [List.append_nil] using paid
 

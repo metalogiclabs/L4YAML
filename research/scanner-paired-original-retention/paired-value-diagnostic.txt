@@ -1,0 +1,16 @@
+LOCAL DIAGNOSTIC: old value structural guards,3 standard and2 generic roots ONLY;4 execution profiles omitted. No full local admission claimed.
+
+Actual-value return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.TraceOwner.completed_value; raw=2; replay=0/0; fresh=0; cached=0
+Actual-value return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.Owner.completed_value_lines; raw=1; replay=0/0; fresh=0; cached=0
+Actual-value return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedValueTraceOrigins.depth0; raw=3; replay=0/0; fresh=0; cached=0
+Actual-value return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ValueTraceOrigins.actual_leaf; raw=54; replay=51/51; fresh=51; cached=0
+Actual-value return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedValueTraceOrigins.actual_landed_colon; raw=5; replay=2/2; fresh=2; cached=0
+CURRENT original value park plus actual proper plain/quoted reader PRODUCES value, every surviving original T owner, S value lines, arbitrary mapping-tail return and actual event-coupled T park.
+Physical guards: at/right value landing, currentIndent+1=cursor column, selected own mark consumed. Four real executions derive every guard; two nested executions then PRODUCE the next real original-ancestor colon park, marks[0,2]->[0]->[0]->[].
+Final value/EOF and remaining physical/question/sequence/property/flow/finished/opening phases plus all3 global R2/B/BF/ScanTraceGap remain OPEN; zero universal retirements.
+/tmp/l4yaml-paired-value-diagnostic.lean:46:6: warning: Variable name `actual` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _actual
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`

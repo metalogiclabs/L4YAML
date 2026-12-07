@@ -23,9 +23,7 @@ lemma CompletedValueTraceOrigins.actual_landed_colon {start : SurfPos} {prior : 
     (next : NextIsSep before) (nic : before.needIndentCheck = false)
     (real : LastTokenReal before.tokens) (later : before.line < prep.line) (nonzero : before.col ≠ 0)
     (marked : prep.col ∈ L4YAML.Proofs.RegisterWitness.markedCols prep) :
-    ∃ (gram line colon value : SurfPos), ScannerSurfCorr after value ∧
-      SSLComments gram line ∧ SIndent prep.col line colon ∧ GLit ':' colon value ∧
-      TraceOwner start gram prior after prep.col ∧ TDepth0 start after := by
+    ValueTraceOrigins start prior after := by
   obtain ⟨gram,scan,column,corr,whites,_,owners,_⟩ := phase.active
   obtain ⟨line,colon,comments,indent,prepared,saved,fresh⟩ :=
     actual_landed_colon_layout corr whites next nic real later nonzero walk block dispatch
@@ -86,7 +84,11 @@ lemma CompletedValueTraceOrigins.actual_landed_colon {start : SurfPos} {prior : 
     exact (L4YAML.Proofs.RegisterWitness.preprocess_markedCols walk
       (L4YAML.Proofs.RegisterWitness.MarkedColsIn.self before)).mem prepMark
   have trace := original.restrictOriginal (fun c member _ => coverAfter c member)
-  exact ⟨gram,line,colon,value,afterCorr,comments,indent,token,trace,
-    ⟨false,blockPos,value,closed,opened,[],afterState,afterPending,afterCorr,by intro h; cases h⟩⟩
+  have colValue : value.col = prep.col+1 := by
+    have step : value.col = colon.col+1 := by cases token; rfl
+    rw [prepared.col_eq] at step
+    exact step
+  exact ⟨⟨gram,line,colon,value,blockPos,closed,opened,prep.col,colValue,afterCorr,comments,indent,token,
+    trace.surface,trace,afterState,afterPending,coupled,floor⟩,afterNext,dispatchBlock_colon_offerPred dispatch⟩
 
 end L4YAML.Proofs.Serialization.TraceOf.OwnerSource

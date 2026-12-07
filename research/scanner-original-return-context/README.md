@@ -1,3 +1,11 @@
+CURRENT SOURCE: paired original S/T retention CANDIDATE after frozenb1f97dc2.
+TraceOwner now shares one original question/key across both S and T contexts.
+TraceRetain consumes paired S/T grammar completions. The actual seed/question/
+dash/item/value/next-colon chain compiles with this stronger constructed
+certificate; see ../scanner-paired-original-retention/README.md. Earlier exact
+qualifiedaedd9bfa and frozenb1f97dc2 source bytes remain preserved separately.
+The historical qualification descriptions below do not qualify this change.
+
 # Actual original trace-return ownership production
 
 CANDIDATE ACTUAL colon-return extension on production44b41bfc/item576,

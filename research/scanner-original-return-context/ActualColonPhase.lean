@@ -15,12 +15,14 @@ lemma TraceOwner.restrictOriginal {start gram : SurfPos} {live : List Event} {co
     (cover : ∀ c ∈ L4YAML.Proofs.RegisterWitness.markedCols after, c < column →
       c ∈ L4YAML.Proofs.RegisterWitness.markedCols before) : TraceOwner start gram live after column := by
   rw [TraceOwner] at original ⊢
-  obtain ⟨question,slot,preEvents,keyEvents,token,key,context,coupled,retained⟩ := original
-  refine ⟨question,slot,preEvents,keyEvents,token,key,context,coupled,?_⟩
-  intro nextGram future events futureCover filled older marked below
-  exact retained nextGram future events
-    (fun c member bound => cover c (futureCover c member bound) bound) filled
-    older (cover older marked below) below
+  obtain ⟨question,slot,preEvents,keyEvents,token,keyS,completeS,ancestorsS,key,context,coupled,retained⟩ := original
+  refine ⟨question,slot,preEvents,keyEvents,token,keyS,completeS,?_,key,context,coupled,?_⟩
+  · intro older marked below value entry ending tail
+    exact ancestorsS older (cover older marked below) below value entry ending tail
+  · intro nextGram future events futureCover filledS filled older marked below
+    exact retained nextGram future events
+      (fun c member bound => cover c (futureCover c member bound) bound) filledS filled
+      older (cover older marked below) below
 
 /-- Real explicit-value park, retaining the original completed key and its
     ancestry at the CURRENT scanner state. Its width is a grammar obligation

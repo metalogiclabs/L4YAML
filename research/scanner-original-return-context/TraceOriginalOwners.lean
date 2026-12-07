@@ -5,6 +5,7 @@ open L4YAML.Proofs.Serialization.TraceOf
 open L4YAML.Proofs.Serialization.TraceOf.OwnerSource
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.StreamAccum
 set_option autoImplicit false
 namespace L4YAML.Proofs.Serialization.TraceOf.OwnerSource
 
@@ -13,37 +14,50 @@ namespace L4YAML.Proofs.Serialization.TraceOf.OwnerSource
 def TraceOwner (start gram : SurfPos) (live : List Event) (sc : ScannerState) (column : Nat) : Prop :=
   ∃ (question slot : SurfPos) (preEvents keyEvents : List Event),
     GLit '?' question slot ∧
+    (∀ mid, SSLComments gram mid → SBlockIndented column .blockOut slot mid) ∧
+    (∀ value, SBlockMapEntry column question value → ∀ ending, SCompactMapTail column value ending → SLYamlStream start ending) ∧
+    (∀ older ∈ L4YAML.Proofs.RegisterWitness.markedCols sc, older < column →
+      ∀ value, SBlockMapEntry column question value → ∀ ending, SCompactMapTail column value ending → ExplValueLine start older ending) ∧
     (∀ mid, SSLComments gram mid → TBlockIndented column .blockOut slot mid keyEvents) ∧
     (∀ ending events, TCompactMap column question ending events →
       TLYamlStream start ending (preEvents ++ events)) ∧ preEvents ++ keyEvents = live ∧
     (∀ (nextGram : SurfPos) (future : ScannerState) (events : List Event),
       (∀ older ∈ L4YAML.Proofs.RegisterWitness.markedCols future, older < column →
         older ∈ L4YAML.Proofs.RegisterWitness.markedCols sc) →
+      (∀ ending, SSLComments nextGram ending → SCompactMap column question ending) →
       (∀ ending, SSLComments nextGram ending → TCompactMap column question ending events) →
       ∀ (older : Nat) (_ : older ∈ L4YAML.Proofs.RegisterWitness.markedCols sc) (_lower : older < column),
         TraceOwner start nextGram (preEvents ++ events) future older)
 termination_by column
 
+/-- The SAME original question/key provides the S owner; no unrelated
+    surface certificate is selected when the trace owner is consumed. -/
+lemma TraceOwner.surface {start gram : SurfPos} {prior : List Event} {sc : ScannerState} {column : Nat}
+    (owner : TraceOwner start gram prior sc column) : Owner start gram sc column := by
+  rw [TraceOwner] at owner
+  obtain ⟨question,slot,_,_,token,key,complete,ancestors,_⟩ := owner
+  exact ⟨question,slot,token,key,complete,ancestors⟩
+
 /-- A typed hole keeps the original return certificate for every actual
     eligible mark. Domains below are actual row-width projections; no
     saved ScannerState, copied stack or independent column list is output. -/
 def TraceRetain (start : SurfPos) (prior : List Event) (sc : ScannerState)
-    (eligible : Nat → Prop) (fill : SurfPos → List Event → Prop) : Prop :=
+    (eligible : Nat → Prop) (surfaceFill : SurfPos → Prop) (fill : SurfPos → List Event → Prop) : Prop :=
   ∀ (gram : SurfPos) (future : ScannerState) (events : List Event),
     (∀ column ∈ L4YAML.Proofs.RegisterWitness.markedCols future,
       eligible column → column ∈ L4YAML.Proofs.RegisterWitness.markedCols sc) →
-    (∀ ending, SSLComments gram ending → fill ending events) →
+    (∀ ending, SSLComments gram ending → surfaceFill ending ∧ fill ending events) →
     ∀ column ∈ L4YAML.Proofs.RegisterWitness.markedCols sc,
       eligible column → TraceOwner start gram (prior ++ events) future column
 
 /-- Restrict the current mark projection without rebuilding any original
     question, key proof, event split or continuation. -/
 lemma TraceRetain.restrict {start : SurfPos} {prior : List Event} {before after : ScannerState}
-    {eligible : Nat → Prop} {fill : SurfPos → List Event → Prop}
-    (retained : TraceRetain start prior before eligible fill)
+    {eligible : Nat → Prop} {surfaceFill : SurfPos → Prop} {fill : SurfPos → List Event → Prop}
+    (retained : TraceRetain start prior before eligible surfaceFill fill)
     (cover : ∀ column ∈ L4YAML.Proofs.RegisterWitness.markedCols after,
       eligible column → column ∈ L4YAML.Proofs.RegisterWitness.markedCols before) :
-    TraceRetain start prior after eligible fill := by
+    TraceRetain start prior after eligible surfaceFill fill := by
   intro gram future events survives filled column marked allowed
   exact retained gram future events
     (fun c member bound => cover c (survives c member bound) bound) filled
@@ -51,13 +65,13 @@ lemma TraceRetain.restrict {start : SurfPos} {prior : List Event} {before after 
 
 abbrev MapTraceRetain (start first : SurfPos) (prior : List Event) (sc : ScannerState)
     (level : Fin sc.indents.size) :=
-  TraceRetain start prior sc (fun column => column < width sc level) (TCompactMap (width sc level) first)
+  TraceRetain start prior sc (fun column => column < width sc level) (SCompactMap (width sc level) first) (TCompactMap (width sc level) first)
 abbrev ParentTraceRetain (start slot : SurfPos) (prior : List Event) (sc : ScannerState)
     (level : Fin sc.indents.size) :=
-  TraceRetain start prior sc (fun column => column ≤ width sc level) (TraceFill sc level slot)
+  TraceRetain start prior sc (fun column => column ≤ width sc level) (Fill sc level slot) (TraceFill sc level slot)
 abbrev SeqTraceRetain (start slot : SurfPos) (prior : List Event) (sc : ScannerState)
     (level : Fin sc.indents.size) :=
-  TraceRetain start prior sc (fun column => column ≤ width sc level) (TraceSeqFill sc level slot)
+  TraceRetain start prior sc (fun column => column ≤ width sc level) (SeqFill sc level slot) (TraceSeqFill sc level slot)
 
 lemma MapTraceRetain.root {start first : SurfPos} {prior : List Event} {sc : ScannerState}
     {level : Fin sc.indents.size}
@@ -75,20 +89,30 @@ lemma MapTraceRetain.question {start question slot : SurfPos} {prior : List Even
     (mapping : sc.indents[level].isSequence = false)
     (token : GLit '?' question slot) : ParentTraceRetain start slot prior sc level := by
   intro gram future events cover filled column marked below
+  have keyS : ∀ ending, SSLComments gram ending → SBlockIndented (width sc level) .blockOut slot ending := by
+    intro ending comments
+    simpa only [Fill,mapping,Bool.false_eq_true,↓reduceIte] using (filled ending comments).1
   have key : ∀ ending, SSLComments gram ending → TBlockIndented (width sc level) .blockOut slot ending events := by
     intro ending comments
-    simpa only [TraceFill,mapping,Bool.false_eq_true,↓reduceIte] using filled ending comments
+    simpa only [TraceFill,mapping,Bool.false_eq_true,↓reduceIte] using (filled ending comments).2
   by_cases own : column = width sc level
   · subst column
     rw [TraceOwner]
-    refine ⟨question,slot,prior,events,token,key,source.trace,rfl,?_⟩
-    intro nextGram nextFuture nextEvents nextCover mapFilled older oldMark lower
-    exact retained nextGram nextFuture nextEvents
-      (fun col member bound => cover col (nextCover col member bound) (Nat.le_of_lt bound)) mapFilled
-      older (cover older oldMark (Nat.le_of_lt lower)) lower
+    refine ⟨question,slot,prior,events,token,keyS,?_,?_,key,source.trace,rfl,?_⟩
+    · intro value entry ending tail
+      exact source.surface.complete ending (.mk _ _ _ _ entry tail)
+    · intro older marked lower value entry ending tail
+      exact source.surface.resume ending (.mk _ _ _ _ entry tail) older
+        (cover older marked (Nat.le_of_lt lower)) lower
+    · intro nextGram nextFuture nextEvents nextCover mapS mapT older oldMark lower
+      exact retained nextGram nextFuture nextEvents
+        (fun col member bound => cover col (nextCover col member bound) (Nat.le_of_lt bound))
+        (fun ending comments => ⟨mapS ending comments,mapT ending comments⟩)
+        older (cover older oldMark (Nat.le_of_lt lower)) lower
   · have proper : column < width sc level := Nat.lt_of_le_of_ne below own
     apply retained gram future events (fun c member below => cover c member (Nat.le_of_lt below)) ?_ column marked proper
     intro ending comments
+    refine ⟨.mk _ _ _ _ (.explicitEmpty _ _ _ _ token (keyS ending comments)) (.nil _ _),?_⟩
     simpa only [List.append_nil] using TCompactMap.mk (width sc level) question ending ending events []
       (.explicitEmpty _ _ _ _ _ token (key ending comments)) (.nil _ _)
 
@@ -100,7 +124,7 @@ lemma ParentTraceRetain.map {start slot first : SurfPos} {prior : List Event}
     MapTraceRetain start first prior sc child := by
   have ancestors := adjacent_ancestors mono adjacent
   intro gram future events cover filled column marked below
-  apply retained gram future events ?_ (fun ending comments => opening.trace_embed (filled ending comments))
+  apply retained gram future events ?_ (fun ending comments => ⟨opening.embed (filled ending comments).1,opening.trace_embed (filled ending comments).2⟩)
     column marked (ancestors column marked below)
   intro c member lower
   exact cover c member (Nat.lt_of_le_of_lt lower opening.deeper)
@@ -114,7 +138,7 @@ lemma ParentTraceRetain.sequence {start parentSlot dash slot : SurfPos} {prior :
     SeqTraceRetain start slot prior sc child := by
   have fits := opening.parent_le_child
   intro gram future events cover filled column marked below
-  apply retained gram future events ?_ (fun ending comments => opening.trace_embed token safe (filled ending comments))
+  apply retained gram future events ?_ (fun ending comments => ⟨opening.embed token safe (filled ending comments).1,opening.trace_embed token safe (filled ending comments).2⟩)
     column marked (bound column marked)
   intro c member lower
   exact cover c member (Nat.le_trans lower fits)
@@ -127,7 +151,7 @@ lemma TraceOwner.colon_return {start gram line colon value : SurfPos} {live : Li
     ∀ ending events, TBlockIndented column .blockOut value ending events →
       TResumeFrames (TLYamlStream start) [L4YAML.Proofs.IndentStackCover.FrameLevel.map column] ending (live ++ events) := by
   rw [TraceOwner] at owner
-  obtain ⟨question,slot,preEvents,keyEvents,questionToken,key,context,coupled,_⟩ := owner
+  obtain ⟨question,slot,preEvents,keyEvents,questionToken,_,_,_,key,context,coupled,_⟩ := owner
   intro ending events node
   apply TResumeFrames.level
   intro last tailEvents tail
@@ -149,16 +173,21 @@ lemma TraceOwner.value_parent {start gram line colon value : SurfPos} {live : Li
     (consumed : column ∉ L4YAML.Proofs.RegisterWitness.markedCols after)
     (survives : ∀ c ∈ L4YAML.Proofs.RegisterWitness.markedCols after, c ≤ column →
       c ∈ L4YAML.Proofs.RegisterWitness.markedCols before) :
-    TraceRetain start live after (fun c => c ≤ column) (TraceFill after level value) := by
+    TraceRetain start live after (fun c => c ≤ column) (Fill after level value) (TraceFill after level value) := by
   rw [TraceOwner] at original
-  obtain ⟨question,slot,preEvents,keyEvents,questionToken,key,_,coupled,retained⟩ := original
+  obtain ⟨question,slot,preEvents,keyEvents,questionToken,keyS,_,_,key,_,coupled,retained⟩ := original
   intro nextGram future events futureCover filled older marked below
   have proper : older < column := Nat.lt_of_le_of_ne below (by intro same; exact consumed (same ▸ marked))
   have node : ∀ ending, SSLComments nextGram ending → TBlockIndented column .blockOut value ending events := by
     intro ending endingComments
-    simpa only [TraceFill,mapping,Bool.false_eq_true,↓reduceIte,widthAt] using filled ending endingComments
+    simpa only [TraceFill,mapping,Bool.false_eq_true,↓reduceIte,widthAt] using (filled ending endingComments).2
+  have nodeS : ∀ ending, SSLComments nextGram ending → SBlockIndented column .blockOut value ending := by
+    intro ending endingComments
+    simpa only [Fill,mapping,Bool.false_eq_true,↓reduceIte,widthAt] using (filled ending endingComments).1
   have advanced := retained nextGram future (keyEvents++events)
     (fun c member lower => survives c (futureCover c member (Nat.le_of_lt lower)) (Nat.le_of_lt lower))
+    (fun ending endingComments => .mk _ _ _ _
+      (.explicit _ _ _ _ _ _ _ questionToken (keyS line comments) indent token (nodeS ending endingComments)) (.nil _ _))
     (fun ending endingComments => by
       simpa only [List.append_nil] using TCompactMap.mk column question ending ending (keyEvents++events) []
         (TBlockMapEntry.explicit column question slot line colon value ending keyEvents events

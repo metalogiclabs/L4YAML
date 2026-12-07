@@ -1,0 +1,38 @@
+LOCAL DIAGNOSTIC: old original-return structural guards,20 standard and7 generic production roots ONLY;6 execution profiles omitted. No full local admission claimed.
+
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedSequenceProduced.original_owners; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.Owner.own_value_line; raw=1; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedSequenceProduced.all_value_lines; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.TraceRetain.restrict; raw=1; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapTraceRetain.root; raw=2; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapTraceRetain.question; raw=2; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ParentTraceRetain.map; raw=2; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ParentTraceRetain.sequence; raw=2; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.TraceOwner.colon_return; raw=2; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.TraceOwner.value_parent; raw=2; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ParentTraceRetain.reindex; raw=2; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ParentTraceRetain.preprocess; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ParentTraceRetain.scanKey; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ParentTraceRetain.scanBlockEntry; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqTraceRetain.reindex; raw=2; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqTraceRetain.preprocess; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqTraceRetain.content; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.QuestionTraceOrigins.parent; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceTraceOrigins.floor; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedTraceOrigins.original_owners; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.seed_question_original_domain; raw=23; replay=20/20
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.seed_question_original_trace_parent; raw=25; replay=22/22
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.seed_question_trace_origins; raw=25; replay=22/22
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.QuestionTraceOrigins.actual_question_push; raw=5; replay=2/2
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.QuestionTraceOrigins.actual_dash; raw=5; replay=2/2
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceTraceOrigins.actual_leaf; raw=48; replay=45/45
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceTraceOrigins.actual_leaf_live; raw=54; replay=51/51
+Recursive original trace owner keeps ancestor-source callback through own selection; value_parent produces older-owner continuation after value completion with strict column descent.
+Actual seed -> deeper question -> dash -> proper plain/quoted item PRODUCES and preserves original trace-return provenance; completed source yields EVERY original S/T owner and both S/T value-return packets. Nested actual controls retain markedCols[0,2].
+Current strong-phase branches only: same-row/dedented question, arbitrary sequence continuation/property/flow/finished phases and universal B/BF/three R2 roots/ScanTraceGap remain OPEN; zero universal retirements.
+/tmp/l4yaml-paired-OriginalReturnBoundary.lean:54:6: warning: Variable name `executed` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _executed
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`

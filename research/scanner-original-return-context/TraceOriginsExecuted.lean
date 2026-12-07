@@ -116,7 +116,7 @@ lemma ownerReturns (n b : Bool) : ∃ gram scan, ScannerSurfCorr (content n b) s
         column ∉ L4YAML.Proofs.RegisterWitness.markedCols after →
         (∀ c ∈ L4YAML.Proofs.RegisterWitness.markedCols after, c ≤ column →
           c ∈ L4YAML.Proofs.RegisterWitness.markedCols (content n b)) →
-        TraceRetain (start n b) [] after (fun c => c ≤ column) (TraceFill after level value)) := by
+        TraceRetain (start n b) [] after (fun c => c ≤ column) (Fill after level value) (TraceFill after level value)) := by
   obtain ⟨gram,scan,corr,whites,owners⟩ := (completed n b).original_owners
     (((activeBundle n b).step (dashStep n b)).step (contentStep n b))
   refine ⟨gram,scan,corr,whites,?_⟩

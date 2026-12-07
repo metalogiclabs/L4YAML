@@ -16,7 +16,7 @@ lemma ParentTraceRetain.reindex {start slot : SurfPos} {prior : List Event}
     ParentTraceRetain start slot prior after level := by
   have widths : width after level = width before old := by simp only [width,row]
   have moved := TraceRetain.restrict retained (by simpa only [widths] using cover)
-  simpa only [ParentTraceRetain,TraceRetain,TraceFill,widths,row] using moved
+  simpa only [ParentTraceRetain,TraceRetain,Fill,TraceFill,widths,row] using moved
 
 lemma ParentTraceRetain.preprocess {start slot : SurfPos} {prior : List Event}
     {before after : ScannerState} {old : Fin before.indents.size} {level : Fin after.indents.size} {ch : Char}
@@ -70,7 +70,7 @@ lemma SeqTraceRetain.reindex {start slot : SurfPos} {prior : List Event}
     SeqTraceRetain start slot prior after level := by
   have widths : width after level = width before old := by simp only [width,row]
   have moved := TraceRetain.restrict retained (by simpa only [widths] using cover)
-  simpa only [SeqTraceRetain,TraceRetain,TraceSeqFill,widths,row] using moved
+  simpa only [SeqTraceRetain,TraceRetain,SeqFill,TraceSeqFill,widths,row] using moved
 
 lemma SeqTraceRetain.preprocess {start slot : SurfPos} {prior : List Event}
     {before after : ScannerState} {old : Fin before.indents.size} {level : Fin after.indents.size} {ch : Char}

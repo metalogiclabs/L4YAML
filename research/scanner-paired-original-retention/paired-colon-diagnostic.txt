@@ -1,0 +1,19 @@
+LOCAL DIAGNOSTIC: old colon structural guards,3 standard and1 generic root ONLY;4 execution profiles omitted. No full local admission claimed.
+
+Actual-colon return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_landed_colon_layout; raw=3; replay=0/0; fresh=0; cached=0
+Actual-colon return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.TraceOwner.restrictOriginal; raw=2; replay=0/0; fresh=0; cached=0
+Actual-colon return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ValueTraceOrigins.depth0; raw=3; replay=0/0; fresh=0; cached=0
+Actual-colon return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedTraceOrigins.actual_landed_colon; raw=5; replay=2/2; fresh=2; cached=0
+Current completed original-owner family + actual marked later-line colon walk/dispatch and physical Next/NIC/last-real/later/nonzero guards PRODUCE comments, exact indent, selected original owners, actual T value park/event coupling and TDepth0.
+Four root/nested compact/landed executions derive actual after-row and consumed mark, producing retained VALUE parent; nested marks[0,2] -> [0] exercise nonempty ancestor domain.
+Actual value-content completion, other colon guards and same-row/dedented/property/flow/sequence/finished phases plus all3 global R2/B/BF/ScanTraceGap remain OPEN; zero universal retirements.
+Starting actual-colon audit: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_landed_colon_layout
+Starting actual-colon audit: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.TraceOwner.restrictOriginal
+Starting actual-colon audit: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ValueTraceOrigins.depth0
+Starting actual-colon audit: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedTraceOrigins.actual_landed_colon
+/tmp/l4yaml-paired-ColonReturnBoundary.lean:45:6: warning: Variable name `actual` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _actual
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`

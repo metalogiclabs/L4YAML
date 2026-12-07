@@ -17,15 +17,19 @@ lemma TraceOwner.completed_value {start oldGram line colon value gram : SurfPos}
     (original : TraceOwner start oldGram live before column)
     (comments : SSLComments oldGram line) (indent : SIndent column line colon)
     (token : GLit ':' colon value)
+    (filledS : ∀ ending, SSLComments gram ending → SBlockIndented column .blockOut value ending)
     (filled : ∀ ending, SSLComments gram ending → TBlockIndented column .blockOut value ending [])
     (cover : ∀ older ∈ L4YAML.Proofs.RegisterWitness.markedCols after, older < column →
       older ∈ L4YAML.Proofs.RegisterWitness.markedCols before) :
     ∀ older ∈ L4YAML.Proofs.RegisterWitness.markedCols after, older < column →
       TraceOwner start gram live after older := by
   rw [TraceOwner] at original
-  obtain ⟨question,slot,preEvents,keyEvents,questionToken,key,_,coupled,retained⟩ := original
+  obtain ⟨question,slot,preEvents,keyEvents,questionToken,keyS,_,_,key,_,coupled,retained⟩ := original
   intro older marked below
-  have advanced := retained gram after keyEvents cover (fun ending endingComments => by
+  have advanced := retained gram after keyEvents cover
+    (fun ending endingComments => .mk _ _ _ _
+      (.explicit _ _ _ _ _ _ _ questionToken (keyS line comments) indent token (filledS ending endingComments)) (.nil _ _))
+    (fun ending endingComments => by
     simpa only [List.append_nil] using TCompactMap.mk column question ending ending (keyEvents++[]) []
       (TBlockMapEntry.explicit column question slot line colon value ending keyEvents []
         questionToken (key line comments) indent token (filled ending endingComments)) (.nil _ _))
@@ -69,5 +73,14 @@ lemma CompletedValueTraceOrigins.depth0 {start : SurfPos} {prior : List Event} {
     (phase : CompletedValueTraceOrigins start prior sc) : TDepth0 start sc := by
   obtain ⟨block,scan,closed,opened,state,pending,corr,_⟩ := phase.live
   exact ⟨false,block,scan,closed,opened,[],state,pending,corr,by intro h; cases h⟩
+
+/-- Every surviving original owner is now BOTH S and T, projected from
+    the SAME question/key and retained recursive callback. -/
+lemma CompletedValueTraceOrigins.original_owners {start : SurfPos} {prior : List Event} {sc : ScannerState}
+    (phase : CompletedValueTraceOrigins start prior sc) :
+    ∃ gram scan, ScannerSurfCorr sc scan ∧ GStar SSWhite gram scan ∧
+      ∀ c ∈ L4YAML.Proofs.RegisterWitness.markedCols sc, Owner start gram sc c ∧ TraceOwner start gram prior sc c := by
+  obtain ⟨gram,scan,_,corr,white,_,owners,_⟩ := phase.active
+  exact ⟨gram,scan,corr,white,fun c marked => ⟨(owners c marked).surface,owners c marked⟩⟩
 
 end L4YAML.Proofs.Serialization.TraceOf.OwnerSource

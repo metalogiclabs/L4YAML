@@ -100,8 +100,8 @@ lemma ValueTraceOrigins.actual_leaf {start : SurfPos} {prior : List Event}
       (fun ending trailing => by simpa only [coupled] using (returned ending trailing).close)
       whites (TPendingNode.content_offset_pos peek notDoc step)
   exact ⟨⟨gram,actual,column,afterCorr,whites,returned,
-      fun c member => original.completed_value comments indent token itemT cover c member (bound c member),
-      fun c member => surface.completed_value_lines comments indent token itemS cover c member (bound c member)⟩,
+      fun c member => original.completed_value comments indent token itemS itemT cover c member (bound c member),
+      fun c member => original.surface.completed_value_lines comments indent token itemS cover c member (bound c member)⟩,
     ⟨blockPos,actual,closed,opened,afterState,afterPending,afterCorr,coupled⟩⟩
 
 end L4YAML.Proofs.Serialization.TraceOf.OwnerSource

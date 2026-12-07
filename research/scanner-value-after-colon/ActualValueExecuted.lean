@@ -84,9 +84,7 @@ lemma outerPhysical (b : Bool) :
   refine ⟨?_,next,?_,?_,?_,?_,?_⟩
   all_goals try unfold LastTokenReal
   all_goals cases b <;> native_decide
-lemma returned (b : Bool) : ∃ (gram line colon value : SurfPos), ScannerSurfCorr (afterOuterColon b) value ∧
-    SSLComments gram line ∧ SIndent (outerPrep b).col line colon ∧ GLit ':' colon value ∧
-    TraceOwner (start true b) gram [] (afterOuterColon b) (outerPrep b).col ∧ TDepth0 (start true b) (afterOuterColon b) :=
+lemma returned (b : Bool) : ValueTraceOrigins (start true b) [] (afterOuterColon b) :=
   (produced true b).actual_landed_colon ((beforeBundle true b).step (step true b))
     (outerWalk b) (outerPhysical b).1 (outerRaw b) (outerPhysical b).2.1 (outerPhysical b).2.2.1
     (outerPhysical b).2.2.2.1 (outerPhysical b).2.2.2.2.1 (outerPhysical b).2.2.2.2.2.1 (outerPhysical b).2.2.2.2.2.2
@@ -97,6 +95,12 @@ lemma nestedConnected (b : Bool) :
     CompletedValueTraceOrigins (start true b) [] (afterValue true b) ∧
     L4YAML.Proofs.RegisterWitness.markedCols (afterValue true b) = [0] ∧
     L4YAML.Proofs.RegisterWitness.markedCols (afterOuterColon b) = [] ∧ TDepth0 (start true b) (afterOuterColon b) := by
-  obtain ⟨_,_,_,_,_,_,_,_,_,depth⟩ := returned b
-  exact ⟨step true b,outerStep b,produced true b,marked true b,outerMarked b,depth⟩
+  exact ⟨step true b,outerStep b,produced true b,marked true b,outerMarked b,(returned b).depth0⟩
+lemma pairedOwners (b : Bool) : ∃ gram scan, ScannerSurfCorr (afterValue true b) scan ∧ GStar SSWhite gram scan ∧
+    L4YAML.Proofs.RegisterWitness.markedCols (afterValue true b) = [0] ∧
+    (∀ c ∈ L4YAML.Proofs.RegisterWitness.markedCols (afterValue true b),
+      Owner (start true b) gram (afterValue true b) c ∧ TraceOwner (start true b) gram [] (afterValue true b) c) ∧
+    ValueTraceOrigins (start true b) [] (afterOuterColon b) := by
+  obtain ⟨gram,scan,corr,white,owners⟩ := (produced true b).original_owners
+  exact ⟨gram,scan,corr,white,marked true b,owners,returned b⟩
 end ActualValueExecuted

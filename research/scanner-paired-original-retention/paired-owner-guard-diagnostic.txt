@@ -1,0 +1,12 @@
+LOCAL DIAGNOSTIC: new paired S/T field/dependency/construction guards and2 standard roots ONLY; execution profile omitted. No full local admission claimed.
+
+Paired-original profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.TraceOwner.surface; raw=2; replay=0/0; fresh=0; cached=0
+Paired-original profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedValueTraceOrigins.original_owners; raw=3; replay=0/0; fresh=0; cached=0
+ONE original question/key/context now retains BOTH S and T owners and the recursive ancestor callback. The actual completed value produces every surviving original S/T owner; the next real colon returns reusable ValueTraceOrigins.
+All inherited audits remain required. Physical guards and strong-phase coverage are explicit; all3 global R2/B/BF/ScanTraceGap remain OPEN, universal retirements0.
+/tmp/l4yaml-paired-owner-guard-diagnostic.lean:47:6: warning: Variable name `actual` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _actual
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`

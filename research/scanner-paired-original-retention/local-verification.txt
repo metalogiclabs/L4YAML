@@ -1,0 +1,4 @@
+All14 ordinary affected/import-dependent proof modules compiled successfully with Lean4.36.0 against exact owner44b41bfc dependency cache.
+New standard roots:TraceOwner.surface raw2,CompletedValueTraceOrigins.original_owners raw3. New connected pairedOwners raw230, nonstandard admission pending.
+Inherited value raw profiles unchanged at2/1/3/54/5/202/210/226/234. Full53-profile,141-module independent replay is required.
+No production/runtime/test/census/toolchain changes; all3 global R2/B/BF/ScanTraceGap OPEN,universal retirements0.

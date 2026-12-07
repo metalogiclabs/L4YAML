@@ -1,0 +1,1 @@
+Value-after-colon control: inputs=80; accepts=80; actual_value_reads=144; nonempty_ancestor_reads=64; subsequent_marked_colons=64; ownership_or_row_refutations=0
