@@ -1,0 +1,13 @@
+Implicit-key provenance PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.scalar_dispatch_key_motion; raw=3; fresh=0; cached=0
+Implicit-key provenance PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.scalar_content_at_with_gate; raw=14; fresh=11; cached=0
+Implicit-key provenance PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_saved_scalar_read; raw=14; fresh=0; cached=11
+Implicit-key provenance PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.content_inline_colon; raw=3; fresh=0; cached=0
+Implicit-key provenance PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SavedScalarRead.actual_colon_key; raw=5; fresh=2; cached=0
+Implicit-key provenance PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SavedScalarRead.actual_colon_row; raw=5; fresh=0; cached=2
+Implicit-key provenance PASS: ImplicitScalarKeyExecuted.producedReading; raw=38; fresh=24; cached=11
+Implicit-key provenance PASS: ImplicitScalarKeyExecuted.actualKey; raw=40; fresh=0; cached=37
+Implicit-key provenance PASS: ImplicitScalarKeyExecuted.actualKeyRow; raw=48; fresh=8; cached=37
+Implicit-key provenance PASS: ImplicitScalarKeyExecuted.rejected_guards; raw=19; fresh=8; cached=8
+Implicit-key provenance PASS: ImplicitScalarKeyExecuted.accepted; raw=11; fresh=8; cached=0
+Implicit-key provenance PASS: ImplicitScalarKeyExecuted.connected; raw=64; fresh=0; cached=61
+Scalar key/no-break/inline delimiter and actual pushed row produced. MapOpening/outer routes/implicit cycle and all global R2/B/BF remain OPEN.
