@@ -63,3 +63,8 @@ FrozenOriginalSequenceBoundary
 OriginalSequenceFlowOpening
 OriginalSequenceFlowExecuted
 OriginalSequenceFlowBoundary
+EventfulFlowImplicitKey
+EventfulImplicitFrames
+EventfulFlowExecuted
+EventfulFlowContextExecuted
+EventfulFlowBoundary

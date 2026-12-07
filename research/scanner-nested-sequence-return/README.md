@@ -1,3 +1,35 @@
+# Reconciled original owner opening + event-bearing key — integration CANDIDATE
+
+This merge preserves BOTH exact parent lineages:93a84515 (same original
+root/open-hole actual flow opening/close) and2c730d3a (actual event-bearing
+implicit key/open map-tail composition). Shared control9df83f30 and the
+negative event-erasure boundary match byte-for-byte. All5 eventful-key
+Lean files match2c730d3a exactly;existing original opening/close/freeze
+proofs remain unchanged. Only ORDER/README/manifest conflicts resolved;
+replay guards and physical control pin merged identically. No production,
+scanner,parser,test,census,admission,toolchain or constructor guard edit.
+
+Parent2c730d3a source was independently downloaded18480bytes/SHA256
+6cb910f93981db00357281e677bafaf55396f6dd0c3de8085b87bee8d0a8ee9e;
+its source tree is463ac5d6fac76a27d0c9edc172ce8648e188d269. Its local
+9-root audit and independent runs47899326146/47899487247 are parent
+boundaries,NOT qualification of this merge. Parent scalar a40 remains
+in independent47893765182. All three runs were still IN_PROGRESS.
+
+Next:replay the imported exact modules,then PRODUCE a live implicit-value
+carrier keeping original pre-key source prefix distinct from current
+prefix=pre-key++keyEvents. Feed actual key/events and original open-hole
+callbacks into the real saved-key colon/value/dedent/ancestor path. The
+prior scalar carrier embeds as keyEvents=[];no event reset or duplication.
+All3 GLOBAL R2/B/BF/ScanTraceGap remain OPEN;universal retirements0.
+
+Live upstream advanced from25e57c9b toba237e35 (item575/P175 pricing only:
+108 test lines;production/StreamBridge/Converse unchanged). This merged
+source still pins25e57c9b;latest-owner full requalification remains owed.
+EOFcd7163c6 is exact/separate. No incomplete closure PR.
+
+## Preserved original-owner opening parent record
+
 # Actual original sequence flow opening and eventful close — LOCAL CANDIDATE
 
 The SAME pending root now PRODUCES its frozen original sources/both open
