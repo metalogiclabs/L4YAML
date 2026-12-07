@@ -7,7 +7,28 @@ Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.Ma
 Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ParentTraceRetain.map; raw=2; replay=0/0
 Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ParentTraceRetain.sequence; raw=2; replay=0/0
 Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.TraceOwner.colon_return; raw=1; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ParentTraceRetain.reindex; raw=2; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ParentTraceRetain.preprocess; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ParentTraceRetain.scanKey; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ParentTraceRetain.scanBlockEntry; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqTraceRetain.reindex; raw=2; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqTraceRetain.preprocess; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqTraceRetain.content; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.QuestionTraceOrigins.parent; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceTraceOrigins.floor; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedTraceOrigins.original_owners; raw=3; replay=0/0
 Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.seed_question_original_domain; raw=23; replay=20/20
 Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.seed_question_original_trace_parent; raw=25; replay=22/22
-Local CANDIDATE: actual first question produces original trace-return parent; completed sequence produces all original S owners/value lines. Generic trace-retain map/sequence embeddings and colon return compile.
-Actual dash/item/deeper/same-row/dedented phase preservation of enriched trace-return provenance remains OPEN. TraceRetain is a proposed invariant component, not an assumed replacement ScanTraceGap and not a universal retirement.
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.seed_question_trace_origins; raw=25; replay=22/22
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.QuestionTraceOrigins.actual_question_push; raw=5; replay=2/2
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.QuestionTraceOrigins.actual_dash; raw=5; replay=2/2
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceTraceOrigins.actual_leaf; raw=48; replay=45/45
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceTraceOrigins.actual_leaf_live; raw=54; replay=51/51
+Original-return profile PASS: TraceOriginsExecuted.rootOrigins; raw=41; replay=38/38
+Original-return profile PASS: TraceOriginsExecuted.activeOrigins; raw=49; replay=46/46
+Original-return profile PASS: TraceOriginsExecuted.dashOrigins; raw=69; replay=66/66
+Original-return profile PASS: TraceOriginsExecuted.completed; raw=136; replay=133/133
+Original-return profile PASS: TraceOriginsExecuted.ownerReturns; raw=140; replay=137/137
+Original-return profile PASS: TraceOriginsExecuted.connected; raw=148; replay=145/145
+Actual seed -> deeper question -> dash -> proper plain/quoted item PRODUCES and preserves original trace-return provenance; completed source yields EVERY original S/T owner and both S/T value-return packets. Nested actual controls retain markedCols[0,2].
+Current strong-phase branches only: same-row/dedented question, arbitrary sequence continuation/property/flow/finished phases and universal B/BF/three R2 roots/ScanTraceGap remain OPEN; zero universal retirements.

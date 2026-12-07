@@ -1,18 +1,18 @@
-name: Qualify actual paired sequence phase on item576
+name: Qualify actual original trace ownership phase on item576
 on:
   push:
     branches: [test/scanner-document-prefix-item569]
 permissions:
   contents: read
 jobs:
-  paired-sequence-proof:
+  original-trace-ownership-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 093ef078c56687e83b90dd0bb360add2ac2e9149
-      TREE: 696c1fcb46dec15b628f4a191f9024a226f23f78
+      SOURCE: 4b46ff7c842db7da54b0fbc4ce262ae81550fce4
+      TREE: 6f347e9f3710bbef9db8788eb59ac27f4848684f
       OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
     steps:
       - uses: actions/checkout@v4
@@ -107,6 +107,10 @@ jobs:
           printf '%s  %s\n' a7e8a6b6702f746fd34b539ea3d21173725c9add88a4e8e12c824c5f82864faf ../evidence/Research/ScannerPairedSequenceSource/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerPairedSequenceSource/source.bundle
           git fetch ../evidence/Research/ScannerPairedSequenceSource/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 093ef078c56687e83b90dd0bb360add2ac2e9149
+          printf '%s  %s\n' 44ccd16dbbd37eb8b7842b60c09e69829190f3337b7607fe1aa3f0f6bd80dbbd ../evidence/Research/ScannerOriginalReturnContext/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerOriginalReturnContext/source.bundle
+          git fetch ../evidence/Research/ScannerOriginalReturnContext/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           git checkout --detach "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
@@ -123,7 +127,7 @@ jobs:
           git diff --exit-code 3aa11c6cb8231923e62a0890671e8e5d7a239ccb -- research/scanner-flow-motion
           git diff --exit-code 72fea8605520ba7e326420807aa94c2c4a5cb862 -- research/scanner-executed-key-route
           git diff --exit-code 719ac59654da2e7b83a6f949b862f095261e68fc -- research/scanner-opening-key-line/OpeningLineControl.lean research/scanner-opening-key-line/control-before-proofs.txt
-          git diff --exit-code 4d226aa744040d9ba354bcf0aaf8d34b666a4ff3 -- research ':(exclude)research/scanner-paired-sequence-source/**'
+          git diff --exit-code 093ef078c56687e83b90dd0bb360add2ac2e9149 -- research ':(exclude)research/scanner-original-return-context/**'
           git rev-parse HEAD HEAD^{tree} > ../results/source-identity.txt
           printf '%s\n' "$OWNER" > ../results/owner.txt
           cp ../evidence/Research/ScannerDocumentPrefix/source.bundle ../results/source.bundle
@@ -145,6 +149,7 @@ jobs:
           cp ../evidence/Research/ScannerQuestionGeometry/source.bundle ../results/question-geometry.bundle
           cp ../evidence/Research/ScannerSameRowQuestion/source.bundle ../results/same-row-question.bundle
           cp ../evidence/Research/ScannerPairedSequenceSource/source.bundle ../results/paired-sequence.bundle
+          cp ../evidence/Research/ScannerOriginalReturnContext/source.bundle ../results/original-trace-ownership.bundle
       - name: Install pinned Lean
         working-directory: source
         run: |
@@ -160,12 +165,12 @@ jobs:
             scanner-document-prefix-436-
             scanner-current-owner-436-
             scanner-item566-436-
-      - name: Eighteen controls and 122 fresh semantic/runtime modules
+      - name: Twenty controls and 131 fresh semantic/runtime modules
         working-directory: source
         run: |
           set -Eeuo pipefail
           proof_status=0
-          bash research/scanner-paired-sequence-source/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
+          bash research/scanner-original-return-context/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
           receipt=$(sed -n 's/^Receipt directory: //p' ../results/replay.log | tail -1)
           if [ -d "$receipt" ]; then
             mkdir -p ../results/fresh-proof
@@ -181,28 +186,28 @@ jobs:
         with:
           path: source/.lake
           key: scanner-document-prefix-436-${{ github.run_id }}
-      - name: Seal exact actual paired sequence receipt
+      - name: Seal exact actual original trace ownership receipt
         if: always()
         run: |
           find results -type f -print0 | sort -z | xargs -0 sha256sum > results.sha256
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-paired-sequence-${{ github.run_id }}
+          name: scanner-original-trace-ownership-${{ github.run_id }}
           path: |
             results
             results.sha256
           retention-days: 90
   publish-qualified-source:
-    needs: paired-sequence-proof
+    needs: original-trace-ownership-proof
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      SOURCE: 093ef078c56687e83b90dd0bb360add2ac2e9149
-      TREE: 696c1fcb46dec15b628f4a191f9024a226f23f78
+      SOURCE: 4b46ff7c842db7da54b0fbc4ce262ae81550fce4
+      TREE: 6f347e9f3710bbef9db8788eb59ac27f4848684f
       OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
-      TARGET: research/scanner-paired-sequence-item576-qualified
+      TARGET: research/scanner-original-trace-ownership-item576-qualified
       ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
     steps:
       - uses: actions/checkout@v4
@@ -290,6 +295,10 @@ jobs:
           printf '%s  %s\n' a7e8a6b6702f746fd34b539ea3d21173725c9add88a4e8e12c824c5f82864faf Research/ScannerPairedSequenceSource/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerPairedSequenceSource/source.bundle
           git fetch Research/ScannerPairedSequenceSource/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 093ef078c56687e83b90dd0bb360add2ac2e9149
+          printf '%s  %s\n' 44ccd16dbbd37eb8b7842b60c09e69829190f3337b7607fe1aa3f0f6bd80dbbd Research/ScannerOriginalReturnContext/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerOriginalReturnContext/source.bundle
+          git fetch Research/ScannerOriginalReturnContext/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$OWNER" "$SOURCE"
@@ -309,7 +318,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-paired-sequence-publication-${{ github.run_id }}
+          name: scanner-original-trace-ownership-publication-${{ github.run_id }}
           path: |
             publication
             publication.sha256

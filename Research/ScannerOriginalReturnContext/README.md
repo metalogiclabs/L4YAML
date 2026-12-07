@@ -1,32 +1,7 @@
-# Original trace-return context — LOCAL CANDIDATE ONLY
+# Original trace ownership production — CANDIDATE awaiting independent replay
 
-{
-  "source": "7f22ae0de2ff9c970a15ea71c2a2e163982dcffc",
-  "tree": "19fa8777896bd88e08a6cf95d183c783261e0e7c",
-  "bundle_size": 12115,
-  "bundle_sha256": "feb3553729ea7bf07e97aa4a8e8a766e3c59d53702787cdf869523fc3b3f87e6",
-  "status": "Local CANDIDATE only; four-module local replay passed; NOT covered by run47771129568",
-  "profiles": {
-    "standard_only": 9,
-    "actual_domain": {
-      "raw": 23,
-      "replayed": 20
-    },
-    "actual_root_parent": {
-      "raw": 25,
-      "replayed": 22
-    }
-  },
-  "control": {
-    "inputs": 72,
-    "full_accepts": 72,
-    "marked_colon_returns": 120,
-    "multiple_marks": 48,
-    "new_mark_refutations": 0
-  },
-  "result": "Completed actual sequence source yields all original S owners and per-column value-line packs. Typed retained original trace context supplies map/sequence embeddings and original colon TResumeFrames return. Real first question produces retained original trace parent without semantic source/owner premise.",
-  "unpaid": "Actual enriched provenance preservation through dash/item, deeper/same-row/dedented question, flow and all other phases remains OPEN. TraceRetain is proposed semantic invariant component, never a replacement assumed ScanTraceGap.",
-  "lineage": "Local61ea06f6 standard-only domain classification was rejected because ScanBundle.step includes inherited Boolean claims; exact failure retained. Corrected audit preserves raw counts and replays every claim."
-}
+Source4b46ff7c842db7da54b0fbc4ce262ae81550fce4/tree6f347e9f3710bbef9db8788eb59ac27f4848684f on owner44b41bfc/item576. Bundle32847 bytes/SHA25644ccd16dbbd37eb8b7842b60c09e69829190f3337b7607fe1aa3f0f6bd80dbbd. Source descends from independently qualified093ef078. Earlier local candidate7f22ae0d is preserved in exact predecessor receipt0daaf1bd, not qualified by this pending run.
 
-This source is NOT covered by independent run47771129568. Its predecessor093ef078 is qualified separately. Original reviewed recovery0/12; all3 global R2 roots, B/BF and ScanTraceGap remain OPEN. No global retirement and no closure PR.
+32 local profiles PASS,19 standard-only; real seed -> deeper question -> dash -> proper plain/quoted item produces and preserves original trace owners and their S/T return packets, including actual nested marks[0,2]. Independent131-module151-source20-control qualification and exact publication are pending.
+
+All3 global R2 roots, all-phase B/BF and ScanTraceGap remain OPEN; zero universal retirements. Actual ancestor-colon/value phase production, remaining same-row/dedented/property/flow/finished/sequence phases and full integrated qualification remain unpaid. EOFcd7163c6 unchanged/separate. No production/runtime/guard/census edit or closure PR.
