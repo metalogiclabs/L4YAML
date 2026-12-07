@@ -1,0 +1,109 @@
+{
+  "status": "WARRANTED within exact private question-source production and all-row transport boundary",
+  "source": "e79bcd1ba51e2722d05edce61bdaac931cee00c9",
+  "tree": "1d50a0cf7d3037730da37ab47391bf52c8038866",
+  "owner": "44b41bfcb907f86c52b3896288aa68059a2f176b",
+  "run": 47757192379,
+  "harness_commit": "70d45c98e4830cd4015df6f18c8149810dafd0f0",
+  "harness_tree": "8574d15bfedc70df66686e528601c61a241ec1a0",
+  "checks": {
+    "fresh_modules": 106,
+    "source_lean_files_matched": 120,
+    "before_proof_controls": 14,
+    "production_jobs": 299,
+    "new_generic_profiles": 26,
+    "standard_only_generics": 23,
+    "inherited_generics": {
+      "count": 3,
+      "raw": 5,
+      "replay": 2
+    },
+    "actual_root": {
+      "raw": 9,
+      "replay": 6
+    },
+    "actual_nested": {
+      "raw": 39,
+      "replay": 36
+    },
+    "actual_closed_family": {
+      "raw": 49,
+      "replay": 46
+    },
+    "required_diagnostic_filter": "executed; no error/sorry",
+    "universal_R2_retirements": 0,
+    "original_missing_sources_recovered": 0
+  },
+  "qualification": {
+    "artifact_id": 16032078686,
+    "size": 693605,
+    "sha256": "2a84d6fa21efb17914191783fa55307915893caf79e0791eb16230b987b7649a",
+    "entries": 293,
+    "hash_checks": 608,
+    "primary_bundles": 16,
+    "nested_parallel_bundles": 1
+  },
+  "publication": {
+    "artifact_id": 16032447742,
+    "size": 1282,
+    "sha256": "90c025edfba3284e17cfa6fe49dc5ac765d67ce8c94bc98f95e7de823b6a22cf",
+    "entries": 5,
+    "hash_checks": 4,
+    "ref": "research/scanner-paired-map-source-item576-qualified",
+    "eof_before_and_after": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d"
+  },
+  "source_bundle": {
+    "bytes": 24296,
+    "sha256": "b32a19de830af3444cf2fe8209e69824eb9e2c6d81e3fda3ca077810ebf471d3"
+  },
+  "overlap": {
+    "sibling": "abfe98588754f9033dc97a26a71768eed8c32cc1",
+    "resolution": "Same paired S/T type and basic transports; not a novel discovery or second retirement. This cohort adds complete current map family and actual question source/parent production. Sibling fresh-colon and implicit empty-value sequence consumers should be reused; isolated module collisions not yet normalized."
+  },
+  "next_local_candidate": {
+    "source": "8c0b6dd94a0ef94aef52057f3b8c6bf8fff1dd75",
+    "tree": "b6ce2979e1310677478d78271d36356c01df1a25",
+    "bundle_bytes": 13443,
+    "bundle_sha256": "25961d5c7cf0ef9da0dbd6116e39f495562ea3d49f56c8d95880cca1aeaa1b4b",
+    "status": "Local kernel/audit PASS; not covered by run47757192379; independent qualification pending",
+    "result": "Actual deeper-question phase law derives original parent and MapOpening from real preprocess/tab refusal, removing both input premises.",
+    "control": {
+      "inputs": 36,
+      "deeper_questions": 16,
+      "landed": 7,
+      "nonpush": 3,
+      "refused_before_second_success": 17,
+      "full_accepts": 8,
+      "refutations": 0,
+      "preserved_negative": "Unconditional push hypothesis refuted at successful same-row question"
+    },
+    "profiles": {
+      "layout": 3,
+      "parent_metadata": 2,
+      "generic": {
+        "raw": 5,
+        "replay": 2
+      },
+      "actual_phase": {
+        "raw": 34,
+        "replay": 31
+      },
+      "actual_close": {
+        "raw": 44,
+        "replay": 41
+      }
+    },
+    "source_lineage": "6e3e9cad code checkpoint omitted git-ignored expected negative log; 8c0b6dd9 adds exact log required by unchanged SHA manifest. Only 8c0b6dd9 is candidate for qualification."
+  },
+  "open": [
+    "all-phase active-parent/history/role production",
+    "same-row/dedented questions, scalar, sequence/property phases",
+    "finished openings",
+    "universal B/BF",
+    "all three R2 roots",
+    "remaining ScanTraceGap fields",
+    "exact combined sibling integration",
+    "full independent default/native/bindings/API integrated qualification"
+  ],
+  "limitations": "No full default/native/bindings/API integrated qualification. EOF remains separate. Strong grammar biconditional has separate P171/P175 counterexamples. No closure PR."
+}
