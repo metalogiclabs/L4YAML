@@ -1,0 +1,10 @@
+Exact base:448f1babc5b4bcdc12575e24787d23fef539c588
+Pinned Lean:4.36.0
+ActualColonLanding: Lean exit0; axiom profile propext,Classical.choice,Quot.sound.
+AncestorColonControl: exit0;72 inputs/72 accepts/120 marked returns/48 multiple marks/0 new-mark refutations.
+Base targeted production build:299 jobs passed after resource recovery.
+First baseline attempt: workspace disk full while writing compiled output.
+Second baseline attempt: StreamAccum process exited137 during concurrent compilation.
+Recovery: move reproducible build cache to /tmp; compile StreamAccum alone with
+-j1 -DElab.async=false, then rebuild target with LEAN_NUM_THREADS=1.
+These are local checks, not full integrated default/native/bindings/API qualification.
