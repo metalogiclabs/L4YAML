@@ -1,0 +1,29 @@
+{
+  "source": "a40daea68077ce6f64a5e024882525d59a1f63af",
+  "tree": "1ecb97757cfb1fdea1d4590cac6aaf654d6ab611",
+  "owner": "25e57c9ba203ef3adf058c237402227c0e841dfb",
+  "run": 47893765182,
+  "proof_artifact": 16097236075,
+  "publication_artifact": 16095213065,
+  "outer_entries": 659,
+  "fresh_entries": 616,
+  "fresh_modules": 216,
+  "controls": 29,
+  "lean_sources": 244,
+  "diagnostic_errors": [],
+  "proof_zip_sha256": "8d6e403c94f8f624d3dd9316808008c6aa5eb2038c6088c5a5ca7a260072bb45",
+  "publication_zip_sha256": "4f2d6478e51dc798ceae850d56ca5b617f2db1743b91b569b4e21ca184d5c117",
+  "targeted_production_jobs": 299,
+  "original_implicit_cohort": {
+    "roots": 32,
+    "standard_only": 5,
+    "distinct_boolean_claims": 209,
+    "admissions": 2669,
+    "cached": 2460
+  },
+  "proof_job_conclusion": "success",
+  "publication_job_conclusion": "success",
+  "original_eof_unchanged": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+  "universal_retirements": 0,
+  "scope": "Original scalar implicit mapping/sequence histories and ancestor returns on exact item578; all-phase B/BF and three global R2 roots OPEN."
+}
