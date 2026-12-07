@@ -1,3 +1,13 @@
+# Item578 integration — CANDIDATE, independent replay pending
+
+Exact locally audited proof527d43aa/tree1d2e469b is integrated with actual
+upstream25e57c9b. Merge changes are exclusively upstream's own files;
+zero production/parser/scanner/guard delta against that owner. replay.sh
+pins25e57c9b and retains every prior control/hash/assumption/construction
+guard. No equivalent assumption or exemption added. Original EOF source
+cd7163c6 remains separate and unchanged. Local32-root audit was run before
+this integration;fresh owner build and independent replay are required.
+
 # Original ownership through implicit mapping/sequence histories — local CANDIDATE
 
 NEW reconstruction over83988b3 on owner44b41bfc. It is NOT covered by
