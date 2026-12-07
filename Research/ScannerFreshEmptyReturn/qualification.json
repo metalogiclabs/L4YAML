@@ -1,0 +1,79 @@
+{
+  "status": "WARRANTED within private proof replay boundary",
+  "source": "132a2995543d0942b0eafe4ce18727483450963d",
+  "tree": "00afd66edebad5d17856ed7bca3d6da40fa082fc",
+  "owner": "4897b2b856dd04571e9300d8877ded5ba12f90e0",
+  "run": 47747542712,
+  "harness_commit": "1e11239ee905e9e086d11a2e3dbc831dbdcffcdd",
+  "harness_tree": "f04b485415292e522d370869475c3a6c5cd74055",
+  "checks": {
+    "fresh_modules": 95,
+    "lean_source_control_files": 107,
+    "controls_before_proofs": 12,
+    "production_build_jobs": 299,
+    "inherited_standard_profiles": 98,
+    "new_standard_profiles": 1,
+    "new_generic_colon_producer": {
+      "raw": 5,
+      "closed_boolean_replays": 2,
+      "unexpected_axioms": 0
+    },
+    "new_actual_paired_fresh_colon": {
+      "raw": 124,
+      "closed_boolean_replays": 121
+    },
+    "diagnostic_filter": "required grep executed successfully",
+    "original_missing_files_recovered": 0,
+    "universal_roots_retired": 0
+  },
+  "qualification": {
+    "artifact_id": 16028987514,
+    "size": 609986,
+    "sha256": "4a203e34ae256774c22dedd8c127879ca8cd4baf8514d94b018e0db980e04fea",
+    "entries": 255,
+    "manifest_checks": 513,
+    "primary_bundles": 14,
+    "nested_parallel_bundle": 1,
+    "parallel_projection_hashes": 19,
+    "fresh_projection_hashes": 9
+  },
+  "publication": {
+    "artifact_id": 16028593586,
+    "size": 1290,
+    "sha256": "107870edbf82b02d588ac22fbb5acce47db7f699a69136da45dae78ac59e4375",
+    "entries": 5,
+    "manifest_checks": 4,
+    "ref": "research/scanner-fresh-empty-return-item574-qualified",
+    "preserved_eof": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d"
+  },
+  "source_bundle": {
+    "size": 16824,
+    "sha256": "734eef6edff03230ad2946522f5f29c250ffea44ed410cba55b27a3347684547"
+  },
+  "failure_lineage": {
+    "run": 47747240860,
+    "harness": "f51381f5e6d3b2ab70b9efc0b96be7c0b8807356",
+    "reason": "Checksum format appended literal newline to source filename. Restore failed before Lean; fixed harness only. Proof source unchanged."
+  },
+  "next_priced_local_control": {
+    "status": "finite reachable observation CANDIDATE/UNKNOWN; dispatch-only universal REFUTED by forged state",
+    "source": "719ac59654da2e7b83a6f949b862f095261e68fc",
+    "tree": "66605684dabc4ae21586eb6ea4bafc70a6c9dde9",
+    "bundle_sha256": "0bbc14b5f6408a4b559e6a8f4ce201f509cd50b3c63dd3465ff7e09b4a13d11f",
+    "inputs": 1560,
+    "qualifying_openings": 1140,
+    "live_keys": 1140,
+    "line_mismatches": 0,
+    "nonqualifying_inputs": 420,
+    "forged_nonreachable_dispatch_counterexample": true,
+    "independently_hosted": false
+  },
+  "open": [
+    "universal saved-key origin/source/history/phase production",
+    "all three R2 roots",
+    "remaining openings",
+    "universal B/BF",
+    "remaining ScanTraceGap fields"
+  ],
+  "limitations": "Not full native/bindings/API qualification. EOF not integrated. No closure PR."
+}
