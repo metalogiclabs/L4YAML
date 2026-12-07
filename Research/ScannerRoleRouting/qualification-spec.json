@@ -1,0 +1,30 @@
+{
+  "state": "CANDIDATE pending independent qualification",
+  "source": "abfe98588754f9033dc97a26a71768eed8c32cc1",
+  "tree": "1863b9ea7ee6822c5744fe2806dd66491742883b",
+  "owner": "4897b2b856dd04571e9300d8877ded5ba12f90e0",
+  "predecessor": "dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b",
+  "bundle_sha256": "a4eec25caaf636d8f6b9cd5e2bec0ce1a1dbbe91943e4dcd27e449cb9184c567",
+  "local_general_profiles": 30,
+  "local_standard_only": 28,
+  "local_colon_profiles": {
+    "raw": 5,
+    "replay": 2
+  },
+  "local_actual_phase": {
+    "raw": 117,
+    "replay": 114
+  },
+  "expected_fresh_private_modules": 99,
+  "predecessor_modules": 90,
+  "new_modules": 9,
+  "controls": {
+    "predecessor_programs": 11,
+    "new_programs": 1,
+    "role_cases": 15,
+    "unwind_cases": 80
+  },
+  "universal_R2_retirements": 0,
+  "scope": "Actual accepted fresh-empty-key current phase and generic owner/history/sequence producers; universal source births, all-phase preservation, B/BF, R2 and unconditional scanner trace remain OPEN.",
+  "original_EOF": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d"
+}

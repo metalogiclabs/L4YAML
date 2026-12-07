@@ -1,0 +1,168 @@
+name: Qualify fresh empty-key mapping return on item574
+on:
+  push:
+    branches: [test/scanner-role-routing-qualification]
+permissions:
+  contents: read
+jobs:
+  role-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      LEAN_NUM_THREADS: 1
+      ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
+      SOURCE: abfe98588754f9033dc97a26a71768eed8c32cc1
+      TREE: 1863b9ea7ee6822c5744fe2806dd66491742883b
+      OWNER: 4897b2b856dd04571e9300d8877ded5ba12f90e0
+      PREVIOUS: dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: metalogiclabs/L4YAML
+          ref: dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b
+          fetch-depth: 0
+          submodules: recursive
+          path: source
+          persist-credentials: false
+      - name: Guard the exact predecessor and frozen candidate bundle
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results
+          test "$(git rev-parse HEAD)" = "$PREVIOUS"
+          test "$(git rev-parse HEAD^{tree})" = f8a40706cbacb742f9a2d30b4e21d408ede5cf0c
+          git merge-base --is-ancestor "$OWNER" HEAD
+          git diff --exit-code "$OWNER" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+          printf '%s  %s\n' a4eec25caaf636d8f6b9cd5e2bec0ce1a1dbbe91943e4dcd27e449cb9184c567 ../evidence/Research/ScannerRoleRouting/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerRoleRouting/source.bundle > ../results/role-bundle-verify.log 2>&1
+          cp ../evidence/Research/ScannerRoleRouting/source.bundle ../results/role-source.bundle
+          git rev-parse HEAD HEAD^{tree} > ../results/predecessor-identity.txt
+          printf '%s\n' "$OWNER" > ../results/owner.txt
+      - name: Install pinned Lean
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: scanner-document-prefix-436-${{ github.run_id }}
+          restore-keys: |
+            scanner-document-prefix-436-
+            scanner-current-owner-436-
+            scanner-item566-436-
+      - name: Freshly rebuild the exact ninety-module predecessor and eleven controls
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          proof_status=0
+          bash research/scanner-runtime-key-return/replay.sh > ../results/prior-replay.log 2>&1 || proof_status=$?
+          receipt=$(sed -n 's/^Receipt directory: //p' ../results/prior-replay.log | tail -1)
+          if [ -d "$receipt" ]; then
+            mkdir -p ../results/prior-proof
+            find "$receipt" -type f \( -name '*.log' -o -name '*.lean' -o -name '*.txt' -o -name '*.sha256' -o -name '*.md' -o -name '*.bundle' -o -name ORDER \) -printf '%P\0' | (cd "$receipt" && tar --null -T - -cf -) | tar -xf - -C ../results/prior-proof
+          fi
+          if [ "$proof_status" != 0 ]; then
+            test ! -d ../results/prior-proof || find ../results/prior-proof -type f -name '*.log' -exec tail -15 '{}' \;
+            exit "$proof_status"
+          fi
+          git diff --exit-code "$OWNER" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+      - name: Restore the exact candidate and compile its role proofs
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          prior_receipt=$(sed -n 's/^Receipt directory: //p' ../results/prior-replay.log | tail -1)
+          test -d "$prior_receipt"
+          git fetch ../evidence/Research/ScannerRoleRouting/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
+          git checkout --detach "$SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$TREE"
+          git diff --exit-code "$OWNER" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+          git diff --exit-code "$PREVIOUS" -- research ':(exclude)research/scanner-role-routing/**'
+          git rev-parse HEAD HEAD^{tree} > ../results/source-identity.txt
+          proof_status=0
+          bash research/scanner-role-routing/replay.sh "$prior_receipt" > ../results/role-replay.log 2>&1 || proof_status=$?
+          receipt=$(sed -n 's/^Receipt directory: //p' ../results/role-replay.log | tail -1)
+          if [ -d "$receipt" ]; then
+            mkdir -p ../results/fresh-proof
+            find "$receipt" -type f \( -name '*.log' -o -name '*.lean' -o -name '*.txt' -o -name '*.sha256' -o -name '*.md' -o -name ORDER \) -printf '%P\0' | (cd "$receipt" && tar --null -T - -cf -) | tar -xf - -C ../results/fresh-proof
+          fi
+          if [ "$proof_status" != 0 ]; then
+            test ! -d ../results/fresh-proof || find ../results/fresh-proof -type f -name '*.log' -exec tail -15 '{}' \;
+            exit "$proof_status"
+          fi
+          git diff --exit-code "$OWNER" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+      - uses: actions/cache/save@v4
+        if: success()
+        with:
+          path: source/.lake
+          key: scanner-document-prefix-436-${{ github.run_id }}
+      - name: Seal exact role-routing and predecessor receipts
+        if: always()
+        run: |
+          find results -type f -print0 | sort -z | xargs -0 sha256sum > results.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scanner-role-routing-${{ github.run_id }}
+          path: |
+            results
+            results.sha256
+          retention-days: 90
+  publish-qualified-source:
+    needs: role-proof
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      SOURCE: abfe98588754f9033dc97a26a71768eed8c32cc1
+      TREE: 1863b9ea7ee6822c5744fe2806dd66491742883b
+      OWNER: 4897b2b856dd04571e9300d8877ded5ba12f90e0
+      PREVIOUS: dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b
+      TARGET: research/scanner-role-routing-item574-qualified
+      ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publish only the qualified source and preserve original EOF
+        run: |
+          set -Eeuo pipefail
+          mkdir -p publication
+          printf '%s  %s\n' a4eec25caaf636d8f6b9cd5e2bec0ce1a1dbbe91943e4dcd27e449cb9184c567 Research/ScannerRoleRouting/source.bundle | sha256sum --strict -c
+          git ls-remote origin refs/heads/chore/scanner-eof-qualified > publication/original-before.txt
+          test "$(cut -f1 publication/original-before.txt)" = "$ORIGINAL"
+          git fetch origin "$PREVIOUS"
+          git bundle verify Research/ScannerRoleRouting/source.bundle
+          git fetch Research/ScannerRoleRouting/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
+          test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
+          git merge-base --is-ancestor "$OWNER" "$SOURCE"
+          git diff --exit-code "$OWNER" "$SOURCE" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+          git diff --exit-code "$PREVIOUS" "$SOURCE" -- research ':(exclude)research/scanner-role-routing/**'
+          existing=$(git ls-remote origin "refs/heads/$TARGET" | cut -f1)
+          if [ -n "$existing" ]; then
+            test "$existing" = "$SOURCE"
+          else
+            git push origin "$SOURCE:refs/heads/$TARGET"
+          fi
+          git ls-remote origin "refs/heads/$TARGET" > publication/published-source.txt
+          test "$(cut -f1 publication/published-source.txt)" = "$SOURCE"
+          git ls-remote origin refs/heads/chore/scanner-eof-qualified > publication/original-after.txt
+          cmp publication/original-before.txt publication/original-after.txt
+          printf '%s\t%s\t%s\n' "$TARGET" "$SOURCE" "$TREE" > publication/source.tsv
+          find publication -type f -print0 | sort -z | xargs -0 sha256sum > publication.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scanner-role-routing-publication-${{ github.run_id }}
+          path: |
+            publication
+            publication.sha256
+          retention-days: 90
