@@ -1,0 +1,13 @@
+Flow-event boundary PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceImplicitRead.current_events;raw=3;replay=0/0
+Flow-event boundary PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceImplicitRead.cannot_erase_events;raw=3;replay=0/0
+Flow-event boundary PASS:ImplicitFlowEventBoundary.erased_phase_refuted;raw=4;replay=1/1
+Actual anchored flow key adds a nonempty event delta while preserving original rows/marks;old zero-event scalar phase is machine-refuted on its real close.
+Flow extension must retain before-key prefix AND newly read key events;no erasure,duplication or new semantic assumption.
+This is a negative boundary/local candidate;positive original flow cycle and all-phase B/BF remain OPEN.
+Frozen-original-sequence profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.freeze;raw=3;replay=0/0
+Frozen-original-sequence profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalSequence.transport;raw=3;replay=0/0
+Frozen-original-sequence profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalSequence.flow_step;raw=3;replay=0/0
+Frozen-original-sequence profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalSequence.flow_path;raw=3;replay=0/0
+Original root/slot/both open outer routes and BEFORE-key assurance prefix freeze over arbitrary actual first-close paths.
+Current actual flow cursor/new event delta belong to FlowAt;they are not erased or copied into frozen metadata.
+Local candidate;actual opening/close thaw into event-bearing implicit map and universal B/BF remain OPEN.

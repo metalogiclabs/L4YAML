@@ -1,0 +1,9 @@
+# Flow event boundary and original open-hole freeze — LOCAL CANDIDATE
+
+Source `acd2d0787e1aecaa67972e4f790cab9e89fbc33c`;tree `470655587782408f5b6473268f01ca743ea3fcd9`;owner `25e57c9ba203ef3adf058c237402227c0e841dfb`. Delta bundle11233bytes/SHA256 `feb9ce067e88f623c522f05b72761c990ca144833b3937a73d98e946d72281d0`,requires exact a40daea6 preserved in ScannerImplicitFrameHistory. These later files are NOT covered by ongoing qualification47893765182.
+
+Physical control `9df83f30bf81620dc93abfcaf5777a561ad2e8dc` was committed before the new proofs. 12/12 flow-key inputs accept;24 outer closes preserve rows/marks;16 add anchor-event deltas. A real `[&a a]` close machine-refutes erasing the events into the old zero-event scalar phase. Two generic prefix/negative laws are standard-only;the actual negative boundary is raw4 with exactly1 Boolean claim independently replayed locally.
+
+FrozenOriginalSequence is produced from the SAME pending original root/slot/current paired source/recursive retention and BOTH open outer paths. It preserves the BEFORE-key prefix across every actual positive-flow step and arbitrary first-close paths. All4 generic profiles are standard-only,raw3/replay0. Actual cursor/new event delta/live park remain with FlowAt. No copied historical scanner,mirrored stack,semantic coverage premise or after-owner is introduced. Broad original implicitContinue ban and real P171 positive control pass the freeze audit. 93 source manifests and62 ordered nested modules are preserved.
+
+Positive flow open/thaw into an event-bearing implicit-map cycle remains OPEN. Next producer must retain before-key prefix and the new key-event delta separately and append the delta exactly once. All3 GLOBAL R2/B/BF/remaining ScanTraceGap remain OPEN;retirements0. No closure PR;EOF cd7163c6 exact/separate;zero production/parser/scanner/guard delta from owner.
