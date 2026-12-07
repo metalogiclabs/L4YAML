@@ -1,0 +1,3 @@
+Start independent qualification of source2c730d3ae90bc329c2ee0564b01d760ddd471712/tree463ac5d6fac76a27d0c9edc172ce8648e188d269 on owner25e57c9ba203ef3adf058c237402227c0e841dfb.
+Bundle public binary readback verified byte-for-byte against local source. Frozen workflow and archived copy unchanged.
+Expected fresh replay223 semantic/runtime modules and30 controls before proofs. This is a component qualification,not universal R2/B/BF or whole-input correspondence closure.
