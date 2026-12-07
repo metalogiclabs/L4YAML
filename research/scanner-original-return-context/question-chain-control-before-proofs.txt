@@ -1,0 +1,1 @@
+Original-question chain control: inputs=20; actual_question_pushes=60; depth1..5; compact/landed; LF/CRLF; full accepts=20; mark refutations=0
