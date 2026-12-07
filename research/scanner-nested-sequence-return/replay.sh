@@ -18,7 +18,7 @@ return_record=$(dirname "$fresh_record")/scanner-runtime-key-return
 return_root=$(git -C "$return_record" rev-parse --show-toplevel)
 cd "$return_root"
 export ELAN_TOOLCHAIN=leanprover/lean4:v4.36.0
-return_owner=ba237e35659923514a433f6ca88027370689eaff
+return_owner=352f1626c7442142c461a8c42a890239b8f1cb48
 return_previous=3e54257d90091602b9f558e0e74a42d5c5aec4a2
 return_parallel=3647c097f709368390bf6ed0edf19d8a3a4a4bd8
 git merge-base --is-ancestor "$return_previous" HEAD

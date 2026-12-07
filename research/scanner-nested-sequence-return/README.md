@@ -1,3 +1,16 @@
+# Owner item579 integration — independent replay CANDIDATE
+
+Exact locally proved value source1b2f63f1 is integrated with current owner
+352f1626c7442142c461a8c42a890239b8f1cb48. No research proof bytes changed
+by the merge. Latest owner's API root and virgin-park production/census
+changes are retained exactly. replay.sh pins352f1626;zero own production,
+scanner,parser,tests,census,toolchain or admission delta against this owner.
+Local6-root producer/16-root connected/26-root inherited audits below cover
+the precedingba237e35 production environment;they do NOT qualify this
+latest-owner merge. Fresh targeted production build and the complete
+continuation replay must qualify this exact source/tree independently.
+Universal B/BF/all3 GLOBAL R2/remaining ScanTraceGap OPEN;retirements0.
+
 # Arbitrary-event flow VALUE and original continuation — local qualification in progress
 
 Target: StreamAccum.scan_content_gives_stream_v2 and trace converse. This
