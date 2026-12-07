@@ -1,0 +1,88 @@
+{
+  "status": "WARRANTED within exact recursive original owner retention / generic after-value capability boundary",
+  "source": "448f1babc5b4bcdc12575e24787d23fef539c588",
+  "tree": "83f1cf9bc76f24148bd38f869028abfbeda16165",
+  "owner": "44b41bfcb907f86c52b3896288aa68059a2f176b",
+  "run": 47780377834,
+  "harness_commit": "685dbd7b0a3412c1559efccdf3ce6688897b214c",
+  "harness_tree": "19efd320c1e5612a162201eb9bd35eea86649f8c",
+  "result": "Original trace owner retains its ancestor-source callback, recursively at strictly smaller actual columns. Actual seed/deeper-question/dash/proper plain-or-quoted item branches preserve this certificate. Actual completed-source ownerReturns exports generic after-value parent retention capability without caller-supplied older owners.",
+  "checks": {
+    "fresh_modules": 131,
+    "lean_sources_matched": 151,
+    "before_proof_controls": 20,
+    "production_jobs": 299,
+    "new_profiles": 33,
+    "standard_only_profiles": 20,
+    "production_profiles": 7,
+    "executed_profiles": 6,
+    "actual_deeper_question": {
+      "raw": 5,
+      "replayed": 2
+    },
+    "actual_dash": {
+      "raw": 5,
+      "replayed": 2
+    },
+    "actual_leaf_live": {
+      "raw": 54,
+      "replayed": 51
+    },
+    "connected": {
+      "raw": 148,
+      "replayed": 145
+    },
+    "required_diagnostic_filter": "executed; no unexpected error/sorry",
+    "universal_R2_retirements": 0,
+    "original_missing_sources_recovered": 0,
+    "value_parent": {
+      "raw": 2,
+      "replayed": 0
+    }
+  },
+  "qualification": {
+    "artifact_id": 16042363180,
+    "size": 898839,
+    "sha256": "a4c550c62dd1f930f5ecbd40a3a8331f015a9c4c22fe8b93c87e95a462dbff2d",
+    "entries": 387,
+    "hash_checks": 845,
+    "primary_bundles": 21,
+    "nested_parallel_bundles": 1
+  },
+  "publication": {
+    "artifact_id": 16043452336,
+    "size": 1297,
+    "sha256": "a6247bc6cf70c88cfc901f0f39d2d98272b41b87ece84eabac7abfa9867e3866",
+    "entries": 5,
+    "hash_checks": 4,
+    "ref": "research/scanner-recursive-original-owner-item576-qualified",
+    "eof_before_after": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d"
+  },
+  "source_bundle": {
+    "size": 4323,
+    "sha256": "4ff1ea9c9f6234259a9294ed7e3e2d710a45a96762cc43ef2f914e61e3bf8e9b",
+    "prerequisite": "4b46ff7c842db7da54b0fbc4ce262ae81550fce4"
+  },
+  "control": {
+    "ancestor_inputs": 72,
+    "ancestor_full_accepts": 72,
+    "marked_colon_returns": 120,
+    "multiple_mark_returns": 48,
+    "question_chain_inputs": 20,
+    "question_chain_depths": "1..5",
+    "actual_question_pushes": 60,
+    "new_mark_refutations": 0,
+    "chain_control_source": "d78e6c137604ddab0698cb9fb08577ff9c748a22"
+  },
+  "lineage": "Exact4b46ff7c remains qualified in receipt475a4ab6. This source supersedes its missing retained ancestor callback. Initial disconnected value_parent consumer failure retained, then fixed by exporting/requiring capability from actual ownerReturns.",
+  "open": [
+    "actual colon/after-value scanner-phase production (separate local prototype, not covered here)",
+    "other same-row/dedented/sequence/property/flow/finished phases",
+    "all-phase original ownership/history preservation",
+    "all3 global R2 roots",
+    "B/BF",
+    "ScanTraceGap",
+    "full independent default/native/bindings/API integrated qualification"
+  ],
+  "limitations": "Generic value completion capability is qualified; actual ancestor-colon and subsequent content execution not qualified by this run. No universal retirement; EOF separate; no closure PR."
+}
