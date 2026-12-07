@@ -1,0 +1,41 @@
+{
+  "status": "WARRANTED_WITHIN_DECLARED_BOUNDARY",
+  "source": "94638256e8b7b9866c025d97b24a856c06365979",
+  "tree": "b2f8509776f34cac59fcde2fcf8a7e915ff5bff2",
+  "owner": "9a1797603c78244c9da2177318e8605bfe0ba325",
+  "run": 47726006624,
+  "url": "https://github.com/metalogiclabs/L4YAML/actions/runs/47726006624",
+  "harness": "ecb6c40d5776e098509d6f4340d66f44d844e5b9",
+  "production_build_jobs": 299,
+  "lean_sources": 52,
+  "private_modules": 48,
+  "actual_history_input": "k:\n[a]: b\n",
+  "actual_history_axioms": {
+    "raw": 59,
+    "standard": 3,
+    "replayed": 56,
+    "passed": 56
+  },
+  "artifacts": [
+    {
+      "id": 16018499550,
+      "bytes": 249066,
+      "entries": 122,
+      "hash_assertions": 229,
+      "sha256": "3d4cbce1653212cb9705715b46e4091a6216092702a9dbd9ca55c8ec4b7dc4a4"
+    },
+    {
+      "id": 16020155714,
+      "bytes": 1290,
+      "entries": 5,
+      "hash_assertions": 4,
+      "sha256": "67655d15f83928fa61e1bf86f564f0919daed0a2db5f25935bb11d5860bf77de"
+    }
+  ],
+  "source_bundle_sha256": "67a28f961bf34fa83d9be36bdfd81eb38bad712a33d847422075479164a578c6",
+  "published_ref": "research/scanner-nonempty-history-item570-qualified",
+  "original_eof": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+  "original_eof_preserved": true,
+  "boundary": "Actual paired S/T map-source production through completed first entry, real event coupling, accepted future, and actual OpenUnderRun. Generic route-to-FlowAt adapter is conditional; implicit-key route and FlowInv payer remain OPEN. All three R2 roots, universal B/BF and unconditional scanner trace remain OPEN. No full default/native/bindings/API qualification claimed for this research source.",
+  "provenance": "New reconstructed source; zero of twelve original reviewed source bytes recovered. No runtime or guard modifications. No bare-document append construction; negative control confirms detection of actual P171 implicitContinue construction."
+}
