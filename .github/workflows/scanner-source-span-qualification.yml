@@ -1,0 +1,223 @@
+name: Qualify source span from actual flow execution and implicit-key guard
+on:
+  push:
+    branches: [test/scanner-line-span-qualification]
+permissions:
+  contents: read
+jobs:
+  source-span-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      LEAN_NUM_THREADS: 1
+      ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
+      SOURCE: c916539440b8b1322e6aad83d768a54f81cd740a
+      TREE: 9920c91a9749e29c7883ab49db31f49e4943538e
+      OWNER: 9a1797603c78244c9da2177318e8605bfe0ba325
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: 9a1797603c78244c9da2177318e8605bfe0ba325
+          fetch-depth: 0
+          submodules: recursive
+          path: source
+          persist-credentials: false
+      - name: Restore frozen source and guard the production boundary
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results
+          printf '%s  %s\n' b10ca6738b3d8973cb8188b3b863f85710f846f18b57c1041dc519c90e5a6b6f ../evidence/Research/ScannerDocumentPrefix/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerDocumentPrefix/source.bundle > ../results/bundle-verify.log 2>&1
+          git fetch ../evidence/Research/ScannerDocumentPrefix/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 455b576bcb74eb9db999ac399732a4a499596c5d
+          printf '%s  %s\n' abd353fc40521f2a03303c608b908491dd31e832bba3a0e868642122c91ab52f ../evidence/Research/ScannerSequenceR2/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerSequenceR2/source.bundle > ../results/sequence-bundle-verify.log 2>&1
+          git fetch ../evidence/Research/ScannerSequenceR2/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 40daec5a5ced6a61bbb9c926e86ecb4fca2fe8e9
+          printf '%s  %s\n' 4a97d00d3befa50dd75456ae03fa72dc4d111690f5da573cb189aab3e96c20e0 ../evidence/Research/ScannerItem570/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerItem570/source.bundle > ../results/item570-bundle-verify.log 2>&1
+          git fetch ../evidence/Research/ScannerItem570/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 4032a7a4c942195efa8d1d46c38d9988f5e5c52d
+          printf '%s  %s\n' 67a28f961bf34fa83d9be36bdfd81eb38bad712a33d847422075479164a578c6 ../evidence/Research/ScannerActualHistory/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerActualHistory/source.bundle > ../results/history-bundle-verify.log 2>&1
+          git fetch ../evidence/Research/ScannerActualHistory/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 94638256e8b7b9866c025d97b24a856c06365979
+          printf '%s  %s\n' 77348bf98fea36bfbf5598de84114e22d6d3bd8e92506376cca6573b11704714 ../evidence/Research/ScannerQuestionHistory/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerQuestionHistory/source.bundle
+          git fetch ../evidence/Research/ScannerQuestionHistory/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 86bd987d23b85691888ea9635af7534575e6926d
+          printf '%s  %s\n' fadf821f8589b53e76e3ea8dab318ba83f405e8b5e9a5654c063e848ac42e384 ../evidence/Research/ScannerInlineKeyRoute/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerInlineKeyRoute/source.bundle
+          git fetch ../evidence/Research/ScannerInlineKeyRoute/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 6ec56da8138649a5a9cbb4ccc9cccf854adef72c
+          printf '%s  %s\n' 9b00128a8538c9d96d4c520ee87947e081cecef8d129f53bcc4aedac166f9c4a ../evidence/Research/ScannerFlowMotion/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerFlowMotion/source.bundle
+          git fetch ../evidence/Research/ScannerFlowMotion/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 3aa11c6cb8231923e62a0890671e8e5d7a239ccb
+          printf '%s  %s\n' fc922b06c7924e7e40e0af31c82a9f633868ad71171c427a9d7a98764e884c3a ../evidence/Research/ScannerExecutedKeyRoute/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerExecutedKeyRoute/source.bundle
+          git fetch ../evidence/Research/ScannerExecutedKeyRoute/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 72fea8605520ba7e326420807aa94c2c4a5cb862
+          printf '%s  %s\n' d6fe4cbe0f29e70cfd0594e96ec81b7646a2490f689d38eeedc97af8aaefae37 ../evidence/Research/ScannerLineSpan/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerLineSpan/source.bundle
+          git fetch ../evidence/Research/ScannerLineSpan/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
+          git checkout --detach "$SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$TREE"
+          git merge-base --is-ancestor "$OWNER" HEAD
+          git merge-base --is-ancestor 3fa4a09ea93211defd06bcac73e6de0aae27daf3 HEAD
+          git diff --exit-code "$OWNER" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+          git diff --exit-code 3fa4a09ea93211defd06bcac73e6de0aae27daf3 -- research/scanner-current-ownership
+          git diff --exit-code 455b576bcb74eb9db999ac399732a4a499596c5d -- research/scanner-prefix-ownership
+          git diff --exit-code 4032a7a4c942195efa8d1d46c38d9988f5e5c52d -- research/scanner-sequence-ownership
+          git diff --exit-code 94638256e8b7b9866c025d97b24a856c06365979 -- research/scanner-history-ownership
+          git diff --exit-code 86bd987d23b85691888ea9635af7534575e6926d -- research/scanner-question-history
+          git diff --exit-code 6ec56da8138649a5a9cbb4ccc9cccf854adef72c -- research/scanner-implicit-key-route
+          git diff --exit-code 3aa11c6cb8231923e62a0890671e8e5d7a239ccb -- research/scanner-flow-motion
+          git rev-parse HEAD HEAD^{tree} > ../results/source-identity.txt
+          printf '%s\n' "$OWNER" > ../results/owner.txt
+          cp ../evidence/Research/ScannerDocumentPrefix/source.bundle ../results/source.bundle
+          cp ../evidence/Research/ScannerSequenceR2/source.bundle ../results/sequence.bundle
+          cp ../evidence/Research/ScannerItem570/source.bundle ../results/item570.bundle
+          cp ../evidence/Research/ScannerActualHistory/source.bundle ../results/history.bundle
+          cp ../evidence/Research/ScannerQuestionHistory/source.bundle ../results/question-history.bundle
+          cp ../evidence/Research/ScannerInlineKeyRoute/source.bundle ../results/inline-key.bundle
+          cp ../evidence/Research/ScannerFlowMotion/source.bundle ../results/flow-motion.bundle
+          cp ../evidence/Research/ScannerExecutedKeyRoute/source.bundle ../results/executed-key.bundle
+          cp ../evidence/Research/ScannerLineSpan/source.bundle ../results/source-span.bundle
+      - name: Install pinned Lean
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: scanner-document-prefix-436-${{ github.run_id }}
+          restore-keys: |
+            scanner-document-prefix-436-
+            scanner-current-owner-436-
+            scanner-item566-436-
+      - name: Controls, current-owner census, fresh proofs and independent replay
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          proof_status=0
+          bash research/scanner-line-span/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
+          receipt=$(sed -n 's/^Receipt directory: //p' ../results/replay.log | tail -1)
+          if [ -d "$receipt" ]; then
+            mkdir -p ../results/fresh-proof
+            find "$receipt" -maxdepth 1 -type f \( -name '*.log' -o -name '*.lean' -o -name '*.txt' -o -name '*.sha256' \) -exec cp '{}' ../results/fresh-proof/ \;
+            test ! -d "$receipt/prior" || cp -r "$receipt/prior" ../results/fresh-proof/prior
+          fi
+          if [ "$proof_status" != 0 ]; then
+            test ! -d ../results/fresh-proof || find ../results/fresh-proof -type f -name '*.log' -exec tail -15 '{}' \;
+            exit "$proof_status"
+          fi
+          git diff --exit-code "$OWNER" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+      - uses: actions/cache/save@v4
+        if: success()
+        with:
+          path: source/.lake
+          key: scanner-document-prefix-436-${{ github.run_id }}
+      - name: Seal exact bounded proof receipt
+        if: always()
+        run: |
+          find results -type f -print0 | sort -z | xargs -0 sha256sum > results.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scanner-source-span-${{ github.run_id }}
+          path: |
+            results
+            results.sha256
+          retention-days: 90
+  publish-qualified-source:
+    needs: source-span-proof
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      SOURCE: c916539440b8b1322e6aad83d768a54f81cd740a
+      TREE: 9920c91a9749e29c7883ab49db31f49e4943538e
+      OWNER: 9a1797603c78244c9da2177318e8605bfe0ba325
+      TARGET: research/scanner-source-span-qualified
+      ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publish only the qualified source and preserve original EOF
+        run: |
+          set -Eeuo pipefail
+          mkdir -p publication
+          printf '%s  %s\n' b10ca6738b3d8973cb8188b3b863f85710f846f18b57c1041dc519c90e5a6b6f Research/ScannerDocumentPrefix/source.bundle | sha256sum --strict -c
+          git ls-remote origin refs/heads/chore/scanner-eof-qualified > publication/original-before.txt
+          test "$(cut -f1 publication/original-before.txt)" = "$ORIGINAL"
+          git fetch https://github.com/nasa-jpl/L4YAML.git "$OWNER"
+          git bundle verify Research/ScannerDocumentPrefix/source.bundle
+          git fetch Research/ScannerDocumentPrefix/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 455b576bcb74eb9db999ac399732a4a499596c5d
+          printf '%s  %s\n' abd353fc40521f2a03303c608b908491dd31e832bba3a0e868642122c91ab52f Research/ScannerSequenceR2/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerSequenceR2/source.bundle
+          git fetch Research/ScannerSequenceR2/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 40daec5a5ced6a61bbb9c926e86ecb4fca2fe8e9
+          printf '%s  %s\n' 4a97d00d3befa50dd75456ae03fa72dc4d111690f5da573cb189aab3e96c20e0 Research/ScannerItem570/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerItem570/source.bundle
+          git fetch Research/ScannerItem570/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 4032a7a4c942195efa8d1d46c38d9988f5e5c52d
+          printf '%s  %s\n' 67a28f961bf34fa83d9be36bdfd81eb38bad712a33d847422075479164a578c6 Research/ScannerActualHistory/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerActualHistory/source.bundle
+          git fetch Research/ScannerActualHistory/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 94638256e8b7b9866c025d97b24a856c06365979
+          printf '%s  %s\n' 77348bf98fea36bfbf5598de84114e22d6d3bd8e92506376cca6573b11704714 Research/ScannerQuestionHistory/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerQuestionHistory/source.bundle
+          git fetch Research/ScannerQuestionHistory/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 86bd987d23b85691888ea9635af7534575e6926d
+          printf '%s  %s\n' fadf821f8589b53e76e3ea8dab318ba83f405e8b5e9a5654c063e848ac42e384 Research/ScannerInlineKeyRoute/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerInlineKeyRoute/source.bundle
+          git fetch Research/ScannerInlineKeyRoute/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 6ec56da8138649a5a9cbb4ccc9cccf854adef72c
+          printf '%s  %s\n' 9b00128a8538c9d96d4c520ee87947e081cecef8d129f53bcc4aedac166f9c4a Research/ScannerFlowMotion/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerFlowMotion/source.bundle
+          git fetch Research/ScannerFlowMotion/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 3aa11c6cb8231923e62a0890671e8e5d7a239ccb
+          printf '%s  %s\n' fc922b06c7924e7e40e0af31c82a9f633868ad71171c427a9d7a98764e884c3a Research/ScannerExecutedKeyRoute/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerExecutedKeyRoute/source.bundle
+          git fetch Research/ScannerExecutedKeyRoute/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 72fea8605520ba7e326420807aa94c2c4a5cb862
+          printf '%s  %s\n' d6fe4cbe0f29e70cfd0594e96ec81b7646a2490f689d38eeedc97af8aaefae37 Research/ScannerLineSpan/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerLineSpan/source.bundle
+          git fetch Research/ScannerLineSpan/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
+          test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
+          git merge-base --is-ancestor "$OWNER" "$SOURCE"
+          git diff --exit-code "$OWNER" "$SOURCE" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+          existing=$(git ls-remote origin "refs/heads/$TARGET" | cut -f1)
+          if [ -n "$existing" ]; then
+            test "$existing" = "$SOURCE"
+          else
+            git push origin "$SOURCE:refs/heads/$TARGET"
+          fi
+          git ls-remote origin "refs/heads/$TARGET" > publication/published-source.txt
+          test "$(cut -f1 publication/published-source.txt)" = "$SOURCE"
+          git ls-remote origin refs/heads/chore/scanner-eof-qualified > publication/original-after.txt
+          cmp publication/original-before.txt publication/original-after.txt
+          printf '%s\t%s\t%s\n' "$TARGET" "$SOURCE" "$TREE" > publication/source.tsv
+          find publication -type f -print0 | sort -z | xargs -0 sha256sum > publication.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scanner-source-span-publication-${{ github.run_id }}
+          path: |
+            publication
+            publication.sha256
+          retention-days: 90
