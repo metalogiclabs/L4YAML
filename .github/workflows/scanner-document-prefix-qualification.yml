@@ -1,18 +1,18 @@
-name: Qualify actual original trace ownership phase on item576
+name: Qualify recursive original owner retention phase on item576
 on:
   push:
     branches: [test/scanner-document-prefix-item569]
 permissions:
   contents: read
 jobs:
-  original-trace-ownership-proof:
+  recursive-original-owner-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 4b46ff7c842db7da54b0fbc4ce262ae81550fce4
-      TREE: 6f347e9f3710bbef9db8788eb59ac27f4848684f
+      SOURCE: 448f1babc5b4bcdc12575e24787d23fef539c588
+      TREE: 83f1cf9bc76f24148bd38f869028abfbeda16165
       OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
     steps:
       - uses: actions/checkout@v4
@@ -111,6 +111,10 @@ jobs:
           printf '%s  %s\n' 44ccd16dbbd37eb8b7842b60c09e69829190f3337b7607fe1aa3f0f6bd80dbbd ../evidence/Research/ScannerOriginalReturnContext/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerOriginalReturnContext/source.bundle
           git fetch ../evidence/Research/ScannerOriginalReturnContext/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 4b46ff7c842db7da54b0fbc4ce262ae81550fce4
+          printf '%s  %s\n' 4ff1ea9c9f6234259a9294ed7e3e2d710a45a96762cc43ef2f914e61e3bf8e9b ../evidence/Research/ScannerRecursiveOriginalOwner/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerRecursiveOriginalOwner/source.bundle
+          git fetch ../evidence/Research/ScannerRecursiveOriginalOwner/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           git checkout --detach "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
@@ -150,6 +154,7 @@ jobs:
           cp ../evidence/Research/ScannerSameRowQuestion/source.bundle ../results/same-row-question.bundle
           cp ../evidence/Research/ScannerPairedSequenceSource/source.bundle ../results/paired-sequence.bundle
           cp ../evidence/Research/ScannerOriginalReturnContext/source.bundle ../results/original-trace-ownership.bundle
+          cp ../evidence/Research/ScannerRecursiveOriginalOwner/source.bundle ../results/recursive-original-owner.bundle
       - name: Install pinned Lean
         working-directory: source
         run: |
@@ -186,28 +191,28 @@ jobs:
         with:
           path: source/.lake
           key: scanner-document-prefix-436-${{ github.run_id }}
-      - name: Seal exact actual original trace ownership receipt
+      - name: Seal exact recursive original owner retention receipt
         if: always()
         run: |
           find results -type f -print0 | sort -z | xargs -0 sha256sum > results.sha256
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-original-trace-ownership-${{ github.run_id }}
+          name: scanner-recursive-original-owner-${{ github.run_id }}
           path: |
             results
             results.sha256
           retention-days: 90
   publish-qualified-source:
-    needs: original-trace-ownership-proof
+    needs: recursive-original-owner-proof
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      SOURCE: 4b46ff7c842db7da54b0fbc4ce262ae81550fce4
-      TREE: 6f347e9f3710bbef9db8788eb59ac27f4848684f
+      SOURCE: 448f1babc5b4bcdc12575e24787d23fef539c588
+      TREE: 83f1cf9bc76f24148bd38f869028abfbeda16165
       OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
-      TARGET: research/scanner-original-trace-ownership-item576-qualified
+      TARGET: research/scanner-recursive-original-owner-item576-qualified
       ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
     steps:
       - uses: actions/checkout@v4
@@ -299,6 +304,10 @@ jobs:
           printf '%s  %s\n' 44ccd16dbbd37eb8b7842b60c09e69829190f3337b7607fe1aa3f0f6bd80dbbd Research/ScannerOriginalReturnContext/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerOriginalReturnContext/source.bundle
           git fetch Research/ScannerOriginalReturnContext/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 4b46ff7c842db7da54b0fbc4ce262ae81550fce4
+          printf '%s  %s\n' 4ff1ea9c9f6234259a9294ed7e3e2d710a45a96762cc43ef2f914e61e3bf8e9b Research/ScannerRecursiveOriginalOwner/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerRecursiveOriginalOwner/source.bundle
+          git fetch Research/ScannerRecursiveOriginalOwner/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$OWNER" "$SOURCE"
@@ -318,7 +327,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-original-trace-ownership-publication-${{ github.run_id }}
+          name: scanner-recursive-original-owner-publication-${{ github.run_id }}
           path: |
             publication
             publication.sha256
