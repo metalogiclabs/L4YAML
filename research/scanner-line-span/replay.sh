@@ -12,6 +12,7 @@ span_run=$(mktemp -d /tmp/l4yaml-source-span.XXXXXX)
 trap 'printf "Receipt directory: %s\n" "$span_run"' EXIT
 git rev-parse HEAD HEAD^{tree} > "$span_run/source-identity.txt"
 lean --version > "$span_run/lean-version.txt"
+lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.Serialization.TraceOf.Converse Tests.Guards.Proofs.IffGapCensus > "$span_run/production-build.log" 2>&1
 span_base_path=$(lake env printenv LEAN_PATH)
 LEAN_PATH="$span_base_path" lean --run "$span_record/LineSpanControl.lean" > "$span_run/control-source-span-before-proofs.log" 2>&1
 LEAN_PATH="$span_base_path" lean --run research/scanner-key-line-controls/KeyLineProbe.lean > "$span_run/control-key-role-before-proofs.log" 2>&1
