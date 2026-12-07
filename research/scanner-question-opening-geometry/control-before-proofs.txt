@@ -1,0 +1,1 @@
+Actual question geometry: inputs=36; reached=16; landed=7; nonpush=3; refused=17; full_accepts=8; refutations=0
