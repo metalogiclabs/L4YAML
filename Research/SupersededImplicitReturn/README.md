@@ -1,0 +1,6 @@
+SUPERSEDED LOCAL CANDIDATE — not independently qualified.
+Objective: preserve original root and BOTH open routes through implicit scalar key/value and actual sequence/ancestor return.
+Generic producer, seed, cycle, history and ancestor modules each compiled on pinned Lean4.36.0. Eight actual scalar cycles; two runtime flow keys accepted outside scalar domain. GeneralReaderBoundary passed exact wrapper/API assumption comparison:raw54/replay51. Existing production source unchanged against d048ce8c.
+The combined new audit first rejected an incorrect standard-only classification of SavedScalarRead.colon_columns (two inherited Boolean claims). Corrected to retain/replay raw claims; second compilation exited137 before audit receipt. This is NOT an audit pass and no exemption was added.
+Durable reconciliation discovered parallel source a40daea68077ce6f64a5e024882525d59a1f63af on item578, independently qualifying in run47893765182, with the same scalar cycle and stronger32-root local audit. Reuse that source rather than publish a duplicate qualification.
+This alternate source is retained only for causal lineage/recovery. No global R2/B/BF or ScanTraceGap retirement;no production closure PR. Next consequential boundary is flow key event delta:old scalar phase is silent and cannot be reused for anchored flow keys.
