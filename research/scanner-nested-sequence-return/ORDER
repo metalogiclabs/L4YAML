@@ -68,3 +68,4 @@ EventfulImplicitFrames
 EventfulFlowExecuted
 EventfulFlowContextExecuted
 EventfulFlowBoundary
+ActualFlowCloseControl
