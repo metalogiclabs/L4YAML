@@ -1,0 +1,99 @@
+{
+  "status": "WARRANTED within exact proper value completion and next marked ancestor-colon branch",
+  "source": "b1f97dc223409e9976296fe0f68237294139c11e",
+  "tree": "a5c35af640b82a8c1b097ec27951705a31a4d566",
+  "owner": "44b41bfcb907f86c52b3896288aa68059a2f176b",
+  "run": 47794926998,
+  "harness_commit": "93211aa413ca49b05f8594332477b72e459a1998",
+  "harness_tree": "6e573c3a9e2f2c97f3e3fa9f2939830bd47ec55e",
+  "checks": {
+    "fresh_modules": 140,
+    "lean_sources_matched": 161,
+    "before_proof_controls": 21,
+    "production_jobs": 299,
+    "current_cohort_profiles": 50,
+    "standard_only": 26,
+    "new_value_profiles": 9,
+    "new_audit_unique_nonstandard_claims": 231,
+    "new_audit_admissions": 913,
+    "new_audit_fresh": 231,
+    "new_audit_cache_hits": 682,
+    "profiles_raw_replay": [
+      [
+        2,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        54,
+        51
+      ],
+      [
+        5,
+        2
+      ],
+      [
+        202,
+        199
+      ],
+      [
+        210,
+        207
+      ],
+      [
+        226,
+        223
+      ],
+      [
+        234,
+        231
+      ]
+    ],
+    "source_recovery": 0,
+    "universal_retirements": 0
+  },
+  "qualification": {
+    "artifact_id": 16050215772,
+    "bytes": 971612,
+    "sha256": "2436ffe1a4eebf0141790aad02968fc1a3cf0e02190e85a391186e8fda3247e2",
+    "entries": 419,
+    "hash_checks": 926,
+    "primary_bundles": 23,
+    "nested_parallel_bundles": 1
+  },
+  "publication": {
+    "artifact_id": 16049077859,
+    "bytes": 1292,
+    "sha256": "527ab59d1b6cd10fbc180e1dcc24296a60ba402af81c8d1d010b13f03a6c4dae",
+    "entries": 5,
+    "hash_checks": 4,
+    "ref": "research/scanner-value-ancestor-return-item576-qualified",
+    "eof_before_after": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d"
+  },
+  "source_bundle": {
+    "bytes": 21760,
+    "sha256": "d73cc2468c699b35d11e662d262a6d2f445d3d7a7aa5b8b2305839d3dd1719d2",
+    "prerequisite": "aedd9bfa47286bafa383b65794aa75c8c0b828cf"
+  },
+  "result": "Actual CURRENT value park plus real proper plain/quoted reader produces every surviving original T owner with recursive ancestor callback, S value-line demands, arbitrary T mapping-tail return and event-coupled content park. Actual next marked later-line colon consumes produced older original T owner and produces actual T value park. Four root/nested compact/landed value executions derive physical guards; two nested chains exercise marks[0,2]->[0]->[0]->[].",
+  "physical_scope": "Value at/right of pre-read cursor,currentIndent+1=cursor column,own selected mark consumed,block non-document proper plain/quoted leaf; following colon physical Next/NIC/last-real/later/nonzero and selected marked column.",
+  "open": [
+    "original S Owner family after values (new separate candidate d3666998 addresses this but is not covered here)",
+    "generic after-colon row/consumed-mark production",
+    "other physical/question/sequence/property/flow/finished/opening phases",
+    "next/final value and EOF on this research source",
+    "all-phase universal original ownership/history",
+    "all3 global R2",
+    "B/BF",
+    "remaining ScanTraceGap",
+    "full independent integrated default/native/bindings/API qualification"
+  ],
+  "limitations": "No universal assumption retired. EOF remains separate. No production/runtime/test/census/toolchain edits and no closure PR. All assertions are for exact source b1f97dc2; d3666998 is a distinct later candidate."
+}
