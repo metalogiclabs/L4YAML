@@ -1,0 +1,58 @@
+{
+  "status": "WARRANTED within declared preprocessing and scalar-read boundary",
+  "source_commit": "89ccdf6e3fb3213c4b9be2cf505a84e5d14dba13",
+  "source_tree": "fa6cf94bfc454885c871cfd56bbd4fe8640dbe20",
+  "owner_commit": "1d50c91879c8647851f424cbcddec4028366c1c6",
+  "run_id": 47738845694,
+  "run_url": "https://github.com/metalogiclabs/L4YAML/actions/runs/47738845694",
+  "harness_commit": "aa538fcc0136c87ad593f83be6ad436f0be75ed8",
+  "qualification_job": 146365111152,
+  "publication_job": 146365483782,
+  "fresh_private_modules": 11,
+  "proof_control_lean_sources": 16,
+  "standard_foundation_profiles": 43,
+  "new_scalar_profiles": 14,
+  "controls_before_proofs": 6,
+  "production_build_jobs": 299,
+  "previous_qualified_source": "6997da7c401795abacfd9b7d7c9545c2b2f5142b",
+  "earlier_83_semantic_sources_recompiled": false,
+  "earlier_research_byte_guard": true,
+  "externally_pinned_bundles": 11,
+  "source_bundle": {
+    "bytes": 10629,
+    "sha256": "15826521b8418557f7c24b74e4bc6b6a43b0bf5c37ed468d9e212fd29c3f7dd2"
+  },
+  "artifacts": [
+    {
+      "id": 16024683894,
+      "bytes": 263008,
+      "sha256": "5e2205a648eb33a91a80f335030e6def2fcd9b21197c7076972791d2d3b4b6cb",
+      "entries": 58,
+      "verified_hash_assertions": 94
+    },
+    {
+      "id": 16024659010,
+      "bytes": 1274,
+      "sha256": "10390be1bcc24cbae558e76c1b3c5daf73925c38c42d6cb04922322836964be6",
+      "entries": 5,
+      "verified_hash_assertions": 4
+    }
+  ],
+  "published_branch": "research/scanner-scalar-read-item573-qualified",
+  "original_eof": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+  "original_eof_unchanged": true,
+  "universal_roots_retired": 0,
+  "original_reviewed_sources_recovered": 0,
+  "remaining": [
+    "actual complete flow dispatch read",
+    "original implicit-role saved-key line/span production",
+    "universal original ownership/source and phase preservation",
+    "closeThenBlock.h_vpack",
+    "pendingBlock.h_kslot",
+    "pendingBlockContent.h_kslot",
+    "universal B/BF",
+    "every remaining ScanTraceGap assumption",
+    "full independent integrated qualification",
+    "review-ready closure PR"
+  ]
+}
