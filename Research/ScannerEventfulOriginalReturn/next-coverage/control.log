@@ -1,0 +1,11 @@
+next-coverage:name=baseline;accepted=true;fresh-flow-key=true;value=b;current-leaf-guards=true;outside-current-producers=false;events=some []
+next-coverage:name=flow-value;accepted=true;fresh-flow-key=true;value=[;current-leaf-guards=false;outside-current-producers=true;events=some []
+next-coverage:name=anchored-flow-value;accepted=true;fresh-flow-key=true;value=[;current-leaf-guards=false;outside-current-producers=true;events=some [L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "v"]
+next-coverage:name=alias-flow-value;accepted=true;fresh-flow-key=true;value=[;current-leaf-guards=false;outside-current-producers=true;events=some [L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.useAlias "a"]
+next-coverage:name=anchor-value;accepted=true;fresh-flow-key=true;value=&;current-leaf-guards=false;outside-current-producers=true;events=some [L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "v"]
+next-coverage:name=alias-value;accepted=true;fresh-flow-key=true;value=*;current-leaf-guards=false;outside-current-producers=true;events=some [L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.useAlias "a"]
+next-coverage:name=block-value;accepted=true;fresh-flow-key=true;value=|;current-leaf-guards=false;outside-current-producers=true;events=some []
+next-coverage:name=property-before-key;accepted=true;fresh-flow-key=false;value=b;current-leaf-guards=true;outside-current-producers=true;events=some [L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "k"]
+Next coverage boundary:inputs=8;accepted=8;accepted-outside-current-producers=7
