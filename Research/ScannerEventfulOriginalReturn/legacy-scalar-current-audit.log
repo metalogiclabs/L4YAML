@@ -1,0 +1,39 @@
+Original-implicit profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_scalar_key_layout;raw=3;replay=0/0;fresh=0;cached=0
+Original-implicit profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.scanValue_live_saved_key_no_tab;raw=3;replay=0/0;fresh=0;cached=0
+Original-implicit profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SavedScalarRead.original_cursor_of_walk;raw=3;replay=0/0;fresh=0;cached=0
+Original-implicit profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SavedScalarRead.actual_colon_key_spaces;raw=3;replay=0/0;fresh=0;cached=0
+Original-implicit profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ScalarKeyLayout.map_opening;raw=3;replay=0/0;fresh=0;cached=0
+Original-implicit profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_proper_block_node_at_or_right;raw=54;replay=51/51;fresh=51;cached=0
+Original-implicit profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_proper_block_leaf_at_or_right;raw=54;replay=51/51;fresh=0;cached=51
+Original-implicit profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_proper_block_leaf;raw=54;replay=51/51;fresh=0;cached=51
+Original-implicit profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.actual_implicit_read;raw=54;replay=51/51;fresh=0;cached=51
+Original-implicit profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceImplicitRead.actual_colon;raw=25;replay=22/22;fresh=18;cached=4
+Original-implicit profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceImplicitValue.actual_leaf;raw=54;replay=51/51;fresh=0;cached=51
+Original-implicit profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalOwnedSegment.scan_bundle;raw=23;replay=20/20;fresh=0;cached=20
+Original-implicit profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalOwnedSegment.preserve;raw=76;replay=73/73;fresh=4;cached=69
+Original-implicit profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalOwnedHistory.preserve;raw=76;replay=73/73;fresh=0;cached=73
+Original-implicit profile PASS:OriginalImplicitExecuted.firstCompleted;raw=136;replay=133/133;fresh=60;cached=73
+Original-implicit profile PASS:OriginalImplicitExecuted.pendingRoot;raw=144;replay=141/141;fresh=8;cached=133
+Original-implicit profile PASS:OriginalImplicitExecuted.finalRoot;raw=144;replay=141/141;fresh=0;cached=141
+Original-implicit profile PASS:OriginalImplicitHistoryExecuted.pendingHistory;raw=51;replay=48/48;fresh=0;cached=48
+Original-implicit profile PASS:OriginalImplicitHistoryExecuted.history;raw=51;replay=48/48;fresh=0;cached=48
+Original-implicit profile PASS:OriginalImplicitHistoryExecuted.pendingRoot;raw=144;replay=141/141;fresh=0;cached=141
+Original-implicit profile PASS:OriginalImplicitHistoryExecuted.finalRoot;raw=144;replay=141/141;fresh=0;cached=141
+Original-implicit profile PASS:OriginalImplicitHistoryExecuted.family;raw=144;replay=141/141;fresh=0;cached=141
+Original-implicit profile PASS:OriginalImplicitHistoryExecuted.strictPending;raw=144;replay=141/141;fresh=0;cached=141
+Original-implicit profile PASS:OriginalImplicitHistoryExecuted.strictCompleted;raw=144;replay=141/141;fresh=0;cached=141
+Original-implicit profile PASS:OriginalImplicitHistoryExecuted.strictValue;raw=144;replay=141/141;fresh=0;cached=141
+Original-implicit profile PASS:OriginalImplicitColonReturn.first;raw=168;replay=165/165;fresh=24;cached=141
+Original-implicit profile PASS:OriginalImplicitColonReturn.returnedFamily;raw=168;replay=165/165;fresh=0;cached=165
+Original-implicit profile PASS:OriginalImplicitColonReturn.second;raw=168;replay=165/165;fresh=0;cached=165
+Original-implicit profile PASS:OriginalImplicitColonReturn.finalFamily;raw=168;replay=165/165;fresh=0;cached=165
+Original-implicit profile PASS:OriginalImplicitColonReturn.connected;raw=188;replay=185/185;fresh=20;cached=165
+Original-implicit profile PASS:ImplicitScalarKeyExecuted.rejected_guards;raw=19;replay=16/16;fresh=16;cached=0
+Original-implicit profile PASS:ImplicitScalarKeyExecuted.accepted;raw=11;replay=8/8;fresh=8;cached=0
+Original-implicit admissions:roots=32;standardOnly=5;unique=209;admissions=2669;cached=2460
+SAME original owner survives actual scalar reading→saved-key colon→wider value→actual dedented sequence dash→second implicit mapping item.
+Both open original outer routes,key identity/source,tab validation,physical saved-key mapping row and current value park are PRODUCED.
+Shared finite operational-history induction retains explicit,implicit,proper/empty sequence transitions;no depth/step bound;physical constructors only.
+Eight root/nested compact/landed plain/quoted executions USE shared induction and derive all3 exact scoped original-root R2 packets,then ancestor colon/value returns.
+Original broad implicitContinue ban/P171 control/native admission unchanged;all nonstandard Boolean claims replayed.
+Local candidate only;not all-phase coverage or independent qualification;all3 GLOBAL R2/B/BF/ScanTraceGap OPEN;retirements0.
