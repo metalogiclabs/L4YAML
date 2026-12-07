@@ -1,0 +1,1 @@
+Sequence continuation control:inputs=120;accepts=120;actual_repeated_dashes=360;mapping_kind_sequence_roles=180;proper_ancestor_domains=180;row_or_mark_refutations=0
