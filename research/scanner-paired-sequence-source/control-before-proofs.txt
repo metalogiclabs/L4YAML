@@ -1,0 +1,1 @@
+Paired sequence control: inputs=81; reached=54; mapping-kind sequence roles=27; landed=36; other/refused=27; full_accepts=54; refutations=0
