@@ -52,10 +52,11 @@ run_cmd Lean.Elab.Command.liftCoreM do
     ``sequenceFramePath_prefix,``sequenceFramePath_head,``sequenceFramePath_width,
     ``SequenceTraceOrigins.original_frames_at,``SequenceTraceOrigins.original_frames,``OriginalSequencePending.fill_context,
     ``OriginalSequencePending.original_source,``OriginalSequencePending.trace_origins,
-    ``OriginalSequenceCompleted.owner_family,``OriginalSequencePending.pending_block_pack,
+    ``OriginalSequenceCompleted.owner_family,``OriginalSequencePending.empty_completed,``OriginalSequencePending.empty_owner_family,
+    ``OriginalSequencePending.pending_block_pack,
     ``OriginalSequenceCompleted.pending_content_pack,``SequencePhysicalStep.actual,``SequencePhysicalHistory.append]
   let producedRoots := #[``OriginalSequencePending.actual_push,``OriginalSequencePending.actual_leaf,
-    ``OriginalSequenceCompleted.actual_dash,``SequencePhysicalStep.preserve,``SequencePhysicalHistory.preserve]
+    ``OriginalSequenceCompleted.actual_dash,``OriginalSequencePending.actual_empty_dash,``SequencePhysicalStep.preserve,``SequencePhysicalHistory.preserve]
   let actualRoots := #[``OriginalFramesExecuted.initial,``OriginalFramesExecuted.pushStep,
     ``OriginalFramesExecuted.leafStep,``OriginalFramesExecuted.continuationStep,
     ``OriginalFramesExecuted.pendingHistory,``OriginalFramesExecuted.history,
@@ -72,7 +73,7 @@ run_cmd Lean.Elab.Command.liftCoreM do
       unless shape.contains required do throwError "One-root actual frame linkage lost:{name}:{required}"
     for forbidden in #[``SequenceTraceOrigins,``True] do
       if shape.contains forbidden then throwError "Independent current-source/True escape:{name}:{forbidden}"
-  for name in #[``SequencePhysicalStep.push,``SequencePhysicalStep.leaf,``SequencePhysicalStep.dash] do
+  for name in #[``SequencePhysicalStep.push,``SequencePhysicalStep.leaf,``SequencePhysicalStep.dash,``SequencePhysicalStep.emptyDash] do
     let shape := (← getConstInfo name).type.getUsedConstantsAsSet
     for forbidden in #[``Owner,``TraceOwner,``SeqSlotPair,``SeqTraceRetain,``SequenceTraceOrigins,
         ``OriginalSequencePending,``OriginalSequenceCompleted,``OriginalSequenceAt,``KeyFrames,``TResumeFrames,

@@ -1,0 +1,21 @@
+Empty-frame profile PASS: EmptyFramesExecuted.pushStep; raw=15; replay=12/12; fresh=12; cached=0
+Empty-frame profile PASS: EmptyFramesExecuted.emptyStep; raw=15; replay=12/12; fresh=4; cached=8
+Empty-frame profile PASS: EmptyFramesExecuted.history; raw=19; replay=16/16; fresh=0; cached=16
+Empty-frame profile PASS: EmptyFramesExecuted.connectedRoot; raw=136; replay=133/133; fresh=117; cached=16
+Empty-frame profile PASS: EmptyFramesExecuted.finalFamily; raw=136; replay=133/133; fresh=0; cached=133
+Empty-frame profile PASS: EmptyFramesExecuted.strictPending; raw=136; replay=133/133; fresh=0; cached=133
+Empty-frame profile PASS: EmptyFramesExecuted.strictCompleted; raw=136; replay=133/133; fresh=0; cached=133
+Empty-frame profile PASS: EmptyFramesExecuted.strictValue; raw=136; replay=133/133; fresh=0; cached=133
+Empty-frame profile PASS: EmptyFramesColonReturn.turn; raw=94; replay=91/91; fresh=14; cached=77
+Empty-frame profile PASS: EmptyFramesColonReturn.first; raw=150; replay=147/147; fresh=0; cached=147
+Empty-frame profile PASS: EmptyFramesColonReturn.returnedFamily; raw=150; replay=147/147; fresh=0; cached=147
+Empty-frame profile PASS: EmptyFramesColonReturn.second; raw=150; replay=147/147; fresh=0; cached=147
+Empty-frame profile PASS: EmptyFramesColonReturn.finalFamily; raw=150; replay=147/147; fresh=0; cached=147
+Empty-frame profile PASS: EmptyFramesColonReturn.connected; raw=164; replay=161/161; fresh=14; cached=147
+Empty-frame admissions:unique=161;admissions=1545;cached=1384
+The SAME pending original root PRODUCES its empty-completed face with no new field or semantic assumption.
+One physical history induction now handles real empty same-column dashes and enclosing returns;four depth2 root/nested compact/landed chains.
+All THREE exact R2 consumer payloads and shared original family derive in this empty-entry class;ONE colon/value producer repeats;marks[0,2]→[0]→[].
+Pre-proof24-input control:24 accepts,48 empty dashes,24 enclosing returns,24 empty-key colons,0 row/mark refutations.
+Original constructor ban/P171 positive control/native independence unchanged;no new owner/current-source field or after-semantic premise.
+All3 GLOBAL R2/all-phase B/BF/remaining ScanTraceGap OPEN;universal retirements0.

@@ -56,3 +56,43 @@ qualification remains PENDING. Source8f0e3d56 is being independently
 qualified separately;its receipt does NOT qualify this extension.
 Highest residual:production/preservation for all other actual scanner
 phases and physical alternatives,then total reachable-state induction.
+
+
+## Empty-entry extension after c6d76c22
+
+Pre-proof control2ae2b92e:24 accepts,48 empty-item dashes(24 same-column,
+24 enclosing),24 empty-key colons,0 row/mark refutations. Actual pending
+frame route PRODUCES empty_completed and its paired original owner family;
+no new field or semantic input. Generic laws use only standard axioms.
+The SAME physical history induction now also has a guarded emptyDash arm.
+Four actual depth2 root/nested compact/landed chains preserve original
+root/slot through empty same-column/enclosing dashes,then reuse ONE generic
+colon/value producer through both ancestor returns;marks[0,2]→[0]→[].
+All THREE exact R2 consumer payloads derive within this empty-entry class.
+New14-root full audit PASS:161 unique Boolean claims/1545 admissions/1384
+cached. Extended root45 profiles PASS:27 standard-only,145 unique claims/
+1155 admissions/1010 cached. The inherited6-root ancestor-return audit also PASSED serial replay in
+this exact current environment:161 unique/856 admissions/695 cached.
+
+The initial concurrent local root audit exited137 for memory;preserved
+in empty-local-audit-resource-limit.txt. Removed only an unused temporary
+typed-sibling build cache and replayed serially;no proof guard waived.
+Hosted predecessor runs47852442636/47853585541 do NOT qualify this source.
+Independent current-source qualification is still PENDING.
+
+Next physical-domain boundary is pinned before mixed-frame proofs at
+control e40f7897:8 scan+parse accepts,16 actual question pushes inside
+sequence items,16 new marked owners above the original sequence root,
+16 new mapping rows,8 original sequence returns,0 physical mismatches.
+The sequence-only marks bound/higher-row condition is NOT a universal B.
+Next decisive producer:actual '?' from pending sequence→original mapping
+focus→value→SAME outer sequence continuation,retaining the new map key's
+original provenance on the actual row. Do not drop the current conditions
+without producing that additional owner evidence. All3 GLOBAL R2/B/BF/
+remaining ScanTraceGap OPEN;universal retirements0;no closure PR.
+
+All25 current modules compile;45+6+14 current audit profiles PASS. Expected
+full fresh independent replay:183 modules,211 exact Lean sources,28 controls,
+299 targeted production jobs,198 cohort profiles/84 standard-only.
+This full current-source replay is still PENDING;do not promote from the
+predecessor receipts or local results alone.

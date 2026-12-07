@@ -1,4 +1,4 @@
-import OriginalSequenceAdvance
+import OriginalSequenceEmpty
 import OriginalSequencePush
 open L4YAML L4YAML.Scanner L4YAML.Surface
 open L4YAML.Proofs.Serialization.TraceOf
@@ -48,6 +48,17 @@ inductive SequencePhysicalStep (rootIndex : Nat) :
       (aboveRoot : rootIndex ≤ landing.val) (column : before.indents[landing].column = (prep.col:Int))
       (actual : scanNextToken before = .ok (some after)) :
       SequencePhysicalStep rootIndex .completed before .pending after
+  | emptyDash {before prep after : ScannerState} (landing : Fin before.indents.size)
+      (walk : scanNextToken_preprocess before = .ok (some (prep,'-')))
+      (block : prep.inFlow = false)
+      (dispatch : scanNextToken_dispatchBlockIndicators
+        (if prep.allowDirectives then {prep with allowDirectives := false,documentEverStarted := true} else prep)
+        '-' = .ok (some after))
+      (next : NextIsSep before) (nic : before.needIndentCheck = false) (real : LastTokenReal before.tokens)
+      (later : before.line < prep.line) (nonzero : before.col ≠ 0)
+      (aboveRoot : rootIndex ≤ landing.val) (column : before.indents[landing].column = (prep.col:Int))
+      (actual : scanNextToken before = .ok (some after)) :
+      SequencePhysicalStep rootIndex .pending before .pending after
 
 lemma SequencePhysicalStep.actual {rootIndex : Nat} {first last : SequenceMode} {before after : ScannerState}
     (step : SequencePhysicalStep rootIndex first before last after) :
@@ -81,6 +92,10 @@ lemma SequencePhysicalStep.preserve {start rootSlot : SurfPos} {prior events : L
   | dash landing walk block dispatch next nic real later nonzero aboveRoot column actual =>
     obtain ⟨root,index,current⟩ := current
     obtain ⟨returned,same,produced⟩ := current.actual_dash bundle walk block dispatch next nic real later nonzero (by omega) column
+    exact ⟨returned,same.trans index,produced⟩
+  | emptyDash landing walk block dispatch next nic real later nonzero aboveRoot column actual =>
+    obtain ⟨root,index,current⟩ := current
+    obtain ⟨returned,same,produced⟩ := current.actual_empty_dash bundle walk block dispatch next nic real later nonzero (by omega) column
     exact ⟨returned,same.trans index,produced⟩
 
 inductive SequencePhysicalHistory (rootIndex : Nat) :

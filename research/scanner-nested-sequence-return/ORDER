@@ -13,9 +13,13 @@ OriginalSequencePending
 OriginalSequencePush
 OriginalSequenceCompleted
 OriginalSequenceAdvance
+OriginalSequenceEmpty
 OriginalSequenceHistory
 OriginalFramesExecuted
 OriginalSequenceFrameProfile
 NestedReturnBoundary
 OriginalFramesColonReturn
 OriginalFramesColonBoundary
+EmptyFramesExecuted
+EmptyFramesColonReturn
+EmptyFramesBoundary

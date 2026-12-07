@@ -1,0 +1,17 @@
+2026-12-07 UTC:two concurrent local proof audits exceeded available memory.
+OriginalSequenceFrameProfile process terminated by host,exit137;log0 bytes.
+Its later OriginalFramesColonBoundary stage was NOT started.
+Concurrent EmptyFramesBoundary audit remained running. No Lean proof failure
+or admission rejection reported before host termination. Current45-root
+frame/history audit and inherited6-root colon audit remain UNQUALIFIED
+until successful serial replay;the earlier42/6 profiles refer to frozen
+8f0e3d56/c6d76c22,not this empty-entry extension. Preserve this resource
+failure;no guard waived. Hosted independent runs31/32 use their exact
+frozen predecessors and are unaffected by this later local attempt.
+
+Resolution:deleted only unused reproducible /tmp/l4yaml-explicit-stream/
+.lake/build cache (~898MiB),committed typed source db75b63f unchanged.
+After the independent empty14-root audit passed,serial root45 PASS
+(27 standard-only,145 unique/1155 admissions/1010 cached),then inherited
+ancestor6 PASS(161 unique/856 admissions/695 cached). Host exit137 remains
+recorded;no guard waived. Fresh hosted current-source replay still required.

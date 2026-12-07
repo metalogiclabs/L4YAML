@@ -19,6 +19,8 @@ Original-frame profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.Ori
 Original-frame profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.original_source; raw=3; replay=0/0; fresh=0; cached=0
 Original-frame profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.trace_origins; raw=3; replay=0/0; fresh=0; cached=0
 Original-frame profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceCompleted.owner_family; raw=3; replay=0/0; fresh=0; cached=0
+Original-frame profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.empty_completed; raw=3; replay=0/0; fresh=0; cached=0
+Original-frame profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.empty_owner_family; raw=3; replay=0/0; fresh=0; cached=0
 Original-frame profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.pending_block_pack; raw=3; replay=0/0; fresh=0; cached=0
 Original-frame profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceCompleted.pending_content_pack; raw=3; replay=0/0; fresh=0; cached=0
 Original-frame profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequencePhysicalStep.actual; raw=3; replay=0/0; fresh=0; cached=0
@@ -26,6 +28,7 @@ Original-frame profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.Seq
 Original-frame profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.actual_push; raw=5; replay=2/2; fresh=2; cached=0
 Original-frame profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.actual_leaf; raw=54; replay=51/51; fresh=51; cached=0
 Original-frame profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceCompleted.actual_dash; raw=5; replay=2/2; fresh=0; cached=2
+Original-frame profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.actual_empty_dash; raw=5; replay=2/2; fresh=0; cached=2
 Original-frame profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequencePhysicalStep.preserve; raw=56; replay=53/53; fresh=0; cached=53
 Original-frame profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequencePhysicalHistory.preserve; raw=72; replay=69/69; fresh=16; cached=53
 Original-frame profile PASS: OriginalFramesExecuted.initial; raw=73; replay=70/70; fresh=48; cached=22
@@ -40,7 +43,7 @@ Original-frame profile PASS: OriginalFramesExecuted.finalFamily; raw=140; replay
 Original-frame profile PASS: OriginalFramesExecuted.strictPending; raw=140; replay=137/137; fresh=0; cached=137
 Original-frame profile PASS: OriginalFramesExecuted.strictCompleted; raw=140; replay=137/137; fresh=0; cached=137
 Original-frame profile PASS: OriginalFramesExecuted.connected; raw=148; replay=145/145; fresh=8; cached=137
-Original-frame admissions:unique=145;admissions=1153;cached=1008
+Original-frame admissions:unique=145;admissions=1155;cached=1010
 ONE original root/slot and ACTUAL row-derived S/T frames survive arbitrary finite proper-sequence push/read/matching-row histories.
 Operational history contains actual steps/physical guards only;it does not assert total scanner-phase coverage.
 Four depth3 executions use the induction through TWO enclosing returns;both exact sequence R2 packets and shared original family derive;marks[0]/[0,2].
