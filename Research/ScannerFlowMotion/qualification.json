@@ -1,0 +1,70 @@
+{
+  "status": "WARRANTED_WITHIN_DECLARED_BOUNDARY",
+  "source": "3aa11c6cb8231923e62a0890671e8e5d7a239ccb",
+  "tree": "8ca49783a01eaaf9c11be7d11c08a47f684c5549",
+  "owner": "9a1797603c78244c9da2177318e8605bfe0ba325",
+  "live_owner_reconciled": "0854d5446628e55b8a76f8f5762397c2b736cb6a",
+  "live_production_byte_identical": true,
+  "run": 47729958179,
+  "harness": "16ea526b80c2234d424ed6346a45e1ae465ff1a4",
+  "production_jobs": 299,
+  "lean_sources": 69,
+  "private_modules": 62,
+  "controls_before_proofs": 7,
+  "boundary_audits": 7,
+  "generic_profiles": {
+    "receipt_first_close": "standard3",
+    "source_transport": [
+      2,
+      3,
+      3,
+      3
+    ],
+    "motion_open": {
+      "raw": 23,
+      "replay": 20
+    },
+    "motion_step": {
+      "raw": 76,
+      "replay": 73
+    },
+    "motion_accepted_close": {
+      "raw": 76,
+      "replay": 73
+    }
+  },
+  "actual_under_run_future": {
+    "raw": 107,
+    "standard": 3,
+    "replay_passed": 104
+  },
+  "artifact": {
+    "id": 16021716113,
+    "bytes": 326627,
+    "entries": 159,
+    "hash_assertions": 300,
+    "sha256": "1923ac7ecc292d77ddad61772a5f3db8e16d1cddcb963f57eabfc848917c6929"
+  },
+  "publication": {
+    "id": 16021119752,
+    "bytes": 1292,
+    "entries": 5,
+    "hash_assertions": 4,
+    "sha256": "fb228a076a365828e94e94fcc22462449cf6c0c9b1eb55c372d35e235de7bb5a"
+  },
+  "bundle_sha256": "9b00128a8538c9d96d4c520ee87947e081cecef8d129f53bcc4aedac166f9c4a",
+  "published_ref": "research/scanner-accepted-flow-motion-item570-qualified",
+  "original_eof_before_after": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+  "boundary": "Universal route-free inside-flow open/step and accepted-run first-close laws, plus same named original source/row preservation. Concrete accepted k:\\n[a]: b\\n derives actual future closed flow syntax/cursor/events without outer route or fixed future syntax. No bare-document append or after owner/source oracle. TImplicitKey blockKey conversion, general post-close routing/openings, universal original-source production, all three R2 roots/B/BF and unconditional scanner trace remain OPEN. No full integrated closure qualification/PR claimed.",
+  "next_candidate": {
+    "source": "72fea8605520ba7e326420807aa94c2c4a5cb862",
+    "tree": "57b1dfc97e42674e8cd9e555e6296c056db8b0d8",
+    "bundle_sha256": "fc922b06c7924e7e40e0af31c82a9f633868ad71171c427a9d7a98764e884c3a",
+    "route_raw": 118,
+    "route_replays": 115,
+    "opening_raw": 120,
+    "opening_replays": 117,
+    "status": "LOCAL_REPLAY_PASS_INDEPENDENT_QUALIFICATION_NOT_YET_STARTED",
+    "boundary": "Fixed real under-run outer route from accepted future closed content and actual full following colon. No written future key; TImplicitKey blockKey conversion remains OPEN."
+  }
+}
