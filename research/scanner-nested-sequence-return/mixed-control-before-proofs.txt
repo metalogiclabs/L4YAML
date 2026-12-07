@@ -1,0 +1,1 @@
+Mixed sequence-map control:inputs=8;accepts=8;actual_question_pushes=16;new_marks_above_original_sequence_root=16;new_mapping_rows=16;original_sequence_returns=8;physical_mismatches=0
