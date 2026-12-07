@@ -1,0 +1,83 @@
+{
+  "status": "WARRANTED within exact declared universal under-run branch and private replay boundary",
+  "source": "16cb389aaf3a91dd510a0e13ace7c761f6308b09",
+  "tree": "0e88b96a4ba64fc8ba5bf54be39651312dbad3ee",
+  "owner": "4897b2b856dd04571e9300d8877ded5ba12f90e0",
+  "run": 47749971632,
+  "harness_commit": "6570ce892757e115095043cb4b6e33b5a0b99830",
+  "harness_tree": "e2e7587e5fde2369b7a4ba470b4d07e3cbfb907b",
+  "result": "Existing S PendingNode arm plus real under-run preprocess comments/whitespace universally produces fresh possible key at prepared currentPos. Connected original-frame consumer no longer assumes opening-line equality. Actual accepted key drives actual current T colon and same original map S/T contexts.",
+  "checks": {
+    "fresh_modules": 99,
+    "lean_files": 112,
+    "before_proof_controls": 13,
+    "production_build_jobs": 299,
+    "new_standard_origin_profiles": 6,
+    "generic_original_key_consumer": {
+      "raw": 76,
+      "replayed": 73
+    },
+    "actual_original_key": {
+      "raw": 120,
+      "replayed": 117
+    },
+    "actual_paired_current_colon": {
+      "raw": 128,
+      "replayed": 125
+    },
+    "diagnostic_filter": "required grep executed and passed",
+    "universal_R2_roots_retired": 0,
+    "missing_original_reviewed_sources_recovered": 0
+  },
+  "qualification": {
+    "artifact_id": 16030067887,
+    "size": 643676,
+    "sha256": "ff430e1dce08a32425e257b9521b5e2d271e339b74da1436a6c126d8f068b430",
+    "entries": 271,
+    "hash_checks": 553,
+    "primary_source_bundles": 15,
+    "nested_parallel_bundle": 1,
+    "parallel_projection_hashes": 19,
+    "previous_fresh_projection_hashes": 9,
+    "new_origin_projection_hashes": 9
+  },
+  "publication": {
+    "artifact_id": 16030470266,
+    "size": 1282,
+    "sha256": "48e87f3e33f673a446e301479af1707655cfa4b5aa0cba5ec1be4407ed63d7fe",
+    "entries": 5,
+    "hash_checks": 4,
+    "ref": "research/scanner-under-run-origin-item574-qualified",
+    "eof_before_and_after": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d"
+  },
+  "source_bundle": {
+    "size": 15382,
+    "sha256": "9e17f37e10f7f3c73e0e2bb46011372cce45eb58d04a195285a0689e60716b12"
+  },
+  "next_priced_control": {
+    "source": "3ac5b55e789ed25886e202559792a10631334b8f",
+    "tree": "1dde2a747465e61d4f7d86d7dc657d8aeb664a9a",
+    "sha256": "64c21bb553f69e4430f3f60b05a0ab6b701b747bd4fe2599c78aed00f484fc16",
+    "inputs": 3234,
+    "accepted": 386,
+    "qualifying_underfloor_openings": 300,
+    "earlier_key_exceptions": 0,
+    "dual_guard_unarmed_save_exceptions": 0,
+    "status": "Finite runtime observation warranted locally; universal role/guard production CANDIDATE/UNKNOWN; not part of hosted source16cb"
+  },
+  "live_owner_reconciliation": {
+    "head": "44b41bfcb907f86c52b3896288aa68059a2f176b",
+    "item": 576,
+    "consequence": "Plain scalar forbidden-marker proofs added; scanner runtime unchanged; separate grammar marker-free obligation, no scanner R2 closure.",
+    "qualification_scope": "This receipt remains pinned to owner4897b2b8/item574; current-owner integration not claimed."
+  },
+  "open": [
+    "universal earlier-key role and detector provenance",
+    "finished-opening production",
+    "universal original S/T map source/history/phase production",
+    "all three R2 roots",
+    "B/BF",
+    "remaining ScanTraceGap fields"
+  ],
+  "limitations": "Not full default/native/bindings/API integrated qualification. EOF remains separate, original source0/12 recovered. No closure PR."
+}

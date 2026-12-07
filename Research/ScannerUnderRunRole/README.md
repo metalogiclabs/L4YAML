@@ -1,0 +1,1 @@
+Local-only priced control source3ac5b55e; not part of independent source16cb. Bundle SHA25664c21bb553f69e4430f3f60b05a0ab6b701b747bd4fe2599c78aed00f484fc16.3234 inputs,386 accepted,300 qualifying openings,zero earlier-key or guard exceptions. Universal production remains CANDIDATE/UNKNOWN. Exact code, observed output, hashes and reuse pointers are inside the source bundle.
