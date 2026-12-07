@@ -1,0 +1,90 @@
+{
+  "state": "WARRANTED within the declared independent hosted replay boundary",
+  "source": {
+    "commit": "daf228f4050297ecbcc07cc15e58c388da308d7f",
+    "tree": "e4095f2ce87d7c10ce2057f946831bdb5dcf4bf3",
+    "branch": "research/scanner-source-span-qualified",
+    "frozen_lean_source": "c916539440b8b1322e6aad83d768a54f81cd740a",
+    "lean_bytes_unchanged_by_cold_runner_repair": true,
+    "production_owner": "9a1797603c78244c9da2177318e8605bfe0ba325",
+    "source_bundle_sha256": "52220288a793e22f6689f4fd5d99a75032a3170be7ad32b760834023a30ba620"
+  },
+  "hosted": {
+    "run": 47736306377,
+    "url": "https://github.com/metalogiclabs/L4YAML/actions/runs/47736306377",
+    "conclusion": "success",
+    "proof_job": 146357047155,
+    "publication_job": 146361559310,
+    "qualification_artifact": 16024447350,
+    "qualification_artifact_sha256": "69bed03e02759d0f23e3558b7ffad90af374a1349bd052214d9a85faa34483b4",
+    "qualification_zip_unique_entries": 220,
+    "qualification_hash_checks": [
+      219,
+      199,
+      170
+    ],
+    "publication_artifact": 16024182928,
+    "publication_artifact_sha256": "b1f9f45c6866cda649477bb4412aa0460671dda74006e627ebbb71f324353c04",
+    "publication_hash_checks": 4
+  },
+  "boundary": {
+    "lean_sources": 95,
+    "fresh_private_modules": 85,
+    "production_build_jobs": 299,
+    "standard_only_runtime_motion_producers": 64,
+    "arbitrary_actual_flow_path_source_motion": "standard foundations only",
+    "actual_colon_validation_extraction": "standard foundations only",
+    "concrete_roots": {
+      "actualKey": {
+        "raw_axioms": 119,
+        "replayed_closed_boolean_axioms": 116
+      },
+      "actualKeyColon": {
+        "raw_axioms": 123,
+        "replayed_closed_boolean_axioms": 120
+      },
+      "pairedCurrentPhase": {
+        "raw_axioms": 127,
+        "replayed_closed_boolean_axioms": 124
+      }
+    },
+    "primitive_controls": 44,
+    "actual_transition_controls": 96,
+    "transition_control_inputs": 18,
+    "excluded_concrete_routes": [
+      "ProducedImplicitKeyFixture.noBreak",
+      "literal key and owner fixtures",
+      "bare-document append"
+    ],
+    "same_original_map_source_and_same_events": true,
+    "universal_root_retirements": 0
+  },
+  "lineage": {
+    "predecessor_qualified_source": "72fea8605520ba7e326420807aa94c2c4a5cb862",
+    "predecessor_receipt": "57a92ba593e60e22b6d978316c5958e7dd7394a9",
+    "event_conversion_source": "1c75b55916d6285fb91988c953678b1c09ab96a4",
+    "local_receipt": "cf9ca6b2643e91567e5039d3115f3f8c245fe412",
+    "initial_failed_run": 47735972026,
+    "initial_failure": "Cold runner had no production imports before controls; proof sources unchanged by repair",
+    "initial_failure_zip_sha256": "c580beeb1237e7ad54840fce225862259524917e1455b3f4248a80c08d4b64b5",
+    "preserved_original_eof": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d"
+  },
+  "latest_owner_compatibility": {
+    "owner": "1d50c91879c8647851f424cbcddec4028366c1c6",
+    "scope": "Local interface smoke only; exact new StreamBridge and eight research runtime modules freshly compiled. Production imports reused. Full latest-owner research graph is not qualified.",
+    "exact_streambridge_git_blob": "3d5a85aa0e17f91232c6023871810d2dd13de7ce",
+    "standard_only_runtime_producers": 64,
+    "archive_sha256": "e436cb059008c957b16b2ddc39d78421acb91ab2176ab7850e28395219eacd1c",
+    "archive_hash_checks": 21
+  },
+  "open": [
+    "Universal production/preservation of original saved-key/source alignment",
+    "Universal block, sequence and landing phases",
+    "All three R2 roots",
+    "B/BF",
+    "Unconditional scanner trace",
+    "Integration and full qualification on latest upstream",
+    "Separate upstream strong-verdict counterexample"
+  ],
+  "next_decisive_experiment": "Produce original saved-key/source alignment through the executed flow-opening and key-save transitions, then consume the generic bridge at a universal current-phase root without a fixture."
+}
