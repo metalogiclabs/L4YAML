@@ -1,0 +1,42 @@
+"": steps=0, path=true, post=true
+whole scanner accepted=true
+"[]": steps=2, path=true, post=true
+whole scanner accepted=true
+"{}": steps=2, path=true, post=true
+whole scanner accepted=true
+"[[a],{b: [c,d]}]: v": steps=17, path=true, post=true
+whole scanner accepted=true
+"k:\n[a]: b\n": steps=7, path=true, post=true
+whole scanner accepted=true
+"[a]\n: b": steps=3, path=true, post=false
+whole scanner accepted=false
+POST IDENTITY REFUTED: must restrict the actual implicit-key role.
+replacement: original offset=0; new offset=4; colon offset=4
+scanValue=success
+full next-token=error L4YAML.ScanError.invalidBareDocument 1 0
+"a: [b]\n: c": steps=7, path=true, post=false
+whole scanner accepted=true
+POST IDENTITY REFUTED: must restrict the actual implicit-key role.
+replacement: original offset=3; new offset=7; colon offset=7
+scanValue=success
+full next-token=success
+"a: {b: c}\n: d": steps=9, path=true, post=false
+whole scanner accepted=true
+POST IDENTITY REFUTED: must restrict the actual implicit-key role.
+replacement: original offset=3; new offset=10; colon offset=10
+scanValue=success
+full next-token=success
+"? [a,\n b]\n: c": steps=8, path=true, post=true
+whole scanner accepted=true
+"k:\x0d\n[é,{x: λ}]: b\x0d\n": steps=13, path=true, post=true
+whole scanner accepted=true
+"[\"a\\nb\"]: c": steps=5, path=true, post=true
+whole scanner accepted=true
+"[\"a\nb\"]: c": steps=3, path=true, post=true
+whole scanner accepted=false
+"[&x a,*x]: c": steps=8, path=true, post=true
+whole scanner accepted=true
+"[!t a]: c": steps=6, path=true, post=true
+whole scanner accepted=true
+"{a: {b: [c]}}: d": steps=13, path=true, post=true
+whole scanner accepted=true

@@ -1,0 +1,20 @@
+Standard-only profile: L4YAML.Proofs.SavedFramePath.preserved._proof_1_1
+Standard-only profile: L4YAML.Proofs.SavedFramePath.flow_dispatch._proof_1_2
+Standard-only profile: L4YAML.Proofs.SavedFramePath.open_frame._proof_1_1
+Standard-only profile: L4YAML.Proofs.SavedFramePath.flow_dispatch
+Standard-only profile: L4YAML.Proofs.SavedFramePath.next_frame._proof_1_4
+Standard-only profile: L4YAML.Proofs.SavedFramePath.post_close_nonempty_identity
+Standard-only profile: L4YAML.Proofs.SavedFramePath.close_frame._proof_1_2
+Standard-only profile: L4YAML.Proofs.SavedFramePath.opening_frame
+Standard-only profile: L4YAML.Proofs.SavedFramePath.post_close_nonempty_identity._proof_1_1
+Standard-only profile: L4YAML.Proofs.SavedFramePath.preserved
+Standard-only profile: L4YAML.Proofs.SavedFramePath.open_frame
+Standard-only profile: L4YAML.Proofs.SavedFramePath.close_frame
+Standard-only profile: L4YAML.Proofs.SavedFramePath.close_path_identity
+Standard-only profile: L4YAML.Proofs.SavedFramePath.close_frame._proof_1_1
+Standard-only profile: L4YAML.Proofs.SavedFramePath.post_close_key_cases
+Standard-only profile: L4YAML.Proofs.SavedFramePath.open_frame._proof_1_2
+Standard-only profile: L4YAML.Proofs.SavedFramePath.next_frame
+Standard-only profile: L4YAML.Proofs.SavedFramePath.original_key_after_path
+Saved-frame universal path PASS: 18 standard-only declarations including generated helpers.
+Original-key consumer PASS: raw=76; closed Boolean replay=73/73. Fresh-empty-key routing and universal R2/B/BF remain OPEN.
