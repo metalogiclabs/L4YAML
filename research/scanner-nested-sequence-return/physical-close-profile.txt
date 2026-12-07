@@ -1,0 +1,10 @@
+Physical-close key profile PASS:L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_dispatch_close_back;raw=3;replay=0/0;fresh=0;cached=0
+Physical-close key profile PASS:L4YAML.Proofs.Serialization.TraceOf.StreamBridge.actual_flow_close_back;raw=3;replay=0/0;fresh=0;cached=0
+Physical-close key profile PASS:L4YAML.Proofs.Serialization.TraceOf.FlowClosePath.closing_back;raw=3;replay=0/0;fresh=0;cached=0
+Physical-close key profile PASS:L4YAML.Proofs.Serialization.TraceOf.StreamBridge.FlowMotion.actual_implicit_key_from_path;raw=76;replay=73/73;fresh=73;cached=0
+Physical-close key profile PASS:EventfulFlowExecuted.actualKeyFromPath;raw=96;replay=93/93;fresh=20;cached=73
+Physical-close admissions:roots=5;standardOnly=3;unique=93;admissions=166;cached=73
+Actual closing transition and arbitrary first-close path PRODUCE closing back-character with standard axioms. No depth/history bound or caller grammar/owner/back observation.
+Eight actual anchored keys USE this producer;exact event deltas/current prefixes retained. Old key axiom set unchanged;legacy API preserved.
+Pre-proof physical control8inputs/32budgets/8outer-closes (5sequence,3mapping) PASS;original broad ban/P171/Boolean guards unchanged.
+Scoped physical production only;all3 GLOBAL R2/universal B/BF/ScanTraceGap OPEN;retirements0.

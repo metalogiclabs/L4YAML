@@ -1,3 +1,40 @@
+# Physical first-close production — LOCAL CANDIDATE
+
+ActualFlowCloseBack proves the actual positive→zero scanner transition
+and ANY finite actual first-close path produce the closing back-character
+] or }. All3 physical roots use only the standard three Lean axioms;no
+caller semantic flow,node,owner,opening,back observation or depth bound.
+The new actual_implicit_key_from_path producer removes the observed-back
+premise while preserving the EXACT axiom set of the legacy key producer.
+Eight actual anchored keys USE it,including nonempty prior-event prefixes.
+
+Pre-proof control43c99f723bffd2ef93cebd027775c4ffcc44855e tests8 accepted
+empty/sequence/mapping/nested/eventful/unicode inputs at32 fuel budgets
+(0,1,2,full),including8 actual outer closes:5sequence/3mapping. All three
+proof/execution/audit modules compile. Full5-root audit PASS:3standard-only,
+93 distinct Boolean claims/166 admissions/73 cached. Original broad bare
+implicitContinue ban/P171 control,physical input/dependency gates and all
+Boolean replay unchanged. No new axioms,sorry,guard or production edits.
+
+Dependency chain:actual closing dispatch→eventful implicit key/live value
+production→original R2 consumers→ScanTraceGap.block/flowClose→scan_trace.
+This result discharges a physical guard. It does NOT prove all-phase
+coverage,universal original ownership,B/BF or retire any GLOBAL R2 root.
+All3 GLOBAL R2/remaining ScanTraceGap OPEN;universal retirements0.
+
+Scalar a40daea6 is now independently qualified by47893765182 (SUCCESS),
+sealed248d848b. Eventful key source2c730d3a has separate running replays;
+none covers this new local source. Parallel792f9511/21dae2b5 now contains
+locally compiled original live eventful value/real return/ancestor paths;
+that source is complementary and not yet merged here. The duplicate
+uncommitted prefix-interface attempt was superseded by its smaller
+optional-key-event extension;its routine elaboration failure bytes remain
+in /tmp/l4yaml-superseded-prefix-interface,not a qualification claim.
+Latest ownerba237e35 differs in tests/docs only;this source still pins25.
+EOFcd7163c6 was read back exact;separate. Reviewed recovery0/12;new source.
+
+## Preserved reconciliation and original-owner lineage
+
 # Reconciled original owner opening + event-bearing key — integration CANDIDATE
 
 This merge preserves BOTH exact parent lineages:93a84515 (same original
