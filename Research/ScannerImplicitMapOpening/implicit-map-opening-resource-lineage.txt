@@ -1,0 +1,9 @@
+The first monolithic eight-case execution check exhausted memory twice.
+Physical observations were factored into openingFlags, preserving the SAME
+root/nested compact/landed plain/double-quoted case set. It observes the real
+peek = some space BEFORE the key; NextIsSep is then DERIVED by reduction.
+Direct native_decide on the opaque NextIsSep match had no decidable instance;
+its elaboration errors are not theorem refutations. No proposition/constructor/
+admission/native/census guard was weakened or removed. The replacement flags,
+execution proof and five-root audit all compile and pass. The separate
+post-key immediate-colon NextIsSep refutation remains unchanged.

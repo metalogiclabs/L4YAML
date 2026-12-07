@@ -1,0 +1,6 @@
+Implicit-map opening PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SavedScalarRead.colon_no_tabs; raw=3; fresh=0; cached=0
+Implicit-map opening PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SavedScalarRead.actual_layout; raw=3; fresh=0; cached=0
+Implicit-map opening PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SavedScalarRead.actual_map_opening; raw=5; fresh=2; cached=0
+Implicit-map opening PASS: ImplicitScalarKeyExecuted.openingFlags; raw=11; fresh=8; cached=0
+Implicit-map opening PASS: ImplicitScalarKeyExecuted.actualOpening; raw=48; fresh=35; cached=10
+Actual compact/landed MapOpening and both actual rows produced. Outer routes/implicit value-return cycle and all global R2/B/BF remain OPEN.
