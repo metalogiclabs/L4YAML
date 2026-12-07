@@ -68,8 +68,10 @@ inductive TLDocumentSuffix : TRel where
       SCDocumentEnd s s₁ → SSLComments s₁ s' →
       TLDocumentSuffix s s' [.endDocument]
 
-/-- Annotated `[211] l-yaml-stream` — the three grammar constructors of
-`SLYamlStream`, without `scannerDrop`. -/
+/-- Annotated `[211] l-yaml-stream`, without `scannerDrop`.
+`explicitContinue` exposes the specification's explicit-only continuation
+directly. The older unrestricted `implicitContinue` remains available for
+existing gap/refutation results; scanner assurance paths must not use it. -/
 inductive TLYamlStream : TRel where
   | single (s s₁ s₂ s' : SurfPos) (e₁ e₂ : List Event) :
       GStar SLDocumentPrefix s s₁ →
@@ -87,6 +89,15 @@ inductive TLYamlStream : TRel where
       TLYamlStream s s₁ e₀ →
       GStar SLDocumentPrefix s₁ s₂ →
       TOpt TLAnyDocument s₂ s₃ e₁ →
+      TStar TLDocumentSuffix s₃ s' e₂ →
+      TLYamlStream s s' (e₀ ++ e₁ ++ e₂)
+  /-- `[211]` continuation by prefixes and an optional EXPLICIT document.
+      In the empty-document arm this extends the stream by comments alone.
+      It never admits an arbitrary bare document after an existing stream. -/
+  | explicitContinue (s s₁ s₂ s₃ s' : SurfPos) (e₀ e₁ e₂ : List Event) :
+      TLYamlStream s s₁ e₀ →
+      GStar SLDocumentPrefix s₁ s₂ →
+      TOpt TLExplicitDocument s₂ s₃ e₁ →
       TStar TLDocumentSuffix s₃ s' e₂ →
       TLYamlStream s s' (e₀ ++ e₁ ++ e₂)
 

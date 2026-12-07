@@ -1,0 +1,12 @@
+Local validation before independent qualification:
+Lean 4.36.0; targeted production 299 jobs PASS.
+TypedContinuationLaw and TypedContinuationExecuted compile against changed core.
+Fresh UpstreamVerdictRefutation compiled against changed core; P171 iff/verdict replay PASS.
+TypedContinuationBoundary 15 roots PASS; 10 standard-only.
+Boolean replay:4 unique,6 admissions,2 cached in unchanged environment.
+Runtime controls:11 valid scanner/parser/event-count matches;2 invalid bare adjacencies refused.
+Full default build killed exit137; TagDirectiveConsumer reported exit137 before parent killed.
+Unchanged isolated TagDirectiveConsumer retry also exited137. Logs preserved verbatim.
+No pin mismatch was observed; this does NOT establish that no mismatch exists.
+Independent full default build and all148 private modules remain required.
+No guard disabled,repinned,exempted,or weakened.

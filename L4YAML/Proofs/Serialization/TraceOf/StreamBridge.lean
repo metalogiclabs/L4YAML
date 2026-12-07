@@ -50,7 +50,7 @@ open L4YAML.Proofs.Serialization.TraceOf.ContentBridge (accum_step_content_trace
 lemma TLYamlStream.extendComments {s s₁ s' : SurfPos} {e : List Event}
     (h : TLYamlStream s s₁ e) (hcol : s₁.col = 0) (hc : SSLComments s₁ s') :
     TLYamlStream s s' e := by
-  simpa using TLYamlStream.implicitContinue s s₁ s' s' s' e [] [] h
+  simpa using TLYamlStream.explicitContinue s s₁ s' s' s' e [] [] h
     (GStar.cons s₁ s' s' (SLDocumentPrefix.comments s₁ s' (SSLComments_to_GStar s₁ s' hc hcol))
       (GStar.nil _))
     (TOpt.none _) (TStar.nil _)

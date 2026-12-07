@@ -865,14 +865,14 @@ lemma TLYamlStream.closeSuffix {s s₁ s₂ s' : SurfPos} {e : List Event}
     (TPlus.mk _ _ _ _ [] (TLDocumentSuffix.mk s₁ s₂ s' hm hc) (TStar.nil _))
     (GStar.nil _) (TOpt.none _) (TStar.nil _)
 
-/-- `---` body: an explicit document continues the stream (the twin of `h_doc_route`). -/
+/-- `---` body: the explicit-only `[211]` rule continues the stream
+without admitting a bare document (the twin of `h_doc_route`). -/
 lemma TLYamlStream.explicitRoute {s s₁ s₂ s₃ s' : SurfPos} {e eb : List Event}
     (h : TLYamlStream s s₁ e) (hp : GStar SLDocumentPrefix s₁ s₂)
     (hde : SCDirectivesEnd s₂ s₃) (hb : TLExplicitBody s₃ s' eb) :
     TLYamlStream s s' (e ++ .beginDocument :: eb) := by
-  simpa using TLYamlStream.implicitContinue s s₁ s₂ s' s' e (.beginDocument :: eb) [] h hp
-    (TOpt.some _ _ _ (TLAnyDocument.explicit _ _ _
-      (TLExplicitDocument.withContent s₂ s₃ s' eb hde hb))) (TStar.nil _)
+  simpa using TLYamlStream.explicitContinue s s₁ s₂ s' s' e (.beginDocument :: eb) [] h hp
+    (TOpt.some _ _ _ (TLExplicitDocument.withContent s₂ s₃ s' eb hde hb)) (TStar.nil _)
 
 /-- Where a `%` run may start (the twin of item 138's `PendingNode.dirRoute` domain): behind it is
 `[202]*` alone, or a stream, `[205]+` and `[202]*` — `[211]`'s two arms that take `l-any-document`. -/
