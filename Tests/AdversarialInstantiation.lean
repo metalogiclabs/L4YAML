@@ -22978,14 +22978,17 @@ example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, b, _⟩ := h
   exact ⟨flow_open_step sp_start sc s' h_ok h0 h1 hO, b⟩
 
--- The fold's use of `flowOpen` (restated by item 567): the landings and `¬ OpenResidue` go through
--- `flow_open_of_depth0`; a `FlowInv` is taken from the field only off a finished content node.
+-- The fold's use of `flowOpen` (restated by items 567 and 573): the bracket and `¬ OpenResidue` are the
+-- step's own (`open_step_bracket`, `open_no_residue`); a `FlowInv` is taken from the field only off a
+-- finished content node or an under-run.
 example {B BF : ScannerState → Prop} {input : String} (g : ScanTraceGap B BF input)
     {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
-    (h1 : 1 ≤ s'.flowLevel) (hb : Depth0 ⟨input.toList, 0⟩ sc ∧ B sc) :
+    (h1 : 1 ≤ s'.flowLevel) (hb : Depth0 ⟨input.toList, 0⟩ sc ∧ B sc)
+    (hI : L4YAML.Proofs.DirectiveRuns.DirInv sc) :
     FlowInv ⟨input.toList, 0⟩ s' ∧ BF s' :=
   have g' := g.flowOpen sc s' h_ok h0 h1 hb
-  ⟨(flow_open_of_depth0 h_ok h0 h1 hb.1 g'.1).elim id (·.elim (absurd · g'.2.1) g'.2.2.1), g'.2.2.2⟩
+  ⟨(flow_open_of_depth0 h_ok h0 h1 hb.1 (open_step_bracket h_ok h0 h1).2).elim id
+    (·.elim (absurd · (open_no_residue hI h_ok h0 h1)) g'.1), g'.2⟩
 
 /-! Review of item 558: a concrete parked opener.  `OpenFacts` is built for the real scanner state
 after the `---` of `--- [a]`, and `flow_open_step` is run on it.  The seed's facts are the library's
@@ -23735,7 +23738,7 @@ example {sp : SurfPos} {sc s' : ScannerState} (h : scanNextToken sc = .ok (some 
 example {B BF : ScannerState → Prop} {input : String} (g : ScanTraceGap B BF input)
     {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
     (h1 : 1 ≤ s'.flowLevel) (hd : Depth0 ⟨input.toList, 0⟩ sc) (hB : B sc) : BF s' :=
-  (g.flowOpen sc s' h_ok h0 h1 ⟨hd, hB⟩).2.2.2
+  (g.flowOpen sc s' h_ok h0 h1 ⟨hd, hB⟩).2
 -- Concrete states: the S side at the real seed and at the real base close of `[a]` and `[a]: b`.
 example : SDepth0 ⟨"[a]".toList, 0⟩ (scanSeed "[a]") := (scanSeed_depth0 "[a]").2.2.1
 example : ∃ s3, SDepth0 ⟨"[a]".toList, 0⟩ s3 :=
@@ -25253,6 +25256,271 @@ def fixtureRows : List (List Row × Bool) :=
    ([⟨"pendingMapValue", 0, 1⟩], false), ([⟨"pendingBlock", 0, 1⟩], false),
    ([], true), ([], true), ([⟨"pendingContent", 0, 1⟩], true)]
 end P170
+namespace P173
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TokenEvents L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.DirectiveRuns
+
+-- statement instances: the step alone gives the flag and the bracket; the invariant gives no residue
+example {sc s' : ScannerState} (h : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
+    (h1 : 1 ≤ s'.flowLevel) : sc.directivesPresent = false := (open_step_bracket h h0 h1).1
+example {sc s' : ScannerState} (hI : DirInv sc) (h : scanNextToken sc = .ok (some s'))
+    (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel) : (goOut sc.tokens.toList []).2 = [] :=
+  Classical.not_not.mp fun hn => open_no_residue hI h h0 h1 (.inr hn)
+example : (goOut [⟨default, .tagDirective "!e!" "x", default⟩] []).2 ≠ [] := by decide
+
+/-- Over every state of the walks: (states, directive flag set, handles pending, handles pending with the
+flag clear, closed runs (`dirRun false = some false`) with a handle pending). -/
+def states (rows : List String) : Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut dir := 0; let mut hnd := 0; let mut bad := 0; let mut badRun := 0
+  for s in rows do
+    for sc in P166.statesOf s do
+      n := n + 1
+      let pend := !(goOut sc.tokens.toList []).2.isEmpty
+      if sc.directivesPresent then dir := dir + 1
+      if pend then hnd := hnd + 1
+      if pend && !sc.directivesPresent then bad := bad + 1
+      if pend && dirRun false (vals sc) == some false then badRun := badRun + 1
+  return (n, dir, hnd, bad, badRun)
+def corpus : Nat × Nat × Nat × Nat × Nat := states (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+def fixtures : List String :=
+  ["%TAG !e! x\n{a: b}", "%YAML 1.2\n[a]", "%TAG !e! x\n# c\n[a]", "%TAG !e! x\n%TAG !f! y\n--- {a: b}",
+   "--- [a]\n...\n%TAG !e! x\n--- !e!t [b]", "%TAG !e! x\n--- a\n--- [b]", "%TAG !e! x\n---\n[a]",
+   "%YAML 1.2\n--- [a]", "]", "}", ","]
+/-- Per fixture: the open tally of `P167.tally`, the flag / handle counts over its states, how it ends. -/
+def fixtureRows : List ((Nat × Nat × Nat × Nat × Nat) × (Nat × Nat × Nat × Nat) × Option Bool) :=
+  fixtures.map fun s => (P167.tally [s], (states [s]).2, P167.endOf s)
+-- corpus: 3,733 states, 77 with the flag, 53 with a handle pending; none pending with the flag clear or a closed run
+#guard corpus == (3733, 77, 53, 0, 0)
+-- fixtures: three directive runs refused before a bracket, five closed by `---`, three closers refused at depth 0
+#guard fixtureRows ==
+  [((0, 0, 0, 0, 0), (1, 1, 0, 0), some false), ((0, 0, 0, 0, 0), (1, 0, 0, 0), some false),
+   ((0, 0, 0, 0, 0), (1, 1, 0, 0), some false), ((1, 0, 0, 0, 1), (2, 2, 0, 0), some true),
+   ((2, 0, 0, 0, 2), (1, 1, 0, 0), some true), ((1, 0, 0, 0, 1), (1, 1, 0, 0), some true),
+   ((1, 0, 0, 0, 1), (1, 1, 0, 0), some true), ((1, 0, 0, 0, 1), (1, 0, 0, 0), some true),
+   ((0, 0, 0, 0, 0), (0, 0, 0, 0), some false), ((0, 0, 0, 0, 0), (0, 0, 0, 0), some false),
+   ((0, 0, 0, 0, 0), (0, 0, 0, 0), some false)]
+-- `goOut_pending_of_dirRun` on its own inputs, from an open run with an inherited handle as well
+example (l : List (Positioned YamlToken)) (h : dirRun true (l.map Positioned.val) = some false) :
+    (goOut l ["!i!"]).2 = [] := goOut_pending_of_dirRun l true ["!i!"] (by simp) h
+def alphabet : List YamlToken :=
+  [.streamStart, .streamEnd, .placeholder, .versionDirective 1 2, .tagDirective "!e!" "x", .tagDirective "!" "x",
+   .documentStart, .documentEnd, .blockSequenceStart, .blockMappingStart, .blockEnd, .blockEntry, .key, .value,
+   .flowSequenceStart, .flowSequenceEnd, .flowMappingStart, .flowMappingEnd, .flowEntry, .anchor "a", .alias "a",
+   .tag "!e!" "t", .scalar "s" .plain, .comment "c"]
+def lists : Nat → List (List YamlToken)
+  | 0 => [[]]
+  | n + 1 => lists n ++ ((lists n).filter (·.length == n)).flatMap fun l => alphabet.map (· :: l)
+/-- Over every token list of length ≤ 3 from start `(o, p)`: (lists, closed runs, closed runs with a
+handle still pending). -/
+def inherit (o : Bool) (p : List String) : Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut closed := 0; let mut bad := 0
+  for l in lists 3 do
+    n := n + 1
+    if dirRun o l == some false then
+      closed := closed + 1
+      if !(goOut (l.map fun v => ⟨default, v, default⟩) p).2.isEmpty then bad := bad + 1
+  return (n, closed, bad)
+-- under the lemma's premise (closed start with nothing pending, or an open start with 0, 1, 2 inherited
+-- handles): 14,425 lists each, 9,865 / 570 closed runs, none with a handle pending
+#guard (inherit false [], inherit true [], inherit true ["!i!"], inherit true ["!i!", "!j!"]) ==
+  ((14425, 9865, 0), (14425, 570, 0), (14425, 570, 0), (14425, 570, 0))
+-- the premise is needed: a closed start with a handle pending keeps it on 8,421 of its 9,865 closed runs
+#guard inherit false ["!i!"] == (14425, 9865, 8421)
+end P173
+
+namespace P171
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+/-! **Priority 171 (item 571): the `verdict` field of `IffGap`, by statement first.**  Item 569's
+NEXT: build the folded trace of one `P169 G1` input.  Built on `a⏎--- &x⏎- *x` (the first `G1`
+input without its comment line, which the fold does not need): the marker line is a continuation
+line of the plain scalar `a` (`[206]` is missing from `[207]`, item 542), and `- *x` is then a bare
+document behind a bare document (`implicitContinue`).  The trace is `[useAlias "x"]`. -/
+
+def inp : String := "a\n--- &x\n- *x"
+def l3 : List Char := ['-', ' ', '*', 'x']
+def l2 : List Char := ['-', '-', '-', ' ', '&', 'x', '\n'] ++ l3
+
+private lemma ns (c : Char) (h : isNsChar c := by unfold isNsChar; decide) : isNsChar c := h
+private lemma nsx : isNsAnchorChar 'x' := by unfold isNsAnchorChar isNsChar; decide
+
+/-- The first document of the folded reading: the plain scalar `a --- &x`, the marker line read as
+its continuation line (`[69]` at `n = 0`). -/
+lemma foldedDoc1 : TBlockNode 0 .blockIn ⟨'a' :: '\n' :: l2, 0⟩ ⟨l3, 0⟩ [] :=
+  .flowInBlock 0 .blockIn _ _ ⟨'\n' :: l3, 6⟩ _ []
+    (.inline 0 _ _ (.startOfLine _))
+    (.content 0 .flowOut _ _ [] (.plain 0 .flowOut _ _
+      (SNsPlainMultiLine.mk 0 .flowOut _ ⟨'\n' :: l2, 1⟩ _
+        (SNsPlainOneLine.mk .flowOut _ _ _
+          (SNsPlainFirst.nonIndicator .flowOut 'a' _ 0 (ns 'a') (by unfold isIndicatorProp; decide)) (.nil _))
+        (.cons _ ⟨'\n' :: l3, 6⟩ _
+          (SSNsPlainNextLine.mk 0 .flowOut _ _ ⟨l2, 0⟩ ⟨l2, 0⟩ ⟨l2, 0⟩ ⟨l2.tail, 1⟩ _
+            (.nil _) (SBBreak.lf _ 1) (.nil _)
+            (SFlowLinePrefix.mk 0 _ _ _ (.zero _) (.none _))
+            (SNsPlainChar.safe .flowOut '-' _ 0 (ns '-') (by decide) (by decide))
+            (.cons _ ⟨l2.tail.tail, 2⟩ _
+              (SNbNsPlainInLineEntry.mk .flowOut _ _ _ (.nil _)
+                (SNsPlainChar.safe .flowOut '-' _ 1 (ns '-') (by decide) (by decide)))
+              (.cons _ ⟨l2.tail.tail.tail, 3⟩ _
+                (SNbNsPlainInLineEntry.mk .flowOut _ _ _ (.nil _)
+                  (SNsPlainChar.safe .flowOut '-' _ 2 (ns '-') (by decide) (by decide)))
+                (.cons _ ⟨'x' :: '\n' :: l3, 5⟩ _
+                  (SNbNsPlainInLineEntry.mk .flowOut _ ⟨'&' :: 'x' :: '\n' :: l3, 4⟩ _
+                    (.cons _ _ _ (SSWhite.space _ 3) (.nil _))
+                    (SNsPlainChar.safe .flowOut '&' _ 4 (ns '&') (by decide) (by decide)))
+                  (.cons _ ⟨'\n' :: l3, 6⟩ _
+                    (SNbNsPlainInLineEntry.mk .flowOut _ _ _ (.nil _)
+                      (SNsPlainChar.safe .flowOut 'x' _ 5 (ns 'x') (by decide) (by decide)))
+                    (.nil _))))))
+          (.nil _)))))
+    (.withComment _ ⟨l3, 0⟩ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 6))) (.nil _))
+
+/-- The second document of the folded reading: the sequence `- *x`, a bare document. -/
+lemma foldedDoc2 : TBlockNode 0 .blockIn ⟨l3, 0⟩ ⟨[], 4⟩ [Event.useAlias "x"] :=
+  TBlockNode.blockSeq 0 .blockIn 0 _ _ _ _ [] [Event.useAlias "x"] (.none _) (.startOfLine _ _ (.nil _))
+    (.single 0 _ _ ⟨[' ', '*', 'x'], 1⟩ ⟨[' ', '*', 'x'], 1⟩ _ _ (.zero _) (GLit.mk _ 0)
+      (fun _ hg => by cases hg with | mk _ _ _ hp => exact absurd hp (by unfold isNsChar; decide))
+      (.node 0 .blockIn _ _ _
+        (.flowInBlock 1 .blockIn _ ⟨['*', 'x'], 2⟩ ⟨[], 4⟩ _ _
+          (.inline 1 _ _ (.whites _ _ (GPlus.mk _ _ _ (SSWhite.space _ 1) (.nil _))))
+          (.alias 1 .flowOut _ _ _
+            (And.intro
+              (SCNsAliasNode.mk _ 2 ⟨[], 4⟩
+                (GPlus.mk _ _ _ (GChar.mk 'x' _ 3 nsx) (.nil _))
+                (fun _ hg => by cases hg))
+              (by decide)))
+          (.withComment _ _ _ (.noSep _ _ (.eof 4)) (.nil _)))))
+
+/-- **The folded trace**: `a⏎--- &x⏎- *x` read as the bare documents `a --- &x` and `- *x`. -/
+lemma traceOf_folded : TraceOf inp [Event.useAlias "x"] := by
+  have h1 : TLYamlStream ⟨'a' :: '\n' :: l2, 0⟩ ⟨l3, 0⟩ [] := by
+    simpa using TLYamlStream.single _ _ _ _ [] [] (.nil _)
+      (.some _ _ _ (.bare _ _ _ (.mk _ _ _ foldedDoc1))) (.nil _)
+  have := TLYamlStream.implicitContinue _ _ _ ⟨[], 4⟩ ⟨[], 4⟩ [] [Event.useAlias "x"] [] h1 (.nil _)
+    (.some _ _ _ (.bare _ _ _ (.mk _ _ _ foldedDoc2))) (.nil _)
+  have e : inp.toList = 'a' :: '\n' :: l2 := by decide
+  exact ⟨4, by rw [e]; simpa using this⟩
+
+lemma folded_illFormed : ¬ SerializationWellFormed [Event.useAlias "x"] := fun h => by
+  have := (checkFrom_correct _ _).2 h
+  revert this; decide
+
+/-- The input has an ill-formed trace. -/
+lemma not_traceWellFormed : ¬ TraceWellFormed inp := fun h => folded_illFormed (h _ traceOf_folded)
+
+lemma parses : ∃ docs, parseYaml inp = .ok docs := by
+  have h : (match parseYaml inp with | .ok _ => true | .error _ => false) = true := by native_decide
+  cases hp : parseYaml inp with
+  | error e => simp [hp] at h
+  | ok d => exact ⟨d, rfl⟩
+
+/-- **The biconditional of 7.7 is false at an accepted input.** -/
+lemma iff_refuted :
+    ¬ ((∃ docs, parseYaml inp = .ok docs) ↔ ExactSurfaceLanguage inp ∧ TraceWellFormed inp) :=
+  fun h => not_traceWellFormed (h.1 parses).2
+
+/-- **`IffGap` is uninhabited there**: `verdict` is the field that fails. -/
+lemma not_iffGap : ¬ IffGap inp := fun g => iff_refuted (parse_iff_grammar_of_gap inp g)
+
+lemma verdict_refuted : ¬ (∀ tokens ev, scan inp = .ok tokens → (∃ docs, parseYaml inp = .ok docs) →
+    SerializationWellFormed (tokenEvents tokens) → TraceOf inp ev → SerializationWellFormed ev) :=
+  fun h => by
+    have hc : (match scan inp with | .ok ts => checkFrom {} (tokenEvents ts) | .error _ => false) = true := by
+      native_decide
+    cases hs : scan inp with
+    | error e => simp [hs] at hc
+    | ok ts =>
+      rw [hs] at hc
+      exact folded_illFormed (h ts _ hs parses ((checkFrom_correct _ _).1 hc) traceOf_folded)
+
+/-- G1: the parser side of the same input: two documents, the scanner's events pass the state
+check, and they are not the folded trace. -/
+def g1 : Bool :=
+  P169.reading inp == (some 2, some true) &&
+    (scan inp).toOption.map tokenEvents ==
+      some [Event.beginDocument, Event.defineAnchor "x", Event.useAlias "x"]
+
+example : g1 = true := by native_decide
+end P171
+namespace P171Test
+def testVerdictRefuted (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P171 G1 `a⏎--- &x⏎- *x`: accepted, two documents; the scanner's events define `x` before its use (the folded trace `[useAlias x]` is a lemma)" P171.g1
+end P171Test
+
+namespace P172
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+/-! **Priority 172 (item 572): the `[206]` narrowing of `[207]`, by statement first.**  The candidate
+premise of `SLBareDocument.mk` / `TLBareDocument.mk` (`scripts/flips/item572_forbidden_free.json`):
+no line start strictly inside the span begins `[206] c-forbidden`.  Read here as a `Bool` on
+`(input, offset, column, length)`: the spans the scanner reads as bare documents pass, the folded
+ones fail. -/
+
+def ffGo : List Char → Bool → Nat → Bool
+  | _, _, 0 => true
+  | [], _, _ => true
+  | c :: cs, atStart, n + 1 =>
+    !(atStart && L4YAML.Grammar.isCForbiddenPrefix (c :: cs)) && ffGo cs (c == '\n' || c == '\r') n
+
+def forbiddenFree (input : String) (off col len : Nat) : Bool :=
+  ffGo (input.toList.drop off) (col == 0) len
+
+/-- G1: 27 spans.  `true` = a span the scanner's reading takes as a bare document (or a plain
+line that is not `[206]`); `false` = a folded span, or one the scanner refuses.  Every span lies
+inside its input. -/
+def spans : List (String × Nat × Nat × Nat × Bool) :=
+  [("a\n...", 0, 0, 5, false), ("a\n...", 0, 0, 2, true),
+   ("a\n---", 0, 0, 5, false), ("a\n---", 0, 0, 2, true),
+   ("a\n--- &x\n- *x", 0, 0, 9, false), ("a\n--- &x\n- *x", 0, 0, 2, true),
+   ("a\n--- &x\n- *x", 5, 3, 8, true),
+   ("a\n...b", 0, 0, 6, true), ("a\n ...", 0, 0, 6, true), ("a\n... b", 0, 0, 7, false),
+   ("--- a\n...", 3, 3, 3, true), ("---\na\n---", 3, 3, 3, true), ("---\na\n---", 3, 3, 6, false),
+   ("|\n...\n", 0, 0, 2, true), ("|\n...\n", 0, 0, 6, false),
+   ("\uFEFF---", 1, 0, 3, false), ("---", 0, 0, 3, false), ("----", 0, 0, 4, true),
+   ("---a", 0, 0, 4, true), ("- ---", 0, 0, 5, true), ("-", 0, 0, 1, true), ("", 0, 0, 0, true),
+   ("\"a\n...\"", 0, 0, 7, true), ("\"a\n... \"", 0, 0, 8, false), ("[a,\n...\n]", 0, 0, 9, false),
+   ("a\r\n...", 0, 0, 6, false), ("a\r...", 0, 0, 5, false)]
+
+def g1 : Bool :=
+  spans.all fun (i, o, c, l, e) => o + l ≤ i.length && forbiddenFree i o c l == e
+
+def refused : List String := ["a\n... b", "\"a\n... \"", "[a,\n...\n]"]
+
+def accepted : List (String × Nat × List Event) :=
+  [("a\n...", 1, [Event.endDocument]), ("a\r...", 1, [Event.endDocument]),
+   ("a\r\n...", 1, [Event.endDocument]), ("|\n...\n", 1, [Event.endDocument]),
+   ("a\n---", 2, [Event.beginDocument]), ("\uFEFF---", 1, [Event.beginDocument]),
+   ("---", 1, [Event.beginDocument]),
+   ("---\na\n---", 2, [Event.beginDocument, Event.beginDocument]),
+   ("a\n--- &x\n- *x", 2, [Event.beginDocument, Event.defineAnchor "x", Event.useAlias "x"]),
+   ("--- a\n...", 1, [Event.beginDocument, Event.endDocument]),
+   ("a\n...b", 1, []), ("a\n ...", 1, []), ("----", 1, []), ("---a", 1, []), ("- ---", 1, []),
+   ("-", 1, []), ("", 0, []), ("\"a\n...\"", 1, [])]
+
+/-- G2: the parser and scanner side of EVERY input of `spans`.  The readings are as listed; an
+input with a failing span is refused, or the scanner's events carry a marker (the document count
+alone would not say so); an input with no marker event has no failing span. -/
+def g2 : Bool :=
+  let ev (s : String) := ((parseYaml s).toOption.map (·.size), (scan s).toOption.map tokenEvents)
+  let marker (e : List Event) := e.contains Event.beginDocument || e.contains Event.endDocument
+  refused.all (fun s => ev s == (none, none)) &&
+    accepted.all (fun (s, n, e) => ev s == (some n, some e)) &&
+    spans.all fun (i, _, _, _, ok) =>
+      refused.contains i ||
+        accepted.any fun (s, _, e) => s == i && (ok || marker e)
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+end P172
+namespace P172Test
+def testForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P172 G1 the `[206]` premise on 27 spans: holds on the scanner's bare documents, fails on the folded ones; every span inside its input" P172.g1
+  check state "P172 G2 every span's input read (3 refused, 18 accepted): a failing span's input is refused or its events carry a marker" P172.g2
+end P172Test
 
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
@@ -25723,6 +25991,8 @@ def collectTests : IO VerifiedSuiteResult := do
   P165Test.testParkTie state
   P166Test.testOpenFactsProducer state
   P169Test.testIffSkeleton state
+  P171Test.testVerdictRefuted state
+  P172Test.testForbiddenFree state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
