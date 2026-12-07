@@ -17,3 +17,5 @@ OriginalSequenceHistory
 OriginalFramesExecuted
 OriginalSequenceFrameProfile
 NestedReturnBoundary
+OriginalFramesColonReturn
+OriginalFramesColonBoundary

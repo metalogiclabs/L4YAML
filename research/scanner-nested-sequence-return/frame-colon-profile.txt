@@ -1,0 +1,11 @@
+Frame-colon profile PASS: OriginalFramesColonReturn.turn; raw=94; replay=91/91; fresh=91; cached=0
+Frame-colon profile PASS: OriginalFramesColonReturn.first; raw=154; replay=151/151; fresh=60; cached=91
+Frame-colon profile PASS: OriginalFramesColonReturn.returnedFamily; raw=154; replay=151/151; fresh=0; cached=151
+Frame-colon profile PASS: OriginalFramesColonReturn.second; raw=154; replay=151/151; fresh=0; cached=151
+Frame-colon profile PASS: OriginalFramesColonReturn.finalFamily; raw=154; replay=151/151; fresh=0; cached=151
+Frame-colon profile PASS: OriginalFramesColonReturn.connected; raw=164; replay=161/161; fresh=10; cached=151
+Frame-colon admissions:unique=161;admissions=856;cached=695
+The SAME root's finite actual history produces the family used by ONE colon/value producer through two ancestor returns;marks[0,2]→[0]→[].
+Four depth3 root/nested compact/landed first returns and two nested outer/final value returns;no after-row/layout/owner/consumption premise.
+Original constructor ban/P171 positive control/native independence unchanged.
+All3 GLOBAL R2/all-phase B/BF/remaining ScanTraceGap OPEN;universal retirements0.

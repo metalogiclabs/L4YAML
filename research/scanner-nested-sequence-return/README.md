@@ -45,6 +45,14 @@ caller inputs and concrete induction/producer dependencies.
 All3 GLOBAL R2 roots,all-phase B/BF and remaining ScanTraceGap OPEN;
 universal retirements0. No production/runtime/parser/tests/guards/census
 or toolchain edits;typed siblingdb75b63f remains separate. No closure PR.
-The next bridge is from this root's completed family through real ancestor
-colon/value/outer-return operations,then production and preservation for
-all other actual scanner phases and total reachable-state induction.
+Subsequent extension:the completed family from this SAME root/history
+feeds the SAME actual colon/value producer twice through the ancestor
+return and final value. Four depth3 first returns,two nested outer/final
+returns,marks[0,2]→[0]→[]. All21 modules compile;new six-root audit PASS:
+161 unique Boolean claims replay856 times(695 cached),construction/input/
+induction/colon/value/actual metadata dependencies checked unchanged.
+No borrowed phase/semantic/physical fixture. Independent current source
+qualification remains PENDING. Source8f0e3d56 is being independently
+qualified separately;its receipt does NOT qualify this extension.
+Highest residual:production/preservation for all other actual scanner
+phases and physical alternatives,then total reachable-state induction.
