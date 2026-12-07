@@ -1,0 +1,151 @@
+{
+  "status": "WARRANTED within typed explicit-document/comment continuation and unchanged constructor-ban boundary",
+  "source": "db75b63fa2135f2d6f3bd7bcb8cd97ef5cc615ce",
+  "tree": "feeeb1134089e121504e74fcc7715c6f965c16fa",
+  "owner": "44b41bfcb907f86c52b3896288aa68059a2f176b",
+  "qualification_run": 47813301638,
+  "qualification_job": 146608970731,
+  "qualification_job_conclusion": "success",
+  "original_run_conclusion": "failure due publication guard only",
+  "harness_commit": "96f216e66fa750f9033f4ee0efc3f4691ea18d78",
+  "harness_tree": "bbfa36be9a59cd3504fe208268a6e069cc2ea267",
+  "publication_run": 47824031884,
+  "publication_harness_commit": "99636cc614317ce9d9a79bd1a509ab651b0f8084",
+  "publication_harness_tree": "7d3b005e8455f6c410ae84a004632d44cc6da262",
+  "publication_conclusion": "success",
+  "checks": {
+    "full_default_jobs": 2666,
+    "targeted_production_jobs": 299,
+    "fresh_modules": 148,
+    "lean_sources_matched": 172,
+    "before_proof_controls": 23,
+    "current_cohort_profiles": 81,
+    "standard_only": 44,
+    "new_typed_profiles": 15,
+    "new_standard_only": 10,
+    "raw_replay": [
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        5,
+        2
+      ]
+    ],
+    "unique_nonstandard_claims": 4,
+    "admissions": 6,
+    "fresh": 4,
+    "cached": 2,
+    "universal_retirements": 0,
+    "original_sources_recovered": 0
+  },
+  "qualification": {
+    "artifact_id": 16059753412,
+    "bytes": 1249524,
+    "sha256": "d981157363871cb5dc4756e4eb227f110135931c1495f3a2ca4fe190f382d3d4",
+    "entries": 471,
+    "hash_checks": 1064,
+    "primary_bundles": 26,
+    "nested_parallel_bundles": 1
+  },
+  "publication": {
+    "artifact_id": 16062530408,
+    "bytes": 3627,
+    "sha256": "981d67d1e3f5cb9ef3be4da393b7ff39ca00148520f249639adf2a23deb172bc",
+    "entries": 8,
+    "hash_checks": 7,
+    "ref": "research/scanner-typed-explicit-stream-item576-qualified",
+    "eof_before_after": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+    "qualification_job_artifact_coupling": "verified"
+  },
+  "original_failed_publication": {
+    "job": 146636628323,
+    "artifact_id": 16061165359,
+    "bytes": 249,
+    "sha256": "6897568b2d38dfcc90776337d926bdbbba7aa673e7f6d1aed0b119d28b58b113",
+    "cause": "Final owner-to-source zero-production-diff guard omitted the three reviewed proof-file exceptions;main proof/full-default qualification used correct exact-hash boundary and succeeded.",
+    "recovery": "Publication-only workflow revalidated successful proof job/provider artifact/all frozen receipt bytes and exact three source-file SHA256 pins,freezing every other production byte. Source and qualification not changed or repeated. Failed ZIP/decoded log preserved."
+  },
+  "source_bundle": {
+    "bytes": 68766,
+    "sha256": "9612ace786ddf068a41e2c3f55a8cd00449372c3de935df0063af0480735318b",
+    "prerequisite": "cf5fda6f05e429eb92d2e8918f578c0aea7df423"
+  },
+  "production_files": [
+    "L4YAML/Proofs/Serialization/TraceOf/Document.lean",
+    "L4YAML/Proofs/Serialization/TraceOf/DocBridge.lean",
+    "L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean"
+  ],
+  "result": "Properly typed explicitContinue accepts optional TLExplicitDocument,not TLAnyDocument. Only existing valid explicitRoute/extendComments move to it. Bidirectional legacy relation equivalence proves no new traces. Closed assurance paths still ban old implicitContinue and LegacyStream translations;original P171 construction/refutations remain positive/negative controls.",
+  "control": {
+    "preproof_commit": "38577b278279fdd117fb0809b33469a97c20ca5a",
+    "valid_runtime_inputs": 11,
+    "scanner_parser_event_matches": 11,
+    "invalid_bare_adjacencies_refused": 2,
+    "old_correct_routes_containing_bad_constructor": 2,
+    "original_bad_construction_control": 1
+  },
+  "open": [
+    "all3 global R2 roots",
+    "universal all-phase ownership/B/BF",
+    "remaining ScanTraceGap",
+    "remaining scanner opening/property/sequence/finished/EOF phases",
+    "shared-family extension f6572288 is NOT covered",
+    "original-flow source9813bb58 has its separate independent receipt",
+    "full independent integrated native/bindings/API qualification"
+  ],
+  "limitations": "Runtime/parser/spec/tests/census/toolchain unchanged. Three reviewed production PROOF files exact-hash pinned. Whole grammar biconditional remains refuted;EOF unchanged/separate;original reviewed source recovery0/12;universal retirements0;no closure PR."
+}
