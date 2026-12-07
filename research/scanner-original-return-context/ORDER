@@ -1,4 +1,9 @@
 CompletedOriginalOwners
 TraceOriginalOwners
 RootTraceOwnership
+TraceRetentionTransport
+QuestionTraceOrigins
+SequenceTraceOrigins
+CompletedTraceOrigins
+TraceOriginsExecuted
 OriginalReturnBoundary

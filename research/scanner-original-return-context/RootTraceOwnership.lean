@@ -50,7 +50,7 @@ lemma seed_question_original_trace_parent (input : String) {prep after : Scanner
     (step : scanNextToken (scanSeed input) = .ok (some after)) :
     QuestionSourcePairs ⟨input.toList,0⟩ [] after ∧
     ∃ (question slot : SurfPos) (level : Fin after.indents.size),
-      level.val = after.indents.size-1 ∧ GLit '?' question slot ∧ ScannerSurfCorr after slot ∧
+      level.val = after.indents.size-1 ∧ question.col = width after level ∧ GLit '?' question slot ∧ ScannerSurfCorr after slot ∧
       MapSourcePair ⟨input.toList,0⟩ question [] after level ∧
       MapTraceRetain ⟨input.toList,0⟩ question [] after level ∧
       ParentSlotPair ⟨input.toList,0⟩ slot [] after level ∧
@@ -65,6 +65,6 @@ lemma seed_question_original_trace_parent (input : String) {prep after : Scanner
   have retained : MapTraceRetain ⟨input.toList,0⟩ question [] after level :=
     .root (by intro c mark below; have same := domain c mark; omega)
   have mapping := question_frame_kind phase.produced.1 top
-  exact ⟨phase,question,slot,level,top,token,corr,source,retained,parent,MapTraceRetain.question source retained mapping token⟩
+  exact ⟨phase,question,slot,level,top,column,token,corr,source,retained,parent,MapTraceRetain.question source retained mapping token⟩
 
 end L4YAML.Proofs.Serialization.TraceOf.OwnerSource

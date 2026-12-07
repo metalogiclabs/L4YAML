@@ -1,45 +1,74 @@
-# Original ancestor-return context · local candidate
+# Actual original trace-return ownership production
 
-Base independently qualified sequence source093ef078/item576. This NEW
-reconstruction is NOT covered by run47771129568; original reviewed recovery
-remains0/12. It does not replace B/BF or a ScanTraceGap field with TraceRetain.
+CANDIDATE reconstruction on production44b41bfc/item576, descending from
+qualified sequence093ef078/run47771129568. The original reviewed missing
+bytes remain0/12. EOFcd7163c6 remains unchanged, separate and independently
+landable. This source requires its own independent qualification.
 
-Before proofs:72 accepted actual inputs,120 marked colon returns,48 with
-multiple marks and0 newly invented mark refutations. Plain/quoted items,
-compact/landed/indentless sequences, nested questions, LF/CRLF and comments.
+## Produced boundary
 
-CompletedSequenceProduced.original_owners produces every original S owner
-from the actual completed source/item; all_value_lines supplies each own
-column's value-line continuation. The source proof does not assume an owner
-at the ancestor-return boundary.
+The actual first question PRODUCES QuestionTraceOrigins. Actual deeper
+question walk/block/dispatch with the physical right-column guard preserves
+it, producing original child map/parent contexts and retained ownership.
+Actual dash at or right of that top PRODUCES SequenceTraceOrigins, including
+compact and equal-column mapping-kind indentless roles. Actual proper
+plain/quoted item dispatch PRODUCES CompletedTraceOrigins, paying separation,
+floor, actual item witnesses, original after-source and actual event coupling.
 
-TraceOwner keeps the original question/key slot, key events, matching prior
-event split and arbitrary remaining map context. TraceRetain is a proposed
-semantic invariant COMPONENT indexed by current markedCols and actual row
-width eligibility. Its generic root, question, map and sequence constructors
-compile; colon_return keeps the mapping tail open via TResumeFrames.
+The completed phase supplies EVERY current marked column with its original
+S owner and original T owner. TraceOwner retains the original question/key
+slot, key trace, matching prior split and arbitrary remaining map context.
+The return lemma produces TResumeFrames over the still-open mapping tail;
+the S owner supplies its own-column ExplValueLine. No semantic after-source,
+parent, grammar opening, completed item or retained owner is supplied to the
+outer producers. TraceRetain is a constructed invariant component, never an
+assumed replacement ScanTraceGap. No independent stack/column list, phase
+register or historical ScannerState is stored in these current predicates.
 
-seed_question_original_trace_parent produces that parent at the REAL first
-question using only input/walk/raw dispatch/full-step evidence. The actual
-root mark domain is derived from the real row array and SlotsOk. No supplied
-source, retained owner or output trace is an input.
+Four connected executions cover root/nested and compact/landed cases. The
+nested cases retain actual markedCols=[0,2] after the real item; both original
+owners and their S/T future return packets are produced. No old semantic
+owner/source/separation fixture or bare-document append is used. The actual
+ancestor-colon phase and subsequent value completion remain separate work;
+the return packets quantify over their future grammar operands.
 
-Audit:9 standard-only roots plus actual seed-domain/parent production with inherited
-Boolean claims replayed independently; no sorry/custom axiom, no bare append
-construction, P171 positive control. These are LOCAL profiles, not a fresh
-hosted qualification of this cohort. replay-local.sh requires already built
-private dependencies from the exact base replay; it deliberately claims only
-this four-module local extension, not base reproduction or full integration.
+## Controls and verification
 
-UNPAID: connect enriched provenance through actual deeper/same-row questions,
-dash/item, flow and dedented returns, then all remaining phases. Current
-qualified source pairs' whole-stream T callbacks do not expose this retained
-per-owner projection. No non-derivability theorem is claimed. All3 global R2
-roots, B/BF and ScanTraceGap remain OPEN, universal retirements0. EOFcd7163c6
-unchanged/separate; no production/runtime/guard/census edits or closure PR.
+Before these proofs:72 accepted inputs yielded120 marked colon returns,
+48 with multiple marks and0 new-mark refutations.20 further actual question
+chains of depth1..5, compact/landed and LF/CRLF yielded60 actual questions,
+20 whole-input accepts and0 mark refutations. The latter controls were frozen
+in d78e6c13 before this proof-source commit; earlier7f22ae0d retains the first
+four-module local candidate and its rejection lineage.
 
-Initial local checkpoint61ea06f6 misclassified the domain producer as standard-only;
-its ScanBundle.step dependency includes inherited Boolean claims. Final domain
-profile raw23/replay20; actual original parent raw25/replay22. The strict
-audit rejected that classification. The corrected profile retains raw counts
-and independently replays every claim; no exemption or production edit.
+32 local profiles passed:19 standard-only roots;7 production roots with
+all inherited Boolean axioms independently replayed;6 actual execution roots.
+Actual deeper question and dash each raw5/replay2, live item54/51,
+connected148/145. Every raw claim remains counted. Direct binder checks
+reject semantic after-source/owner/opening escapes; dependency checks require
+actual production/preservation, reader, selected marks and return consumers.
+Construction closure excludes TLYamlStream.implicitContinue; P171 is the
+positive forbidden-construction control. No sorry/custom axiom/exemption.
+
+replay.sh independently rebuilds131 private modules,151 exact Lean sources,
+20 controls and299 targeted production jobs against frozen production.
+This is not the full default/native/bindings/API integrated closure gate.
+replay-local.sh only recompiles this nine-module extension over already
+compiled exact093ef078 dependencies; its success is not base qualification.
+
+The initial61ea06f6 audit misclassified the root-domain producer as standard
+only. Its ScanBundle.step dependency includes inherited Boolean claims, so
+the strict audit rejected that classification. The exact failed log is
+preserved. Corrected domain raw23/replay20 and original parent25/22 retain
+raw counts and replay every claim, without modifying the production gate.
+
+## Residual
+
+Same-row/dedented questions, arbitrary sequence continuation, properties,
+flow/finished phases and universal ownership preservation remain OPEN.
+All3 global R2 roots, B/BF and remaining ScanTraceGap remain OPEN; zero
+universal retirements. No production/runtime/guard/census modifications or
+closure PR. Reuse siblingabfe9858's existing consumers after exact module
+normalization. Next: real ancestor-colon landing and after-value phase
+production from the completed original-owner family, without supplying the
+owner, completed key or after route at that boundary.

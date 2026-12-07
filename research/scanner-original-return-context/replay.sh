@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+original_record=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+sequence_record=$(dirname "$original_record")/scanner-paired-sequence-source
+same_record=$(dirname "$sequence_record")/scanner-question-same-row
+geometry_record=$(dirname "$same_record")/scanner-question-opening-geometry
+paired_record=$(dirname "$geometry_record")/scanner-paired-map-source
+origin_record=$(dirname "$paired_record")/scanner-opening-key-line
+fresh_record=$(dirname "$origin_record")/scanner-fresh-empty-return
+return_record=$(dirname "$fresh_record")/scanner-runtime-key-return
+return_root=$(git -C "$return_record" rev-parse --show-toplevel)
+cd "$return_root"
+export ELAN_TOOLCHAIN=leanprover/lean4:v4.36.0
+return_owner=44b41bfcb907f86c52b3896288aa68059a2f176b
+return_previous=3e54257d90091602b9f558e0e74a42d5c5aec4a2
+return_parallel=3647c097f709368390bf6ed0edf19d8a3a4a4bd8
+git merge-base --is-ancestor "$return_previous" HEAD
+git diff --exit-code "$return_owner" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+git diff --exit-code 719ac59654da2e7b83a6f949b862f095261e68fc -- research/scanner-opening-key-line/OpeningLineControl.lean research/scanner-opening-key-line/control-before-proofs.txt
+git diff --exit-code 093ef078c56687e83b90dd0bb360add2ac2e9149 -- research ':(exclude)research/scanner-original-return-context/**'
+git diff --exit-code d78e6c137604ddab0698cb9fb08577ff9c748a22 -- research/scanner-original-return-context/AncestorReturnControl.lean research/scanner-original-return-context/control-before-proofs.txt research/scanner-original-return-context/QuestionOriginChainControl.lean research/scanner-original-return-context/question-chain-control-before-proofs.txt
+(cd "$original_record" && sha256sum --strict -c SHA256SUMS)
+(cd "$sequence_record" && sha256sum --strict -c SHA256SUMS)
+git diff --exit-code b4d40112edcf2c7ccf69e59dc5d1d5b294208332 -- research/scanner-question-same-row/SameRowControl.lean research/scanner-question-same-row/control-before-proofs.txt
+(cd "$same_record" && sha256sum --strict -c SHA256SUMS)
+(cd "$geometry_record" && sha256sum --strict -c SHA256SUMS)
+(cd "$paired_record" && sha256sum --strict -c SHA256SUMS)
+(cd "$origin_record" && sha256sum --strict -c SHA256SUMS)
+(cd "$fresh_record" && sha256sum --strict -c SHA256SUMS)
+command -v grep >/dev/null
+(cd "$return_record" && sha256sum --strict -c SHA256SUMS)
+printf '%s  %s\n' 01d8583727e0874a6285d86de9f2d1d16f0ff01b041147c8357996f3c8b6f387 "$return_record/parallel-source.bundle" | sha256sum --strict -c
+git bundle verify "$return_record/parallel-source.bundle"
+git fetch "$return_record/parallel-source.bundle" refs/heads/research/imported-key-return-3647
+test "$(git rev-parse FETCH_HEAD)" = "$return_parallel"
+return_groups=(scanner-current-ownership scanner-prefix-ownership scanner-sequence-ownership scanner-history-ownership scanner-question-history scanner-implicit-key-route scanner-flow-motion scanner-executed-key-route scanner-trace-key-conversion)
+for return_group in "${return_groups[@]}"; do
+  git diff --exit-code "$return_parallel" HEAD -- "research/$return_group"
+  (cd "research/$return_group" && sha256sum --strict -c SHA256SUMS)
+done
+return_run=$(mktemp -d /tmp/l4yaml-item576-original-return.XXXXXX)
+trap 'printf "Receipt directory: %s\n" "$return_run"' EXIT
+mkdir -p "$return_run/prior" "$return_run/runtime" "$return_run/bridge" "$return_run/fresh" "$return_run/origin" "$return_run/paired" "$return_run/geometry" "$return_run/same" "$return_run/sequence" "$return_run/original"
+git rev-parse HEAD HEAD^{tree} > "$return_run/source-identity.txt"
+printf '%s\n' "$return_owner" > "$return_run/owner.txt"
+printf '%s\n' "$return_parallel" > "$return_run/parallel-source.txt"
+lean --version > "$return_run/lean-version.txt"
+cp "$return_record/parallel-source.bundle" "$return_run/parallel-source.bundle"
+while read -r return_hash return_file; do
+  test "$return_file" = "$(basename "$return_file")"
+  git show "$return_parallel:research/scanner-line-span/$return_file" > "$return_run/runtime/$return_file"
+done < "$return_record/FROZEN_FILES.sha256"
+cp "$return_record/FROZEN_FILES.sha256" "$return_run/runtime/FROZEN_FILES.sha256"
+(cd "$return_run/runtime" && sha256sum --strict -c FROZEN_FILES.sha256 > frozen-integrity.log)
+lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.Serialization.TraceOf.Converse Tests.Guards.Proofs.IffGapCensus > "$return_run/production-build.log" 2>&1
+return_base=$(lake env printenv LEAN_PATH)
+return_controls=(research/scanner-original-return-context/AncestorReturnControl.lean research/scanner-original-return-context/QuestionOriginChainControl.lean research/scanner-paired-sequence-source/PairedSequenceControl.lean research/scanner-paired-sequence-source/OwnedSequenceControl.lean research/scanner-question-same-row/SameRowControl.lean research/scanner-question-opening-geometry/QuestionGeometryControl.lean research/scanner-paired-map-source/PairedSourceControl.lean research/scanner-opening-key-line/OpeningLineControl.lean research/scanner-fresh-empty-return/FreshEmptyControl.lean research/scanner-current-ownership/RebuiltOwnerControl.lean research/scanner-prefix-ownership/PrefixControl.lean research/scanner-sequence-ownership/SequenceControl.lean research/scanner-history-ownership/HistoryControl.lean research/scanner-question-history/QuestionHistoryControl.lean research/scanner-implicit-key-route/ImplicitKeyRouteControl.lean research/scanner-flow-motion/FlowMotionControl.lean research/scanner-executed-key-route/ExecutedKeyRouteControl.lean research/scanner-trace-key-conversion/TraceKeyConversionControl.lean)
+for return_control in "${return_controls[@]}"; do
+  return_name=$(basename "$return_control" .lean)
+  LEAN_PATH="$return_base" lean --run "$return_control" > "$return_run/control-$return_name-before-proofs.log" 2>&1
+done
+for return_name in LineSpanControl KeyBoundaryControl; do
+  LEAN_PATH="$return_base" lean --run "$return_run/runtime/$return_name.lean" > "$return_run/control-$return_name-before-proofs.log" 2>&1
+done
+for return_group in "${return_groups[@]}"; do cp "research/$return_group/"*.lean "$return_run/prior/"; done
+export LEAN_PATH="$return_base:$return_run/prior"
+for return_group in "${return_groups[@]}"; do
+  while IFS= read -r return_module; do
+    (cd "$return_run/prior" && lean -o "$return_module.olean" "$return_module.lean" > "$return_module.log" 2>&1)
+  done < "research/$return_group/ORDER"
+done
+export LEAN_PATH="$return_base:$return_run/prior:$return_run/runtime"
+while IFS= read -r return_module; do
+  (cd "$return_run/runtime" && lean -o "$return_module.olean" "$return_module.lean" > "$return_module.log" 2>&1)
+done < "$return_run/runtime/ORDER"
+for return_module in KeySnapshot SavedFramePath; do
+  (cd "$return_run/runtime" && lean -o "$return_module.olean" "$return_module.lean" > "$return_module.log" 2>&1)
+done
+cp research/scanner-line-span/LineRead.lean "$return_run/bridge/"
+cp "$return_record/"*.lean "$return_run/bridge/"
+export LEAN_PATH="$return_base:$return_run/prior:$return_run/runtime:$return_run/bridge"
+while IFS= read -r return_module; do
+  (cd "$return_run/bridge" && lean -o "$return_module.olean" "$return_module.lean" > "$return_module.log" 2>&1)
+done < "$return_record/ORDER"
+cp "$fresh_record/"*.lean "$fresh_record/ORDER" "$fresh_record/README.md" "$fresh_record/SHA256SUMS" "$fresh_record/replay.sh" "$return_run/fresh/"
+export LEAN_PATH="$return_base:$return_run/prior:$return_run/runtime:$return_run/bridge:$return_run/fresh"
+while IFS= read -r return_module; do
+  (cd "$return_run/fresh" && lean -o "$return_module.olean" "$return_module.lean" > "$return_module.log" 2>&1)
+done < "$fresh_record/ORDER"
+cp "$origin_record/"*.lean "$origin_record/ORDER" "$origin_record/README.md" "$origin_record/SHA256SUMS" "$origin_record/replay.sh" "$origin_record/control-before-proofs.txt" "$return_run/origin/"
+export LEAN_PATH="$return_base:$return_run/prior:$return_run/runtime:$return_run/bridge:$return_run/fresh:$return_run/origin"
+while IFS= read -r return_module; do
+  (cd "$return_run/origin" && lean -o "$return_module.olean" "$return_module.lean" > "$return_module.log" 2>&1)
+done < "$origin_record/ORDER"
+cp "$paired_record/"*.lean "$paired_record/ORDER" "$paired_record/README.md" "$paired_record/SHA256SUMS" "$paired_record/replay.sh" "$paired_record/control-before-proofs.txt" "$return_run/paired/"
+export LEAN_PATH="$return_base:$return_run/prior:$return_run/runtime:$return_run/bridge:$return_run/fresh:$return_run/origin:$return_run/paired"
+while IFS= read -r return_module; do
+  (cd "$return_run/paired" && lean -o "$return_module.olean" "$return_module.lean" > "$return_module.log" 2>&1)
+done < "$paired_record/ORDER"
+cp "$geometry_record/"*.lean "$geometry_record/ORDER" "$geometry_record/README.md" "$geometry_record/SHA256SUMS" "$geometry_record/replay.sh" "$geometry_record/control-before-proofs.txt" "$geometry_record/rejected-unconditional-push.log" "$return_run/geometry/"
+export LEAN_PATH="$return_base:$return_run/prior:$return_run/runtime:$return_run/bridge:$return_run/fresh:$return_run/origin:$return_run/paired:$return_run/geometry"
+while IFS= read -r return_module; do
+  (cd "$return_run/geometry" && lean -o "$return_module.olean" "$return_module.lean" > "$return_module.log" 2>&1)
+done < "$geometry_record/ORDER"
+cp "$same_record/"*.lean "$same_record/ORDER" "$same_record/README.md" "$same_record/SHA256SUMS" "$same_record/replay.sh" "$same_record/control-before-proofs.txt" "$return_run/same/"
+export LEAN_PATH="$return_base:$return_run/prior:$return_run/runtime:$return_run/bridge:$return_run/fresh:$return_run/origin:$return_run/paired:$return_run/geometry:$return_run/same"
+while IFS= read -r return_module; do
+  (cd "$return_run/same" && lean -o "$return_module.olean" "$return_module.lean" > "$return_module.log" 2>&1)
+done < "$same_record/ORDER"
+cp "$sequence_record/"*.lean "$sequence_record/ORDER" "$sequence_record/README.md" "$sequence_record/SHA256SUMS" "$sequence_record/replay.sh" "$sequence_record/control-before-proofs.txt" "$sequence_record/owned-control-before-fixtures.txt" "$sequence_record/rejected-bound-dependent-replay.txt" "$return_run/sequence/"
+export LEAN_PATH="$return_base:$return_run/prior:$return_run/runtime:$return_run/bridge:$return_run/fresh:$return_run/origin:$return_run/paired:$return_run/geometry:$return_run/same:$return_run/sequence"
+while IFS= read -r return_module; do
+  (cd "$return_run/sequence" && lean -o "$return_module.olean" "$return_module.lean" > "$return_module.log" 2>&1)
+done < "$sequence_record/ORDER"
+cp "$original_record/"*.lean "$original_record/ORDER" "$original_record/README.md" "$original_record/SHA256SUMS" "$original_record/replay.sh" "$original_record/replay-local.sh" "$original_record/control-before-proofs.txt" "$original_record/question-chain-control-before-proofs.txt" "$original_record/rejected-overbroad-foundation-profile.txt" "$return_run/original/"
+export LEAN_PATH="$return_base:$return_run/prior:$return_run/runtime:$return_run/bridge:$return_run/fresh:$return_run/origin:$return_run/paired:$return_run/geometry:$return_run/same:$return_run/sequence:$return_run/original"
+while IFS= read -r return_module; do
+  (cd "$return_run/original" && lean -o "$return_module.olean" "$return_module.lean" > "$return_module.log" 2>&1)
+done < "$original_record/ORDER"
+if grep -En 'error[:(]|sorryAx|declaration uses .sorry'  "$return_run"/*.log "$return_run/prior"/*.log "$return_run/runtime"/*.log "$return_run/bridge"/*.log "$return_run/fresh"/*.log "$return_run/origin"/*.log "$return_run/paired"/*.log "$return_run/geometry"/ActualQuestion*.log "$return_run/same"/*.log "$return_run/sequence"/*.log "$return_run/original"/*.log > "$return_run/diagnostic-exclusion.log"; then
+  cat "$return_run/diagnostic-exclusion.log"; exit 1
+else
+  test "$?" -eq 1
+fi
+printf 'Required diagnostic filter executed successfully: no error/sorry diagnostics\n' > "$return_run/diagnostic-exclusion.log"
+(cd "$return_run" && find . -type f \( -name '*.lean' -o -name '*.log' -o -name '*.txt' -o -name '*.sha256' -o -name '*.bundle' -o -name '*.md' -o -name '*.sh' -o -name ORDER -o -name SHA256SUMS \) ! -name MANIFEST.sha256 ! -name integrity.log -print0 | sort -z | xargs -0 sha256sum > MANIFEST.sha256)
+(cd "$return_run" && sha256sum --strict -c MANIFEST.sha256 > integrity.log)
+printf 'Fresh item576 replay with actual original trace ownership production/preservation PASS: %s\n' "$return_run"
