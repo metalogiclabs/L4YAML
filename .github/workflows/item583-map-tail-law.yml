@@ -1,0 +1,67 @@
+name: Item 583 derived mapping-top face
+on:
+  push:
+    branches: [test/item583-preserve-enclosing-map-cover]
+    paths:
+      - '.github/workflows/item583-map-tail-law.yml'
+      - 'Research/Item583MapTailLaw/**'
+permissions:
+  contents: read
+jobs:
+  theorem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      LEAN_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: d1ed51182c266e4ad0345b147dc2ba571a1ed996
+          submodules: recursive
+          path: source
+          persist-credentials: false
+      - name: Install exact Lean toolchain
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results
+          test "$(git rev-parse HEAD)" = d1ed51182c266e4ad0345b147dc2ba571a1ed996
+          test "$(git hash-object L4YAML/Proofs/Production/StreamAccum.lean)" = 0a8194eaef81229d12306ef6ed4a9279978aceab
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: scanner-item583-law-436-${{ github.run_id }}
+          restore-keys: |
+            scanner-document-prefix-436-
+            scanner-current-owner-436-
+            scanner-item566-436-
+      - name: Compile both carrier faces without changing owner source
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          lake build +L4YAML.Proofs.Production.StreamAccum > ../results/baseline.log 2>&1 || { tail -80 ../results/baseline.log; exit 1; }
+          cp ../evidence/Research/Item583MapTailLaw/MapTailLaw.lean ../results/
+          lake env lean ../results/MapTailLaw.lean 2>&1 | tee ../results/proof.log
+          ! grep -q 'sorryAx' ../results/proof.log
+          git diff --exit-code HEAD -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+      - name: Seal proof evidence
+        if: always()
+        run: |
+          mkdir -p results
+          find results -type f -print0 | sort -z | xargs -0 -r sha256sum > results.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: item583-map-tail-law-${{ github.run_id }}
+          path: |
+            results
+            results.sha256
+          retention-days: 90
