@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: c916539440b8b1322e6aad83d768a54f81cd740a
-      TREE: 9920c91a9749e29c7883ab49db31f49e4943538e
+      SOURCE: daf228f4050297ecbcc07cc15e58c388da308d7f
+      TREE: e4095f2ce87d7c10ce2057f946831bdb5dcf4bf3
       OWNER: 9a1797603c78244c9da2177318e8605bfe0ba325
     steps:
       - uses: actions/checkout@v4
@@ -64,7 +64,7 @@ jobs:
           git bundle verify ../evidence/Research/ScannerExecutedKeyRoute/source.bundle
           git fetch ../evidence/Research/ScannerExecutedKeyRoute/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = 72fea8605520ba7e326420807aa94c2c4a5cb862
-          printf '%s  %s\n' d6fe4cbe0f29e70cfd0594e96ec81b7646a2490f689d38eeedc97af8aaefae37 ../evidence/Research/ScannerLineSpan/source.bundle | sha256sum --strict -c
+          printf '%s  %s\n' 52220288a793e22f6689f4fd5d99a75032a3170be7ad32b760834023a30ba620 ../evidence/Research/ScannerLineSpan/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerLineSpan/source.bundle
           git fetch ../evidence/Research/ScannerLineSpan/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
@@ -146,8 +146,8 @@ jobs:
     permissions:
       contents: write
     env:
-      SOURCE: c916539440b8b1322e6aad83d768a54f81cd740a
-      TREE: 9920c91a9749e29c7883ab49db31f49e4943538e
+      SOURCE: daf228f4050297ecbcc07cc15e58c388da308d7f
+      TREE: e4095f2ce87d7c10ce2057f946831bdb5dcf4bf3
       OWNER: 9a1797603c78244c9da2177318e8605bfe0ba325
       TARGET: research/scanner-source-span-qualified
       ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
@@ -194,7 +194,7 @@ jobs:
           git bundle verify Research/ScannerExecutedKeyRoute/source.bundle
           git fetch Research/ScannerExecutedKeyRoute/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = 72fea8605520ba7e326420807aa94c2c4a5cb862
-          printf '%s  %s\n' d6fe4cbe0f29e70cfd0594e96ec81b7646a2490f689d38eeedc97af8aaefae37 Research/ScannerLineSpan/source.bundle | sha256sum --strict -c
+          printf '%s  %s\n' 52220288a793e22f6689f4fd5d99a75032a3170be7ad32b760834023a30ba620 Research/ScannerLineSpan/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerLineSpan/source.bundle
           git fetch Research/ScannerLineSpan/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"

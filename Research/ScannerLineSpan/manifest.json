@@ -1,9 +1,9 @@
 {
   "status": "CANDIDATE awaiting independent exact-source qualification",
-  "source": "c916539440b8b1322e6aad83d768a54f81cd740a",
-  "tree": "9920c91a9749e29c7883ab49db31f49e4943538e",
+  "source": "daf228f4050297ecbcc07cc15e58c388da308d7f",
+  "tree": "e4095f2ce87d7c10ce2057f946831bdb5dcf4bf3",
   "owner": "9a1797603c78244c9da2177318e8605bfe0ba325",
-  "bundle_sha256": "d6fe4cbe0f29e70cfd0594e96ec81b7646a2490f689d38eeedc97af8aaefae37",
+  "bundle_sha256": "52220288a793e22f6689f4fd5d99a75032a3170be7ad32b760834023a30ba620",
   "base": "72fea8605520ba7e326420807aa94c2c4a5cb862",
   "scope": "Generic scanner-to-source motion in flow; runtime implicit-key role to event-preserving key; actual paired current original map source and T colon phase. No universal R2/B/BF/scanner gap retirement.",
   "local_boundary": {
@@ -22,5 +22,11 @@
       "replayed": 124
     }
   },
-  "original_eof": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d"
+  "original_eof": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+  "proof_source": "c916539440b8b1322e6aad83d768a54f81cd740a",
+  "prior_run": {
+    "id": 47735972026,
+    "result": "FAILED before proofs: cold runner lacked production imports before controls",
+    "repair": "Build production/census imports before controls; all Lean sources byte-identical"
+  }
 }
