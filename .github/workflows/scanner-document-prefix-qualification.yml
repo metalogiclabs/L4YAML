@@ -1,19 +1,19 @@
-name: Qualify universal under-run original-key origin on item574
+name: Qualify paired original question source production on item576
 on:
   push:
     branches: [test/scanner-document-prefix-item569]
 permissions:
   contents: read
 jobs:
-  under-run-origin-proof:
+  paired-map-source-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 16cb389aaf3a91dd510a0e13ace7c761f6308b09
-      TREE: 0e88b96a4ba64fc8ba5bf54be39651312dbad3ee
-      OWNER: 4897b2b856dd04571e9300d8877ded5ba12f90e0
+      SOURCE: e79bcd1ba51e2722d05edce61bdaac931cee00c9
+      TREE: 1d50a0cf7d3037730da37ab47391bf52c8038866
+      OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: nasa-jpl/L4YAML
-          ref: 4897b2b856dd04571e9300d8877ded5ba12f90e0
+          ref: 44b41bfcb907f86c52b3896288aa68059a2f176b
           fetch-depth: 0
           submodules: recursive
           path: source
@@ -91,6 +91,10 @@ jobs:
           printf '%s  %s\n' 9e17f37e10f7f3c73e0e2bb46011372cce45eb58d04a195285a0689e60716b12 ../evidence/Research/ScannerUnderRunOrigin/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerUnderRunOrigin/source.bundle
           git fetch ../evidence/Research/ScannerUnderRunOrigin/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 16cb389aaf3a91dd510a0e13ace7c761f6308b09
+          printf '%s  %s\n' b32a19de830af3444cf2fe8209e69824eb9e2c6d81e3fda3ca077810ebf471d3 ../evidence/Research/ScannerPairedMapSource/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerPairedMapSource/source.bundle
+          git fetch ../evidence/Research/ScannerPairedMapSource/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           git checkout --detach "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
@@ -106,10 +110,8 @@ jobs:
           git diff --exit-code 6ec56da8138649a5a9cbb4ccc9cccf854adef72c -- research/scanner-implicit-key-route
           git diff --exit-code 3aa11c6cb8231923e62a0890671e8e5d7a239ccb -- research/scanner-flow-motion
           git diff --exit-code 72fea8605520ba7e326420807aa94c2c4a5cb862 -- research/scanner-executed-key-route
-          git diff --exit-code 3e54257d90091602b9f558e0e74a42d5c5aec4a2 -- research ':(exclude)research/scanner-runtime-key-return/**' ':(exclude)research/scanner-fresh-empty-return/**' ':(exclude)research/scanner-opening-key-line/**'
-          git diff --exit-code dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b -- research ':(exclude)research/scanner-fresh-empty-return/**' ':(exclude)research/scanner-opening-key-line/**'
-          git diff --exit-code 132a2995543d0942b0eafe4ce18727483450963d -- research ':(exclude)research/scanner-opening-key-line/**'
           git diff --exit-code 719ac59654da2e7b83a6f949b862f095261e68fc -- research/scanner-opening-key-line/OpeningLineControl.lean research/scanner-opening-key-line/control-before-proofs.txt
+          git diff --exit-code 3ac5b55e789ed25886e202559792a10631334b8f -- research ':(exclude)research/scanner-paired-map-source/**'
           git rev-parse HEAD HEAD^{tree} > ../results/source-identity.txt
           printf '%s\n' "$OWNER" > ../results/owner.txt
           cp ../evidence/Research/ScannerDocumentPrefix/source.bundle ../results/source.bundle
@@ -127,6 +129,7 @@ jobs:
           cp ../evidence/Research/ScannerRuntimeKeyReturn/source.bundle ../results/runtime-key-return.bundle
           cp ../evidence/Research/ScannerFreshEmptyReturn/source.bundle ../results/fresh-empty-return.bundle
           cp ../evidence/Research/ScannerUnderRunOrigin/source.bundle ../results/under-run-origin.bundle
+          cp ../evidence/Research/ScannerPairedMapSource/source.bundle ../results/paired-map-source.bundle
       - name: Install pinned Lean
         working-directory: source
         run: |
@@ -142,12 +145,12 @@ jobs:
             scanner-document-prefix-436-
             scanner-current-owner-436-
             scanner-item566-436-
-      - name: Thirteen controls and ninety-nine fresh semantic/runtime modules
+      - name: Fourteen controls and 106 fresh semantic/runtime modules
         working-directory: source
         run: |
           set -Eeuo pipefail
           proof_status=0
-          bash research/scanner-opening-key-line/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
+          bash research/scanner-paired-map-source/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
           receipt=$(sed -n 's/^Receipt directory: //p' ../results/replay.log | tail -1)
           if [ -d "$receipt" ]; then
             mkdir -p ../results/fresh-proof
@@ -163,28 +166,28 @@ jobs:
         with:
           path: source/.lake
           key: scanner-document-prefix-436-${{ github.run_id }}
-      - name: Seal exact reconciled runtime/key-return receipt
+      - name: Seal exact paired question source receipt
         if: always()
         run: |
           find results -type f -print0 | sort -z | xargs -0 sha256sum > results.sha256
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-under-run-origin-${{ github.run_id }}
+          name: scanner-paired-map-source-${{ github.run_id }}
           path: |
             results
             results.sha256
           retention-days: 90
   publish-qualified-source:
-    needs: under-run-origin-proof
+    needs: paired-map-source-proof
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      SOURCE: 16cb389aaf3a91dd510a0e13ace7c761f6308b09
-      TREE: 0e88b96a4ba64fc8ba5bf54be39651312dbad3ee
-      OWNER: 4897b2b856dd04571e9300d8877ded5ba12f90e0
-      TARGET: research/scanner-under-run-origin-item574-qualified
+      SOURCE: e79bcd1ba51e2722d05edce61bdaac931cee00c9
+      TREE: 1d50a0cf7d3037730da37ab47391bf52c8038866
+      OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
+      TARGET: research/scanner-paired-map-source-item576-qualified
       ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
     steps:
       - uses: actions/checkout@v4
@@ -256,6 +259,10 @@ jobs:
           printf '%s  %s\n' 9e17f37e10f7f3c73e0e2bb46011372cce45eb58d04a195285a0689e60716b12 Research/ScannerUnderRunOrigin/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerUnderRunOrigin/source.bundle
           git fetch Research/ScannerUnderRunOrigin/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 16cb389aaf3a91dd510a0e13ace7c761f6308b09
+          printf '%s  %s\n' b32a19de830af3444cf2fe8209e69824eb9e2c6d81e3fda3ca077810ebf471d3 Research/ScannerPairedMapSource/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerPairedMapSource/source.bundle
+          git fetch Research/ScannerPairedMapSource/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$OWNER" "$SOURCE"
@@ -275,8 +282,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-under-run-origin-publication-${{ github.run_id }}
+          name: scanner-paired-map-source-publication-${{ github.run_id }}
           path: |
             publication
             publication.sha256
           retention-days: 90
+
