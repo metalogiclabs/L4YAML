@@ -1,0 +1,79 @@
+{
+  "status": "WARRANTED within independently qualified bounded document-prefix phase",
+  "source": "455b576bcb74eb9db999ac399732a4a499596c5d",
+  "tree": "c2ecd1f43c8f871141606e6fb49fb7a0ce7b35bd",
+  "owner": "4c4751598e47200c76b7669ba0f688ef34d64168",
+  "qualified_parent": "3fa4a09ea93211defd06bcac73e6de0aae27daf3",
+  "run": 47718756919,
+  "qualification_job": 146301164233,
+  "publication_job": 146304237618,
+  "source_ref": "research/scanner-document-prefix-item569-qualified",
+  "original_eof_ref_unchanged": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+  "bundle_sha256": "b10ca6738b3d8973cb8188b3b863f85710f846f18b57c1041dc519c90e5a6b6f",
+  "receipts": [
+    {
+      "file": "l4yaml-document-prefix-qualified.zip",
+      "sha256": "8f485ece040142ed1f9c20d8bc92062eebc6ea662dd68d7aa4dccf37710fe9b1",
+      "entries": 94,
+      "internal_hashes": 179
+    },
+    {
+      "file": "l4yaml-document-prefix-publication.zip",
+      "sha256": "68f4950c975c23f76649b35f3ba1c7702a578c79c14f4bf02328b0644fb1b35f",
+      "entries": 5,
+      "internal_hashes": 4
+    }
+  ],
+  "qualification_artifact": 16017575084,
+  "publication_artifact": 16015759733,
+  "private_lean_sources": 41,
+  "fresh_private_modules": 39,
+  "controls": {
+    "accepted": 4,
+    "refused": 4,
+    "preprocess": 142,
+    "colon": 17,
+    "content": 32,
+    "question_push": 53,
+    "flow": 22,
+    "violations": 0
+  },
+  "generic_standard_profiles": [
+    2,
+    2,
+    2,
+    3
+  ],
+  "generic_inherited_factory_profiles": [
+    5,
+    5,
+    5
+  ],
+  "prefix_eof": {
+    "raw_axioms": 125,
+    "standard": 3,
+    "nonstandard_replays": 122,
+    "unvalidated": 0
+  },
+  "prefix_strict_payload": {
+    "raw_axioms": 118,
+    "standard": 3,
+    "nonstandard_replays": 115,
+    "unvalidated": 0
+  },
+  "boundaries": {
+    "production_guards_pins_unchanged_from_owner": true,
+    "inherited_private_sources_unchanged_from_3fa4a09e": true,
+    "no_native_semantic_source_key_owner_or_event_oracle": true,
+    "strict_pack_all_current_marks": true,
+    "mapping_entry_history": "nil",
+    "universal_R2_roots_retired": 0,
+    "universal_B_BF": "OPEN",
+    "universal_scanner_correspondence": "OPEN",
+    "original_reviewed_source_files_recovered": "0/12",
+    "full_integrated_qualification_for_this_research_source": false,
+    "closure_pr_submitted": false,
+    "owner_IffGap_unpaid_legs": 4,
+    "owner_ScanTraceGap_fields": 6
+  }
+}
