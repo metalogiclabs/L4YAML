@@ -1,0 +1,32 @@
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapSource.empty_value_ancestors; raw=2; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.empty_value_trace_resume; raw=1; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.empty_colon_step_from_history; raw=5; closed Boolean replay=2/2
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.fresh_colon_indents; raw=3; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.PairedMapSource.after_history; raw=2; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.PairedMapSource.reindex; raw=2; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.PairedMapSource.preprocess; raw=3; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.fresh_colon_source_row; raw=3; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.PairedMapSource.fresh_colon; raw=5; closed Boolean replay=2/2
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.unwind_keeps_row; raw=2; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.preprocess_keeps_row; raw=3; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.PairedMapSource.preprocess_survives; raw=3; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.flow_dispatch_of_depth_change; raw=3; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.flow_dispatch_close_shape; raw=3; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.flow_exit_flags; raw=3; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.next_preprocessed; raw=3; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.flow_exit_comment_gate; raw=3; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.fresh_colon_landing; raw=3; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapValueHead.surface; raw=1; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapValueHead.trace; raw=1; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.PairedMapSource.value_flow_route; raw=2; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.PairedMapSource.flow_step; raw=3; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.PairedMapSource.flow_dispatch; raw=3; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapSource.content_floor; raw=2; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.PairedMapSource.flow_path; raw=3; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.closed_flow_value_source; raw=3; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.PairedMapSource.flow_value_history; raw=3; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapSource.empty_value_indentless; raw=2; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapSource.empty_value_pending_block; raw=2; closed Boolean replay=0/0
+Role producer PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapSource.empty_value_pending_content; raw=2; closed Boolean replay=0/0
+General role producers: 30; standard-only profiles: 28
+RoleBoundary.lean:23:0: error: Fresh-key current-phase claim failed: FreshEmptyActualFixture.sourceAtOpen._native.native_decide.ax_1_1
