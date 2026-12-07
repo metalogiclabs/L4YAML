@@ -36,7 +36,9 @@ open L4YAML.Proofs.Serialization.TokenEvents
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.DocBridge
 open L4YAML.Proofs.Serialization.EventsOf (declaredHandle)
 open L4YAML.Proofs.StreamAccum (scannedDirective_toSL white_prepend_SSLComments)
-open L4YAML.Proofs.PreprocessProduction (SSLComments_to_GStar)
+open L4YAML.Proofs.PreprocessProduction (SSLComments_to_GStar SSLCommentsFrom SSLCommentsFrom_at_park)
+open L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.StreamAccum
 open L4YAML.Proofs.SurfaceSpan (sslComments_suffix)
 open L4YAML.Proofs.StructureProduction L4YAML.Proofs.CouplingBridge
 open L4YAML.Proofs.Serialization.TraceOf.ContentBridge (HeldTrace FlowCoupled goOut_preprocess_inFlow
@@ -142,6 +144,93 @@ lemma TBlockNode.blockOut_of_blockIn {n : Nat} {s s' : SurfPos} {ev : List Event
     exact .flowInBlock n .blockOut s s₁ s₂ s' ev h_sep h_flow h_ssl
   | emptyNode _ _ _ _ h_ssl => exact .emptyNode n .blockOut s s' h_ssl
 
+/-- Quotes and aliases park after a consumed non-separator character. -/
+lemma quoted_alias_gate {s post : ScannerState} {sp : SurfPos} {c : Char}
+    (hcorr : ScannerSurfCorr s sp) (hpeek : s.peek? = some c)
+    (hd : scanNextToken_dispatchContent s c = .ok post)
+    (hc : (c = '"' ∨ c = '\'') ∨ c = '*') :
+    post.col ≠ 0 → ¬ (CommentOk post ∧ post.peek? = some '#') := by
+  rcases hc with (rfl | rfl) | rfl
+  · obtain ⟨_, _, hpb, _⟩ := dispatchContent_doubleQuoted_prod s sp hcorr hpeek hd
+    exact park_gate_of_peekBack hpb (by decide)
+  · obtain ⟨_, _, hpb, _⟩ := dispatchContent_singleQuoted_prod s sp hcorr hpeek hd
+    exact park_gate_of_peekBack hpb (by decide)
+  · obtain ⟨_, _, ⟨ch, hpb, hn⟩, _⟩ := dispatchContent_alias_prod 0 s sp .blockIn hcorr hpeek hd
+    exact park_gate_of_peekBack hpb hn
+
+
+/-- A flow dispatcher parks after its bracket or entry separator. -/
+lemma flow_dispatch_gate {s post : ScannerState} {sp : SurfPos} {c : Char}
+    (hcorr : ScannerSurfCorr s sp) (hpeek : s.peek? = some c)
+    (h : scanNextToken_dispatchFlowIndicators s c = .ok (some post)) :
+    post.col ≠ 0 → ¬ (CommentOk post ∧ post.peek? = some '#') := by
+  unfold scanNextToken_dispatchFlowIndicators at h
+  replace h := L4YAML.Proofs.FlowAdjacency.peel_flowAdj h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  split at h
+  · rename_i hc
+    have hc' : c = '[' := by simpa using hc
+    subst c
+    have hs := Option.some.inj (Except.ok.inj h)
+    rw [← hs]
+    exact park_gate_of_peekBack (scanFlowSequenceStart_peekBack hcorr hpeek) (by decide)
+  · split at h
+    · rename_i hc
+      have hc' : c = ']' := by simpa using hc
+      subst c
+      split at h
+      · simp at h
+      · split at h
+        · simp at h
+        · split at h
+          · simp at h
+          · have hs := Option.some.inj (Except.ok.inj h)
+            rw [← hs]
+            exact park_gate_of_peekBack (scanFlowSequenceEnd_peekBack hcorr hpeek) (by decide)
+    · split at h
+      · rename_i hc
+        have hc' : c = '{' := by simpa using hc
+        subst c
+        have hs := Option.some.inj (Except.ok.inj h)
+        rw [← hs]
+        exact park_gate_of_peekBack (scanFlowMappingStart_peekBack hcorr hpeek) (by decide)
+      · split at h
+        · rename_i hc
+          have hc' : c = '}' := by simpa using hc
+          subst c
+          split at h
+          · simp at h
+          · split at h
+            · simp at h
+            · split at h
+              · simp at h
+              · have hs := Option.some.inj (Except.ok.inj h)
+                rw [← hs]
+                exact park_gate_of_peekBack (scanFlowMappingEnd_peekBack hcorr hpeek) (by decide)
+        · split at h
+          · rename_i hc
+            have hc' : c = ',' := by simpa using hc
+            subst c
+            split at h
+            · simp at h
+            · generalize he : scanFlowEntry s = r at h
+              cases r with
+              | error e => simp at h
+              | ok v =>
+                simp only [Except.ok.injEq, Option.some.injEq] at h
+                subst h
+                exact park_gate_of_peekBack (scanFlowEntry_peekBack hcorr hpeek he) (by decide)
+          · simp at h
+
+
+/-- A block scalar ends at a line start or away from a comment head. -/
+lemma block_scalar_gate {s post : ScannerState} {c : Char}
+    (hd : scanNextToken_dispatchContent s c = .ok post) (hc : c = '|' ∨ c = '>') :
+    post.col ≠ 0 → ¬ (CommentOk post ∧ post.peek? = some '#') := by
+  intro hcol hh
+  exact (L4YAML.Proofs.PreprocessProduction.scanBlockScalar_park
+    (dispatchContent_blockScalar_scan s hc hd)).elim (fun h0 => hcol h0) (fun hn => hn hh.2)
+
 /-- The twin of `PendingNode` at the four stream-level parks.  Indices: the directive flag (S's
 `b`), the closed stream's end `sp_block`, the scanner's `sp_scan`, the closed trace `ev_c`, the
 open events `ev_o`, the pending handles `p` (newest first). -/
@@ -156,7 +245,7 @@ inductive TPendingNode (sp_start : SurfPos) (sc : ScannerState) :
   | pendingDocEnd (sp_block sp_scan : SurfPos) (ev_c : List Event) (p : List String)
       (h_marker : SCDocumentEnd sp_block sp_scan)
       (h_line : L4YAML.Proofs.LineOpenGuard.LineTailSuffix sp_scan.chars)
-      (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc) :
+      (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc) (h_empty : p = []) :
       TPendingNode sp_start sc false sp_block sp_scan ev_c [.endDocument] p
   /-- A directive run since `sp_block`: no event yet; closed by `[79]` it is `[82]+` with the
   pending handles' declarations in textual order (`p` is newest first); `h_ready` is where the run
@@ -179,7 +268,8 @@ inductive TPendingNode (sp_start : SurfPos) (sc : ScannerState) :
   | pendingContent (sp_block sp_scan sp_gram : SurfPos) (ev_c ev_o : List Event)
       (h_closable : ∀ sp_mid, SSLComments sp_gram sp_mid →
         TLYamlStream sp_start sp_mid (ev_c ++ ev_o))
-      (h_run : GStar SSWhite sp_gram sp_scan) (h_off : 0 < sc.offset) :
+      (h_run : GStar SSWhite sp_gram sp_scan) (h_off : 0 < sc.offset)
+      (h_gate : sp_gram = sp_scan → sc.col ≠ 0 → ¬ (CommentOk sc ∧ sc.peek? = some '#')) :
       TPendingNode sp_start sc false sp_block sp_scan ev_c ev_o []
   /-- A property run parked before its node (the twin of `pendingProps.h_route`): the run's events
   `ev_p` are already in the open trace; the node they decorate carries them. -/
@@ -212,7 +302,8 @@ inductive TPendingNode (sp_start : SurfPos) (sc : ScannerState) :
       (h_closable_entry : ∀ sp_mid, SSLComments sp_gram sp_mid →
         ∀ sp_end ev_n, TCompactSeqTail n sp_mid sp_end ev_n →
           TLYamlStream sp_start sp_end (ev_c ++ ev_o ++ ev_n))
-      (h_run : GStar SSWhite sp_gram sp_scan) (h_off : 0 < sc.offset) :
+      (h_run : GStar SSWhite sp_gram sp_scan) (h_off : 0 < sc.offset)
+      (h_gate : sp_gram = sp_scan → sc.col ≠ 0 → ¬ (CommentOk sc ∧ sc.peek? = some '#')) :
       TPendingNode sp_start sc false sp_block sp_scan ev_c ev_o []
 
 namespace TPendingNode
@@ -425,7 +516,7 @@ lemma docEnd_step {sp_start sp sp_prep : SurfPos} {s_prep s' : ScannerState} {ev
     TPendingNode.pendingDocEnd _ _ _ _ hm
       ((L4YAML.Proofs.LineOpenGuard.scanDocumentEnd_restTailSuffix hcorr'.end_eq hok).to_surface hcorr')
       (L4YAML.Proofs.StreamAccum.nextIsSep_after_marker3 hcorr hchars hcorr'
-        (L4YAML.Proofs.StreamAccum.SCDocumentEnd_chars hm hchars) h_fol)⟩
+        (L4YAML.Proofs.StreamAccum.SCDocumentEnd_chars hm hchars) h_fol) rfl⟩
 
 /-- A quoted scalar's content at `.flowOut`, read off the arm (the leaf's `.blockIn` reading does not
 lift wholesale). -/
@@ -488,20 +579,20 @@ lemma content_step_routed {sp_start sp_block sp_node sp_prep sp_a : SurfPos} {s_
       TPendingNode sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_n) [] := by
   obtain ⟨ev_n, hpt, hdisj⟩ := accum_step_content_trace_out arm hcorr hpeek h_depth h_dispatch
   refine ⟨ev_n, ⟨hS.stream, by rw [hpt.goOut_at [], hS.events]; simp⟩, ?_⟩
-  rcases hdisj with ⟨hev, sp_gram, hT, hws, -, -⟩ | ⟨hev, hc, -⟩ | ⟨hev, hc, -⟩ | ⟨hca, ha, hnx⟩ | ⟨hct, ht, hnx⟩ | ⟨-, hal⟩
+  rcases hdisj with ⟨hev, sp_gram, hT, hws, hhash, hv⟩ | ⟨hev, hc, -⟩ | ⟨hev, hc, -⟩ | ⟨hca, ha, hnx⟩ | ⟨hct, ht, hnx⟩ | ⟨hc, hal⟩
   · subst hev
     exact .pendingContent sp_block sp_a sp_gram ev_c (ev_o ++ [])
       (fun sp_mid h_ssl => by
         simpa using h_route sp_mid []
           (.flowInBlock 0 .blockIn sp_node sp_prep sp_gram sp_mid [] h_sep (.content _ _ _ _ _ hT) h_ssl))
-      hws (content_offset_pos hpeek h_not_doc h_dispatch)
+      hws (content_offset_pos hpeek h_not_doc h_dispatch) (fun he _ hh => hhash he hh.2)
   · subst hev
     exact .pendingContent sp_block sp_a sp_a ev_c (ev_o ++ [])
       (fun sp_mid h_ssl => by
         simpa using h_route sp_mid []
           (.flowInBlock 0 .blockIn sp_node sp_prep sp_a sp_mid [] h_sep
             (.content _ _ _ _ _ (quoted_flowOut arm hc h_depth)) h_ssl))
-      (GStar.nil _) (content_offset_pos hpeek h_not_doc h_dispatch)
+      (GStar.nil _) (content_offset_pos hpeek h_not_doc h_dispatch) (fun _ => quoted_alias_gate hcorr hpeek h_dispatch (.inl hc))
   · subst hev
     obtain ⟨sp_bs, -, hcorr_bs, h_absorb⟩ := dispatchContent_blockScalar_prod s_prep sp_prep hcorr hpeek hc h_dispatch
     have heq := ScannerSurfCorr_unique hcorr_bs hcorr'
@@ -511,7 +602,7 @@ lemma content_step_routed {sp_start sp_block sp_node sp_prep sp_a : SurfPos} {s_
         simpa using h_route sp_mid [] ((h_absorb sp_mid h_ssl).elim
           (fun hl => .blockLiteral 0 .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) hl)
           (fun hf => .blockFolded 0 .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) hf)))
-      (GStar.nil _) (content_offset_pos hpeek h_not_doc h_dispatch)
+      (GStar.nil _) (content_offset_pos hpeek h_not_doc h_dispatch) (fun _ => block_scalar_gate h_dispatch hc)
   · exact .pendingProps sp_block sp_a sp_node sp_prep 0 ev_c ev_o ev_n h_sep
       (by simpa using TCNsProperties.anchorFirst sp_prep sp_a sp_a ev_n [] ha (TOpt.none _))
       h_route (props_floor (.inl hca) hpeek h_dispatch h_nic (Nat.zero_le _)) hnx
@@ -522,7 +613,7 @@ lemma content_step_routed {sp_start sp_block sp_node sp_prep sp_a : SurfPos} {s_
       (fun sp_mid h_ssl => by
         simpa [List.append_assoc] using h_route sp_mid ev_n
           (.flowInBlock 0 .blockIn sp_node sp_prep sp_a sp_mid ev_n h_sep (.alias 0 .flowOut sp_prep sp_a ev_n hal) h_ssl))
-      (GStar.nil _) (content_offset_pos hpeek h_not_doc h_dispatch)
+      (GStar.nil _) (content_offset_pos hpeek h_not_doc h_dispatch) (fun _ => quoted_alias_gate hcorr hpeek h_dispatch (.inr hc))
 
 /-- **The content step at a line-start park** (item 529, the twin of `content_dispatch_routed`'s two
 sites): `content_step_routed` from `noPending` at `sp` — nothing open, the node anchors at the park;
@@ -636,8 +727,8 @@ lemma content_step_props {n : Nat} {sp_start sp_block sp_scan sp_node sp_p sp_pr
         simpa [List.append_assoc] using h_route sp_mid (ev_p ++ []) ((h_absorb sp_mid h_ssl).elim
           (fun hl => .blockLiteral n .blockIn sp_node sp_p sp_prep sp_mid (ev_p ++ []) h_sepP h_slot (hl n hn))
           (fun hf => .blockFolded n .blockIn sp_node sp_p sp_prep sp_mid (ev_p ++ []) h_sepP h_slot (hf n hn))))
-      (GStar.nil _) (content_offset_pos hpeek h_not_doc h_dispatch)
-  · obtain ⟨sp_gram, sp_res, hT, hws, hcorr_res⟩ :=
+      (GStar.nil _) (content_offset_pos hpeek h_not_doc h_dispatch) (fun _ => block_scalar_gate h_dispatch hbs)
+  · obtain ⟨sp_gram, sp_res, hT, hws, hcorr_res, hgate⟩ :=
       L4YAML.Proofs.Serialization.TraceOf.ContentBridge.content_leaf_at n hcorr hpeek
         (by unfold ScannerState.inFlow; rw [h_depth]; rfl) h_not_doc
         h_value.1 h_value.2.2 h_value.2.1 (fun h => hbs (Or.inl h)) (fun h => hbs (Or.inr h))
@@ -648,7 +739,7 @@ lemma content_step_props {n : Nat} {sp_start sp_block sp_scan sp_node sp_p sp_pr
         simpa [List.append_assoc] using h_route sp_mid (ev_p ++ [])
           (.flowInBlock n .blockIn sp_node sp_p sp_gram sp_mid (ev_p ++ []) h_sepP
             (.propsContent n .flowOut sp_p sp_scan sp_prep sp_gram ev_p [] h_props h_sep hT) h_ssl))
-      hws (content_offset_pos hpeek h_not_doc h_dispatch)
+      hws (content_offset_pos hpeek h_not_doc h_dispatch) hgate
 
 /-- **The content step at indentation `n`, routed** (item 534, the twin of
 `indentedValue_reads_at_any_indent`'s readings): `content_step_routed` off a park whose node reads at
@@ -688,8 +779,8 @@ lemma content_step_at {n : Nat} {sp_start sp_block sp_node sp_prep sp_a : SurfPo
           simpa using h_route sp_mid [] ((h_absorb sp_mid h_ssl).elim
             (fun hl => .blockLiteral n .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) (hl n hn))
             (fun hf => .blockFolded n .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) (hf n hn))))
-        (GStar.nil _) (content_offset_pos hpeek h_not_doc h_dispatch)
-    · obtain ⟨sp_gram, sp_res, hT, hws, hcorr_res⟩ :=
+        (GStar.nil _) (content_offset_pos hpeek h_not_doc h_dispatch) (fun _ => block_scalar_gate h_dispatch hbs)
+    · obtain ⟨sp_gram, sp_res, hT, hws, hcorr_res, hgate⟩ :=
         L4YAML.Proofs.Serialization.TraceOf.ContentBridge.content_leaf_at n hcorr hpeek
           (by unfold ScannerState.inFlow; rw [h_depth]; rfl) h_not_doc
           h_value.1 h_value.2.2 h_value.2.1 (fun h => hbs (Or.inl h)) (fun h => hbs (Or.inr h))
@@ -699,8 +790,8 @@ lemma content_step_at {n : Nat} {sp_start sp_block sp_node sp_prep sp_a : SurfPo
         (fun sp_mid h_ssl => by
           simpa using h_route sp_mid []
             (.flowInBlock n .blockIn sp_node sp_prep sp_gram sp_mid [] h_sep (.content _ _ _ _ _ hT) h_ssl))
-        hws (content_offset_pos hpeek h_not_doc h_dispatch)
-  rcases hdisj with ⟨hev, -, -, -, -, hv⟩ | ⟨hev, hc, -⟩ | ⟨hev, hc, -⟩ | ⟨hca, ha, hnx⟩ | ⟨hct, ht, hnx⟩ | ⟨-, hal⟩
+        hws (content_offset_pos hpeek h_not_doc h_dispatch) hgate
+  rcases hdisj with ⟨hev, -, -, -, -, hv⟩ | ⟨hev, hc, -⟩ | ⟨hev, hc, -⟩ | ⟨hca, ha, hnx⟩ | ⟨hct, ht, hnx⟩ | ⟨hc, hal⟩
   · exact h_scalar hev hv
   · exact h_scalar hev (by rcases hc with h | h <;> subst h <;> decide)
   · exact h_scalar hev (by rcases hc with h | h <;> subst h <;> decide)
@@ -714,7 +805,7 @@ lemma content_step_at {n : Nat} {sp_start sp_block sp_node sp_prep sp_a : SurfPo
       (fun sp_mid h_ssl => by
         simpa [List.append_assoc] using h_route sp_mid ev_n
           (.flowInBlock n .blockIn sp_node sp_prep sp_a sp_mid ev_n h_sep (.alias n .flowOut sp_prep sp_a ev_n hal) h_ssl))
-      (GStar.nil _) (content_offset_pos hpeek h_not_doc h_dispatch)
+      (GStar.nil _) (content_offset_pos hpeek h_not_doc h_dispatch) (fun _ => quoted_alias_gate hcorr hpeek h_dispatch (.inr hc))
 
 /-- **The content step behind `-`** (item 534, the twin of `accum_content_on_pendingBlock_indented`'s
 content sites): the entry's node reads at `n + 1` and closes the park through `[185]`'s node branch. -/
@@ -1103,6 +1194,39 @@ lemma indicator_step_park {c : Char} {sp_start sp_block sp_ind : SurfPos} {s_ad 
     exact ⟨sp', h1, h2, h3, h4⟩
   | question k hf h => exact question_step (k := k) hS hcorr hpeek h_dispatch h hf h_next
   | colon n hf h => exact colon_step (n := n) hS hcorr hpeek h_dispatch h_slots h hf h_next
+
+/-- Close the original pending trace after EOF preprocessing, retaining the
+whitespace consumed by its leaf as the comment separator. -/
+lemma close_with_sslFrom {sp_start sp_block sp_scan sp_mid : SurfPos} {sc : ScannerState}
+    {ev_c ev_o : List Event} {p : List String}
+    (hS : TSLYamlStream sp_start sc sp_block ev_c ev_o p)
+    (hP : TPendingNode sp_start sc false sp_block sp_scan ev_c ev_o p)
+    (hcorr : ScannerSurfCorr sc sp_scan) (hfrom : SSLCommentsFrom sp_scan sp_mid)
+    (hok : SSLComments sp_scan sp_mid ∨ CommentOk sc) : TLYamlStream sp_start sp_mid (ev_c ++ ev_o) := by
+  have orig := hP
+  cases hP with
+  | noPending _ _ hcol =>
+    exact TPendingNode.close_with_ssl hS orig (SSLCommentsFrom_at_park hcorr (GStar.nil _)
+      (fun _ hn _ => hn (hcorr.col_eq ▸ hcol)) hfrom hok)
+  | pendingContent _ _ _ _ _ hclosable hrun _ hgate =>
+    exact hclosable sp_mid (SSLCommentsFrom_at_park hcorr hrun hgate hfrom hok)
+  | pendingBlockContent _ _ _ _ _ _ hclosable _ hrun _ hgate =>
+    exact hclosable sp_mid (SSLCommentsFrom_at_park hcorr hrun hgate hfrom hok)
+  | pendingDocEnd _ _ _ _ _ _ hn _ =>
+    exact TPendingNode.close_with_ssl hS orig (SSLCommentsFrom_at_park hcorr (GStar.nil _)
+      (fun _ _ => hn.gate) hfrom hok)
+  | pendingDocStart _ _ _ _ _ _ hn =>
+    exact TPendingNode.close_with_ssl hS orig (SSLCommentsFrom_at_park hcorr (GStar.nil _)
+      (fun _ _ => hn.gate) hfrom hok)
+  | pendingProps _ _ _ _ _ _ _ _ _ _ _ _ hn =>
+    exact TPendingNode.close_with_ssl hS orig (SSLCommentsFrom_at_park hcorr (GStar.nil _)
+      (fun _ _ => hn.gate) hfrom hok)
+  | pendingBlock _ _ _ _ _ _ _ hn =>
+    exact TPendingNode.close_with_ssl hS orig (SSLCommentsFrom_at_park hcorr (GStar.nil _)
+      (fun _ _ => hn.gate) hfrom hok)
+  | pendingMapValue _ _ _ _ _ _ _ hn =>
+    exact TPendingNode.close_with_ssl hS orig (SSLCommentsFrom_at_park hcorr (GStar.nil _)
+      (fun _ _ => hn.gate) hfrom hok)
 
 end TPendingNode
 
@@ -1496,7 +1620,15 @@ lemma flow_fold_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
                     .pendingContent sp_blockT sp_tok sp_tok ev_c _
                       (fun sp_mid h_ssl => by
                         simpa [List.append_assoc] using h_route sp_tok _ (hclose m h_m) sp_mid h_ssl)
-                      (GStar.nil _) h_off, hct, nofun⟩
+                      (GStar.nil _) h_off (by
+                        intro _
+                        obtain ⟨sp_pre, hcpre⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr
+                          sc sp_scan h_corr s_pre c_pre h_pre
+                        have hpk : s_pre.peek? = some c_pre := preprocess_some_peek h_pre
+                        have hpkad : (if s_pre.allowDirectives then
+                            { s_pre with allowDirectives := false, documentEverStarted := true }
+                          else s_pre).peek? = some c_pre := by split <;> exact hpk
+                        exact flow_dispatch_gate (corr_of_allowDirectives_update hcpre) hpkad h_flow_disp), hct, nofun⟩
               · rename_i h_flow_none
                 split at h_ok
                 · simp at h_ok
@@ -2026,11 +2158,100 @@ lemma open_no_residue {sc s' : ScannerState} (hI : L4YAML.Proofs.DirectiveRuns.D
   · simp [h_dp] at h
   · exact h (goOut_pending_of_dirRun _ false [] (fun _ => rfl) (hI.closed h_dp))
 
+
+/-- Unwinding adds only silent block-end tokens, preserving events and held handles. -/
+lemma open_unwind_events (s : ScannerState) (col : Int) (p : List String) :
+    goOut (unwindIndents s col).tokens.toList p = goOut s.tokens.toList p := by
+  obtain ⟨ends, he, hs⟩ := unwindIndents_tokens_append s col
+  rw [he, goOut_append]
+  have h : goOut ends (goOut s.tokens.toList p).2 = ([], (goOut s.tokens.toList p).2) := by
+    simpa using goOut_blockEnds ends hs [] (goOut s.tokens.toList p).2
+  rw [h]
+  simp
+
+
+/-- A successful scanner EOF result comes from preprocessing EOF. -/
+lemma preprocess_none_of_scanNextToken_none {sc : ScannerState} (h : scanNextToken sc = .ok none) :
+    scanNextToken_preprocess sc = .ok none := by
+  unfold scanNextToken at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  split at h
+  · simp at h
+  · split at h
+    · rename_i h_pre
+      exact h_pre
+    · -- §9.2 dangling-node check (item 133)
+      split at h
+      · simp at h
+      -- §8.1 flow-value floor (item 172)
+      split at h
+      · simp at h
+      split at h
+      · simp at h
+      · split at h
+        · exact absurd (Except.ok.inj h) nofun
+        · -- pending-directives check (Fix B)
+          split at h
+          · simp at h
+          -- §9.2 bare-document check (item 132)
+          split at h
+          · simp at h
+          · split at h
+            · simp at h
+            · split at h
+              · exact absurd (Except.ok.inj h) nofun
+              · split at h
+                · simp at h
+                · split at h
+                  · exact absurd (Except.ok.inj h) nofun
+                  · -- adjacent-value check (item 47)
+                    split at h
+                    · simp at h
+                    · split at h
+                      · simp at h
+                      · exact absurd (Except.ok.inj h) nofun
+
+
+/-- The indentation unwind and terminal marker do not change the token events. -/
+lemma unwind_streamEnd_events (sc : ScannerState) :
+    tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens = tokenEvents sc.tokens := by
+  have hu := open_unwind_events sc (-1) []
+  have h : goOut ((unwindIndents sc (-1)).emit .streamEnd).tokens.toList [] =
+      goOut sc.tokens.toList [] := by
+    rcases he : goOut sc.tokens.toList [] with ⟨ev, p⟩
+    exact TPendingNode.events_emit (unwindIndents sc (-1)) .streamEnd rfl (by decide) (by intro h p; simp)
+      ev (hu.trans he)
+  simp only [tokenEvents_eq_goOut]
+  rw [h]
+
+
+/-- Close EOF from the original pending trace and the executed scanner EOF result. -/
+lemma finish_of_tdepth0 {sp_start : SurfPos} {sc : ScannerState}
+    (hD : TDepth0 sp_start sc) (hclear : sc.directivesPresent = false)
+    (hnone : scanNextToken sc = .ok none) :
+    ∃ col, TLYamlStream sp_start ⟨[], col⟩ (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens) := by
+  obtain ⟨b, bl, sn, ec, eo, p, hS, hP, hcorr, hflag⟩ := hD
+  have hb : b = false := by
+    cases b with
+    | false => rfl
+    | true => have := hflag rfl; simp [hclear] at this
+  subst b
+  have hp : p = [] := by cases hP <;> first | rfl | assumption
+  subst p
+  obtain ⟨sf, hfrom, hchars, hok⟩ := preprocess_none_ssl_comments sc sn hcorr (preprocess_none_of_scanNextToken_none hnone)
+  have ht := TPendingNode.close_with_sslFrom hS hP hcorr hfrom hok
+  have hte : TLYamlStream sp_start sf (tokenEvents sc.tokens) := by rw [hS.total]; exact ht
+  rw [unwind_streamEnd_events]
+  rcases sf with ⟨cs, col⟩
+  change cs = [] at hchars
+  subst cs
+  exact ⟨col, hte⟩
+
 /-- **What `scan_trace` still owes.**  `B` is what the block steps need beside `TDepth0` (the
 frames tied to `sc.indents`, the saved key's slots); `BF` is the part of it frozen across a flow
 collection.  Both must be projections of the scanner state (Rule 8); neither is chosen here.  The
 fold's state inside a flow collection is `FlowInv ∧ BF`, at depth 0 `Depth0 ∧ B`; the flow step, the
-`Depth0` half of its close, and the S side and the bundle of a block step are the fold's. -/
+`Depth0` half of its close, and the S side and the bundle of a block step, and EOF completion, are the fold's. -/
 structure ScanTraceGap (B BF : ScannerState → Prop) (input : String) : Prop where
   /-- The seed satisfies the block side's extra invariant. -/
   seed : B (scanSeed input)
@@ -2050,12 +2271,6 @@ structure ScanTraceGap (B BF : ScannerState → Prop) (input : String) : Prop wh
   /-- The `]` / `}` that returns to depth 0: the block side thaws. -/
   flowClose : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → s'.flowLevel = 0 →
     Depth0 ⟨input.toList, 0⟩ s' → BF sc → B s'
-  /-- The end of input: the park closes and the unwind's tokens add no event. -/
-  finish : ∀ sc, scanNextToken sc = .ok none → sc.flowLevel = 0 → sc.directivesPresent = false →
-    scanLoop_checkDanglingNode sc = .ok () → scanLoop_checkFlowValueIndent sc = .ok () →
-    Depth0 ⟨input.toList, 0⟩ sc ∧ B sc →
-    ∃ col, TLYamlStream ⟨input.toList, 0⟩ ⟨[], col⟩
-      (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens)
 
 /-- The loop: the state rides every step, the end of input closes it. -/
 lemma scanLoop_trace_of_gap {B BF : ScannerState → Prop} {input : String}
@@ -2087,7 +2302,7 @@ lemma scanLoop_trace_of_gap {B BF : ScannerState → Prop} {input : String}
       rename_i u2 h_fv
       cases u1; cases u2
       have h_fl0 : sc.flowLevel = 0 := by omega
-      have := g.finish sc h_none h_fl0 (by simpa using h_dir) h_dn h_fv (h0 h_fl0)
+      have := finish_of_tdepth0 (h0 h_fl0).1.1 (by simpa using h_dir) h_none
       simp only [Except.ok.injEq] at h
       rw [← h]; exact this
     · rename_i s' h_some
