@@ -1,4 +1,25 @@
-<<<<<<< HEAD
+# Original eventful return + physical close production — integration CANDIDATE
+
+This merge preserves exact parents32798465 and21dae2b5,including source
+792f9511. All peer live-value/real-return/ancestor proof files remain exact.
+The shared FrozenOriginalSequence.restrict statements are identical;use
+peer syntax for its2 definitional method calls. ORDER is the topological
+union;manifests are regenerated from actual joined bytes. The exact three
+excluded Lean files are standalone pre-proof controls,run separately.
+Rejected local merge record981ffc01 and its causal roster error are kept
+in merge-initial-roster-rejected.txt;it was never independently qualified.
+
+Current ownerba237e35 is inherited from the peer's actual upstream merge;
+all production/parser/scanner/test/guard files match that owner exactly.
+No fresh independent run qualifies this joined source. Parent local
+profiles remain scoped to their exact source bytes. Next:recompile changed
+carrier/dependents,derive the observed close guard in the live value park,
+and connect the SAME original source/key events/actual return. All3 GLOBAL
+R2/universal B/BF/remaining ScanTraceGap OPEN;universal retirements0.
+EOFcd7163c6 exact/separate;reviewed exact recovery0/12;no closure PR.
+
+## Physical first-close parent32798465
+
 # Physical first-close production — LOCAL CANDIDATE
 
 ActualFlowCloseBack proves the actual positive→zero scanner transition
@@ -100,9 +121,398 @@ EOFcd7163c6 remains exact/separate. All3 GLOBAL R2/B/BF/ScanTraceGap OPEN.
 ## Preserved preceding flow-event/freeze record
 
 # Flow event boundary and original open-hole freeze — LOCAL CANDIDATE
-=======
+
+This follow-on descends from frozen item578 sourcea40daea6,which is being
+independently replayed in47893765182. That run does NOT cover these later
+files. Control9df83f30 was compiled/executed and committed before proofs.
+
+12/12 actual flow-key inputs accepted;24 actual outer closes preserved
+original rows/marks;16 closes add a nonempty anchor-event delta. Thus the
+scalar zero-event phase cannot be reused by forgetting the read events.
+The real [&a a] close machine-refutes OriginalSequenceImplicitRead with
+empty prior/events. Prefix projection/refutation are standard-only;the
+actual counterexample replays exactly one closed Boolean claim (raw4/1).
+
+FrozenOriginalSequence is PRODUCED from the SAME pending root. Its root,
+slot,both paired sources,recursive retention,actual row-derived open paths
+and BEFORE-key assurance prefix survive every actual positive-flow step
+and arbitrary first-close path,including nested/event-bearing content.
+All4 new generic profiles are standard-only (raw3/0). The changing cursor,
+new assurance delta and live park remain with FlowAt;none is copied into
+the frozen record. Broad original construction ban/P171 control and source
+shape/dependency gates PASS. Both original slots/sources remain linked.
+
+LOCAL only. Positive flow opening/thaw into an event-bearing implicit-map
+cycle and the shared history extension remain OPEN. The next producer
+must keep before-key prefix and key-read delta separate,then append that
+delta exactly once when the actual colon resolves the role. Universal B/BF,
+all3 GLOBAL R2 and ScanTraceGap remain OPEN;universal retirements0. No
+production/scanner/parser/guard changes or new assumption. EOF exact/separate.
+
+## Preserved preceding source record
+
+# Item578 integration — CANDIDATE, independent replay pending
+
+Exact locally audited proof527d43aa/tree1d2e469b is integrated with actual
+upstream25e57c9b. Merge changes are exclusively upstream's own files;
+zero production/parser/scanner/guard delta against that owner. replay.sh
+pins25e57c9b and retains every prior control/hash/assumption/construction
+guard. No equivalent assumption or exemption added. Original EOF source
+cd7163c6 remains separate and unchanged. Local32-root audit was run before
+this integration;fresh owner build and independent replay are required.
+
+# Original ownership through implicit mapping/sequence histories — local CANDIDATE
+
+NEW reconstruction over83988b3 on owner44b41bfc. It is NOT covered by
+independently qualified43c5d07a/run47876457614/receipte89a9801.
+All3 GLOBAL R2 roots,B/BF and remaining ScanTraceGap OPEN;retirements0.
+Original reviewed exact source recovery remains0/12.
+
+The SAME original root,slot,prior/events and BOTH open outer routes survive
+actual fresh plain/quoted scalar read→live nonempty saved-key colon→proper
+value→real dedented sequence dash→second implicit mapping item. The read
+phase preserves both the completed ITEM and the original open item/key
+hole until actual ':' decides. Current saved position/source/span remain
+linked. Actual colon tab validation and produced pre-key layout pay
+MapOpening;actual scanValue pushes the row at the SAVED KEY column.
+The new mapping's paired source/recursive retention come from the SAME
+original sequence certificate. No caller after opening,row,key,no-break,
+owner,source or route is added. No production/parser/scanner/guard edit.
+
+The value cursor may be right of row+1. The shared actual reader now
+exposes its T/SBlockNode production;both existing indented APIs retain
+exact signatures and54raw/51replayed profiles as wrappers. Shared
+OriginalOwnedHistory includes explicit AND implicit map cycles beside
+all prior proper/empty sequence histories. Constructors require actual
+steps/physical guards only;no finite nesting/history bound or semantic
+coverage assumption. Eight LF root/nested compact/landed plain/quoted
+executions USE induction,derive all3 exact scoped original-root R2
+packets,and perform ancestor colon/value returns. Nested columns consume
+[0,2]→[0]→[]. All-phase coverage is still OPEN.
+
+Full32-root local audit PASS:5 standard-only,209 unique Boolean claims,
+2669 admissions,2460 cached. Actual original read54/51;colon25/22;
+value54/51;segment/history76/73;final root144/141;ancestor connected188/185.
+Broad original implicitContinue ban/P171 positive control,source/input,
+physical history-constructor and dependency gates PASS. Every nonstandard
+claim replays under the existing policy;no exemption or new axiom.
+
+Live owner rechecked25e57c9b/item578;owner run47877004241 QUEUED. StreamAccum,
+StreamBridge,Converse and S/T document sources remain byte-unchanged from
+44b41bfc. Latest-owner integration/fresh independent component replay are
+next. EOFcd7163c6 stays exact and separate. No closure PR submitted.
+
+## Preserved predecessor record (scoped implicit-cycle residual superseded)
+
+# Actual saved-position implicit scalar key — local CANDIDATE
+
+This extends preserved6cae95c1,NOT independently qualified source43c5d07a
+(run47876457614/receipte89a9801). No GLOBAL R2/B/BF/gap retirement.
+
+Actual scalar dispatch PRODUCES saved KEY POSITION/live-flag preservation
+and complete source Motion. Quoted endLine may change,so full-register
+identity is not asserted. SavedScalarRead ties first chars/prefix/column
+to the CURRENT saved-key position,produced TFlowContent and real LineRead.
+No historical scanner or future key is stored. Actual successful live,
+nonempty ':' produces original key identity,same-line/no-break,inline
+separation and BOTH T/S implicit key. No caller key/no-break/inline proof.
+The key consumer's proper index is0;this does not replace value floors.
+
+Eight real root/nested compact/landed plain/quoted executions USE the
+producers. The generic reader's actual comment gate is retained: an
+adjacent ':' refutes NextIsSep. The post-dash saved flag is already LIVE.
+Both initially assumed interfaces were rejected;machine-checked negative
+controls and implicit-rejected-boundaries.txt preserve the result. Fresh
+prepared position is an actual scanner observation. Existing generic
+runtime Motion,post-preprocess identity and no-break helpers from exact
+qualified parallel3647c097 are REUSED,not rebuilt or replaced by the old
+ProducedImplicitKeyFixture.noBreak.
+
+Four new proof/execution/audit modules compile. The frozen input control
+is also compiled as a module solely because the execution proofs import
+its input generator;it still runs before proofs. Full9-profile local audit
+PASS:2 standard-only,53 unique Boolean claims/120 admissions/67 cached.
+Raw motion3/0,content14/11,saved reading14/11,inline separator3/0,actual
+colon-key5/2,actual reading38/35,actual key40/37,negative controls19/16,
+acceptance11/8. Original broad implicitContinue construction ban/P171
+positive control,source/input/dependency/native admission gates PASS.
+
+Highest residual:join this reading to SAME original sequence certificate
+and BOTH OPEN item/outer routes. Preserve the item-versus-key alternative
+until actual colon resolves it;produce MapOpening from the real saved-key
+colon tab guard,then complete implicit value and actual sequence return.
+No caller opening/after-owner premise should replace that production.
+Current scalar key producer covers fresh plain/quoted reads;the existing
+flow-original-frame producer is separate and reusable.
+
+Independent43c5d07a source is WARRANTED on44b41bfc/item576. Latest owner
+25e57c9b/item578 integration/requalification remains owed;its core stream,
+R2 and S/T document sources are unchanged. EOFcd7163c6 exact/separate;
+reviewed exact recovery0/12;typed siblingdb75b63f separate. All3 GLOBAL
+R2/B/BF/remaining ScanTraceGap OPEN;retirements0. No production/runtime/
+parser/test/constructor/admission/census/toolchain edits or closure PR.
+
+---
+
+# Implicit-map geometry and general reader — local component CANDIDATE
+
+Parent43c5d07a remains independently qualifying in run47876457614. This
+later source is NOT covered by that run and does not finish implicit maps.
+All3 GLOBAL R2/B/BF/remaining ScanTraceGap remain OPEN;retirements0.
+
+Pre-proof control64c68dba:24 accepts across original/nested roots,
+compact/landed,LF/CRLF and plain/quoted/flow implicit keys. It observes48
+implicit map pushes at saved KEY column,48 colons right of that key,
+48 value cursors beyond row+1,48 preserved original mark sets,24 original
+sequence returns,zero physical mismatches. Exact control source/output
+are pinned by replay.sh before new proofs.
+
+The general actual reader permits the linked entry slot at OR RIGHT of
+the current row floor and still PRODUCES both grammar sides,cursor,rows,
+mark restriction and silent events. The original exact-slot API is an
+unchanged-type wrapper over this producer,with the SAME assumption set.
+All existing key/value/history/ancestor executable modules recompiled.
+
+scanValue_implicit_rows PRODUCES actual pushed row at the saved key
+column from raw scanValue and computed BEFORE branch guards. The SAME
+original SeqSlotPair/SeqTraceRetain survives that operation;root index,
+row identity and surviving-mark restriction are produced,no after row or
+owner/source premise. Both laws use standard axioms only. General reader
+replays all51 nonstandard Boolean claims(raw54);constructor ban/P171
+positive control,source dependencies,input and API profile gates PASS.
+
+Highest residual:produce the saved key's actual T/S implicit-key reading
+with its first cursor/inline-colon/no-break identity,and use the real
+colon tab guard to produce MapOpening and BOTH open outer routes. Plain
+key reading alone cannot commit a mapping role before its colon succeeds.
+The general reader supplies the later value,not the missing key/context.
+No caller key/no-break/opening/after-owner premise should replace this
+production obligation. Existing closed-flow conversion is reusable,but
+its no-break span was only concretely established in the old fixture.
+
+EOFcd7163c6 unchanged/separate;reviewed exact recovery0/12;typed sibling
+separate. No production/runtime/parser/test/guard/census/toolchain edits
+or closure PR. Independent mixed history43c5d07a remains frozen.
+
+---
+
+# Original root through mixed mapping/sequence histories — local CANDIDATE
+
+NEW source reconstruction on owner44b41bfc/item576. Not an independent
+qualification or universal B/BF. Original reviewed exact sources0/12;
+EOFcd7163c6 remains exact,unchanged,separate and independently landable.
+
+The actual question/key/colon-value/map-dedent phases preserve the SAME
+original sequence root/slot and recursive S/T ownership. The newly pushed
+map key has its own paired source and actual question/slot/row indices.
+Its own colon consumes its mark;proper silent value reading completes the
+entry,retaining a mixed mapping head and BOTH OPEN outer sequence routes.
+The actual dedented dash pops only removed actual frames and resumes the
+original enclosing sequence,including mapping-kind sequence roles.
+
+OriginalOwnedHistory embeds the independently qualified proper/empty
+sequence history and adds these actual mapping-item segments. Its generic
+preservation induction has no depth/step bound and fixes original root,
+slot,prior/events and all future tails. Segment constructors contain only
+actual scanner steps and physical branch/landing guards. The two-step
+colon/value segment carries both actual scanner steps;no semantic after
+certificate or universal coverage premise is assumed.
+
+Four precontrolled root/nested compact/landed executions USE this history
+through two mapping items with an intervening real sequence return. They
+produce all3 exact OUTER-root R2 packets and a common CompletedOwnerFamily,
+then reuse the generic ancestor colon/value producer through both returns.
+The completed packet selects the ORIGINAL outer sequence row,not the
+current mapping row. Pending/own-value/completed payloads do not retire
+any GLOBAL R2 root.
+
+This domain permits proper plain/quoted keys/values,own marked later-line
+colon,and a matching actual sequence landing below the top map. Arbitrary
+finite existing sequence histories may interleave at sequence phases.
+It does not yet cover arbitrary nested mapping roles,all scanner phases,
+all readers/properties/flow/openings or total accepted executions. Universal
+B/BF and every remaining ScanTraceGap remain OPEN;universal retirements0.
+
+No production/runtime/parser/test/constructor/admission/census/toolchain
+changes. Broad implicitContinue construction ban and P171 positive control,
+all predecessor audits,physical controls and native independence remain.
+All43 nested modules compile locally. Full30-root mixed audit PASS:
+5 standard-only,205 distinct raw Boolean claims replay3398 times,3193
+cached. Earlier source7/indexed18/key8 gates also pass locally. No local
+audit substitutes for fresh independent qualification. The exact source
+and independent replay receipt must precede promotion.
+
+Initial new-audit classification incorrectly labeled two scan-bundle
+transport producers standard-only. The audit rejected that claim: both
+invoke existing ScanBundle.step and inherit20 computational Boolean
+claims. mixed-initial-profile-classification.txt preserves the failure.
+They are replayed as actual scanner producers under the SAME admission
+policy;no prior standard-only expectation or admission gate was removed.
+
+---
+
+# One original root through finite actual sequence histories
+
+NEW RECONSTRUCTION,CANDIDATE;independent qualification pending.
+Owner44b41bfc/item576;qualified predecessor9f37de99/run47835655133,
+receipt3d1b516d. Earlier root/push-only candidated8b5a556 is preserved
+under that receipt's ScannerOriginalSequenceFrames/source-candidate.bundle.
+Exact reviewed-source recovery remains0/12. EOFcd7163c6 stays separate.
+
+ONE original root SeqSlotPair/SeqTraceRetain,actual MappingSourcePairs,
+live T stream/park and paired KeyFrames/TResumeFrames retain every future
+tail over sequenceFramePath derived from ACTUAL rows. Current source and
+recursive S/T owners are produced from that root/path. No independent
+current source,copied stack,column list or historical scanner is stored.
+The established root is a sequence ROLE even for a mapping-kind row.
+
+Actual proper nested dash,proper silent plain/quoted reader,and current-
+column or arbitrary matching ancestor-row continuation produce the SAME
+pending/completed invariant. No after owner/source/grammar/layout/path is
+an input. Real preprocessing proves surviving original rows and actual
+popped suffix. Pop/seqNext close only removed frames and keep outer tails.
+Prior/event prefixes and all future tails are arbitrary in generic laws.
+
+SequencePhysicalHistory contains actual scanNextToken steps and physical
+branch/landing guards only. Its preservation induction has no depth or
+step bound;the root index and ORIGINAL slot stay fixed. This is a partial
+operational language of proper-sequence subtree segments,NOT a total
+scanner coverage assumption. Higher rows must be sequences,all marked
+columns at/below the selected root. Other branches remain unproved.
+
+Four actual root/nested compact/landed depth3 chains use that induction:
+outer dash→two nested dashes→item→same-column dash→item→enclosing dash→
+item→second enclosing dash→item. They derive both exact sequence R2
+consumer payloads and shared CompletedOwnerFamily;marks[0]/[0,2]. All
+scanner observations precede kernel Fin conversion and are independent
+of proof-bound indices. Controlf63d5ede already covered these inputs
+before proofs:96 accepts across depths2..5,LF/CRLF,three leaf forms;
+288 pushes,144 same-column,240 returns,0 row/mark refutations.
+
+Original broad implicitContinue construction ban/P171 positive control,
+Boolean admission independence and all predecessor audits remain required.
+The old27-root indexed API audit has replayed;the full new42-root audit
+checks standard-only profiles,raw admission replay,construction,shape,
+caller inputs and concrete induction/producer dependencies.
+
+All3 GLOBAL R2 roots,all-phase B/BF and remaining ScanTraceGap OPEN;
+universal retirements0. No production/runtime/parser/tests/guards/census
+or toolchain edits;typed siblingdb75b63f remains separate. No closure PR.
+Subsequent extension:the completed family from this SAME root/history
+feeds the SAME actual colon/value producer twice through the ancestor
+return and final value. Four depth3 first returns,two nested outer/final
+returns,marks[0,2]→[0]→[]. All21 modules compile;new six-root audit PASS:
+161 unique Boolean claims replay856 times(695 cached),construction/input/
+induction/colon/value/actual metadata dependencies checked unchanged.
+No borrowed phase/semantic/physical fixture. Independent current source
+qualification remains PENDING. Source8f0e3d56 is being independently
+qualified separately;its receipt does NOT qualify this extension.
+Highest residual:production/preservation for all other actual scanner
+phases and physical alternatives,then total reachable-state induction.
+
+
+## Empty-entry extension after c6d76c22
+
+Pre-proof control2ae2b92e:24 accepts,48 empty-item dashes(24 same-column,
+24 enclosing),24 empty-key colons,0 row/mark refutations. Actual pending
+frame route PRODUCES empty_completed and its paired original owner family;
+no new field or semantic input. Generic laws use only standard axioms.
+The SAME physical history induction now also has a guarded emptyDash arm.
+Four actual depth2 root/nested compact/landed chains preserve original
+root/slot through empty same-column/enclosing dashes,then reuse ONE generic
+colon/value producer through both ancestor returns;marks[0,2]→[0]→[].
+All THREE exact R2 consumer payloads derive within this empty-entry class.
+New14-root full audit PASS:161 unique Boolean claims/1545 admissions/1384
+cached. Extended root45 profiles PASS:27 standard-only,145 unique claims/
+1155 admissions/1010 cached. The inherited6-root ancestor-return audit also PASSED serial replay in
+this exact current environment:161 unique/856 admissions/695 cached.
+
+The initial concurrent local root audit exited137 for memory;preserved
+in empty-local-audit-resource-limit.txt. Removed only an unused temporary
+typed-sibling build cache and replayed serially;no proof guard waived.
+Hosted predecessor runs47852442636/47853585541 do NOT qualify this source.
+Independent current-source qualification is still PENDING.
+
+Next physical-domain boundary is pinned before mixed-frame proofs at
+control e40f7897:8 scan+parse accepts,16 actual question pushes inside
+sequence items,16 new marked owners above the original sequence root,
+16 new mapping rows,8 original sequence returns,0 physical mismatches.
+The sequence-only marks bound/higher-row condition is NOT a universal B.
+Next decisive producer:actual '?' from pending sequence→original mapping
+focus→value→SAME outer sequence continuation,retaining the new map key's
+original provenance on the actual row. Do not drop the current conditions
+without producing that additional owner evidence. All3 GLOBAL R2/B/BF/
+remaining ScanTraceGap OPEN;universal retirements0;no closure PR.
+
+All25 current modules compile;45+6+14 current audit profiles PASS. Expected
+full fresh independent replay:183 modules,211 exact Lean sources,28 controls,
+299 targeted production jobs,198 cohort profiles/84 standard-only.
+This full current-source replay is still PENDING;do not promote from the
+predecessor receipts or local results alone.
+
+
+## Original sequence→mapping source production — local candidate
+
+Reused the previously qualified surface MapSource.of_sequence/seqEmbed.
+Added paired trace embedding and SAME sequence source/recursive retained
+ancestry transport through actual scanKey. Actual proper '?' from ANY
+established original pending sequence subtree PRODUCES the new map's
+paired original source,OWN actual question,cursor/live park,and recursive
+trace provenance;no caller after source/owner/MapOpening/row premise.
+Mapping-kind sequence roles and arbitrary prior/events prefixes retained.
+
+All4 added modules compile. Full7-root audit PASS:five standard-only,
+paired low-level producer raw5/replay2/2,and actual phase producer raw5/
+replay2/2. Original constructor ban/P171 positive control,native admission
+independence,input/dependency gates unchanged. New source CANDIDATE,not
+independently qualified. Earlier initial3-module source4a74c8d5 is a
+preserved predecessor. Exact future fresh replay includes29 local modules;
+no hosted promotion inferred from earlier8f/c6/c69 source runs.
+
+Concrete mixed input proof replay and the mapping focus→completed value→
+SAME original outer sequence resumption remain OPEN. The source-only
+QuestionTraceOrigins result does not expose the still-open outer future
+tail route. Next API must preserve actual original root and map→outer-
+item grammar context TOGETHER;do not discard the root context and then
+assume an after owner. The eight pre-proof inputs/16 new higher owner
+marks are pinned by e40f7897. All3 GLOBAL R2/B/BF/remaining ScanTraceGap
+OPEN;universal retirements0;EOFcd7163c6 separate;recovery0/12;no closure PR.
+
+
+## Indexed original-root mapping focus — LOCAL CANDIDATE
+
+The source-only interface3eff9cf9 is superseded locally by a stronger
+focus. QuestionTraceAt keeps first question and child row as explicit
+indices. OriginalSequenceMapPending keeps the SAME original sequence root/
+recursive retention,NEW map key's original paired source/retention,actual
+old-root OR new-child marked domain,actual outer sequence rows,and paired
+whole-map→OPEN outer frame routes. No copied state/stack,column list,
+independent current sequence source or caller after-semantic premise.
+
+Actual proper '?' produces all of these from OriginalSequencePending at
+arbitrary finite sequence depth;no nil-history/event restriction. Four
+real root/nested compact/landed inputs from pre-proofe40f7897 USE this
+producer;new marked owners ABOVE original root are retained with its
+outer context. The separate sequence_frames/trace_sequence_frames
+construction gate forbids KeyFrames.close/TResumeFrames.close so outer
+future tails are not silently committed during composition.
+
+All32 local modules compile. Extended18-root full audit PASS:11 standard-
+only,94 unique Boolean claims/274 admissions/180 cached. Inherited7-root
+source audit freshly replayed. Original broad constructor ban/P171 positive
+control,native independence,new focus shape,input and actual source/mark/
+open-route dependencies PASS. Independent current-source qualification
+PENDING;predecessor runs qualify their OWN frozen sources only.
+
+Residual:key reader→actual colon/value completion→real dedent and SAME
+outer sequence resumption. This is a produced mapping-focus invariant,
+not universal B or a completed mixed-cycle theorem. All3 GLOBAL R2/B/BF/
+remaining ScanTraceGap OPEN;universal retirements0;EOFcd7163c6 unchanged/
+separate;reviewed recovery0/12;typed sibling separate;no closure PR.
+
+## Eventful live value/return parent21dae2b5
+
 # Latest-owner integration — CANDIDATE for independent replay
->>>>>>> 21dae2b5ba933dcb641a7afdb79eb6c1418f61de
 
 Locally audited proof source792f9511/tree4bbacf00 is integrated with current
 upstreamba237e35,one commit beyond25e57c9b. Upstream changes onlyDOCS.md,
@@ -178,9 +588,6 @@ The frozen original root/open hole and changing key-event delta are kept
 as complementary evidence;neither independent component receipt qualifies
 this combined source. New live value-prefix/return generalization is next.
 
-<<<<<<< HEAD
-## Preserved preceding source record
-=======
 # Eventful implicit flow key and open continuation — locally WARRANTED boundary
 
 Descends from exact item578 integrated scalar source a40daea6, whose independent
@@ -225,7 +632,6 @@ ImplicitSequenceMapControl dependency. Artifact16093134400 SHA256
 1f87443ffb62f0d21910b18b0d345f58720031ef17c43266277a123cbc185ee4
 verified;no qualified-source publication. Current a40 source already lists
 that dependency,so its ongoing qualification is a distinct corrected source.
->>>>>>> 21dae2b5ba933dcb641a7afdb79eb6c1418f61de
 
 # Item578 integration — CANDIDATE, independent replay pending
 
