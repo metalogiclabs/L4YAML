@@ -1,0 +1,22 @@
+{
+  "state": "WARRANTED within local compiler/replay boundary; independent hosted qualification pending",
+  "proof_source": "c916539440b8b1322e6aad83d768a54f81cd740a",
+  "proof_tree": "9920c91a9749e29c7883ab49db31f49e4943538e",
+  "cold_replay_source": "daf228f4050297ecbcc07cc15e58c388da308d7f",
+  "lean_sources_unchanged": true,
+  "local_archive_sha256": "35681bb035144c54b7e415c9144b351fccdd9d15a25c136074e941f95b289f4f",
+  "local_receipt_hash_assertions": 198,
+  "lean_sources": 95,
+  "fresh_private_modules": 85,
+  "production_build_jobs": 299,
+  "standard_only_runtime_producers": 64,
+  "key_replays": 116,
+  "colon_replays": 120,
+  "paired_phase_replays": 124,
+  "hosted_run": 47736306377,
+  "failed_run": 47735972026,
+  "failed_artifact_sha256": "c580beeb1237e7ad54840fce225862259524917e1455b3f4248a80c08d4b64b5",
+  "latest_upstream": "1d50c91879c8647851f424cbcddec4028366c1c6",
+  "qualified_production_boundary": "9a1797603c78244c9da2177318e8605bfe0ba325",
+  "universal_root_retirements": 0
+}
