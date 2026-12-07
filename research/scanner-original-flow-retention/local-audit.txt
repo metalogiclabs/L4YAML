@@ -1,0 +1,20 @@
+Original-flow profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalQuestion.transport; raw=2; replay=0/0; fresh=0; cached=0
+Original-flow profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalQuestion.flow_step; raw=3; replay=0/0; fresh=0; cached=0
+Original-flow profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalQuestion.floor; raw=2; replay=0/0; fresh=0; cached=0
+Original-flow profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalQuestion.of_current; raw=3; replay=0/0; fresh=0; cached=0
+Original-flow profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.flow_close_original_rows; raw=3; replay=0/0; fresh=0; cached=0
+Original-flow profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.original_question_flow_separation; raw=3; replay=0/0; fresh=0; cached=0
+Original-flow profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalQuestionFlow.step; raw=76; replay=73/73; fresh=73; cached=0
+Original-flow profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalQuestionFlow.close; raw=76; replay=73/73; fresh=0; cached=73
+Original-flow profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalQuestionFlow.close_path; raw=76; replay=73/73; fresh=0; cached=73
+Original-flow profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalQuestionFlow.accepted_close; raw=76; replay=73/73; fresh=0; cached=73
+Original-flow profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.QuestionTraceOrigins.actual_flow_open; raw=23; replay=20/20; fresh=0; cached=20
+Original-flow profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalQuestionFlow.accepted_value_pack; raw=76; replay=73/73; fresh=0; cached=73
+Original-flow profile PASS: OriginalFlowExecuted.produced; raw=130; replay=127/127; fresh=54; cached=73
+Original-flow profile PASS: OriginalFlowExecuted.connected; raw=138; replay=135/135; fresh=8; cached=127
+Original-flow profile PASS: OriginalFlowExecuted.strictPack; raw=134; replay=131/131; fresh=0; cached=131
+Original-flow admissions:unique=135;admissions=778;cached=643
+Actual question open produces frozen original S/T ancestry and exact flow route; every interior step/first close preserves it.
+Four actual event-bearing flow keys certify every original mark,including nonempty proper ancestors; no nil-history or caller key/owner/layout.
+Exact closeThenBlock.h_vpack payload is produced on the actual accepted flow return; no PackAlt.
+All3 global R2 roots,universal all-phase B/BF andremaining ScanTraceGap OPEN; universal retirements0.

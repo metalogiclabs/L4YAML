@@ -1,0 +1,8 @@
+A new-candidate standard-only expectation for OriginalQuestionFlow.step was rejected.
+Its frozen original-certificate transport is standard-only, but the combined
+phase also consumes FlowAt.step, whose existing scalar/flow producers carry
+Boolean native claims. The failed raw profile is retained verbatim.
+The combined step is classified as produced and EVERY raw nonstandard claim
+must pass the unchanged replayBooleanAxiom policy. No exemption or omission.
+This changes no previously qualified cohort,production guard,census pin or theorem.
+New cohort has15 new profiles,6 standard-only after the exact strict value-pack consumer was added. The existing qualified Owner.own_value_line helper is reused unchanged. Raw/admission counts measured separately.
