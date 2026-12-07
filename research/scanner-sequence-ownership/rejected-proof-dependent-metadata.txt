@@ -1,0 +1,7 @@
+Sequence generic standard boundary PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.marked_le_top_row: 2
+Sequence generic standard boundary PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlot.content_original: 3
+Sequence generic standard boundary PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlot.pending_block_pack: 2
+Sequence generic standard boundary PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlot.pending_content_pack: 2
+Actual dash inherited producer boundary PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ParentSlot.compact_dash_source: 5
+Actual dash inherited producer boundary PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ParentSlot.compact_dash: 5
+SequenceBoundary.lean:17:0: error: Sequence Boolean replay failed: SequenceR2Fixture.strictPendingBlock0: SequenceR2Fixture.dashSource._native.native_decide.ax_1_5
