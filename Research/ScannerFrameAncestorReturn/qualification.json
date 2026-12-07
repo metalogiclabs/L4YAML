@@ -1,0 +1,150 @@
+{
+  "source": "c6d76c22dfa1f7d4d6c26869e76bc3828403f3c1",
+  "tree": "59ee3a0833c68de8076a5985bebfc21b2a009a8d",
+  "owner": "44b41bfcb907f86c52b3896288aa68059a2f176b",
+  "harness": "c5632f7eff5089c404bd214ec16aeea24f60731e",
+  "run": 47853585541,
+  "proof_job": 146748442118,
+  "publication_job": 146768295467,
+  "conclusion": "success",
+  "qualified_ref": "research/scanner-frame-ancestor-return-item576-qualified",
+  "eof": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+  "artifacts": [
+    {
+      "eof_unchanged": true,
+      "published_source": "c6d76c22dfa1f7d4d6c26869e76bc3828403f3c1",
+      "published_tree": "59ee3a0833c68de8076a5985bebfc21b2a009a8d",
+      "artifact_id": 16077153599,
+      "bytes": 1290,
+      "sha256": "61a4feb909ec1c70851f65c219909a86b9a2da92eea1a6b694ff1693252f6a0d",
+      "entries": 5,
+      "hash_checks": 4
+    },
+    {
+      "lean_sources_matched": 205,
+      "modules": 179,
+      "controls": 26,
+      "primary_bundles": 31,
+      "nested_parallel_bundles": 1,
+      "predecessor_paired_source_profiles": 29,
+      "value_admission": {
+        "profiles": 9,
+        "unique_nonstandard_claims": 231,
+        "admissions": 913,
+        "cached": 682,
+        "profiles_raw_replay": [
+          [
+            2,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            54,
+            51
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            202,
+            199
+          ],
+          [
+            210,
+            207
+          ],
+          [
+            226,
+            223
+          ],
+          [
+            234,
+            231
+          ]
+        ]
+      },
+      "physical_admission": {
+        "profiles": 13,
+        "unique": 241,
+        "admissions": 1020,
+        "cached": 779
+      },
+      "new_admission": {
+        "profiles": 15,
+        "standard_only": 6,
+        "unique": 135,
+        "admissions": 778,
+        "cached": 643
+      },
+      "family_admission": {
+        "profiles": 12,
+        "standard_only": 2,
+        "unique": 243,
+        "admissions": 1384,
+        "cached": 1141
+      },
+      "sequence_admission": {
+        "profiles": 13,
+        "standard_only": 4,
+        "unique": 269,
+        "admissions": 1874,
+        "cached": 1605
+      },
+      "nested_admission": {
+        "profiles": 27,
+        "standard_only": 11,
+        "unique": 289,
+        "admissions": 2397,
+        "cached": 2108
+      },
+      "frame_history_admission": {
+        "profiles": 42,
+        "standard_only": 25,
+        "unique": 145,
+        "admissions": 1153,
+        "cached": 1008
+      },
+      "ancestor_return_admission": {
+        "profiles": 6,
+        "standard_only": 0,
+        "unique": 161,
+        "admissions": 856,
+        "cached": 695
+      },
+      "cohort_profiles": 181,
+      "standard_only": 82,
+      "artifact_id": 16077067413,
+      "bytes": 1342535,
+      "sha256": "e0eb8e1f994a4bdf59dd8a7f5367211cdada7dc93ff6661c02d65ee878dbe3e7",
+      "entries": 564,
+      "hash_checks": 1295
+    }
+  ],
+  "fresh_modules": 179,
+  "lean_sources": 205,
+  "controls": 26,
+  "target_production_jobs": 299,
+  "cohort_profiles": 181,
+  "standard_only": 82,
+  "new_profiles": 6,
+  "new_standard_only": 0,
+  "new_unique_boolean_claims": 161,
+  "new_admissions": 856,
+  "new_cached": 695,
+  "global_R2_retirements": 0,
+  "universal_B_BF": "OPEN",
+  "reviewed_source_recovery": "0/12",
+  "production_changed": false,
+  "later_candidates_not_qualified": [
+    "c69d8b0ba6952177319e07a4a40f7e95dcba8522",
+    "3eff9cf95e6f4aec1e385b943f4bf6f3bf187679"
+  ]
+}
