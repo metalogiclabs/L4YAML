@@ -1,0 +1,45 @@
+ℹ [42/131] Replayed L4YAML.Proofs.Serialization.SerializationWellFormed
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:463:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.checkFrom_correct' depends on axioms: [propext]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:464:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.scanner_alias_guard_exact' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:465:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.parser_tag_guard_exact' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:467:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.scanner_alias_guard_ext' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:468:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.parser_tag_guard_ext' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:470:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.alias_membership_separator' depends on axioms: [propext]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:471:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.tag_membership_separator' depends on axioms: [propext]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:473:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.scanner_alias_guard_set_ext' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:474:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.parser_tag_guard_set_ext' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:476:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.checkFrom_envEquivalent' depends on axioms: [propext, Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:477:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.wellFormedFrom_envEquivalent' depends on axioms: [propext,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:479:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.parser_alias_guard_exact' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:480:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.parser_declared_anchor_exact' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:482:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.parser_tag_guard_runtime' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+info: L4YAML/Proofs/Serialization/SerializationWellFormed.lean:483:0: 'L4YAML.Proofs.Serialization.SerializationWellFormed.parser_alias_guard_runtime' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+ℹ [128/131] Replayed Tests.Guards.Proofs.TagDirectiveRepair
+info: Tests/Guards/Proofs/TagDirectiveRepair.lean:70:0: "TAG repair: 13 positive controls, 4 duplicate controls, 128 independently labelled pairs; six public APIs"
+✖ [130/131] Building Tests.Guards.Proofs.TagDirectiveConsumer (2.7s)
+trace: .> LEAN_PATH=/workspace/scratch/752249c486f0/l4yaml-closure/.lake/packages/MD4Lean/.lake/build/lib/lean:/workspace/scratch/752249c486f0/l4yaml-closure/.lake/packages/BibtexQuery/.lake/build/lib/lean:/workspace/scratch/752249c486f0/l4yaml-closure/.lake/packages/UnicodeBasic/.lake/build/lib/lean:/workspace/scratch/752249c486f0/l4yaml-closure/.lake/packages/Cli/.lake/build/lib/lean:/workspace/scratch/752249c486f0/l4yaml-closure/.lake/packages/leansqlite/.lake/build/lib/lean:/workspace/scratch/752249c486f0/l4yaml-closure/.lake/packages/importGraph/.lake/build/lib/lean:/workspace/scratch/752249c486f0/l4yaml-closure/.lake/packages/DocGen4/.lake/build/lib/lean:/tmp/l4yaml-explicit-stream/.lake/build/lib/lean /home/agent/.elan/toolchains/leanprover--lean4---v4.36.0/bin/lean /tmp/l4yaml-explicit-stream/Tests/Guards/Proofs/TagDirectiveConsumer.lean -o /tmp/l4yaml-explicit-stream/.lake/build/lib/lean/Tests/Guards/Proofs/TagDirectiveConsumer.olean -i /tmp/l4yaml-explicit-stream/.lake/build/lib/lean/Tests/Guards/Proofs/TagDirectiveConsumer.ilean -c /tmp/l4yaml-explicit-stream/.lake/build/ir/Tests/Guards/Proofs/TagDirectiveConsumer.c --setup /tmp/l4yaml-explicit-stream/.lake/build/ir/Tests/Guards/Proofs/TagDirectiveConsumer.setup.json --json
+error: Lean exited with code 137
+Some required targets logged failures:
+- Tests.Guards.Proofs.TagDirectiveConsumer
+error: build failed
