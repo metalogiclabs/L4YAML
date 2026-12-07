@@ -1,0 +1,3 @@
+'L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedTraceOrigins.actual_colon_return' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]

@@ -8,3 +8,7 @@ Second baseline attempt: StreamAccum process exited137 during concurrent compila
 Recovery: move reproducible build cache to /tmp; compile StreamAccum alone with
 -j1 -DElab.async=false, then rebuild target with LEAN_NUM_THREADS=1.
 These are local checks, not full integrated default/native/bindings/API qualification.
+ActualColonReturn: Lean exit0; axiom profile propext,Classical.choice,Quot.sound.
+Exact private proof dependencies were rebuilt in a diagnostic pass omitting
+audit-only Boundary modules. Not a complete independent replay. Original
+replay/gates unchanged. Consumer still requires future value derivation.
