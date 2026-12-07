@@ -1,0 +1,16 @@
+Common-family profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedTraceOrigins.owner_family; raw=3; replay=0/0; fresh=0; cached=0
+Common-family profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedValueTraceOrigins.owner_family; raw=3; replay=0/0; fresh=0; cached=0
+Common-family profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalQuestionFlow.owner_family; raw=76; replay=73/73; fresh=73; cached=0
+Common-family profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedOwnerFamily.actual_landed_colon; raw=5; replay=2/2; fresh=0; cached=2
+Common-family profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedOwnerFamily.actual_colon_value; raw=72; replay=69/69; fresh=0; cached=69
+Common-family profile PASS: CommonFamilyExecuted.closedFamily; raw=146; replay=143/143; fresh=70; cached=73
+Common-family profile PASS: CommonFamilyExecuted.produced; raw=206; replay=203/203; fresh=60; cached=143
+Common-family profile PASS: CommonFamilyExecuted.returnedFamily; raw=206; replay=203/203; fresh=0; cached=203
+Common-family profile PASS: CommonFamilyExecuted.connected; raw=210; replay=207/207; fresh=4; cached=203
+Common-family profile PASS: CommonFamilyExecuted.repeated; raw=240; replay=237/237; fresh=34; cached=203
+Common-family profile PASS: CommonFamilyExecuted.repeatedConnected; raw=246; replay=243/243; fresh=2; cached=241
+Common-family profile PASS: CommonFamilyExecuted.erasedPrefixRefuted; raw=7; replay=4/4; fresh=0; cached=4
+Common-family admissions:unique=243;admissions=1384;cached=1141
+Sequence,value and flow completed keys produce ONE current original S/T family; surface projection is not duplicated.
+ONE actual colon/value producer handles actual flow return and repeats through the next outer colon/final value. Nonempty anchor/alias assurance prefix is preserved; erasure is refuted.
+All3 global R2 roots,universal all-phase ownership/B/BF andremaining ScanTraceGap OPEN;universal retirements0.
