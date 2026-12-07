@@ -1,0 +1,59 @@
+{
+  "status": "WARRANTED within declared actual flow-content read boundary",
+  "source_commit": "3e54257d90091602b9f558e0e74a42d5c5aec4a2",
+  "source_tree": "e1b0fbb7334cfc3cdd104678f3b723610d606ea9",
+  "owner_commit": "4897b2b856dd04571e9300d8877ded5ba12f90e0",
+  "run_id": 47740331234,
+  "run_url": "https://github.com/metalogiclabs/L4YAML/actions/runs/47740331234",
+  "harness_commit": "4784b66455c979aef17b35149931e44d7e7cba4c",
+  "qualification_job": 146369810931,
+  "publication_job": 146370239263,
+  "fresh_private_modules": 14,
+  "proof_control_lean_sources": 21,
+  "standard_foundation_profiles": 54,
+  "new_property_content_profiles": 11,
+  "controls_before_proofs": 8,
+  "production_build_jobs": 299,
+  "earlier_83_semantic_sources_recompiled": false,
+  "earlier_research_byte_guard": true,
+  "previous_qualified_source": "89ccdf6e3fb3213c4b9be2cf505a84e5d14dba13",
+  "externally_pinned_bundles": 12,
+  "source_bundle": {
+    "bytes": 22102,
+    "sha256": "1a6395b88bfd686dbe5e368fe93f20e2c32040ca677cd5151c5855a98aa49fae"
+  },
+  "artifacts": [
+    {
+      "id": 16024804384,
+      "bytes": 292937,
+      "sha256": "b18026b70e0fe17e0c091a282bac21ea0e14a588fd29674fe6c7a5d376ee5d90",
+      "entries": 69,
+      "verified_hash_assertions": 115
+    },
+    {
+      "id": 16025960627,
+      "bytes": 1284,
+      "sha256": "df2d4ca149069b568b0f0ea68724390208f0341580cb17206e369c46a90d032a",
+      "entries": 5,
+      "verified_hash_assertions": 4
+    }
+  ],
+  "published_branch": "research/scanner-property-read-item574-qualified",
+  "original_eof": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+  "original_eof_unchanged": true,
+  "universal_roots_retired": 0,
+  "original_reviewed_sources_recovered": 0,
+  "upstream_item574": "SForbiddenFree algebra and structural dispatch half integrated; scanner walks and grammar change still open; not a consequence of LineRead.",
+  "remaining": [
+    "complete actual scanNextToken flow-step reads",
+    "original implicit-key saved-line/role/span coupling",
+    "universal original ownership/source and phase preservation",
+    "closeThenBlock.h_vpack",
+    "pendingBlock.h_kslot",
+    "pendingBlockContent.h_kslot",
+    "universal B/BF",
+    "every remaining ScanTraceGap assumption",
+    "full independent integrated qualification",
+    "review-ready closure PR"
+  ]
+}
