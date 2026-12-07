@@ -1,0 +1,7 @@
+Eventful flow VALUE producer PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceMapCompleted.current_events;raw=3;fresh=0;cached=0
+Eventful flow VALUE producer PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceMapCompleted.cannot_erase_value_events;raw=3;fresh=0;cached=0
+Eventful flow VALUE producer PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.flow_close_offset_pos;raw=3;fresh=0;cached=0
+Eventful flow VALUE producer PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.proper_value_flow_separation;raw=3;fresh=0;cached=0
+Eventful flow VALUE producer PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceImplicitValue.actual_flow_value;raw=76;fresh=73;cached=0
+Eventful flow VALUE producer PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.actual_flow_value_park;raw=76;fresh=0;cached=73
+Generic arbitrary first-close path produces original-root completion with exact key and VALUE events;nonempty event erasure refuted. Original scalar API unchanged. Universal B/BF/all3 global R2/remaining ScanTraceGap OPEN.

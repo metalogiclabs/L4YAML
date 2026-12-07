@@ -1,0 +1,31 @@
+{
+  "module_counts": {
+    "scanner-current-ownership": 32,
+    "scanner-prefix-ownership": 7,
+    "scanner-sequence-ownership": 3,
+    "scanner-history-ownership": 6,
+    "scanner-question-history": 5,
+    "scanner-implicit-key-route": 3,
+    "scanner-flow-motion": 6,
+    "scanner-executed-key-route": 5,
+    "scanner-trace-key-conversion": 7,
+    "scanner-runtime-key-return": 3,
+    "scanner-fresh-empty-return": 5,
+    "scanner-opening-key-line": 4,
+    "scanner-paired-map-source": 7,
+    "scanner-question-opening-geometry": 4,
+    "scanner-question-same-row": 4,
+    "scanner-paired-sequence-source": 8,
+    "scanner-original-return-context": 13,
+    "scanner-value-after-colon": 5,
+    "scanner-paired-original-retention": 1,
+    "scanner-colon-physical-source": 4,
+    "scanner-original-flow-retention": 4,
+    "scanner-completed-owner-family": 4,
+    "scanner-original-sequence-continuation": 5,
+    "scanner-nested-sequence-return": 95,
+    "scanner-line-span-frozen": 13
+  },
+  "fresh_modules": 253,
+  "controls": 33
+}

@@ -1,0 +1,18 @@
+Connected eventful VALUE/return PASS:FlowValueOriginalExecuted.initial;raw=63;fresh=60;cached=0
+Connected eventful VALUE/return PASS:FlowValueOriginalExecuted.park;raw=108;fresh=65;cached=40
+Connected eventful VALUE/return PASS:FlowValueOriginalExecuted.firstPark;raw=136;fresh=8;cached=125
+Connected eventful VALUE/return PASS:FlowValueOriginalExecuted.completeFirst;raw=124;fresh=16;cached=105
+Connected eventful VALUE/return PASS:FlowValueOriginalExecuted.returnedOriginal;raw=160;fresh=8;cached=149
+Connected eventful VALUE/return PASS:FlowValueOriginalExecuted.secondMapping;raw=168;fresh=8;cached=157
+Connected eventful VALUE/return PASS:FlowValueOriginalExecuted.family;raw=168;fresh=0;cached=165
+Connected eventful VALUE/return PASS:FlowValueOriginalExecuted.strictPending;raw=160;fresh=0;cached=157
+Connected eventful VALUE/return PASS:FlowValueOriginalExecuted.strictCompleted;raw=168;fresh=0;cached=165
+Connected eventful VALUE/return PASS:FlowValueOriginalExecuted.strictValue;raw=168;fresh=0;cached=165
+Connected eventful VALUE/return PASS:FlowValueOriginalExecuted.cannotEraseActualValue;raw=152;fresh=0;cached=149
+Connected eventful VALUE/return PASS:FlowValueOriginalAncestorReturn.first;raw=192;fresh=24;cached=165
+Connected eventful VALUE/return PASS:FlowValueOriginalAncestorReturn.returnedFamily;raw=192;fresh=0;cached=189
+Connected eventful VALUE/return PASS:FlowValueOriginalAncestorReturn.second;raw=192;fresh=0;cached=189
+Connected eventful VALUE/return PASS:FlowValueOriginalAncestorReturn.finalFamily;raw=192;fresh=0;cached=189
+Connected eventful VALUE/return PASS:FlowValueOriginalAncestorReturn.connected;raw=212;fresh=20;cached=189
+Eight actual root/nested compact/landed anchored-key inputs use arbitrary-event flow VALUE production,real SAME-slot sequence return,second eventful key,scalar value and BOTH ancestor returns. Exact define/use/value/key event order retained;all3 SCOPED R2 packets produced;erasing the actual nonempty value delta is refuted.
+These fixtures validate the generic producer connection;they do not prove total phase coverage. Universal B/BF/all3 GLOBAL R2/remaining ScanTraceGap OPEN;universal retirements0.

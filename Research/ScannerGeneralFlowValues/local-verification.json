@@ -1,0 +1,23 @@
+{
+  "FlowValueProducerBoundary": {
+    "roots": 6,
+    "standard_only": 4,
+    "unique_boolean": 73,
+    "admissions": 146,
+    "cached": 73
+  },
+  "FlowValueBoundary": {
+    "roots": 16,
+    "standard_only": 0,
+    "unique_boolean": 209,
+    "admissions": 2507,
+    "cached": 2298
+  },
+  "EventfulValueBoundary": {
+    "roots": 26,
+    "standard_only": 5,
+    "unique_boolean": 137,
+    "admissions": 2047,
+    "cached": 1910
+  }
+}
