@@ -1,18 +1,18 @@
-name: Qualify actual flow-content read production on item574
+name: Reconcile exact runtime key-return and line-span evidence on item574
 on:
   push:
     branches: [test/scanner-document-prefix-item569]
 permissions:
   contents: read
 jobs:
-  property-read-proof:
+  runtime-key-return-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 3e54257d90091602b9f558e0e74a42d5c5aec4a2
-      TREE: e1b0fbb7334cfc3cdd104678f3b723610d606ea9
+      SOURCE: dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b
+      TREE: f8a40706cbacb742f9a2d30b4e21d408ede5cf0c
       OWNER: 4897b2b856dd04571e9300d8877ded5ba12f90e0
     steps:
       - uses: actions/checkout@v4
@@ -79,9 +79,14 @@ jobs:
           printf '%s  %s\n' 1a6395b88bfd686dbe5e368fe93f20e2c32040ca677cd5151c5855a98aa49fae ../evidence/Research/ScannerPropertyRead/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerPropertyRead/source.bundle
           git fetch ../evidence/Research/ScannerPropertyRead/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 3e54257d90091602b9f558e0e74a42d5c5aec4a2
+          printf '%s  %s\n' 81db38ab32fe5b4bfb50c5ae64ec6decc742bef53fce965cea3d711f840f2dbe ../evidence/Research/ScannerRuntimeKeyReturn/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerRuntimeKeyReturn/source.bundle
+          git fetch ../evidence/Research/ScannerRuntimeKeyReturn/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           git checkout --detach "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
+          printf '%s  %s\n' 01d8583727e0874a6285d86de9f2d1d16f0ff01b041147c8357996f3c8b6f387 research/scanner-runtime-key-return/parallel-source.bundle | sha256sum --strict -c
           git merge-base --is-ancestor "$OWNER" HEAD
           git merge-base --is-ancestor 3fa4a09ea93211defd06bcac73e6de0aae27daf3 HEAD
           git diff --exit-code "$OWNER" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
@@ -93,7 +98,7 @@ jobs:
           git diff --exit-code 6ec56da8138649a5a9cbb4ccc9cccf854adef72c -- research/scanner-implicit-key-route
           git diff --exit-code 3aa11c6cb8231923e62a0890671e8e5d7a239ccb -- research/scanner-flow-motion
           git diff --exit-code 72fea8605520ba7e326420807aa94c2c4a5cb862 -- research/scanner-executed-key-route
-          git diff --exit-code 89ccdf6e3fb3213c4b9be2cf505a84e5d14dba13 -- research ':(exclude)research/scanner-property-line-span/**'
+          git diff --exit-code 3e54257d90091602b9f558e0e74a42d5c5aec4a2 -- research ':(exclude)research/scanner-runtime-key-return/**'
           git rev-parse HEAD HEAD^{tree} > ../results/source-identity.txt
           printf '%s\n' "$OWNER" > ../results/owner.txt
           cp ../evidence/Research/ScannerDocumentPrefix/source.bundle ../results/source.bundle
@@ -108,6 +113,7 @@ jobs:
           cp ../evidence/Research/ScannerLineSpan/source.bundle ../results/line-span.bundle
           cp ../evidence/Research/ScannerScalarRead/source.bundle ../results/scalar-read.bundle
           cp ../evidence/Research/ScannerPropertyRead/source.bundle ../results/property-read.bundle
+          cp ../evidence/Research/ScannerRuntimeKeyReturn/source.bundle ../results/runtime-key-return.bundle
       - name: Install pinned Lean
         working-directory: source
         run: |
@@ -123,16 +129,16 @@ jobs:
             scanner-document-prefix-436-
             scanner-current-owner-436-
             scanner-item566-436-
-      - name: Eight controls, current-owner census and fourteen fresh reader modules
+      - name: Eleven controls, fresh semantic/runtime graphs and five bridges
         working-directory: source
         run: |
           set -Eeuo pipefail
           proof_status=0
-          bash research/scanner-property-line-span/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
+          bash research/scanner-runtime-key-return/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
           receipt=$(sed -n 's/^Receipt directory: //p' ../results/replay.log | tail -1)
           if [ -d "$receipt" ]; then
             mkdir -p ../results/fresh-proof
-            find "$receipt" -maxdepth 1 -type f \( -name '*.log' -o -name '*.lean' -o -name '*.txt' -o -name '*.sha256' \) -exec cp '{}' ../results/fresh-proof/ \;
+            find "$receipt" -type f \( -name '*.log' -o -name '*.lean' -o -name '*.txt' -o -name '*.sha256' -o -name '*.md' -o -name '*.bundle' -o -name ORDER \) -printf '%P\0' | (cd "$receipt" && tar --null -T - -cf -) | tar -xf - -C ../results/fresh-proof
           fi
           if [ "$proof_status" != 0 ]; then
             test ! -d ../results/fresh-proof || find ../results/fresh-proof -type f -name '*.log' -exec tail -15 '{}' \;
@@ -144,28 +150,28 @@ jobs:
         with:
           path: source/.lake
           key: scanner-document-prefix-436-${{ github.run_id }}
-      - name: Seal exact scoped property-read receipt
+      - name: Seal exact reconciled runtime/key-return receipt
         if: always()
         run: |
           find results -type f -print0 | sort -z | xargs -0 sha256sum > results.sha256
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-property-read-${{ github.run_id }}
+          name: scanner-runtime-key-return-${{ github.run_id }}
           path: |
             results
             results.sha256
           retention-days: 90
   publish-qualified-source:
-    needs: property-read-proof
+    needs: runtime-key-return-proof
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      SOURCE: 3e54257d90091602b9f558e0e74a42d5c5aec4a2
-      TREE: e1b0fbb7334cfc3cdd104678f3b723610d606ea9
+      SOURCE: dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b
+      TREE: f8a40706cbacb742f9a2d30b4e21d408ede5cf0c
       OWNER: 4897b2b856dd04571e9300d8877ded5ba12f90e0
-      TARGET: research/scanner-property-read-item574-qualified
+      TARGET: research/scanner-runtime-key-return-item574-qualified
       ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
     steps:
       - uses: actions/checkout@v4
@@ -225,6 +231,10 @@ jobs:
           printf '%s  %s\n' 1a6395b88bfd686dbe5e368fe93f20e2c32040ca677cd5151c5855a98aa49fae Research/ScannerPropertyRead/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerPropertyRead/source.bundle
           git fetch Research/ScannerPropertyRead/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 3e54257d90091602b9f558e0e74a42d5c5aec4a2
+          printf '%s  %s\n' 81db38ab32fe5b4bfb50c5ae64ec6decc742bef53fce965cea3d711f840f2dbe Research/ScannerRuntimeKeyReturn/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerRuntimeKeyReturn/source.bundle
+          git fetch Research/ScannerRuntimeKeyReturn/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$OWNER" "$SOURCE"
@@ -244,7 +254,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-property-read-publication-${{ github.run_id }}
+          name: scanner-runtime-key-return-publication-${{ github.run_id }}
           path: |
             publication
             publication.sha256
