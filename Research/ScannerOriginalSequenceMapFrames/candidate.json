@@ -1,0 +1,93 @@
+{
+  "source": "36607a27b64367a918692faac9d53bbc1df49530",
+  "tree": "d527816cc29370281674f1e47a97ace6ac9d367a",
+  "prerequisite": "c69d8b0ba6952177319e07a4a40f7e95dcba8522",
+  "bundle_bytes": 20082,
+  "bundle_sha256": "b4b2a8382044bf47ce703cc129ab319967111af01ee8bea35daf87df8ec4acde",
+  "owner": "44b41bfcb907f86c52b3896288aa68059a2f176b",
+  "state": "CANDIDATE",
+  "local_modules": 32,
+  "new_profiles": 18,
+  "new_standard_only": 11,
+  "unique_boolean_claims": 94,
+  "admissions": 274,
+  "cached": 180,
+  "profiles_raw_replay": [
+    [
+      2,
+      0
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      5,
+      2
+    ],
+    [
+      5,
+      2
+    ],
+    [
+      5,
+      2
+    ],
+    [
+      5,
+      2
+    ],
+    [
+      89,
+      86
+    ],
+    [
+      89,
+      86
+    ],
+    [
+      97,
+      94
+    ]
+  ],
+  "concrete_executions": 4,
+  "independent_qualification": false,
+  "global_retirements": 0,
+  "residual": "Actual key reading,colon/value completion andreal outer sequence resumption with same original root and open routes"
+}

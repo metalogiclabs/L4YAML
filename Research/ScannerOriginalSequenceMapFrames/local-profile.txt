@@ -1,0 +1,25 @@
+Mapping-frame profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapOpening.sequence_item;raw=2;replay=0/0;fresh=0;cached=0
+Mapping-frame profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapOpening.trace_sequence_item;raw=2;replay=0/0;fresh=0;cached=0
+Mapping-frame profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapOpening.sequence_frames;raw=2;replay=0/0;fresh=0;cached=0
+Mapping-frame profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapOpening.trace_sequence_frames;raw=2;replay=0/0;fresh=0;cached=0
+Mapping-frame profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapOpening.traceSeqEmbed;raw=2;replay=0/0;fresh=0;cached=0
+Mapping-frame profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlotPair.map_child_source;raw=2;replay=0/0;fresh=0;cached=0
+Mapping-frame profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqTraceRetain.map;raw=2;replay=0/0;fresh=0;cached=0
+Mapping-frame profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlotPair.scanKey;raw=3;replay=0/0;fresh=0;cached=0
+Mapping-frame profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqTraceRetain.scanKey;raw=3;replay=0/0;fresh=0;cached=0
+Mapping-frame profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.QuestionTraceAt.to_origins;raw=3;replay=0/0;fresh=0;cached=0
+Mapping-frame profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequenceMapPending.question_origins;raw=3;replay=0/0;fresh=0;cached=0
+Mapping-frame profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.paired_sequence_question_push_at;raw=5;replay=2/2;fresh=2;cached=0
+Mapping-frame profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.paired_sequence_question_push;raw=5;replay=2/2;fresh=0;cached=2
+Mapping-frame profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.actual_question;raw=5;replay=2/2;fresh=0;cached=2
+Mapping-frame profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.actual_question_frames;raw=5;replay=2/2;fresh=0;cached=2
+Mapping-frame profile PASS:SequenceMapQuestionExecuted.produced;raw=89;replay=86/86;fresh=84;cached=2
+Mapping-frame profile PASS:SequenceMapQuestionExecuted.currentQuestion;raw=89;replay=86/86;fresh=0;cached=86
+Mapping-frame profile PASS:SequenceMapQuestionExecuted.connected;raw=97;replay=94/94;fresh=8;cached=86
+Mapping-frame admissions:unique=94;admissions=274;cached=180
+ONE original root,new original mapping key and BOTH OPEN outer routes survive actual proper '?' from a pending sequence at arbitrary finite depth.
+Question/child remain explicit indices;actual marked domain is old root owners OR new child;all other outer rows retain actual sequence kind.
+Four real root/nested compact/landed mappings USE this same producer;new actual owner marks ABOVE original sequence root.
+Outer route composition explicitly forbids KeyFrames.close/TResumeFrames.close;all future outer tails remain open.
+Key reader,value completion and actual outer sequence resumption still OPEN;not total coverage or independent qualification.
+All3 GLOBAL R2/B/BF/remaining ScanTraceGap OPEN;universal retirements0.

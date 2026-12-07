@@ -1,18 +1,18 @@
-name: Qualify original frame histories through empty entries and ancestor values on item576
+name: Qualify original ownership through mixed mapping sequence histories on item576
 on:
   push:
     branches: [test/scanner-document-prefix-item569]
 permissions:
   contents: read
 jobs:
-  original-empty-frame-history-proof:
+  original-mixed-frame-history-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: c69d8b0ba6952177319e07a4a40f7e95dcba8522
-      TREE: 896bfa3806a6b9b08c6f182c8ad53b7fe6dd601c
+      SOURCE: 43c5d07a47750be2a734a569809f384c83e2252a
+      TREE: 570b8c74c18830804a2feb849abc5a153eca6afc
       OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
     steps:
       - uses: actions/checkout@v4
@@ -159,6 +159,10 @@ jobs:
           printf '%s  %s\n' 525eb0feda177162e7bdec3159c6e5e5281ee957ebc82cfe559cc965997136b8 ../evidence/Research/ScannerEmptyFrameHistory/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerEmptyFrameHistory/source.bundle
           git fetch ../evidence/Research/ScannerEmptyFrameHistory/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = c69d8b0ba6952177319e07a4a40f7e95dcba8522
+          printf '%s  %s\n' 276397a705c7cc44ab6244d62eb068ee3507f294817fc43f517d35359a5110de ../evidence/Research/ScannerMixedFrameHistory/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerMixedFrameHistory/source.bundle
+          git fetch ../evidence/Research/ScannerMixedFrameHistory/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           git checkout --detach "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
@@ -210,6 +214,7 @@ jobs:
           cp ../evidence/Research/ScannerOriginalSequenceFrames/source.bundle ../results/original-frame-history.bundle
           cp ../evidence/Research/ScannerFrameAncestorReturn/source.bundle ../results/frame-ancestor-return.bundle
           cp ../evidence/Research/ScannerEmptyFrameHistory/source.bundle ../results/empty-frame-history.bundle
+          cp ../evidence/Research/ScannerMixedFrameHistory/source.bundle ../results/mixed-frame-history.bundle
       - name: Install pinned Lean
         working-directory: source
         run: |
@@ -246,28 +251,28 @@ jobs:
         with:
           path: source/.lake
           key: scanner-document-prefix-436-${{ github.run_id }}
-      - name: Seal exact original frame history empty entry and ancestor value receipt
+      - name: Seal exact mixed frame history and ancestor return receipt
         if: always()
         run: |
           find results -type f -print0 | sort -z | xargs -0 sha256sum > results.sha256
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-empty-frame-history-${{ github.run_id }}
+          name: scanner-mixed-frame-history-${{ github.run_id }}
           path: |
             results
             results.sha256
           retention-days: 90
   publish-qualified-source:
-    needs: original-empty-frame-history-proof
+    needs: original-mixed-frame-history-proof
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      SOURCE: c69d8b0ba6952177319e07a4a40f7e95dcba8522
-      TREE: 896bfa3806a6b9b08c6f182c8ad53b7fe6dd601c
+      SOURCE: 43c5d07a47750be2a734a569809f384c83e2252a
+      TREE: 570b8c74c18830804a2feb849abc5a153eca6afc
       OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
-      TARGET: research/scanner-empty-frame-history-item576-qualified
+      TARGET: research/scanner-mixed-frame-history-item576-qualified
       ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
     steps:
       - uses: actions/checkout@v4
@@ -407,6 +412,10 @@ jobs:
           printf '%s  %s\n' 525eb0feda177162e7bdec3159c6e5e5281ee957ebc82cfe559cc965997136b8 Research/ScannerEmptyFrameHistory/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerEmptyFrameHistory/source.bundle
           git fetch Research/ScannerEmptyFrameHistory/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = c69d8b0ba6952177319e07a4a40f7e95dcba8522
+          printf '%s  %s\n' 276397a705c7cc44ab6244d62eb068ee3507f294817fc43f517d35359a5110de Research/ScannerMixedFrameHistory/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerMixedFrameHistory/source.bundle
+          git fetch Research/ScannerMixedFrameHistory/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$OWNER" "$SOURCE"
@@ -426,7 +435,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-empty-frame-history-publication-${{ github.run_id }}
+          name: scanner-mixed-frame-history-publication-${{ github.run_id }}
           path: |
             publication
             publication.sha256
