@@ -1,3 +1,53 @@
+# Actual saved-position implicit scalar key — local CANDIDATE
+
+This extends preserved6cae95c1,NOT independently qualified source43c5d07a
+(run47876457614/receipte89a9801). No GLOBAL R2/B/BF/gap retirement.
+
+Actual scalar dispatch PRODUCES saved KEY POSITION/live-flag preservation
+and complete source Motion. Quoted endLine may change,so full-register
+identity is not asserted. SavedScalarRead ties first chars/prefix/column
+to the CURRENT saved-key position,produced TFlowContent and real LineRead.
+No historical scanner or future key is stored. Actual successful live,
+nonempty ':' produces original key identity,same-line/no-break,inline
+separation and BOTH T/S implicit key. No caller key/no-break/inline proof.
+The key consumer's proper index is0;this does not replace value floors.
+
+Eight real root/nested compact/landed plain/quoted executions USE the
+producers. The generic reader's actual comment gate is retained: an
+adjacent ':' refutes NextIsSep. The post-dash saved flag is already LIVE.
+Both initially assumed interfaces were rejected;machine-checked negative
+controls and implicit-rejected-boundaries.txt preserve the result. Fresh
+prepared position is an actual scanner observation. Existing generic
+runtime Motion,post-preprocess identity and no-break helpers from exact
+qualified parallel3647c097 are REUSED,not rebuilt or replaced by the old
+ProducedImplicitKeyFixture.noBreak.
+
+Four new proof/execution/audit modules compile. The frozen input control
+is also compiled as a module solely because the execution proofs import
+its input generator;it still runs before proofs. Full9-profile local audit
+PASS:2 standard-only,53 unique Boolean claims/120 admissions/67 cached.
+Raw motion3/0,content14/11,saved reading14/11,inline separator3/0,actual
+colon-key5/2,actual reading38/35,actual key40/37,negative controls19/16,
+acceptance11/8. Original broad implicitContinue construction ban/P171
+positive control,source/input/dependency/native admission gates PASS.
+
+Highest residual:join this reading to SAME original sequence certificate
+and BOTH OPEN item/outer routes. Preserve the item-versus-key alternative
+until actual colon resolves it;produce MapOpening from the real saved-key
+colon tab guard,then complete implicit value and actual sequence return.
+No caller opening/after-owner premise should replace that production.
+Current scalar key producer covers fresh plain/quoted reads;the existing
+flow-original-frame producer is separate and reusable.
+
+Independent43c5d07a source is WARRANTED on44b41bfc/item576. Latest owner
+25e57c9b/item578 integration/requalification remains owed;its core stream,
+R2 and S/T document sources are unchanged. EOFcd7163c6 exact/separate;
+reviewed exact recovery0/12;typed siblingdb75b63f separate. All3 GLOBAL
+R2/B/BF/remaining ScanTraceGap OPEN;retirements0. No production/runtime/
+parser/test/constructor/admission/census/toolchain edits or closure PR.
+
+---
+
 # Implicit-map geometry and general reader — local component CANDIDATE
 
 Parent43c5d07a remains independently qualifying in run47876457614. This

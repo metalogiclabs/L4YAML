@@ -1,0 +1,7 @@
+Two initial phase interfaces were REJECTED by actual execution.
+1. A completed implicit key directly at its colon does NOT satisfy NextIsSep.
+2. The saved-key possible flag is already TRUE after the dash;dead-key-before-reading is false.
+ImplicitScalarKeyExecuted.rejected_guards proves both facts for all8 root/nested compact/landed plain/quoted inputs.
+Corrected production uses the actual reader comment gate and actual fresh prepared position. It preserves saved POSITION/possible rather than full SimpleKeyState because quoted dispatch updates endLine.
+No new key/no-break/inline/opening/after-owner premise replaces the failed assumptions.
+The preserved runtime3647c097 ALREADY supplied generic Motion/line-read,post-preprocess key identity and original-frame no-break conversion;these are reused.

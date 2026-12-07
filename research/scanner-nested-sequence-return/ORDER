@@ -43,3 +43,8 @@ MixedHistoryColonReturn
 MixedHistoryBoundary
 ImplicitMapRows
 GeneralReaderBoundary
+ActualScalarKeyRead
+ActualImplicitScalarColon
+ImplicitSequenceMapControl
+ImplicitScalarKeyExecuted
+ImplicitScalarKeyBoundary
