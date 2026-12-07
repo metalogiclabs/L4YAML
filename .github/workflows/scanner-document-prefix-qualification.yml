@@ -1,4 +1,4 @@
-name: Qualify all three original-source R2 payload shapes on item569
+name: Qualify original sources against item570 under-run routing
 on:
   push:
     branches: [test/scanner-document-prefix-item569]
@@ -11,9 +11,9 @@ jobs:
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 40daec5a5ced6a61bbb9c926e86ecb4fca2fe8e9
-      TREE: 5b06c8b3c15d7304d73be1ab75b816845ae6a40b
-      OWNER: 4c4751598e47200c76b7669ba0f688ef34d64168
+      SOURCE: 4032a7a4c942195efa8d1d46c38d9988f5e5c52d
+      TREE: 25ca471f32176bbe25a9c9fb2931943cd8331e6b
+      OWNER: 9a1797603c78244c9da2177318e8605bfe0ba325
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: nasa-jpl/L4YAML
-          ref: 4c4751598e47200c76b7669ba0f688ef34d64168
+          ref: 9a1797603c78244c9da2177318e8605bfe0ba325
           fetch-depth: 0
           submodules: recursive
           path: source
@@ -39,6 +39,10 @@ jobs:
           printf '%s  %s\n' abd353fc40521f2a03303c608b908491dd31e832bba3a0e868642122c91ab52f ../evidence/Research/ScannerSequenceR2/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerSequenceR2/source.bundle > ../results/sequence-bundle-verify.log 2>&1
           git fetch ../evidence/Research/ScannerSequenceR2/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 40daec5a5ced6a61bbb9c926e86ecb4fca2fe8e9
+          printf '%s  %s\n' 4a97d00d3befa50dd75456ae03fa72dc4d111690f5da573cb189aab3e96c20e0 ../evidence/Research/ScannerItem570/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerItem570/source.bundle > ../results/item570-bundle-verify.log 2>&1
+          git fetch ../evidence/Research/ScannerItem570/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           git checkout --detach "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
@@ -51,6 +55,7 @@ jobs:
           printf '%s\n' "$OWNER" > ../results/owner.txt
           cp ../evidence/Research/ScannerDocumentPrefix/source.bundle ../results/source.bundle
           cp ../evidence/Research/ScannerSequenceR2/source.bundle ../results/sequence.bundle
+          cp ../evidence/Research/ScannerItem570/source.bundle ../results/item570.bundle
       - name: Install pinned Lean
         working-directory: source
         run: |
@@ -94,7 +99,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-sequence-r2-${{ github.run_id }}
+          name: scanner-item570-original-sources-${{ github.run_id }}
           path: |
             results
             results.sha256
@@ -105,10 +110,10 @@ jobs:
     permissions:
       contents: write
     env:
-      SOURCE: 40daec5a5ced6a61bbb9c926e86ecb4fca2fe8e9
-      TREE: 5b06c8b3c15d7304d73be1ab75b816845ae6a40b
-      OWNER: 4c4751598e47200c76b7669ba0f688ef34d64168
-      TARGET: research/scanner-sequence-r2-item569-qualified
+      SOURCE: 4032a7a4c942195efa8d1d46c38d9988f5e5c52d
+      TREE: 25ca471f32176bbe25a9c9fb2931943cd8331e6b
+      OWNER: 9a1797603c78244c9da2177318e8605bfe0ba325
+      TARGET: research/scanner-original-sources-item570-qualified
       ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
     steps:
       - uses: actions/checkout@v4
@@ -128,6 +133,10 @@ jobs:
           printf '%s  %s\n' abd353fc40521f2a03303c608b908491dd31e832bba3a0e868642122c91ab52f Research/ScannerSequenceR2/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerSequenceR2/source.bundle
           git fetch Research/ScannerSequenceR2/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 40daec5a5ced6a61bbb9c926e86ecb4fca2fe8e9
+          printf '%s  %s\n' 4a97d00d3befa50dd75456ae03fa72dc4d111690f5da573cb189aab3e96c20e0 Research/ScannerItem570/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerItem570/source.bundle
+          git fetch Research/ScannerItem570/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$OWNER" "$SOURCE"
@@ -147,7 +156,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-sequence-r2-publication-${{ github.run_id }}
+          name: scanner-item570-original-sources-publication-${{ github.run_id }}
           path: |
             publication
             publication.sha256
