@@ -1,0 +1,52 @@
+{
+  "status": "WARRANTED within stated private replay boundary",
+  "source": "dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b",
+  "tree": "f8a40706cbacb742f9a2d30b4e21d408ede5cf0c",
+  "digest": "81db38ab32fe5b4bfb50c5ae64ec6decc742bef53fce965cea3d711f840f2dbe",
+  "owner": "4897b2b856dd04571e9300d8877ded5ba12f90e0",
+  "parallel_source": "3647c097f709368390bf6ed0edf19d8a3a4a4bd8",
+  "parallel_bundle_sha256": "01d8583727e0874a6285d86de9f2d1d16f0ff01b041147c8357996f3c8b6f387",
+  "run": 47744393159,
+  "harness_commit": "e129ea68388ea2a32b217738b19788410f5ddf75",
+  "harness_tree": "523d78f27680f76229123acb53c3eb8a44706601",
+  "checks": {
+    "fresh_modules": 90,
+    "lean_files": 101,
+    "before_proof_controls": 11,
+    "standard_foundation_profiles": 98,
+    "original_key_consumer_closed_boolean_replays": 73,
+    "production_build_jobs": 299,
+    "original_source_bytes_recovered_of_12": 0,
+    "universal_roots_retired": 0
+  },
+  "qualification": {
+    "artifact_id": 16027916608,
+    "size": 572100,
+    "sha256": "7c2351587a4ce836e9376b4d9ef2069d45b659d0fb2411c31ebfad6b755f2e50",
+    "entries": 237,
+    "manifest_hash_checks": 468
+  },
+  "publication": {
+    "artifact_id": 16027451741,
+    "size": 1290,
+    "sha256": "0c978e75301f8b8e93dfe86c654e982fc88e6de69c8fa72c3423767a2cf56aad",
+    "entries": 5,
+    "manifest_hash_checks": 4,
+    "source_ref": "research/scanner-runtime-key-return-item574-qualified",
+    "eof_before_and_after": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d"
+  },
+  "integrity": {
+    "primary_frozen_bundle_pins": 13,
+    "nested_parallel_bundle_pin": 1,
+    "exact_parallel_file_hashes": 19
+  },
+  "limitation": "Hosted final log-exclusion command used rg absent from runner; compilation/audits completed but this shell filter did not execute. Independent rg exclusion over exact archived logs PASS locally. Repair runner dependency/filter in next cohort. This is not full native/bindings/API qualification or universal closure.",
+  "open": [
+    "original/fresh-key semantic routing",
+    "universal ownership/source/phase production",
+    "all three R2 roots",
+    "B/BF",
+    "remaining ScanTraceGap fields"
+  ],
+  "eof_integrated": false
+}
