@@ -1,0 +1,92 @@
+{
+  "status": "WARRANTED within independent bounded original-source phases; zero universal R2 retirements",
+  "source": "4032a7a4c942195efa8d1d46c38d9988f5e5c52d",
+  "tree": "25ca471f32176bbe25a9c9fb2931943cd8331e6b",
+  "owner": "9a1797603c78244c9da2177318e8605bfe0ba325",
+  "qualified_base": "40daec5a5ced6a61bbb9c926e86ecb4fca2fe8e9",
+  "run": 47721715958,
+  "qualification_job": 146310642552,
+  "publication_job": 146311844496,
+  "source_ref": "research/scanner-original-sources-item570-qualified",
+  "original_eof_unchanged": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+  "base_bundle_sha256": "b10ca6738b3d8973cb8188b3b863f85710f846f18b57c1041dc519c90e5a6b6f",
+  "delta_bundle_sha256": "abd353fc40521f2a03303c608b908491dd31e832bba3a0e868642122c91ab52f",
+  "qualification_artifact": 16017538627,
+  "publication_artifact": 16018166946,
+  "receipts": [
+    {
+      "file": "l4yaml-item570-qualified.zip",
+      "sha256": "50f92fdd0d55ed5d3dafad230b802b4735c5ce031dc10a252c94d3a4f0f1bbd0",
+      "entries": 106,
+      "hash_assertions": 199
+    },
+    {
+      "file": "l4yaml-item570-publication.zip",
+      "sha256": "7308e501647311ba1f6905399962bec786da28b5be1dea789e45957ef88a01ae",
+      "entries": 5,
+      "hash_assertions": 4
+    }
+  ],
+  "private_lean_sources": 45,
+  "fresh_private_modules": 42,
+  "production_and_IffGap_census_build_jobs": 299,
+  "sequence_controls": {
+    "accepted": 5,
+    "refused": 3
+  },
+  "prior_controls_retained": true,
+  "generic_standard_profiles": [
+    2,
+    3,
+    2,
+    2
+  ],
+  "dash_inherited_factory_profiles": [
+    5,
+    5
+  ],
+  "bare_dash": {
+    "raw_axioms": 43,
+    "standard": 3,
+    "independent_nonstandard_replays": 40,
+    "unvalidated": 0
+  },
+  "filled_dash": {
+    "raw_axioms": 63,
+    "standard": 3,
+    "independent_nonstandard_replays": 60,
+    "unvalidated": 0
+  },
+  "prior_nil_prefix_strict_replays": 103,
+  "prior_document_prefix_strict_replays": 115,
+  "prior_nil_prefix_EOF_replays": 110,
+  "prior_document_prefix_EOF_replays": 122,
+  "counts_are_separate_profiles_not_additive": true,
+  "known_rejected_metadata_audit_preserved": true,
+  "boundaries": {
+    "actual_root_question_and_compact_dash_source": true,
+    "actual_completed_item_from_content_leaf_at": true,
+    "both_sequence_payloads_have_live_ancestor0": true,
+    "production_guards_pins_unchanged_from_owner": true,
+    "native_semantic_witness_oracle": false,
+    "mapping_entry_history": "nil",
+    "other_roles_and_universal_production": "OPEN",
+    "universal_R2_roots_retired": 0,
+    "universal_B_BF": "OPEN",
+    "universal_scanner_trace": "OPEN",
+    "full_integrated_qualification": false,
+    "closure_PR_submitted": false,
+    "original_reviewed_bytes_recovered": "0/12"
+  },
+  "item570_bundle_sha256": "4a97d00d3befa50dd75456ae03fa72dc4d111690f5da573cb189aab3e96c20e0",
+  "all_research_Lean_proof_sources_identical_to_40daec5a": true,
+  "owner_OpenUnderRun_route": "OPEN: universal exclusion is refuted; current inline question proofs retain their bounded domain",
+  "next_control_source": {
+    "commit": "a79e48c4d4482f70d97f1aed02289fbf05cf142d",
+    "tree": "8f3f9d657a5c98313122bfd76c99ccfe9890b50a",
+    "bundle_sha256": "bcc4f98256ffb61fe42aae5e15726813750155369ef6ddc05cf30e31433343a5",
+    "accepted_under_run_cases": 5,
+    "refused_scan_and_parse_cases": 2,
+    "new_ownership_or_history_proof": false
+  }
+}
