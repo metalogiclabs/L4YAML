@@ -1,3 +1,58 @@
+# Arbitrary-event flow VALUE and original continuation — local qualification in progress
+
+Target: StreamAccum.scan_content_gives_stream_v2 and trace converse. This
+extension uses pre-proof GeneralValueControl (8 accepts/7 outside the old
+component guards) and FlowValueControl (8 accepted root/nested compact/
+landed anchored-key inputs with anchored or alias-valued flow nodes).
+
+OriginalSequenceImplicitValue.actual_flow_value consumes the actual proper
+flow opening and arbitrary finite first-close path. It PRODUCES the paired
+block node,physical separation,rows/mark restriction,current event coupling,
+surface state and completed SAME original sequence root/slot/open paths.
+Key and VALUE event deltas stay distinct and occur exactly once. The actual
+flow-key park now USES the produced physical close;its back observation is
+no longer a caller premise. Existing scalar reader/API is byte unchanged.
+
+Six-root producer audit PASS:4 standard-only,73 distinct closed Boolean
+claims replayed across146 admissions(73 cached). Generic flow value and
+actual flow-key park are EACH raw76/73,the original flow machinery's set.
+Completed-node current-events and nonempty value-erasure refutation are
+standard-only. The original26-root cycle audit freshly passes after the
+closing-guard connection. No broad-constructor/P171 control,input-shape,
+Boolean-admission,scalar54/51 profile or old guard is weakened.
+
+The new connected source compiles through actual SAME-slot sequence return,
+second eventful mapping key/scalar value,all3 scoped R2 packets and BOTH
+ancestor colon/value returns. Its16-root local audit PASS:209 distinct Boolean claims/2507 admissions/2298 cached. Original construction/input/dependency/native gates all PASS. These8 executions
+retain exactly defineAnchor(a),valueEvent,defineAnchor(a),including the
+useAlias(a) case. The nonempty value delta cannot be erased at the exact
+same current scanner/original root.
+
+The monolithic proof hit a local memory limit (exit137),preserved below in
+flow-value-monolith-resource-limit.txt. Observations/first value/return were
+split without changing statements or guard coverage. Canonicalize actual
+transition indices BEFORE packaging dependent row witnesses;rewriting a
+large scanner state after binding those witnesses caused unproductive
+normalization. The canonicalized source compiles at Lean's2200MiB cap.
+
+Pinned source remains ownerba237e35. Live upstream subsequently advanced
+to352f1626 (item579 plus API root),including a separate virgin-park resume
+retirement13→12. That owner change is NOT attributed to this extension;
+latest-owner integration/replay remains owed until expressly receipted.
+Eventful-key source2c730d3a independently passed BOTH47899326146 and
+47899487247. Exact receipts publicly read back at460b9434. Frozen original
+return source21dae2b5/run47905767808 remains in progress;neither run
+qualifies these later value proofs. Scalar a40/run47893765182 stays exact.
+
+Remaining:total production across all reachable phases,including direct
+properties/alias/block scalars,property-prefixed key origins and structural/
+empty/finished branches outside these guards. Generic flow paths have no
+depth/step bound;fixture bounds are connection tests,not total coverage.
+All3 GLOBAL R2 roots,universal B/BF and remaining ScanTraceGap OPEN;
+universal retirements0. EOFcd7163c6 exact/separate;no incomplete closure PR.
+
+## Preserved exact parent lineage
+
 # Integration of physical close production — LOCAL CANDIDATE
 
 Merges exact complementary source32798465 with21dae2b5. Original source
@@ -614,4 +669,3 @@ must keep before-key prefix and key-read delta separate,then append that
 delta exactly once when the actual colon resolves the role. Universal B/BF,
 all3 GLOBAL R2 and ScanTraceGap remain OPEN;universal retirements0. No
 production/scanner/parser/guard changes or new assumption. EOF exact/separate.
-

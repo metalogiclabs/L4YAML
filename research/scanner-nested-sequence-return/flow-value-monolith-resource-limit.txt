@@ -1,0 +1,135 @@
+Local monolithic compilation exited137 (memory limit);no proof/gate accepted.
+Exact failed source follows;superseded by dependency-ordered physical observations,first-value and return modules.
+
+import FlowValueOriginalSeed
+import OriginalImplicitFlowValue
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.OwnerSource
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.StreamAccum L4YAML.Proofs.FlowAdjacency
+set_option autoImplicit false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 16000000
+namespace FlowValueOriginalExecuted
+open FlowValueKeyExecuted
+open RebuiltNestedFixture (ok_of_toOption)
+lemma firstPark (n b v : Bool) : ∃ (slot : SurfPos) (root : Fin (stage n b v (firstIndex n+5)).indents.size),
+    root.val=rootIndex n b v ∧ OriginalSequenceImplicitValue (start n b v) [] [] (stage n b v (firstIndex n+5)) root slot [.defineAnchor "a"] := by
+  obtain ⟨root,slot,index,pending⟩ := initial n b v
+  obtain ⟨returned,same,current⟩ := park n b v ⟨0,by decide⟩ pending (firstSurface n b v)
+  exact ⟨slot,returned,same.trans index,current⟩
+lemma zeros (n b v : Bool) : (stage n b v (firstIndex n+4)).flowLevel=0 ∧ (stage n b v (firstIndex n+5)).flowLevel=0 ∧
+    (stage n b v (firstIndex n+5+valueLength v)).flowLevel=0 ∧ (stage n b v (firstIndex n+6+valueLength v)).flowLevel=0 := by
+  cases n <;> cases b <;> cases v <;> native_decide
+lemma valueSurface (n b v : Bool) : SDepth0 (start n b v) (stage n b v (firstIndex n+5)) := by
+  obtain ⟨_,_,motion⟩ := firstSource n b v
+  have closed:=(motion.close_path (flags n b v ⟨0,by decide⟩).2.2.2.2.2.2.2.2.1 (path n b v ⟨0,by decide⟩)).1
+  exact closed.step (step n b v _ (by omega)) (zeros n b v).1 (zeros n b v).2.1 (bundleAt n b v _ (by omega))
+lemma valueFlags (n b v : Bool) : let k:=firstIndex n+5
+    (pair n b v k).2='[' ∧ (prep n b v k).allowDirectives=false ∧
+    (scanNextToken_dispatchFlowIndicators (FlowKeyActive (prep n b v k)) '[').toOption=some (some (stage n b v (k+1))) ∧
+    1≤(stage n b v (k+1)).flowLevel ∧ (stage n b v k).currentIndent<((prep n b v k).col:Int) ∧
+    (∀ j : Fin 4,0<j.val → j.val<valueLength v → 1≤(stage n b v (k+j.val)).flowLevel) ∧
+    goOut (stage n b v (k+valueLength v)).tokens.toList []=([.defineAnchor "a"]++valueEvents v,[]) := by
+  cases n <;> cases b <;> cases v <;> native_decide
+lemma valuePath (n b v : Bool) : FlowClosePath (stage n b v (firstIndex n+6)) (stage n b v (firstIndex n+5+valueLength v)) := by
+  have positive:=(valueFlags n b v).2.2.2.2.2.1
+  have zero:=(zeros n b v).2.2.1
+  cases v with
+  | false =>
+    exact .step (step n b false _ (by simp [valueLength];omega)) (positive ⟨2,by decide⟩ (by decide) (by decide))
+      (.close (step n b false _ (by simp [valueLength];omega)) zero)
+  | true =>
+    exact .step (step n b true _ (by simp [valueLength];omega)) (positive ⟨2,by decide⟩ (by decide) (by decide))
+      (.step (step n b true _ (by simp [valueLength];omega)) (positive ⟨3,by decide⟩ (by decide) (by decide))
+        (.close (step n b true _ (by simp [valueLength];omega)) zero))
+lemma completeFirst (n b v : Bool) {slot : SurfPos} {root : Fin (stage n b v (firstIndex n+5)).indents.size}
+    (current : OriginalSequenceImplicitValue (start n b v) [] [] (stage n b v (firstIndex n+5)) root slot [.defineAnchor "a"]) :
+    ∃ returned : Fin (stage n b v (firstIndex n+5+valueLength v)).indents.size,returned.val=root.val ∧
+      SDepth0 (start n b v) (stage n b v (firstIndex n+5+valueLength v)) ∧
+      OriginalSequenceMapCompleted (start n b v) [] ([.defineAnchor "a"]++valueEvents v) (stage n b v (firstIndex n+5+valueLength v)) returned slot := by
+  obtain ⟨character,_,raw,positive,proper,_,observed⟩ := valueFlags n b v
+  have walking:=walk n b v (firstIndex n+5) (by omega)
+  rw [character] at walking
+  obtain ⟨delta,returned,same,coupled,surface,completed⟩ := current.actual_flow_value (valueSurface n b v)
+    (bundleAt n b v _ (by omega)) (zeros n b v).2.1 walking (ok_of_toOption raw)
+    (step n b v _ (by omega)) positive proper (valuePath n b v)
+  have deltaEq : delta=valueEvents v := List.append_cancel_left (by
+    simpa only [List.nil_append] using congrArg Prod.fst (coupled.symm.trans observed))
+  subst delta
+  exact ⟨returned,same,surface,completed⟩
+lemma returnFlags (n b v : Bool) : let k:=firstIndex n+5+valueLength v
+    (pair n b v k).2='-' ∧ (prep n b v k).inFlow=false ∧
+    (scanNextToken_dispatchBlockIndicators (FlowKeyActive (prep n b v k)) '-').toOption=some (some (stage n b v (k+1))) ∧
+    (stage n b v k).peek?=some '\n' ∧ (stage n b v k).needIndentCheck=false ∧ LastTokenReal (stage n b v k).tokens ∧
+    (stage n b v k).line<(prep n b v k).line ∧ (stage n b v k).col≠0 ∧
+    rootIndex n b v<(stage n b v k).indents.size-1 ∧
+    ((stage n b v k).indents[rootIndex n b v]?).map IndentEntry.column=some ((prep n b v k).col:Int) := by
+  unfold LastTokenReal
+  cases n <;> cases b <;> cases v <;> native_decide
+/-- A single original slot survives the eventful flow value AND real dash
+return. The root identity and exact key/value prefix are exposed together. -/
+lemma returnedOriginal (n b v : Bool) : ∃ (slot : SurfPos)
+    (completedRoot : Fin (stage n b v (firstIndex n+5+valueLength v)).indents.size)
+    (returned : Fin (stage n b v (firstIndex n+6+valueLength v)).indents.size),
+    completedRoot.val=rootIndex n b v ∧ returned.val=rootIndex n b v ∧
+    OriginalSequenceMapCompleted (start n b v) [] ([.defineAnchor "a"]++valueEvents v)
+      (stage n b v (firstIndex n+5+valueLength v)) completedRoot slot ∧
+    OriginalSequencePending (start n b v) [] ([.defineAnchor "a"]++valueEvents v)
+      (stage n b v (firstIndex n+6+valueLength v)) returned slot ∧
+    SDepth0 (start n b v) (stage n b v (firstIndex n+6+valueLength v)) := by
+  obtain ⟨slot,root,index,parked⟩:=firstPark n b v
+  obtain ⟨completedRoot,sameCompleted,surface,current⟩:=completeFirst n b v parked
+  obtain ⟨character,block,raw,peek,nic,real,later,nonzero,below,row⟩:=returnFlags n b v
+  have walking:=walk n b v (firstIndex n+5+valueLength v) (by omega)
+  rw [character] at walking
+  have next : NextIsSep (stage n b v (firstIndex n+5+valueLength v)) := by unfold NextIsSep;rw [peek];decide
+  let landing : Fin (stage n b v (firstIndex n+5+valueLength v)).indents.size:=⟨rootIndex n b v,by omega⟩
+  have column : (stage n b v (firstIndex n+5+valueLength v)).indents[landing].column=((prep n b v (firstIndex n+5+valueLength v)).col:Int) := by
+    change ((stage n b v (firstIndex n+5+valueLength v)).indents[landing.val]?).map IndentEntry.column=_ at row
+    rw [Array.getElem?_eq_getElem landing.isLt] at row
+    exact Option.some.inj row
+  obtain ⟨returned,same,pending⟩:=current.actual_dash (bundleAt n b v _ (by omega)) walking block (ok_of_toOption raw)
+    next nic real later nonzero (by change completedRoot.val≤rootIndex n b v;omega) below column
+  have sizeStep : firstIndex n+5+valueLength v+1=firstIndex n+6+valueLength v := by omega
+  rw [sizeStep] at pending
+  have afterSurface:=surface.step (step n b v _ (by omega)) (zeros n b v).2.2.1 (by simpa only [sizeStep] using (zeros n b v).2.2.2)
+    (bundleAt n b v _ (by omega))
+  exact ⟨slot,completedRoot,returned,sameCompleted.trans index,same.trans (sameCompleted.trans index),current,pending,by simpa only [sizeStep] using afterSurface⟩
+lemma secondMapping (n b v : Bool) : ∃ (slot : SurfPos)
+    (returned : Fin (stage n b v (firstIndex n+6+valueLength v)).indents.size)
+    (completed : Fin (stage n b v (firstIndex n+12+valueLength v)).indents.size),
+    returned.val=rootIndex n b v ∧ completed.val=rootIndex n b v ∧
+    OriginalSequencePending (start n b v) [] ([.defineAnchor "a"]++valueEvents v)
+      (stage n b v (firstIndex n+6+valueLength v)) returned slot ∧
+    OriginalSequenceMapCompleted (start n b v) [] (([.defineAnchor "a"]++valueEvents v)++[.defineAnchor "a"])
+      (stage n b v (firstIndex n+12+valueLength v)) completed slot := by
+  obtain ⟨slot,_,returned,_,index,_,pending,surface⟩:=returnedOriginal n b v
+  have key2 : keyIndex n v ⟨1,by decide⟩=firstIndex n+6+valueLength v := by simp [keyIndex];omega
+  have e2 : beforeEvents v ⟨1,by decide⟩=[.defineAnchor "a"]++valueEvents v := rfl
+  have current2 : OriginalSequencePending (start n b v) [] (beforeEvents v ⟨1,by decide⟩)
+      (stage n b v (keyIndex n v ⟨1,by decide⟩)) (key2.symm ▸ returned) slot := by simpa only [key2,e2] using pending
+  obtain ⟨parkRoot,parkSame,parked⟩:=park n b v ⟨1,by decide⟩ current2 (by simpa only [key2] using surface)
+  have k5 : keyIndex n v ⟨1,by decide⟩+5=firstIndex n+11+valueLength v := by omega
+  have k6 : keyIndex n v ⟨1,by decide⟩+6=firstIndex n+12+valueLength v := by omega
+  have observations : let k:=keyIndex n v ⟨1,by decide⟩+5
+      (pair n b v k).2='d' ∧ (prep n b v k).inFlow=false ∧
+      (stage n b v k).currentIndent<((prep n b v k).col:Int) ∧
+      (scanNextToken_dispatchContent (FlowKeyActive (prep n b v k)) 'd').toOption=some (stage n b v (k+1)) := by
+    cases n <;> cases b <;> cases v <;> native_decide
+  obtain ⟨character,block,proper,raw⟩:=observations
+  have walking:=walk n b v (keyIndex n v ⟨1,by decide⟩+5) (by rw [k5];omega)
+  rw [character] at walking
+  obtain ⟨completed,same,done⟩:=parked.actual_leaf_with_key_events (bundleAt n b v _ (by rw [k5];omega)) walking block
+    (by decide) (by decide) (by decide) (by decide) (by decide) (ok_of_toOption raw) proper
+  rw [k6,e2] at done
+  refine ⟨slot,returned,completed,index,?_,pending,done⟩
+  exact same.trans (parkSame.trans index)
+lemma family (n b v : Bool) : CompletedOwnerFamily (start n b v)
+    (([.defineAnchor "a"]++valueEvents v)++[.defineAnchor "a"])
+    (stage n b v (firstIndex n+12+valueLength v)) := by
+  obtain ⟨_,_,_,_,_,_,current⟩:=secondMapping n b v
+  exact current.owner_family
+end FlowValueOriginalExecuted

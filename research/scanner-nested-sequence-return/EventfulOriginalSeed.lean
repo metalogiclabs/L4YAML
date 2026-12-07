@@ -75,7 +75,7 @@ lemma park (n b : Bool) (j : Fin 2) {root : Fin (stage n b (keyIndex n j)).inden
   obtain ⟨keyEvents,returned,same,coupled,produced⟩ := current.actual_flow_value_park surface
     (bundleAt n b _ (by unfold keyIndex; omega)) zero openingWalk openingRaw
     (step n b _ (by unfold keyIndex; omega)) positive proper fresh (by rw [active]; exact sync) openedSync
-    (path n b j) (Or.inl back) colonWalk block (ok_of_toOption colonRaw)
+    (path n b j) colonWalk block (ok_of_toOption colonRaw)
     (step n b _ (by unfold keyIndex; omega)) live nonempty
   have eventEq : beforeEvents j++keyEvents=beforeEvents j++[.defineAnchor "a"] := by
     simpa only [List.nil_append] using congrArg Prod.fst (coupled.symm.trans observed)

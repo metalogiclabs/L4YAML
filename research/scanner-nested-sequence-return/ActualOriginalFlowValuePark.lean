@@ -1,5 +1,6 @@
 import OriginalImplicitColon
 import ActualFlowKeyMetadata
+import ActualFlowCloseBack
 import FrozenOriginalSequence
 open L4YAML L4YAML.Scanner L4YAML.Surface
 open L4YAML.Proofs.Serialization.TraceOf
@@ -29,7 +30,7 @@ lemma OriginalSequencePending.actual_flow_value_park {start rootSlot : SurfPos} 
     (fresh : openPrep.simpleKey.pos=openPrep.currentPos)
     (sync : L4YAML.Proofs.FlowSync.FlowSync (FlowKeyActive openPrep))
     (openedSync : L4YAML.Proofs.FlowSync.FlowSync opened)
-    (flowPath : FlowClosePath opened read) (back : read.peekBack?=some ']' ∨ read.peekBack?=some '}')
+    (flowPath : FlowClosePath opened read)
     (walk : scanNextToken_preprocess read=.ok (some (prep,':'))) (block : prep.inFlow=false)
     (dispatch : scanNextToken_dispatchBlockIndicators prep ':'=.ok (some after))
     (actual : scanNextToken read=.ok (some after))
@@ -57,8 +58,8 @@ lemma OriginalSequencePending.actual_flow_value_park {start rootSlot : SurfPos} 
     FlowMotion.open openingStep zero positive openingWalk preparedFirst openEvents surface
       (open_step_bracket openingStep zero positive).1 bundle
   obtain ⟨colon,value,keyEvents,prepared,token,atValue,key,keyCoupled⟩ :=
-    motion.actual_implicit_key openingDispatch atFirst openZero sync openedSync positive openFresh
-      flowPath back walk dispatch block live nonempty
+    motion.actual_implicit_key_from_path openingDispatch atFirst openZero sync openedSync positive openFresh
+      flowPath walk dispatch block live nonempty
   have noTabsOpen:=motion.original_key_spaces openingDispatch atFirst openZero sync openedSync positive openFresh
     flowPath walk prepared dispatch block live nonempty
   have openInput : atOpen.input=before.input := by
