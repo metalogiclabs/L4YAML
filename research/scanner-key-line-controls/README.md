@@ -7,3 +7,5 @@ Nine multiline IMPLICIT-key inputs (quotes, nested quoted flow content, collecti
 REJECTED strategy: require every accepted flow key to have a no-break span. The explicit-key control shows why the next producer must be restricted to the actual implicit-key grammar role. That is already the target context of the qualified/candidate conversion family; explicit question keys use their original block-indented completion route.
 
 Next decisive work: derive no-break character-span evidence from the actual accepted implicit-key metadata and execution, retaining original source identity. Scanner line counters alone have not yet been coupled universally to SurfaceSpan.BreakBetween. The new event-preserving family consumes an existing located residue; it must not be paid by simply assuming a universal no-break property. All universal R2/B/BF and scanner-trace obligations remain OPEN.
+
+Packaging lineage: initial c862280d manifest named an ignored .log. It was corrected to tracked observations.txt before publication; no packaged replay is claimed for c862280d.
