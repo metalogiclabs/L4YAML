@@ -1,0 +1,118 @@
+{
+  "status": "WARRANTED within shared completed original-owner interface and repeated actual colon/value branches",
+  "source": "f65722884f4f51f8d3623910f87450f0b7449adf",
+  "tree": "9bae53aeef65c9b2cd1a6f0ce4fb589bb649d6f4",
+  "owner": "44b41bfcb907f86c52b3896288aa68059a2f176b",
+  "run": 47820102638,
+  "harness_commit": "549f204bf51bc959b9d3234e383fe58663e8b499",
+  "harness_tree": "8e08c6b734cea010455911f61ba691b273c815e5",
+  "checks": {
+    "fresh_modules": 153,
+    "lean_sources_matched": 177,
+    "before_proof_controls": 24,
+    "targeted_production_jobs": 299,
+    "current_cohort_profiles": 93,
+    "standard_only": 42,
+    "new_family_profiles": 12,
+    "new_standard_only": 2,
+    "raw_replay": [
+      [
+        3,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        76,
+        73
+      ],
+      [
+        5,
+        2
+      ],
+      [
+        72,
+        69
+      ],
+      [
+        146,
+        143
+      ],
+      [
+        206,
+        203
+      ],
+      [
+        206,
+        203
+      ],
+      [
+        210,
+        207
+      ],
+      [
+        240,
+        237
+      ],
+      [
+        246,
+        243
+      ],
+      [
+        7,
+        4
+      ]
+    ],
+    "unique_nonstandard_claims": 243,
+    "admissions": 1384,
+    "fresh": 243,
+    "cached": 1141,
+    "universal_retirements": 0,
+    "original_sources_recovered": 0
+  },
+  "qualification": {
+    "artifact_id": 16062570551,
+    "bytes": 1133522,
+    "sha256": "cafcb4da6f9f53e4248e46646f3dcf96d89eaa4ff6867a985b0f36311b7246c5",
+    "entries": 486,
+    "hash_checks": 1099,
+    "primary_bundles": 27,
+    "nested_parallel_bundles": 1
+  },
+  "publication": {
+    "artifact_id": 16061782030,
+    "bytes": 1298,
+    "sha256": "9bc7a161f50f231fb7a38f0ea6294a485fd5a37587ec5a0817468a1d3e79bc66",
+    "entries": 5,
+    "hash_checks": 4,
+    "ref": "research/scanner-completed-owner-family-item576-qualified",
+    "eof_before_after": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d"
+  },
+  "source_bundle": {
+    "bytes": 17808,
+    "sha256": "de44bf25bd14ceaf8355553d884251063b0ba72ed11c361471d1691c48e0d5fb",
+    "prerequisite": "9813bb58264f3480bf5b0912a9d370decddf9eff",
+    "prerequisite_receipt": "f093a84cdfad8856d03f3608c0519f5f2d9526dd"
+  },
+  "result": "Sequence-completed,value-completed and actual flow-close phases PRODUCE ONE CompletedOwnerFamily:paired original TraceOwner per actual mark plus exact current TSLYamlStream/live event coupling. No duplicate unrelated S owner. ONE actual colon/value producer serves all;after value returns SAME family. Generic colon metadata internally supplies post-row alignment/own-mark consumption.",
+  "execution": "Four root/nested compact/landed [&x a,*x] keys compose five actual flow steps,common family,real marked colon/proper value,common family. Two nested chains REPEAT SAME producer through outer colon AND final value. Marks[0,2]→[0]→[];nonempty defineAnchor/useAlias assurance prefix preserved throughout. erasedPrefixRefuted proves empty-prefix substitution impossible.",
+  "control": {
+    "commit": "1af8308d6bb04ff40fcc9fa46a40374ad7960e34",
+    "timing": "Generic adapter prototype preceded this control;control observed exact4 first closes/marks/events before concrete composed-chain proofs. Timing preserved honestly.",
+    "inputs": 4,
+    "actual_inside_steps_per_flow": 5
+  },
+  "scope": "Shared COMPLETED-key consumer interface,not universal B. Existing current phase adapters and physical later-line marked-colon/proper-reader guards remain. No caller after-owner/layout/route/row/consumed-mark premise. Old phase-specific colon/value producers,semantic fixtures,old broad constructor and legacy translations not used on closed paths.",
+  "open": [
+    "all3 GLOBAL R2 roots",
+    "universal all-phase original source/open-tail production/preservation and B/BF",
+    "remaining ScanTraceGap",
+    "remaining question/sequence/property/flow-opening/finished/EOF phases and physical alternatives",
+    "typed-stream sibling db75b63f/receipt33c7f8bf not integrated here",
+    "new sequence-continuation experiment after control7fc59066 not covered",
+    "full independent integrated default/native/bindings/API qualification"
+  ],
+  "limitations": "Production/runtime/parser/spec/tests/census/toolchain unchanged;EOF unchanged/separate;reviewed recovery0/12;universal retirements0;no closure PR."
+}
