@@ -1,0 +1,23 @@
+{
+  "commit": "6ff53bace047871126355ce6abbae91d5127193b",
+  "tree": "04d58d68257bc3795c7d407f09207e966f2c551a",
+  "qualified_base": "4032a7a4c942195efa8d1d46c38d9988f5e5c52d",
+  "upstream_statement_source": "f052eccc206c0b116ee36aae97d3a9de59329bc1",
+  "unchanged_upstream_proof_section_sha256": "414ffb54d329d5c3acbac108da2539907fb215aee4ab331fbf5f425d8d836903",
+  "production_imports_identical_between_item570_and_item571": true,
+  "iff_refuted": {
+    "raw_axioms": 4,
+    "standard": 3,
+    "independent_nonstandard_replays": 1
+  },
+  "verdict_refuted": {
+    "raw_axioms": 5,
+    "standard": 3,
+    "independent_nonstandard_replays": 2
+  },
+  "boundary": "Independent local replay of upstream authored refutation; no new scanner opening/history source proof; universal scanner correspondence remains open",
+  "file_hashes": {
+    "UpstreamVerdictRefutation.lean": "06b3fbb80520ca34e0fad8b789347ae9ccb12b1de3b6dfb93f4f04f562d3b515",
+    "upstream-item571-replay.txt": "6d7160bcb44e416275f4be7dec0890fd0b2299c8d1ff28cb27202e104f145e3f"
+  }
+}
