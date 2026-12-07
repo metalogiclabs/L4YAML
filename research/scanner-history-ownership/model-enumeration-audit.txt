@@ -1,0 +1,5 @@
+History standard boundary PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapSource.after_history: 2
+History standard boundary PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.trace_context_after_history: 1
+History standard boundary PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.whites_ending_at_zero: 3
+Opening adapter inherited boundary PASS: raw=23; replay=20/20; concrete key route still OPEN
+HistoryBoundary.lean:18:0: error: Disallowed old witness or bare-document shortcut: L4YAML.Proofs.Serialization.TraceOf.TLYamlStream.implicitContinue

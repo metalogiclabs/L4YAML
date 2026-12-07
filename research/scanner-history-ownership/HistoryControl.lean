@@ -21,7 +21,7 @@ namespace HistoryControl
 def accepted : List String := ["k:\n[a]: b", "- k:\n  [a]: b", "? \n[a]: b", "k: &x\n[a]: b", "k: !t\n[a]: b"]
 def refused : List String := ["k:\n[a]", "-\n[a]"]
 example : accepted.all (fun s => (scan s).isOk && (TokenParser.parseYaml s).isOk) := by native_decide
-example : refused.all (fun s => !(TokenParser.parseYaml s).isOk) := by native_decide
+example : refused.all (fun s => !(scan s).isOk && !(TokenParser.parseYaml s).isOk) := by native_decide
 def underRuns (input : String) : List (Nat × Nat) := Id.run do
   let mut state := scanSeed input
   let mut rows := []
