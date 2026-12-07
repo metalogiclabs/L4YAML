@@ -1,0 +1,18 @@
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.freeze;raw=3;replay=0/0;fresh=0;cached=0
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalSequence.restrict;raw=3;replay=0/0;fresh=0;cached=0
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalSequence.transport;raw=3;replay=0/0;fresh=0;cached=0
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalSequence.flow_step;raw=3;replay=0/0;fresh=0;cached=0
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.FrozenOriginalSequence.flow_path;raw=3;replay=0/0;fresh=0;cached=0
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.proper_sequence_flow_separation;raw=3;replay=0/0;fresh=0;cached=0
+Original-sequence-flow profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.actual_flow_source;raw=23;replay=20/20;fresh=20;cached=0
+Original-sequence-flow profile PASS:OriginalSequenceFlowExecuted.original;raw=30;replay=27/27;fresh=7;cached=20
+Original-sequence-flow profile PASS:OriginalSequenceFlowExecuted.surface;raw=78;replay=75/75;fresh=49;cached=26
+Original-sequence-flow profile PASS:OriginalSequenceFlowExecuted.opening;raw=79;replay=76/76;fresh=0;cached=76
+Original-sequence-flow profile PASS:OriginalSequenceFlowExecuted.path;raw=5;replay=2/2;fresh=0;cached=2
+Original-sequence-flow profile PASS:OriginalSequenceFlowExecuted.closed;raw=80;replay=77/77;fresh=1;cached=76
+Original-sequence-flow admissions:roots=12;standardOnly=6;unique=77;admissions=277;cached=200
+Actual pending sequence→flow open PRODUCES SAME original root/slot/sources and BOTH open return paths,located separation/flow layout and live FlowAt.
+No caller after source/owner,layout,separation,route,universal under-run ban or explicit-key-column bound.
+Real anchored [&a a] execution USES the producer and arbitrary actual first-close transport;Depth0 and nonempty event delta both produced.
+Before-key prefix and newly read key events remain distinct;positive implicit colon/value/ancestor thaw still OPEN.
+Local candidate;original broad ban/P171/Boolean policy unchanged;all3 GLOBAL R2/B/BF/ScanTraceGap OPEN;retirements0.

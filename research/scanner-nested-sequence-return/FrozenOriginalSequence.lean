@@ -50,10 +50,11 @@ lemma OriginalSequencePending.freeze {start rootSlot : SurfPos} {prior events : 
 
 /-- Transport freezes only the original rows/marks/source and open hole.
 The actual flow grammar and event accumulator are NOT reset or copied. -/
-lemma FrozenOriginalSequence.transport {start rootSlot : SurfPos} {prior events : List Event}
+lemma FrozenOriginalSequence.restrict {start rootSlot : SurfPos} {prior events : List Event}
     {before after : ScannerState} {root : Fin before.indents.size}
     (current : FrozenOriginalSequence start rootSlot prior events before root)
-    (rows : after.indents=before.indents) (marks : after.pendingKeys=before.pendingKeys)
+    (rows : after.indents=before.indents)
+    (cover : ∀ c ∈ L4YAML.Proofs.RegisterWitness.markedCols after,c ∈ L4YAML.Proofs.RegisterWitness.markedCols before)
     (input : after.input=before.input) :
     ∃ returned : Fin after.indents.size,returned.val=root.val ∧
       FrozenOriginalSequence start rootSlot prior events after returned := by
@@ -64,15 +65,12 @@ lemma FrozenOriginalSequence.transport {start rootSlot : SurfPos} {prior events 
   have parentRow : after.indents[actualParent]=before.indents[parent] := by simp only [rows]; rfl
   have rootWidth : width after returned=width before root := by simp only [width,rootRow]
   have parentWidth : width after actualParent=width before parent := by simp only [width,parentRow]
-  have cover : ∀ c ∈ L4YAML.Proofs.RegisterWitness.markedCols after,c ∈ L4YAML.Proofs.RegisterWitness.markedCols before := by
-    simpa only [L4YAML.Proofs.RegisterWitness.markedCols,ScannerState.indentColumns,rows,marks]
-      using (fun (c : Nat) (member : c ∈ L4YAML.Proofs.RegisterWitness.markedCols before) => member)
   have path := sequenceFramePath_reindex rows (show returned.val=root.val from rfl) rootRow
   have targetS : SeqFill after returned rootSlot=SeqFill before root rootSlot := by funext ending; simp only [SeqFill,rootWidth]
   have targetT : TraceSeqFill after returned rootSlot=TraceSeqFill before root rootSlot := by funext ending actual; simp only [TraceSeqFill,rootWidth]
   refine ⟨returned,rfl,current.original.reindex rootRow (fun c member _ => cover c member),
     current.retained.reindex rootRow (fun c member _ => cover c member),?_,?_,
-    current.sources.restrict (RowsFrom.of_eq rows) cover,
+    MappingSourcePairs.restrict current.sources (RowsFrom.of_eq rows) cover,
     slot,actualParent,?_,?_,source.reindex parentRow (fun c member _ => cover c member),
     retained.reindex parentRow (fun c member _ => cover c member),?_,?_,?_⟩
   · intro c member
@@ -95,6 +93,19 @@ lemma FrozenOriginalSequence.transport {start rootSlot : SurfPos} {prior events 
   · intro ending actual item
     rw [targetT,path]
     exact routeT ending actual (parentWidth ▸ item)
+
+/-- Exact rows/marks transport is the special case of physical mark restriction. -/
+lemma FrozenOriginalSequence.transport {start rootSlot : SurfPos} {prior events : List Event}
+    {before after : ScannerState} {root : Fin before.indents.size}
+    (current : FrozenOriginalSequence start rootSlot prior events before root)
+    (rows : after.indents=before.indents) (marks : after.pendingKeys=before.pendingKeys)
+    (input : after.input=before.input) :
+    ∃ returned : Fin after.indents.size,returned.val=root.val ∧
+      FrozenOriginalSequence start rootSlot prior events after returned := by
+  have cover : ∀ c ∈ L4YAML.Proofs.RegisterWitness.markedCols after,c ∈ L4YAML.Proofs.RegisterWitness.markedCols before := by
+    simpa only [L4YAML.Proofs.RegisterWitness.markedCols,ScannerState.indentColumns,rows,marks]
+      using (fun (c : Nat) (member : c ∈ L4YAML.Proofs.RegisterWitness.markedCols before) => member)
+  exact FrozenOriginalSequence.restrict (after:=after) current rows cover input
 
 /-- Every actual positive-depth scanner step,including the final close,
 keeps the SAME original hole. Actual event changes remain with FlowAt. -/

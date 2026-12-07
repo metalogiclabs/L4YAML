@@ -60,3 +60,6 @@ ImplicitFlowEventControl
 ImplicitFlowEventBoundary
 FrozenOriginalSequence
 FrozenOriginalSequenceBoundary
+OriginalSequenceFlowOpening
+OriginalSequenceFlowExecuted
+OriginalSequenceFlowBoundary

@@ -1,3 +1,34 @@
+# Actual original sequence flow opening and eventful close — LOCAL CANDIDATE
+
+The SAME pending root now PRODUCES its frozen original sources/both open
+outer paths plus the actual opening's layout,separation and live FlowAt.
+The actual anchored [&a a] execution USES this producer and actual first-
+close preservation,producing Depth0 and the nonempty defineAnchor delta.
+The BEFORE-key prefix remains distinct from the read-key delta throughout.
+Positive event-preserving implicit colon/value/ancestor thaw remains OPEN.
+
+FrozenOriginalSequence.restrict permits actual mark restriction through
+the opening preprocess;the exact rows/marks transport API is retained as
+its wrapper. This avoids an extra explicit-key-column bound. Geometry,
+mark restriction,source reindex,open paths and the flow route are produced
+internally from the actual transition. No caller after owner/source,
+separation,layout,route,under-run exclusion or new semantic assumption.
+
+All3 new modules and refactored freeze compile. Full12-root local audit
+PASS:6 standard-only;77 unique Boolean claims/277 admissions/200 cached.
+Producer23/20;actual root30/27;actual surface78/75;opening79/76;close80/77.
+Broad original ban/P171 control,input/source/history dependencies and all
+Boolean gates PASS. The initial local memory failure and exact old-source
+comparison are preserved;serial2560MiB replay succeeds. No new axiom,
+sorry,production/scanner/parser/guard edit or global retirement.
+
+This follows local acd2d078;ongoing independent47893765182 covers ONLY
+its frozen predecessor a40daea6 (216 modules). These later flow sources
+need their own independent replay after the event-preserving cycle closes.
+EOFcd7163c6 remains exact/separate. All3 GLOBAL R2/B/BF/ScanTraceGap OPEN.
+
+## Preserved preceding flow-event/freeze record
+
 # Flow event boundary and original open-hole freeze — LOCAL CANDIDATE
 
 This follow-on descends from frozen item578 sourcea40daea6,which is being
