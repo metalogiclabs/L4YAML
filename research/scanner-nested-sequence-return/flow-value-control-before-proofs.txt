@@ -1,0 +1,47 @@
+Flow-value control:nested=false;landed=false;anchorValue=false;accepted=true;events=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.useAlias "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"]
+Flow-value control:nested=false;landed=false;anchorValue=true;accepted=true;events=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "v",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"]
+Flow-value control:nested=false;landed=true;anchorValue=false;accepted=true;events=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.useAlias "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"]
+Flow-value control:nested=false;landed=true;anchorValue=true;accepted=true;events=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "v",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"]
+Flow-value control:nested=true;landed=false;anchorValue=false;accepted=true;events=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.useAlias "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"]
+k=0;peek=some '?';offset=0;flow=0;marks=[]
+k=1;peek=some '?';offset=1;flow=0;marks=[0]
+k=2;peek=some '-';offset=3;flow=0;marks=[0, 2]
+k=3;peek=some '[';offset=5;flow=0;marks=[0, 2]
+k=4;peek=some '&';offset=7;flow=1;marks=[0, 2]
+k=5;peek=some 'a';offset=9;flow=1;marks=[0, 2]
+k=6;peek=some ']';offset=11;flow=1;marks=[0, 2]
+k=7;peek=some ':';offset=12;flow=0;marks=[0, 2]
+k=8;peek=some '[';offset=13;flow=0;marks=[0, 2]
+k=9;peek=some '&';offset=15;flow=1;marks=[0, 2]
+k=10;peek=some 'b';offset=17;flow=1;marks=[0, 2]
+k=11;peek=some ']';offset=19;flow=1;marks=[0, 2]
+k=12;peek=some '-';offset=20;flow=0;marks=[0, 2]
+k=13;peek=some '[';offset=26;flow=0;marks=[0, 2]
+k=14;peek=some '&';offset=28;flow=1;marks=[0, 2]
+k=15;peek=some 'a';offset=30;flow=1;marks=[0, 2]
+k=16;peek=some ']';offset=32;flow=1;marks=[0, 2]
+k=17;peek=some ':';offset=33;flow=0;marks=[0, 2]
+k=18;peek=some 'd';offset=34;flow=0;marks=[0, 2]
+k=19;peek=some ':';offset=36;flow=0;marks=[0, 2]
+k=20;peek=some 'e';offset=40;flow=0;marks=[0]
+k=21;peek=some ':';offset=42;flow=0;marks=[0]
+k=22;peek=some 'f';offset=44;flow=0;marks=[]
+Flow-value control:nested=true;landed=false;anchorValue=true;accepted=true;events=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "v",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"]
+Flow-value control:nested=true;landed=true;anchorValue=false;accepted=true;events=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.useAlias "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"]
+Flow-value control:nested=true;landed=true;anchorValue=true;accepted=true;events=[L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "v",
+ L4YAML.Proofs.Serialization.SerializationWellFormed.Event.defineAnchor "a"]
