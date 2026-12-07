@@ -1,0 +1,5 @@
+# Strict sequence R2 source qualification
+
+Candidate source40daec5a5ced6a61bbb9c926e86ecb4fca2fe8e9, tree5b06c8b3c15d7304d73be1ab75b816845ae6a40b, over independently qualified455b576b on exact owner4c475159. Delta bundle SHA256abd353fc40521f2a03303c608b908491dd31e832bba3a0e868642122c91ab52f. Restore the preserved qualified document-prefix base bundle before this delta.
+
+Actual question->compact dash produces original sequence ownership and both exact strict sequence-side R2 payloads. The completed item's syntax comes from actual ContentBridge.content_leaf_at. Local connected audits replay40/40 and60/60 raw nonstandard claims and require an actual live ancestor0. The earlier indexed-metadata replay rejection and its corrected lineage are preserved in source. No guard/replay exemptions. Fresh local/full hosted bounded qualifications determine promotion; generic source production, universal R2/B/BF and nonempty entry histories stay OPEN. No closure PR or full integrated universal qualification is claimed.
