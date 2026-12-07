@@ -1,3 +1,34 @@
+# Flow event boundary and original open-hole freeze — LOCAL CANDIDATE
+
+This follow-on descends from frozen item578 sourcea40daea6,which is being
+independently replayed in47893765182. That run does NOT cover these later
+files. Control9df83f30 was compiled/executed and committed before proofs.
+
+12/12 actual flow-key inputs accepted;24 actual outer closes preserved
+original rows/marks;16 closes add a nonempty anchor-event delta. Thus the
+scalar zero-event phase cannot be reused by forgetting the read events.
+The real [&a a] close machine-refutes OriginalSequenceImplicitRead with
+empty prior/events. Prefix projection/refutation are standard-only;the
+actual counterexample replays exactly one closed Boolean claim (raw4/1).
+
+FrozenOriginalSequence is PRODUCED from the SAME pending root. Its root,
+slot,both paired sources,recursive retention,actual row-derived open paths
+and BEFORE-key assurance prefix survive every actual positive-flow step
+and arbitrary first-close path,including nested/event-bearing content.
+All4 new generic profiles are standard-only (raw3/0). The changing cursor,
+new assurance delta and live park remain with FlowAt;none is copied into
+the frozen record. Broad original construction ban/P171 control and source
+shape/dependency gates PASS. Both original slots/sources remain linked.
+
+LOCAL only. Positive flow opening/thaw into an event-bearing implicit-map
+cycle and the shared history extension remain OPEN. The next producer
+must keep before-key prefix and key-read delta separate,then append that
+delta exactly once when the actual colon resolves the role. Universal B/BF,
+all3 GLOBAL R2 and ScanTraceGap remain OPEN;universal retirements0. No
+production/scanner/parser/guard changes or new assumption. EOF exact/separate.
+
+## Preserved preceding source record
+
 # Item578 integration — CANDIDATE, independent replay pending
 
 Exact locally audited proof527d43aa/tree1d2e469b is integrated with actual

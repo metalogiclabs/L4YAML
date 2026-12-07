@@ -56,3 +56,7 @@ OriginalImplicitExecuted
 OriginalImplicitHistoryExecuted
 OriginalImplicitColonReturn
 OriginalImplicitBoundary
+ImplicitFlowEventControl
+ImplicitFlowEventBoundary
+FrozenOriginalSequence
+FrozenOriginalSequenceBoundary
