@@ -1,0 +1,3 @@
+# Frozen execution-derived under-run route qualification
+
+Source72fea8605520ba7e326420807aa94c2c4a5cb862/tree57b1dfc97e42674e8cd9e555e6296c056db8b0d8; parent qualified3aa11c6c. Eight checked source bundle layers. Local outer route115/115 and actual opening117/117 Boolean replay. Actual accepted future closed flow and actual full colon step produce FlowRoute and FlowAt, with same original source. No written future key, after source, bare-document append, runtime or guard change. TImplicitKey at blockKey, universal production/openings/R2/B/BF remain OPEN. Independent exact-source qualification required before promotion.
