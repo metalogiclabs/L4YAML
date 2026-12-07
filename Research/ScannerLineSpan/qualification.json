@@ -1,0 +1,58 @@
+{
+  "status": "WARRANTED within declared preprocessing boundary",
+  "source_commit": "6997da7c401795abacfd9b7d7c9545c2b2f5142b",
+  "source_tree": "916e35d282556e65a5c346c3c5e8c06885a6ffea",
+  "owner_commit": "1d50c91879c8647851f424cbcddec4028366c1c6",
+  "run_id": 47737309185,
+  "run_url": "https://github.com/metalogiclabs/L4YAML/actions/runs/47737309185",
+  "harness_commit": "e101ea9df60d962b794ecef9835547bdc8540b59",
+  "qualification_job": 146360252322,
+  "publication_job": 146360706044,
+  "fresh_private_modules": 6,
+  "proof_control_lean_sources": 8,
+  "standard_foundation_profiles": 29,
+  "controls_before_proofs": 3,
+  "production_build_jobs": 299,
+  "previous_qualified_source": "10a7ba9df2b4866017c1d71d364ecf7c79bd3655",
+  "previous_semantic_sources_recompiled": false,
+  "previous_research_byte_guard": true,
+  "externally_pinned_bundles": 10,
+  "source_bundle": {
+    "bytes": 39289,
+    "sha256": "fa276900f8c51286e8a5c377d81604a1b92dab26a5b6993ebe6306902e29de29"
+  },
+  "artifacts": [
+    {
+      "id": 16023947476,
+      "bytes": 239731,
+      "sha256": "12ae9e2e7893ac10ad781bbe33d0d8bfc8f43a6ce6219f0483f0b1fdbe2e1e34",
+      "entries": 41,
+      "verified_hash_assertions": 61
+    },
+    {
+      "id": 16024935817,
+      "bytes": 1272,
+      "sha256": "635bf10a33386badd79dbe975dd1950040b911c9376e038f46ec2ce72870c08a",
+      "entries": 5,
+      "verified_hash_assertions": 4
+    }
+  ],
+  "published_branch": "research/scanner-line-span-item573-qualified",
+  "original_eof": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+  "original_eof_before_after_unchanged": true,
+  "universal_roots_retired": 0,
+  "original_reviewed_sources_recovered": 0,
+  "remaining": [
+    "scalar/flow read integration",
+    "original implicit-role key line/span production",
+    "universal original ownership/source and phase preservation",
+    "closeThenBlock.h_vpack",
+    "pendingBlock.h_kslot",
+    "pendingBlockContent.h_kslot",
+    "universal B/BF",
+    "all remaining ScanTraceGap assumptions",
+    "full independent integrated qualification",
+    "review-ready closure PR"
+  ],
+  "upstream_contribution": "Owner item573 produces bracket/no-directive-residue in the fold; not attributed to this research."
+}
