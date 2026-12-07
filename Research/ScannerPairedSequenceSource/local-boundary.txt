@@ -1,0 +1,11 @@
+Paired original sequence standard profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlotPair.reindex; raw=2
+Paired original sequence standard profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlotPair.preprocess; raw=3
+Paired original sequence standard profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlotPair.content; raw=3
+Paired original sequence standard profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlotPair.pending_block_pack; raw=2
+Paired original sequence standard profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlotPair.pending_content_pack; raw=2
+Paired original sequence standard profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqOpening.parent_le_child; raw=2
+Paired original sequence standard profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqOpening.embed; raw=2
+Paired original sequence standard profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqOpening.trace_embed; raw=2
+Paired original sequence standard profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ParentSlotPair.sequence_source; raw=2
+Sequence role retains both whole-source contexts and arbitrary remaining tail, independently of actual row kind; exact existing two sequence R2 payloads reused.
+Current-phase universal dash source/opening/row production and live T park remain OPEN; these conditional constructors are a local candidate only. Global B/BF and all3 R2 roots remain OPEN.

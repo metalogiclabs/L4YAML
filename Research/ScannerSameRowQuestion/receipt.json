@@ -1,0 +1,92 @@
+{
+  "status": "WARRANTED within exact universal same-row question phase preservation boundary",
+  "source": "4d226aa744040d9ba354bcf0aaf8d34b666a4ff3",
+  "tree": "62e167758fff07c2c322be94a624eb8fd58df7b9",
+  "owner": "44b41bfcb907f86c52b3896288aa68059a2f176b",
+  "run": 47762132537,
+  "harness_commit": "1ad349172477f8bbdb04c150f72441c897cf571f",
+  "harness_tree": "4c483df881c94769fa76a07638b44eec251dc435",
+  "result": "Current paired question phase plus ScanBundle and real same-column question preprocess/block/conditional dispatch PRODUCES completed S/T empty-entry histories, actual retained row, original paired after-source, all older map contexts and live T question park. No caller after-row/source/history/parent/opening.",
+  "checks": {
+    "fresh_modules": 114,
+    "lean_sources_matched": 130,
+    "before_proof_controls": 16,
+    "production_jobs": 299,
+    "new_standard_roots": 4,
+    "generic_live_phase": {
+      "raw": 5,
+      "replayed": 2
+    },
+    "actual_phase": {
+      "raw": 34,
+      "replayed": 31
+    },
+    "actual_current": {
+      "raw": 36,
+      "replayed": 33
+    },
+    "required_diagnostic_filter": "executed; no unexpected error/sorry",
+    "universal_R2_retirements": 0,
+    "original_missing_sources_recovered": 0
+  },
+  "qualification": {
+    "artifact_id": 16035555131,
+    "size": 757958,
+    "sha256": "075f7bf8cfb5514891421fdd11c57fe0c5ad754bd8aac26043d684772fec2f60",
+    "entries": 326,
+    "hash_checks": 691,
+    "primary_bundles": 18,
+    "nested_parallel_bundles": 1
+  },
+  "publication": {
+    "artifact_id": 16035655200,
+    "size": 1288,
+    "sha256": "987a9ceaa5433194921833b95de01e56cb01f7ecf3444d2dc92aa8a462ecbc36",
+    "entries": 5,
+    "hash_checks": 4,
+    "ref": "research/scanner-same-row-question-item576-qualified",
+    "eof_before_after": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d"
+  },
+  "source_bundle": {
+    "size": 16389,
+    "sha256": "509acd388d5e5e105c3e38a20b852049fc040e5c976691538ca226b34db0b492"
+  },
+  "control": {
+    "inputs": 28,
+    "same_row": 20,
+    "other_or_refused": 8,
+    "whole_scan_accepts": 24,
+    "refutations": 0
+  },
+  "lineage": "Supersedes local-only b4d40112 history export at BEFORE row. Actual no-pop metadata now produces AFTER row/live phase. Prior exact control preserved byte-for-byte.",
+  "next_local_candidate": {
+    "source": "0e1155422f6e329e1fdcbcb7b3edf3c9f4180637",
+    "tree": "23a44d573de18f9dc09e207975a8387d668abe3b",
+    "bundle_size": 9689,
+    "bundle_sha256": "c4ff52778e6e20f6379195040bfb4bea6837043a993adcce582417c7d4291caf",
+    "status": "Local-only CANDIDATE;9 generic standard-only profiles passed; NOT covered by run47762132537",
+    "result": "Paired SeqSlot source retains original S/T contexts over current item and arbitrary remaining sequence tail, independently of row kind; compact/landed geometry and original paired-parent embedding reuse exact existing two sequence R2 consumers.",
+    "control": {
+      "inputs": 81,
+      "reached_roles": 54,
+      "mapping_kind_sequence_roles": 27,
+      "landed": 36,
+      "other_or_refused": 27,
+      "whole_scan_accepts": 54,
+      "refutations": 0,
+      "counts_note": "Whole-input accepts counted separately from reached-role counts"
+    },
+    "unpaid": "Actual universal dash parent/opening/selected-row/marked-bound production; all older map/sequence role preservation; live T park and current-phase assembly remain OPEN. Conditional constructors are not a global retirement.",
+    "next": "Current paired question plus actual dash walk/dispatch at or right of top must derive these inputs, including equal-column landed sequence roles, without after-row/source/opening premises."
+  },
+  "open": [
+    "dedented question and scalar/property/sequence/finished phases",
+    "all-phase original ownership/history/role production and preservation",
+    "B/BF",
+    "all three R2 roots",
+    "remaining ScanTraceGap fields",
+    "exact combined sibling integration",
+    "full independent default/native/bindings/API integrated qualification"
+  ],
+  "limitations": "Private exact-source qualification only, no full native/bindings/API integration. EOF remains separate. Strong grammar biconditional separate P171/P175 mismatches. No closure PR."
+}
