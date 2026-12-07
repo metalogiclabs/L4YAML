@@ -1,0 +1,42 @@
+{
+  "source": "c6d76c22dfa1f7d4d6c26869e76bc3828403f3c1",
+  "tree": "59ee3a0833c68de8076a5985bebfc21b2a009a8d",
+  "owner": "44b41bfcb907f86c52b3896288aa68059a2f176b",
+  "prerequisite": "8f0e3d56e74f4ec6fd97e247147167f40432a4c8",
+  "bundle_bytes": 6995,
+  "bundle_sha256": "e024151ebe9905608ed0e3d531043e9495363f3f4018c8e46213181a125121b5",
+  "new_profiles": 6,
+  "new_standard_only": 0,
+  "profiles_raw_replay": [
+    [
+      94,
+      91
+    ],
+    [
+      154,
+      151
+    ],
+    [
+      154,
+      151
+    ],
+    [
+      154,
+      151
+    ],
+    [
+      154,
+      151
+    ],
+    [
+      164,
+      161
+    ]
+  ],
+  "expected_fresh_modules": 179,
+  "expected_lean_files": 205,
+  "expected_controls": 26,
+  "expected_cohort_profiles": 181,
+  "expected_standard_only": 82,
+  "global_retirements": 0
+}
