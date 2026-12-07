@@ -84,7 +84,7 @@ jobs:
           git bundle verify ../evidence/Research/ScannerRuntimeKeyReturn/source.bundle
           git fetch ../evidence/Research/ScannerRuntimeKeyReturn/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b
-          printf '%s  %s\\n' 734eef6edff03230ad2946522f5f29c250ffea44ed410cba55b27a3347684547 ../evidence/Research/ScannerFreshEmptyReturn/source.bundle | sha256sum --strict -c
+          printf '%s  %s\n' 734eef6edff03230ad2946522f5f29c250ffea44ed410cba55b27a3347684547 ../evidence/Research/ScannerFreshEmptyReturn/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerFreshEmptyReturn/source.bundle
           git fetch ../evidence/Research/ScannerFreshEmptyReturn/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
@@ -242,7 +242,7 @@ jobs:
           git bundle verify Research/ScannerRuntimeKeyReturn/source.bundle
           git fetch Research/ScannerRuntimeKeyReturn/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = dc914ce83cb16f4e7a4c797fd6c401203fd9ce5b
-          printf '%s  %s\\n' 734eef6edff03230ad2946522f5f29c250ffea44ed410cba55b27a3347684547 Research/ScannerFreshEmptyReturn/source.bundle | sha256sum --strict -c
+          printf '%s  %s\n' 734eef6edff03230ad2946522f5f29c250ffea44ed410cba55b27a3347684547 Research/ScannerFreshEmptyReturn/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerFreshEmptyReturn/source.bundle
           git fetch Research/ScannerFreshEmptyReturn/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
