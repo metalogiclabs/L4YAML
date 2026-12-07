@@ -1,0 +1,8 @@
+History/opening controls: 5 accepted; 2 parser-refused; native semantic witnesses absent
+"k:\n[a]: b": underRuns=[(0, 1)]; scanner=true; parser=true
+"- k:\n  [a]: b": underRuns=[(2, 3)]; scanner=true; parser=true
+"? \n[a]: b": underRuns=[(0, 1)]; scanner=true; parser=true
+"k: &x\n[a]: b": underRuns=[(0, 1)]; scanner=true; parser=true
+"k: !t\n[a]: b": underRuns=[(0, 1)]; scanner=true; parser=true
+"k:\n[a]": underRuns=[(0, 1)]; scanner=false; parser=false
+"-\n[a]": underRuns=[(0, 1)]; scanner=false; parser=false
