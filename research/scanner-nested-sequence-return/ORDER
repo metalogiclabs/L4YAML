@@ -58,17 +58,33 @@ OriginalImplicitColonReturn
 OriginalImplicitBoundary
 ImplicitFlowEventControl
 ImplicitFlowEventBoundary
+<<<<<<< HEAD
 FrozenOriginalSequence
 FrozenOriginalSequenceBoundary
 OriginalSequenceFlowOpening
 OriginalSequenceFlowExecuted
 OriginalSequenceFlowBoundary
+=======
+>>>>>>> 21dae2b5ba933dcb641a7afdb79eb6c1418f61de
 EventfulFlowImplicitKey
 EventfulImplicitFrames
 EventfulFlowExecuted
 EventfulFlowContextExecuted
 EventfulFlowBoundary
+<<<<<<< HEAD
 ActualFlowCloseControl
 ActualFlowCloseBack
 ActualFlowCloseExecuted
 ActualFlowCloseBoundary
+=======
+FrozenOriginalSequence
+FrozenOriginalSequenceBoundary
+OriginalImplicitEventReturn
+ActualFlowKeyMetadata
+ActualOriginalFlowValuePark
+EventfulOriginalSeed
+EventfulOriginalCycle
+EventfulOriginalR2
+EventfulOriginalAncestorReturn
+EventfulValueBoundary
+>>>>>>> 21dae2b5ba933dcb641a7afdb79eb6c1418f61de

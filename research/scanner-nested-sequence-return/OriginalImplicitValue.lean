@@ -15,17 +15,19 @@ namespace L4YAML.Proofs.Serialization.TraceOf.OwnerSource
 /-- Actual implicit value reading completes the entry while preserving
 its mapping tail and BOTH outer routes to the SAME original root. The
 value may begin to the right of the saved-key row's ordinary floor. -/
-lemma OriginalSequenceImplicitValue.actual_leaf {start rootSlot : SurfPos} {prior events : List Event}
+lemma OriginalSequenceImplicitValue.actual_leaf_with_key_events {start rootSlot : SurfPos} {prior events keyEvents : List Event}
     {before prep after : ScannerState} {root : Fin before.indents.size} {ch : Char}
-    (current : OriginalSequenceImplicitValue start prior events before root rootSlot) (bundle : ScanBundle before)
+    (current : OriginalSequenceImplicitValue start prior events before root rootSlot keyEvents) (bundle : ScanBundle before)
     (walk : scanNextToken_preprocess before=.ok (some (prep,ch))) (block : prep.inFlow=false)
     (amp : ch≠'&') (alias : ch≠'*') (tag : ch≠'!') (literal : ch≠'|') (folded : ch≠'>')
     (raw : scanNextToken_dispatchContent
       (if prep.allowDirectives then {prep with allowDirectives:=false,documentEverStarted:=true} else prep) ch=.ok after)
     (proper : before.currentIndent<(prep.col:Int)) :
     ∃ returned : Fin after.indents.size,returned.val=root.val ∧
-      OriginalSequenceMapCompleted start prior events after returned rootSlot := by
-  obtain ⟨first,value,child,blockPos,closed,opened,top,below,mapping,pair,keep,corr,column,state,_,coupled,routeS,routeT⟩ := current.focus
+      OriginalSequenceMapCompleted start prior (events++keyEvents) after returned rootSlot := by
+  obtain ⟨first,value,child,blockPos,closed,opened,top,below,mapping,pair,keep,corr,column,state,_,coupledRaw,routeS,routeT⟩ := current.focus
+  have coupled : closed++opened=prior++(events++keyEvents) := by
+    simpa only [List.append_assoc] using coupledRaw
   have currentIndent : before.currentIndent=before.indents[child].column := by
     have last := L4YAML.Proofs.IndentStackMono.currentIndent_eq_last bundle.base.size_pos
     change before.currentIndent=before.indents[child.val].column
@@ -53,7 +55,7 @@ lemma OriginalSequenceImplicitValue.actual_leaf {start rootSlot : SurfPos} {prio
     rw [targetS,path]
     exact routeS mid (nodeS mid comments)
   have trace : ∀ mid,SSLComments gram mid →
-      TResumeFrames (TraceSeqFill after returned rootSlot) (sequenceFramePath after returned) mid events := by
+      TResumeFrames (TraceSeqFill after returned rootSlot) (sequenceFramePath after returned) mid (events++keyEvents) := by
     intro mid comments
     rw [targetT,path]
     simpa only [List.append_nil] using routeT mid [] (nodeT mid comments)
@@ -62,7 +64,7 @@ lemma OriginalSequenceImplicitValue.actual_leaf {start rootSlot : SurfPos} {prio
   have afterPending : TPendingNode start after false blockPos scan closed opened [] :=
     .pendingContent blockPos scan gram closed opened (by
       intro mid comments
-      have paid := current.original.trace mid (events++[]) (routeT mid [] (nodeT mid comments)).close
+      have paid := current.original.trace mid ((events++keyEvents)++[]) (routeT mid [] (nodeT mid comments)).close
       simpa only [List.append_nil,coupled] using paid) whites offset
   refine ⟨returned,rfl,current.original.reindex rootRow (fun c member _ => cover c member),
     current.retained.reindex rootRow (fun c member _ => cover c member),?_,?_,
@@ -76,5 +78,17 @@ lemma OriginalSequenceImplicitValue.actual_leaf {start rootSlot : SurfPos} {prio
     have row : after.indents[level]=before.indents[former] := by simp only [rows]; rfl
     rw [row]
     exact current.outer former above (by simpa only [rows] using belowTop)
+
+lemma OriginalSequenceImplicitValue.actual_leaf {start rootSlot : SurfPos} {prior events : List Event}
+    {before prep after : ScannerState} {root : Fin before.indents.size} {ch : Char}
+    (current : OriginalSequenceImplicitValue start prior events before root rootSlot) (bundle : ScanBundle before)
+    (walk : scanNextToken_preprocess before=.ok (some (prep,ch))) (block : prep.inFlow=false)
+    (amp : ch≠'&') (alias : ch≠'*') (tag : ch≠'!') (literal : ch≠'|') (folded : ch≠'>')
+    (raw : scanNextToken_dispatchContent
+      (if prep.allowDirectives then {prep with allowDirectives:=false,documentEverStarted:=true} else prep) ch=.ok after)
+    (proper : before.currentIndent<(prep.col:Int)) :
+    ∃ returned : Fin after.indents.size,returned.val=root.val ∧
+      OriginalSequenceMapCompleted start prior events after returned rootSlot := by
+  simpa only [List.append_nil] using current.actual_leaf_with_key_events bundle walk block amp alias tag literal folded raw proper
 
 end L4YAML.Proofs.Serialization.TraceOf.OwnerSource

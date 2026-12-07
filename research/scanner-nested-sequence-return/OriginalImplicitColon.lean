@@ -14,9 +14,12 @@ namespace L4YAML.Proofs.Serialization.TraceOf.OwnerSource
 
 /-- Actual implicit value park over the SAME original sequence root. The
 map's first key/source/retention and actual row are linked;both value-node
-routes retain the original OPEN outer sequence tails. -/
+routes retain the original OPEN outer sequence tails. The map source is
+before the key; keyEvents indexes the consumed key delta in the live
+scanner/trace continuation. Its default[] preserves the scalar API. -/
 structure OriginalSequenceImplicitValue (start : SurfPos) (prior events : List Event)
-    (sc : ScannerState) (root : Fin sc.indents.size) (rootSlot : SurfPos) : Prop where
+    (sc : ScannerState) (root : Fin sc.indents.size) (rootSlot : SurfPos)
+    (keyEvents : List Event := []) : Prop where
   original : SeqSlotPair start rootSlot prior sc root
   retained : SeqTraceRetain start rootSlot prior sc root
   marks : ∀ column ∈ L4YAML.Proofs.RegisterWitness.markedCols sc,column≤width sc root
@@ -30,11 +33,11 @@ structure OriginalSequenceImplicitValue (start : SurfPos) (prior events : List E
     MapSourcePair start first (prior++events) sc child ∧ MapTraceRetain start first (prior++events) sc child ∧
     ScannerSurfCorr sc value ∧ width sc child+1≤value.col ∧
     DocBridge.TSLYamlStream start sc block closed opened [] ∧
-    TPendingNode start sc false block value closed opened [] ∧ closed++opened=prior++events ∧
+    TPendingNode start sc false block value closed opened [] ∧ closed++opened=(prior++events)++keyEvents ∧
     (∀ ending,SBlockNode (width sc child+1) .blockOut value ending →
       KeyFrames (SeqFill sc root rootSlot) (sequenceFramePath sc root) ending) ∧
     (∀ ending actual,TBlockNode (width sc child+1) .blockOut value ending actual →
-      TResumeFrames (TraceSeqFill sc root rootSlot) (sequenceFramePath sc root) ending (events++actual))
+      TResumeFrames (TraceSeqFill sc root rootSlot) (sequenceFramePath sc root) ending ((events++keyEvents)++actual))
 
 /-- The real nonempty saved-key ':' commits the mapping alternative. All
 new rows/sources/ownership/space geometry and BOTH value/outer routes are
@@ -243,7 +246,8 @@ lemma OriginalSequenceImplicitRead.actual_colon {start rootSlot : SurfPos} {prio
     omega
   refine ⟨returned,rfl,original,retained,?_,?_,allSources,afterNext,
     dispatchBlock_colon_offerPred dispatch,afterNic,first,value,child,blockPos,closed,opened,
-    childTop,?_,?_,mapPair,mapRetain,atValue,valueColumn,afterState,afterPending,coupled,routeS,routeT⟩
+    childTop,?_,?_,mapPair,mapRetain,atValue,valueColumn,afterState,afterPending,
+    (by simpa only [List.append_nil] using coupled),routeS,(by simpa only [List.append_nil] using routeT)⟩
   · intro c member
     rw [rootWidth]
     exact current.completed.marks c (cover c member)

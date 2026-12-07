@@ -70,7 +70,7 @@ lemma FrozenOriginalSequence.restrict {start rootSlot : SurfPos} {prior events :
   have targetT : TraceSeqFill after returned rootSlot=TraceSeqFill before root rootSlot := by funext ending actual; simp only [TraceSeqFill,rootWidth]
   refine ⟨returned,rfl,current.original.reindex rootRow (fun c member _ => cover c member),
     current.retained.reindex rootRow (fun c member _ => cover c member),?_,?_,
-    MappingSourcePairs.restrict current.sources (RowsFrom.of_eq rows) cover,
+    current.sources.restrict (RowsFrom.of_eq rows) cover,
     slot,actualParent,?_,?_,source.reindex parentRow (fun c member _ => cover c member),
     retained.reindex parentRow (fun c member _ => cover c member),?_,?_,?_⟩
   · intro c member
@@ -105,7 +105,7 @@ lemma FrozenOriginalSequence.transport {start rootSlot : SurfPos} {prior events 
   have cover : ∀ c ∈ L4YAML.Proofs.RegisterWitness.markedCols after,c ∈ L4YAML.Proofs.RegisterWitness.markedCols before := by
     simpa only [L4YAML.Proofs.RegisterWitness.markedCols,ScannerState.indentColumns,rows,marks]
       using (fun (c : Nat) (member : c ∈ L4YAML.Proofs.RegisterWitness.markedCols before) => member)
-  exact FrozenOriginalSequence.restrict (after:=after) current rows cover input
+  exact current.restrict rows cover input
 
 /-- Every actual positive-depth scanner step,including the final close,
 keeps the SAME original hole. Actual event changes remain with FlowAt. -/
