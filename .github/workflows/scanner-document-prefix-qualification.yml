@@ -1,19 +1,19 @@
-name: Qualify event-preserving actual implicit-key and current colon source
+name: Qualify actual scanner line-span preprocessing on item573
 on:
   push:
     branches: [test/scanner-document-prefix-item569]
 permissions:
   contents: read
 jobs:
-  trace-key-production-proof:
+  line-span-preprocess-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 10a7ba9df2b4866017c1d71d364ecf7c79bd3655
-      TREE: 2cfb50f38765df1e7273d9070ff0f488edb5c2e8
-      OWNER: 9a1797603c78244c9da2177318e8605bfe0ba325
+      SOURCE: 6997da7c401795abacfd9b7d7c9545c2b2f5142b
+      TREE: 916e35d282556e65a5c346c3c5e8c06885a6ffea
+      OWNER: 1d50c91879c8647851f424cbcddec4028366c1c6
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: nasa-jpl/L4YAML
-          ref: 9a1797603c78244c9da2177318e8605bfe0ba325
+          ref: 1d50c91879c8647851f424cbcddec4028366c1c6
           fetch-depth: 0
           submodules: recursive
           path: source
@@ -67,6 +67,10 @@ jobs:
           printf '%s  %s\n' 13dbb8b6d856d8ed55f8c9921353eee5fbdefdf4855a5a0083b561b756daa61f ../evidence/Research/ScannerTraceKeyProduction/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerTraceKeyProduction/source.bundle
           git fetch ../evidence/Research/ScannerTraceKeyProduction/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 10a7ba9df2b4866017c1d71d364ecf7c79bd3655
+          printf '%s  %s\n' fa276900f8c51286e8a5c377d81604a1b92dab26a5b6993ebe6306902e29de29 ../evidence/Research/ScannerLineSpan/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerLineSpan/source.bundle
+          git fetch ../evidence/Research/ScannerLineSpan/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           git checkout --detach "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
@@ -81,6 +85,7 @@ jobs:
           git diff --exit-code 6ec56da8138649a5a9cbb4ccc9cccf854adef72c -- research/scanner-implicit-key-route
           git diff --exit-code 3aa11c6cb8231923e62a0890671e8e5d7a239ccb -- research/scanner-flow-motion
           git diff --exit-code 72fea8605520ba7e326420807aa94c2c4a5cb862 -- research/scanner-executed-key-route
+          git diff --exit-code 10a7ba9df2b4866017c1d71d364ecf7c79bd3655 -- research ':(exclude)research/scanner-line-span/**' ':(exclude)research/scanner-key-line-controls/**'
           git rev-parse HEAD HEAD^{tree} > ../results/source-identity.txt
           printf '%s\n' "$OWNER" > ../results/owner.txt
           cp ../evidence/Research/ScannerDocumentPrefix/source.bundle ../results/source.bundle
@@ -92,6 +97,7 @@ jobs:
           cp ../evidence/Research/ScannerFlowMotion/source.bundle ../results/flow-motion.bundle
           cp ../evidence/Research/ScannerExecutedKeyRoute/source.bundle ../results/executed-key.bundle
           cp ../evidence/Research/ScannerTraceKeyProduction/source.bundle ../results/trace-key.bundle
+          cp ../evidence/Research/ScannerLineSpan/source.bundle ../results/line-span.bundle
       - name: Install pinned Lean
         working-directory: source
         run: |
@@ -107,12 +113,12 @@ jobs:
             scanner-document-prefix-436-
             scanner-current-owner-436-
             scanner-item566-436-
-      - name: Controls, current-owner census, fresh proofs and independent replay
+      - name: Three controls, current-owner census and six fresh line-span modules
         working-directory: source
         run: |
           set -Eeuo pipefail
           proof_status=0
-          bash research/scanner-trace-key-conversion/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
+          bash research/scanner-line-span/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
           receipt=$(sed -n 's/^Receipt directory: //p' ../results/replay.log | tail -1)
           if [ -d "$receipt" ]; then
             mkdir -p ../results/fresh-proof
@@ -128,28 +134,28 @@ jobs:
         with:
           path: source/.lake
           key: scanner-document-prefix-436-${{ github.run_id }}
-      - name: Seal exact bounded proof receipt
+      - name: Seal exact scoped line-span receipt
         if: always()
         run: |
           find results -type f -print0 | sort -z | xargs -0 sha256sum > results.sha256
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-trace-key-production-${{ github.run_id }}
+          name: scanner-line-span-preprocess-${{ github.run_id }}
           path: |
             results
             results.sha256
           retention-days: 90
   publish-qualified-source:
-    needs: trace-key-production-proof
+    needs: line-span-preprocess-proof
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      SOURCE: 10a7ba9df2b4866017c1d71d364ecf7c79bd3655
-      TREE: 2cfb50f38765df1e7273d9070ff0f488edb5c2e8
-      OWNER: 9a1797603c78244c9da2177318e8605bfe0ba325
-      TARGET: research/scanner-trace-key-production-item570-qualified
+      SOURCE: 6997da7c401795abacfd9b7d7c9545c2b2f5142b
+      TREE: 916e35d282556e65a5c346c3c5e8c06885a6ffea
+      OWNER: 1d50c91879c8647851f424cbcddec4028366c1c6
+      TARGET: research/scanner-line-span-item573-qualified
       ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
     steps:
       - uses: actions/checkout@v4
@@ -197,6 +203,10 @@ jobs:
           printf '%s  %s\n' 13dbb8b6d856d8ed55f8c9921353eee5fbdefdf4855a5a0083b561b756daa61f Research/ScannerTraceKeyProduction/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerTraceKeyProduction/source.bundle
           git fetch Research/ScannerTraceKeyProduction/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 10a7ba9df2b4866017c1d71d364ecf7c79bd3655
+          printf '%s  %s\n' fa276900f8c51286e8a5c377d81604a1b92dab26a5b6993ebe6306902e29de29 Research/ScannerLineSpan/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerLineSpan/source.bundle
+          git fetch Research/ScannerLineSpan/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$OWNER" "$SOURCE"
@@ -216,7 +226,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-trace-key-production-publication-${{ github.run_id }}
+          name: scanner-line-span-preprocess-publication-${{ github.run_id }}
           path: |
             publication
             publication.sha256
