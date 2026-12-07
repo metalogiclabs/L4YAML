@@ -1,19 +1,19 @@
-name: Qualify original ownership through mixed mapping sequence histories on item576
+name: Qualify original ownership through implicit mapping sequence histories on item578
 on:
   push:
     branches: [test/scanner-document-prefix-item569]
 permissions:
   contents: read
 jobs:
-  original-mixed-frame-history-proof:
+  original-implicit-frame-history-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 43c5d07a47750be2a734a569809f384c83e2252a
-      TREE: 570b8c74c18830804a2feb849abc5a153eca6afc
-      OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
+      SOURCE: a40daea68077ce6f64a5e024882525d59a1f63af
+      TREE: 1ecb97757cfb1fdea1d4590cac6aaf654d6ab611
+      OWNER: 25e57c9ba203ef3adf058c237402227c0e841dfb
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: nasa-jpl/L4YAML
-          ref: 44b41bfcb907f86c52b3896288aa68059a2f176b
+          ref: 25e57c9ba203ef3adf058c237402227c0e841dfb
           fetch-depth: 0
           submodules: recursive
           path: source
@@ -163,6 +163,10 @@ jobs:
           printf '%s  %s\n' 276397a705c7cc44ab6244d62eb068ee3507f294817fc43f517d35359a5110de ../evidence/Research/ScannerMixedFrameHistory/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerMixedFrameHistory/source.bundle
           git fetch ../evidence/Research/ScannerMixedFrameHistory/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 43c5d07a47750be2a734a569809f384c83e2252a
+          printf '%s  %s\n' 603d9df17bea01202fcaf5e4adb4a7de7f708050aef306f5eb724a9b1d223f4e ../evidence/Research/ScannerImplicitFrameHistory/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerImplicitFrameHistory/source.bundle
+          git fetch ../evidence/Research/ScannerImplicitFrameHistory/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           git checkout --detach "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
@@ -214,7 +218,8 @@ jobs:
           cp ../evidence/Research/ScannerOriginalSequenceFrames/source.bundle ../results/original-frame-history.bundle
           cp ../evidence/Research/ScannerFrameAncestorReturn/source.bundle ../results/frame-ancestor-return.bundle
           cp ../evidence/Research/ScannerEmptyFrameHistory/source.bundle ../results/empty-frame-history.bundle
-          cp ../evidence/Research/ScannerMixedFrameHistory/source.bundle ../results/mixed-frame-history.bundle
+          cp ../evidence/Research/ScannerMixedFrameHistory/source.bundle ../results/implicit-frame-history.bundle
+          cp ../evidence/Research/ScannerImplicitFrameHistory/source.bundle ../results/original-implicit-frame-history.bundle
       - name: Install pinned Lean
         working-directory: source
         run: |
@@ -230,7 +235,7 @@ jobs:
             scanner-document-prefix-436-
             scanner-current-owner-436-
             scanner-item566-436-
-      - name: Twenty-eight controls and183 fresh semantic/runtime modules
+      - name: Twenty-nine controls and216 fresh semantic/runtime modules
         working-directory: source
         run: |
           set -Eeuo pipefail
@@ -251,28 +256,28 @@ jobs:
         with:
           path: source/.lake
           key: scanner-document-prefix-436-${{ github.run_id }}
-      - name: Seal exact mixed frame history and ancestor return receipt
+      - name: Seal exact implicit frame history and ancestor return receipt
         if: always()
         run: |
           find results -type f -print0 | sort -z | xargs -0 sha256sum > results.sha256
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-mixed-frame-history-${{ github.run_id }}
+          name: scanner-implicit-frame-history-${{ github.run_id }}
           path: |
             results
             results.sha256
           retention-days: 90
   publish-qualified-source:
-    needs: original-mixed-frame-history-proof
+    needs: original-implicit-frame-history-proof
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      SOURCE: 43c5d07a47750be2a734a569809f384c83e2252a
-      TREE: 570b8c74c18830804a2feb849abc5a153eca6afc
-      OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
-      TARGET: research/scanner-mixed-frame-history-item576-qualified
+      SOURCE: a40daea68077ce6f64a5e024882525d59a1f63af
+      TREE: 1ecb97757cfb1fdea1d4590cac6aaf654d6ab611
+      OWNER: 25e57c9ba203ef3adf058c237402227c0e841dfb
+      TARGET: research/scanner-implicit-frame-history-item578-qualified
       ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
     steps:
       - uses: actions/checkout@v4
@@ -416,6 +421,10 @@ jobs:
           printf '%s  %s\n' 276397a705c7cc44ab6244d62eb068ee3507f294817fc43f517d35359a5110de Research/ScannerMixedFrameHistory/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerMixedFrameHistory/source.bundle
           git fetch Research/ScannerMixedFrameHistory/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 43c5d07a47750be2a734a569809f384c83e2252a
+          printf '%s  %s\n' 603d9df17bea01202fcaf5e4adb4a7de7f708050aef306f5eb724a9b1d223f4e Research/ScannerImplicitFrameHistory/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerImplicitFrameHistory/source.bundle
+          git fetch Research/ScannerImplicitFrameHistory/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$OWNER" "$SOURCE"
@@ -435,7 +444,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-mixed-frame-history-publication-${{ github.run_id }}
+          name: scanner-implicit-frame-history-publication-${{ github.run_id }}
           path: |
             publication
             publication.sha256

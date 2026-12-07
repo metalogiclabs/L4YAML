@@ -1,0 +1,4 @@
+Initial artifact verifier rejected the publication ref label.
+Inherited expected label:research/scanner-empty-frame-history-item576-qualified
+Frozen workflow TARGET and actual publication label:research/scanner-mixed-frame-history-item576-qualified
+Only that stale expected string is corrected. Source/tree/EOF/ZIP manifests/all source bytes/profile matrices/bundle pins stay required;no policy or check removed.

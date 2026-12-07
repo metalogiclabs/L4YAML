@@ -271,7 +271,7 @@ for label,artifact,size,digest in json.loads(pathlib.Path('/tmp/l4yaml-mixed-fra
    assert files['publication/original-before.txt']==files['publication/original-after.txt']
    assert files['publication/original-before.txt'].decode().split()[0]=='cd7163c6bbfad4813b00771c1029b7dc8a912a4d'
    assert files['publication/published-source.txt'].decode().split()[0]==source
-   assert files['publication/source.tsv'].decode().strip().split('\t')==['research/scanner-empty-frame-history-item576-qualified',source,tree]
+   assert files['publication/source.tsv'].decode().strip().split('\t')==['research/scanner-mixed-frame-history-item576-qualified',source,tree]
    rec={'eof_unchanged':True,'published_source':source,'published_tree':tree}
   rec.update(artifact_id=artifact,bytes=len(data),sha256=digest,entries=len(entries),hash_checks=hashes);records.append(rec);print(json.dumps(rec))
 pathlib.Path('/tmp/l4yaml-mixed-frame-history-artifact-verification.json').write_text(json.dumps(records,indent=2)+'\n')
