@@ -1,0 +1,123 @@
+{
+  "status": "WARRANTED within generic marked later-line colon metadata and repeated proper-value branches",
+  "source": "cf5fda6f05e429eb92d2e8918f578c0aea7df423",
+  "tree": "72b005f8e6fcf20fbeb045b4adf4aa06b1963cf6",
+  "owner": "44b41bfcb907f86c52b3896288aa68059a2f176b",
+  "run": 47803782567,
+  "harness_commit": "3bf3acdca759f0acae6f46b8df6faa90d0cd3e66",
+  "harness_tree": "9d2fb133a805b56e683173490e184be2d62930c8",
+  "checks": {
+    "fresh_modules": 145,
+    "lean_sources_matched": 167,
+    "before_proof_controls": 22,
+    "production_jobs": 299,
+    "current_cohort_profiles": 66,
+    "standard_only": 34,
+    "new_physical_profiles": 13,
+    "new_profiles_raw_replay": [
+      [
+        2,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        5,
+        2
+      ],
+      [
+        72,
+        69
+      ],
+      [
+        72,
+        69
+      ],
+      [
+        202,
+        199
+      ],
+      [
+        210,
+        207
+      ],
+      [
+        236,
+        233
+      ],
+      [
+        244,
+        241
+      ]
+    ],
+    "unique_nonstandard_claims": 241,
+    "new_audit_admissions": 1020,
+    "new_audit_fresh": 241,
+    "new_audit_cached": 779,
+    "universal_retirements": 0,
+    "original_sources_recovered": 0
+  },
+  "qualification": {
+    "artifact_id": 16052223456,
+    "bytes": 1048454,
+    "sha256": "5581506691cde65ba54573b6f9cfd3e2ed3a94897a0da6fdef7c812aed611639",
+    "entries": 450,
+    "hash_checks": 1007,
+    "primary_bundles": 25,
+    "nested_parallel_bundles": 1
+  },
+  "publication": {
+    "artifact_id": 16053486418,
+    "bytes": 1293,
+    "sha256": "91c166f1ad2e2be9e8993250489a14b7344a826675111be9e9a7c4f8ef91b37d",
+    "entries": 5,
+    "hash_checks": 4,
+    "ref": "research/scanner-colon-physical-source-item576-qualified",
+    "eof_before_after": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d"
+  },
+  "source_bundle": {
+    "bytes": 18146,
+    "sha256": "d6224ceeef51e4dab8a884587ac66cbf20578c869af3a8c8d0be4f1fb6895a83",
+    "prerequisite": "d36669980a85e05424a901b6b1790bcf9f8992a0"
+  },
+  "result": "Actual marked later-line colon PRODUCES exact post-row alignment and own mark consumption from existing landed floor,Sound/Mono,real register andcloseAt. Both completed-sequence and completed-value phases compose actual colon plus proper value reader without caller post-row/consumed mark/owner/layout/after-source. Four actual value executions produce all original S/T owners; two nested chains repeat producer through outer colon AND final value.",
+  "control": {
+    "inputs": 216,
+    "accepted": 216,
+    "selected_colons": 360,
+    "nonempty_ancestor_outputs": 144,
+    "refutations": 0,
+    "preproof_commit": "1af7c3f5e899bf10df028a0d1394eea745e579ff"
+  },
+  "physical_scope": "Current strong phases; marked later-line colon with Next/NIC/last-real/later/nonzero/block guards,then at/right block non-document not-&*!|> proper leaf. All post-row/consumed-mark facts produced internally. Old ActualValueExecuted.physical tuple forbidden in new consumers.",
+  "lineage": "Recovers the landing top bound already present in preprocess_some_ssl_comments_landing,which prior consumer discarded. Preserves all qualifiedd3666998/b1f97dc2/aedd9bfa source bytes independently.",
+  "open": [
+    "remaining physical/reader guards",
+    "same-row/dedented question,arbitrary sequence/property/flow/finished/opening/EOF phases",
+    "all-phase universal ownership/history",
+    "all3 global R2 roots",
+    "B/BF",
+    "remaining ScanTraceGap",
+    "valid document/comment continuation route under blanket constructor ban (later typed-route source not covered)",
+    "full independent integrated default/native/bindings/API qualification"
+  ],
+  "limitations": "Zero universal retirements. No production/runtime/test/census/toolchain changes,EOF separately preserved,no closure PR. The later production typed explicit-continuation constructor experiment is not covered by this receipt."
+}

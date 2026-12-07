@@ -1,79 +1,29 @@
-# Actual colon produces the value reader's physical premises
+# Generic actual colon metadata and repeated ownership — exact qualification
 
-CANDIDATE new reconstruction after independently qualifiedd3666998,
-owner44b41bfc/item576. Exact predecessors remain preserved in receipt8bc295a5
-(d3666998) and8fc8aefd(b1f97dc2); neither run qualifies this extension.
-EOFcd7163c6 remains unchanged/separate; reviewed source recovery0/12.
+WARRANTED within the declared marked later-line colon/proper reader branches.
+Sourcecf5fda6f05e429eb92d2e8918f578c0aea7df423,tree72b005f8e6fcf20fbeb045b4adf4aa06b1963cf6,owner44b41bfcb907f86c52b3896288aa68059a2f176b(item576).
+[Independent run47803782567](https://github.com/metalogiclabs/L4YAML/actions/runs/47803782567) and exact-source publication PASS.
+Qualified ref:research/scanner-colon-physical-source-item576-qualified.
 
-## Produced boundary
+145 fresh modules,167 exact Lean source matches,22 controls,299 targeted production jobs.
+All66 current-cohort profiles PASS,34 standard-only. New13 roots raw/replay:
+2/0,3/0,3/0,3/0,3/0,3/0,5/2,72/69,72/69,202/199,210/207,236/233,244/241.
+Every unique nonstandard claim passed unchanged replayBooleanAxiom policy:241 unique,1020 admissions=241 fresh+779 cached in same unchanged imported environment. No exemption/allowlist.
 
-actual_marked_colon_top recovers the floor ALREADY proved by the landed arm
-of preprocess_some_ssl_comments_landing. Sound and Mono put the marked column
-at/left of that top; the sentinel arm is impossible for a live nonnegative
-marked row. Thus the actual marked later-line landing's top is exact, with
-standard axioms only. The earlier layout consumer had dropped this floor.
+The landed splitter ALREADY proved its physical top bound. The new standard-only actual_marked_colon_top retains it and combines with Sound/Mono/nonnegative marked row.
+The real register is at that column,even with older marks. Actual raw scanValue bounds and closeAt PRODUCE post-colon currentIndent+1=cursor column and own-mark consumption.
+Both completed-sequence and completed-value phases compose real colon and proper actual plain/quoted reader WITHOUT caller post-row,consumed mark,completed value,owner/layout orafter-source.
+Four actual executions produce every original S/T owner. Two nested chains REPEAT the same producer through the next outer colon AND final value,with nonempty intermediate mark[0].
+ActualValueExecuted.physical,the prior concrete row/consumption tuple,is forbidden by the new dependency gate.
+Current physical/reader branch guards remain explicit;not all scanner phases covered.
 
-Sound then identifies the live original register exactly at that top even
-with older marks below it. scanValue_selected_survives_false and the actual
-closeAt prove own-column consumption. Existing two-sided scanValue bounds
-pin the after top. Actual colon production supplies its real literal/cursor,
-yielding BOTH value-reader premises:currentIndent+1=cursor column and the
-cursor's own selected mark is absent. No finite post-row/mark observation is
-used to supply either generic conclusion.
+Pre-proof control1af7c3f5:216 inputs/216 accepts,360 selected colons,144 nonempty ancestor outputs,0 metadata refutations.
+Qualification ZIP1048454 bytes/SHA5581506691cde65ba54573b6f9cfd3e2ed3a94897a0da6fdef7c812aed611639:450 safe unique entries,1007 hashes,25 pinned primary bundles plus nested parallel source.
+Publication ZIP1293 bytes/SHA91c166f1ad2e2be9e8993250489a14b7344a826675111be9e9a7c4f8ef91b37d:5 entries,4 hashes.
+Delta18146 bytes/SHAd6224ceeef51e4dab8a884587ac66cbf20578c869af3a8c8d0be4f1fb6895a83 overd3666998.
+Exact source/owner/tree/Lean-byte checks and required diagnostic filter PASS. Existing constructor ban and P171 positive control unchanged.
 
-Both completed-sequence and completed-value phases now compose the actual
-marked later-line colon with the actual proper plain/quoted value reader,
-producing CompletedValueTraceOrigins with all original S/T owners and the
-arbitrary mapping-tail/recursive ancestry/event-coupled live context.
-Neither post-row nor consumed mark nor semantic after-source is a caller
-premise. The actual full colon step supplies ScanBundle for the next reader.
-The remaining at/right reader guard and Next/NIC/last-real/later/nonzero/
-selected-mark/block/non-document/proper-leaf branch guards remain explicit.
-
-Four root/nested compact/landed executions use this composed producer.
-Two nested executions REPEAT it through the next outer colon and final value;
-the intermediate ancestor mark[0] is nonempty. Every original S/T owner comes
-from the actual original certificate. ActualValueExecuted.physical, whose
-old concrete tuple included the post-row/consumed-mark observations, is
-explicitly forbidden by the dependency gate.
-
-## Controls and qualification
-
-Before proofs, frozen1af7c3f5:216 inputs/216 accepts,360 selected colons,
-144 nonempty ancestor outputs,0 metadata refutations. Keys/values include
-plain/quoted/flow collection/anchor/tag forms, compact/landed nesting,LF/CRLF.
-The generic metadata result is stronger than the plain/quoted reader branch;
-other readers are not claimed proved here.
-
-Three ordinary modules compile locally. The structural guards and6 standard
-plus3 generic production profiles pass locally;4 execution-profile Boolean
-replays remain pending independent admission. Raw profiles measured before
-admission:marked bound2;register3;top3;survival3;consumption3;landed top3;
-physical5;both composed producers72 each;actual produced202,connected210,
-repeated236,repeatedConnected244. Generic physical5/2;composed72/69.
-Full13-root boundary retains every raw claim,unchanged replayBooleanAxiom
-policy and invocation-local same-environment cache accounting. All previous
-53 profiles remain unchanged. No new source/layout/row/consumption assumption,
-True escape,sorry,custom axiom,exemption or construction guard weakening.
-TLYamlStream.implicitContinue remains forbidden with P171 positive control.
-
-replay.sh independently rebuilds145 modules,167 exact Lean sources,22
-controls and299 targeted production jobs. All other research is frozen
-exactly tod3666998; all production/runtime/test/census/toolchain bytes remain
-unchanged. This is not full default/native/bindings/API integrated closure
-qualification. All66 current-cohort profiles must pass,34 standard-only.
-
-## Residual
-
-All3 global R2 roots,universal all-phase ownership/history,B/BF andremaining
-ScanTraceGap OPEN;universal retirements0. Remaining reader/physical guards,
-same-row/dedented question,sequence continuation,properties,flow,finished/
-opening andEOF phases remain open. No closure PR.
-
-A separate whole-stream boundary check found that the current blanket ban
-on implicitContinue also rejects the existing CORRECT explicitRoute and
-extendComments implementations. Both use that general constructor with
-explicit-document or no-document operands. The original bad P171 bare
-append must remain rejected. This extension preserves the existing ban;
-a later properly typed valid route is needed before claiming all document
-andEOF phases covered. No guard has been relaxed to conceal this residual.
+All3 global R2 roots,universal all-phase ownership/history,B/BF andremaining ScanTraceGap OPEN;universal retirements0,reviewed recovery0/12.
+Remaining physical/reader/question/sequence/property/flow/finished/opening/EOF phases require production/preservation.
+Separate valid-document/comment continuation obstacle:existing explicitRoute/extendComments use the blanket-banned broad constructor. A later typed conservative route experiment is NOT covered by this source.
+EOFcd7163c6 remains unchanged/separate. No production/runtime/test/census/toolchain edits orclosure PR. Full independent integrated default/native/bindings/API qualification remains required.
