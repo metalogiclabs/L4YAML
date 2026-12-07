@@ -1,0 +1,14 @@
+{
+  "status": "CANDIDATE_LOCAL_REPLAY_PASS",
+  "source": "6ec56da8138649a5a9cbb4ccc9cccf854adef72c",
+  "tree": "78ae39bfc81e6834b666422fb08b9edf7cb2aea5",
+  "parent": "86bd987d23b85691888ea9635af7534575e6926d",
+  "owner": "9a1797603c78244c9da2177318e8605bfe0ba325",
+  "bundle_sha256": "fadf821f8589b53e76e3ea8dab318ba83f405e8b5e9a5654c063e848ac42e384",
+  "raw": 106,
+  "standard": 3,
+  "boolean_replay_passed": 103,
+  "boundary": "Fixed actual accepted k:\\n[a]: b\\n under-run opening, original history and future receipt. Future sequence is kernel-written, not universally execution-derived. All universal roots remain OPEN.",
+  "independent_qualification": "NOT YET RUN",
+  "original_eof_preserved": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d"
+}
