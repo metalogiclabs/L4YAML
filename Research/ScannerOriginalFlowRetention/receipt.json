@@ -1,0 +1,133 @@
+{
+  "status": "WARRANTED within actual right-hand question-flow opening and arbitrary interior/first-close paths",
+  "source": "9813bb58264f3480bf5b0912a9d370decddf9eff",
+  "tree": "7caf07c5f509c6c300c3a409a5e3146bcd2da6a7",
+  "owner": "44b41bfcb907f86c52b3896288aa68059a2f176b",
+  "run": 47816688796,
+  "harness_commit": "bebce7101322385f417eb347a8976256402d163a",
+  "harness_tree": "81a6ce9336d31eb4bb1f70a968dca1d498c21ca5",
+  "checks": {
+    "fresh_modules": 149,
+    "lean_sources_matched": 172,
+    "before_proof_controls": 23,
+    "production_jobs": 299,
+    "current_cohort_profiles": 81,
+    "standard_only": 40,
+    "new_flow_profiles": 15,
+    "new_standard_only": 6,
+    "raw_replay": [
+      [
+        2,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        76,
+        73
+      ],
+      [
+        76,
+        73
+      ],
+      [
+        76,
+        73
+      ],
+      [
+        76,
+        73
+      ],
+      [
+        23,
+        20
+      ],
+      [
+        76,
+        73
+      ],
+      [
+        130,
+        127
+      ],
+      [
+        138,
+        135
+      ],
+      [
+        134,
+        131
+      ]
+    ],
+    "unique_nonstandard_claims": 135,
+    "admissions": 778,
+    "fresh": 135,
+    "cached": 643,
+    "universal_retirements": 0,
+    "original_sources_recovered": 0
+  },
+  "qualification": {
+    "artifact_id": 16059743574,
+    "bytes": 1094028,
+    "sha256": "7afdab27b9d016b5dfd652e766d513d344df0143d9e2ac4886b5dfaabc23fb73",
+    "entries": 469,
+    "hash_checks": 1056,
+    "primary_bundles": 26,
+    "nested_parallel_bundles": 1
+  },
+  "publication": {
+    "artifact_id": 16058598981,
+    "bytes": 1296,
+    "sha256": "a0a4075e2a33538cd4c235d25ce6d5bb50ba8ea64774a401abc5813ebfbebc5a",
+    "entries": 5,
+    "hash_checks": 4,
+    "ref": "research/scanner-original-flow-retention-item576-qualified",
+    "eof_before_after": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d"
+  },
+  "source_bundle": {
+    "bytes": 20711,
+    "sha256": "7927f9956e8431d64e75e5b23e86a94cdb287bfe74bcaaedb57f5acf67f19644",
+    "prerequisite": "cf5fda6f05e429eb92d2e8918f578c0aea7df423"
+  },
+  "control": {
+    "preproof_commit": "54287b8a658c854c89194fc64ebc9442ae1f02fb",
+    "inputs": 120,
+    "accepted": 120,
+    "inside_steps": 500,
+    "outer_closes": 120,
+    "proper_ancestor_domains": 96,
+    "refutations": 0
+  },
+  "result": "Actual current question/fold state plus right-hand flow open PRODUCES exact matched original S/T certificate,separation,route,floor,FlowAt. All actual interior steps and first outer close preserve original rows/marks and recursive callbacks. Real close PRODUCES BOTH original S/T owners at EVERY live mark;accepted future derives actual first close and exact strict closeThenBlock.h_vpack without supplied pack/PackAlt.",
+  "execution": "Four root/nested compact/landed [&x a,*x] flow keys connect actual seed/question/open/first close to paired owners and strict pack. Nested domain[0,2] nonempty. No nil-history/first-entry restriction in generic source.",
+  "profile_correction": "Wrong initial standard-only expectation for combined flow step was rejected and retained;existing FlowAt.step carries Boolean claims. All raw claims independently replayed,none exempted. Frozen original transport remains standard-only.",
+  "scope": "Current QuestionTraceOrigins + fold SDepth0/ScanBundle,actual zero-depth preprocess/raw/full positive flow open and explicit right-of-current-top guard. Actual accepted suffix used only to derive actual first close,not future grammar.",
+  "open": [
+    "all3 global R2 roots",
+    "universal all-phase ownership/B/BF",
+    "remaining ScanTraceGap",
+    "other question/sequence/property/flow-open/finished/EOF phases and same-row/under-run alternatives",
+    "full independent integrated default/native/bindings/API qualification",
+    "shared CompletedOwnerFamily extension f6572288/run47820102638 is NOT covered",
+    "typed explicit-stream sibling db75b63f/run47813301638 is NOT covered"
+  ],
+  "limitations": "Zero universal retirements. Production/runtime/parser/spec/tests/census/toolchain unchanged;EOF separately unchanged;reviewed recovery0/12;no closure PR."
+}
