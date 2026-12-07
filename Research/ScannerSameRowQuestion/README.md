@@ -1,23 +1,3 @@
-# Separate local-only candidate
+# Full current same-row phase candidate; independent replay pending
 
-{
-  "source": "b4d40112edcf2c7ccf69e59dc5d1d5b294208332",
-  "tree": "3e740b67db8d384de0d17c25370b9a95ed82e0fd",
-  "bundle_size": 8838,
-  "bundle_sha256": "a1e3fc1b9fb6fb35f0e58e8737835b8ca3be37b822fead80a8afa3567ec71a27",
-  "status": "Local kernel and standard-only audit PASS; NOT covered by hosted run47759484796",
-  "result": "Actual same-column question produces both completed empty-entry histories, folds same original context, and exports advanced pair at retained BEFORE row from current phase. It does not claim after-row survival or live after-phase.",
-  "control": {
-    "inputs": 28,
-    "same_row": 20,
-    "other_or_refused": 8,
-    "whole_scan_accepts": 24,
-    "refutations": 0
-  },
-  "profiles": {
-    "count": 3,
-    "standard_only": true,
-    "raw": 3
-  },
-  "next": "Reuse actual surviving-row/no-pop production, transport advanced context to after row and assemble actual live next phase; do not add row/source or history output premises."
-}
+Source4d226aa744040d9ba354bcf0aaf8d34b666a4ff3 tree62e167758fff07c2c322be94a624eb8fd58df7b9 owner44b41bfc. Bundle16389 bytes SHA509acd388d5e5e105c3e38a20b852049fc040e5c976691538ca226b34db0b492. This supersedes the local history-only boundaryb4d40112 while preserving it in Git and receipt3367b74c. Same-row live phase now derives actual retained row, both original contexts, all older map contexts and T park, with no caller history/after-row/source. Local generic raw5/replay2; actual phase34/31/current36/33. Independent qualification pending. All3 R2 roots/B/BF/ScanTraceGap open; EOF remains separate.

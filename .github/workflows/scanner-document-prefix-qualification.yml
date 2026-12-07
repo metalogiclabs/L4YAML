@@ -1,18 +1,18 @@
-name: Qualify actual question parent and opening production on item576
+name: Qualify actual same-row question phase on item576
 on:
   push:
     branches: [test/scanner-document-prefix-item569]
 permissions:
   contents: read
 jobs:
-  question-geometry-proof:
+  same-row-question-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 8c0b6dd94a0ef94aef52057f3b8c6bf8fff1dd75
-      TREE: b6ce2979e1310677478d78271d36356c01df1a25
+      SOURCE: 4d226aa744040d9ba354bcf0aaf8d34b666a4ff3
+      TREE: 62e167758fff07c2c322be94a624eb8fd58df7b9
       OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
     steps:
       - uses: actions/checkout@v4
@@ -99,6 +99,10 @@ jobs:
           printf '%s  %s\n' 25961d5c7cf0ef9da0dbd6116e39f495562ea3d49f56c8d95880cca1aeaa1b4b ../evidence/Research/ScannerQuestionGeometry/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerQuestionGeometry/source.bundle
           git fetch ../evidence/Research/ScannerQuestionGeometry/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 8c0b6dd94a0ef94aef52057f3b8c6bf8fff1dd75
+          printf '%s  %s\n' 509acd388d5e5e105c3e38a20b852049fc040e5c976691538ca226b34db0b492 ../evidence/Research/ScannerSameRowQuestion/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerSameRowQuestion/source.bundle
+          git fetch ../evidence/Research/ScannerSameRowQuestion/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           git checkout --detach "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
@@ -115,7 +119,7 @@ jobs:
           git diff --exit-code 3aa11c6cb8231923e62a0890671e8e5d7a239ccb -- research/scanner-flow-motion
           git diff --exit-code 72fea8605520ba7e326420807aa94c2c4a5cb862 -- research/scanner-executed-key-route
           git diff --exit-code 719ac59654da2e7b83a6f949b862f095261e68fc -- research/scanner-opening-key-line/OpeningLineControl.lean research/scanner-opening-key-line/control-before-proofs.txt
-          git diff --exit-code e79bcd1ba51e2722d05edce61bdaac931cee00c9 -- research ':(exclude)research/scanner-question-opening-geometry/**'
+          git diff --exit-code 8c0b6dd94a0ef94aef52057f3b8c6bf8fff1dd75 -- research ':(exclude)research/scanner-question-same-row/**'
           git rev-parse HEAD HEAD^{tree} > ../results/source-identity.txt
           printf '%s\n' "$OWNER" > ../results/owner.txt
           cp ../evidence/Research/ScannerDocumentPrefix/source.bundle ../results/source.bundle
@@ -135,6 +139,7 @@ jobs:
           cp ../evidence/Research/ScannerUnderRunOrigin/source.bundle ../results/under-run-origin.bundle
           cp ../evidence/Research/ScannerPairedMapSource/source.bundle ../results/paired-map-source.bundle
           cp ../evidence/Research/ScannerQuestionGeometry/source.bundle ../results/question-geometry.bundle
+          cp ../evidence/Research/ScannerSameRowQuestion/source.bundle ../results/same-row-question.bundle
       - name: Install pinned Lean
         working-directory: source
         run: |
@@ -150,12 +155,12 @@ jobs:
             scanner-document-prefix-436-
             scanner-current-owner-436-
             scanner-item566-436-
-      - name: Fifteen controls and 110 fresh semantic/runtime modules
+      - name: Sixteen controls and 114 fresh semantic/runtime modules
         working-directory: source
         run: |
           set -Eeuo pipefail
           proof_status=0
-          bash research/scanner-question-opening-geometry/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
+          bash research/scanner-question-same-row/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
           receipt=$(sed -n 's/^Receipt directory: //p' ../results/replay.log | tail -1)
           if [ -d "$receipt" ]; then
             mkdir -p ../results/fresh-proof
@@ -171,28 +176,28 @@ jobs:
         with:
           path: source/.lake
           key: scanner-document-prefix-436-${{ github.run_id }}
-      - name: Seal exact actual question geometry receipt
+      - name: Seal exact actual same-row question receipt
         if: always()
         run: |
           find results -type f -print0 | sort -z | xargs -0 sha256sum > results.sha256
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-question-geometry-${{ github.run_id }}
+          name: scanner-same-row-question-${{ github.run_id }}
           path: |
             results
             results.sha256
           retention-days: 90
   publish-qualified-source:
-    needs: question-geometry-proof
+    needs: same-row-question-proof
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      SOURCE: 8c0b6dd94a0ef94aef52057f3b8c6bf8fff1dd75
-      TREE: b6ce2979e1310677478d78271d36356c01df1a25
+      SOURCE: 4d226aa744040d9ba354bcf0aaf8d34b666a4ff3
+      TREE: 62e167758fff07c2c322be94a624eb8fd58df7b9
       OWNER: 44b41bfcb907f86c52b3896288aa68059a2f176b
-      TARGET: research/scanner-question-geometry-item576-qualified
+      TARGET: research/scanner-same-row-question-item576-qualified
       ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
     steps:
       - uses: actions/checkout@v4
@@ -272,6 +277,10 @@ jobs:
           printf '%s  %s\n' 25961d5c7cf0ef9da0dbd6116e39f495562ea3d49f56c8d95880cca1aeaa1b4b Research/ScannerQuestionGeometry/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerQuestionGeometry/source.bundle
           git fetch Research/ScannerQuestionGeometry/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 8c0b6dd94a0ef94aef52057f3b8c6bf8fff1dd75
+          printf '%s  %s\n' 509acd388d5e5e105c3e38a20b852049fc040e5c976691538ca226b34db0b492 Research/ScannerSameRowQuestion/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerSameRowQuestion/source.bundle
+          git fetch Research/ScannerSameRowQuestion/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$OWNER" "$SOURCE"
@@ -291,7 +300,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-question-geometry-publication-${{ github.run_id }}
+          name: scanner-same-row-question-publication-${{ github.run_id }}
           path: |
             publication
             publication.sha256
