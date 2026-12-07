@@ -1,0 +1,13 @@
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedSequenceProduced.original_owners; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.Owner.own_value_line; raw=1; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedSequenceProduced.all_value_lines; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.TraceRetain.restrict; raw=1; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapTraceRetain.root; raw=2; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapTraceRetain.question; raw=2; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ParentTraceRetain.map; raw=2; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ParentTraceRetain.sequence; raw=2; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.TraceOwner.colon_return; raw=1; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.seed_question_original_domain; raw=23; replay=20/20
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.seed_question_original_trace_parent; raw=25; replay=22/22
+Local CANDIDATE: actual first question produces original trace-return parent; completed sequence produces all original S owners/value lines. Generic trace-retain map/sequence embeddings and colon return compile.
+Actual dash/item/deeper/same-row/dedented phase preservation of enriched trace-return provenance remains OPEN. TraceRetain is a proposed invariant component, not an assumed replacement ScanTraceGap and not a universal retirement.

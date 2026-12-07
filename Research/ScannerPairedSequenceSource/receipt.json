@@ -1,0 +1,107 @@
+{
+  "status": "WARRANTED within exact actual paired question/dash/proper plain-or-quoted item production boundary",
+  "source": "093ef078c56687e83b90dd0bb360add2ac2e9149",
+  "tree": "696c1fcb46dec15b628f4a191f9024a226f23f78",
+  "owner": "44b41bfcb907f86c52b3896288aa68059a2f176b",
+  "run": 47771129568,
+  "harness_commit": "3da2d4913582af74abebc54d1d44e90edf6f8aa0",
+  "harness_tree": "608867502e6399d5e34047959ab2b31dee15d63c",
+  "result": "Current paired question plus actual dash walk/block/dispatch and physical top<=landing PRODUCES original parent, selected actual row, compact/landed opening, original S/T item-and-arbitrary-tail contexts, every older map context and live T park. Proper plain/quoted leaf walk/dispatch PRODUCES separation/floor, both completed items, original after-source and live pendingBlockContent with actual token/event coupling.",
+  "checks": {
+    "fresh_modules": 122,
+    "lean_sources_matched": 140,
+    "before_proof_controls": 18,
+    "production_jobs": 299,
+    "new_roots": 28,
+    "new_standard_roots": 18,
+    "actual_dash": {
+      "raw": 5,
+      "replayed": 2
+    },
+    "actual_leaf_live": {
+      "raw": 54,
+      "replayed": 51
+    },
+    "connected": {
+      "raw": 116,
+      "replayed": 113
+    },
+    "required_diagnostic_filter": "executed; no unexpected error/sorry",
+    "universal_R2_retirements": 0,
+    "original_missing_sources_recovered": 0
+  },
+  "qualification": {
+    "artifact_id": 16039300968,
+    "size": 821224,
+    "sha256": "f26263488176b8c23c78f43e7091da40d002f46327713acdd5adafbf3508130a",
+    "entries": 354,
+    "hash_checks": 762,
+    "primary_bundles": 19,
+    "nested_parallel_bundles": 1
+  },
+  "publication": {
+    "artifact_id": 16038926977,
+    "size": 1283,
+    "sha256": "ad52006f86e3382e4b3c4541727da0746c90b603a15c1631715b65bb89385f6f",
+    "entries": 5,
+    "hash_checks": 4,
+    "ref": "research/scanner-paired-sequence-item576-qualified",
+    "eof_before_after": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d"
+  },
+  "source_bundle": {
+    "size": 29381,
+    "sha256": "a7e8a6b6702f746fd34b539ea3d21173725c9add88a4e8e12c824c5f82864faf"
+  },
+  "control": {
+    "inputs": 81,
+    "reached": 54,
+    "mapping_kind_sequence_roles": 27,
+    "landed": 36,
+    "other_or_refused": 27,
+    "whole_scan_accepts": 54,
+    "refutations": 0,
+    "owned_executions": 2,
+    "owned_marks": "[0] after actual dash and scalar",
+    "row_kinds": "compact true; equal-column landed mapping false"
+  },
+  "lineage": "Supersedes conditional local-only0e115542. Rejected proof-dependent native row observation retained; unchanged independence gate required proof-free optional-row observation.",
+  "open": [
+    "actual ancestor-colon return trace ownership and phase preservation",
+    "all-phase original ownership/history/role production and preservation",
+    "dedented question and remaining scalar/property/finished/opening phases",
+    "B/BF",
+    "all three R2 roots",
+    "remaining ScanTraceGap fields",
+    "exact combined sibling integration",
+    "full independent default/native/bindings/API integrated qualification"
+  ],
+  "limitations": "Private exact-source branch qualification; targeted production only. EOF separate and unchanged. Strong grammar biconditional separate P171/P175 mismatches. No closure PR.",
+  "next_local_candidate": {
+    "source": "7f22ae0de2ff9c970a15ea71c2a2e163982dcffc",
+    "tree": "19fa8777896bd88e08a6cf95d183c783261e0e7c",
+    "bundle_size": 12115,
+    "bundle_sha256": "feb3553729ea7bf07e97aa4a8e8a766e3c59d53702787cdf869523fc3b3f87e6",
+    "status": "Local CANDIDATE only; four-module local replay passed; NOT covered by run47771129568",
+    "profiles": {
+      "standard_only": 9,
+      "actual_domain": {
+        "raw": 23,
+        "replayed": 20
+      },
+      "actual_root_parent": {
+        "raw": 25,
+        "replayed": 22
+      }
+    },
+    "control": {
+      "inputs": 72,
+      "full_accepts": 72,
+      "marked_colon_returns": 120,
+      "multiple_marks": 48,
+      "new_mark_refutations": 0
+    },
+    "result": "Completed actual sequence source yields all original S owners and per-column value-line packs. Typed retained original trace context supplies map/sequence embeddings and original colon TResumeFrames return. Real first question produces retained original trace parent without semantic source/owner premise.",
+    "unpaid": "Actual enriched provenance preservation through dash/item, deeper/same-row/dedented question, flow and all other phases remains OPEN. TraceRetain is proposed semantic invariant component, never a replacement assumed ScanTraceGap.",
+    "lineage": "Local61ea06f6 standard-only domain classification was rejected because ScanBundle.step includes inherited Boolean claims; exact failure retained. Corrected audit preserves raw counts and replays every claim."
+  }
+}
