@@ -1,0 +1,1 @@
+Paired-map-source control: seed/fuel0=125; root questions=120; failed hypotheses=5; refutations=0
