@@ -1,0 +1,79 @@
+{
+  "status": "WARRANTED within exact paired original S/T ownership phases",
+  "source": "d36669980a85e05424a901b6b1790bcf9f8992a0",
+  "tree": "cb31f82e58d75a172a6c3554194993d5358bb339",
+  "owner": "44b41bfcb907f86c52b3896288aa68059a2f176b",
+  "run": 47797555398,
+  "harness_commit": "ca760c8898e93e02019e36caa72b06ee3c630aa5",
+  "harness_tree": "84e9c05e7866e13f15f85a2896ed44a8368036ea",
+  "checks": {
+    "fresh_modules": 141,
+    "lean_sources_matched": 162,
+    "before_proof_controls": 21,
+    "production_jobs": 299,
+    "current_cohort_profiles": 53,
+    "standard_only": 28,
+    "new_paired_profiles": 3,
+    "paired_profiles_raw_replay": [
+      [
+        2,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        230,
+        227
+      ]
+    ],
+    "paired_audit_unique_nonstandard_claims": 227,
+    "paired_audit_admissions": 227,
+    "paired_audit_fresh": 227,
+    "paired_audit_cached": 0,
+    "value_audit_unique_nonstandard_claims": 231,
+    "value_audit_admissions": 913,
+    "value_audit_cached": 682,
+    "universal_retirements": 0,
+    "original_sources_recovered": 0
+  },
+  "qualification": {
+    "artifact_id": 16050504848,
+    "bytes": 1008061,
+    "sha256": "b009c2d1af3036a0a2bacde28342f40e6a81671c837703283e273ae4e36bc582",
+    "entries": 432,
+    "hash_checks": 961,
+    "primary_bundles": 24,
+    "nested_parallel_bundles": 1
+  },
+  "publication": {
+    "artifact_id": 16049729338,
+    "bytes": 1297,
+    "sha256": "a21cd473d9b3d112c27e11bf1f8806b805990216983d99de1d8e9fc51604a661",
+    "entries": 5,
+    "hash_checks": 4,
+    "ref": "research/scanner-paired-original-retention-item576-qualified",
+    "eof_before_after": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d"
+  },
+  "source_bundle": {
+    "bytes": 19500,
+    "sha256": "d18e602cd1ddd7b3966358420d8cb434bbc9dcad5a7d9988a9a3f9d1adb49cee",
+    "prerequisite": "b1f97dc223409e9976296fe0f68237294139c11e"
+  },
+  "result": "ONE original question/key shared by both S/T key proofs and arbitrary mapping contexts plus decreasing ancestor callback. Actual completed value produces BOTH original S and T owners at every surviving mark. Next real marked colon returns reusable ValueTraceOrigins with paired original owner,actual T park/event coupling,floor andseparator offer. Four actual root/nested compact/landed value executions derive physical guards; two nested chains certify both owners at nonempty after-value mark[0],then reusable outer value phase.",
+  "physical_scope": "Current strong seed/question/dash/proper item/marked later-line colon/proper value/next marked colon phases only. Value at/right landing,currentIndent+1=cursor column and own mark consumed remain explicit physical guard inputs. No new semantic owner/source/layout/after-state caller premise.",
+  "lineage": "Supersedes b1f97dc2's missing original S owner after-value projection only; exact independently qualified b1 source preserved in receipt8fc8aefd. Frozen missing reviewed source bytes remain0/12; all this source is new reconstruction.",
+  "open": [
+    "generic actual after-colon physical row and consumed-mark production (later separate control1af7c3f5 and unqualified source)",
+    "other physical colon guards",
+    "same-row/dedented question and arbitrary sequence/property/flow/finished/opening phases",
+    "next/final value and EOF on research source",
+    "all-phase universal original ownership/history production",
+    "all3 global R2 roots",
+    "B/BF",
+    "remaining ScanTraceGap",
+    "full independent default/native/bindings/API integrated qualification"
+  ],
+  "limitations": "Only declared strong phases qualified. No universal assumption retired. EOF separate,production/runtime/test/census/toolchain unchanged. No closure PR."
+}
