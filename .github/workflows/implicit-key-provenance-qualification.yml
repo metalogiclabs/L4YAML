@@ -164,9 +164,9 @@ jobs:
           git bundle verify ../evidence/Research/ScannerMixedFrameHistory/source.bundle
           git fetch ../evidence/Research/ScannerMixedFrameHistory/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = 43c5d07a47750be2a734a569809f384c83e2252a
-          printf '%s  %s\n' c173c23d4c4c6dffcd18bcd3f5bd3a90d114985383c763dc5d61165969163b24 ../evidence/Research/ScannerImplicitMapReader/source.bundle | sha256sum --strict -c
-          git bundle verify ../evidence/Research/ScannerImplicitMapReader/source.bundle
-          git fetch ../evidence/Research/ScannerImplicitMapReader/source.bundle HEAD
+          printf '%s  %s\n' c173c23d4c4c6dffcd18bcd3f5bd3a90d114985383c763dc5d61165969163b24 ../evidence/Research/ScannerImplicitMapReader/source-candidate.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerImplicitMapReader/source-candidate.bundle
+          git fetch ../evidence/Research/ScannerImplicitMapReader/source-candidate.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = 6cae95c16f5b96ba5c2fc1f3335e417b8441ef03
           printf '%s  %s\n' 3d30b8c142b4b8fb453126bf1d93a0ab6ca20dbe836a399c6b186f4e4e5b60d8 ../evidence/Research/ScannerImplicitKeyProvenance/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerImplicitKeyProvenance/source.bundle
@@ -223,7 +223,7 @@ jobs:
           cp ../evidence/Research/ScannerFrameAncestorReturn/source.bundle ../results/frame-ancestor-return.bundle
           cp ../evidence/Research/ScannerEmptyFrameHistory/source.bundle ../results/empty-frame-history.bundle
           cp ../evidence/Research/ScannerMixedFrameHistory/source.bundle ../results/mixed-frame-history.bundle
-          cp ../evidence/Research/ScannerImplicitMapReader/source.bundle ../results/implicit-map-reader.bundle
+          cp ../evidence/Research/ScannerImplicitMapReader/source-candidate.bundle ../results/implicit-map-reader.bundle
           cp ../evidence/Research/ScannerImplicitKeyProvenance/source.bundle ../results/implicit-key-provenance.bundle
       - name: Install pinned Lean
         working-directory: source
@@ -427,9 +427,9 @@ jobs:
           git bundle verify Research/ScannerMixedFrameHistory/source.bundle
           git fetch Research/ScannerMixedFrameHistory/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = 43c5d07a47750be2a734a569809f384c83e2252a
-          printf '%s  %s\n' c173c23d4c4c6dffcd18bcd3f5bd3a90d114985383c763dc5d61165969163b24 Research/ScannerImplicitMapReader/source.bundle | sha256sum --strict -c
-          git bundle verify Research/ScannerImplicitMapReader/source.bundle
-          git fetch Research/ScannerImplicitMapReader/source.bundle HEAD
+          printf '%s  %s\n' c173c23d4c4c6dffcd18bcd3f5bd3a90d114985383c763dc5d61165969163b24 Research/ScannerImplicitMapReader/source-candidate.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerImplicitMapReader/source-candidate.bundle
+          git fetch Research/ScannerImplicitMapReader/source-candidate.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = 6cae95c16f5b96ba5c2fc1f3335e417b8441ef03
           printf '%s  %s\n' 3d30b8c142b4b8fb453126bf1d93a0ab6ca20dbe836a399c6b186f4e4e5b60d8 Research/ScannerImplicitKeyProvenance/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerImplicitKeyProvenance/source.bundle
