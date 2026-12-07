@@ -1,0 +1,142 @@
+{
+  "status": "WARRANTED within declared boundary",
+  "source": "7564c38272dfb7680dd87b57e2b6c575babfcded",
+  "tree": "8389c5e3ab447c620938d00a1675c29f0074fc0f",
+  "owner": "44b41bfcb907f86c52b3896288aa68059a2f176b",
+  "run_id": 47828862470,
+  "proof_job": 146662140037,
+  "publication_job": 146677199627,
+  "harness": "14e6aba2f77c2f38447af9e69d9b569550426730",
+  "harness_tree": "3c659097a5471b1d4831c7464e1546d6a1ebfbad",
+  "verification": [
+    {
+      "lean_sources_matched": 183,
+      "modules": 158,
+      "controls": 25,
+      "primary_bundles": 28,
+      "nested_parallel_bundles": 1,
+      "predecessor_paired_source_profiles": 29,
+      "value_admission": {
+        "profiles": 9,
+        "unique_nonstandard_claims": 231,
+        "admissions": 913,
+        "cached": 682,
+        "profiles_raw_replay": [
+          [
+            2,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            54,
+            51
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            202,
+            199
+          ],
+          [
+            210,
+            207
+          ],
+          [
+            226,
+            223
+          ],
+          [
+            234,
+            231
+          ]
+        ]
+      },
+      "physical_admission": {
+        "profiles": 13,
+        "unique": 241,
+        "admissions": 1020,
+        "cached": 779
+      },
+      "new_admission": {
+        "profiles": 15,
+        "standard_only": 6,
+        "unique": 135,
+        "admissions": 778,
+        "cached": 643
+      },
+      "family_admission": {
+        "profiles": 12,
+        "standard_only": 2,
+        "unique": 243,
+        "admissions": 1384,
+        "cached": 1141
+      },
+      "sequence_admission": {
+        "profiles": 13,
+        "standard_only": 4,
+        "unique": 269,
+        "admissions": 1874,
+        "cached": 1605
+      },
+      "artifact_id": 16065518389,
+      "bytes": 1179802,
+      "sha256": "3e0c339f040f3c3c9ccd30afcb8c60c8740fd3c0aedd04e65806c91564dec8aa",
+      "entries": 505,
+      "hash_checks": 1147
+    },
+    {
+      "eof_unchanged": true,
+      "published_source": "7564c38272dfb7680dd87b57e2b6c575babfcded",
+      "published_tree": "8389c5e3ab447c620938d00a1675c29f0074fc0f",
+      "artifact_id": 16065082680,
+      "bytes": 1301,
+      "sha256": "d5e8a16369df9e0f1d0fdd4cfcc4830342d2317f9f69640d95f306edcee40764",
+      "entries": 5,
+      "hash_checks": 4
+    }
+  ],
+  "source_bundle": {
+    "source": "7564c38272dfb7680dd87b57e2b6c575babfcded",
+    "tree": "8389c5e3ab447c620938d00a1675c29f0074fc0f",
+    "bundle_bytes": 21269,
+    "bundle_sha256": "8ee2691c9016c4250fe4038856cc3450bced925262f8486395d585d8fd6c67b9",
+    "prerequisite": "f65722884f4f51f8d3623910f87450f0b7449adf"
+  },
+  "modules": 158,
+  "lean_sources": 183,
+  "controls": 25,
+  "production_jobs": 299,
+  "cohort_profiles": 106,
+  "standard_only_profiles": 46,
+  "new_profile_boundary": {
+    "profiles": 13,
+    "standard_only": 4,
+    "unique_nonstandard": 269,
+    "admissions": 1874,
+    "cached": 1605
+  },
+  "eof": {
+    "source": "cd7163c6bbfad4813b00771c1029b7dc8a912a4d",
+    "unchanged": true,
+    "separate": true
+  },
+  "reviewed_exact_sources_recovered": 0,
+  "global_roots": {
+    "closeThenBlock_h_vpack": "OPEN",
+    "pendingBlock_h_kslot": "OPEN",
+    "pendingBlockContent_h_kslot": "OPEN",
+    "universal_B_BF": "OPEN",
+    "remaining_ScanTraceGap": "OPEN"
+  },
+  "universal_retirements": 0,
+  "closure_pr": false
+}
