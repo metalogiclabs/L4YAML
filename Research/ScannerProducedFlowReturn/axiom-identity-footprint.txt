@@ -1,0 +1,14 @@
+Same-environment axiom footprint PASS:L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanSeed_flowSync;raw=3;baselineRaw=140
+Same-environment axiom footprint PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.OriginalSequencePending.actual_flow_value_from_path;raw=76;baselineRaw=140
+Same-environment axiom footprint PASS:EventfulOriginalPathExecuted.syncAt;raw=7;baselineRaw=140
+Same-environment axiom footprint PASS:EventfulOriginalPathExecuted.park;raw=92;baselineRaw=140
+Same-environment axiom footprint PASS:EventfulOriginalPathExecuted.returnedOriginal;raw=114;baselineRaw=140
+Same-environment axiom footprint PASS:EventfulOriginalPathExecuted.sameSlotChain;raw=118;baselineRaw=140
+Same-environment axiom footprint PASS:EventfulOriginalPathExecuted.family;raw=118;baselineRaw=140
+Same-environment axiom footprint PASS:EventfulOriginalPathExecuted.strictPending;raw=114;baselineRaw=140
+Same-environment axiom footprint PASS:EventfulOriginalPathExecuted.strictCompleted;raw=118;baselineRaw=140
+Same-environment axiom footprint PASS:EventfulOriginalPathExecuted.strictValue;raw=118;baselineRaw=140
+Same-environment axiom footprint PASS:EventfulOriginalPathReturn.first;raw=130;baselineRaw=140
+Same-environment axiom footprint PASS:EventfulOriginalPathReturn.finalFamily;raw=130;baselineRaw=140
+Same-environment axiom footprint PASS:EventfulOriginalPathReturn.connected;raw=140;baselineRaw=140
+All13 new roots use a subset of the EXACT137 Boolean claims plus3 standard axioms already freshly replayed by EventfulValueBoundary in THIS unchanged production environment. This is axiom-identity/footprint verification,NOT an independent fresh replay of the joined source. Full EventfulOriginalPathBoundary remains required,not bypassed.
