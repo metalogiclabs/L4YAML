@@ -1,0 +1,18 @@
+Sequence-continuation profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.sequence_prepend_fills; raw=2; replay=0/0; fresh=0; cached=0
+Sequence-continuation profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqSlotPair.following_dash; raw=2; replay=0/0; fresh=0; cached=0
+Sequence-continuation profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SeqTraceRetain.following_dash; raw=2; replay=0/0; fresh=0; cached=0
+Sequence-continuation profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_sequence_continuation_layout; raw=3; replay=0/0; fresh=0; cached=0
+Sequence-continuation profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedTraceOrigins.actual_sequence_continue; raw=5; replay=2/2; fresh=2; cached=0
+Sequence-continuation profile PASS: SequenceCycleExecuted.produced1; raw=176; replay=173/173; fresh=171; cached=2
+Sequence-continuation profile PASS: SequenceCycleExecuted.completed1; raw=196; replay=193/193; fresh=20; cached=173
+Sequence-continuation profile PASS: SequenceCycleExecuted.produced2; raw=236; replay=233/233; fresh=40; cached=193
+Sequence-continuation profile PASS: SequenceCycleExecuted.completed2; raw=256; replay=253/253; fresh=20; cached=233
+Sequence-continuation profile PASS: SequenceCycleExecuted.finalFamily; raw=260; replay=257/257; fresh=4; cached=253
+Sequence-continuation profile PASS: SequenceCycleExecuted.strictPending; raw=240; replay=237/237; fresh=0; cached=237
+Sequence-continuation profile PASS: SequenceCycleExecuted.strictCompleted; raw=260; replay=257/257; fresh=0; cached=257
+Sequence-continuation profile PASS: SequenceCycleExecuted.connected; raw=272; replay=269/269; fresh=12; cached=257
+Sequence-continuation admissions:unique=269;admissions=1874;cached=1605
+SAME original paired arbitrary-tail source and recursive S/T ancestors survive TWO real following-dash/item cycles; nested marks[0,2] and mapping-kind sequence roles are exercised.
+Exact pendingBlock.h_kslot and pendingBlockContent.h_kslot payloads are produced for these reachable sequence phases; no caller after-owner/source/layout.
+Generic prefix law allows arbitrary item events. Actual proper leaf cycles are silent; no effectful-reader production claim.
+All3 global R2 roots,universal all-phase ownership/B/BF andremaining ScanTraceGap OPEN;universal retirements0.

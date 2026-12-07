@@ -42,14 +42,19 @@ dashes,180 mapping-kind sequence roles,180 proper-ancestor domains,zero
 row/mark refutations. The four composed mixed-leaf inputs are separately
 checked by actual scanner observations and whole-scan acceptance.
 
-The four proof/actual-execution modules compile locally. The fifth reflective
-boundary is running at this preservation commit and requires
+All five new modules and the full reflective boundary compile locally.
+All13 new profiles PASS,4 standard-only;269 distinct nonstandard claims
+independently replay,1874 admissions=269 fresh+1605 cached,unchanged policy
+and no exemption. Exact local audit is preserved. The boundary requires
 the original construction ban and P171 positive control,standard-only pure
 prefix/source/ancestor/layout laws,every inherited Boolean admission under
 unchanged policy,and actual dependency paths through BOTH cycles. Semantic
 owner/source fixtures and direct after-owner/layout/source premises are
 forbidden. Exact local audit and measured profiles are preserved separately.
 All93 predecessor cohort profiles/gates remain byte-for-byte unchanged.
+Expected new cohort total106 profiles,46 standard-only. Raw/replay profiles:
+2/0,2/0,2/0,3/0,5/2,176/173,196/193,236/233,256/253,260/257,
+240/237,260/257,272/269.
 
 replay.sh freezes EVERY other research byte tof6572288 and production,
 runtime/parser/spec/tests/census/toolchain bytes toowner44b41bfc. It rebuilds
