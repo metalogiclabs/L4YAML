@@ -14,4 +14,4 @@ while IFS= read -r module; do
   (cd "$run" && lean -o "$module.olean" "$module.lean" > "$module.log" 2>&1)
 done < "$record/ORDER"
 if rg -n 'error[:(]|sorryAx|declaration uses .sorry' "$run/"*.log; then exit 1; else test "$?" -eq 1; fi
-printf 'Nine-module local extension PASS; base replay and integrated qualification not rerun\n'
+printf 'Thirteen-module local extension PASS; base replay and integrated qualification not rerun\n'
