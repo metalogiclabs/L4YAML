@@ -24,7 +24,7 @@ question using only input/walk/raw dispatch/full-step evidence. The actual
 root mark domain is derived from the real row array and SlotsOk. No supplied
 source, retained owner or output trace is an input.
 
-Audit:10 standard-only roots plus actual seed production with inherited
+Audit:9 standard-only roots plus actual seed-domain/parent production with inherited
 Boolean claims replayed independently; no sorry/custom axiom, no bare append
 construction, P171 positive control. These are LOCAL profiles, not a fresh
 hosted qualification of this cohort. replay-local.sh requires already built
@@ -37,3 +37,9 @@ qualified source pairs' whole-stream T callbacks do not expose this retained
 per-owner projection. No non-derivability theorem is claimed. All3 global R2
 roots, B/BF and ScanTraceGap remain OPEN, universal retirements0. EOFcd7163c6
 unchanged/separate; no production/runtime/guard/census edits or closure PR.
+
+Initial local checkpoint61ea06f6 misclassified the domain producer as standard-only;
+its ScanBundle.step dependency includes inherited Boolean claims. Final domain
+profile raw23/replay20; actual original parent raw25/replay22. The strict
+audit rejected that classification. The corrected profile retains raw counts
+and independently replays every claim; no exemption or production edit.

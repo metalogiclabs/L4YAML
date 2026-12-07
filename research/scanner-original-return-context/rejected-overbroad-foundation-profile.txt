@@ -1,0 +1,32 @@
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedSequenceProduced.original_owners; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.Owner.own_value_line; raw=1; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.CompletedSequenceProduced.all_value_lines; raw=3; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.TraceRetain.restrict; raw=1; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapTraceRetain.root; raw=2; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.MapTraceRetain.question; raw=2; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ParentTraceRetain.map; raw=2; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.ParentTraceRetain.sequence; raw=2; replay=0/0
+Original-return profile PASS: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.TraceOwner.colon_return; raw=1; replay=0/0
+research/scanner-original-return-context/OriginalReturnBoundary.lean:42:0: error: Original return exceeded standard foundations: L4YAML.Proofs.Serialization.TraceOf.OwnerSource.seed_question_original_domain: [propext,
+ Classical.choice,
+ Quot.sound,
+ _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.consumeNewline_line_succ._native.native_decide.ax_1_2,
+ _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.consumeNewline_line_succ._native.native_decide.ax_1_3,
+ _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.isPlainSafe_not_newline._native.native_decide.ax_1_1,
+ _private.L4YAML.Proofs.Production.ScalarProduction.0.L4YAML.Proofs.ScalarProduction.isPlainSafe_not_newline._native.native_decide.ax_1_2,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainContent.0.L4YAML.Proofs.ScannerPlainContent.getLast_append_space._native.native_decide.ax_1_1,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainContent.0.L4YAML.Proofs.ScannerPlainContent.head_space._native.native_decide.ax_1_1,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainContent.0.L4YAML.Proofs.ScannerPlainContent.noColonSpaceProp_space._native.native_decide.ax_1_3,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainContent.0.L4YAML.Proofs.ScannerPlainContent.noFlowIndicatorsProp_space._native.native_decide.ax_1_1,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainContent.0.L4YAML.Proofs.ScannerPlainContent.noSpaceHashProp_space._native.native_decide.ax_1_3,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainScalar.0.L4YAML.Proofs.ScannerPlainScalar.canStart_not_linebreak._native.native_decide.ax_1_1,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainScalar.0.L4YAML.Proofs.ScannerPlainScalar.canStart_not_linebreak._native.native_decide.ax_1_2,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainScalar.0.L4YAML.Proofs.ScannerPlainScalar.canStart_not_linebreak._native.native_decide.ax_1_3,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainScalar.0.L4YAML.Proofs.ScannerPlainScalar.canStart_not_whitespace._native.native_decide.ax_1_1,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainScalar.0.L4YAML.Proofs.ScannerPlainScalar.canStart_not_whitespace._native.native_decide.ax_1_2,
+ _private.L4YAML.Proofs.Scanner.ScannerPlainScalar.0.L4YAML.Proofs.ScannerPlainScalar.canStart_not_whitespace._native.native_decide.ax_1_3,
+ _private.L4YAML.Proofs.Scanner.ScannerProofs.0.L4YAML.Proofs.ScannerProofs.isFlowIndicator_implies_isIndicator._native.native_decide.ax_1_3,
+ _private.L4YAML.Proofs.Scanner.ScannerProofs.0.L4YAML.Proofs.ScannerProofs.isFlowIndicator_implies_isIndicator._native.native_decide.ax_1_4,
+ _private.L4YAML.Proofs.Scanner.ScannerProofs.0.L4YAML.Proofs.ScannerProofs.isFlowIndicator_implies_isIndicator._native.native_decide.ax_1_5,
+ _private.L4YAML.Proofs.Scanner.ScannerProofs.0.L4YAML.Proofs.ScannerProofs.isFlowIndicator_implies_isIndicator._native.native_decide.ax_1_6,
+ _private.L4YAML.Proofs.Scanner.ScannerProofs.0.L4YAML.Proofs.ScannerProofs.isFlowIndicator_implies_isIndicator._native.native_decide.ax_1_7]

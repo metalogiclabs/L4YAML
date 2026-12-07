@@ -44,9 +44,10 @@ run_cmd Lean.Elab.Command.liftCoreM do
   let pure := #[``CompletedSequenceProduced.original_owners,``Owner.own_value_line,
     ``CompletedSequenceProduced.all_value_lines,``TraceRetain.restrict,``MapTraceRetain.root,
     ``MapTraceRetain.question,``ParentTraceRetain.map,``ParentTraceRetain.sequence,
-    ``TraceOwner.colon_return,``seed_question_original_domain]
-  for root in pure ++ #[``seed_question_original_trace_parent] do
+    ``TraceOwner.colon_return]
+  for root in pure ++ #[``seed_question_original_domain,``seed_question_original_trace_parent] do
     let axioms ← collectAxioms root
+    if axioms.contains ``sorryAx then throwError "sorryAx in original return"
     if pure.contains root then
       unless axioms.all standard.contains do throwError "Original return exceeded standard foundations: {root}: {axioms}"
     let mut replay : Nat := 0
