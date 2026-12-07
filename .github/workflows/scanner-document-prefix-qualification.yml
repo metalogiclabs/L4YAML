@@ -1,18 +1,18 @@
-name: Qualify actual scanner line-span preprocessing on item573
+name: Qualify actual preprocessing and scalar reads on item573
 on:
   push:
     branches: [test/scanner-document-prefix-item569]
 permissions:
   contents: read
 jobs:
-  line-span-preprocess-proof:
+  scalar-read-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       LEAN_NUM_THREADS: 1
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 6997da7c401795abacfd9b7d7c9545c2b2f5142b
-      TREE: 916e35d282556e65a5c346c3c5e8c06885a6ffea
+      SOURCE: 89ccdf6e3fb3213c4b9be2cf505a84e5d14dba13
+      TREE: fa6cf94bfc454885c871cfd56bbd4fe8640dbe20
       OWNER: 1d50c91879c8647851f424cbcddec4028366c1c6
     steps:
       - uses: actions/checkout@v4
@@ -71,6 +71,10 @@ jobs:
           printf '%s  %s\n' fa276900f8c51286e8a5c377d81604a1b92dab26a5b6993ebe6306902e29de29 ../evidence/Research/ScannerLineSpan/source.bundle | sha256sum --strict -c
           git bundle verify ../evidence/Research/ScannerLineSpan/source.bundle
           git fetch ../evidence/Research/ScannerLineSpan/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 6997da7c401795abacfd9b7d7c9545c2b2f5142b
+          printf '%s  %s\n' 15826521b8418557f7c24b74e4bc6b6a43b0bf5c37ed468d9e212fd29c3f7dd2 ../evidence/Research/ScannerScalarRead/source.bundle | sha256sum --strict -c
+          git bundle verify ../evidence/Research/ScannerScalarRead/source.bundle
+          git fetch ../evidence/Research/ScannerScalarRead/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           git checkout --detach "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
@@ -85,7 +89,7 @@ jobs:
           git diff --exit-code 6ec56da8138649a5a9cbb4ccc9cccf854adef72c -- research/scanner-implicit-key-route
           git diff --exit-code 3aa11c6cb8231923e62a0890671e8e5d7a239ccb -- research/scanner-flow-motion
           git diff --exit-code 72fea8605520ba7e326420807aa94c2c4a5cb862 -- research/scanner-executed-key-route
-          git diff --exit-code 10a7ba9df2b4866017c1d71d364ecf7c79bd3655 -- research ':(exclude)research/scanner-line-span/**' ':(exclude)research/scanner-key-line-controls/**'
+          git diff --exit-code 6997da7c401795abacfd9b7d7c9545c2b2f5142b -- research ':(exclude)research/scanner-scalar-line-span/**'
           git rev-parse HEAD HEAD^{tree} > ../results/source-identity.txt
           printf '%s\n' "$OWNER" > ../results/owner.txt
           cp ../evidence/Research/ScannerDocumentPrefix/source.bundle ../results/source.bundle
@@ -98,6 +102,7 @@ jobs:
           cp ../evidence/Research/ScannerExecutedKeyRoute/source.bundle ../results/executed-key.bundle
           cp ../evidence/Research/ScannerTraceKeyProduction/source.bundle ../results/trace-key.bundle
           cp ../evidence/Research/ScannerLineSpan/source.bundle ../results/line-span.bundle
+          cp ../evidence/Research/ScannerScalarRead/source.bundle ../results/scalar-read.bundle
       - name: Install pinned Lean
         working-directory: source
         run: |
@@ -113,12 +118,12 @@ jobs:
             scanner-document-prefix-436-
             scanner-current-owner-436-
             scanner-item566-436-
-      - name: Three controls, current-owner census and six fresh line-span modules
+      - name: Six controls, current-owner census and eleven fresh reader modules
         working-directory: source
         run: |
           set -Eeuo pipefail
           proof_status=0
-          bash research/scanner-line-span/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
+          bash research/scanner-scalar-line-span/replay.sh > ../results/replay.log 2>&1 || proof_status=$?
           receipt=$(sed -n 's/^Receipt directory: //p' ../results/replay.log | tail -1)
           if [ -d "$receipt" ]; then
             mkdir -p ../results/fresh-proof
@@ -134,28 +139,28 @@ jobs:
         with:
           path: source/.lake
           key: scanner-document-prefix-436-${{ github.run_id }}
-      - name: Seal exact scoped line-span receipt
+      - name: Seal exact scoped scalar-read receipt
         if: always()
         run: |
           find results -type f -print0 | sort -z | xargs -0 sha256sum > results.sha256
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-line-span-preprocess-${{ github.run_id }}
+          name: scanner-scalar-read-${{ github.run_id }}
           path: |
             results
             results.sha256
           retention-days: 90
   publish-qualified-source:
-    needs: line-span-preprocess-proof
+    needs: scalar-read-proof
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      SOURCE: 6997da7c401795abacfd9b7d7c9545c2b2f5142b
-      TREE: 916e35d282556e65a5c346c3c5e8c06885a6ffea
+      SOURCE: 89ccdf6e3fb3213c4b9be2cf505a84e5d14dba13
+      TREE: fa6cf94bfc454885c871cfd56bbd4fe8640dbe20
       OWNER: 1d50c91879c8647851f424cbcddec4028366c1c6
-      TARGET: research/scanner-line-span-item573-qualified
+      TARGET: research/scanner-scalar-read-item573-qualified
       ORIGINAL: cd7163c6bbfad4813b00771c1029b7dc8a912a4d
     steps:
       - uses: actions/checkout@v4
@@ -207,6 +212,10 @@ jobs:
           printf '%s  %s\n' fa276900f8c51286e8a5c377d81604a1b92dab26a5b6993ebe6306902e29de29 Research/ScannerLineSpan/source.bundle | sha256sum --strict -c
           git bundle verify Research/ScannerLineSpan/source.bundle
           git fetch Research/ScannerLineSpan/source.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = 6997da7c401795abacfd9b7d7c9545c2b2f5142b
+          printf '%s  %s\n' 15826521b8418557f7c24b74e4bc6b6a43b0bf5c37ed468d9e212fd29c3f7dd2 Research/ScannerScalarRead/source.bundle | sha256sum --strict -c
+          git bundle verify Research/ScannerScalarRead/source.bundle
+          git fetch Research/ScannerScalarRead/source.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
           git merge-base --is-ancestor "$OWNER" "$SOURCE"
@@ -226,7 +235,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-line-span-preprocess-publication-${{ github.run_id }}
+          name: scanner-scalar-read-publication-${{ github.run_id }}
           path: |
             publication
             publication.sha256
