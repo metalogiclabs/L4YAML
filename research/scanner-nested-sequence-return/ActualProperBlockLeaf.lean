@@ -11,14 +11,16 @@ set_option autoImplicit false
 set_option maxHeartbeats 6000000
 namespace L4YAML.Proofs.Serialization.TraceOf.OwnerSource
 
-/-- Actual proper plain/quoted reader,with the BEFORE slot/row linked.
+/-- Actual proper plain/quoted reader at OR RIGHT of the row floor.
+The before slot remains explicitly linked,including implicit values whose
+colon sits right of their saved key. No exact row+1 cursor is assumed.
 Only physical before-state observations and dispatch are inputs. Reading,
 separation,floor,after rows/marks/events and both grammar sides are produced.
 Context is explicit so mapping keys and sequence items use the same reader. -/
-lemma actual_proper_block_leaf {before prep after : ScannerState} {entry : SurfPos}
+lemma actual_proper_block_leaf_at_or_right {before prep after : ScannerState} {entry : SurfPos}
     {row : Fin before.indents.size} {ch : Char} (context : YamlContext)
     (bundle : ScanBundle before) (corr : ScannerSurfCorr before entry)
-    (top : row.val = before.indents.size-1) (column : entry.col = width before row+1)
+    (top : row.val = before.indents.size-1) (column : width before row+1 ≤ entry.col)
     (nonnegative : 0 ≤ before.indents[row].column)
     (next : NextIsSep before) (nic : before.needIndentCheck = false) (offer : OfferPred before.tokens)
     (walk : scanNextToken_preprocess before = .ok (some (prep,ch))) (block : prep.inFlow = false)
@@ -93,5 +95,29 @@ lemma actual_proper_block_leaf {before prep after : ScannerState} {entry : SurfP
     exact preprocess_goOut walk
   exact ⟨gram,scan,atScan,whites,afterRows.trans (activeRows.trans prepRows),cover,events,
     TPendingNode.content_offset_pos peek notDoc step,grammarT,grammarS⟩
+
+/-- Preserve the exact existing public reader contract. Its stronger
+row+1 premise is a special case of the general actual-reader producer. -/
+lemma actual_proper_block_leaf {before prep after : ScannerState} {entry : SurfPos}
+    {row : Fin before.indents.size} {ch : Char} (context : YamlContext)
+    (bundle : ScanBundle before) (corr : ScannerSurfCorr before entry)
+    (top : row.val = before.indents.size-1) (column : entry.col = width before row+1)
+    (nonnegative : 0 ≤ before.indents[row].column)
+    (next : NextIsSep before) (nic : before.needIndentCheck = false) (offer : OfferPred before.tokens)
+    (walk : scanNextToken_preprocess before = .ok (some (prep,ch))) (block : prep.inFlow = false)
+    (notDoc : (if prep.allowDirectives then {prep with allowDirectives := false,documentEverStarted := true} else prep).col = 0 →
+      atDocumentBoundary (if prep.allowDirectives then {prep with allowDirectives := false,documentEverStarted := true} else prep) = false)
+    (amp : ch ≠ '&') (alias : ch ≠ '*') (tag : ch ≠ '!') (literal : ch ≠ '|') (folded : ch ≠ '>')
+    (step : scanNextToken_dispatchContent
+      (if prep.allowDirectives then {prep with allowDirectives := false,documentEverStarted := true} else prep) ch = .ok after)
+    (proper : before.currentIndent < (prep.col:Int)) :
+    ∃ gram scan, ScannerSurfCorr after scan ∧ GStar SSWhite gram scan ∧
+      after.indents = before.indents ∧
+      (∀ c ∈ L4YAML.Proofs.RegisterWitness.markedCols after, c ∈ L4YAML.Proofs.RegisterWitness.markedCols before) ∧
+      goOut after.tokens.toList [] = goOut before.tokens.toList [] ∧ 0 < after.offset ∧
+      (∀ mid, SSLComments gram mid → TBlockIndented (width before row) context entry mid []) ∧
+      (∀ mid, SSLComments gram mid → SBlockIndented (width before row) context entry mid) := by
+  exact actual_proper_block_leaf_at_or_right context bundle corr top (Nat.le_of_eq column.symm)
+    nonnegative next nic offer walk block notDoc amp alias tag literal folded step proper
 
 end L4YAML.Proofs.Serialization.TraceOf.OwnerSource

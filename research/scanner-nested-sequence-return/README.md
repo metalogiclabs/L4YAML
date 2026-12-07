@@ -1,3 +1,45 @@
+# Implicit-map geometry and general reader — local component CANDIDATE
+
+Parent43c5d07a remains independently qualifying in run47876457614. This
+later source is NOT covered by that run and does not finish implicit maps.
+All3 GLOBAL R2/B/BF/remaining ScanTraceGap remain OPEN;retirements0.
+
+Pre-proof control64c68dba:24 accepts across original/nested roots,
+compact/landed,LF/CRLF and plain/quoted/flow implicit keys. It observes48
+implicit map pushes at saved KEY column,48 colons right of that key,
+48 value cursors beyond row+1,48 preserved original mark sets,24 original
+sequence returns,zero physical mismatches. Exact control source/output
+are pinned by replay.sh before new proofs.
+
+The general actual reader permits the linked entry slot at OR RIGHT of
+the current row floor and still PRODUCES both grammar sides,cursor,rows,
+mark restriction and silent events. The original exact-slot API is an
+unchanged-type wrapper over this producer,with the SAME assumption set.
+All existing key/value/history/ancestor executable modules recompiled.
+
+scanValue_implicit_rows PRODUCES actual pushed row at the saved key
+column from raw scanValue and computed BEFORE branch guards. The SAME
+original SeqSlotPair/SeqTraceRetain survives that operation;root index,
+row identity and surviving-mark restriction are produced,no after row or
+owner/source premise. Both laws use standard axioms only. General reader
+replays all51 nonstandard Boolean claims(raw54);constructor ban/P171
+positive control,source dependencies,input and API profile gates PASS.
+
+Highest residual:produce the saved key's actual T/S implicit-key reading
+with its first cursor/inline-colon/no-break identity,and use the real
+colon tab guard to produce MapOpening and BOTH open outer routes. Plain
+key reading alone cannot commit a mapping role before its colon succeeds.
+The general reader supplies the later value,not the missing key/context.
+No caller key/no-break/opening/after-owner premise should replace this
+production obligation. Existing closed-flow conversion is reusable,but
+its no-break span was only concretely established in the old fixture.
+
+EOFcd7163c6 unchanged/separate;reviewed exact recovery0/12;typed sibling
+separate. No production/runtime/parser/test/guard/census/toolchain edits
+or closure PR. Independent mixed history43c5d07a remains frozen.
+
+---
+
 # Original root through mixed mapping/sequence histories — local CANDIDATE
 
 NEW source reconstruction on owner44b41bfc/item576. Not an independent

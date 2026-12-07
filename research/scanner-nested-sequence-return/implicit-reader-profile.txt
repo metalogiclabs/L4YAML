@@ -1,0 +1,7 @@
+Implicit-geometry profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.scanValue_implicit_rows;raw=3;replay=0/0
+Implicit-geometry profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.implicit_colon_preserves_original;raw=3;replay=0/0
+General-reader profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.actual_proper_block_leaf_at_or_right;raw=54;replay=51/51
+Before slot remains linked;slot column may be ANY position at or right of row floor. Actual reader produces BOTH grammar sides,rows,mark restriction,silent events and cursor.
+No caller after-source/owner/grammar or new axiom;original ban/P171 control/native admission policy unchanged.
+Actual implicit map row and SAME original paired source/recursive retention are produced;no after-row/source/owner premise.
+Implicit saved-key S/T production/open outer route,whole mixed cycle and universal B/BF still OPEN;not independent qualification;global retirements0.
