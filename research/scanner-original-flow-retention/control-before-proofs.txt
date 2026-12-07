@@ -1,0 +1,1 @@
+Original flow control:inputs=120;accepted=120;frozen_inside_steps=500;outer_closes=120;nonempty_proper_ancestor_domains=96;refutations=0
