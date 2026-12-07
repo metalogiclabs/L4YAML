@@ -105,19 +105,28 @@ lemma marked (n b : Bool) : L4YAML.Proofs.RegisterWitness.markedCols (content n 
 lemma accepted (n b : Bool) : (L4YAML.Scanner.scan (input n b)).isOk = true := by cases n <;> cases b <;> native_decide
 lemma ownerReturns (n b : Bool) : ∃ gram scan, ScannerSurfCorr (content n b) scan ∧ GStar SSWhite gram scan ∧
     ∀ column ∈ L4YAML.Proofs.RegisterWitness.markedCols (content n b),
-      Owner (start n b) gram (content n b) column ∧ TraceOwner (start n b) gram [] column ∧
+      Owner (start n b) gram (content n b) column ∧ TraceOwner (start n b) gram [] (content n b) column ∧
       (∀ line, SSLComments gram line → ExplValueLine (start n b) column line) ∧
       (∀ line colon value, SSLComments gram line → SIndent column line colon → GLit ':' colon value →
         ∀ ending events, TBlockIndented column .blockOut value ending events →
-          TResumeFrames (TLYamlStream (start n b)) [L4YAML.Proofs.IndentStackCover.FrameLevel.map column] ending events) := by
+          TResumeFrames (TLYamlStream (start n b)) [L4YAML.Proofs.IndentStackCover.FrameLevel.map column] ending events) ∧
+      (∀ (after : ScannerState) (level : Fin after.indents.size) (line colon value : SurfPos),
+        SSLComments gram line → SIndent column line colon → GLit ':' colon value →
+        width after level = column → after.indents[level].isSequence = false →
+        column ∉ L4YAML.Proofs.RegisterWitness.markedCols after →
+        (∀ c ∈ L4YAML.Proofs.RegisterWitness.markedCols after, c ≤ column →
+          c ∈ L4YAML.Proofs.RegisterWitness.markedCols (content n b)) →
+        TraceRetain (start n b) [] after (fun c => c ≤ column) (TraceFill after level value)) := by
   obtain ⟨gram,scan,corr,whites,owners⟩ := (completed n b).original_owners
     (((activeBundle n b).step (dashStep n b)).step (contentStep n b))
   refine ⟨gram,scan,corr,whites,?_⟩
   intro column marked
   have own := owners column marked
-  refine ⟨own.1,own.2,own.1.own_value_line,?_⟩
-  intro line colon value comments indent token ending events node
-  simpa only [List.nil_append] using own.2.colon_return comments indent token ending events node
+  refine ⟨own.1,own.2,own.1.own_value_line,?_,?_⟩
+  · intro line colon value comments indent token ending events node
+    simpa only [List.nil_append] using own.2.colon_return comments indent token ending events node
+  · intro after level line colon value comments indent token widthAt mapping consumed survives
+    exact own.2.value_parent comments indent token widthAt mapping consumed survives
 /-- One connected execution keeps all marked original owners, including
     the TWO nonempty nested columns, after actual item production. -/
 lemma connected (n b : Bool) :
@@ -130,7 +139,7 @@ lemma connected (n b : Bool) :
     (L4YAML.Scanner.scan (input n b)).isOk = true ∧
     ∃ gram scan, ScannerSurfCorr (content n b) scan ∧ GStar SSWhite gram scan ∧
       ∀ column ∈ L4YAML.Proofs.RegisterWitness.markedCols (content n b),
-        Owner (start n b) gram (content n b) column ∧ TraceOwner (start n b) gram [] column := by
+        Owner (start n b) gram (content n b) column ∧ TraceOwner (start n b) gram [] (content n b) column := by
   obtain ⟨gram,scan,corr,whites,returns⟩ := ownerReturns n b
   exact ⟨rootStep n b,fun _ => innerStep b,dashStep n b,contentStep n b,completed n b,marked n b,accepted n b,
     gram,scan,corr,whites,fun column marked => ⟨(returns column marked).1,(returns column marked).2.1⟩⟩

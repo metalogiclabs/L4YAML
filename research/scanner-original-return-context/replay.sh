@@ -112,7 +112,7 @@ export LEAN_PATH="$return_base:$return_run/prior:$return_run/runtime:$return_run
 while IFS= read -r return_module; do
   (cd "$return_run/sequence" && lean -o "$return_module.olean" "$return_module.lean" > "$return_module.log" 2>&1)
 done < "$sequence_record/ORDER"
-cp "$original_record/"*.lean "$original_record/ORDER" "$original_record/README.md" "$original_record/SHA256SUMS" "$original_record/replay.sh" "$original_record/replay-local.sh" "$original_record/control-before-proofs.txt" "$original_record/question-chain-control-before-proofs.txt" "$original_record/rejected-overbroad-foundation-profile.txt" "$return_run/original/"
+cp "$original_record/"*.lean "$original_record/ORDER" "$original_record/README.md" "$original_record/SHA256SUMS" "$original_record/replay.sh" "$original_record/replay-local.sh" "$original_record/"*.txt "$return_run/original/"
 export LEAN_PATH="$return_base:$return_run/prior:$return_run/runtime:$return_run/bridge:$return_run/fresh:$return_run/origin:$return_run/paired:$return_run/geometry:$return_run/same:$return_run/sequence:$return_run/original"
 while IFS= read -r return_module; do
   (cd "$return_run/original" && lean -o "$return_module.olean" "$return_module.lean" > "$return_module.log" 2>&1)

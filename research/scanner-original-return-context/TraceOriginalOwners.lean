@@ -10,12 +10,19 @@ namespace L4YAML.Proofs.Serialization.TraceOf.OwnerSource
 
 /-- The original explicit key, matching event split and arbitrary remaining
     map context. Unlike a closed stream, this can accept its real colon. -/
-def TraceOwner (start gram : SurfPos) (live : List Event) (column : Nat) : Prop :=
+def TraceOwner (start gram : SurfPos) (live : List Event) (sc : ScannerState) (column : Nat) : Prop :=
   ∃ (question slot : SurfPos) (preEvents keyEvents : List Event),
     GLit '?' question slot ∧
     (∀ mid, SSLComments gram mid → TBlockIndented column .blockOut slot mid keyEvents) ∧
     (∀ ending events, TCompactMap column question ending events →
-      TLYamlStream start ending (preEvents ++ events)) ∧ preEvents ++ keyEvents = live
+      TLYamlStream start ending (preEvents ++ events)) ∧ preEvents ++ keyEvents = live ∧
+    (∀ (nextGram : SurfPos) (future : ScannerState) (events : List Event),
+      (∀ older ∈ L4YAML.Proofs.RegisterWitness.markedCols future, older < column →
+        older ∈ L4YAML.Proofs.RegisterWitness.markedCols sc) →
+      (∀ ending, SSLComments nextGram ending → TCompactMap column question ending events) →
+      ∀ (older : Nat) (_ : older ∈ L4YAML.Proofs.RegisterWitness.markedCols sc) (_lower : older < column),
+        TraceOwner start nextGram (preEvents ++ events) future older)
+termination_by column
 
 /-- A typed hole keeps the original return certificate for every actual
     eligible mark. Domains below are actual row-width projections; no
@@ -27,7 +34,7 @@ def TraceRetain (start : SurfPos) (prior : List Event) (sc : ScannerState)
       eligible column → column ∈ L4YAML.Proofs.RegisterWitness.markedCols sc) →
     (∀ ending, SSLComments gram ending → fill ending events) →
     ∀ column ∈ L4YAML.Proofs.RegisterWitness.markedCols sc,
-      eligible column → TraceOwner start gram (prior ++ events) column
+      eligible column → TraceOwner start gram (prior ++ events) future column
 
 /-- Restrict the current mark projection without rebuilding any original
     question, key proof, event split or continuation. -/
@@ -73,7 +80,12 @@ lemma MapTraceRetain.question {start question slot : SurfPos} {prior : List Even
     simpa only [TraceFill,mapping,Bool.false_eq_true,↓reduceIte] using filled ending comments
   by_cases own : column = width sc level
   · subst column
-    exact ⟨question,slot,prior,events,token,key,source.trace,rfl⟩
+    rw [TraceOwner]
+    refine ⟨question,slot,prior,events,token,key,source.trace,rfl,?_⟩
+    intro nextGram nextFuture nextEvents nextCover mapFilled older oldMark lower
+    exact retained nextGram nextFuture nextEvents
+      (fun col member bound => cover col (nextCover col member bound) (Nat.le_of_lt bound)) mapFilled
+      older (cover older oldMark (Nat.le_of_lt lower)) lower
   · have proper : column < width sc level := Nat.lt_of_le_of_ne below own
     apply retained gram future events (fun c member below => cover c member (Nat.le_of_lt below)) ?_ column marked proper
     intro ending comments
@@ -109,12 +121,13 @@ lemma ParentTraceRetain.sequence {start parentSlot dash slot : SurfPos} {prior :
 
 /-- The original key and its exact event split build the colon return
     with the mapping's remaining tail still open. No bare-document append. -/
-lemma TraceOwner.colon_return {start gram line colon value : SurfPos} {live : List Event} {column : Nat}
-    (owner : TraceOwner start gram live column)
+lemma TraceOwner.colon_return {start gram line colon value : SurfPos} {live : List Event} {sc : ScannerState} {column : Nat}
+    (owner : TraceOwner start gram live sc column)
     (comments : SSLComments gram line) (indent : SIndent column line colon) (token : GLit ':' colon value) :
     ∀ ending events, TBlockIndented column .blockOut value ending events →
       TResumeFrames (TLYamlStream start) [L4YAML.Proofs.IndentStackCover.FrameLevel.map column] ending (live ++ events) := by
-  obtain ⟨question,slot,preEvents,keyEvents,questionToken,key,context,coupled⟩ := owner
+  rw [TraceOwner] at owner
+  obtain ⟨question,slot,preEvents,keyEvents,questionToken,key,context,coupled,_⟩ := owner
   intro ending events node
   apply TResumeFrames.level
   intro last tailEvents tail
@@ -125,5 +138,34 @@ lemma TraceOwner.colon_return {start gram line colon value : SurfPos} {live : Li
   have closed := context last _ (TCompactMap.mk column question ending last (keyEvents++events) tailEvents entry actualTail)
   rw [← coupled]
   simpa only [List.append_assoc] using closed
+
+/-- Filling the selected owner's real value carries ORIGINAL older
+    owners into the new completed grammar; no ancestor owner is supplied. -/
+lemma TraceOwner.value_parent {start gram line colon value : SurfPos} {live : List Event} {column : Nat}
+    {before after : ScannerState} {level : Fin after.indents.size}
+    (original : TraceOwner start gram live before column)
+    (comments : SSLComments gram line) (indent : SIndent column line colon) (token : GLit ':' colon value)
+    (widthAt : width after level = column) (mapping : after.indents[level].isSequence = false)
+    (consumed : column ∉ L4YAML.Proofs.RegisterWitness.markedCols after)
+    (survives : ∀ c ∈ L4YAML.Proofs.RegisterWitness.markedCols after, c ≤ column →
+      c ∈ L4YAML.Proofs.RegisterWitness.markedCols before) :
+    TraceRetain start live after (fun c => c ≤ column) (TraceFill after level value) := by
+  rw [TraceOwner] at original
+  obtain ⟨question,slot,preEvents,keyEvents,questionToken,key,_,coupled,retained⟩ := original
+  intro nextGram future events futureCover filled older marked below
+  have proper : older < column := Nat.lt_of_le_of_ne below (by intro same; exact consumed (same ▸ marked))
+  have node : ∀ ending, SSLComments nextGram ending → TBlockIndented column .blockOut value ending events := by
+    intro ending endingComments
+    simpa only [TraceFill,mapping,Bool.false_eq_true,↓reduceIte,widthAt] using filled ending endingComments
+  have advanced := retained nextGram future (keyEvents++events)
+    (fun c member lower => survives c (futureCover c member (Nat.le_of_lt lower)) (Nat.le_of_lt lower))
+    (fun ending endingComments => by
+      simpa only [List.append_nil] using TCompactMap.mk column question ending ending (keyEvents++events) []
+        (TBlockMapEntry.explicit column question slot line colon value ending keyEvents events
+          questionToken (key line comments) indent token (node ending endingComments)) (.nil _ _))
+    older (survives older marked below) proper
+  rw [← coupled]
+  simpa only [List.append_assoc] using advanced
+
 
 end L4YAML.Proofs.Serialization.TraceOf.OwnerSource

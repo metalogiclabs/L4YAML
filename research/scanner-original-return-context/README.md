@@ -1,7 +1,9 @@
 # Actual original trace-return ownership production
 
-CANDIDATE reconstruction on production44b41bfc/item576, descending from
-qualified sequence093ef078/run47771129568. The original reviewed missing
+CANDIDATE recursive ownership extension on production44b41bfc/item576,
+descending from independently qualified4b46ff7c/run47777205384. This extension
+is NOT covered by that run; exact qualified source remains independently
+preserved in receipt475a4ab6. The original reviewed missing
 bytes remain0/12. EOFcd7163c6 remains unchanged, separate and independently
 landable. This source requires its own independent qualification.
 
@@ -17,7 +19,14 @@ floor, actual item witnesses, original after-source and actual event coupling.
 
 The completed phase supplies EVERY current marked column with its original
 S owner and original T owner. TraceOwner retains the original question/key
-slot, key trace, matching prior split and arbitrary remaining map context.
+slot, key trace, matching prior split, arbitrary remaining map context AND
+the original ancestor-source callback. That callback recurses only to
+strictly smaller actual columns. Selecting an owner no longer discards it.
+The generic value_parent factory carries older original owners through a
+completed value without caller-supplied ancestor owners. ownerReturns exports
+that capability from the actual completed source, conditional only on future
+grammar operands and physical row/mark projections. The actual colon and
+after-value scanner phase are NOT yet produced.
 The return lemma produces TResumeFrames over the still-open mapping tail;
 the S owner supplies its own-column ExplValueLine. No semantic after-source,
 parent, grammar opening, completed item or retained owner is supplied to the
@@ -41,7 +50,7 @@ chains of depth1..5, compact/landed and LF/CRLF yielded60 actual questions,
 in d78e6c13 before this proof-source commit; earlier7f22ae0d retains the first
 four-module local candidate and its rejection lineage.
 
-32 local profiles passed:19 standard-only roots;7 production roots with
+33 local profiles passed:20 standard-only roots;7 production roots with
 all inherited Boolean axioms independently replayed;6 actual execution roots.
 Actual deeper question and dash each raw5/replay2, live item54/51,
 connected148/145. Every raw claim remains counted. Direct binder checks
@@ -55,6 +64,12 @@ replay.sh independently rebuilds131 private modules,151 exact Lean sources,
 This is not the full default/native/bindings/API integrated closure gate.
 replay-local.sh only recompiles this nine-module extension over already
 compiled exact093ef078 dependencies; its success is not base qualification.
+
+A first recursive-carrier audit rejected the newly added value_parent
+consumer because it was not exported by the execution-derived return
+packet. That exact failed log is preserved. The corrected ownerReturns
+exports the capability and both ownerReturns/connected require its
+dependency; no guard was removed or exempted.
 
 The initial61ea06f6 audit misclassified the root-domain producer as standard
 only. Its ScanBundle.step dependency includes inherited Boolean claims, so

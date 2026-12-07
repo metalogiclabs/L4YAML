@@ -129,7 +129,7 @@ lemma CompletedTraceOrigins.original_owners {start : SurfPos} {prior : List Even
     (phase : CompletedTraceOrigins start prior sc) (bundle : ScanBundle sc) :
     ∃ gram scan, ScannerSurfCorr sc scan ∧ GStar SSWhite gram scan ∧
       ∀ column ∈ L4YAML.Proofs.RegisterWitness.markedCols sc,
-        Owner start gram sc column ∧ TraceOwner start gram prior column := by
+        Owner start gram sc column ∧ TraceOwner start gram prior sc column := by
   obtain ⟨slot,level,gram,scan,top,source,retained,corr,whites,itemS,itemT⟩ := phase.origin
   have bound := marked_le_top_row bundle.mono top
   have owners := source.surface.owners bound (fun ending comments => ⟨ending,itemS ending comments,.nil _ _⟩)

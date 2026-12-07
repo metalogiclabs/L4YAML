@@ -44,7 +44,7 @@ run_cmd Lean.Elab.Command.liftCoreM do
   let pure := #[``CompletedSequenceProduced.original_owners,``Owner.own_value_line,
     ``CompletedSequenceProduced.all_value_lines,``TraceRetain.restrict,``MapTraceRetain.root,
     ``MapTraceRetain.question,``ParentTraceRetain.map,``ParentTraceRetain.sequence,
-    ``TraceOwner.colon_return,``ParentTraceRetain.reindex,``ParentTraceRetain.preprocess,
+    ``TraceOwner.colon_return,``TraceOwner.value_parent,``ParentTraceRetain.reindex,``ParentTraceRetain.preprocess,
     ``ParentTraceRetain.scanKey,``ParentTraceRetain.scanBlockEntry,
     ``SeqTraceRetain.reindex,``SeqTraceRetain.preprocess,``SeqTraceRetain.content,
     ``QuestionTraceOrigins.parent,``SequenceTraceOrigins.floor,``CompletedTraceOrigins.original_owners]
@@ -89,7 +89,7 @@ run_cmd Lean.Elab.Command.liftCoreM do
         ``QuestionTraceOrigins.actual_dash,``SequenceTraceOrigins.actual_leaf_live,``SequenceTraceOrigins.actual_leaf,
         ``ParentTraceRetain.scanKey,``ParentTraceRetain.scanBlockEntry,``ParentTraceRetain.map,``ParentTraceRetain.sequence,
         ``SeqTraceRetain.preprocess,``SeqTraceRetain.content,``CompletedTraceOrigins.original_owners,
-        ``TraceOwner.colon_return,``Owner.own_value_line,``L4YAML.Proofs.Serialization.TraceOf.ContentBridge.content_leaf_at,
+        ``TraceOwner.colon_return,``TraceOwner.value_parent,``Owner.own_value_line,``L4YAML.Proofs.Serialization.TraceOf.ContentBridge.content_leaf_at,
         ``L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode.dash_step] do
       unless used.contains required do throwError "Disconnected actual origin production/preservation/return: {root}: {required}"
     for forbidden in #[`RebuiltNestedFixture.rootProduced,`RebuiltNestedFixture.nestedProduced,
@@ -100,5 +100,8 @@ run_cmd Lean.Elab.Command.liftCoreM do
   for required in #[``TraceOriginsExecuted.rootStep,``TraceOriginsExecuted.innerStep,``TraceOriginsExecuted.dashStep,
       ``TraceOriginsExecuted.contentStep,``TraceOriginsExecuted.marked,``TraceOriginsExecuted.accepted] do
     unless connected.contains required do throwError "Disconnected execution/nonempty owner domain: {required}"
+  let afterValue ← dependencyClosure ``TraceOwner.value_parent
+  unless afterValue.contains ``TraceOwner do throwError "After-value ancestry lost original retained owner"
+  logInfo "Recursive original trace owner keeps ancestor-source callback through own selection; value_parent produces older-owner continuation after value completion with strict column descent."
   logInfo "Actual seed -> deeper question -> dash -> proper plain/quoted item PRODUCES and preserves original trace-return provenance; completed source yields EVERY original S/T owner and both S/T value-return packets. Nested actual controls retain markedCols[0,2]."
   logInfo "Current strong-phase branches only: same-row/dedented question, arbitrary sequence continuation/property/flow/finished phases and universal B/BF/three R2 roots/ScanTraceGap remain OPEN; zero universal retirements."
