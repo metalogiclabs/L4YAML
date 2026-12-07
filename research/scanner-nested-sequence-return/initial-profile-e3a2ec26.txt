@@ -1,0 +1,12 @@
+Initial11-root profile on sourcee3a2ec26,before row-indexed API enrichment;not the final construction/dependency/chain audit.
+Nested source standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceItemOpening.context;raw=2
+Nested source standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceItemContext.following_dash;raw=2
+Nested source standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceItemContext.reindex;raw=2
+Nested source standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceItemContext.completed;raw=2
+Nested source standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceItemContext.child_source;raw=2
+Nested source standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceItemContext.child_retained;raw=2
+Nested source standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.unwind_original_row;raw=2
+Nested source standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.preprocess_original_row;raw=3
+Nested source standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.original_row_top;raw=2
+Nested source standard profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.preprocess_original_top;raw=3
+Nested actual production profile PASS:L4YAML.Proofs.Serialization.TraceOf.OwnerSource.SequenceTraceOrigins.actual_nested_dash;raw=5;replay=2/2

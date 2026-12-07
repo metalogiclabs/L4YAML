@@ -1,0 +1,17 @@
+Rejected eight proposed scan/parse mismatch counterexamples onowner44b41bfc. This bounded negative result does not establish universal correspondence.
+
+import L4YAML.Parser.Composition
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+ def main : IO Unit := do
+  for text in ["[a][b]\n","[a]\n[b]\n","a\n[b]\n","{}\n{}\n","a b\n- c\n","a: b\nc\n","- a\nb: c\n","a\n---\n[b]\n"] do
+    IO.println s!"input={repr text};scan={(scan text).isOk};parse={(parseYaml text).isOk}"
+
+Actual output:
+input="[a][b]\n";scan=false;parse=false
+input="[a]\n[b]\n";scan=false;parse=false
+input="a\n[b]\n";scan=true;parse=true
+input="{}\n{}\n";scan=false;parse=false
+input="a b\n- c\n";scan=true;parse=true
+input="a: b\nc\n";scan=false;parse=false
+input="- a\nb: c\n";scan=false;parse=false
+input="a\n---\n[b]\n";scan=true;parse=true

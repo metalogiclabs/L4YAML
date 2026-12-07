@@ -2,3 +2,8 @@ SequenceItemContext
 NestedSequenceSource
 ActualNestedSequence
 PreprocessEnclosingRow
+ActualSequenceLeafAt
+NestedSequenceLeaf
+ActualEnclosingSequence
+NestedSequenceContinue
+NestedReturnExecuted
