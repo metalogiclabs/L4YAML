@@ -1,0 +1,33 @@
+actual-close-control:input="[]";fuel=0;outer_closes=0
+actual-close-control:input="[]";fuel=1;outer_closes=0
+actual-close-control:input="[]";fuel=2;outer_closes=1
+actual-close-control:input="[]";fuel=12;outer_closes=1
+actual-close-control:input="{}";fuel=0;outer_closes=0
+actual-close-control:input="{}";fuel=1;outer_closes=0
+actual-close-control:input="{}";fuel=2;outer_closes=1
+actual-close-control:input="{}";fuel=12;outer_closes=1
+actual-close-control:input="[[]]";fuel=0;outer_closes=0
+actual-close-control:input="[[]]";fuel=1;outer_closes=0
+actual-close-control:input="[[]]";fuel=2;outer_closes=0
+actual-close-control:input="[[]]";fuel=20;outer_closes=1
+actual-close-control:input="[{a: [&p x]}]";fuel=0;outer_closes=0
+actual-close-control:input="[{a: [&p x]}]";fuel=1;outer_closes=0
+actual-close-control:input="[{a: [&p x]}]";fuel=2;outer_closes=0
+actual-close-control:input="[{a: [&p x]}]";fuel=56;outer_closes=1
+actual-close-control:input="[é]";fuel=0;outer_closes=0
+actual-close-control:input="[é]";fuel=1;outer_closes=0
+actual-close-control:input="[é]";fuel=2;outer_closes=0
+actual-close-control:input="[é]";fuel=20;outer_closes=1
+actual-close-control:input="{a: [x]}";fuel=0;outer_closes=0
+actual-close-control:input="{a: [x]}";fuel=1;outer_closes=0
+actual-close-control:input="{a: [x]}";fuel=2;outer_closes=0
+actual-close-control:input="{a: [x]}";fuel=36;outer_closes=1
+actual-close-control:input="? - [&a a]: b\n: c\n";fuel=0;outer_closes=0
+actual-close-control:input="? - [&a a]: b\n: c\n";fuel=1;outer_closes=0
+actual-close-control:input="? - [&a a]: b\n: c\n";fuel=2;outer_closes=0
+actual-close-control:input="? - [&a a]: b\n: c\n";fuel=76;outer_closes=1
+actual-close-control:input="?\n  - {a: &b b}: c\n: d\n";fuel=0;outer_closes=0
+actual-close-control:input="?\n  - {a: &b b}: c\n: d\n";fuel=1;outer_closes=0
+actual-close-control:input="?\n  - {a: &b b}: c\n: d\n";fuel=2;outer_closes=0
+actual-close-control:input="?\n  - {a: &b b}: c\n: d\n";fuel=96;outer_closes=1
+Actual flow close control:inputs=8;budgets=32;closes=8;sequence=5;mapping=3

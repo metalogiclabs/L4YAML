@@ -1,3 +1,9 @@
+# Integration of physical close production — LOCAL CANDIDATE
+
+Merges exact complementary source32798465 with21dae2b5. Original source
+21dae2b5 remains frozen for independent47905767808. This later merge must
+be separately replayed. All3 global R2/universal B/BF/ScanTraceGap OPEN.
+
 # Latest-owner integration — CANDIDATE for independent replay
 
 Locally audited proof source792f9511/tree4bbacf00 is integrated with current
@@ -477,3 +483,135 @@ outer sequence resumption. This is a produced mapping-focus invariant,
 not universal B or a completed mixed-cycle theorem. All3 GLOBAL R2/B/BF/
 remaining ScanTraceGap OPEN;universal retirements0;EOFcd7163c6 unchanged/
 separate;reviewed recovery0/12;typed sibling separate;no closure PR.
+
+## Complementary physical-close and original-opening lineage
+
+# Physical first-close production — LOCAL CANDIDATE
+
+ActualFlowCloseBack proves the actual positive→zero scanner transition
+and ANY finite actual first-close path produce the closing back-character
+] or }. All3 physical roots use only the standard three Lean axioms;no
+caller semantic flow,node,owner,opening,back observation or depth bound.
+The new actual_implicit_key_from_path producer removes the observed-back
+premise while preserving the EXACT axiom set of the legacy key producer.
+Eight actual anchored keys USE it,including nonempty prior-event prefixes.
+
+Pre-proof control43c99f723bffd2ef93cebd027775c4ffcc44855e tests8 accepted
+empty/sequence/mapping/nested/eventful/unicode inputs at32 fuel budgets
+(0,1,2,full),including8 actual outer closes:5sequence/3mapping. All three
+proof/execution/audit modules compile. Full5-root audit PASS:3standard-only,
+93 distinct Boolean claims/166 admissions/73 cached. Original broad bare
+implicitContinue ban/P171 control,physical input/dependency gates and all
+Boolean replay unchanged. No new axioms,sorry,guard or production edits.
+
+Dependency chain:actual closing dispatch→eventful implicit key/live value
+production→original R2 consumers→ScanTraceGap.block/flowClose→scan_trace.
+This result discharges a physical guard. It does NOT prove all-phase
+coverage,universal original ownership,B/BF or retire any GLOBAL R2 root.
+All3 GLOBAL R2/remaining ScanTraceGap OPEN;universal retirements0.
+
+Scalar a40daea6 is now independently qualified by47893765182 (SUCCESS),
+sealed248d848b. Eventful key source2c730d3a has separate running replays;
+none covers this new local source. Parallel792f9511/21dae2b5 now contains
+locally compiled original live eventful value/real return/ancestor paths;
+that source is complementary and not yet merged here. The duplicate
+uncommitted prefix-interface attempt was superseded by its smaller
+optional-key-event extension;its routine elaboration failure bytes remain
+in /tmp/l4yaml-superseded-prefix-interface,not a qualification claim.
+Latest ownerba237e35 differs in tests/docs only;this source still pins25.
+EOFcd7163c6 was read back exact;separate. Reviewed recovery0/12;new source.
+
+## Preserved reconciliation and original-owner lineage
+
+# Reconciled original owner opening + event-bearing key — integration CANDIDATE
+
+This merge preserves BOTH exact parent lineages:93a84515 (same original
+root/open-hole actual flow opening/close) and2c730d3a (actual event-bearing
+implicit key/open map-tail composition). Shared control9df83f30 and the
+negative event-erasure boundary match byte-for-byte. All5 eventful-key
+Lean files match2c730d3a exactly;existing original opening/close/freeze
+proofs remain unchanged. Only ORDER/README/manifest conflicts resolved;
+replay guards and physical control pin merged identically. No production,
+scanner,parser,test,census,admission,toolchain or constructor guard edit.
+
+Parent2c730d3a source was independently downloaded18480bytes/SHA256
+6cb910f93981db00357281e677bafaf55396f6dd0c3de8085b87bee8d0a8ee9e;
+its source tree is463ac5d6fac76a27d0c9edc172ce8648e188d269. Its local
+9-root audit and independent runs47899326146/47899487247 are parent
+boundaries,NOT qualification of this merge. Parent scalar a40 remains
+in independent47893765182. All three runs were still IN_PROGRESS.
+
+Next:replay the imported exact modules,then PRODUCE a live implicit-value
+carrier keeping original pre-key source prefix distinct from current
+prefix=pre-key++keyEvents. Feed actual key/events and original open-hole
+callbacks into the real saved-key colon/value/dedent/ancestor path. The
+prior scalar carrier embeds as keyEvents=[];no event reset or duplication.
+All3 GLOBAL R2/B/BF/ScanTraceGap remain OPEN;universal retirements0.
+
+Live upstream advanced from25e57c9b toba237e35 (item575/P175 pricing only:
+108 test lines;production/StreamBridge/Converse unchanged). This merged
+source still pins25e57c9b;latest-owner full requalification remains owed.
+EOFcd7163c6 is exact/separate. No incomplete closure PR.
+
+## Preserved original-owner opening parent record
+
+# Actual original sequence flow opening and eventful close — LOCAL CANDIDATE
+
+The SAME pending root now PRODUCES its frozen original sources/both open
+outer paths plus the actual opening's layout,separation and live FlowAt.
+The actual anchored [&a a] execution USES this producer and actual first-
+close preservation,producing Depth0 and the nonempty defineAnchor delta.
+The BEFORE-key prefix remains distinct from the read-key delta throughout.
+Positive event-preserving implicit colon/value/ancestor thaw remains OPEN.
+
+FrozenOriginalSequence.restrict permits actual mark restriction through
+the opening preprocess;the exact rows/marks transport API is retained as
+its wrapper. This avoids an extra explicit-key-column bound. Geometry,
+mark restriction,source reindex,open paths and the flow route are produced
+internally from the actual transition. No caller after owner/source,
+separation,layout,route,under-run exclusion or new semantic assumption.
+
+All3 new modules and refactored freeze compile. Full12-root local audit
+PASS:6 standard-only;77 unique Boolean claims/277 admissions/200 cached.
+Producer23/20;actual root30/27;actual surface78/75;opening79/76;close80/77.
+Broad original ban/P171 control,input/source/history dependencies and all
+Boolean gates PASS. The initial local memory failure and exact old-source
+comparison are preserved;serial2560MiB replay succeeds. No new axiom,
+sorry,production/scanner/parser/guard edit or global retirement.
+
+This follows local acd2d078;ongoing independent47893765182 covers ONLY
+its frozen predecessor a40daea6 (216 modules). These later flow sources
+need their own independent replay after the event-preserving cycle closes.
+EOFcd7163c6 remains exact/separate. All3 GLOBAL R2/B/BF/ScanTraceGap OPEN.
+
+## Preserved preceding flow-event/freeze record
+
+# Flow event boundary and original open-hole freeze — LOCAL CANDIDATE
+
+This follow-on descends from frozen item578 sourcea40daea6,which is being
+independently replayed in47893765182. That run does NOT cover these later
+files. Control9df83f30 was compiled/executed and committed before proofs.
+
+12/12 actual flow-key inputs accepted;24 actual outer closes preserved
+original rows/marks;16 closes add a nonempty anchor-event delta. Thus the
+scalar zero-event phase cannot be reused by forgetting the read events.
+The real [&a a] close machine-refutes OriginalSequenceImplicitRead with
+empty prior/events. Prefix projection/refutation are standard-only;the
+actual counterexample replays exactly one closed Boolean claim (raw4/1).
+
+FrozenOriginalSequence is PRODUCED from the SAME pending root. Its root,
+slot,both paired sources,recursive retention,actual row-derived open paths
+and BEFORE-key assurance prefix survive every actual positive-flow step
+and arbitrary first-close path,including nested/event-bearing content.
+All4 new generic profiles are standard-only (raw3/0). The changing cursor,
+new assurance delta and live park remain with FlowAt;none is copied into
+the frozen record. Broad original construction ban/P171 control and source
+shape/dependency gates PASS. Both original slots/sources remain linked.
+
+LOCAL only. Positive flow opening/thaw into an event-bearing implicit-map
+cycle and the shared history extension remain OPEN. The next producer
+must keep before-key prefix and key-read delta separate,then append that
+delta exactly once when the actual colon resolves the role. Universal B/BF,
+all3 GLOBAL R2 and ScanTraceGap remain OPEN;universal retirements0. No
+production/scanner/parser/guard changes or new assumption. EOF exact/separate.
+
