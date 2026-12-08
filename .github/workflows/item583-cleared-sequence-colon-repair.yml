@@ -1,0 +1,239 @@
+name: Item 583 scanner repair and strict consumption
+on:
+  push:
+    branches: [test/item583-cleared-sequence-colon-repair]
+    paths:
+      - '.github/workflows/item583-cleared-sequence-colon-repair.yml'
+      - 'Research/Item583ClearedSequenceColonRepair/**'
+permissions:
+  contents: read
+env:
+  LEAN_NUM_THREADS: 1
+  OWNER: d1ed51182c266e4ad0345b147dc2ba571a1ed996
+  MODULE: L4YAML/Proofs/Production/StreamAccum.lean
+  RESEARCH: ../evidence/Research/Item583ClearedSequenceColonRepair
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: d1ed51182c266e4ad0345b147dc2ba571a1ed996
+          submodules: recursive
+          path: source
+          persist-credentials: false
+      - name: Restore pinned Lean
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results
+          test "$(git rev-parse HEAD)" = "$OWNER"
+          test "$(git hash-object L4YAML/Proofs/Production/StreamAccum.lean)" = 0a8194eaef81229d12306ef6ed4a9279978aceab
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: scanner-item583-cleared-colon-${{ github.job }}-${{ github.run_id }}
+          restore-keys: |
+            scanner-document-prefix-436-
+            scanner-current-owner-436-
+            scanner-item566-436-
+      - name: Paired scanner and event-pipeline replay
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          cp "$RESEARCH/Replay.lean" ../results/
+          lake build +L4YAML.Output.Events +L4YAML.Output.EventsIx +L4YAML.Parser.Composition > ../results/baseline-build.log 2>&1 || { tail -100 ../results/baseline-build.log; exit 1; }
+          lake env lean --run ../results/Replay.lean 2>&1 | tee ../results/baseline-native.log
+          python3 "$RESEARCH/apply.py"
+          git diff --check
+          git diff -- L4YAML > ../results/runtime.patch
+          lake build +L4YAML.Output.Events +L4YAML.Output.EventsIx +L4YAML.Parser.Composition > ../results/patched-build.log 2>&1 || { tail -100 ../results/patched-build.log; exit 1; }
+          lake env lean --run ../results/Replay.lean 2>&1 | tee ../results/patched-native.log
+          python3 - <<'PY' | tee ../results/native-comparison.json
+          import json,re,pathlib
+          def read(name):
+              data={}
+              for row in pathlib.Path('../results/'+name+'-native.log').read_text().splitlines():
+                  if not row.startswith('case='): continue
+                  m=re.fullmatch(r'case=([^;]+);expected=(true|false);legacy=(true|false);indexed=(true|false);legacyTrailing=(true|false);indexedTrailing=(true|false);events=(.*);eventsIx=(.*)',row)
+                  assert m,row
+                  name,*values=m.groups()
+                  assert name not in data
+                  data[name]=values
+              assert len(data)==82,len(data)
+              return data
+          b,p=read('baseline'),read('patched')
+          assert set(b)==set(p)
+          targets=[k for k in b if k.startswith('bad-seq-colon-')]
+          positives=[k for k in b if k.startswith('good-')]
+          assert len(targets)==20 and len(positives)==30
+          out=dict(legacy_baseline_accepted=sum(b[k][1]=='true' for k in targets),
+                   indexed_baseline_accepted=sum(b[k][2]=='true' for k in targets),
+                   legacy_patched_trailing=sum(p[k][1]=='false' and p[k][3]=='true' for k in targets),
+                   indexed_patched_trailing=sum(p[k][2]=='false' and p[k][4]=='true' for k in targets),
+                   positive_both_accepted=sum(p[k][1:3]==['true','true'] for k in positives),
+                   non_target_changed=[k for k in b if k not in targets and b[k]!=p[k]])
+          print(json.dumps(out,indent=2))
+          assert out['legacy_baseline_accepted']==20
+          assert out['legacy_patched_trailing']==out['indexed_patched_trailing']==20
+          assert out['positive_both_accepted']==30
+          assert not out['non_target_changed']
+          PY
+      - name: Native suite and event score on repaired scanners
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          lake exe suiterunner 2>&1 | tee ../results/suiterunner.log
+          lake exe eventscore 2>&1 | tee ../results/eventscore.log
+      - name: Seal exact evidence
+        if: always()
+        run: |
+          mkdir -p results
+          find results -type f -print0 | sort -z | xargs -0 -r sha256sum > results.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: item583-cleared-colon-${{ github.job }}-${{ github.run_id }}
+          path: |
+            results
+            results.sha256
+          retention-days: 90
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: d1ed51182c266e4ad0345b147dc2ba571a1ed996
+          submodules: recursive
+          path: source
+          persist-credentials: false
+      - name: Restore pinned Lean
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results
+          test "$(git rev-parse HEAD)" = "$OWNER"
+          test "$(git hash-object L4YAML/Proofs/Production/StreamAccum.lean)" = 0a8194eaef81229d12306ef6ed4a9279978aceab
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: scanner-item583-cleared-colon-${{ github.job }}-${{ github.run_id }}
+          restore-keys: |
+            scanner-document-prefix-436-
+            scanner-current-owner-436-
+            scanner-item566-436-
+      - name: Baseline strict census, then corrected validators and consumers
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          lake build +L4YAML.Proofs.Production.DocumentProduction > ../results/baseline-build.log 2>&1 || { tail -100 ../results/baseline-build.log; exit 1; }
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('L4YAML/Proofs/Production/StreamAccum.lean')
+          s=p.read_text()
+          for item in json.loads(pathlib.Path('scripts/flips/item494_res_land_price.json').read_text())['files'][0]['patches']:
+              a,b='\n'.join(item['old']),'\n'.join(item['new'])
+              assert s.count(a)==item['count']
+              s=s.replace(a,b)
+          p.write_text(s)
+          PY
+          cp "$MODULE" ../results/baseline-strict.lean
+          rc=0
+          lake env lean -DElab.async=false -j1 "$MODULE" > ../results/baseline-strict.log 2>&1 || rc=$?
+          echo "$rc" > ../results/baseline-strict.exit
+          git restore -- "$MODULE"
+          python3 "$RESEARCH/apply.py"
+          python3 "$RESEARCH/consume.py"
+          git diff --check
+          git diff -- L4YAML > ../results/consume.patch
+          rc=0
+          lake build +L4YAML.Proofs.Production.DocumentProduction > ../results/consume-build.log 2>&1 || rc=$?
+          echo "$rc" > ../results/consume-build.exit
+          if [ "$rc" != 0 ]; then
+            grep -E '^error:|^.*\.lean:[0-9]+:[0-9]+: error:' ../results/consume-build.log | tail -100 || true
+            tail -100 ../results/consume-build.log
+            exit "$rc"
+          fi
+          cat > ../results/axioms.lean <<'LEAN'
+          import L4YAML.Proofs.Production.StreamAccum
+          #print axioms L4YAML.Proofs.StreamAccum.seqTop_refuted_at_cleared_colon_validate
+          #print axioms L4YAML.Proofs.StreamAccum.seqTop_refuted_at_generic_indicator_core
+          #print axioms L4YAML.Proofs.StreamAccum.seqTop_refuted_at_generic_indicator_le
+          #print axioms L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent
+          #print axioms L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock
+          LEAN
+          lake env lean ../results/axioms.lean 2>&1 | tee ../results/axioms.log
+          ! grep -q sorryAx ../results/axioms.log
+          cp "$MODULE" ../results/ordinary.lean
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('L4YAML/Proofs/Production/StreamAccum.lean')
+          s=p.read_text()
+          for item in json.loads(pathlib.Path('scripts/flips/item494_res_land_price.json').read_text())['files'][0]['patches']:
+              a,b='\n'.join(item['old']),'\n'.join(item['new'])
+              assert s.count(a)==item['count']
+              s=s.replace(a,b)
+          p.write_text(s)
+          PY
+          cp "$MODULE" ../results/patched-strict.lean
+          rc=0
+          lake env lean -DElab.async=false -j1 "$MODULE" > ../results/patched-strict.log 2>&1 || rc=$?
+          echo "$rc" > ../results/patched-strict.exit
+          cp ../results/ordinary.lean "$MODULE"
+          python3 - <<'PY' | tee ../results/strict-comparison.json
+          import collections,json,pathlib,re
+          root=pathlib.Path('../results')
+          def read(name):
+              lines=(root/(name+'-strict.lean')).read_text().splitlines()
+              out=[]
+              for row in (root/(name+'-strict.log')).read_text().splitlines():
+                  m=re.search(r'StreamAccum\.lean:(\d+):(\d+): error:',row)
+                  if not m: continue
+                  n=int(m[1])
+                  decl=next((l.strip() for l in reversed(lines[:n]) if re.match(r'\s*(?:lemma|theorem|def)\s+',l)), 'UNKNOWN')
+                  out.append((decl,lines[n-1].strip()))
+              return collections.Counter(out)
+          b,p=read('baseline'),read('patched')
+          print(json.dumps(dict(baseline=b.total(),patched=p.total(),added=list((p-b).items()),removed=list((b-p).items())),indent=2))
+          assert b.total()==12
+          assert p.total()<=9 and not (p-b), 'three-leaf retirement gate not met'
+          PY
+      - name: Downstream native and theorem qualification
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          lake build > ../results/full-build.log 2>&1 || { tail -100 ../results/full-build.log; exit 1; }
+          lake exe adversarialinstantiation 2>&1 | tee ../results/adversarial.log
+          lake run run-all-tests 2>&1 | tee ../results/all-tests.log
+          lake run check-hygiene 2>&1 | tee ../results/hygiene.log
+      - name: Seal exact evidence
+        if: always()
+        run: |
+          mkdir -p results
+          find results -type f -print0 | sort -z | xargs -0 -r sha256sum > results.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: item583-cleared-colon-${{ github.job }}-${{ github.run_id }}
+          path: |
+            results
+            results.sha256
+          retention-days: 90
