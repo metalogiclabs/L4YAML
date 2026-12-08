@@ -1,0 +1,68 @@
+name: Item 583 cleared-key sequence-top discriminator
+on:
+  push:
+    branches: [test/item583-sequence-top-colon-discriminator]
+    paths:
+      - '.github/workflows/item583-sequence-top-colon-discriminator.yml'
+      - 'Research/Item583SequenceTopColon/**'
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      LEAN_NUM_THREADS: 1
+      OWNER: d1ed51182c266e4ad0345b147dc2ba571a1ed996
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: d1ed51182c266e4ad0345b147dc2ba571a1ed996
+          submodules: recursive
+          path: source
+          persist-credentials: false
+      - name: Restore pinned Lean
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results
+          test "$(git rev-parse HEAD)" = "$OWNER"
+          test "$(git hash-object L4YAML/Proofs/Production/StreamAccum.lean)" = 0a8194eaef81229d12306ef6ed4a9279978aceab
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: scanner-item583-sequence-top-colon-436-${{ github.run_id }}
+          restore-keys: |
+            scanner-document-prefix-436-
+            scanner-current-owner-436-
+            scanner-item566-436-
+      - name: Execute frozen native scanner and parser cases
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          lake build +L4YAML.Parser.Composition +L4YAML.Proofs.Serialization.TraceOf.StreamBridge > ../results/build.log 2>&1 || { tail -80 ../results/build.log; exit 1; }
+          cp ../evidence/Research/Item583SequenceTopColon/Probe.lean ../results/
+          lake env lean --run ../results/Probe.lean 2>&1 | tee ../results/native.log
+          grep -q 'summary;cases=70;' ../results/native.log
+          git diff --exit-code "$OWNER" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+      - name: Seal evidence
+        if: always()
+        run: |
+          mkdir -p results
+          find results -type f -print0 | sort -z | xargs -0 -r sha256sum > results.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: item583-sequence-top-colon-${{ github.run_id }}
+          path: |
+            results
+            results.sha256
+          retention-days: 90
