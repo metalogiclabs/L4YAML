@@ -3,11 +3,14 @@ import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 
 open L4YAML L4YAML.Scanner
 
+def indentWidths (s : ScannerState) : List (Int × Bool) :=
+  s.indents.toList.map fun e => (e.column, e.isSequence)
+
 def pad (n : Nat) : String := String.ofList (List.replicate n ' ')
 
 -- Freeze malformed sequence-top colon landings, valid explicit returns,
 -- valid mapping siblings and ordinary sequence controls at arbitrary sampled depth.
-def cases : List (String × Bool × String) := Id.run do
+def controls : List (String × Bool × String) := Id.run do
   let mut out := []
   for d in List.range 5 do
     let p := String.join ((List.range d).map fun i =>
@@ -59,10 +62,10 @@ def trace (name : String) (expected : Bool) (input : String) : IO (Nat × Nat ×
       if ch == ':' && !active.inFlow && topSeq && generic && hasLowerMark && clearedHere then
         let disp := scanNextToken_dispatchBlockIndicators active ch
         let step := scanNextToken state
-        let moved := state.indents != prep.indents
+        let moved := indentWidths state != indentWidths prep
         let dispOK := match disp with | .ok (some _) => true | _ => false
         let stepOK := match step with | .ok (some _) => true | _ => false
-        IO.println s!"target={name};pop={moved};dispatch={dispOK};step={stepOK};col={active.col};mark={active.explicitKeyCol};before={repr state.indents};landed={repr active.indents};offset={active.offset};line={active.line}"
+        IO.println s!"target={name};pop={moved};dispatch={dispOK};step={stepOK};col={active.col};mark={active.explicitKeyCol};before={repr (indentWidths state)};landed={repr (indentWidths active)};offset={active.offset};line={active.line}"
         if stepOK then
           if moved then pop := pop + 1 else noPop := noPop + 1
         else rejected := rejected + 1
@@ -82,7 +85,7 @@ def main : IO Unit := do
   let mut rejected := 0
   let mut explicitReturns := 0
   let mut expectedMismatch := 0
-  for (name, expected, input) in cases do
+  for (name, expected, input) in controls do
     let (a,b,c,d) ← trace name expected input
     noPop := noPop + a
     pop := pop + b
@@ -90,4 +93,4 @@ def main : IO Unit := do
     explicitReturns := explicitReturns + d
     if (L4YAML.TokenParser.parseYaml input).isOk != expected then
       expectedMismatch := expectedMismatch + 1
-  IO.println s!"summary;cases={cases.length};acceptedNoPop={noPop};acceptedPop={pop};rejectedTargets={rejected};explicitReturns={explicitReturns};parserExpectationMismatch={expectedMismatch}"
+  IO.println s!"summary;cases={controls.length};acceptedNoPop={noPop};acceptedPop={pop};rejectedTargets={rejected};explicitReturns={explicitReturns};parserExpectationMismatch={expectedMismatch}"
