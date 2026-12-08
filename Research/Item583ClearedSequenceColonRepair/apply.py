@@ -7,3 +7,14 @@ for path,sha,a,b in json.loads("[[\"L4YAML/Scanner/SimpleKey.lean\",\"df7bf19a8f
     s=p.read_text()
     assert s.count(a)==1,(path,a[:120])
     p.write_text(s.replace(a,b))
+
+# Compatibility proof: keep the theorem signature and the strict flip fixed.
+# Split only the newly relevant guard arms and the existing explicit check.
+# This is a candidate until native Lean qualification succeeds.
+proof_path = pathlib.Path("L4YAML/Proofs/Scanner/PreprocessIndentStable.lean")
+assert subprocess.check_output(["git", "hash-object", str(proof_path)], text=True).strip() == "6a308b58308a348a74779f92c7c7badfa97e83f2"
+proof_old = "  obtain ⟨ekLine, hek⟩ := Option.isSome_iff_exists.mp h_ek\n  unfold scanValueValidate at h_valid\n  simp only [bind, Except.bind, pure, Except.pure, h_poss, Bool.false_and,\n    ite_eq_right Bool.false_ne_true, hek] at h_valid\n  repeat' split at h_valid\n  all_goals simp_all"
+proof_new = "  -- Prove the unchanged column requirement by contradiction. The new\n  -- sequence-top guard either rejects earlier or reaches the old check.\n  by_cases hcol : (s.col : Int) = s.currentIndent\n  · exact hcol\n  · exfalso\n    obtain ⟨ekLine, hek⟩ := Option.isSome_iff_exists.mp h_ek\n    unfold scanValueValidate at h_valid\n    by_cases hline : s.line = ekLine\n    all_goals\n      by_cases hreg : (s.col : Int) = s.explicitKeyCol\n      · simp [bind, Except.bind, pure, Except.pure, throw, throwThe,\n          MonadExceptOf.throw, h_poss, h_noflow, hek, hline, hcol, hreg] at h_valid\n      · by_cases hle : (s.col : Int) ≤ s.currentIndent\n        · cases htop : s.indents.back? with\n          | none =>\n            simp [bind, Except.bind, pure, Except.pure, throw, throwThe,\n              MonadExceptOf.throw, h_poss, h_noflow, hek, hline, hcol,\n              hreg, hle, htop] at h_valid\n          | some top =>\n            cases hseq : top.isSequence <;>\n              by_cases htopcol : (s.col : Int) = top.column <;>\n              simp [bind, Except.bind, pure, Except.pure, throw, throwThe,\n                MonadExceptOf.throw, h_poss, h_noflow, hek, hline, hcol,\n                hreg, hle, htop, hseq, htopcol] at h_valid\n        · simp [bind, Except.bind, pure, Except.pure, throw, throwThe,\n            MonadExceptOf.throw, h_poss, h_noflow, hek, hline, hcol,\n            hreg, hle] at h_valid"
+proof_source = proof_path.read_text()
+assert proof_source.count(proof_old) == 1
+proof_path.write_text(proof_source.replace(proof_old, proof_new))
