@@ -1,0 +1,154 @@
+name: Item 583 explicit colon cover supply
+on:
+  push:
+    branches: [test/item583-explicit-colon-cover-supply]
+    paths:
+      - '.github/workflows/item583-explicit-colon-cover.yml'
+      - 'Research/Item583ExplicitColonCover/**'
+permissions:
+  contents: read
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: 1
+      OWNER: d1ed51182c266e4ad0345b147dc2ba571a1ed996
+      MODULE: L4YAML/Proofs/Production/StreamAccum.lean
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: d1ed51182c266e4ad0345b147dc2ba571a1ed996
+          submodules: recursive
+          path: source
+          persist-credentials: false
+      - name: Restore pinned Lean
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results
+          test "$(git rev-parse HEAD)" = "$OWNER"
+          test "$(git hash-object "$MODULE")" = 0a8194eaef81229d12306ef6ed4a9279978aceab
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: scanner-item583-explicit-cover-436-${{ github.run_id }}
+          restore-keys: |
+            scanner-document-prefix-436-
+            scanner-current-owner-436-
+            scanner-item566-436-
+      - name: Baseline proof and strict resume census
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          script=../evidence/Research/Item583PreserveEnclosingMapCover/apply.py
+          lake build +L4YAML.Proofs.Production.DocumentProduction > ../results/baseline.log 2>&1 || { tail -80 ../results/baseline.log; exit 1; }
+          cat > ../results/axioms.lean <<'LEAN'
+          import L4YAML.Proofs.Production.StreamAccum
+          #print axioms L4YAML.Proofs.StreamAccum.colon_open_map_explicit
+          #print axioms L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock
+          #print axioms L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent
+          #print axioms L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock
+          LEAN
+          lake env lean ../results/axioms.lean > ../results/baseline-axioms.log 2>&1
+          trap 'git restore -- "$MODULE"' EXIT
+          python3 "$script" strict
+          cp "$MODULE" ../results/baseline-strict.lean
+          rc=0
+          lake env lean -DElab.async=false -j1 "$MODULE" > ../results/baseline-strict.log 2>&1 || rc=$?
+          echo "$rc" > ../results/baseline-strict.exit
+          git restore -- "$MODULE"
+          test "$(git hash-object "$MODULE")" = 0a8194eaef81229d12306ef6ed4a9279978aceab
+      - name: Compile exact producer and compose with independently compiled birth-relay
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          prior=../evidence/Research/Item583PreserveEnclosingMapCover/apply.py
+          producer=../evidence/Research/Item583ExplicitColonCover/apply.py
+          restore() {
+            git restore -- "$MODULE"
+            test "$(git hash-object "$MODULE")" = 0a8194eaef81229d12306ef6ed4a9279978aceab
+          }
+          trap 'restore' EXIT
+          for variant in producer composed; do
+            restore
+            if [ "$variant" = composed ]; then python3 "$prior" combined; fi
+            python3 "$producer"
+            git diff -- "$MODULE" > "../results/$variant.patch"
+            cp "$MODULE" "../results/$variant.lean"
+            rc=0
+            lake build +L4YAML.Proofs.Production.DocumentProduction > "../results/$variant.log" 2>&1 || rc=$?
+            echo "$rc" > "../results/$variant.exit"
+            if [ "$rc" != 0 ]; then
+              tail -50 "../results/$variant.log"
+              continue
+            fi
+            lake env lean ../results/axioms.lean > "../results/$variant-axioms.log" 2>&1
+            ! grep -q 'sorryAx' "../results/$variant-axioms.log"
+            diff -u ../results/baseline-axioms.log "../results/$variant-axioms.log" > "../results/$variant-axioms.diff" || true
+            python3 "$prior" strict
+            cp "$MODULE" "../results/$variant-strict.lean"
+            rc=0
+            lake env lean -DElab.async=false -j1 "$MODULE" > "../results/$variant-strict.log" 2>&1 || rc=$?
+            echo "$rc" > "../results/$variant-strict.exit"
+          done
+          restore
+          git diff --exit-code "$OWNER" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+          python3 - <<'PY' | tee ../results/strict-comparison.json
+          import collections, json, pathlib, re
+          root=pathlib.Path("../results")
+          out={}
+          def errors(kind):
+              source=(root/(kind+".lean")).read_text().splitlines()
+              sites=[]
+              for line in (root/(kind+".log")).read_text().splitlines():
+                  m=re.search(r'StreamAccum\.lean:(\d+):(\d+): error:',line)
+                  if not m: continue
+                  pos=int(m.group(1))
+                  decl=next((l.strip() for l in reversed(source[:pos]) if re.match(r'\s*(?:lemma|theorem|def)\s+',l)), "UNKNOWN")
+                  sites.append({"line":pos,"column":int(m.group(2)),"declaration":decl,"term":source[pos-1].strip(),"diagnostic":line})
+              return sites
+          baseline=errors("baseline-strict")
+          assert len(baseline)==12, "baseline drift or incomplete diagnostics"
+          def signatures(sites):
+              return collections.Counter((e["declaration"], e["term"]) for e in sites)
+          out["baseline"]={"strict_errors":len(baseline),"sites":baseline}
+          for name in ("producer","composed"):
+              ordinary=int((root/(name+".exit")).read_text())
+              rec={"ordinary_exit":ordinary,"strict_errors":None,"retirement_candidate":False}
+              if ordinary==0:
+                  sites=errors(name+"-strict")
+                  added=signatures(sites)-signatures(baseline)
+                  removed=signatures(baseline)-signatures(sites)
+                  rc=int((root/(name+"-strict.exit")).read_text())
+                  rec.update(strict_errors=len(sites),strict_exit=rc,sites=sites,
+                    added=[{"declaration":k[0],"term":k[1],"count":v} for k,v in added.items()],
+                    removed=[{"declaration":k[0],"term":k[1],"count":v} for k,v in removed.items()],
+                    retirement_candidate=len(sites)<=10 and not added and (len(sites)>0 or rc==0))
+              out[name]=rec
+          print(json.dumps(out,indent=2,ensure_ascii=False))
+          assert out["producer"]["ordinary_exit"]==0 and out["composed"]["ordinary_exit"]==0, "candidate compilation failed"
+          # Diagnostic experiment success is not a strict-retirement claim.
+          # A candidate meeting the target still needs complete qualification.
+          PY
+      - name: Seal exact diagnostic receipts
+        if: always()
+        run: |
+          mkdir -p results
+          find results -type f -print0 | sort -z | xargs -0 -r sha256sum > results.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: item583-explicit-colon-cover-${{ github.run_id }}
+          path: |
+            results
+            results.sha256
+          retention-days: 90
