@@ -1,0 +1,121 @@
+name: Item 583 zero-floor and upstream producer price
+on:
+  push:
+    branches: [test/item583-zero-floor-producer-price]
+    paths:
+      - '.github/workflows/item583-zero-floor-producer-price.yml'
+      - 'Research/Item583ZeroFloor/**'
+permissions:
+  contents: read
+jobs:
+  price:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      LEAN_NUM_THREADS: 1
+      OWNER: d1ed51182c266e4ad0345b147dc2ba571a1ed996
+      MODULE: L4YAML/Proofs/Production/StreamAccum.lean
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: d1ed51182c266e4ad0345b147dc2ba571a1ed996
+          submodules: recursive
+          path: source
+          persist-credentials: false
+      - name: Restore pinned Lean
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results
+          test "$(git rev-parse HEAD)" = "$OWNER"
+          test "$(git hash-object "$MODULE")" = 0a8194eaef81229d12306ef6ed4a9279978aceab
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: scanner-item583-zero-floor-436-${{ github.run_id }}
+          restore-keys: |
+            scanner-document-prefix-436-
+            scanner-current-owner-436-
+            scanner-item566-436-
+      - name: Compile pinned owner and exact zero-floor lemmas
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          lake build +L4YAML.Proofs.Production.StreamAccum > ../results/baseline.log 2>&1 || { tail -80 ../results/baseline.log; exit 1; }
+          cp ../evidence/Research/Item583ZeroFloor/ZeroFloor.lean ../results/
+          lake env lean ../results/ZeroFloor.lean 2>&1 | tee ../results/proof.log
+          ! grep -q 'sorryAx' ../results/proof.log
+      - name: Price the cover producer interfaces
+        if: always()
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          test -f ../results/baseline.log
+          restore() {
+            git restore -- "$MODULE"
+            test "$(git hash-object "$MODULE")" = 0a8194eaef81229d12306ef6ed4a9279978aceab
+          }
+          trap 'restore' EXIT
+          for variant in baseline-strict ring1 ring2; do
+            restore
+            if [ "$variant" = baseline-strict ]; then
+              python3 - <<'PY'
+          import json, pathlib
+          p=pathlib.Path("L4YAML/Proofs/Production/StreamAccum.lean")
+          s=p.read_text()
+          spec=json.loads(pathlib.Path("scripts/flips/item494_res_land_price.json").read_text())
+          for patch in spec["files"][0]["patches"]:
+              old,new="\n".join(patch["old"]),"\n".join(patch["new"])
+              assert s.count(old)==patch["count"]
+              s=s.replace(old,new)
+          p.write_text(s)
+          PY
+            else
+              python3 ../evidence/Research/Item583ZeroFloor/price.py "$variant"
+            fi
+            git diff -- "$MODULE" > "../results/$variant.patch"
+            cp "$MODULE" "../results/$variant.lean"
+            rc=0
+            lake env lean -DElab.async=false -j1 "$MODULE" > "../results/$variant.log" 2>&1 || rc=$?
+            echo "$rc" > "../results/$variant.exit"
+            restore
+          done
+          python3 - <<'PY' | tee ../results/diagnostics.json
+          import collections, json, pathlib, re
+          root=pathlib.Path("../results")
+          out={}
+          for variant in ("baseline-strict","ring1","ring2"):
+              source=(root/(variant+".lean")).read_text().splitlines()
+              sites=[]
+              for line in (root/(variant+".log")).read_text().splitlines():
+                  m=re.search(r'StreamAccum\.lean:(\d+):(\d+): error:',line)
+                  if not m: continue
+                  pos=int(m.group(1))
+                  decl=next((l.strip() for l in reversed(source[:pos]) if re.match(r'\s*(?:lemma|theorem|def|inductive)\s+',l)), "UNKNOWN")
+                  sites.append({"line":pos,"col":int(m.group(2)),"declaration":decl,"term":source[pos-1].strip(),"diagnostic":line})
+              out[variant]={"exit":int((root/(variant+".exit")).read_text()),"errors":len(sites),"declarations":dict(collections.Counter(e["declaration"] for e in sites)),"sites":sites}
+          print(json.dumps(out,indent=2,ensure_ascii=False))
+          assert out["baseline-strict"]["errors"]==12, "baseline drift or diagnostic parser mismatch"
+          PY
+          git diff --exit-code "$OWNER" -- L4YAML lean-toolchain lake-manifest.json lakefile.lean Tests
+      - name: Seal exact diagnostic receipts
+        if: always()
+        run: |
+          mkdir -p results
+          find results -type f -print0 | sort -z | xargs -0 -r sha256sum > results.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: item583-zero-floor-producer-price-${{ github.run_id }}
+          path: |
+            results
+            results.sha256
+          retention-days: 90
