@@ -55,7 +55,7 @@ def traceCase (name input : String) : IO (Nat × Nat × Nat × Nat) := do
   let mut origins : Nat := 0
   let mut poppedQuestions : Nat := 0
   let mut poppedColons : Nat := 0
-  let mut state := scanSeed input
+  let mut state := L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanSeed input
   IO.println s!"case={name};accepted={ok};input={repr input}"
   if !ok then
     return (0, 0, 0, 0)
