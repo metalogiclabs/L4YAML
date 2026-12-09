@@ -79,7 +79,7 @@ jobs:
               dispatch=replace(dispatch,'      stepHolders := stepHolders + 1',
                   '      members := members.push (String.intercalate "\\t" [tag, toString n, reprStr r.fns, reprStr r.edgeFns, reprStr r.chainFns, toString r.twoCorr])\n      stepHolders := stepHolders + 1')
               dispatch=replace(dispatch,'    let ixN := (fnsAll.toArray.filter',
-                  '    liftIO <| IO.FS.writeFile ('+q('dispatch-')+' ++ tag ++ ".rows") (String.intercalate "\\n" (members.toList.map fun r => r.replace "\\n" "\\\\n") ++ "\\n")\n    let ixN := (fnsAll.toArray.filter')
+                  '    liftM <| IO.FS.writeFile ('+q('dispatch-')+' ++ tag ++ ".rows") (String.intercalate "\\n" (members.toList.map fun r => r.replace "\\n" "\\\\n") ++ "\\n")\n    let ixN := (fnsAll.toArray.filter')
               (out/(phase+'Dispatch.lean')).write_text(dispatch)
           PY
           git diff --exit-code -- Tests/Guards/Proofs
