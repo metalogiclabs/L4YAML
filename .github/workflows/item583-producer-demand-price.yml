@@ -1,0 +1,219 @@
+name: Item 583 producer demand price (diagnostic only)
+on:
+  push:
+    branches: [test/item583-cleared-sequence-colon-repair]
+    paths:
+      - '.github/workflows/item583-producer-demand-price.yml'
+permissions:
+  contents: read
+env:
+  LEAN_NUM_THREADS: 1
+  OWNER: d1ed51182c266e4ad0345b147dc2ba571a1ed996
+  MODULE: L4YAML/Proofs/Production/StreamAccum.lean
+  RESEARCH: ../evidence/Research/Item583ClearedSequenceColonRepair
+jobs:
+  producer-price:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: d1ed51182c266e4ad0345b147dc2ba571a1ed996
+          submodules: recursive
+          path: source
+          persist-credentials: false
+      - name: Restore pinned Lean
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results
+          test "$(git rev-parse HEAD)" = "$OWNER"
+          test "$(git hash-object L4YAML/Proofs/Production/StreamAccum.lean)" = 0a8194eaef81229d12306ef6ed4a9279978aceab
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: scanner-item583-cleared-colon-${{ github.job }}-${{ github.run_id }}
+          restore-keys: |
+            scanner-document-prefix-436-
+            scanner-current-owner-436-
+            scanner-item566-436-
+      - name: Baseline strict census, then corrected validators and consumers
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          lake build +L4YAML.Proofs.Production.DocumentProduction > ../results/baseline-build.log 2>&1 || { tail -100 ../results/baseline-build.log; exit 1; }
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('L4YAML/Proofs/Production/StreamAccum.lean')
+          s=p.read_text()
+          for item in json.loads(pathlib.Path('scripts/flips/item494_res_land_price.json').read_text())['files'][0]['patches']:
+              a,b='\n'.join(item['old']),'\n'.join(item['new'])
+              assert s.count(a)==item['count']
+              s=s.replace(a,b)
+          p.write_text(s)
+          PY
+          cp "$MODULE" ../results/baseline-strict.lean
+          rc=0
+          lake env lean -DElab.async=false -j1 "$MODULE" > ../results/baseline-strict.log 2>&1 || rc=$?
+          echo "$rc" > ../results/baseline-strict.exit
+          git restore -- "$MODULE"
+          python3 "$RESEARCH/apply.py"
+          python3 "$RESEARCH/consume.py"
+          git diff --check
+          git diff -- L4YAML > ../results/consume.patch
+          rc=0
+          lake build +L4YAML.Proofs.Production.DocumentProduction > ../results/consume-build.log 2>&1 || rc=$?
+          echo "$rc" > ../results/consume-build.exit
+          if [ "$rc" != 0 ]; then
+            grep -E '^error:|^.*\.lean:[0-9]+:[0-9]+: error:' ../results/consume-build.log | tail -100 || true
+            tail -100 ../results/consume-build.log
+            exit "$rc"
+          fi
+          cat > ../results/axioms.lean <<'LEAN'
+          import L4YAML.Proofs.Production.StreamAccum
+          #print axioms L4YAML.Proofs.StreamAccum.seqTop_refuted_at_cleared_colon_validate
+          #print axioms L4YAML.Proofs.StreamAccum.seqTop_refuted_at_generic_indicator_core
+          #print axioms L4YAML.Proofs.StreamAccum.seqTop_refuted_at_generic_indicator_le
+          #print axioms L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent
+          #print axioms L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock
+          LEAN
+          lake env lean ../results/axioms.lean 2>&1 | tee ../results/axioms.log
+          ! grep -q sorryAx ../results/axioms.log
+          cp "$MODULE" ../results/ordinary.lean
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('L4YAML/Proofs/Production/StreamAccum.lean')
+          s=p.read_text()
+          for item in json.loads(pathlib.Path('scripts/flips/item494_res_land_price.json').read_text())['files'][0]['patches']:
+              a,b='\n'.join(item['old']),'\n'.join(item['new'])
+              assert s.count(a)==item['count']
+              s=s.replace(a,b)
+          p.write_text(s)
+          PY
+          cp "$MODULE" ../results/patched-strict.lean
+          rc=0
+          lake env lean -DElab.async=false -j1 "$MODULE" > ../results/patched-strict.log 2>&1 || rc=$?
+          echo "$rc" > ../results/patched-strict.exit
+          cp ../results/ordinary.lean "$MODULE"
+          python3 - <<'PY' | tee ../results/strict-comparison.json
+          import collections,json,pathlib,re
+          root=pathlib.Path('../results')
+          def read(name):
+              lines=(root/(name+'-strict.lean')).read_text().splitlines()
+              out=[]
+              for row in (root/(name+'-strict.log')).read_text().splitlines():
+                  m=re.search(r'StreamAccum\.lean:(\d+):(\d+): error:',row)
+                  if not m: continue
+                  n=int(m[1])
+                  decl=next((l.strip() for l in reversed(lines[:n]) if re.match(r'\s*(?:lemma|theorem|def)\s+',l)), 'UNKNOWN')
+                  out.append((decl,lines[n-1].strip()))
+              return collections.Counter(out)
+          b,p=read('baseline'),read('patched')
+          print(json.dumps(dict(baseline=b.total(),patched=p.total(),added=list((p-b).items()),removed=list((b-p).items())),indent=2))
+          assert b.total()==12
+          assert p.total()<=9 and not (p-b), 'three-leaf retirement gate not met'
+          PY
+      - name: Price independent producer demands against the exact repaired ordinary proof
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          # The unchanged item494 flip was run in the previous step. Require the
+          # exact nine-leaf checkpoint, not a different or partially built base.
+          python3 - <<'PY'
+          import json,pathlib
+          r=json.loads(pathlib.Path('../results/strict-comparison.json').read_text())
+          assert r['baseline']==12 and r['patched']==9 and not r['added'],r
+          PY
+          test "$(git hash-object "$MODULE")" = "$(git hash-object ../results/ordinary.lean)"
+          git diff --exit-code -- Tests scripts/flips
+          mkdir -p ../results/producer-price
+          python3 - <<'PY'
+          import pathlib,re,json
+          root=pathlib.Path('../results/producer-price')
+          ordinary=pathlib.Path('../results/ordinary.lean').read_text()
+          # Two PendingNode constructors and three typed relays/consumers. Do
+          # not touch unrelated h_closeF fields or the original strict flip.
+          pattern=re.compile(r'\((h_closeF(?:_old)?) : \(∃ ks : List FrameLevel, \(∀ fr ∈ ks, fr\.width ≤ n\) ∧\n\s*\(\(∃ lo : Nat, IndentStackCover\.Floor lo n ks ∧\n\s*IndentStackCover\.Covered lo ks sc\) ∨ True\) ∧[\s\S]*?ResumeFrames \(SLYamlStream sp_start\) ks sp_fin\) ∨ True\)\) ∨ True\)')
+          matches=list(pattern.finditer(ordinary))
+          assert len(matches)==5,[(m.group(1),m.start()) for m in matches]
+          assert [m.group(1) for m in matches]==['h_closeF','h_closeF','h_closeF_old','h_closeF_old','h_closeF_old']
+          manifest=[]
+          for m in matches:
+              term=m.group(0)
+              assert term.count('∨ True')==3
+              manifest.append({'line':ordinary.count('\n',0,m.start())+1,'field':m.group(1),'signature':term})
+          (root/'field-identities.json').write_text(json.dumps(manifest,indent=2,ensure_ascii=False)+'\n')
+          # Test three different demands, never bundle them. A failure is a
+          # diagnostic proof price, not a refutation or an admitted assumption.
+          # Keep the Or shape and eliminate only the relevant permissive arm.
+          for variant,index in [('cover',0),('map-tail',1),('stack',2)]:
+              def flip(m):
+                  parts=m.group(0).split('∨ True')
+                  assert len(parts)==4
+                  return ''.join(p+('∨ False' if i==index else '∨ True') for i,p in enumerate(parts[:-1]))+parts[-1]
+              changed,n=pattern.subn(flip,ordinary)
+              assert n==5 and changed.count('∨ False')==ordinary.count('∨ False')+5
+              (root/(variant+'.lean')).write_text(changed)
+          PY
+          restore() { cp ../results/ordinary.lean "$MODULE"; }
+          trap restore EXIT
+          for variant in cover map-tail stack; do
+            cp "../results/producer-price/$variant.lean" "$MODULE"
+            diff -u ../results/ordinary.lean "$MODULE" > "../results/producer-price/$variant.patch" || test "$?" = 1
+            rc=0
+            lake env lean -DElab.async=false -j1 "$MODULE" > "../results/producer-price/$variant.log" 2>&1 || rc=$?
+            echo "$rc" > "../results/producer-price/$variant.exit"
+            restore
+          done
+          trap - EXIT
+          test "$(git hash-object "$MODULE")" = "$(git hash-object ../results/ordinary.lean)"
+          git diff --exit-code -- Tests scripts/flips
+          python3 - <<'PY' | tee ../results/producer-price-summary.json
+          import collections,json,pathlib,re
+          root=pathlib.Path('../results/producer-price')
+          result={}
+          for variant in ('cover','map-tail','stack'):
+              source=(root/(variant+'.lean')).read_text().splitlines()
+              log=(root/(variant+'.log')).read_text().splitlines()
+              starts=[]
+              for i,row in enumerate(log):
+                  m=re.search(r'StreamAccum\.lean:(\d+):(\d+): error:',row)
+                  if m: starts.append((i,int(m[1]),int(m[2])))
+              errors=[]
+              for j,(i,line,col) in enumerate(starts):
+                  assert 0<line<=len(source)
+                  declaration=next((x.strip() for x in reversed(source[:line]) if re.match(r'\s*(?:(?:private )?(?:lemma|theorem|def|inductive|structure)\s+)',x)), 'UNKNOWN')
+                  diagnostic='\n'.join(log[i:starts[j+1][0] if j+1<len(starts) else len(log)])
+                  errors.append(dict(line=line,column=col,declaration=declaration,term=source[line-1].strip(),diagnostic=diagnostic))
+              rc=int((root/(variant+'.exit')).read_text())
+              # Refuse to interpret crashes, infrastructure failures or a
+              # possibly truncated census as a proof price.
+              abnormal=any(re.search(r'maximum number of errors|maximum error count|unknown module prefix|stack overflow|out of memory|segmentation fault',x,re.I) for x in log)
+              valid=not abnormal and (rc==0 and not errors or rc==1 and bool(errors))
+              rec=dict(exit=rc,valid_diagnostic=valid,reported_errors=len(errors),declarations=dict(collections.Counter(x['declaration'] for x in errors)),sites=errors)
+              (root/(variant+'.json')).write_text(json.dumps(rec,indent=2,ensure_ascii=False)+'\n')
+              result[variant]={k:v for k,v in rec.items() if k!='sites'}
+          print(json.dumps(result,indent=2,ensure_ascii=False))
+          assert all(r['valid_diagnostic'] for r in result.values()),result
+          PY
+      - name: Seal exact evidence
+        if: always()
+        run: |
+          mkdir -p results
+          find results -type f -print0 | sort -z | xargs -0 -r sha256sum > results.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: item583-producer-demand-price-${{ github.run_id }}
+          path: |
+            results
+            results.sha256
+          retention-days: 90
