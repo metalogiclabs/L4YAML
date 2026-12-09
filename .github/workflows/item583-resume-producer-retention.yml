@@ -106,8 +106,8 @@ jobs:
                                 (if hci : s_prep.currentIndent < (k : Int) then
                                   Or.inl (fun hp => (pushedBirth_not_mapTop (k := k)
                                     (by have := SIndent_col h_ind; omega) hcorr_prep hci h_dispatch hp).elim)
-                                else if hkeep : s_prep.indents = sc.indents then
-                                  h_mt.imp (fun r hp =>
+                                else (Classical.em (s_prep.indents = sc.indents)).elim
+                                  (fun hkeep => h_mt.imp (fun r hp =>
                                     let route := r (mapTop_of_indents_eq
                                       ((noPushBirth_indents (k := k)
                                         (by have := SIndent_col h_ind; omega) hcorr_prep
@@ -115,8 +115,8 @@ jobs:
                                     fun sp_m h_bi sp_e h_tail sp_fin h_mt' =>
                                       route sp_mid h_ssl sp_e
                                         (SCompactSeqTail.cons k sp_mid _ sp_scan' sp_m sp_e
-                                          h_ind h_dash2 h_gnot2 h_bi h_tail) sp_fin h_mt') id
-                                else Or.inr trivial)⟩"""
+                                          h_ind h_dash2 h_gnot2 h_bi h_tail) sp_fin h_mt') id)
+                                  (fun _ => Or.inr trivial))⟩"""
           assert t.count(old)==1, ("content sibling producer", t.count(old))
           t=t.replace(old,new)
           if os.environ['VARIANT']=='producer-consumer':
