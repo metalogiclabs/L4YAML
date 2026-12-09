@@ -1,0 +1,248 @@
+name: Item 583 retained mapping-resumption producer
+on:
+  push:
+    branches: [test/item583-resume-producer-retention]
+    paths: ['.github/workflows/item583-resume-producer-retention.yml']
+permissions:
+  contents: read
+env:
+  LEAN_NUM_THREADS: 1
+  OWNER: d1ed51182c266e4ad0345b147dc2ba571a1ed996
+  MODULE: L4YAML/Proofs/Production/StreamAccum.lean
+  RESEARCH: ../evidence/Research/Item583ClearedSequenceColonRepair
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [producer, producer-consumer]
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      VARIANT: ${{ matrix.variant }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: d1ed51182c266e4ad0345b147dc2ba571a1ed996
+          submodules: recursive
+          path: source
+          persist-credentials: false
+      - name: Restore pinned toolchain and source
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results
+          test "$(git rev-parse HEAD)" = "$OWNER"
+          test "$(git hash-object "$MODULE")" = 0a8194eaef81229d12306ef6ed4a9279978aceab
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: item583-resume-producer-${{ github.run_id }}-${{ matrix.variant }}
+          restore-keys: |
+            scanner-document-prefix-436-
+            scanner-current-owner-436-
+            scanner-item566-436-
+      - name: Reconstruct and verify exact nine-gap reference
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          python3 "$RESEARCH/apply.py"
+          python3 "$RESEARCH/consume.py"
+          git diff --check
+          git diff --exit-code -- Tests/Guards/Proofs
+          echo "63368149dff0dab10af7f82eae35415e0794fa9bf88f852d24397e4dbe796fc7  $MODULE" | sha256sum -c -
+          cp "$MODULE" ../results/reference.lean
+          lake build +L4YAML.Proofs.Production.DocumentProduction > ../results/reference-build.log 2>&1 || { tail -100 ../results/reference-build.log; exit 1; }
+          cat > ../results/axioms.lean <<'LEAN'
+          import L4YAML.Proofs.Production.StreamAccum
+          #print axioms L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent
+          #print axioms L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock
+          LEAN
+          lake env lean ../results/axioms.lean > ../results/reference-axioms.log 2>&1
+          ! grep -q sorryAx ../results/reference-axioms.log
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('L4YAML/Proofs/Production/StreamAccum.lean')
+          s=p.read_text()
+          for item in json.loads(pathlib.Path('scripts/flips/item494_res_land_price.json').read_text())['files'][0]['patches']:
+              a,b='\n'.join(item['old']),'\n'.join(item['new'])
+              assert s.count(a)==item['count']
+              s=s.replace(a,b)
+          p.write_text(s)
+          PY
+          echo "da9003941766e76e91babdfd9a93c6fc861a185b6660aaa3065cdfe1084bf7c3  $MODULE" | sha256sum -c -
+          cp "$MODULE" ../results/reference-strict.lean
+          rc=0
+          lake env lean -DElab.async=false -j1 "$MODULE" > ../results/reference-strict.log 2>&1 || rc=$?
+          echo "$rc" > ../results/reference-strict.exit
+          cp ../results/reference.lean "$MODULE"
+          test "$rc" = 1
+          test "$(grep -cE 'StreamAccum\.lean:[0-9]+:[0-9]+: error:' ../results/reference-strict.log)" = 9
+      - name: Retain the mapping-top continuation through the content sibling producer
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          import pathlib, os
+          p=pathlib.Path('L4YAML/Proofs/Production/StreamAccum.lean')
+          s=p.read_text()
+          i=s.index('lemma accum_block_on_pendingBlockContent ')
+          j=s.index('lemma accum_block_on_pendingBlock\n',i)
+          t=s[i:j]
+          old="""                            -- Item 389: the push half is refuted (a pushed `-` has a sequence on top); the no-push half declines — the content twin carries no top bound.
+                            h_ind h_dash2 h_gnot2 h_bi h_tail), (if hci : s_prep.currentIndent < (k : Int) then Or.inl (fun hp => (pushedBirth_not_mapTop (k := k) (by have := SIndent_col h_ind; omega) hcorr_prep hci h_dispatch hp).elim) else Or.inr trivial)⟩"""
+          new="""                            -- Keep the existing push refutation. On a no-push,
+                            -- no-pop transition the old mapping-top route is still
+                            -- about the same stack; cons the completed sibling onto it.
+                            h_ind h_dash2 h_gnot2 h_bi h_tail),
+                      (if hci : s_prep.currentIndent < (k : Int) then
+                        Or.inl (fun hp => (pushedBirth_not_mapTop (k := k)
+                          (by have := SIndent_col h_ind; omega) hcorr_prep hci h_dispatch hp).elim)
+                      else if hkeep : s_prep.indents = sc.indents then
+                        h_mt.imp (fun r hp =>
+                          let route := r (mapTop_of_indents_eq
+                            ((noPushBirth_indents (k := k)
+                              (by have := SIndent_col h_ind; omega) hcorr_prep
+                              (Int.not_lt.mp hci) h_dispatch).trans hkeep).symm hp)
+                          fun sp_m h_bi sp_e h_tail sp_fin h_mt' =>
+                            route sp_mid h_ssl sp_e
+                              (SCompactSeqTail.cons k sp_mid _ sp_scan' sp_m sp_e
+                                h_ind h_dash2 h_gnot2 h_bi h_tail) sp_fin h_mt') id
+                      else Or.inr trivial)⟩"""
+          assert t.count(old)==1
+          t=t.replace(old,new)
+          if os.environ['VARIANT']=='producer-consumer':
+              old='rcases h_closeF_old with ⟨ks, _, h_cvO, closeF, h_mt⟩ | _'
+              new='rcases h_closeF_old with ⟨ks, h_ltF, h_cvO, closeF, h_mt⟩ | _'
+              assert t.count(old)==1
+              t=t.replace(old,new)
+              old="""                  exact (Classical.em (s_prep.indents = sc.indents)).elim (fun _ => Or.inr trivial)
+                    (fun h_pop =>"""
+              new="""                  exact (Classical.em (s_prep.indents = sc.indents)).elim
+                    (fun h_eq => by
+                      by_cases hn : n = k
+                      · subst n
+                        by_cases ht : (s_prep.col : Int) = s_prep.currentIndent
+                        · rcases h_mt with r | _
+                          · have hmap := seqTop_refuted_at_generic_indicator_le hcv
+                              (Int.le_of_eq ht) h_noflow
+                              (landing_or_park_save h_noflow h_larm (h_park.imp_left And.left) h_preprocess)
+                              (preprocess_saved_key_possible_post
+                                (landing_or_park_ska h_noflow h_larm (h_park.imp_left And.left) h_preprocess)
+                                h_noflow h_preprocess) h_src h_dispatch
+                            have route := r (mapTop_of_indents_eq h_eq.symm
+                              (mapTop_of_atSequenceIndent_false
+                                (IndentStackBase.preprocess_base h_preprocess h_base) ht hmap))
+                            exact Or.inl ⟨ks, h_ltF, fun sp_fin h_tail =>
+                              route sp_mid h_ssl sp_mid (SCompactSeqTail.nil k sp_mid) sp_fin h_tail⟩
+                          · exact Or.inr trivial
+                        · exact Or.inr trivial
+                      · exact Or.inr trivial)
+                    (fun h_pop =>"""
+              assert t.count(old)==1
+              t=t.replace(old,new)
+          else:
+              assert os.environ['VARIANT']=='producer'
+          p.write_text(s[:i]+t+s[j:])
+          PY
+          rc=0
+          diff -u ../results/reference.lean "$MODULE" > ../results/retention.patch || rc=$?
+          test "$rc" = 1
+          git diff --check
+          git diff --exit-code -- Tests/Guards/Proofs
+          cp "$MODULE" ../results/candidate.lean
+      - name: Compile proof transport and audit axioms
+        id: ordinary
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          lake build +L4YAML.Proofs.Production.DocumentProduction > ../results/candidate-build.log 2>&1 || { grep -E '^error:|\.lean:[0-9]+:[0-9]+: error:' ../results/candidate-build.log | tail -100 || true; tail -100 ../results/candidate-build.log; exit 1; }
+          lake env lean ../results/axioms.lean > ../results/candidate-axioms.log 2>&1
+          ! grep -q sorryAx ../results/candidate-axioms.log
+          diff -u ../results/reference-axioms.log ../results/candidate-axioms.log
+      - name: Replay the unmodified strict flip and compare exact leaf identities
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('L4YAML/Proofs/Production/StreamAccum.lean')
+          s=p.read_text()
+          for item in json.loads(pathlib.Path('scripts/flips/item494_res_land_price.json').read_text())['files'][0]['patches']:
+              a,b='\n'.join(item['old']),'\n'.join(item['new'])
+              assert s.count(a)==item['count']
+              s=s.replace(a,b)
+          p.write_text(s)
+          PY
+          cp "$MODULE" ../results/candidate-strict.lean
+          rc=0
+          lake env lean -DElab.async=false -j1 "$MODULE" > ../results/candidate-strict.log 2>&1 || rc=$?
+          echo "$rc" > ../results/candidate-strict.exit
+          cp ../results/candidate.lean "$MODULE"
+          python3 - <<'PY' | tee ../results/strict-comparison.json
+          import collections,json,pathlib,re
+          root=pathlib.Path('../results')
+          def read(name):
+              lines=(root/(name+'-strict.lean')).read_text().splitlines()
+              out=[]
+              for row in (root/(name+'-strict.log')).read_text().splitlines():
+                  m=re.search(r'StreamAccum\.lean:(\d+):(\d+): error:',row)
+                  if not m: continue
+                  n=int(m[1])
+                  decl=next((l.strip() for l in reversed(lines[:n]) if re.match(r'\s*(?:lemma|theorem|def)\s+',l)), 'UNKNOWN')
+                  out.append((decl,lines[n-1].strip()))
+              return collections.Counter(out)
+          b,p=read('reference'),read('candidate')
+          rc=int((root/'candidate-strict.exit').read_text())
+          print(json.dumps(dict(reference=b.total(),candidate=p.total(),exit=rc,added=list((p-b).items()),removed=list((b-p).items())),indent=2))
+          assert b.total()==9
+          assert (rc==0 if p.total()==0 else rc==1)
+          assert p.total()<=9 and not (p-b), 'strict proof leaf preservation gate not met'
+          PY
+      - name: Retain unmodified downstream guard and qualification verdicts
+        if: always() && steps.ordinary.outcome == 'success'
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          git diff --exit-code -- Tests/Guards/Proofs
+          failure=0
+          for guard in CompactRouteCensus RelaySupplyCensus DispatchPrice; do
+            rc=0
+            lake build "+Tests.Guards.Proofs.$guard" > "../results/$guard.log" 2>&1 || rc=$?
+            echo "$rc" > "../results/$guard.exit"
+            if [ "$rc" != 0 ]; then failure=1; fi
+          done
+          git diff --exit-code -- Tests/Guards/Proofs
+          test "$failure" = 0
+      - name: Full native qualification (only after original gates pass)
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          lake build > ../results/full-build.log 2>&1 || { tail -100 ../results/full-build.log; exit 1; }
+          lake build tryparse:exe
+          lake exe suiterunner 2>&1 | tee ../results/suiterunner.log
+          lake exe eventscore 2>&1 | tee ../results/eventscore.log
+          lake exe adversarialinstantiation 2>&1 | tee ../results/adversarial.log
+          lake run run-all-tests 2>&1 | tee ../results/all-tests.log
+          lake run check-hygiene 2>&1 | tee ../results/hygiene.log
+      - name: Seal evidence
+        if: always()
+        run: |
+          mkdir -p results
+          find results -type f -print0 | sort -z | xargs -0 -r sha256sum > results.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: item583-resume-${{ matrix.variant }}-${{ github.run_id }}
+          path: |
+            results
+            results.sha256
+          retention-days: 90
