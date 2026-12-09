@@ -98,56 +98,56 @@ jobs:
           j=s.index('lemma accum_block_on_pendingBlock\n',i)
           t=s[i:j]
           old="""                            -- Item 389: the push half is refuted (a pushed `-` has a sequence on top); the no-push half declines — the content twin carries no top bound.
-                            h_ind h_dash2 h_gnot2 h_bi h_tail), (if hci : s_prep.currentIndent < (k : Int) then Or.inl (fun hp => (pushedBirth_not_mapTop (k := k) (by have := SIndent_col h_ind; omega) hcorr_prep hci h_dispatch hp).elim) else Or.inr trivial)⟩"""
+                                      h_ind h_dash2 h_gnot2 h_bi h_tail), (if hci : s_prep.currentIndent < (k : Int) then Or.inl (fun hp => (pushedBirth_not_mapTop (k := k) (by have := SIndent_col h_ind; omega) hcorr_prep hci h_dispatch hp).elim) else Or.inr trivial)⟩"""
           new="""                            -- Keep the existing push refutation. On a no-push,
-                            -- no-pop transition the old mapping-top route is still
-                            -- about the same stack; cons the completed sibling onto it.
-                            h_ind h_dash2 h_gnot2 h_bi h_tail),
-                      (if hci : s_prep.currentIndent < (k : Int) then
-                        Or.inl (fun hp => (pushedBirth_not_mapTop (k := k)
-                          (by have := SIndent_col h_ind; omega) hcorr_prep hci h_dispatch hp).elim)
-                      else if hkeep : s_prep.indents = sc.indents then
-                        h_mt.imp (fun r hp =>
-                          let route := r (mapTop_of_indents_eq
-                            ((noPushBirth_indents (k := k)
-                              (by have := SIndent_col h_ind; omega) hcorr_prep
-                              (Int.not_lt.mp hci) h_dispatch).trans hkeep).symm hp)
-                          fun sp_m h_bi sp_e h_tail sp_fin h_mt' =>
-                            route sp_mid h_ssl sp_e
-                              (SCompactSeqTail.cons k sp_mid _ sp_scan' sp_m sp_e
-                                h_ind h_dash2 h_gnot2 h_bi h_tail) sp_fin h_mt') id
-                      else Or.inr trivial)⟩"""
-          assert t.count(old)==1
+                                      -- no-pop transition the old mapping-top route is still
+                                      -- about the same stack; cons the completed sibling onto it.
+                                      h_ind h_dash2 h_gnot2 h_bi h_tail),
+                                (if hci : s_prep.currentIndent < (k : Int) then
+                                  Or.inl (fun hp => (pushedBirth_not_mapTop (k := k)
+                                    (by have := SIndent_col h_ind; omega) hcorr_prep hci h_dispatch hp).elim)
+                                else if hkeep : s_prep.indents = sc.indents then
+                                  h_mt.imp (fun r hp =>
+                                    let route := r (mapTop_of_indents_eq
+                                      ((noPushBirth_indents (k := k)
+                                        (by have := SIndent_col h_ind; omega) hcorr_prep
+                                        (Int.not_lt.mp hci) h_dispatch).trans hkeep).symm hp)
+                                    fun sp_m h_bi sp_e h_tail sp_fin h_mt' =>
+                                      route sp_mid h_ssl sp_e
+                                        (SCompactSeqTail.cons k sp_mid _ sp_scan' sp_m sp_e
+                                          h_ind h_dash2 h_gnot2 h_bi h_tail) sp_fin h_mt') id
+                                else Or.inr trivial)⟩"""
+          assert t.count(old)==1, ("content sibling producer", t.count(old))
           t=t.replace(old,new)
           if os.environ['VARIANT']=='producer-consumer':
               old='rcases h_closeF_old with ⟨ks, _, h_cvO, closeF, h_mt⟩ | _'
               new='rcases h_closeF_old with ⟨ks, h_ltF, h_cvO, closeF, h_mt⟩ | _'
-              assert t.count(old)==1
+              assert t.count(old)==1, ("consumer field binding", t.count(old))
               t=t.replace(old,new)
               old="""                  exact (Classical.em (s_prep.indents = sc.indents)).elim (fun _ => Or.inr trivial)
-                    (fun h_pop =>"""
+                              (fun h_pop =>"""
               new="""                  exact (Classical.em (s_prep.indents = sc.indents)).elim
-                    (fun h_eq => by
-                      by_cases hn : n = k
-                      · subst n
-                        by_cases ht : (s_prep.col : Int) = s_prep.currentIndent
-                        · rcases h_mt with r | _
-                          · have hmap := seqTop_refuted_at_generic_indicator_le hcv
-                              (Int.le_of_eq ht) h_noflow
-                              (landing_or_park_save h_noflow h_larm (h_park.imp_left And.left) h_preprocess)
-                              (preprocess_saved_key_possible_post
-                                (landing_or_park_ska h_noflow h_larm (h_park.imp_left And.left) h_preprocess)
-                                h_noflow h_preprocess) h_src h_dispatch
-                            have route := r (mapTop_of_indents_eq h_eq.symm
-                              (mapTop_of_atSequenceIndent_false
-                                (IndentStackBase.preprocess_base h_preprocess h_base) ht hmap))
-                            exact Or.inl ⟨ks, h_ltF, fun sp_fin h_tail =>
-                              route sp_mid h_ssl sp_mid (SCompactSeqTail.nil k sp_mid) sp_fin h_tail⟩
-                          · exact Or.inr trivial
-                        · exact Or.inr trivial
-                      · exact Or.inr trivial)
-                    (fun h_pop =>"""
-              assert t.count(old)==1
+                              (fun h_eq => by
+                                by_cases hn : n = k
+                                · subst n
+                                  by_cases ht : (s_prep.col : Int) = s_prep.currentIndent
+                                  · rcases h_mt with r | _
+                                    · have hmap := seqTop_refuted_at_generic_indicator_le hcv
+                                        (Int.le_of_eq ht) h_noflow
+                                        (landing_or_park_save h_noflow h_larm (h_park.imp_left And.left) h_preprocess)
+                                        (preprocess_saved_key_possible_post
+                                          (landing_or_park_ska h_noflow h_larm (h_park.imp_left And.left) h_preprocess)
+                                          h_noflow h_preprocess) h_src h_dispatch
+                                      have route := r (mapTop_of_indents_eq h_eq.symm
+                                        (mapTop_of_atSequenceIndent_false
+                                          (IndentStackBase.preprocess_base h_preprocess h_base) ht hmap))
+                                      exact Or.inl ⟨ks, h_ltF, fun sp_fin h_tail =>
+                                        route sp_mid h_ssl sp_mid (SCompactSeqTail.nil k sp_mid) sp_fin h_tail⟩
+                                    · exact Or.inr trivial
+                                  · exact Or.inr trivial
+                                · exact Or.inr trivial)
+                              (fun h_pop =>"""
+              assert t.count(old)==1, ("consumer no-pop branch", t.count(old))
               t=t.replace(old,new)
           else:
               assert os.environ['VARIANT']=='producer'
