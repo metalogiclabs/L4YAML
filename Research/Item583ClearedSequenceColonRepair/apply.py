@@ -27,3 +27,9 @@ explicit_new = "  refine ⟨?_, L4YAML.Proofs.PreprocessIndentStable.scanValueVa
 explicit_source = explicit_path.read_text()
 assert explicit_source.count(explicit_old) == 1
 explicit_path.write_text(explicit_source.replace(explicit_old, explicit_new))
+
+# Shared ordinary-proof compatibility, for both the native and strict lanes.
+# The three decline-leaf consumers remain exclusive to the full consume pass.
+import sys
+subprocess.run([sys.executable, str(pathlib.Path(__file__).with_name("consume.py")),
+                "--compat-only"], check=True)
