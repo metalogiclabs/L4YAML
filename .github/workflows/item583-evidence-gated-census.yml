@@ -1,0 +1,230 @@
+name: Item 583 evidence-gated candidate guard pins
+on:
+  push:
+    branches: [test/item583-evidence-gated-census]
+    paths: ['.github/workflows/item583-evidence-gated-census.yml']
+permissions:
+  contents: read
+env:
+  LEAN_NUM_THREADS: 1
+  OWNER: d1ed51182c266e4ad0345b147dc2ba571a1ed996
+  RESEARCH: ../evidence/Research/Item583ClearedSequenceColonRepair
+jobs:
+  differential:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: evidence
+          ref: 0e50692768abf29653420e0890697446a0c9cc62
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: d1ed51182c266e4ad0345b147dc2ba571a1ed996
+          submodules: recursive
+          path: source
+          persist-credentials: false
+      - name: Restore pinned Lean and inputs
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results/{baseline,patched,probes}
+          test "$(git rev-parse HEAD)" = "$OWNER"
+          test "$(git hash-object L4YAML/Proofs/Production/StreamAccum.lean)" = 0a8194eaef81229d12306ef6ed4a9279978aceab
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: item583-guard-differential-${{ github.run_id }}
+          restore-keys: |
+            scanner-document-prefix-436-
+            scanner-current-owner-436-
+            scanner-item566-436-
+      - name: Generate measurement-only copies (original guards unchanged)
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          import pathlib, json
+          root=pathlib.Path('Tests/Guards/Proofs')
+          out=pathlib.Path('../results/probes')
+          def replace(s,a,b):
+              assert s.count(a)==1,(a,s.count(a))
+              return s.replace(a,b)
+          for phase in ('baseline','patched'):
+              dest='../results/'+phase+'/'
+              q=lambda p: json.dumps(dest+p)
+              compact=(root/'CompactRouteCensus.lean').read_text()
+              compact=replace(compact,'#guard census == (35937, 8514, 0, 0, 934)','#eval census')
+              compact=replace(compact,'#guard refusalCensus == []',
+                  '#eval refusalCensus\n#eval do\n  let rows := programs.map fun p => (reprStr p) ++ "\\t" ++ (reprStr (probe p))\n  IO.FS.writeFile '+q('compact.rows')+' (String.intercalate "\\n" rows ++ "\\n")')
+              (out/(phase+'Compact.lean')).write_text(compact)
+              relay=(root/'RelaySupplyCensus.lean').read_text()
+              # Log mismatches rather than stop at the first in this diagnostic COPY.
+              assert relay.count('    throwError "')==13
+              relay=relay.replace('    throwError "','    logInfo m!"')
+              relay=replace(relay,'  let (es, skipped) ← edges (ns ++ `content_dispatch_routed)',
+                  '  let (es, skipped) ← edges (ns ++ `content_dispatch_routed)\n'
+                  '  let rows := es.toList.map fun e => String.intercalate "\\t" [toString e.caller, toString e.callee, toString e.idx, e.how, reprStr e.tgt, reprStr e.pipes, reprStr e.splits, reprStr e.leaves, reprStr e.leafPath, e.disc, reprStr e.rootTgt, reprStr e.leafSrc, reprStr e.fldTgt]\n'
+                  '  liftIO <| IO.FS.writeFile '+q('relay.rows')+' (String.intercalate "\\n" (rows.map fun r => r.replace "\\n" "\\\\n") ++ "\\n")')
+              (out/(phase+'Relay.lean')).write_text(relay)
+              dispatch=(root/'DispatchPrice.lean').read_text()
+              assert dispatch.count('    throwError "')==8
+              dispatch=dispatch.replace('    throwError "','    logInfo m!"')
+              dispatch=replace(dispatch,'    let mut stepHolders : Nat := 0',
+                  '    let mut members : Array String := #[]\n    let mut stepHolders : Nat := 0')
+              dispatch=replace(dispatch,'      stepHolders := stepHolders + 1',
+                  '      members := members.push (String.intercalate "\\t" [tag, toString n, reprStr r.fns, reprStr r.edgeFns, reprStr r.chainFns, toString r.twoCorr])\n      stepHolders := stepHolders + 1')
+              dispatch=replace(dispatch,'    let ixN := (fnsAll.toArray.filter',
+                  '    liftM <| IO.FS.writeFile ('+q('dispatch-')+' ++ tag ++ ".rows") (String.intercalate "\\n" (members.toList.map fun r => r.replace "\\n" "\\\\n") ++ "\\n")\n    let ixN := (fnsAll.toArray.filter')
+              (out/(phase+'Dispatch.lean')).write_text(dispatch)
+          PY
+          git diff --exit-code -- Tests/Guards/Proofs
+      - name: Establish original guard baseline and measure members
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          lake build +Tests.Guards.Proofs.CompactRouteCensus +Tests.Guards.Proofs.RelaySupplyCensus +Tests.Guards.Proofs.DispatchPrice > ../results/baseline/build.log 2>&1 || { tail -100 ../results/baseline/build.log; exit 1; }
+          for probe in Compact Relay Dispatch; do
+            lake env lean "../results/probes/baseline$probe.lean" 2>&1 | tee "../results/baseline/$probe.log"
+          done
+      - name: Apply exact qualified candidate and measure members
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          python3 "$RESEARCH/apply.py"
+          python3 "$RESEARCH/consume.py"
+          git diff --check
+          git diff --exit-code -- Tests/Guards/Proofs
+          lake build +L4YAML.Proofs.Production.DocumentProduction +Tests.Guards.Proofs.ProducerDerivation > ../results/patched/build.log 2>&1 || { tail -100 ../results/patched/build.log; exit 1; }
+          for probe in Compact Relay Dispatch; do
+            lake env lean "../results/probes/patched$probe.lean" 2>&1 | tee "../results/patched/$probe.log"
+          done
+          # Independently retain the actual guard verdicts; diagnostic copies do not qualify the candidate.
+          for guard in CompactRouteCensus RelaySupplyCensus DispatchPrice; do
+            rc=0
+            lake build "+Tests.Guards.Proofs.$guard" > "../results/patched/$guard.guard.log" 2>&1 || rc=$?
+            echo "$rc" > "../results/patched/$guard.guard.exit"
+          done
+          git diff --exit-code -- Tests/Guards/Proofs
+          git diff -- L4YAML > ../results/candidate.patch
+      - name: Compare exact memberships
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY' | tee ../results/comparison-summary.json
+          import collections,json,pathlib
+          root=pathlib.Path('../results')
+          names=['compact.rows','relay.rows','dispatch-TYPED.rows','dispatch-SURF.rows','dispatch-SPEC.rows']
+          summary={}
+          for name in names:
+              a=(root/'baseline'/name).read_text().splitlines()
+              b=(root/'patched'/name).read_text().splitlines()
+              assert a and b,name
+              if name=='compact.rows':
+                  x=dict(row.split('\t',1) for row in a)
+                  y=dict(row.split('\t',1) for row in b)
+                  assert len(x)==len(a)==len(y)==len(b)==35937
+                  assert x.keys()==y.keys()
+                  delta=[dict(input=k,baseline=x[k],patched=y[k]) for k in x if x[k]!=y[k]]
+                  summary[name]=dict(baseline=len(a),patched=len(b),changed=len(delta))
+              else:
+                  x,y=collections.Counter(a),collections.Counter(b)
+                  delta=dict(removed=list((x-y).elements()),added=list((y-x).elements()))
+                  summary[name]=dict(baseline=len(a),patched=len(b),removed=sum((x-y).values()),added=sum((y-x).values()))
+              (root/(name+'.diff.json')).write_text(json.dumps(delta,indent=2)+'\n')
+          print(json.dumps(summary,indent=2))
+          PY
+      - name: Require the independently reviewed exact delta before proposing new pins
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          echo '91ef1112066198646359936fb5da8217df6fc4d982ff2b24288f7726ebe6fc09  ../results/candidate.patch' | sha256sum -c -
+          echo '63368149dff0dab10af7f82eae35415e0794fa9bf88f852d24397e4dbe796fc7  L4YAML/Proofs/Production/StreamAccum.lean' | sha256sum -c -
+          git diff --exit-code -- Tests/Guards/Proofs
+          python3 - <<'PY'
+          import hashlib,json,pathlib,re
+          results=pathlib.Path('../results')
+          root=pathlib.Path('Tests/Guards/Proofs')
+          expected={
+              'compact.rows':'e5ec440aaf4de6fa3558bbc8ca49a32edc01a6262875aa5e0dafa8a6972f03d6',
+              'relay.rows':'30520b707a09134b4ae438290e5d840f045c5a7952e3dfa99d11d0d8d46a8de6',
+              'dispatch-TYPED.rows':'6990b83c7de6178a309312ced7f5c104cc4d958ac4a345e7d4610829da233c29',
+              'dispatch-SURF.rows':'193d1bfeb8f047f363c96472871104e336ef3945b18d5d8f943ce0058df823b2',
+              'dispatch-SPEC.rows':'82de98d3e9cd02acec3552397fee50e3a799d4d9befa61b46b2ec620a5ee8789'}
+          actual={}
+          for name,digest in expected.items():
+              d=json.loads((results/(name+'.diff.json')).read_text())
+              if isinstance(d,list): d=sorted(d,key=lambda r:r['input'])
+              else: d={k:sorted(v) for k,v in d.items()}
+              actual[name]=hashlib.sha256(json.dumps(d,sort_keys=True,separators=(',',':'),ensure_ascii=True).encode()).hexdigest()
+              assert actual[name]==digest,(name,actual[name],digest)
+          for name in ('CompactRouteCensus','RelaySupplyCensus','DispatchPrice'):
+              assert (results/'patched'/(name+'.guard.exit')).read_text().strip()=='1'
+          (results/'frozen-delta-replay.json').write_text(json.dumps(actual,indent=2)+'\n')
+          # These are candidate expectation changes on the isolated checkout only.
+          # Never read new expected values from a failing build or auto-accept a new delta.
+          def replace(s,a,b):
+              assert s.count(a)==1,(a,s.count(a))
+              return s.replace(a,b)
+          p=root/'CompactRouteCensus.lean'
+          s=p.read_text()
+          s=replace(s,'#guard census == (35937, 8514, 0, 0, 934)',
+              '-- Item 583 candidate: six malformed cleared-key sequence-colon inputs refused; exact delta replay required.\n#guard census == (35937, 8508, 0, 0, 934)')
+          p.write_text(s)
+          p=root/'DispatchPrice.lean'
+          s=p.read_text()
+          s=replace(s,'"stepHolders=2152 dispHolders=440 dispTwoCorr=42 fns=75 fnsIx=26"',
+              '"stepHolders=2155 dispHolders=442 dispTwoCorr=42 fns=75 fnsIx=26"')
+          p.write_text(s)
+          p=root/'RelaySupplyCensus.lean'
+          s=p.read_text()
+          m=re.search(r'def expectedSplitLanding : String :=\n  "([^"]+)"',s)
+          assert m is not None
+          old="survived=175 collapsed=12 leaves=414 elsewhere=11 [DECLINE=208, PAY=195, VIA=11] [DECLINE|DECLINE|DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|PAY|VIA|VIA|VIA=1, DECLINE|DECLINE|DECLINE|DECLINE|DECLINE|PAY|VIA|VIA=1, DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY=1, DECLINE|DECLINE|DECLINE|PAY=2, DECLINE|DECLINE|DECLINE|PAY|PAY=1, DECLINE|DECLINE|DECLINE|PAY|PAY|PAY=1, DECLINE|DECLINE|DECLINE|PAY|VIA=3, DECLINE|DECLINE|PAY=5, DECLINE|DECLINE|PAY|PAY=1, DECLINE|DECLINE|PAY|PAY|PAY=2, DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY=1, DECLINE|PAY=152, DECLINE|PAY|PAY=2, PAY|VIA=1, PAY|VIA|VIA=1]"
+          new="survived=175 collapsed=12 leaves=410 elsewhere=10 [DECLINE=205, PAY=195, VIA=10] [DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY=1, DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|PAY|VIA|VIA|VIA=1, DECLINE|DECLINE|DECLINE|PAY|VIA=1, DECLINE|DECLINE|DECLINE|PAY=2, DECLINE|DECLINE|DECLINE|PAY|PAY=1, DECLINE|DECLINE|DECLINE|PAY|PAY|PAY=1, DECLINE|DECLINE|DECLINE|PAY|VIA=3, DECLINE|DECLINE|PAY=5, DECLINE|DECLINE|PAY|PAY=1, DECLINE|DECLINE|PAY|PAY|PAY=2, DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY=1, DECLINE|PAY=152, DECLINE|PAY|PAY=2, PAY|VIA=1, PAY|VIA|VIA=1]"
+          assert m.group(1).replace(chr(92)+'\n','')==old, 'unexpected original landing pin'
+          literal=new.replace(', ', ', '+chr(92)+'\n')
+          s=s[:m.start(1)]+literal+s[m.end(1):]
+          s=replace(s,"splits=175 leaves=414 relayRooted=159 siteDecided=16 optionalRoot=109 plainRoot=50 agree=114/114 disagree=0 [DECLINE-closed=96, DECLINE-free=112, PAY-free=195, VIA L4YAML.Proofs.StreamAccum.deeperLandingResume-=2, VIA L4YAML.Proofs.StreamAccum.flowKeyRoute_of_root-=1, VIA absurd-=8]","splits=175 leaves=410 relayRooted=159 siteDecided=16 optionalRoot=109 plainRoot=50 agree=114/114 disagree=0 [DECLINE-closed=93, DECLINE-free=112, PAY-free=195, VIA False.elim-=1, VIA L4YAML.Proofs.StreamAccum.deeperLandingResume-=2, VIA L4YAML.Proofs.StreamAccum.flowKeyRoute_of_root-=1, VIA absurd-=6]")
+          p.write_text(s)
+          PY
+          git diff --check
+          git diff -- Tests/Guards/Proofs > ../results/guard-pin.patch
+          test "$(git diff --name-only -- Tests/Guards/Proofs | wc -l)" = 3
+      - name: Qualify candidate pins with actual guards (no diagnostic substitutions)
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          lake build +Tests.Guards.Proofs.CompactRouteCensus +Tests.Guards.Proofs.RelaySupplyCensus +Tests.Guards.Proofs.DispatchPrice > ../results/new-guards.log 2>&1 || { tail -100 ../results/new-guards.log; exit 1; }
+      - name: Full native qualification on the exact candidate and proposed pins
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          lake build > ../results/full-build.log 2>&1 || { tail -100 ../results/full-build.log; exit 1; }
+          lake build tryparse:exe
+          lake exe suiterunner 2>&1 | tee ../results/suiterunner.log
+          lake exe eventscore 2>&1 | tee ../results/eventscore.log
+          lake exe adversarialinstantiation 2>&1 | tee ../results/adversarial.log
+          lake run run-all-tests 2>&1 | tee ../results/all-tests.log
+          lake run check-hygiene 2>&1 | tee ../results/hygiene.log
+          git diff --check
+          git diff -- L4YAML Tests/Guards/Proofs > ../results/qualified-candidate.patch
+          git diff --stat > ../results/qualified-candidate.stat
+      - name: Seal all measurements and original guard verdicts
+        if: always()
+        run: |
+          mkdir -p results
+          find results -type f -print0 | sort -z | xargs -0 -r sha256sum > results.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: item583-evidence-gated-census-${{ github.run_id }}
+          path: |
+            results
+            results.sha256
+          retention-days: 90
