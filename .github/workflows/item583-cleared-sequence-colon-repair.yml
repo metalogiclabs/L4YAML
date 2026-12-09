@@ -92,6 +92,15 @@ jobs:
         working-directory: source
         run: |
           set -Eeuo pipefail
+          lake build tryparse:exe
+          test -x .lake/build/bin/tryparse
+          printf '%s\n' 'key: value' > ../results/smoke-valid.yaml
+          printf '%s\n' 'key: [unterminated' > ../results/smoke-invalid.yaml
+          timeout 10 .lake/build/bin/tryparse ../results/smoke-valid.yaml 2>&1 | tee ../results/smoke-valid.log
+          rc=0
+          timeout 10 .lake/build/bin/tryparse ../results/smoke-invalid.yaml > ../results/smoke-invalid.log 2>&1 || rc=$?
+          cat ../results/smoke-invalid.log
+          test "$rc" = 1
           lake exe suiterunner 2>&1 | tee ../results/suiterunner.log
           lake exe eventscore 2>&1 | tee ../results/eventscore.log
       - name: Seal exact evidence
@@ -220,7 +229,7 @@ jobs:
         working-directory: source
         run: |
           set -Eeuo pipefail
-          lake build > ../results/full-build.log 2>&1 || { tail -100 ../results/full-build.log; exit 1; }
+          lake build > ../results/full-build.log 2>&1 || { grep -E '^error:|^.*\.lean:[0-9]+:[0-9]+: error:' ../results/full-build.log | tail -100 || true; tail -100 ../results/full-build.log; exit 1; }
           lake exe adversarialinstantiation 2>&1 | tee ../results/adversarial.log
           lake run run-all-tests 2>&1 | tee ../results/all-tests.log
           lake run check-hygiene 2>&1 | tee ../results/hygiene.log
