@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: fe7a226994f30155ff26fa5f8f1d86afcfe8d98d
-      TREE: d0c72a16c242e90abce649146cd9d662c1127939
+      SOURCE: 075ab9f5d625bb4f596cff542c70e0d609bb708b
+      TREE: ef44572e74f0935b115e3082df6652b4053237e2
       OWNER: d855a0c3b9c4f5cea9d23758e6ec0c0ba7b4288e
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: fe7a226994f30155ff26fa5f8f1d86afcfe8d98d
+          ref: 075ab9f5d625bb4f596cff542c70e0d609bb708b
           fetch-depth: 8
           submodules: recursive
           path: source
@@ -33,14 +33,13 @@ jobs:
           set -Eeuo pipefail
           mkdir -p ../results
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          test "$(git rev-parse HEAD^)" = "$OWNER"
+          test "$(git rev-parse HEAD^^)" = "$OWNER"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git merge-base --is-ancestor "$OWNER" HEAD
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json
           git diff --exit-code "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean
           git submodule update --init --recursive
-          git rev-parse HEAD HEAD^{tree} > ../results/qualified-source.txt
-          cat ../results/qualified-source.txt
+          git rev-parse HEAD HEAD^{tree} | tee ../results/qualified-source.txt
           git submodule status --recursive | tee ../results/submodules.txt
           git diff --check "$OWNER" HEAD
           git diff --binary "$OWNER" HEAD > ../results/source.patch
@@ -71,6 +70,14 @@ jobs:
           lake build > ../results/default-build.log 2>&1 || { tail -120 ../results/default-build.log; exit 1; }
           tail -1 ../results/default-build.log
           lake build tests demo limittests L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > ../results/extra-build.log 2>&1
+          src=L4YAML/Proofs/Production/StreamAccum.lean
+          obj=.lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.olean
+          if [ "$src" -nt "$obj" ]; then
+            rm -f "$obj" .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.trace
+            lake build +L4YAML.Proofs.Production.StreamAccum:olean > ../results/fresh-ranges.log 2>&1
+            test "$obj" -nt "$src"
+            lake build > ../results/fresh-default-build.log 2>&1
+          fi
       - name: Native suites and every repository gate
         working-directory: source
         run: |
