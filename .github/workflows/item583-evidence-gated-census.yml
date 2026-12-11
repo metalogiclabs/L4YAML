@@ -330,7 +330,7 @@ jobs:
           # The stronger explicit-column lemma no longer requires line inequality.
           # Keep the old wrapper signature for compatibility and explicitly pin its unused premise.
           edit('HypothesisReaderCensus',[
-              ('constants=1744 decls=1388 eta=613 FIELD=175 READ=1403 RELAY=2916 RETURN=57 UNUSED=27','constants=1748 decls=1391 eta=613 FIELD=175 READ=1405 RELAY=2932 RETURN=57 UNUSED=28'),
+              ('constants=1744 decls=1388 eta=613 FIELD=175 READ=1403 RELAY=2916 RETURN=57 '+chr(92)+'\nUNUSED=27','constants=1748 decls=1391 eta=613 FIELD=175 READ=1405 RELAY=2932 RETURN=57 '+chr(92)+'\nUNUSED=28'),
               ('"park_gate_of_peek#2 (_)",','"park_gate_of_peek#2 (_)",\n    "scanValueValidate_ok_explicit_col#6 (h_ne)",')])
           edit('ParkGapWidth',[('scanNextToken_dispatchBlockIndicators holders=152 edge=1 chain=0','scanNextToken_dispatchBlockIndicators holders=154 edge=1 chain=0')])
           PY
