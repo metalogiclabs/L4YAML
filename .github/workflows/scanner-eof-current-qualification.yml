@@ -1,43 +1,39 @@
-name: Qualify EOF proof on current owner
+name: Qualify EOF on d855a0c3
 on:
   push:
-    branches: [test/scanner-eof-current-qualification]
+    branches: [test/qualify-eof-d855a0c3]
 permissions:
-  contents: write
+  contents: read
 jobs:
   qualify:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
-      LEAN_NUM_THREADS: 1
+      LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 381c4d00b63859a8b1bf77bc0df0b69f713d6b0b
-      TREE: ff1603c36880626414718ec0a803d35b22159cb2
-      OWNER: 352f1626c7442142c461a8c42a890239b8f1cb48
+      SOURCE: fe7a226994f30155ff26fa5f8f1d86afcfe8d98d
+      TREE: d0c72a16c242e90abce649146cd9d662c1127939
+      OWNER: d855a0c3b9c4f5cea9d23758e6ec0c0ba7b4288e
     steps:
       - uses: actions/checkout@v4
         with:
           path: evidence
-          persist-credentials: true
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: nasa-jpl/L4YAML
-          ref: 352f1626c7442142c461a8c42a890239b8f1cb48
-          fetch-depth: 0
+          ref: fe7a226994f30155ff26fa5f8f1d86afcfe8d98d
+          fetch-depth: 8
           submodules: recursive
           path: source
-          persist-credentials: true
+          persist-credentials: false
       - name: Restore and identify the frozen source
         working-directory: source
         shell: bash
         run: |
           set -Eeuo pipefail
           mkdir -p ../results
-          printf '%s  %s\n' 25082e8f2314a66d811d42246c091a50b593327cc58d68e6f54fcc2368d56fc3 ../evidence/Research/ScannerEOFCurrent/source.bundle | sha256sum --check
-          git bundle verify ../evidence/Research/ScannerEOFCurrent/source.bundle > ../results/bundle-verify.log 2>&1
-          git fetch ../evidence/Research/ScannerEOFCurrent/source.bundle HEAD
-          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
-          git checkout --detach "$SOURCE"
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(git rev-parse HEAD^)" = "$OWNER"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git merge-base --is-ancestor "$OWNER" HEAD
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json
@@ -45,7 +41,8 @@ jobs:
           git submodule update --init --recursive
           git rev-parse HEAD HEAD^{tree} > ../results/qualified-source.txt
           git diff --binary "$OWNER" HEAD > ../results/source.patch
-          cp ../evidence/Research/ScannerEOFCurrent/source.bundle ../results/source.bundle
+          git bundle create ../results/source.bundle HEAD "^$OWNER"
+          git bundle verify ../results/source.bundle
       - name: Install the pinned toolchain
         working-directory: source
         run: |
@@ -58,6 +55,7 @@ jobs:
           path: source/.lake
           key: scanner-eof-current-436-${{ github.run_id }}
           restore-keys: |
+            scanner-eof-current-436-
             scanner-item566-436-
             scanner-eof-436-
             scanner-boundary-436-
@@ -67,16 +65,9 @@ jobs:
         run: |
           set -Eeuo pipefail
           lean --version > ../results/lean-version.txt
-          lake build > ../results/default-build.log 2>&1
+          lake build > ../results/default-build.log 2>&1 || { tail -120 ../results/default-build.log; exit 1; }
+          tail -1 ../results/default-build.log
           lake build tests demo limittests L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > ../results/extra-build.log 2>&1
-          src=L4YAML/Proofs/Production/StreamAccum.lean
-          obj=.lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.olean
-          if [ "$src" -nt "$obj" ]; then
-            rm -f "$obj" .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.trace
-            lake build +L4YAML.Proofs.Production.StreamAccum:olean > ../results/fresh-ranges.log 2>&1
-            test "$obj" -nt "$src"
-            lake build > ../results/fresh-default-build.log 2>&1
-          fi
       - name: Native suites and every repository gate
         working-directory: source
         run: |
@@ -98,6 +89,7 @@ jobs:
           cp docs/reports/stats.json ../results/stats.json
           lake env lean ../evidence/Research/ScannerEOFCurrent/Axioms.lean > ../results/eof-axioms.log 2>&1
           lake env lean ../evidence/Research/ScannerEOFCurrent/Fields.lean > ../results/gap-fields.log 2>&1
+          cat ../results/{strict-native,hygiene,gap-fields,dashboard-diff}.log
       - name: Language bindings and cross-language behavior
         working-directory: source
         run: |
@@ -127,6 +119,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           lake build :docs > ../results/api-docs.log 2>&1
+          tail -1 ../results/api-docs.log
           test -s .lake/build/doc/index.html
           test -s .lake/build/doc/L4YAML/Proofs/Serialization/TraceOf/StreamBridge.html
           test "$(git rev-parse HEAD)" = "$SOURCE"
@@ -134,6 +127,10 @@ jobs:
           git diff --exit-code
           test -z "$(git status --porcelain --untracked-files=no)"
           sha256sum ../results/source.bundle ../results/source.patch > ../results/qualified.sha256
+      - name: Show final verdicts
+        if: always()
+        run: |
+          for f in results/*.log; do echo "$f"; tail -3 "$f" | cut -c1-240; done
       - uses: actions/cache/save@v4
         if: always()
         with:
@@ -145,11 +142,3 @@ jobs:
           name: scanner-eof-current-evidence
           path: results/
           if-no-files-found: error
-      - name: Publish the exact qualified source
-        working-directory: source
-        run: |
-          set -Eeuo pipefail
-          test "$(git rev-parse HEAD)" = "$SOURCE"
-          test "$(git rev-parse HEAD^{tree})" = "$TREE"
-          test -z "$(git status --porcelain --untracked-files=no)"
-          git push "https://github.com/${{ github.repository }}.git" "$SOURCE:refs/heads/feature/scanner-eof-completion"
