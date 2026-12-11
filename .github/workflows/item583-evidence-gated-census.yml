@@ -1,7 +1,7 @@
 name: Item 583 evidence-gated candidate guard pins
 on:
   push:
-    branches: [test/item583-evidence-gated-census]
+    branches: [test/item583-evidence-gated-census-v2]
     paths: ['.github/workflows/item583-evidence-gated-census.yml']
 permissions:
   contents: read
@@ -186,7 +186,7 @@ jobs:
           m=re.search(r'def expectedSplitLanding : String :=\n  "([^"]+)"',s)
           assert m is not None
           old="survived=175 collapsed=12 leaves=414 elsewhere=11 [DECLINE=208, PAY=195, VIA=11] [DECLINE|DECLINE|DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|PAY|VIA|VIA|VIA=1, DECLINE|DECLINE|DECLINE|DECLINE|DECLINE|PAY|VIA|VIA=1, DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY=1, DECLINE|DECLINE|DECLINE|PAY=2, DECLINE|DECLINE|DECLINE|PAY|PAY=1, DECLINE|DECLINE|DECLINE|PAY|PAY|PAY=1, DECLINE|DECLINE|DECLINE|PAY|VIA=3, DECLINE|DECLINE|PAY=5, DECLINE|DECLINE|PAY|PAY=1, DECLINE|DECLINE|PAY|PAY|PAY=2, DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY=1, DECLINE|PAY=152, DECLINE|PAY|PAY=2, PAY|VIA=1, PAY|VIA|VIA=1]"
-          new="survived=175 collapsed=12 leaves=410 elsewhere=10 [DECLINE=205, PAY=195, VIA=10] [DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY=1, DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|PAY|VIA|VIA|VIA=1, DECLINE|DECLINE|DECLINE|PAY|VIA=1, DECLINE|DECLINE|DECLINE|PAY=2, DECLINE|DECLINE|DECLINE|PAY|PAY=1, DECLINE|DECLINE|DECLINE|PAY|PAY|PAY=1, DECLINE|DECLINE|DECLINE|PAY|VIA=3, DECLINE|DECLINE|PAY=5, DECLINE|DECLINE|PAY|PAY=1, DECLINE|DECLINE|PAY|PAY|PAY=2, DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY=1, DECLINE|PAY=152, DECLINE|PAY|PAY=2, PAY|VIA=1, PAY|VIA|VIA=1]"
+          new="survived=175 collapsed=12 leaves=410 elsewhere=10 [DECLINE=205, PAY=195, VIA=10] [DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY=1, DECLINE|DECLINE|DECLINE|PAY|PAY|PAY|VIA|VIA|VIA=1, DECLINE|DECLINE|DECLINE|PAY|VIA=1, DECLINE|DECLINE|DECLINE|PAY=2, DECLINE|DECLINE|DECLINE|PAY|PAY=1, DECLINE|DECLINE|DECLINE|PAY|PAY|PAY=1, DECLINE|DECLINE|DECLINE|PAY|VIA=3, DECLINE|DECLINE|PAY=5, DECLINE|DECLINE|PAY|PAY=1, DECLINE|DECLINE|PAY|PAY|PAY=2, DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY=1, DECLINE|PAY=152, DECLINE|PAY|PAY=2, PAY|VIA=1, PAY|VIA|VIA=1]"
           assert m.group(1).replace(chr(92)+'\n','')==old, 'unexpected original landing pin'
           literal=new.replace(', ', ', '+chr(92)+'\n')
           s=s[:m.start(1)]+literal+s[m.end(1):]
@@ -200,7 +200,7 @@ jobs:
         working-directory: source
         run: |
           set -Eeuo pipefail
-          lake build +Tests.Guards.Proofs.CompactRouteCensus +Tests.Guards.Proofs.RelaySupplyCensus +Tests.Guards.Proofs.DispatchPrice > ../results/new-guards.log 2>&1 || { tail -100 ../results/new-guards.log; exit 1; }
+          lake build +Tests.Guards.Proofs.CompactRouteCensus +Tests.Guards.Proofs.RelaySupplyCensus +Tests.Guards.Proofs.DispatchPrice > ../results/new-guards.log 2>&1 || { grep -A 12 -B 2 '^error:' ../results/new-guards.log || true; tail -100 ../results/new-guards.log; exit 1; }
       - name: Full native qualification on the exact candidate and proposed pins
         working-directory: source
         run: |
