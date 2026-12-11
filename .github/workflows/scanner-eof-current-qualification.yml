@@ -40,6 +40,9 @@ jobs:
           git diff --exit-code "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean
           git submodule update --init --recursive
           git rev-parse HEAD HEAD^{tree} > ../results/qualified-source.txt
+          cat ../results/qualified-source.txt
+          git submodule status --recursive | tee ../results/submodules.txt
+          git diff --check "$OWNER" HEAD
           git diff --binary "$OWNER" HEAD > ../results/source.patch
           git bundle create ../results/source.bundle HEAD "^$OWNER"
           git bundle verify ../results/source.bundle
