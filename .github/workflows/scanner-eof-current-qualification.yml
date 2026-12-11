@@ -1,4 +1,4 @@
-name: Qualify EOF on d855a0c3
+name: Qualify EOF on 9bb5b137
 on:
   push:
     branches: [test/qualify-eof-d855a0c3]
@@ -11,9 +11,9 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 075ab9f5d625bb4f596cff542c70e0d609bb708b
-      TREE: ef44572e74f0935b115e3082df6652b4053237e2
-      OWNER: d855a0c3b9c4f5cea9d23758e6ec0c0ba7b4288e
+      SOURCE: 876f8b44d9ed2e7b4e66882a835dbfe9aaa89b3a
+      TREE: 7836c227e4dd676b3ffa4083e22a223b988144e0
+      OWNER: 9bb5b1377e3da437c22070a16e2713d33b08cd11
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 075ab9f5d625bb4f596cff542c70e0d609bb708b
+          ref: 876f8b44d9ed2e7b4e66882a835dbfe9aaa89b3a
           fetch-depth: 8
           submodules: recursive
           path: source
@@ -33,7 +33,7 @@ jobs:
           set -Eeuo pipefail
           mkdir -p ../results
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          test "$(git rev-parse HEAD^^)" = "$OWNER"
+          test "$(git rev-parse HEAD^)" = "$OWNER"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git merge-base --is-ancestor "$OWNER" HEAD
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json
