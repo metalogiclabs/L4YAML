@@ -282,7 +282,14 @@ jobs:
           for name in ('OrTrueAudit','OpenerFallbackReach','HypothesisReaderCensus','ParkGapWidth'):
               def members(phase):
                   lines=(root/phase/'downstream'/(name+'.log')).read_text().splitlines()
-                  rows=[re.split(r'\b(WRITERS|BUILDER_ROWS|CONSTANT|BINDER|HOLDER) ',l,maxsplit=1)[1:] for l in lines if re.search(r'\b(WRITERS|BUILDER_ROWS|CONSTANT|BINDER|HOLDER) ',l)]
+                  tag={'OrTrueAudit':'WRITERS','OpenerFallbackReach':'BUILDER_ROWS'}.get(name)
+                  if tag:
+                      m=re.search(r'^'+tag+r' (\[".*?"\])','\n'.join(lines),re.M|re.S)
+                      assert m,name
+                      rows=json.loads(m[1])
+                      assert len(rows)=={'WRITERS':37,'BUILDER_ROWS':2}[tag]
+                      return collections.Counter(rows)
+                  rows=[re.split(r'\b(CONSTANT|BINDER|HOLDER) ',l,maxsplit=1)[1:] for l in lines if re.search(r'\b(CONSTANT|BINDER|HOLDER) ',l)]
                   assert rows,name
                   return collections.Counter(' '.join(r) for r in rows)
               a,b=members('baseline'),members('patched')
@@ -291,11 +298,50 @@ jobs:
               print(name,len(d['removed']),len(d['added']))
           PY
           git diff --exit-code -- Tests/Guards/Proofs/OrTrueAudit.lean Tests/Guards/Proofs/OpenerFallbackReach.lean Tests/Guards/Proofs/HypothesisReaderCensus.lean Tests/Guards/Proofs/ParkGapWidth.lean
+      - name: Admit only frozen reviewed downstream deltas and qualify original guards
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          import pathlib,json,hashlib
+          root=pathlib.Path('Tests/Guards/Proofs')
+          results=pathlib.Path('../results')
+          digests={
+              'OrTrueAudit':'a604acffb08146012665e10cbcc2fb265b3c0912ac5222d72d1ddb5fe588948a',
+              'OpenerFallbackReach':'3b048cd764d7b4cd64a12333fda64f00a0fd170efc448b15b720eb0849e032f1',
+              'HypothesisReaderCensus':'9f861aa17ddd52015f84986d58bb0d2e957499328b6c5e24026a8d58d9d38f16',
+              'ParkGapWidth':'94942e91e5e650324a84517cdd2737966b381dd575ce26ddac93aa0e561b7a35'}
+          deltas={}
+          for name,digest in digests.items():
+              d=json.loads((results/(name+'.downstream-diff.json')).read_text())
+              assert hashlib.sha256(json.dumps(d,sort_keys=True,separators=(',',':'),ensure_ascii=True).encode()).hexdigest()==digest,name
+              deltas[name]=d
+          def edit(name,pairs):
+              p=root/(name+'.lean')
+              s=p.read_text()
+              for a,b in pairs:
+                  assert s.count(a)==1,(name,a,s.count(a))
+                  s=s.replace(a,b)
+              p.write_text(s)
+          # Writer membership shrinks at exactly the two repaired builders.
+          edit('OrTrueAudit',[('writers=37 inrTrivial=458','writers=37 inrTrivial=455')]+list(zip(deltas['OrTrueAudit']['removed'],deltas['OrTrueAudit']['added'])))
+          # Both complete builder strings are frozen above, not learned from a failing guard.
+          edit('OpenerFallbackReach',list(zip(deltas['OpenerFallbackReach']['removed'],deltas['OpenerFallbackReach']['added'])))
+          # The stronger explicit-column lemma no longer requires line inequality.
+          # Keep the old wrapper signature for compatibility and explicitly pin its unused premise.
+          edit('HypothesisReaderCensus',[
+              ('constants=1744 decls=1388 eta=613 FIELD=175 READ=1403 RELAY=2916 RETURN=57 UNUSED=27','constants=1748 decls=1391 eta=613 FIELD=175 READ=1405 RELAY=2932 RETURN=57 UNUSED=28'),
+              ('"park_gate_of_peek#2 (_)",','"park_gate_of_peek#2 (_)",\n    "scanValueValidate_ok_explicit_col#6 (h_ne)",')])
+          edit('ParkGapWidth',[('scanNextToken_dispatchBlockIndicators holders=152 edge=1 chain=0','scanNextToken_dispatchBlockIndicators holders=154 edge=1 chain=0')])
+          PY
+          git diff --check
+          git diff -- Tests/Guards/Proofs > ../results/all-guard-pins.patch
+          lake build +Tests.Guards.Proofs.OrTrueAudit +Tests.Guards.Proofs.OpenerFallbackReach +Tests.Guards.Proofs.HypothesisReaderCensus +Tests.Guards.Proofs.ParkGapWidth > ../results/downstream-strict.log 2>&1 || { grep -A 20 -B 2 '^error:' ../results/downstream-strict.log || true; exit 1; }
       - name: Full native qualification on the exact candidate and proposed pins
         working-directory: source
         run: |
           set -Eeuo pipefail
-          lake build > ../results/full-build.log 2>&1 || { tail -100 ../results/full-build.log; exit 1; }
+          lake build > ../results/full-build.log 2>&1 || { grep -A 20 -B 2 '^error:' ../results/full-build.log || true; tail -100 ../results/full-build.log; exit 1; }
           lake build tryparse:exe
           lake exe suiterunner 2>&1 | tee ../results/suiterunner.log
           lake exe eventscore 2>&1 | tee ../results/eventscore.log
