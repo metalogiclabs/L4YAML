@@ -1,7 +1,7 @@
 name: Item 583 evidence-gated candidate guard pins
 on:
   push:
-    branches: [test/item583-evidence-gated-census-v2]
+    branches: [test/item583-downstream-membership]
     paths: ['.github/workflows/item583-evidence-gated-census.yml']
 permissions:
   contents: read
@@ -12,7 +12,7 @@ env:
 jobs:
   differential:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
         with:
@@ -91,6 +91,44 @@ jobs:
           lake build +Tests.Guards.Proofs.CompactRouteCensus +Tests.Guards.Proofs.RelaySupplyCensus +Tests.Guards.Proofs.DispatchPrice > ../results/baseline/build.log 2>&1 || { tail -100 ../results/baseline/build.log; exit 1; }
           for probe in Compact Relay Dispatch; do
             lake env lean "../results/probes/baseline$probe.lean" 2>&1 | tee "../results/baseline/$probe.log"
+          done
+      - name: Build original downstream guard dependencies
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          lake build +Tests.Guards.Proofs.OrTrueAudit +Tests.Guards.Proofs.OpenerFallbackReach +Tests.Guards.Proofs.HypothesisReaderCensus +Tests.Guards.Proofs.ParkGapWidth > ../results/downstream-baseline-build.log 2>&1 || { tail -80 ../results/downstream-baseline-build.log; exit 1; }
+      - name: Measure exact baseline downstream membership (diagnostic copies only)
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results/baseline/downstream
+          python3 - <<'PY'
+          import pathlib
+          root=pathlib.Path('Tests/Guards/Proofs')
+          out=pathlib.Path('../results/baseline/downstream')
+          def edit(s,a,b):
+              assert s.count(a)==1,(a,s.count(a))
+              return s.replace(a,b)
+          for name in ('OrTrueAudit','OpenerFallbackReach','HypothesisReaderCensus','ParkGapWidth'):
+              s=(root/(name+'.lean')).read_text()
+              if name=='OrTrueAudit':
+                  s=edit(s,'    let posLines := (poss.map posLine).toList','    logInfo m!"WRITERS {reprStr writers.toList}"\n    let posLines := (poss.map posLine).toList')
+                  s=edit(s,'      throwError (String.intercalate "\\n\\n" moved.toList)','      logInfo (String.intercalate "\\n\\n" moved.toList)')
+              elif name=='OpenerFallbackReach':
+                  s=edit(s,'  let rows ← builderSplitRows','  let rows ← builderSplitRows\n  logInfo m!"BUILDER_ROWS {reprStr rows.toList}"')
+                  s=s.replace('    throwError "','    logInfo m!"')
+              elif name=='HypothesisReaderCensus':
+                  s=edit(s,'    let pbs ← propBinders c','    let pbs ← propBinders c\n    logInfo m!"CONSTANT {c}"')
+                  s=edit(s,'      | none => eta := eta + 1','      | none =>\n          eta := eta + 1\n          logInfo m!"BINDER {c}#{i} ({shownName bn}) ETA"')
+                  s=edit(s,'          let d := direct us','          let d := direct us\n          logInfo m!"BINDER {c}#{i} ({shownName bn}) {d}"')
+                  s=s.replace('    throwError "','    logInfo m!"')
+              else:
+                  s=edit(s,'      if r.fns.contains f then','      if r.fns.contains f then\n        logInfo m!"HOLDER {f} {n} edge={r.edgeFns.contains f} chain={r.chainFns.contains f}"')
+                  s=s.replace('    throwError "','    logInfo m!"')
+              (out/(name+'.lean')).write_text(s)
+          PY
+          for name in OrTrueAudit OpenerFallbackReach HypothesisReaderCensus ParkGapWidth; do
+            lake env lean "../results/baseline/downstream/$name.lean" > "../results/baseline/downstream/$name.log" 2>&1 || { tail -60 "../results/baseline/downstream/$name.log"; exit 1; }
           done
       - name: Apply exact qualified candidate and measure members
         working-directory: source
@@ -201,6 +239,58 @@ jobs:
         run: |
           set -Eeuo pipefail
           lake build +Tests.Guards.Proofs.CompactRouteCensus +Tests.Guards.Proofs.RelaySupplyCensus +Tests.Guards.Proofs.DispatchPrice > ../results/new-guards.log 2>&1 || { grep -A 12 -B 2 '^error:' ../results/new-guards.log || true; tail -100 ../results/new-guards.log; exit 1; }
+      - name: Measure exact patched downstream membership (diagnostic copies only)
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p ../results/patched/downstream
+          python3 - <<'PY'
+          import pathlib
+          root=pathlib.Path('Tests/Guards/Proofs')
+          out=pathlib.Path('../results/patched/downstream')
+          def edit(s,a,b):
+              assert s.count(a)==1,(a,s.count(a))
+              return s.replace(a,b)
+          for name in ('OrTrueAudit','OpenerFallbackReach','HypothesisReaderCensus','ParkGapWidth'):
+              s=(root/(name+'.lean')).read_text()
+              if name=='OrTrueAudit':
+                  s=edit(s,'    let posLines := (poss.map posLine).toList','    logInfo m!"WRITERS {reprStr writers.toList}"\n    let posLines := (poss.map posLine).toList')
+                  s=edit(s,'      throwError (String.intercalate "\\n\\n" moved.toList)','      logInfo (String.intercalate "\\n\\n" moved.toList)')
+              elif name=='OpenerFallbackReach':
+                  s=edit(s,'  let rows ← builderSplitRows','  let rows ← builderSplitRows\n  logInfo m!"BUILDER_ROWS {reprStr rows.toList}"')
+                  s=s.replace('    throwError "','    logInfo m!"')
+              elif name=='HypothesisReaderCensus':
+                  s=edit(s,'    let pbs ← propBinders c','    let pbs ← propBinders c\n    logInfo m!"CONSTANT {c}"')
+                  s=edit(s,'      | none => eta := eta + 1','      | none =>\n          eta := eta + 1\n          logInfo m!"BINDER {c}#{i} ({shownName bn}) ETA"')
+                  s=edit(s,'          let d := direct us','          let d := direct us\n          logInfo m!"BINDER {c}#{i} ({shownName bn}) {d}"')
+                  s=s.replace('    throwError "','    logInfo m!"')
+              else:
+                  s=edit(s,'      if r.fns.contains f then','      if r.fns.contains f then\n        logInfo m!"HOLDER {f} {n} edge={r.edgeFns.contains f} chain={r.chainFns.contains f}"')
+                  s=s.replace('    throwError "','    logInfo m!"')
+              (out/(name+'.lean')).write_text(s)
+          PY
+          for name in OrTrueAudit OpenerFallbackReach HypothesisReaderCensus ParkGapWidth; do
+            lake env lean "../results/patched/downstream/$name.lean" > "../results/patched/downstream/$name.log" 2>&1 || { tail -60 "../results/patched/downstream/$name.log"; exit 1; }
+          done
+      - name: Compare downstream exact membership without changing guard pins
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          import pathlib, collections, json, re
+          root=pathlib.Path('../results')
+          for name in ('OrTrueAudit','OpenerFallbackReach','HypothesisReaderCensus','ParkGapWidth'):
+              def members(phase):
+                  lines=(root/phase/'downstream'/(name+'.log')).read_text().splitlines()
+                  rows=[re.split(r'\b(WRITERS|BUILDER_ROWS|CONSTANT|BINDER|HOLDER) ',l,maxsplit=1)[1:] for l in lines if re.search(r'\b(WRITERS|BUILDER_ROWS|CONSTANT|BINDER|HOLDER) ',l)]
+                  assert rows,name
+                  return collections.Counter(' '.join(r) for r in rows)
+              a,b=members('baseline'),members('patched')
+              d=dict(removed=sorted((a-b).elements()),added=sorted((b-a).elements()))
+              (root/(name+'.downstream-diff.json')).write_text(json.dumps(d,indent=2)+'\n')
+              print(name,len(d['removed']),len(d['added']))
+          PY
+          git diff --exit-code -- Tests/Guards/Proofs/OrTrueAudit.lean Tests/Guards/Proofs/OpenerFallbackReach.lean Tests/Guards/Proofs/HypothesisReaderCensus.lean Tests/Guards/Proofs/ParkGapWidth.lean
       - name: Full native qualification on the exact candidate and proposed pins
         working-directory: source
         run: |
