@@ -1,0 +1,145 @@
+--- a/L4YAML/Proofs/Production/StreamAccum.lean
++++ b/L4YAML/Proofs/Production/StreamAccum.lean
+@@ -5,6 +5,7 @@
+ 
+ module
+ 
++public import Item624
+ public import L4YAML.Proofs.Scanner.DirectiveRuns
+ public import L4YAML.Proofs.Scanner.FlowSync
+ public import L4YAML.Proofs.Production.PreprocessProduction
+@@ -24756,34 +24757,19 @@
+     simpa [atSequenceIndent, he, hcol] using ha)
+   unfold openAt
+   rw [Bool.or_eq_false_iff]
+-  rcases hc with rfl | rfl
+-  · have hv := dispatchBlock_colon_scanValue hd
+-    obtain ⟨hcol, hind, -, _⟩ := PreprocessIndentStable.scanValueClearKey_fields s
+-    constructor
+-    · rw [scanValue_tokens _ _ hv]
+-      unfold sameIndentSequenceOpen ScannerState.emit
+-      simp only [Array.size_push, sameIndentSequenceOpenLoop, push_getElem!_top]
+-      simp [ScannerState.currentPos, scanValuePrepare_col, hcol]
+-    · rw [scanValue_indents_eq hv]
+-      unfold scanValuePrepare
+-      split
+-      · split
+-        · split <;> simp [hind, hn]
+-        · simp [hind, hn]
+-      · split
+-        · simp [hind, hn]
+-        · split
+-          · rw [pushMap, hind, hn]
+-          · rw [hind, hn]
+-  · have hq := dispatchBlock_question_scanKey hd
+-    constructor
+-    · rw [DirectiveRuns.scanKey_tokens _ _ hq]
+-      unfold sameIndentSequenceOpen ScannerState.emit
+-      simp only [Array.size_push, sameIndentSequenceOpenLoop, push_getElem!_top]
++  constructor
++  · rcases hc with rfl | rfl
++    · rw [scanValue_tokens _ _ (dispatchBlock_colon_scanValue hd), ScannerState.emit]
++      exact Item624.stop_at_last _ _ _ (.inr rfl) (by
++        obtain ⟨hcol, _⟩ := PreprocessIndentStable.scanValueClearKey_fields s
++        simp [ScannerState.currentPos, scanValuePrepare_col, hcol])
++    · rw [DirectiveRuns.scanKey_tokens _ _ (dispatchBlock_question_scanKey hd), ScannerState.emit]
++      apply Item624.stop_at_last _ _ _ (.inl rfl)
+       simp [ScannerState.currentPos, pushMappingIndent, ScannerState.emit, hf]
+       <;> split <;> simp
+-    · rw [scanKey_indents hf hq, pushMap, hn]
+-
++  · rcases Item624.indicator_stack hd hc hf with ⟨col, he⟩ | he
++    · simp [he, hn]
++    · rw [he, hn]
+ 
+ lemma landed {s t : ScannerState} {c : Char} {k : Nat}
+     (hc : c = ':' ∨ c = '?')
+@@ -24799,40 +24785,6 @@
+   · exact indicator (s := { s with allowDirectives := false, documentEverStarted := true }) hc hd (noflow_of_noflow_disp (s_prep := s) hf) hm ht (fun _ _ => ⟨hk, hp⟩)
+   · exact indicator hc hd (noflow_of_noflow_disp (s_prep := s) hf) hm ht (fun _ _ => ⟨hk, hp⟩)
+ 
+-/-- Stop at the key just written into slot two. A preceding sequence may
+-    still be open, but its dashes are outside this mapping entry. -/
+-lemma walk_saved {ts us : Array (Positioned YamlToken)} {i : Nat} {k : Int}
+-    (h : SavedKey.Clear (DirectiveRuns.toks ts) i) (hs : us.size = ts.size + 1)
+-    (hk : us[i + 1]!.val = .key) (hc : (us[i + 1]!.pos.col : Int) = k)
+-    (ht : ∀ j, i + 1 < j → j < us.size → us[j]!.val ≠ .blockEntry ∨ (j < ts.size ∧ us[j]! = ts[j]!)) :
+-    sameIndentSequenceOpen us k = false := by
+-  have hb : i + 2 ≤ ts.size := by simpa using h.1
+-  have aux : ∀ n, i + 2 + n ≤ us.size → sameIndentSequenceOpenLoop us k (i + 2 + n) = false := by
+-    intro n
+-    induction n with
+-    | zero => intro; simp [sameIndentSequenceOpenLoop, hk, hc]
+-    | succ n ih =>
+-      intro hn
+-      have hne : us[i + 2 + n]!.val ≠ .blockEntry := by
+-        rcases ht (i + 2 + n) (by omega) (by omega) with e | ⟨hj, e⟩
+-        · exact e
+-        rw [e, getElem!_pos _ _ (by omega)]
+-        intro he
+-        apply h.2
+-        refine List.mem_iff_getElem.mpr ⟨n, by simp; omega, ?_⟩
+-        rw [List.getElem_drop]
+-        simpa [DirectiveRuns.toks] using he
+-      rw [Nat.add_succ, sameIndentSequenceOpenLoop]
+-      simp [hne, ih (by omega)]
+-  unfold sameIndentSequenceOpen
+-  have hb' : i + 2 ≤ us.size := by omega
+-  simpa [Nat.add_sub_of_le hb'] using aux (us.size - (i + 2)) (by omega)
+-
+-lemma pushed_value_ne {ts : Array (Positioned YamlToken)} {p : Positioned YamlToken} {j : Nat}
+-    (he : j = ts.size) (ht : p.val = .value) : (ts.push p)[j]!.val ≠ .blockEntry := by
+-  rw [he, push_getElem!_top, ht]
+-  decide
+-
+ lemma saved {s t : ScannerState} (hv : scanValue s = .ok t)
+     (hf : s.inFlow = false) (hm : IndentStackMono.Mono s)
+     (ht : s.currentIndent ≤ (s.simpleKey.pos.col : Int))
+@@ -24840,10 +24792,10 @@
+     (hb : s.simpleKey.pos.offset ≠ s.offset) (hr : SavedKey.Ready s) :
+     openAt t s.simpleKey.pos.col = false := by
+   have h := hr.1 hp
+-  have hi : s.simpleKey.tokenIndex + 1 < s.tokens.size := by have := h.1; rw [DirectiveRuns.vals_length] at this; omega
++  obtain ⟨hj, hv', hc, htail⟩ := Item624.saved_slot hv hf hp hl hb
++    (by simpa [DirectiveRuns.vals_length] using h.1) h.2
+   have hk := (scanValueClearKey_keyrun hl).resolve_right (fun h => hb h.2)
+   obtain ⟨-, hind, hfl, _⟩ := PreprocessIndentStable.scanValueClearKey_fields s
+-  have he := (scanValueClearKey_sameLine_reads s).2.2.1
+   have hn := noSeq hm ht (by
+     intro e htop hc
+     exact scanValue_top_not_sequence (scanValue_ok_validate_ok hv)
+@@ -24851,31 +24803,14 @@
+       (by rw [hk, hc]) (by rw [hk, currentIndent_of_indents_eq hind]
+                            simp [ScannerState.currentIndent, htop, hc]))
+   unfold openAt
+-  rw [scanValue_tokens _ _ hv, scanValue_indents_eq hv, ScannerState.emit]
++  rw [Item624.stop_at_key _ _ _ hj hv' (by simp [hc]) htail,
++    Bool.false_or, scanValue_indents_eq hv]
+   have ha : (scanValuePrepare (scanValueClearKey s)).indents.any
+       (fun e => e.isSequence && e.column == (s.simpleKey.pos.col : Int)) = false := by
+     unfold scanValuePrepare
+     simp only [hk, hp, hfl, hf, Bool.not_false, ↓reduceIte]
+     split <;> simp [hind, hn]
+-  rw [ha, Bool.or_false]
+-  unfold scanValuePrepare
+-  simp only [hk, hp, hfl, hf, Bool.not_false, ↓reduceIte]
+-  split
+-  all_goals
+-    rw [he]
+-    refine walk_saved (ts := s.tokens) h ?_ ?_ ?_ ?_
+-    · simp
+-    · rw [push_getElem!_below _ (by simpa using hi), setIfInBounds_getElem!_self (by simpa using hi)]
+-    · rw [push_getElem!_below _ (by simpa using hi), setIfInBounds_getElem!_self (by simpa using hi)]
+-    · intro j hj hj'
+-      simp only [Array.size_push, Array.size_setIfInBounds] at hj'
+-      by_cases hlt : j < s.tokens.size
+-      · right
+-        refine ⟨hlt, ?_⟩
+-        rw [push_getElem!_below _ (by simpa using hlt), setIfInBounds_getElem!_ne (by omega)]
+-        try rw [setIfInBounds_getElem!_ne (by omega)]
+-      · left
+-        exact pushed_value_ne (by simp only [Array.size_setIfInBounds]; omega) rfl
++  exact ha
+ 
+ lemma saved_dispatch {s t : ScannerState} {k : Nat}
+     (hd : scanNextToken_dispatchBlockIndicators (if s.allowDirectives then

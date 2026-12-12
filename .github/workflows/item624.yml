@@ -1,0 +1,43 @@
+name: Check item 624 and guarded callers
+on:
+  push:
+    branches: [test/item624-writer-replay]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: source
+    timeout-minutes: 90
+    env:
+      LEAN_NUM_THREADS: 3
+      ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: source
+          fetch-depth: 3
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify base and install pinned Lean
+        run: |
+          git merge-base --is-ancestor 7e9f20aabe6253fdb32e531f98e8aa311f0978a7 HEAD
+          git diff --exit-code 7e9f20aabe6253fdb32e531f98e8aa311f0978a7 HEAD -- L4YAML Tests
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: item624-check-${{ github.run_id }}
+          restore-keys: |
+            scanner-eof-current-436-48947674909
+            scanner-eof-current-436-48941444593
+      - name: Build required modules
+        run: lake build +L4YAML.Proofs.Production.StreamAccum:olean +Tests.AdversarialInstantiation:olean
+      - name: Verify the four proofs, replay P224, check the six callers and audit ghost indices
+        run: |
+          bash Research/Item624/verify.sh
+          git diff --exit-code
