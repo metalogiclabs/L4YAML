@@ -1,7 +1,7 @@
 name: Qualify guarded tail on 8a89fe4f
 on:
   push:
-    branches: [test/qualify-guarded-tail-1]
+    branches: [test/qualify-guarded-censuses]
 permissions:
   contents: read
 jobs:
@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 2f74c19c4fe74ff384983ec5004705fd8a2d7a8f
-      TREE: 778cf6d457cdd88b8187d179225ab6a04d466c6f
+      SOURCE: 619d264d5e0c243fac4d6788bffe66223ad0449c
+      TREE: 4eec0a540211a9d82097bcd8c8a80716de1edcc7
       OWNER: 8a89fe4f70eed20055b0476c02a4a7b226ef8650
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 2f74c19c4fe74ff384983ec5004705fd8a2d7a8f
+          ref: 619d264d5e0c243fac4d6788bffe66223ad0449c
           fetch-depth: 8
           submodules: recursive
           path: source
