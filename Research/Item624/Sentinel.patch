@@ -1,0 +1,91 @@
+--- a/L4YAML/Proofs/Production/StreamAccum.lean
++++ b/L4YAML/Proofs/Production/StreamAccum.lean
+@@ -25519,6 +25519,7 @@
+ -- split, same pending — so the four block-dispatch producers take ONE branch
+ -- for both indicators rather than a copy each.
+ lemma indicator_open_map {sc : ScannerState}
++    (_sentinel : IndentStackBase.SentinelBase sc) (_mono : IndentStackMono.Mono sc)
+     (sp_start sp_land sp_ind : SurfPos) (k : Nat) (c : Char)
+     (hc : c = ':' ∨ c = '?')
+     (s_prep s' : ScannerState) (sp_scan' : SurfPos)
+@@ -27148,7 +27149,7 @@
+             else s_prep).col : Int) ≠ (if s_prep.allowDirectives then
+               { s_prep with allowDirectives := false, documentEverStarted := true }
+             else s_prep).explicitKeyCol) =>
+-        indicator_open_map sp_start sp_mid _ k c hcv s_prep s' sp_scan'
++        indicator_open_map (_sentinel := h_base) (_mono := h_mono) sp_start sp_mid _ k c hcv s_prep s' sp_scan'
+           (ssl_comments_extend_stream sp_start sp_block _ h_stream_block h_colN h_ssl_pre)
+           hcol_mid h_ind hcorr_prep hcorr_result
+           -- Item 76: the seed's flag, not the landing's break — this park is
+@@ -28402,7 +28403,7 @@
+           else s_prep).col : Int) ≠ (if s_prep.allowDirectives then
+             { s_prep with allowDirectives := false, documentEverStarted := true }
+           else s_prep).explicitKeyCol) =>
+-        indicator_open_map sp_start sp_mid _ k c hcv s_prep s' sp_scan'
++        indicator_open_map (_sentinel := h_base) (_mono := h_mono) sp_start sp_mid _ k c hcv s_prep s' sp_scan'
+           h_stream_new hcol_mid h_ind hcorr_prep hcorr_result
+           (landing_or_park_save h_noflow h_larm (h_park.imp_left And.left) h_preprocess)
+           (preprocess_some_peek h_preprocess) (noflow_disp_of_noflow h_noflow)
+@@ -28603,6 +28604,7 @@
+     marker-line reason refutes too**, through `dispatch_refutes_sameLine`'s
+     field disjunct, on the park's own flags. -/
+ lemma colon_fires_props_key (sc : ScannerState)
++    (_sentinel : IndentStackBase.SentinelBase sc) (_mono : IndentStackMono.Mono sc)
+     (sp_start sp_block sp_p sp_scan : SurfPos)
+     (s_prep s' : ScannerState) (sp_prep sp_scan' : SurfPos)
+     (h_stream_block : SLYamlStream sp_start sp_block)
+@@ -28821,7 +28823,8 @@
+     is deleted at item 297).  **Item 300: the marker-line reason refutes**, as
+     the stamp does, through the builder's residue and the stale guard. -/
+ lemma colon_fires_implicit_key
+-    (sc : ScannerState) (sp_start sp_block sp_scan : SurfPos)
++    (sc : ScannerState)
++    (_sentinel : IndentStackBase.SentinelBase sc) (_mono : IndentStackMono.Mono sc) (sp_start sp_block sp_scan : SurfPos)
+     (s_prep s' : ScannerState) (sp_prep sp_scan' : SurfPos)
+     (h_stream_block : SLYamlStream sp_start sp_block)
+     (h_key : sc.simpleKey.possible = true → sc.simpleKey.pos.line = sc.line →
+@@ -29251,7 +29254,7 @@
+           ((seqF sp_mid h_ssl sp_mid (SCompactMapTail.nil kk sp_mid)).close sp_fin h_t)⟩) id
+   by_cases hc : c = ':'
+   · subst hc
+-    exact colon_fires_implicit_key sc sp_start sp_block sp_scan s_prep s' sp_prep sp_scan'
++    exact colon_fires_implicit_key (_sentinel := h_base) (_mono := h_mono) sc sp_start sp_block sp_scan s_prep s' sp_prep sp_scan'
+       h_stream_block h_key h_stale h_park h_kbc h_scf h_live
+       (fun h_inl => accum_block_on_closeThenBlock (h_sound := h_sound) (h_mcstep_ne := h_mcstep_ne) sc sp_start sp_scan s_prep s' ':'
+         sp_prep sp_scan' h_close_pending h_vpack (Or.inr h_inl) hcorr_prep hcorr_result
+@@ -29671,7 +29674,7 @@
+             else s_prep).col : Int) ≠ (if s_prep.allowDirectives then
+               { s_prep with allowDirectives := false, documentEverStarted := true }
+             else s_prep).explicitKeyCol) =>
+-          indicator_open_map sp_start sp_mid _ k c hcv s_prep s' sp_scan'
++          indicator_open_map (_sentinel := h_base) (_mono := h_mono) sp_start sp_mid _ k c hcv s_prep s' sp_scan'
+             (h_close_pending h_nd_land h_ui_land _ h_ssl) hcol_mid h_ind hcorr_prep hcorr_result
+             (landing_or_park_save h_noflow h_larm (h_park.imp_left And.left) h_preprocess)
+             (preprocess_some_peek h_preprocess) (noflow_disp_of_noflow h_noflow)
+@@ -29968,7 +29971,7 @@
+       · exact (block_indicator_exhausted h_dispatch hc hcv).elim
+   by_cases hc0 : c = ':'
+   · subst hc0
+-    exact colon_fires_implicit_key sc sp_start sp_block sp_scan s_prep s' sp_prep sp_scan'
++    exact colon_fires_implicit_key (_sentinel := h_base) (_mono := h_mono) sc sp_start sp_block sp_scan s_prep s' sp_prep sp_scan'
+       h_stream_block h_key h_stale h_park h_kbc h_scf h_live h_generic hcorr_prep hcorr_result h_corr h_sound h_mono
+       h_noflow h_preprocess h_dispatch h_cf h_lkt
+   · exact h_generic (fun h_res _ => (nodeStop_refutes_inline_residue h_line
+@@ -30453,7 +30456,7 @@
+           else s_prep).col : Int) ≠ (if s_prep.allowDirectives then
+             { s_prep with allowDirectives := false, documentEverStarted := true }
+           else s_prep).explicitKeyCol) =>
+-        indicator_open_map sp_start sp_mid _ k c hcv s_prep s' sp_scan'
++        indicator_open_map (_sentinel := h_base) (_mono := h_mono) sp_start sp_mid _ k c hcv s_prep s' sp_scan'
+           (h_close_pending h_nd_land h_ui_land _ h_ssl) hcol_mid h_ind hcorr_prep hcorr_result
+           -- Item 76: this park carries the flag itself (item 59), so the `:`
+           -- measures at EVERY input here, landing or not.
+@@ -31223,7 +31226,7 @@
+       · exact Or.inr trivial
+     by_cases hc48 : c = ':'
+     · subst hc48
+-      exact colon_fires_props_key sc sp_start sp_block sp_p sp_scan s_prep s'
++      exact colon_fires_props_key (_sentinel := h_base) (_mono := h_mono) sc sp_start sp_block sp_p sp_scan s_prep s'
+         sp_prep sp_scan' h_stream_block h_nic48 h_ska79 h_real48 h_kbc h_key48
+         (fun h_inl => accum_block_on_closeThenBlock (h_sound := h_sound) (h_mcstep_ne := h_mcstep_ne) sc sp_start sp_scan s_prep s' ':'
+           sp_prep sp_scan' h_close_pending
