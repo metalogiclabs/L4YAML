@@ -1,0 +1,57 @@
+name: Measure saved key proof on 8a89fe4f
+on:
+  push:
+    branches: [test/saved-key-measure-8a89fe4f]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      LEAN_NUM_THREADS: 3
+      ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: source
+          fetch-depth: 2
+          submodules: recursive
+          persist-credentials: false
+      - name: Toolchain
+        run: |
+          set -Eeuo pipefail
+          mkdir -p results
+          test "$(git rev-parse HEAD^)" = "8a89fe4f70eed20055b0476c02a4a7b226ef8650"
+          git diff --check HEAD^ HEAD
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: saved-key-measure-${{ github.run_id }}
+          restore-keys: |
+            scanner-eof-current-436-
+            scanner-item566-436-
+      - name: Collect all diagnostics
+        run: |
+          set -uo pipefail
+          lake build >results/build.log 2>&1 || grep -E '^(error:|✖)' results/build.log |cut -c1-170
+          lake exe scripts-repin results/build.log --check >results/repin.log 2>&1 || true
+          lake run dead-census -- --check >results/dead.log 2>&1 || tail -20 results/dead.log
+          lake env lean Research/SavedKey/Audit.lean >results/audit.log 2>&1
+          lake env lean Research/SavedKey/Axioms.lean >results/axioms.log 2>&1
+          lake env lean Research/SavedKey/Spend.lean >results/spend.log 2>&1
+          for f in results/*.log; do echo "$f"; tail -2 "$f" | cut -c1-200; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: saved-key-measure
+          path: source/results/
+          if-no-files-found: error
+      - name: Require a clean build
+        run: grep -q 'Build completed successfully' results/build.log
