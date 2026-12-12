@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 14281c0ba8dd48c63c6f195fae71edb7f5044e0e
-      TREE: ac18f6979bcd88f6db4e04e849f1f44137b90040
+      SOURCE: 542391a85de8275b7e96a25817dfb428f3dd8684
+      TREE: f56bf3da5ba625a5adcc35f07b9e39b96572e98d
       OWNER: 8a89fe4f70eed20055b0476c02a4a7b226ef8650
     steps:
       - uses: actions/checkout@v4
@@ -21,8 +21,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 14281c0ba8dd48c63c6f195fae71edb7f5044e0e
-          fetch-depth: 12
+          ref: 542391a85de8275b7e96a25817dfb428f3dd8684
+          fetch-depth: 14
           submodules: recursive
           path: source
           persist-credentials: false
@@ -58,7 +58,7 @@ jobs:
           path: source/.lake
           key: scanner-eof-current-436-${{ github.run_id }}
           restore-keys: |
-            scanner-eof-current-436-48935190128
+            scanner-eof-current-436-48938446657
             saved-key-counts-
             saved-key-census-
             scanner-eof-current-436-
@@ -71,7 +71,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           lean --version > ../results/lean-version.txt
-          lake build > ../results/default-build.log 2>&1 || { tail -120 ../results/default-build.log; exit 1; }
+          lake build > ../results/default-build.log 2>&1 || { grep -E "error:|^✖" ../results/default-build.log | cut -c1-240; tail -20 ../results/default-build.log; exit 1; }
           tail -1 ../results/default-build.log
           lake build tests demo limittests L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > ../results/extra-build.log 2>&1
           src=L4YAML/Proofs/Production/StreamAccum.lean
