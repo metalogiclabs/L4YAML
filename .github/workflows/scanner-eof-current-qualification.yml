@@ -1,162 +1,10 @@
-name: Qualify saved-key proof on 8a89fe4f
+name: Verify the saved-key merge on item 619
 on:
   push:
-    branches: [test/qualify-saved-key-guard]
+    branches: [test/saved-key-item619-integration]
 permissions:
   contents: read
 jobs:
-  qualify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 180
-    env:
-      LEAN_NUM_THREADS: 3
-      ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: b65c6ebfb3a9d794c0e869ab3e1abd8fc5617555
-      TREE: 9c3e9b56a13559e238a6f60c1c7341704c0eb3b6
-      OWNER: 8a89fe4f70eed20055b0476c02a4a7b226ef8650
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: evidence
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: b65c6ebfb3a9d794c0e869ab3e1abd8fc5617555
-          fetch-depth: 8
-          submodules: recursive
-          path: source
-          persist-credentials: false
-      - name: Restore and identify the frozen source
-        working-directory: source
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          mkdir -p ../results
-          test "$(git rev-parse HEAD)" = "$SOURCE"
-          test "$(git rev-parse HEAD^)" = "$OWNER"
-          test "$(git rev-parse HEAD^{tree})" = "$TREE"
-          git merge-base --is-ancestor "$OWNER" HEAD
-          git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json
-          test "$(git diff --numstat "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean | cut -f1,2)" = "$(printf '0\t23')"
-          git diff "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean > ../results/reached.diff
-          git submodule update --init --recursive
-          git rev-parse HEAD HEAD^{tree} | tee ../results/qualified-source.txt
-          git submodule status --recursive | tee ../results/submodules.txt
-          git diff --check "$OWNER" HEAD
-          git diff --binary "$OWNER" HEAD > ../results/source.patch
-          git bundle create ../results/source.bundle HEAD "^$OWNER"
-          git bundle verify ../results/source.bundle
-      - name: Install the pinned toolchain
-        working-directory: source
-        run: |
-          set -Eeuo pipefail
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
-      - uses: actions/cache/restore@v4
-        with:
-          path: source/.lake
-          key: scanner-eof-current-436-${{ github.run_id }}
-          restore-keys: |
-            saved-key-counts-
-            saved-key-census-
-            scanner-eof-current-436-
-            scanner-item566-436-
-            scanner-eof-436-
-            scanner-boundary-436-
-            remaining-pr-436-
-      - name: Full default and census-input builds
-        working-directory: source
-        run: |
-          set -Eeuo pipefail
-          lean --version > ../results/lean-version.txt
-          lake build > ../results/default-build.log 2>&1 || { tail -120 ../results/default-build.log; exit 1; }
-          tail -1 ../results/default-build.log
-          lake build tests demo limittests L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > ../results/extra-build.log 2>&1
-          src=L4YAML/Proofs/Production/StreamAccum.lean
-          obj=.lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.olean
-          if [ "$src" -nt "$obj" ]; then
-            rm -f "$obj" .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.trace
-            lake build +L4YAML.Proofs.Production.StreamAccum:olean > ../results/fresh-ranges.log 2>&1
-            test "$obj" -nt "$src"
-            lake build > ../results/fresh-default-build.log 2>&1
-          fi
-      - name: Native suites and every repository gate
-        working-directory: source
-        run: |
-          set -Eeuo pipefail
-          mkdir -p docs/reports
-          lake exe adversarialinstantiation > ../results/adversarial.log 2>&1
-          lake run run-all-tests -- docs/reports > ../results/native-suites.log 2> ../results/native-suites.stderr.log
-          python3 ../evidence/Research/CurrentComposed/strict-native.py ../results > ../results/strict-native.log
-          lake exe suiterunner > ../results/suiterunner.log 2>&1
-          lake exe eventscore --suite yaml-test-suite > ../results/eventscore.log 2>&1
-          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
-            lake run "$gate" > "../results/$gate.log" 2>&1
-          done
-          lake run dead-census -- --check > ../results/dead-census.log 2>&1
-          lake run census-dashboard -- --check --md ../results/dashboard.md > ../results/dashboard.log 2>&1
-          lake run census-dashboard -- --diff "$OWNER" > ../results/dashboard-diff.log 2>&1
-          lake exe collect-stats > ../results/collect-stats.log 2>&1
-          lake run check-hygiene -- docs/reports/stats.json > ../results/hygiene.log 2>&1
-          cp docs/reports/stats.json ../results/stats.json
-          lake env lean ../evidence/Research/SavedKey/Axioms.lean > ../results/saved-key-axioms.log 2>&1
-          lake env lean ../evidence/Research/SavedKey/Audit.lean > ../results/saved-key-audit.log 2>&1
-          lake env lean ../evidence/Research/SavedKey/Spend.lean > ../results/spend.log 2>&1
-          cat ../results/{strict-native,hygiene,spend,dashboard-diff}.log
-          tail -1 ../results/saved-key-audit.log
-      - name: Language bindings and cross-language behavior
-        working-directory: source
-        run: |
-          set -Eeuo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y cmake libclang-dev python3-venv
-          python3 -m venv "$RUNNER_TEMP/bindings-venv"
-          "$RUNNER_TEMP/bindings-venv/bin/python3" -m pip install --quiet pytest pyyaml
-          export PYTHONNOUSERSITE=1
-          mkdir -p "$RUNNER_TEMP/bindings-venv/empty"
-          export PYTHONPATH="$RUNNER_TEMP/bindings-venv/empty"
-          export L4YAML_LIB="$PWD/ffi/out/libl4yaml.so"
-          export LD_LIBRARY_PATH="$PWD/ffi/out:$(lean --print-prefix)/lib/lean:${LD_LIBRARY_PATH:-}"
-          cmake -B ffi/out -S ffi > ../results/cmake-config.log 2>&1
-          cmake --build ffi/out --parallel 2 > ../results/cmake-build.log 2>&1
-          test -f ffi/out/libl4yaml.so && test -x ffi/out/tryparse_c
-          cargo build --manifest-path rust/l4yaml/Cargo.toml --release --example tryparse --jobs 2 > ../results/rust-build.log 2>&1
-          cargo test --manifest-path rust/Cargo.toml --workspace --release --locked --jobs 2 -- --test-threads=1 > ../results/rust-tests.log 2>&1
-          "$RUNNER_TEMP/bindings-venv/bin/python3" -m pytest Tests/test_python_ffi.py -q > ../results/python-ffi.log 2>&1
-          "$RUNNER_TEMP/bindings-venv/bin/python3" -m pytest python/tests/ -q > ../results/python-package.log 2>&1
-          export PATH="$RUNNER_TEMP/bindings-venv/bin:$PATH"
-          lake run cross-lang-compare -- docs/reports > ../results/cross-language.log 2>&1
-      - name: API pages and immutable source receipt
-        working-directory: source
-        env:
-          LEAN_NUM_THREADS: 1
-        run: |
-          set -Eeuo pipefail
-          lake build :docs > ../results/api-docs.log 2>&1
-          tail -1 ../results/api-docs.log
-          test -s .lake/build/doc/index.html
-          test -s .lake/build/doc/L4YAML/Proofs/Production/StreamAccum.html
-          test "$(git rev-parse HEAD)" = "$SOURCE"
-          test "$(git rev-parse HEAD^{tree})" = "$TREE"
-          git diff --exit-code
-          test -z "$(git status --porcelain --untracked-files=no)"
-          sha256sum ../results/source.bundle ../results/source.patch > ../results/qualified.sha256
-      - name: Show final verdicts
-        if: always()
-        run: |
-          for f in results/*.log; do echo "$f"; tail -3 "$f" | cut -c1-240; done
-      - uses: actions/cache/save@v4
-        if: always()
-        with:
-          path: source/.lake
-          key: scanner-eof-current-436-${{ github.run_id }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: saved-key-evidence
-          path: results/
-          if-no-files-found: error
   item619:
     name: Resolve pending item 619 against the same proof
     runs-on: ubuntu-latest
@@ -208,6 +56,7 @@ jobs:
           set -Eeuo pipefail
           mkdir -p docs/reports
           lake build >../preview/build.log 2>&1 || { tail -60 ../preview/build.log; exit 1; }
+          lake build tests demo limittests L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > ../preview/extra-build.log 2>&1
           lake env lean ../evidence/Research/SavedKey/Audit.lean >../preview/reachability.log
           lake run dead-census -- --check >../preview/dead.log 2>&1
           lake run census-dashboard -- --check >../preview/dashboard.log 2>&1
