@@ -11,6 +11,7 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/L4YAML/Proofs/Production"
 cp "$here"/*.lean "$tmp/"
 cp "$f.lean" "$tmp/$f.lean"
+lake env lean "$tmp/Replay.lean"
 lib=$root/.lake/build/lib/lean
 paths=$(lake env python3 -c 'import os; print(os.pathsep.join(map(os.path.abspath, os.environ["LEAN_PATH"].split(os.pathsep))))')
 export LEAN_PATH="$tmp:$paths"
@@ -26,9 +27,9 @@ done
 cd "$tmp"
 lean -o Item624.olean Item624.lean
 lean ProofAudit.lean
-lean Replay.lean
 patch -s -p1 --fuzz=0 < "$here/Consumers.patch"
 lean -o "$f.olean" "$f.lean"
 lean Root624.lean
+lean WriterFacts.lean
 lean "$root/Tests/Guards/Proofs/GhostIndexCensus.lean"
 echo 'Item 624 proof, replay, six-writer reachability and ghost-index checks passed.'

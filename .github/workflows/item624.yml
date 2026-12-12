@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: source
-          fetch-depth: 3
+          fetch-depth: 5
           submodules: recursive
           persist-credentials: false
       - name: Verify base and install pinned Lean
