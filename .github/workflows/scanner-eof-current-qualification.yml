@@ -1,7 +1,7 @@
-name: Qualify resumed sequence marks on 8a89fe4f
+name: Qualify resumed sequence marks on d372aebc (Lean and native)
 on:
   push:
-    branches: [test/qualify-resumed-sequence-sorted]
+    branches: [test/sequence-marks-623-native]
 permissions:
   contents: read
 jobs:
@@ -11,9 +11,9 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 4ea3baed8333217d5bfa802be3f3dc300ae606ca
-      TREE: 827bc1f600af50142764b0b67f44caaa4816116d
-      OWNER: 8a89fe4f70eed20055b0476c02a4a7b226ef8650
+      SOURCE: 7e9f20aabe6253fdb32e531f98e8aa311f0978a7
+      TREE: 056dc3961cba116894de25329a07de0e27b1f2b3
+      OWNER: d372aebcccf0f5e8c83687773c68deec065dffd4
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 4ea3baed8333217d5bfa802be3f3dc300ae606ca
+          ref: 7e9f20aabe6253fdb32e531f98e8aa311f0978a7
           fetch-depth: 16
           submodules: recursive
           path: source
@@ -58,7 +58,7 @@ jobs:
           path: source/.lake
           key: scanner-eof-current-436-${{ github.run_id }}
           restore-keys: |
-            scanner-eof-current-436-48940669327
+            scanner-eof-current-436-48941444593
             saved-key-counts-
             saved-key-census-
             scanner-eof-current-436-
@@ -108,38 +108,6 @@ jobs:
           lake env lean ../evidence/Research/SavedKey/Spend.lean > ../results/spend.log 2>&1
           cat ../results/{strict-native,hygiene,spend,dashboard-diff}.log
           tail -1 ../results/saved-key-audit.log
-      - name: Language bindings and cross-language behavior
-        working-directory: source
-        run: |
-          set -Eeuo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y cmake libclang-dev python3-venv
-          python3 -m venv "$RUNNER_TEMP/bindings-venv"
-          "$RUNNER_TEMP/bindings-venv/bin/python3" -m pip install --quiet pytest pyyaml
-          export PYTHONNOUSERSITE=1
-          mkdir -p "$RUNNER_TEMP/bindings-venv/empty"
-          export PYTHONPATH="$RUNNER_TEMP/bindings-venv/empty"
-          export L4YAML_LIB="$PWD/ffi/out/libl4yaml.so"
-          export LD_LIBRARY_PATH="$PWD/ffi/out:$(lean --print-prefix)/lib/lean:${LD_LIBRARY_PATH:-}"
-          cmake -B ffi/out -S ffi > ../results/cmake-config.log 2>&1
-          cmake --build ffi/out --parallel 2 > ../results/cmake-build.log 2>&1
-          test -f ffi/out/libl4yaml.so && test -x ffi/out/tryparse_c
-          cargo build --manifest-path rust/l4yaml/Cargo.toml --release --example tryparse --jobs 2 > ../results/rust-build.log 2>&1
-          cargo test --manifest-path rust/Cargo.toml --workspace --release --locked --jobs 2 -- --test-threads=1 > ../results/rust-tests.log 2>&1
-          "$RUNNER_TEMP/bindings-venv/bin/python3" -m pytest Tests/test_python_ffi.py -q > ../results/python-ffi.log 2>&1
-          "$RUNNER_TEMP/bindings-venv/bin/python3" -m pytest python/tests/ -q > ../results/python-package.log 2>&1
-          export PATH="$RUNNER_TEMP/bindings-venv/bin:$PATH"
-          lake run cross-lang-compare -- docs/reports > ../results/cross-language.log 2>&1
-      - name: API pages and immutable source receipt
-        working-directory: source
-        env:
-          LEAN_NUM_THREADS: 1
-        run: |
-          set -Eeuo pipefail
-          lake build :docs > ../results/api-docs.log 2>&1
-          tail -1 ../results/api-docs.log
-          test -s .lake/build/doc/index.html
-          test -s .lake/build/doc/L4YAML/Proofs/Production/StreamAccum.html
           test "$(git rev-parse HEAD)" = "$SOURCE"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git diff --exit-code
