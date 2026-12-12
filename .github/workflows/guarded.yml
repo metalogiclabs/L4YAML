@@ -1,0 +1,64 @@
+name: Guarded value tail measurements
+on:
+  push:
+    branches: [test/guarded-value-measure]
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    env:
+      LEAN_NUM_THREADS: 3
+      ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: source
+          persist-credentials: false
+          fetch-depth: 3
+          submodules: recursive
+      - name: Toolchain
+        run: |
+          set -Eeuo pipefail
+          mkdir results
+          git rev-parse HEAD HEAD^{tree} >results/source
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: value-tail-${{ github.run_id }}
+          restore-keys: |
+            saved-key-counts-
+            saved-key-census-
+            scanner-eof-current-436-
+      - name: Check library and read capstone
+        run: |
+          set -Eeuo pipefail
+          lake build L4YAML scripts-capstone-path scripts-dead-census >results/lib.log 2>&1 || { tail -40 results/lib.log; exit 1; }
+          lake exe scripts-capstone-path --probe >results/path.log
+          head -12 results/path.log
+          lake env lean Research/TailAudit.lean >results/axioms.log
+      - name: Read guard diagnostics against compiled library
+        run: |
+          set -uo pipefail
+          export LEAN_PATH="$(lake env printenv LEAN_PATH)"
+          for n in RelaySupplyCensus OrTrueAudit CapstonePathAudit GhostIndexCensus IndexCensus ParkGapWidth ParkGapProduction CloseLandingWidth CloseSplitFrames CloseStackCover HypothesisReaderCensus PremiseNecessityCensus PaidLeafDelta PuntCoverInputs ProducerDerivation DispatchPrice ArmSpendCensus ValueLinePacks ValueLineOrigins NarrowingWorthCensus CloseEntryFrames; do
+            src="Tests/Guards/Proofs/$n.lean"
+            if [ -f "$src" ]; then
+              lean "$src" > "results/$n.log" 2>&1 || grep 'error:' "results/$n.log" | cut -c1-200
+            fi
+          done
+          lake exe scripts-dead-census --check >results/dead.log 2>&1 || tail -8 results/dead.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guarded-tail
+          path: source/results/
+      - name: Check build with source guards
+        run: lake build L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections
