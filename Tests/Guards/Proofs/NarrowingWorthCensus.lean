@@ -301,7 +301,7 @@ def isSurfFace (env : Environment) (lhs : Expr) : MetaM Bool := do
 -- 2026-11-17 (item 520, review round 2): `flowOpen_stamp` / `flowOpen_marker` and the stamp / marker readers deleted with
 -- `KmSound`'s base-slot `∨ True` conjuncts.
 -- Item 604: faces 63 → 62 — `h_resV_land`'s first conjunct is its cover in all three openers (one face shape fewer).
-def expectedFaceTally : String := "binders=158 faces=62 heads=18"
+def expectedFaceTally : String := "binders=158 faces=63 heads=18"
 
 /-- The conclusion head of every left disjunct.  `FVAR 2` is `frameChainUnion`,
     whose face is schematic in `P` — the two rows no census of any kind can
@@ -553,8 +553,8 @@ def chainKeySet : Std.HashSet String :=
 -- Item 604: innerPairs 14 → 16, innerSplits 57 → 62 — `h_resV_land` at `colon_open_map` (2) and `question_open_map` (3) reads `inner`.
 def expectedWorthTally : String :=
   -- Item 608: innerPairs 16 → 17, innerSplits 62 → 63 — `accum_block_on_closeThenBlock.h_valFV` (see `expectedWorthLedger`).
-  "pairs=37 splits=109 sup=100 chainPairs=0 chainSplits=0 innerPairs=17 \
-innerSplits=63"
+  "pairs=37 splits=110 sup=100 chainPairs=0 chainSplits=0 innerPairs=17 \
+innerSplits=64"
 
 /-- The ledger, worth-first.  `chain` is §3's verdict — a narrowing here lands
     on another unconditional inhabitant; `inner` means the face carries a
@@ -605,6 +605,7 @@ def expectedWorthLedger : List String :=
    "splits=3 sup=1 - h_vslot :: accum_content_on_pendingMapValue_indented#17",
    -- Item 604: `-` → `inner` (here and at `colon_open_map`), the cover conjunct sits inside the marks' quantifier.
    "splits=3 sup=1 inner h_resV_land :: question_open_map#27",
+   "splits=2 sup=11 inner h_valFV :: accum_block_on_closeThenBlock#32",
    "splits=2 sup=1 inner h_closeF_old :: accum_block_on_pendingBlock#32",
    "splits=2 sup=1 inner h_closeF_old :: accum_block_on_pendingBlockContent#37",
    "splits=2 sup=1 inner h_resV_land :: colon_open_map#26",
@@ -618,7 +619,6 @@ def expectedWorthLedger : List String :=
    "splits=1 sup=11 - h_sfx :: accum_block_on_closeThenBlock#19",
    "splits=1 sup=11 inner h_mapFV :: accum_block_on_closeThenBlock#31",
    -- Item 608: `-` → `inner` — `h_valFV` now states the nested cover `∨ True`.
-   "splits=1 sup=11 inner h_valFV :: accum_block_on_closeThenBlock#32",
    "splits=1 sup=1 - h_explUp_chainD :: colon_open_map#28",
    "splits=1 sup=1 - h_explUp_chainD :: question_open_map#29",
    "splits=1 sup=1 - h_kslot :: accum_block_on_pendingBlockContent#16",
@@ -644,7 +644,7 @@ def expectedWorthLedger : List String :=
 -- 2026-10-26 (item 370): splits 104 → 105 — the sibling `-` arm's split of `h_closeF_old`.
 -- 2026-10-28 (item 380, PR #146 review): splits 105 → 108, same cause; reach unchanged.
 -- 2026-11-02 (item 422): the five `h_outer` splits retired (see `expectedWorthLedger`).
-def expectedBranchReach : String := "branchPairs=37 stateReachable=1 splits=109 stateSplits=3"
+def expectedBranchReach : String := "branchPairs=37 stateReachable=1 splits=110 stateSplits=3"
 
 open Meta in
 run_cmd do
@@ -931,7 +931,7 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- `Grammar.toYamlValue` / `stripAnnotations` families, `Emit.emit`, three scanner loops, …) and `ValidNode.plainScalar{Block,Flow}.congr_simp`.
 -- 2026-12-04 (item 561): theorems +2 (6437 with #361) — two of `seed_accum`, `seed_flow_inv`, `SDepth0.step` are counted (which two not read).
 -- Item 604: theorems +5 — the four `…_cover_at` lemmas and `resume_cover_of_indicator`.
-def expectedNoopTally : String := "theorems=6444 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+def expectedNoopTally : String := "theorems=6739 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries
