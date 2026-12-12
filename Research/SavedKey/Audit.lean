@@ -6,7 +6,7 @@ run_cmd do
   let env ← getEnv
   let writers := [``colon_open_map, ``question_open_map, ``colon_open_map_explicit,
     ``compact_open_map, ``colon_open_map_implicit, ``colon_open_map_props]
-  let required := writers ++ [``SavedKey.initial, ``SavedKey.Inv.step, ``SavedKey.Inv.preprocess,
+  let required := writers ++ [``ValueTail.dash, ``ValueTail.content_back, ``ValueTail.pre_back, ``ValueTail.unwind_back, ``ValueTail.push_walk, ``ValueTail.stamp_marked, ``SavedKey.initial, ``SavedKey.Inv.step, ``SavedKey.Inv.preprocess,
     ``ValueTail.saved_dispatch, ``ValueTail.saved, ``ValueTail.indicator, ``ValueTail.walk_saved]
   let root := ``scan_content_gives_stream_v2
   let some ctor := env.find? ``PendingNode.pendingMapValue | throwError "missing constructor"
@@ -27,6 +27,11 @@ run_cmd do
       unless deps.contains ``PendingNode.pendingMapValue do throwError "missing writer {n}"
       if [``colon_open_map_implicit, ``colon_open_map_props].contains n then
         unless deps.contains ``ValueTail.saved_dispatch do throwError "missing saved-key proof in {n}"
+    if [``accum_block_on_pendingBlock, ``accum_block_on_pendingBlockContent].contains n then
+      unless deps.contains ``ValueTail.stamp_marked && !deps.contains ``block_dispatch_deferred_stamp_offcol do
+        throwError "stamp check failed {n}"
+    if [``accum_content_on_pendingMapValue_indented, ``accum_content_pending].contains n then
+      unless deps.contains ``ValueTail.content_back do throwError "lost relay {n}"
     for d in deps do
       if nsScope.isPrefixOf d then todo := d :: todo
   for n in root :: required do

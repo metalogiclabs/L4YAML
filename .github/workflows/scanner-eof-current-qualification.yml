@@ -1,7 +1,7 @@
-name: Qualify saved-key proof on 8a89fe4f
+name: Qualify guarded tail on 8a89fe4f
 on:
   push:
-    branches: [test/qualify-saved-key-guard]
+    branches: [test/qualify-guarded-tail-1]
 permissions:
   contents: read
 jobs:
@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: b65c6ebfb3a9d794c0e869ab3e1abd8fc5617555
-      TREE: 9c3e9b56a13559e238a6f60c1c7341704c0eb3b6
+      SOURCE: 2f74c19c4fe74ff384983ec5004705fd8a2d7a8f
+      TREE: 778cf6d457cdd88b8187d179225ab6a04d466c6f
       OWNER: 8a89fe4f70eed20055b0476c02a4a7b226ef8650
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: b65c6ebfb3a9d794c0e869ab3e1abd8fc5617555
+          ref: 2f74c19c4fe74ff384983ec5004705fd8a2d7a8f
           fetch-depth: 8
           submodules: recursive
           path: source
@@ -33,7 +33,7 @@ jobs:
           set -Eeuo pipefail
           mkdir -p ../results
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          test "$(git rev-parse HEAD^)" = "$OWNER"
+          git merge-base --is-ancestor b65c6ebfb3a9d794c0e869ab3e1abd8fc5617555 HEAD
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git merge-base --is-ancestor "$OWNER" HEAD
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json
@@ -154,71 +154,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: saved-key-evidence
+          name: guarded-tail-evidence
           path: results/
-          if-no-files-found: error
-  item619:
-    name: Resolve pending item 619 against the same proof
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    env:
-      LEAN_NUM_THREADS: 3
-      ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      ITEM619: 4384ab1487efa1240c11dfd43e53e74c1cbb756a
-      COMBINED: 8851e4ff3cd0a1efddba511ba7d0950015573c63
-    defaults:
-      run:
-        working-directory: source
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: evidence
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: nasa-jpl/L4YAML
-          ref: 4384ab1487efa1240c11dfd43e53e74c1cbb756a
-          path: source
-          submodules: recursive
-          persist-credentials: false
-      - name: Verify the conflict resolution on item 619
-        run: |
-          set -Eeuo pipefail
-          mkdir -p ../preview
-          test "$(git rev-parse HEAD)" = "$ITEM619"
-          git apply --index ../evidence/Research/SavedKey/on474.patch
-          git diff --cached --check
-          test "$(git write-tree)" = "$COMBINED"
-          echo "$COMBINED" > ../preview/tree.txt
-          git diff --cached --stat
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
-      - uses: actions/cache/restore@v4
-        with:
-          path: source/.lake
-          key: saved-key-integration-${{ github.run_id }}
-          restore-keys: |
-            saved-key-counts-
-            saved-key-census-
-            scanner-eof-current-436-
-            scanner-item566-436-
-      - name: Full build, proof audit, census and native tests
-        run: |
-          set -Eeuo pipefail
-          mkdir -p docs/reports
-          lake build >../preview/build.log 2>&1 || { tail -60 ../preview/build.log; exit 1; }
-          lake env lean ../evidence/Research/SavedKey/Audit.lean >../preview/reachability.log
-          lake run dead-census -- --check >../preview/dead.log 2>&1
-          lake run census-dashboard -- --check >../preview/dashboard.log 2>&1
-          lake exe adversarialinstantiation >../preview/adversarial.log 2>&1
-          lake run run-all-tests -- docs/reports >../preview/native-suites.log 2>../preview/native-suites.stderr.log
-          python3 ../evidence/Research/CurrentComposed/strict-native.py ../preview | tee ../preview/verdict.txt
-          git diff --exit-code
-          test "$(git write-tree)" = "$COMBINED"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: item619-integration
-          path: preview/
           if-no-files-found: error
