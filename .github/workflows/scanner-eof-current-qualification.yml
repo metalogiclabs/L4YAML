@@ -1,7 +1,7 @@
-name: Qualify guarded tail on 8a89fe4f
+name: Qualify resumed sequence marks on 8a89fe4f
 on:
   push:
-    branches: [test/qualify-guarded-tail-1]
+    branches: [test/qualify-resumed-sequence]
 permissions:
   contents: read
 jobs:
@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 2f74c19c4fe74ff384983ec5004705fd8a2d7a8f
-      TREE: 778cf6d457cdd88b8187d179225ab6a04d466c6f
+      SOURCE: 14281c0ba8dd48c63c6f195fae71edb7f5044e0e
+      TREE: ac18f6979bcd88f6db4e04e849f1f44137b90040
       OWNER: 8a89fe4f70eed20055b0476c02a4a7b226ef8650
     steps:
       - uses: actions/checkout@v4
@@ -21,8 +21,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 2f74c19c4fe74ff384983ec5004705fd8a2d7a8f
-          fetch-depth: 8
+          ref: 14281c0ba8dd48c63c6f195fae71edb7f5044e0e
+          fetch-depth: 12
           submodules: recursive
           path: source
           persist-credentials: false
@@ -58,6 +58,7 @@ jobs:
           path: source/.lake
           key: scanner-eof-current-436-${{ github.run_id }}
           restore-keys: |
+            scanner-eof-current-436-48935190128
             saved-key-counts-
             saved-key-census-
             scanner-eof-current-436-
