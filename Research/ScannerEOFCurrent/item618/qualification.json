@@ -1,0 +1,55 @@
+{
+  "source": "876f8b44d9ed2e7b4e66882a835dbfe9aaa89b3a",
+  "tree": "7836c227e4dd676b3ffa4083e22a223b988144e0",
+  "parent": "9bb5b1377e3da437c22070a16e2713d33b08cd11",
+  "harness": "8cef4f5f6eae032ffbebd62ecbe4900b6c086732",
+  "run": 48900689207,
+  "job": 150390644237,
+  "artifact": 16587132659,
+  "digest": "sha256:b53521f1103d25910722058c1e446ba263877d35485a75e4169844a22892e58d",
+  "entries": 42,
+  "jobs": {
+    "default-build": 2671,
+    "extra-build": 2209,
+    "api-docs": 4094
+  },
+  "native": 67696,
+  "adversarial": 65402,
+  "theorems": 17183,
+  "sorries": 0,
+  "unvalidated_axioms": 0,
+  "replayed": 733,
+  "suite": [
+    869,
+    0,
+    151
+  ],
+  "events": [
+    347,
+    358
+  ],
+  "python_ffi": "78 passed in 0.15s",
+  "python_package": "192 passed, 91 subtests passed in 0.91s",
+  "rust_passed": 25,
+  "parity": [
+    "unlimited   : 869 passed, 0 failed, 151 skipped (1020 total) — all 4 backends identical",
+    "default     : 854 passed, 15 failed, 151 skipped (1020 total) — all 4 backends identical",
+    "strict      : 853 passed, 16 failed, 151 skipped (1020 total) — all 4 backends identical",
+    "permissive  : 854 passed, 15 failed, 151 skipped (1020 total) — all 4 backends identical",
+    "safe_tags   : 853 passed, 16 failed, 151 skipped (1020 total) — all 4 backends identical",
+    "",
+    "✓ All backends produce identical results for every preset"
+  ],
+  "scope": "Scanner trace at EOF only. Five common B/BF fields and four biconditional legs remain open.",
+  "local_merge": {
+    "base": "8a89fe4f70eed20055b0476c02a4a7b226ef8650",
+    "tree": "d953c085b22f9d99d8f0d6b9526ab54cb69f4dc3",
+    "native": 67698,
+    "adversarial": 65404,
+    "sha256": "d0369abba115621bc0085e44076707975c1b64706009f3b62784072b3f161385",
+    "theorems": 17183,
+    "sorries": 0,
+    "unvalidated_axioms": 0,
+    "verified": true
+  }
+}
