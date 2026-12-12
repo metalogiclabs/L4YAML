@@ -1,0 +1,40 @@
+import Lean
+import L4YAML.Proofs.Production.StreamAccum
+open Lean L4YAML.Proofs.StreamAccum
+
+run_cmd do
+  let env ← getEnv
+  let writers := [``colon_open_map, ``question_open_map, ``colon_open_map_explicit,
+    ``compact_open_map, ``colon_open_map_implicit, ``colon_open_map_props]
+  let required := writers ++ [``SavedKey.initial, ``SavedKey.Inv.step, ``SavedKey.Inv.preprocess,
+    ``ValueTail.saved_dispatch, ``ValueTail.saved, ``ValueTail.indicator, ``ValueTail.walk_saved]
+  let root := ``scan_content_gives_stream_v2
+  let some ctor := env.find? ``PendingNode.pendingMapValue | throwError "missing constructor"
+  unless ctor.type.getUsedConstants.contains ``L4YAML.Scanner.sameIndentSequenceOpen do
+    throwError "missing sequence guard"
+  let mut seen : NameSet := {}
+  let mut todo := [root]
+  let nsScope := `L4YAML.Proofs.StreamAccum
+  while !todo.isEmpty do
+    let n := todo.head!
+    todo := todo.tail
+    if seen.contains n then continue
+    seen := seen.insert n
+    let some ci := env.find? n | throwError "absent {n}"
+    let some body := ci.value? (allowOpaque := true) | continue
+    let deps := body.getUsedConstants
+    if writers.contains n then
+      unless deps.contains ``PendingNode.pendingMapValue do throwError "missing writer {n}"
+      if [``colon_open_map_implicit, ``colon_open_map_props].contains n then
+        unless deps.contains ``ValueTail.saved_dispatch do throwError "missing saved-key proof in {n}"
+    for d in deps do
+      if nsScope.isPrefixOf d then todo := d :: todo
+  for n in root :: required do
+    unless seen.contains n do throwError "unreached {n}"
+    let ax ← Lean.collectAxioms n
+    logInfo m!"{n} reached, axioms {ax}"
+    let std := #[`propext, `Classical.choice, `Quot.sound]
+    let plain := !writers.contains n && n != root
+    unless ax.all (fun a => std.contains a || (!plain && a.toString.contains "._native.native_decide.")) do
+      throwError "unexpected axiom in {n}"
+  logInfo "All six writers reached. Both saved-key writers consume saved_dispatch."
