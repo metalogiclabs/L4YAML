@@ -28926,20 +28926,6 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
                 h_ind h_dash h_gnot h_node h_tail)⟩)
         · exact Or.inr trivial
       · exact Or.inr h_alt
-    -- The same resume, CLOSED: the new park's own value line (`h_kslot`).
-    have h_resKslot : (∃ nv : Nat, ∀ sp_m : SurfPos, SBlockIndented k .blockIn sp_scan' sp_m →
-        ∀ sp_e : SurfPos, SCompactSeqTail k sp_m sp_e →
-        ∀ sp_i sp_c : SurfPos, SIndent nv sp_e sp_i → GLit ':' sp_i sp_c →
-        ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
-        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc :=
-      match h_resSeqV with
-      | Or.inl hall =>
-          match hms : RegisterWitness.markedCols s' with
-          | [] => Or.inr trivial
-          | nv :: _ =>
-            let ⟨_, _, cont⟩ := hall nv (hms ▸ List.mem_cons_self)
-            Or.inl ⟨nv, fun sp_m h_node sp_e h_tail => (cont sp_m h_node sp_e h_tail).close⟩
-      | Or.inr h_alt => Or.inr h_alt
     have h_slotV' : (∀ nv ∈ RegisterWitness.markedCols s', ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧
         ∀ sp_mid : SurfPos, SBlockIndented k .blockIn sp_scan' sp_mid →
         ∀ sp_end : SurfPos, SCompactSeqTail k sp_mid sp_end →
@@ -28977,41 +28963,12 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
              (indicator_floor_dash hcol_mid h_ind hcorr_prep h_preprocess h_dispatch)
              (dispatchBlockEntry_simpleKeyAllowed h_dispatch)
              (park_col_of_indicator hcol_mid h_ind h_dash)
-             -- Item 92: the old pending closed and the landed `-` opens a NEW
-             -- `[183]` sequence under no frame.  When the closed pending was a
-             -- `?` park this is `?⏎- a⏎: - w`'s seq-spaces KEY — the
-             -- `s-l+block-node` alternative of `[185]`, not the compact one —
-             -- ~~and its value line stays with the deferral (the kind's own
-             -- residue; `h_vpack` here bakes the e-node key and cannot serve).~~
-             -- ═══ **Item 188: the frame's key is what this `-` opens, and the
-             -- SLOT is what serves it.**  `h_vpack` does bake the `e-node` key
-             -- and item 92 was right about that field; the reading it named as
-             -- deferred is not that field's, it is `h_vslot`'s — the OPEN
-             -- `[185]` slot the `?` park carries, whose inner pack is the
-             -- frame's `[190] s-indent(nv) ':' s-l+block-indented(nv,
-             -- block-out)` value line.  `slotLandedSeq` fills the slot with
-             -- the collection this `-` opens, at `seq-spaces`' one-column-left
-             -- index, and the pack then rides on the new park as its own
-             -- value-line twin — which is what the landed `:` spends at
-             -- `accum_block_on_pendingBlock` (`?⏎-⏎: w`, `?⏎- a⏎: w`,
-             -- `?⏎  - a⏎: w`, and through the sibling arm `?⏎- a⏎- b⏎: w`).
-             -- A slot with no inner pack, or a landing LEFT of the frame,
-             -- keeps the deferral. ═══
-             (if hnil : RegisterWitness.markedCols s' = [] then
-               -- Item 545: no mark survives the landing; the field's domain on `s'` is empty.
-               Or.inl (fun _ hm => absurd (hnil ▸ hm) List.not_mem_nil)
-              else match h_vslot with
-              | Or.inl ⟨nv, _, _, _, _, _, _, _, _, Or.inl kvU⟩ =>
-                  if hnk : nv ≤ k then
-                    Or.inl (RegisterWitness.MarkedColsIn.relay (h_mcstep_ne (by decide) _ (RegisterWitness.MarkedColsIn.self sc)) <| by
-                      rintro x hx _ h_indented sp_e h_tail
-                      exact kvU x hx sp_e (slotLandedSeq hnk h_ssl
-                          (SBlockSeqEntries_of_compactTail h_ind h_dash h_gnot h_indented h_tail)))
-                  -- Item 307/405: behind the slot, the resumed stack's slot route
-                  -- (`h_resKslot`) is a singleton with no domain — DECLINED (ruling (a)).
-                  else Or.inr trivial
-              -- Item 405: no slot route, or an undomained ancestor chain — DECLINED.
-              | _ => Or.inr trivial)
+             -- Close the same stack we retain below, at every surviving mark.
+             -- This includes resumed and nested sequences, even without a slot.
+             (h_seqFramesV.imp (fun hall nv hm => by
+               obtain ⟨_, _, _, cont⟩ := hall nv hm
+               exact fun sp_m node sp_e tail => (cont sp_m node sp_e tail).close)
+               (PackAlt.step_blockEntry h_preprocess h_dispatch))
              -- Item 99: the resume frames — the entry and the tail close the
              -- root sequence over the same closed prefix.
              -- **Item 155: …and the level the closed park awaited a node for,

@@ -698,7 +698,6 @@ def expectedDecisions : List String :=
    "accum_block_on_closeThenBlock dite kn [nv < k] → paid,E:other(lemma:SBlockNode_blockIn_to_blockOut(SBlockNode.blockSeq(GOpt.none,prem:SSLComments,lemma:SBlockSeqEntries_of_compactTail(prem:SIndent,prem:GLit,prem:GNot,prem:SBlockIndented,prem:SCompactSeqTail))))|E:empty,E:other(SBlockNode.blockSeq(GOpt.none,prem:SSLComments,lemma:SBlockSeqEntries_of_compactTail(prem:SIndent,prem:GLit,prem:GNot,prem:SBlockIndented,prem:SCompactSeqTail)))×2 pos=—",
    "accum_block_on_closeThenBlock dite k? [s_prep.currentIndent < ↑k] → paid|paid pos=—",
    "accum_block_on_closeThenBlock dite kn [nv ≤ k] → paid,E:empty,E:other(SBlockNode.blockSeq(GOpt.none,prem:SSLComments,lemma:SBlockSeqEntries_of_compactTail(prem:SIndent,prem:GLit,prem:GNot,prem:SBlockIndented,prem:SCompactSeqTail)))×2|paid pos=—",
-   "accum_block_on_closeThenBlock dite kn [nv ≤ k] → paid,E:node|punt pos=—",
    "accum_block_on_closeThenBlock dite kn [nn < k] → paid|— pos=—",
    "accum_block_on_closeThenBlock dite kn [nv ≤ k] → paid,E:node|punt pos=—",
    "accum_block_on_closeThenBlock dite kn [nv ≤ k] → paid,E:node|punt pos=—",
@@ -808,7 +807,7 @@ def expectedLine : String :=
 -- Item 371 (kslot=4 → 0, kslotUp=4 → 0): the value-line packs end in the one-level
 -- `ResumeFrames`; `question_open_map`'s `h_expl`/`h_closeFV`/`h_framesV` come from the bound tail route `h_route51F`.
   -- Item 604: decisions 150 → 158, apps 59 → 65 — the cover relays of `h_resV_land` at the walked landings (`Or.imp` on the park's cover, and the dispatch state's `if`).
-  "asked=5 both=3 lemmas=1 walked=4 feedFunnel=1 feedExplicit=1 feedDeferred=1 feedTuple=0 entry=3 entrySBI=3 kslot=0 kslotUp=0 closeF=3 closeFV=3 seqF=0 top=3 floor=0 cover=3 cover2=3 floorB=3 aboveKN=0 aboveKMem=0 aboveKNv=0 aboveKEx=0 hands=1 besideKN=1 besideKMem=1 besideKNv=0 puntKN=1 puntKMem=0 besideNone=0 decisions=155 decOnK=21 decKN=14 decKMem=7 decKNv=0 apps=64 funnelArgs=1 doorDropped=4/1 closeSites=5 params=5"
+  "asked=5 both=3 lemmas=1 walked=4 feedFunnel=1 feedExplicit=1 feedDeferred=1 feedTuple=0 entry=3 entrySBI=3 kslot=0 kslotUp=0 closeF=3 closeFV=3 seqF=0 top=3 floor=0 cover=3 cover2=3 floorB=3 aboveKN=0 aboveKMem=0 aboveKNv=0 aboveKEx=0 hands=1 besideKN=1 besideKMem=1 besideKNv=0 puntKN=1 puntKMem=0 besideNone=0 decisions=150 decOnK=20 decKN=13 decKMem=7 decKNv=0 apps=64 funnelArgs=1 doorDropped=4/1 closeSites=5 params=5"
 
 /-! ## §5 The reading -/
 

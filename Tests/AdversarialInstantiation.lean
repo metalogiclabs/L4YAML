@@ -29708,6 +29708,10 @@ def landing (s : String) : Option (List Nat × Nat) := do
 #guard landing "?\n  ? -\n: w" == some ([0, 2], 0)
 #guard landing "?\n  ? - a\n: w" == some ([0, 2], 0)
 #guard landing "? - a\n  - b\n: w" == some ([0], 0)
+
+-- A resumed dash retains both marks. The first colon can spend either one.
+#guard landing "?\n  ?\n  -\n    - a\n  - b\n  : c\n: w" == some ([0, 2], 2)
+#guard landing "?\n  ?\n  -\n    - a\n  - b\n: w" == some ([0, 2], 0)
 end P217
 namespace SavedKeyTest
 open L4YAML L4YAML.Scanner
