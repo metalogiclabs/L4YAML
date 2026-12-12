@@ -1,4 +1,4 @@
-name: Qualify resumed sequence marks on d372aebc (Lean and native)
+name: Qualify saved-key proof on d372aebc (Lean and native)
 on:
   push:
     branches: [test/sequence-marks-623-native]
@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 7e9f20aabe6253fdb32e531f98e8aa311f0978a7
-      TREE: 056dc3961cba116894de25329a07de0e27b1f2b3
+      SOURCE: e18dcdabf8cec5fdca57884590912e71899432ed
+      TREE: 0bb250bd2dc25760b32479f18b824e8537674246
       OWNER: d372aebcccf0f5e8c83687773c68deec065dffd4
     steps:
       - uses: actions/checkout@v4
@@ -21,8 +21,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 7e9f20aabe6253fdb32e531f98e8aa311f0978a7
-          fetch-depth: 16
+          ref: e18dcdabf8cec5fdca57884590912e71899432ed
+          fetch-depth: 8
           submodules: recursive
           path: source
           persist-credentials: false
@@ -33,11 +33,11 @@ jobs:
           set -Eeuo pipefail
           mkdir -p ../results
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          git merge-base --is-ancestor b65c6ebfb3a9d794c0e869ab3e1abd8fc5617555 HEAD
+          test "$(git rev-parse HEAD^2)" = "$OWNER"
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git merge-base --is-ancestor "$OWNER" HEAD
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json
-          test "$(git diff --numstat "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean | cut -f1,2)" = "$(printf '0\t29')"
+          test "$(git diff --numstat "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean | cut -f1,2)" = "$(printf '0\t23')"
           git diff "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean > ../results/reached.diff
           git submodule update --init --recursive
           git rev-parse HEAD HEAD^{tree} | tee ../results/qualified-source.txt
@@ -58,7 +58,7 @@ jobs:
           path: source/.lake
           key: scanner-eof-current-436-${{ github.run_id }}
           restore-keys: |
-            scanner-eof-current-436-48941444593
+            scanner-eof-current-436-48947674909
             saved-key-counts-
             saved-key-census-
             scanner-eof-current-436-
@@ -95,8 +95,6 @@ jobs:
           for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
             lake run "$gate" > "../results/$gate.log" 2>&1
           done
-          lake run dead-census -- --write > ../results/regenerated.log 2>&1
-          git diff --exit-code -- Tests/Guards/Proofs/DeadDeclaration*
           lake run dead-census -- --check > ../results/dead-census.log 2>&1
           lake run census-dashboard -- --check --md ../results/dashboard.md > ../results/dashboard.log 2>&1
           lake run census-dashboard -- --diff "$OWNER" > ../results/dashboard-diff.log 2>&1
@@ -125,6 +123,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: guarded-tail-evidence
+          name: saved-key-evidence
           path: results/
           if-no-files-found: error
