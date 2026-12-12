@@ -1,7 +1,7 @@
-name: Qualify saved-key proof on item 624
+name: Qualify later-entry proofs with #476 and #481
 on:
   push:
-    branches: [test/saved-key-item619-integration]
+    branches: [test/qualify-later-entry]
 permissions:
   contents: read
 jobs:
@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 60d4e4397594e71ad13018be17fdec9c0757eafb
-      TREE: 7c98a1d4b2e320d706a36cfebaba621f08ca1ef9
+      SOURCE: 4f567be403a77c1995e0971fb348680301dd7199
+      TREE: 6c96952c06de69d9f75d32192c86675c49c5aaa1
       OWNER: 8a1c40f817a0715920052f281180715ea84175a1
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 60d4e4397594e71ad13018be17fdec9c0757eafb
+          ref: 4f567be403a77c1995e0971fb348680301dd7199
           fetch-depth: 16
           submodules: recursive
           path: source
@@ -33,7 +33,7 @@ jobs:
           set -Eeuo pipefail
           mkdir -p ../results
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          test "$(git rev-parse HEAD^2)" = "$OWNER"
+          git merge-base --is-ancestor 5fed251e1c389b739f80f2ebddc3c23df1078cf6 HEAD
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git merge-base --is-ancestor "$OWNER" HEAD
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json
@@ -42,7 +42,8 @@ jobs:
           git submodule update --init --recursive
           git rev-parse HEAD HEAD^{tree} | tee ../results/qualified-source.txt
           git submodule status --recursive | tee ../results/submodules.txt
-          git diff --check "$OWNER" HEAD
+          git diff --exit-code 5fed251e1c389b739f80f2ebddc3c23df1078cf6 HEAD -- DOCS.md
+          git diff --check 5fed251e1c389b739f80f2ebddc3c23df1078cf6 HEAD
           git diff --binary "$OWNER" HEAD > ../results/source.patch
           git bundle create ../results/source.bundle HEAD "^$OWNER"
           git bundle verify ../results/source.bundle
@@ -70,7 +71,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           lean --version > ../results/lean-version.txt
-          lake build > ../results/default-build.log 2>&1 || { tail -120 ../results/default-build.log; exit 1; }
+          lake build > ../results/default-build.log 2>&1 || { grep -A3 "error:" ../results/default-build.log | cut -c1-400 || true; tail -25 ../results/default-build.log; exit 1; }
           tail -1 ../results/default-build.log
           lake build tests demo limittests L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > ../results/extra-build.log 2>&1
           src=L4YAML/Proofs/Production/StreamAccum.lean
@@ -103,6 +104,25 @@ jobs:
           lake env lean ../evidence/Research/SavedKey/Axioms.lean > ../results/saved-key-axioms.log 2>&1
           lake env lean ../evidence/Research/SavedKey/Audit.lean > ../results/saved-key-audit.log 2>&1
           lake env lean ../evidence/Research/SavedKey/Spend.lean > ../results/spend.log 2>&1
+          cat > ../LaterAudit.lean <<'LEAN'
+          import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          #print axioms ValueFrames
+          #print axioms keyColon_of_keyFramesOn_precise
+          #print axioms keyColon_of_keyFramesOn
+          #print axioms keyStay_of_finished_precise
+          #print axioms keyStay_of_finished
+          #print axioms keyStay_precise
+          #print axioms keyStay_at_zero
+          #print axioms keyAtStart_of_content
+          #print axioms guarded_keyColon_of_keyStay0
+          #print axioms ValueFrames.content
+          #print axioms ValueFrames.nested
+          #print axioms rootKey_zero
+          #print axioms keepEntry
+          LEAN
+          lake env lean ../LaterAudit.lean | tee ../results/later-axioms.log
+          ! grep -E "sorryAx|native_decide" ../results/later-axioms.log
           cat ../results/{strict-native,hygiene,spend,dashboard-diff}.log
           tail -1 ../results/saved-key-audit.log
           test "$(git rev-parse HEAD)" = "$SOURCE"
@@ -113,7 +133,7 @@ jobs:
       - name: Show final verdicts
         if: always()
         run: |
-          for f in results/*.log; do echo "$f"; tail -3 "$f" | cut -c1-240; done
+          for f in results/*.log; do echo "$f"; tail -8 "$f" | cut -c1-240; done
       - uses: actions/cache/save@v4
         if: always()
         with:
@@ -122,6 +142,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: saved-key-evidence
+          name: later-entry-evidence
           path: results/
           if-no-files-found: error
