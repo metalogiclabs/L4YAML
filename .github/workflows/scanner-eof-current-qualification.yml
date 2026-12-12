@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 0bb3f0b5f787d8bc65d3acc5d6702aa3f47eaf72
-      TREE: 026cbe1e4f2231510e0847ecb46d834632d1985b
+      SOURCE: 4ea3baed8333217d5bfa802be3f3dc300ae606ca
+      TREE: 827bc1f600af50142764b0b67f44caaa4816116d
       OWNER: 8a89fe4f70eed20055b0476c02a4a7b226ef8650
     steps:
       - uses: actions/checkout@v4
@@ -21,8 +21,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 0bb3f0b5f787d8bc65d3acc5d6702aa3f47eaf72
-          fetch-depth: 14
+          ref: 4ea3baed8333217d5bfa802be3f3dc300ae606ca
+          fetch-depth: 16
           submodules: recursive
           path: source
           persist-credentials: false
@@ -37,7 +37,7 @@ jobs:
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git merge-base --is-ancestor "$OWNER" HEAD
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json
-          test "$(git diff --numstat "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean | cut -f1,2)" = "$(printf '0\t23')"
+          test "$(git diff --numstat "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean | cut -f1,2)" = "$(printf '0\t29')"
           git diff "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean > ../results/reached.diff
           git submodule update --init --recursive
           git rev-parse HEAD HEAD^{tree} | tee ../results/qualified-source.txt
@@ -58,7 +58,7 @@ jobs:
           path: source/.lake
           key: scanner-eof-current-436-${{ github.run_id }}
           restore-keys: |
-            scanner-eof-current-436-48938594080
+            scanner-eof-current-436-48940669327
             saved-key-counts-
             saved-key-census-
             scanner-eof-current-436-
@@ -71,7 +71,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           lean --version > ../results/lean-version.txt
-          lake build > ../results/default-build.log 2>&1 || { grep -E "error:|^✖" ../results/default-build.log | cut -c1-240; tail -20 ../results/default-build.log; exit 1; }
+          lake build > ../results/default-build.log 2>&1 || { tail -120 ../results/default-build.log; exit 1; }
           tail -1 ../results/default-build.log
           lake build tests demo limittests L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > ../results/extra-build.log 2>&1
           src=L4YAML/Proofs/Production/StreamAccum.lean
@@ -95,6 +95,8 @@ jobs:
           for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
             lake run "$gate" > "../results/$gate.log" 2>&1
           done
+          lake run dead-census -- --write > ../results/regenerated.log 2>&1
+          git diff --exit-code -- Tests/Guards/Proofs/DeadDeclaration*
           lake run dead-census -- --check > ../results/dead-census.log 2>&1
           lake run census-dashboard -- --check --md ../results/dashboard.md > ../results/dashboard.log 2>&1
           lake run census-dashboard -- --diff "$OWNER" > ../results/dashboard-diff.log 2>&1
