@@ -1,0 +1,165 @@
+--- a/L4YAML/Proofs/Production/StreamAccum.lean
++++ b/L4YAML/Proofs/Production/StreamAccum.lean
+@@ -2411,7 +2411,10 @@
+         ∀ sp_e : SurfPos, SCompactSeqTail ne sp_m sp_e →
+         ∀ sp_i sp_c : SurfPos, SIndent nv sp_e sp_i → GLit ':' sp_i sp_c →
+         ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
+-        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)
++        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨
++        (∀ ne : Nat, n = ne + 1 → ValueTail.openAt sc ne = false ∧
++          ∀ nv ∈ RegisterWitness.markedCols sc, ∀ sp_m : SurfPos,
++          SBlockNode n .blockIn sp_node sp_m → ExplValueLine sp_start nv sp_m))
+       -- **Item 155: and the cover, which item 153 recorded this field as not
+       -- having.**  Its one payer relays `pendingBlock.h_closeF`, and that
+       -- field now carries one — so the entry face joins the other two lanes
+@@ -36781,7 +36784,7 @@
+                -- Item 114: a LANDED run heads a key or nothing — its
+                -- decorated VALUE at column 0 is `§9.2`-refused (`k:⏎  a: 1⏎&p b`
+                -- is bare-document content), so all five faces punt for free.
+-               (Or.inr (PackAlt.step_dispatch h_dispatch h_alt)) (Or.inr (PackAlt.step_dispatch h_dispatch h_alt)) (Or.inr trivial)
++               (Or.inr (PackAlt.step_dispatch h_dispatch h_alt)) (Or.inr (fun _ h => by omega)) (Or.inr trivial)
+                (Or.inr trivial) (Or.inr (PackAlt.step_dispatch h_dispatch h_alt))
+                (nodir_of_content_dispatch h_dispatch)
+                -- Item 199: a sentinel-level props park stands under no entry, so it has
+@@ -36818,7 +36821,7 @@
+                (dispatchContent_tag_simpleKey h_dispatch).2 (Or.inr (PackAlt.step_dispatch h_dispatch h_alt))
+                -- Item 114: as at the `&` arm — the landed run's decorated
+                -- VALUE is `§9.2`-refused, so the faces punt for free.
+-               (Or.inr (PackAlt.step_dispatch h_dispatch h_alt)) (Or.inr (PackAlt.step_dispatch h_dispatch h_alt)) (Or.inr trivial)
++               (Or.inr (PackAlt.step_dispatch h_dispatch h_alt)) (Or.inr (fun _ h => by omega)) (Or.inr trivial)
+                (Or.inr trivial) (Or.inr (PackAlt.step_dispatch h_dispatch h_alt))
+                (nodir_of_content_dispatch h_dispatch)
+                -- Item 199: a sentinel-level props park stands under no entry, so it has
+@@ -38266,18 +38269,18 @@
+                  (SBlockIndented.node n .blockIn sp_scan sp_m h_bn) sp_end h_tail⟩)
+              -- Item 114: the entry-level pack, tail RIDING — item 113's shape
+              -- at the props park (`? - &p a⏎  - y⏎: v`).
+-             (match (Or.inl h_kslot_old : _ ∨ PackAlt sc) with
+-              | Or.inl kslot =>
++
++
+                   -- Item 416: the field is DOMAINED over the park's projection, so the whole
+                   -- chain is handed on (item 405 picked the head of the projection and item 410
+                   -- refused the markless one; a chain over `markedCols s'` needs neither — every
+                   -- post mark is a pre mark at a content dispatch).
+-                  Or.inl ⟨n, rfl,
++                  (Or.inl ⟨n, rfl,
+                     fun nv hmem sp_m h_bn sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi =>
+-                      kslot nv (markedCols_mem_of_step_content h_preprocess h_dispatch hmem) sp_m
++                      h_kslot_old nv (markedCols_mem_of_step_content h_preprocess h_dispatch hmem) sp_m
+                         (SBlockIndented.node n .blockIn sp_scan sp_m h_bn)
+-                        sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi⟩
+-              | Or.inr h => Or.inr (PackAlt.step_content h_preprocess h_dispatch h))
++                        sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi⟩)
++
+              -- Item 114: the entry-level resume frames — item 110's landing
+              -- spend rides the run (`k:⏎  - &p a⏎b: 2` pops).
+              (match h_closeF_old with
+@@ -39173,7 +39176,20 @@
+              (h_kslot.imp (fun ⟨ns, hd, k⟩ => ⟨ns, MarkedColsIn.step_content h_preprocess h_dispatch hd, k⟩) (PackAlt.step_content h_preprocess h_dispatch))
+              -- Item 114: as at the root arm — no chain at a VALUE (`§9.2`),
+              -- the node-domain frames ride (`k:⏎  m:⏎    a: &p b⏎  n: 2`).
+-             (Or.inr trivial) (Or.inr trivial) (Or.inr trivial)
++             (Or.inr trivial) (Or.inr (by
++               intro ne he
++               have e : ne = n := by omega
++               subst ne
++               refine ⟨Bool.eq_false_iff.mpr (fun hg => Bool.false_ne_true (h_noSeq.symm.trans
++                 (ValueTail.content_back h_preprocess h_dispatch hg))), ?_⟩
++               intro nv hm sm hn
++               have hmem := markedCols_mem_of_step_content h_preprocess h_dispatch hm
++               rcases h_kslot with ⟨ns, hd, route⟩ | h_alt
++               · exact route nv (hd.mem hmem) sm hn
++               rcases h_closeFV108 with hall | h_altV
++               · obtain ⟨_, _, _, close⟩ := hall nv hmem
++                 exact (close sm hn).close
++               · assumption)) (Or.inr trivial)
+              -- Item 153: and the COVER, as at the root arm — the stream
+              -- face's list is floored at `n` and the value face's at `n + 1`,
+              -- which is why the slot they land in forgets the index.
+@@ -40517,7 +40533,11 @@
+                    -- lives inside the same awaited node.
+                    (h_routeE_p.imp id (PackAlt.step_content h_preprocess h_dispatch)) (h_kslotE_p.imp (fun ⟨ne, hne, r⟩ => ⟨ne, hne,
+                      fun nv hmem => r nv (markedCols_mem_of_step_content h_preprocess h_dispatch hmem)⟩)
+-                     (PackAlt.step_content h_preprocess h_dispatch))
++                     (fun alt ne eq => by
++                       obtain ⟨closed, route⟩ := alt ne eq
++                       exact ⟨Bool.eq_false_iff.mpr (fun hg => Bool.false_ne_true (closed.symm.trans
++                         (ValueTail.content_back h_preprocess h_dispatch hg))),
++                         fun nv hm => route nv (markedCols_mem_of_step_content h_preprocess h_dispatch hm)⟩))
+                    -- Item 155: the ENTRY face steps with them, on the same reading.
+                    (h_closeFE_p.imp (fun ⟨ne, ks, hne, h_lt, h_cv, r, _⟩ => ⟨ne, ks, hne, h_lt,
+                      -- Item 389: pendingProps.h_closeFE carries no mapping-top conjunct (the 12/101 rung, unpaid), so none rides the extension.
+@@ -40667,7 +40687,11 @@
+                      -- Item 114: the faces ride the extension, as at `&`.
+                      (h_routeE_p.imp id (PackAlt.step_content h_preprocess h_dispatch)) (h_kslotE_p.imp (fun ⟨ne, hne, r⟩ => ⟨ne, hne,
+                      fun nv hmem => r nv (markedCols_mem_of_step_content h_preprocess h_dispatch hmem)⟩)
+-                     (PackAlt.step_content h_preprocess h_dispatch))
++                     (fun alt ne eq => by
++                       obtain ⟨closed, route⟩ := alt ne eq
++                       exact ⟨Bool.eq_false_iff.mpr (fun hg => Bool.false_ne_true (closed.symm.trans
++                         (ValueTail.content_back h_preprocess h_dispatch hg))),
++                         fun nv hm => route nv (markedCols_mem_of_step_content h_preprocess h_dispatch hm)⟩))
+                      -- Item 155: the ENTRY face steps with them, on the same reading.
+                      (h_closeFE_p.imp (fun ⟨ne, ks, hne, h_lt, h_cv, r, _⟩ => ⟨ne, ks, hne, h_lt,
+                        -- Item 389: as at `&` — no mapping-top conjunct on the props park to ride.
+@@ -41100,17 +41124,21 @@
+                 rcases h_kslotE_p with ⟨ne, hne, r⟩ | h_alt
+                 · obtain rfl : ne = k := by omega
+                   exact fun nv hm sm hn se ht _ => r nv hm sm hn se ht
+-                · intro nv hm
+-                  rcases h_closeFEV_p with hall | h_altV
+-                  · obtain ⟨ne, ks, hne, _, _, r⟩ := hall nv hm
+-                    obtain rfl : ne = k := by omega
+-                    intro sp_m hnode sp_e htail hguard
+-                    rcases hguard with rfl | hg
+-                    · exact (r sp_m hnode).1.close
+-                    · exact ((r sp_m hnode).2 hg sp_e htail).close
+-
+-
+-                  · assumption
++                · obtain ⟨closed, route⟩ := h_alt k (by omega)
++                  intro nv hm sm hn se _ hg
++                  rcases hg with rfl | hg
++                  · exact route nv hm sm hn
++                  · exact (Bool.false_ne_true (closed.symm.trans hg)).elim
++
++
++
++
++
++
++
++
++
++
+               have h_closeFE_k : (∃ ks : List FrameLevel, (∀ fr ∈ ks, fr.width ≤ k) ∧
+                   ((∃ lo : Nat, IndentStackCover.Floor lo k ks ∧
+                     IndentStackCover.Covered lo ks sc) ∨ True) ∧
+@@ -41309,7 +41337,7 @@
+                                   fun nv hmem sp_m h_ssl sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi =>
+                                     kslotE nv (markedCols_mem_of_step_content h_preprocess h_dispatch hmem) sp_m (h_nodeAtG sp_m h_ssl)
+                                       sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi⟩
+-                            | Or.inr h => Or.inr (PackAlt.step_content h_preprocess h_dispatch h))
++                            | Or.inr h => Or.inr trivial)
+                            -- ═══ ~~**Item 198: the PROPS lane's entry face has no
+                            -- value-line twin.**~~  **Item 199 gave it one.**  The
+                            -- field is `pendingProps.h_closeFEV`, paid at the one
+@@ -41442,7 +41470,7 @@
+                                   fun nv hmem sp_m h_ssl sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi =>
+                                     kslotE nv (markedCols_mem_of_step_content h_preprocess h_dispatch hmem) sp_m (h_nodeAt sp_m h_ssl)
+                                       sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi⟩
+-                            | Or.inr h => Or.inr (PackAlt.step_content h_preprocess h_dispatch h))
++                            | Or.inr h => Or.inr trivial)
+                            -- Item 199: as above — the same fold, the same field.
+                            (match h_closeFEV_k with
+                             | Or.inl hall => Or.inl (fun nv' hm => let ⟨ks, h_ltk, hcov, closeFEV⟩ := hall nv' (markedCols_mem_of_step_content h_preprocess h_dispatch hm); ⟨ks, h_ltk, hcov.imp (fun ⟨lo, hb, bound, hc⟩ =>
+@@ -41572,7 +41600,7 @@
+                                   fun nv hmem sp_m h_ssl sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi =>
+                                     kslotE nv (markedCols_mem_of_step_content h_preprocess h_dispatch hmem) sp_m (h_nodeAtG sp_m h_ssl)
+                                       sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi⟩
+-                            | Or.inr h => Or.inr (PackAlt.step_content h_preprocess h_dispatch h))
++                            | Or.inr h => Or.inr trivial)
+                            -- Item 199: as above — the same fold, the same field.
+                            (match h_closeFEV_k with
+                             | Or.inl hall => Or.inl (fun nv' hm => let ⟨ks, h_ltk, hcov, closeFEV⟩ := hall nv' (markedCols_mem_of_step_content h_preprocess h_dispatch hm); ⟨ks, h_ltk, hcov.imp (fun ⟨lo, hb, bound, hc⟩ =>

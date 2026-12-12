@@ -1,0 +1,213 @@
+--- a/L4YAML/Proofs/Production/StreamAccum.lean
++++ b/L4YAML/Proofs/Production/StreamAccum.lean
+@@ -2750,7 +2750,7 @@
+       -- (`? - a⏎: - w`).
+       (h_kslot : (∀ nv ∈ RegisterWitness.markedCols sc,
+         ∀ sp_m : SurfPos, SSLComments sp_gram sp_m →
+-        ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e →
++        ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e → (sp_m = sp_e ∨ ValueTail.openAt sc n = true) →
+         ∀ sp_i sp_c : SurfPos, SIndent nv sp_e sp_i → GLit ':' sp_i sp_c →
+         ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
+         ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) )
+@@ -29970,7 +29970,7 @@
+     -- it (`? - a⏎: - w`), and a sibling `-` re-parks it with the tail consed.
+     (h_kslot : (∀ nv ∈ RegisterWitness.markedCols sc,
+       ∀ sp_m : SurfPos, SSLComments sp_gram sp_m →
+-      ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e →
++      ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e → (sp_m = sp_e ∨ ValueTail.openAt sc n = true) →
+       ∀ sp_i sp_c : SurfPos, SIndent nv sp_e sp_i → GLit ':' sp_i sp_c →
+       ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
+       ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) )
+@@ -30200,7 +30200,7 @@
+                         h_kslot nv hmem sp_mid h_ssl sp_e
+                           (SCompactSeqTail.cons k sp_mid _ sp_scan' sp_m sp_e
+                             h_ind h_dash2 h_gnot2 h_bi h_tail)
+-                          sp_i sp_c h_iv h_lit sp_v h_sbi)
++                          (Or.inr h_open) sp_i sp_c h_iv h_lit sp_v h_sbi)
+ 
+                  -- **Item 256: the resume frames, RELAYED from this park's own
+                  -- field** at the unchanged index — the sibling conses its entry
+@@ -30504,7 +30504,7 @@
+         by_cases hc_colon : c = ':'
+         · subst hc_colon
+           have h_explicit := fun (kslot : ∀ sp_m : SurfPos, SSLComments sp_gram sp_m →
+-              ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e →
++              ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e → (sp_m = sp_e ∨ ValueTail.openAt sc n = true) →
+               ∀ sp_i sp_c : SurfPos, SIndent k sp_e sp_i → GLit ':' sp_i sp_c →
+               ∀ sp_v : SurfPos, SBlockIndented k .blockOut sp_c sp_v →
+               ResumeFrames (SLYamlStream sp_start) [FrameLevel.map k] sp_v) =>
+@@ -30516,7 +30516,7 @@
+               sp_scan' (h_close_pending h_nd_land h_ui_land _ h_ssl)
+               (fun sp_m sp_i sp_c h_ssl_m h_iv h_lit sp_v h_sbi =>
+                 kslot sp_m h_ssl_m sp_m (SCompactSeqTail.nil n sp_m)
+-                  sp_i sp_c h_iv h_lit sp_v h_sbi)
++                  (Or.inl rfl) sp_i sp_c h_iv h_lit sp_v h_sbi)
+               h_ssl hcol_mid h_ind hcorr_prep hcorr_result
+               (indicator_floor_colon_at_col_of_save
+                 (by have := SIndent_col h_ind; rw [hcol_mid] at this; omega)
+@@ -30581,7 +30581,7 @@
+           · by_cases hknv : k ∈ RegisterWitness.markedCols sc
+             · exact h_explicit (h_kslot k hknv)
+             · rcases h_upSpend with hup | _
+-              · exact h_explicit hup
++              · exact h_explicit (fun sm hc se ht _ => hup sm hc se ht)
+               · exact h_gen (fun _ => h_src)
+ 
+ 
+@@ -38052,7 +38052,7 @@
+                -- exactly as `h_close_entry_old` folds it (`? - a⏎: - w`).
+ 
+                 (RegisterWitness.MarkedColsIn.relay (MarkedColsIn.step_content h_preprocess h_dispatch (RegisterWitness.MarkedColsIn.self sc))
+-                    fun nv hmem sp_m h_ssl sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi =>
++                    fun nv hmem sp_m h_ssl sp_e h_tail _ sp_i sp_c h_iv h_lit sp_v h_sbi =>
+                       h_kslot_old nv hmem sp_m
+                         (SBlockIndented.node n .blockIn sp_scan sp_m
+                           (SBlockNode.flowInBlock (n + 1) .blockIn sp_scan sp_prep sp_gram sp_m
+@@ -38342,7 +38342,7 @@
+              -- close it `nil` (`? - |⏎    x⏎: - w`).
+ 
+               (RegisterWitness.MarkedColsIn.relay (MarkedColsIn.step_content h_preprocess h_dispatch (RegisterWitness.MarkedColsIn.self sc))
+-                  fun nv hmem sp_m h_ssl sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi =>
++                  fun nv hmem sp_m h_ssl sp_e h_tail _ sp_i sp_c h_iv h_lit sp_v h_sbi =>
+                     h_kslot_old nv hmem sp_m
+                       (SBlockIndented.node n .blockIn sp_scan sp_m
+                         (h_nodeAt sp_m h_ssl))
+@@ -38522,7 +38522,7 @@
+                -- in as `h_close_entry_old` folds it (`? - "p⏎    q"⏎: - w`).
+ 
+                 (RegisterWitness.MarkedColsIn.relay (MarkedColsIn.step_content h_preprocess h_dispatch (RegisterWitness.MarkedColsIn.self sc))
+-                    fun nv hmem sp_m h_ssl sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi =>
++                    fun nv hmem sp_m h_ssl sp_e h_tail _ sp_i sp_c h_iv h_lit sp_v h_sbi =>
+                       h_kslot_old nv hmem sp_m
+                         (SBlockIndented.node n .blockIn sp_scan sp_m
+                           (SBlockNode.flowInBlock (n + 1) .blockIn sp_scan sp_prep sp_gramf sp_m
+@@ -41093,23 +41093,23 @@
+                 · exact Or.inr h_alt
+               have h_kslotE_k : (∀ nv ∈ RegisterWitness.markedCols sc,
+                   ∀ sp_m : SurfPos, SBlockNode (k + 1) .blockIn sp_node sp_m →
+-                  ∀ sp_e : SurfPos, SCompactSeqTail k sp_m sp_e →
++                  ∀ sp_e : SurfPos, SCompactSeqTail k sp_m sp_e → (sp_m = sp_e ∨ ValueTail.openAt sc k = true) →
+                   ∀ sp_i sp_c : SurfPos, SIndent nv sp_e sp_i → GLit ':' sp_i sp_c →
+                   ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
+                   ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) := by
+                 rcases h_kslotE_p with ⟨ne, hne, r⟩ | h_alt
+                 · obtain rfl : ne = k := by omega
+-                  exact r
++                  exact fun nv hm sm hn se ht _ => r nv hm sm hn se ht
+                 · intro nv hm
+                   rcases h_closeFEV_p with hall | h_altV
+                   · obtain ⟨ne, ks, hne, _, _, r⟩ := hall nv hm
+                     obtain rfl : ne = k := by omega
+-                    intro sp_m hnode sp_e htail
+-                    by_cases hg : ValueTail.openAt sc ne = true
++                    intro sp_m hnode sp_e htail hguard
++                    rcases hguard with rfl | hg
++                    · exact (r sp_m hnode).1.close
+                     · exact ((r sp_m hnode).2 hg sp_e htail).close
+-                    · cases htail with
+-                      | nil => exact (r sp_m hnode).1.close
+-                      | cons => assumption
++
++
+                   · assumption
+               have h_closeFE_k : (∃ ks : List FrameLevel, (∀ fr ∈ ks, fr.width ≤ k) ∧
+                   ((∃ lo : Nat, IndentStackCover.Floor lo k ks ∧
+@@ -41284,9 +41284,9 @@
+ 
+                             -- Item 416: the slot is DOMAINED over the projection (item 405 had declined it) —
+                             -- the decorated node at the landing feeds the chain, the dispatch adds no mark.
+-                            (fun nv hmem sp_m h_ssl sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi =>
++                            (fun nv hmem sp_m h_ssl sp_e h_tail hguard sp_i sp_c h_iv h_lit sp_v h_sbi =>
+                                 h_kslotE_k nv (markedCols_mem_of_step_content h_preprocess h_dispatch hmem) sp_m (h_nodeAtG sp_m h_ssl)
+-                                  sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi)
++                                  sp_e h_tail (hguard.imp_right (ValueTail.content_back h_preprocess h_dispatch)) sp_i sp_c h_iv h_lit sp_v h_sbi)
+ 
+                            (match h_closeFE_k with
+                             | Or.inl ⟨ks, h_lt, h_cv, closeFE⟩ => Or.inl ⟨ks, h_lt,
+@@ -41302,12 +41302,14 @@
+                            (completedTail_of_dispatch h_dispatch hamp hbang) (Or.inr trivial)
+                            -- Item 190: UNMEASURED at the decorated content
+                            -- dispatch, as at the two plain ones above.
+-
+-                            (Or.inl ⟨RegisterWitness.markedCols s', RegisterWitness.MarkedColsIn.self s',
+-                                fun nv hmem sp_m h_ssl sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi =>
+-                                  h_kslotE_k nv (markedCols_mem_of_step_content h_preprocess h_dispatch hmem) sp_m (h_nodeAtG sp_m h_ssl)
+-                                    sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi⟩)
+-
++                           (match h_kslotE_p with
++                            | Or.inl ⟨ne, hne, kslotE⟩ => by
++                                obtain rfl : ne = k := by omega
++                                exact Or.inl ⟨RegisterWitness.markedCols s', RegisterWitness.MarkedColsIn.self s',
++                                  fun nv hmem sp_m h_ssl sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi =>
++                                    kslotE nv (markedCols_mem_of_step_content h_preprocess h_dispatch hmem) sp_m (h_nodeAtG sp_m h_ssl)
++                                      sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi⟩
++                            | Or.inr h => Or.inr (PackAlt.step_content h_preprocess h_dispatch h))
+                            -- ═══ ~~**Item 198: the PROPS lane's entry face has no
+                            -- value-line twin.**~~  **Item 199 gave it one.**  The
+                            -- field is `pendingProps.h_closeFEV`, paid at the one
+@@ -41415,9 +41417,9 @@
+ 
+                             -- Item 416: the slot is DOMAINED over the projection (item 405 had declined it) —
+                             -- the decorated node at the landing feeds the chain, the dispatch adds no mark.
+-                            (fun nv hmem sp_m h_ssl sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi =>
++                            (fun nv hmem sp_m h_ssl sp_e h_tail hguard sp_i sp_c h_iv h_lit sp_v h_sbi =>
+                                 h_kslotE_k nv (markedCols_mem_of_step_content h_preprocess h_dispatch hmem) sp_m (h_nodeAt sp_m h_ssl)
+-                                  sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi)
++                                  sp_e h_tail (hguard.imp_right (ValueTail.content_back h_preprocess h_dispatch)) sp_i sp_c h_iv h_lit sp_v h_sbi)
+ 
+                            (match h_closeFE_k with
+                             | Or.inl ⟨ks, h_lt, h_cv, closeFE⟩ => Or.inl ⟨ks, h_lt,
+@@ -41433,12 +41435,14 @@
+                            (completedTail_of_dispatch h_dispatch hamp hbang) (Or.inr trivial)
+                            -- Item 190: UNMEASURED at the decorated content
+                            -- dispatch, as at the two plain ones above.
+-
+-                            (Or.inl ⟨RegisterWitness.markedCols s', RegisterWitness.MarkedColsIn.self s',
+-                                fun nv hmem sp_m h_ssl sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi =>
+-                                  h_kslotE_k nv (markedCols_mem_of_step_content h_preprocess h_dispatch hmem) sp_m (h_nodeAt sp_m h_ssl)
+-                                    sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi⟩)
+-
++                           (match h_kslotE_p with
++                            | Or.inl ⟨ne, hne, kslotE⟩ => by
++                                obtain rfl : ne = k := by omega
++                                exact Or.inl ⟨RegisterWitness.markedCols s', RegisterWitness.MarkedColsIn.self s',
++                                  fun nv hmem sp_m h_ssl sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi =>
++                                    kslotE nv (markedCols_mem_of_step_content h_preprocess h_dispatch hmem) sp_m (h_nodeAt sp_m h_ssl)
++                                      sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi⟩
++                            | Or.inr h => Or.inr (PackAlt.step_content h_preprocess h_dispatch h))
+                            -- Item 199: as above — the same fold, the same field.
+                            (match h_closeFEV_k with
+                             | Or.inl hall => Or.inl (fun nv' hm => let ⟨ks, h_ltk, hcov, closeFEV⟩ := hall nv' (markedCols_mem_of_step_content h_preprocess h_dispatch hm); ⟨ks, h_ltk, hcov.imp (fun ⟨lo, hb, bound, hc⟩ =>
+@@ -41543,9 +41547,9 @@
+ 
+                             -- Item 416: the slot is DOMAINED over the projection (item 405 had declined it) —
+                             -- the decorated node at the landing feeds the chain, the dispatch adds no mark.
+-                            (fun nv hmem sp_m h_ssl sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi =>
++                            (fun nv hmem sp_m h_ssl sp_e h_tail hguard sp_i sp_c h_iv h_lit sp_v h_sbi =>
+                                 h_kslotE_k nv (markedCols_mem_of_step_content h_preprocess h_dispatch hmem) sp_m (h_nodeAtG sp_m h_ssl)
+-                                  sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi)
++                                  sp_e h_tail (hguard.imp_right (ValueTail.content_back h_preprocess h_dispatch)) sp_i sp_c h_iv h_lit sp_v h_sbi)
+ 
+                            (match h_closeFE_k with
+                             | Or.inl ⟨ks, h_lt, h_cv, closeFE⟩ => Or.inl ⟨ks, h_lt,
+@@ -41561,12 +41565,14 @@
+                            (completedTail_of_dispatch h_dispatch hamp hbang) (Or.inr trivial)
+                            -- Item 190: UNMEASURED at the decorated content
+                            -- dispatch, as at the two plain ones above.
+-
+-                            (Or.inl ⟨RegisterWitness.markedCols s', RegisterWitness.MarkedColsIn.self s',
+-                                fun nv hmem sp_m h_ssl sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi =>
+-                                  h_kslotE_k nv (markedCols_mem_of_step_content h_preprocess h_dispatch hmem) sp_m (h_nodeAtG sp_m h_ssl)
+-                                    sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi⟩)
+-
++                           (match h_kslotE_p with
++                            | Or.inl ⟨ne, hne, kslotE⟩ => by
++                                obtain rfl : ne = k := by omega
++                                exact Or.inl ⟨RegisterWitness.markedCols s', RegisterWitness.MarkedColsIn.self s',
++                                  fun nv hmem sp_m h_ssl sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi =>
++                                    kslotE nv (markedCols_mem_of_step_content h_preprocess h_dispatch hmem) sp_m (h_nodeAtG sp_m h_ssl)
++                                      sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi⟩
++                            | Or.inr h => Or.inr (PackAlt.step_content h_preprocess h_dispatch h))
+                            -- Item 199: as above — the same fold, the same field.
+                            (match h_closeFEV_k with
+                             | Or.inl hall => Or.inl (fun nv' hm => let ⟨ks, h_ltk, hcov, closeFEV⟩ := hall nv' (markedCols_mem_of_step_content h_preprocess h_dispatch hm); ⟨ks, h_ltk, hcov.imp (fun ⟨lo, hb, bound, hc⟩ =>

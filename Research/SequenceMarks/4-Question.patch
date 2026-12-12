@@ -1,0 +1,20 @@
+--- a/L4YAML/Proofs/Production/StreamAccum.lean
++++ b/L4YAML/Proofs/Production/StreamAccum.lean
+@@ -39189,7 +39189,16 @@
+                rcases h_closeFV108 with hall | h_altV
+                · obtain ⟨_, _, _, close⟩ := hall nv hmem
+                  exact (close sm hn).close
+-               · assumption)) (Or.inr trivial)
++               · rcases h_expl with ⟨sq, hq, route, up⟩ | hnon
++                 · have bi := SBlockIndented.node n .blockOut sp_scan sm (SBlockNode_blockIn_to_blockOut hn)
++                   by_cases eq : nv = n
++                   · subst nv
++                     intro si sc' hi hl sv hv
++                     exact ResumeFrames.one (route sv (SBlockMapEntry.explicit n sq sp_scan sm si sc' sv hq bi hi hl hv))
++                   · rcases up with hu | ha
++                     · exact hu nv hmem eq sm (SBlockMapEntry.explicitEmpty n sq sp_scan sm hq bi)
++                     · assumption
++                 · assumption)) (Or.inr trivial)
+              -- Item 153: and the COVER, as at the root arm — the stream
+              -- face's list is floored at `n` and the value face's at `n + 1`,
+              -- which is why the slot they land in forgets the index.

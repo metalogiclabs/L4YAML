@@ -1,0 +1,35 @@
+diff --git a/L4YAML/Proofs/Production/StreamAccum.lean b/L4YAML/Proofs/Production/StreamAccum.lean
+index 3a69b81..ba950f0 100644
+--- a/L4YAML/Proofs/Production/StreamAccum.lean
++++ b/L4YAML/Proofs/Production/StreamAccum.lean
+@@ -26159,13 +26159,23 @@ lemma compact_open_map (sp_start sp_entry sp_ind : SurfPos) (n m : Nat)
+              (h_ref.elim (fun h => Or.inr (PackAlt.ofRefused h)) (fun _ => Or.inr trivial))
+              (h_ref.elim (fun h => Or.inr (PackAlt.ofRefused h)) (fun _ => Or.inr trivial))
+            (nodir_of_block_dispatch h_dispatch) (Or.inr trivial)
+-           -- Item 190: the compact `?` has the literal but no outer frame's
+-           -- line reaches it — this park stands inside a COMPACT key, whose
+-           -- landing has yet to reach the branch that would spend one.
+-           (match hc with
+-            | Or.inl h => Or.inr (Or.inl (dispatchBlock_colon_notQuestion (h ▸ h_dispatch)))
+-            -- Item 405: the compact `?`'s chain has no domain here — DECLINED (ruling (a)).
+-            | Or.inr _ => Or.inr (Or.inr trivial)),
++           -- The new question supplies its own column. Keep every other mark
++           -- in the ancestor list, where the entry route already covers it.
++           (by
++             rcases h_expl105 with ⟨sq, hq, _, up⟩ | hnot
++             · rcases up with route | alt
++               · let k := n + 1 + m
++                 refine Or.inl ⟨sq, (RegisterWitness.markedCols s').filter (· != k), hq, ?_, ?_⟩
++                 · intro i l col hi hc
++                   have hm := RegisterWitness.markedCols_mem.mpr ⟨i, l, col, hi, hc, rfl⟩
++                   by_cases he : col.toNat = k
++                   · exact List.mem_cons.mpr (.inl he)
++                   · exact List.mem_cons.mpr (.inr (List.mem_filter.mpr ⟨hm, by simpa using he⟩))
++                 · intro nv hm
++                   obtain ⟨hmem, hne⟩ := List.mem_filter.mp hm
++                   exact route nv hmem (by simpa [k] using hne)
++               · exact Or.inr (Or.inr alt)
++             · exact Or.inr (Or.inl hnot)),
+          hcorr_result⟩
+ 
+ -- The two KEYLESS block-mapping openers under one name (item 20).  They
