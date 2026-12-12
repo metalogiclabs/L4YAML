@@ -32,3 +32,11 @@ Apply only `Compact.patch` at the source commit. The compact question's entry al
 Lean accepted the full patched StreamAccum file. The attached CompactAudit checks that compact_open_map uses the filter and that the six writers remain reachable with the allowed axiom profile. CompactTest checks five valid landings on the inner, middle and outer columns. Both checks passed locally against the patched module. Rebuild the module before running each file with `lake env lean`.
 
 This is an experiment only. The path walk against the source tables still reports seven active positions. It reports 94 unrooted arms instead of 93. The existing path guard rejects this change. The OrTrue audit counts 435 trivial right injections instead of 436. Full qualification is outstanding.
+
+## Compact mapping key slots
+
+Apply only `MapSlot.patch` at the source commit. Both callers already have the pending-key soundness needed by `MarkedColsIn.step_value`. The internal lemma now takes it. A colon can therefore use the inherited marks alone. A question uses the same inherited route plus its own explicit entry with arbitrary sibling tail. A first attempt that fixed this last tail to empty failed at ResumeFrames.one, which requires every tail.
+
+The patched StreamAccum compiled on Lean 4.36.0. Audit.lean and CompactTest.lean passed against that module. **Candidate only.** OrTrueAudit reports pendingMapValue.h_kslot going from two unconditional declines and four splits to one unconditional decline and five splits. RelaySupplyCensus independently rejects the changed tally of 231 declines and 176 splits across 640 edges, previously 232 and 175. The new split still declines if the parent chain is absent. The reader count of compact_open_map.h_chainUp goes from one to two. With the qualifying source's OrTrueAudit tables the capstone guard reports 227 → 228 arms, seven active positions, 73 nested unresolved, five active declines, and 93 unrooted arms. The source guard thus fails. No guard adjustments or full qualification are included in this variant.
+
+The remaining unconditional decline is colon_open_map_explicit. Its hvp returns a resume at the consumed column only. A proof for a surviving outer mark needs a continuation for that other column after the inner value completes. Test that stronger input at the callers before changing the opener.

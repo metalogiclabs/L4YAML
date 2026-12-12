@@ -1,0 +1,68 @@
+--- a/L4YAML/Proofs/Production/StreamAccum.lean
++++ b/L4YAML/Proofs/Production/StreamAccum.lean
+@@ -25865,6 +25865,7 @@
+       ∀ sp_i sp_c : SurfPos, SIndent nv sp_m sp_i → GLit ':' sp_i sp_c →
+       ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
+       ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)
++    (h_sound : PendingKeySound.Sound sc)
+     (h_mcstep : ∀ ns : List Nat, RegisterWitness.MarkedColsIn sc ns →
+       RegisterWitness.MarkedColsIn s' ((s_prep.col : Int).toNat :: ns)) :
+     ∃ sp_gram' sp_block' sp_flow' sp_scan',
+@@ -26108,8 +26109,37 @@
+            -- column, and the park is the character after it.
+            (by have h1 := SIndent_col h_ind; rw [hcol_entry] at h1; omega)
+            (Or.inl (by have h1 := SIndent_col h_ind; rw [hcol_entry] at h1; omega))
+-           -- Item 93: the keyless compact entry's value is `s-l+block-node`.
+-           (h_ref.elim (fun h => Or.inr (PackAlt.ofRefused h)) (fun _ => Or.inr trivial))
++           -- Every inherited mark can close the compact map with no siblings.
++           -- A question also opens a new slot at this entry's own column.
++           (match h_chainUp with
++            | Or.inr _ => h_ref.elim (fun h => Or.inr (PackAlt.ofRefused h)) (fun _ => Or.inr trivial)
++            | Or.inl up => by
++              have older : ∀ nv ∈ RegisterWitness.markedCols sc, ∀ sm,
++                  SBlockNode (n + 1 + m + 1) .blockIn sp_scan' sm →
++                  ExplValueLine sp_start nv sm := fun nv hm sm node =>
++                up nv hm sm (SBlockIndented.compactMap n ctx m sp_entry sp_ind sm h_ind
++                  (SCompactMap.mk _ _ _ _ (h_entry_of sm (SBlockNode_blockIn_to_blockOut node))
++                    (SCompactMapTail.nil _ sm)))
++              rcases hc with hc' | hq
++              · subst c
++                exact Or.inl ⟨_, RegisterWitness.MarkedColsIn.step_value h_sound h_mono
++                  h_preprocess h_dispatch (RegisterWitness.MarkedColsIn.self sc), older⟩
++              · have hd := h_mcstep _ (RegisterWitness.MarkedColsIn.self sc)
++                have hk : ((s_prep.col : Nat) : Int).toNat = n + 1 + m := by
++                  have := hcorr_prep.col_eq
++                  have := SIndent_col h_ind
++                  rw [Int.toNat_natCast]; omega
++                rw [hk] at hd
++                refine Or.inl ⟨_, hd, ?_⟩
++                intro nv hm sm node
++                rcases List.mem_cons.mp hm with rfl | old
++                · intro si scol hi lit sv val
++                  exact ResumeFrames.one (fun se tail => h_close_old se
++                    (SBlockIndented.compactMap n ctx m sp_entry sp_ind se h_ind
++                      (SCompactMap.mk _ _ _ _ (SBlockMapEntry.explicit _ _ _ _ _ _ _ (h_qlit hq)
++                        (SBlockIndented.node _ .blockOut _ _ (SBlockNode_blockIn_to_blockOut node)) hi lit val)
++                        tail)))
++                · exact older nv old sm node)
+              -- ═══ **Item 259: the slot's RESUME STACK, covered from the caller's
+              -- park.**  The frames below the slot's own collection are none;
+              -- the cover is the caller's `Covered (n + 1) [] sc`
+@@ -28499,7 +28529,7 @@
+               else s_prep).col : Int) ≠ (if s_prep.allowDirectives then
+                 { s_prep with allowDirectives := false, documentEverStarted := true }
+               else s_prep).explicitKeyCol) =>
+-            compact_open_map sp_start sp_mid _ nv m .blockOut c hcv sc s_prep s'
++            compact_open_map (h_sound := h_sound) sp_start sp_mid _ nv m .blockOut c hcv sc s_prep s'
+               sp_a sp_scan' h_stream_a (fun sp h_bi => hvs sp h_bi) h_ind h_col_vslot
+               h_preprocess hcorr_prep hcorr_result
+               (preprocess_some_peek h_preprocess) (noflow_disp_of_noflow h_noflow)
+@@ -31549,7 +31579,7 @@
+             else s_prep).col : Int) ≠ (if s_prep.allowDirectives then
+               { s_prep with allowDirectives := false, documentEverStarted := true }
+             else s_prep).explicitKeyCol) =>
+-          compact_open_map sp_start sp_mid sp_sc n m .blockIn c hcv sc s_prep s'
++          compact_open_map (h_sound := h_sound) sp_start sp_mid sp_sc n m .blockIn c hcv sc s_prep s'
+             sp_block sp_scan' h_stream_block h_close_old h_ind h_col_old
+             h_preprocess hcorr_prep hcorr_result
+             (preprocess_some_peek h_preprocess) (noflow_disp_of_noflow h_noflow)
