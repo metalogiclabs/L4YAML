@@ -1,0 +1,1622 @@
+diff --git a/L4YAML/Proofs/Production/StreamAccum.lean b/L4YAML/Proofs/Production/StreamAccum.lean
+index a769176..16772c1 100644
+--- a/L4YAML/Proofs/Production/StreamAccum.lean
++++ b/L4YAML/Proofs/Production/StreamAccum.lean
+@@ -5,6 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
+ 
+ module
+ 
++public import L4YAML.Proofs.Scanner.DirectiveRuns
++public import L4YAML.Proofs.Scanner.FlowSync
+ public import L4YAML.Proofs.Production.PreprocessProduction
+ public import L4YAML.Proofs.Scanner.ScanStrictCoupling
+ public import L4YAML.Proofs.Production.StructureProduction
+@@ -3419,7 +3421,9 @@ inductive PendingNode (sc : ScannerState) : Bool → SurfPos → SurfPos → Sur
+       (h_offer : OfferPred sc.tokens)
+       -- `[66]` narrowed to col 0: the scanner's comment gate at this park, off a
+       -- line start — the indicator that parked here is the last consumed char.
+-      (h_next : sc.inFlow = false → NextIsSep sc) :
++      (h_next : sc.inFlow = false → NextIsSep sc)
++      (h_noSeq : (sameIndentSequenceOpen sc.tokens (n : Int) ||
++        sc.indents.any (fun l => l.isSequence && l.column == (n : Int))) = false) :
+       PendingNode sc false sp_start sp_block sp_scan
+ 
+ /-- **The flag's vacuous half, named** (item 207).
+@@ -23152,6 +23156,16 @@ lemma dispatchBlock_colon_scanValue {s s' : ScannerState}
+       exact hv
+   · cases h
+ 
++lemma ValueTail.key_top {sc s : ScannerState}
++    (h_pre : scanNextToken_preprocess sc = .ok (some (s, ':')))
++    (h_lkt : ScalarWalkColFloor.LiveKeyTop sc) (h_cf : ColFloor.ColFloor sc)
++    (hp : s.simpleKey.possible = true) (hl : s.simpleKey.pos.line = s.line)
++    (hb : s.simpleKey.pos.offset ≠ s.offset) :
++    s.currentIndent ≤ (s.simpleKey.pos.col : Int) := by
++  rcases (ColFloor.preprocess_LiveKeyTop h_pre h_lkt h_cf).1 hp hl with e | ⟨ht, _⟩
++  · exact absurd (congrArg YamlPos.offset e) hb
++  · exact ht
++
+ /-- **The implicit `:`'s park is born at or left of the key's column** (item 402): the
+     live-key-top invariant says the live key stands at or right of the stack top, the
+     key's `pos = currentPos` arm of `preprocess_LiveKeyTop` is refuted by `h_behind`
+@@ -23170,11 +23184,7 @@ lemma implicit_colon_top_le {sc s_prep s' : ScannerState} {k : Nat}
+           { s_prep with allowDirectives := false, documentEverStarted := true }
+         else s_prep) ':' = .ok (some s')) :
+     s'.currentIndent ≤ (k : Int) := by
+-  have h1 := (ColFloor.preprocess_LiveKeyTop h_preprocess h_lkt h_cf).1 h_poss h_kline
+-  have h_top : s_prep.currentIndent ≤ (s_prep.simpleKey.pos.col : Int) := by
+-    rcases h1 with h | ⟨h, _⟩
+-    · exact absurd (congrArg YamlPos.offset h) h_behind
+-    · exact h
++  have h_top := ValueTail.key_top h_preprocess h_lkt h_cf h_poss h_kline h_behind
+   have hsv := dispatchBlock_colon_scanValue h_dispatch
+   have e1 : (if s_prep.allowDirectives then
+       { s_prep with allowDirectives := false, documentEverStarted := true }
+@@ -24254,6 +24264,510 @@ lemma indicator_cover_at_col {sc s_prep s' : ScannerState} {sp_prep : SurfPos}
+   exact ⟨IndentStackCover.covered_singleton_of_top_le h_mono' h_top,
+     IndentStackCover.covered_nil_of_top_le h_mono' h_top⟩
+ 
++namespace SavedKey
++open DirectiveRuns FlowSync ScannerCorrectness ScannerCorrectness.ScanHelpers
++
++/-- Past the two slots of a saved key, no block entry has been emitted.
++    Group 7.2 uses this in both saved-key writers of `pendingMapValue`. -/
++def Clear (l : List YamlToken) (i : Nat) : Prop :=
++  i + 2 ≤ l.length ∧ .blockEntry ∉ l.drop (i + 2)
++
++def Stacked (l : List YamlToken) (ks : Array SimpleKeyState) : Prop :=
++  ∀ k ∈ ks, k.possible = true → Clear l k.tokenIndex
++
++/-- A dash leaves a possible key but also arms a new save. Only block context
++    permits that exception. In flow a save may be suppressed by an explicit key. -/
++def Inv (s : ScannerState) : Prop :=
++  (¬(s.simpleKeyAllowed = true ∧ s.inFlow = false) → s.simpleKey.possible = true →
++    Clear (vals s) s.simpleKey.tokenIndex) ∧ Stacked (vals s) s.simpleKeyStack
++
++/-- Preprocessing has already replaced the key left by a dash. -/
++def Ready (s : ScannerState) : Prop :=
++  (s.simpleKey.possible = true → Clear (vals s) s.simpleKey.tokenIndex) ∧
++    Stacked (vals s) s.simpleKeyStack
++
++lemma Clear.append {l m : List YamlToken} {i : Nat} (h : Clear l i)
++    (hm : .blockEntry ∉ m) : Clear (l ++ m) i := by
++  refine ⟨by simpa using Nat.le_trans h.1 (Nat.le_add_right l.length m.length), ?_⟩
++  rw [List.drop_append_of_le_length h.1, List.mem_append]
++  exact fun e => e.elim h.2 hm
++
++lemma Stacked.append {l m : List YamlToken} {ks : Array SimpleKeyState}
++    (h : Stacked l ks) (hm : .blockEntry ∉ m) : Stacked (l ++ m) ks :=
++  fun k hk hp => (h k hk hp).append hm
++
++lemma Inv.save {s : ScannerState} (h : Inv s) : Ready (saveSimpleKey s) := by
++  unfold saveSimpleKey
++  split
++  · rename_i he
++    simp only [Bool.and_eq_true] at he
++    exact ⟨h.1 (by simp [he.1]), h.2⟩
++  split
++  · have hv : toks ((s.tokens.push ⟨s.currentPos, .placeholder, s.currentPos⟩).push
++        ⟨s.currentPos, .placeholder, s.currentPos⟩) = vals s ++ [.placeholder, .placeholder] := by
++      simp [vals, toks]
++    unfold Ready vals
++    dsimp only
++    rw [hv]
++    refine ⟨fun _ => ⟨by simp [vals_length], ?_⟩, h.2.append (by simp)⟩
++    rw [List.drop_of_length_le (by simp [vals_length])]
++    simp
++  · rename_i ha
++    exact ⟨h.1 (by simp [ha]), h.2⟩
++
++lemma Inv.preprocess {s t : ScannerState} {c : Char} (h : Inv s)
++    (hp : scanNextToken_preprocess s = .ok (some (t, c))) : Ready t := by
++  obtain ⟨u, w, hw, rfl, hu⟩ := preprocess_save_elim hp
++  have ha : u.simpleKeyAllowed = w.simpleKeyAllowed ∧ u.flowLevel = w.flowLevel ∧
++      u.simpleKey = w.simpleKey ∧ u.simpleKeyStack = w.simpleKeyStack ∧
++      ∃ m, vals u = vals w ++ m ∧ .blockEntry ∉ m := by
++    rcases hu with rfl | rfl
++    · exact ⟨rfl, rfl, rfl, rfl, [], by simp⟩
++    · obtain ⟨m, hm, hall⟩ := unwindIndents_vals w w.col
++      exact ⟨unwindIndents_preserves_simpleKeyAllowed _ _, unwindIndents_preserves_flowLevel _ _,
++        unwindIndents_preserves_simpleKey _ _, unwindIndents_preserves_simpleKeyStack _ _,
++        m, hm, fun he => by cases hall _ he⟩
++  obtain ⟨hal, hf, hk, hst, m, hm, he⟩ := ha
++  have hu' : Inv u := by
++    rw [skipToContent_preserves_flowLevel _ _ hw] at hf
++    rw [skipToContent_preserves_simpleKey _ _ hw] at hk
++    rw [skipToContent_preserves_simpleKeyStack _ _ hw] at hst
++    have hv : vals w = vals s := congrArg toks (skipToContent_preserves_tokens _ _ hw)
++    unfold Inv
++    rw [hk, hst, hm, hv]
++    refine ⟨fun ha hp => (h.1 ?_ hp).append he, h.2.append he⟩
++    rintro ⟨hallowed, hblock⟩
++    exact ha ⟨hal.trans (EntryBoundaryLayout.skipToContent_simpleKeyAllowed_mono _ _ hallowed hw),
++      by simpa only [ScannerState.inFlow, hf] using hblock⟩
++  rcases closeStaleExplicitKey_cases (saveSimpleKey u) with e | ⟨_, _, e⟩ <;> rw [e] <;>
++    exact hu'.save
++
++lemma Ready.extend {s t : ScannerState} {m : List YamlToken} (h : Ready s)
++    (hv : vals t = vals s ++ m) (hm : .blockEntry ∉ m) (hk : KeyTrans s t)
++    (hs : t.simpleKeyStack = s.simpleKeyStack) : Inv t := by
++  unfold Inv
++  rw [hv, hs]
++  refine ⟨fun _ hp => ?_, h.2.append hm⟩
++  rw [(hk hp).2]
++  exact (h.1 (hk hp).1).append hm
++
++lemma Ready.content {s t : ScannerState} {c : Char} (h : Ready s)
++    (hd : scanNextToken_dispatchContent s c = .ok t) : Inv t := by
++  obtain ⟨a, ha, hv⟩ := dispatchContent_tokens_push_node hd
++  refine h.extend (m := [a]) ?_ ?_ (dispatchContent_shape _ _ _ hd).2
++    (dispatchContent_preserves_simpleKeyStack _ _ _ hd)
++  · simp [vals, hv]
++  · simp only [List.mem_singleton]
++    rintro rfl
++    cases ha <;> contradiction
++
++lemma Ready.push {s t : ScannerState} {a : YamlToken} (h : Ready s)
++    (hv : vals t = vals s ++ [a]) (ha : a ≠ .blockEntry)
++    (hk : t.simpleKey.possible = false) (hs : t.simpleKeyStack = s.simpleKeyStack.push s.simpleKey) :
++    Inv t := by
++  refine ⟨fun _ hp => by rw [hk] at hp; contradiction, ?_⟩
++  rw [hv, hs]
++  apply Stacked.append _ (by simp [Ne.symm ha])
++  intro k hm
++  rcases Array.mem_push.mp hm with hm | rfl
++  · exact h.2 _ hm
++  · exact h.1
++
++lemma Ready.pop {s t : ScannerState} {a : YamlToken} (h : Ready s)
++    (hv : vals t = vals s ++ [a]) (ha : a ≠ .blockEntry)
++    (hk : t.simpleKey = s.simpleKeyStack.back?.getD {})
++    (hs : t.simpleKeyStack = s.simpleKeyStack.pop) : Inv t := by
++  unfold Inv
++  rw [hv, hk, hs]
++  have ht := h.2.append (m := [a]) (by simp [Ne.symm ha])
++  constructor
++  · cases hb : s.simpleKeyStack.back? with
++    | none => simp
++    | some k =>
++      simp only [Array.back?, Array.getElem?_eq_some_iff] at hb
++      obtain ⟨hi, rfl⟩ := hb
++      exact fun _ => ht _ (Array.getElem_mem hi)
++  · intro k hm
++    obtain ⟨i, hi, rfl⟩ := Array.mem_iff_getElem.mp hm
++    rw [Array.getElem_pop]
++    exact ht _ (Array.getElem_mem _)
++
++lemma Ready.entry {s t : ScannerState} (h : Ready s) (he : scanFlowEntry s = .ok t) : Inv t := by
++  refine h.extend (m := [.flowEntry]) ?_ (by simp)
++    (keyCleared_ok (scanFlowEntry_clears_simpleKey _ _ he)) (scanFlowEntry_preserves_simpleKeyStack _ _ he)
++  unfold scanFlowEntry at he
++  simp only [bind, Except.bind] at he
++  repeat' (split at he)
++  all_goals first | contradiction | (injection he with e; subst e; simp [vals, advance_preserves_tokens, ScannerState.emit])
++
++lemma Ready.flow {s t : ScannerState} {c : Char} (h : Ready s)
++    (hd : scanNextToken_dispatchFlowIndicators s c = .ok (some t)) : Inv t := by
++  unfold scanNextToken_dispatchFlowIndicators at hd
++  replace hd := peel_flowAdj hd
++  simp only [bind, Except.bind, pure, Except.pure] at hd
++  repeat' (split at hd)
++  all_goals try simp only [Except.ok.injEq, Option.some.injEq] at hd
++  all_goals try contradiction
++  all_goals subst t
++  · exact h.push (scanFlowSequenceStart_vals s) (by decide)
++      (scanFlowSequenceStart_simpleKey_cleared s) (scanFlowSequenceStart_stack_pushed s)
++  · exact h.pop (scanFlowSequenceEnd_vals s) (by decide)
++      (scanFlowSequenceEnd_simpleKey_restored s) (scanFlowSequenceEnd_stack_popped s)
++  · exact h.push (scanFlowMappingStart_vals s) (by decide)
++      (scanFlowMappingStart_simpleKey_cleared s) (scanFlowMappingStart_stack_pushed s)
++  · exact h.pop (scanFlowMappingEnd_vals s) (by decide)
++      (scanFlowMappingEnd_simpleKey_restored s) (scanFlowMappingEnd_stack_popped s)
++  · exact h.entry (by assumption)
++
++lemma Stacked.set {l : List YamlToken} {ks : Array SimpleKeyState} {a : YamlToken}
++    (h : Stacked l ks) (j : Nat) (ha : a ≠ .blockEntry) : Stacked (l.set j a) ks := by
++  intro k hk hp
++  obtain ⟨hb, hc⟩ := h k hk hp
++  refine ⟨by simpa, fun hm => ?_⟩
++  obtain ⟨i, hi, he⟩ := List.mem_iff_getElem.mp hm
++  rw [List.getElem_drop, List.getElem_set] at he
++  split at he
++  · exact ha he
++  · exact hc (List.mem_iff_getElem.mpr ⟨i, by simpa using hi, by rw [List.getElem_drop]; exact he⟩)
++
++lemma Stacked.pushMap {s : ScannerState} {ks : Array SimpleKeyState} (h : Stacked (vals s) ks)
++    (col : Int) : Stacked (vals (pushMappingIndent s col)) ks := by
++  unfold pushMappingIndent
++  split
++  · change Stacked (vals (s.emit .blockMappingStart)) ks
++    rw [vals_emit]
++    exact h.append (by simp)
++  · exact h
++
++lemma Stacked.prepare {s : ScannerState} {ks : Array SimpleKeyState} (h : Stacked (vals s) ks) :
++    Stacked (vals (scanValuePrepare s)) ks := by
++  unfold scanValuePrepare
++  repeat' (split)
++  all_goals first
++    | exact h
++    | exact h.pushMap _
++    | (simp only [vals, toks_setIfInBounds]; apply Stacked.set _ _ (by decide)
++       first | exact h | exact h.set _ (by decide))
++
++lemma Ready.value {s t : ScannerState} (h : Ready s) (hv : scanValue s = .ok t) : Inv t := by
++  refine ⟨fun _ hp => by rw [scanValue_clears_simpleKey _ _ hv] at hp; contradiction, ?_⟩
++  rw [scanValue_vals _ _ hv, scanValue_preserves_simpleKeyStack _ _ hv]
++  have he : vals (scanValueClearKey s) = vals s := congrArg toks (scanValueClearKey_sameLine_reads s).2.2.1
++  exact (Stacked.prepare (s := scanValueClearKey s) (he.symm ▸ h.2 : Stacked _ s.simpleKeyStack)).append (by simp)
++
++lemma Ready.question {s t : ScannerState} (h : Ready s) (hq : scanKey s = .ok t) : Inv t := by
++  refine ⟨fun _ hp => by rw [scanKey_clears_simpleKey _ _ hq] at hp; contradiction, ?_⟩
++  rw [scanKey_preserves_simpleKeyStack _ _ hq]
++  unfold vals
++  rw [scanKey_tokens _ _ hq]
++  simp only [ScannerState.emit, toks_push]
++  split
++  · exact (h.2.pushMap _).append (by simp)
++  · exact h.2.append (by simp)
++
++lemma emptyStack {s t : ScannerState} (hs : FlowSync s) (hf : s.inFlow = false)
++    (he : t.simpleKeyStack = s.simpleKeyStack) : Stacked (vals t) t.simpleKeyStack := by
++  have hz : s.flowLevel = 0 := by simpa [ScannerState.inFlow] using hf
++  have he' : t.simpleKeyStack.size = 0 := by rw [he, hs.2, ← hs.1, hz]
++  intro k hk
++  obtain ⟨j, hj, _⟩ := Array.mem_iff_getElem.mp hk
++  omega
++
++lemma Ready.block {s t : ScannerState} {c : Char} (h : Ready s) (hs : FlowSync s)
++    (hd : scanNextToken_dispatchBlockIndicators s c = .ok (some t)) : Inv t := by
++  unfold scanNextToken_dispatchBlockIndicators at hd
++  simp only [bind, Except.bind, pure, Except.pure] at hd
++  repeat' split at hd
++  all_goals try simp only [Except.ok.injEq, Option.some.injEq] at hd
++  all_goals try contradiction
++  all_goals subst t
++  · rename_i hdash t ht
++    have hf : s.inFlow = false := by simp_all
++    refine ⟨?_, emptyStack hs hf (scanBlockEntry_preserves_simpleKeyStack _ _ ht)⟩
++    have hf' : t.inFlow = false := by
++      simpa only [ScannerState.inFlow, scanBlockEntry_preserves_flowLevel _ _ ht] using hf
++    simp [scanBlockEntry_simpleKeyAllowed ht, hf']
++  · exact h.question (by assumption)
++  · exact h.value (by assumption)
++
++lemma Ready.directive {s t : ScannerState} (h : Ready s) (hd : scanDirective s = .ok t) : Inv t := by
++  have hk := keyEq_ok (scanDirective_preserves_simpleKey _ _ hd)
++  have hs := scanDirective_preserves_simpleKeyStack _ _ hd
++  rcases (scanDirective_fields _ _ hd).1 with e | ⟨a, e, ha⟩
++  · exact h.extend (m := []) (by simpa) (by simp) hk hs
++  · exact h.extend e (by simp only [List.mem_singleton]; rintro rfl; contradiction) hk hs
++
++lemma Ready.structural {s t : ScannerState} {c : Char} (h : Ready s) (hs : FlowSync s)
++    (hd : scanNextToken_dispatchStructural s c = .ok (some t)) : Inv t := by
++  unfold scanNextToken_dispatchStructural at hd
++  simp only [bind, Except.bind, pure, Except.pure] at hd
++  repeat' split at hd
++  all_goals try simp only [Except.ok.injEq, Option.some.injEq] at hd
++  all_goals try contradiction
++  all_goals subst t
++  · exact ⟨fun _ hp => by rw [scanDocumentStart_clears_simpleKey] at hp; contradiction,
++      emptyStack hs (by cases hf : s.inFlow <;> simp_all) (scanDocumentStart_preserves_simpleKeyStack _)⟩
++  · rename_i t he
++    exact ⟨fun _ hp => by rw [scanDocumentEnd_clears_simpleKey _ _ he] at hp; contradiction,
++      emptyStack hs (by cases hf : s.inFlow <;> simp_all) (scanDocumentEnd_preserves_simpleKeyStack _ _ he)⟩
++  · exact h.directive (by assumption)
++
++/-- The two slots and the suffix survive each successful step, including
++    opening, nesting and closing a flow collection inside the key. -/
++lemma Inv.step {s t : ScannerState} (hi : Inv s) (hs : FlowSync s)
++    (h : scanNextToken s = .ok (some t)) : Inv t := by
++  unfold scanNextToken at h
++  simp only [bind, Except.bind, pure, Except.pure] at h
++  split at h <;> (try (simp at h; done))
++  split at h <;> (try (simp at h; done))
++  rename_i p c hp
++  have hr := hi.preprocess hp
++  have hf := FlowSync_preprocess _ _ _ hp hs
++  split at h <;> (try (simp at h; done))
++  split at h <;> (try (simp at h; done))
++  split at h <;> (try (simp at h; done))
++  split at h
++  · simp only [Except.ok.injEq, Option.some.injEq] at h; subst t
++    exact hr.structural hf (by assumption)
++  · split at h <;> (try (simp at h; done))
++    split at h <;> (try (simp at h; done))
++    let q := if p.allowDirectives then { p with allowDirectives := false, documentEverStarted := true } else p
++    have hq : Ready q := by unfold q; split <;> exact hr
++    have hqf : FlowSync q := by unfold q; split <;> exact hf
++    split at h <;> (try (simp at h; done))
++    split at h
++    · simp only [Except.ok.injEq, Option.some.injEq] at h; subst t
++      exact hq.flow (c := c) (by assumption)
++    · split at h <;> (try (simp at h; done))
++      split at h
++      · simp only [Except.ok.injEq, Option.some.injEq] at h; subst t
++        exact hq.block (c := c) hqf (by assumption)
++      · split at h <;> (try (simp at h; done))
++        split at h <;> (try (simp at h; done))
++        simp only [Except.ok.injEq, Option.some.injEq] at h; subst t
++        exact hq.content (c := c) (by assumption)
++
++lemma initial (input : String) (st : ScannerState)
++    (h_st : st = (match (ScannerState.mk' input |>.emit .streamStart).peek? with
++      | some '\uFEFF' => (ScannerState.mk' input |>.emit .streamStart).consumeBOM
++      | _ => ScannerState.mk' input |>.emit .streamStart)) :
++    Inv st ∧ FlowSync st := by
++  have empty (s : ScannerState) (hp : s.simpleKey.possible = false)
++      (hs : s.simpleKeyStack = #[]) : Inv s := by
++    exact ⟨fun _ e => by rw [hp] at e; contradiction, by simp [Stacked, hs]⟩
++  have hf := FlowSync.emit _ .streamStart (FlowSync_mk' input)
++  subst st
++  split
++  · exact ⟨empty _ (by rw [consumeBOM_preserves_simpleKey]; rfl)
++      (by rw [consumeBOM_preserves_simpleKeyStack]; rfl), FlowSync.consumeBOM _ hf⟩
++  · exact ⟨empty _ rfl rfl, hf⟩
++
++end SavedKey
++namespace ValueTail
++open L4YAML.Proofs.EntryBoundaryLayout L4YAML.Proofs.PreprocessIndentStable
++
++/-- The two ways a sequence can remain open at a mapping entry (item 617). -/
++def openAt (sc : ScannerState) (k : Int) : Bool :=
++  sameIndentSequenceOpen sc.tokens k || sc.indents.any (fun l => l.isSequence && l.column == k)
++
++lemma scanValue_tokens (s s' : ScannerState) (h : scanValue s = .ok s') :
++    s'.tokens = ((scanValuePrepare (scanValueClearKey s)).emit .value).tokens := by
++  unfold scanValue at h
++  simp only [bind, Except.bind] at h
++  repeat' (split at h)
++  all_goals (first
++    | contradiction
++    | (injection h with h_eq; subst h_eq
++       simp [L4YAML.Proofs.ScannerCorrectness.advance_preserves_tokens]))
++lemma scanValue_indents_eq {s s' : ScannerState} (h : scanValue s = .ok s') :
++    s'.indents = (scanValuePrepare (scanValueClearKey s)).indents := by
++  unfold scanValue at h
++  simp only [bind, Except.bind] at h
++  split at h <;> try contradiction
++  split at h <;> try contradiction
++  split at h <;> try contradiction
++  simp only [Except.ok.injEq] at h; subst h
++  simp [L4YAML.Proofs.ScannerLoopInvariant.advance_indents,
++    L4YAML.Proofs.PreprocessIndentStable.emit_indents]
++lemma noSeq {s : ScannerState} {k : Int} (hm : IndentStackMono.Mono s)
++    (ht : s.currentIndent ≤ k)
++    (hn : ∀ e, s.indents.back? = some e → e.column = k → e.isSequence = false) :
++    s.indents.any (fun e => e.isSequence && e.column == k) = false := by
++  rw [Bool.eq_false_iff]
++  intro h
++  obtain ⟨i, hi, hs⟩ := Array.any_eq_true.mp h
++  simp only [Bool.and_eq_true, beq_iff_eq] at hs
++  by_cases hl : i + 1 < s.indents.size
++  · have hlt := hm i hl
++    have hle := hm.le_currentIndent _ (Array.getElem_mem hl)
++    omega
++  · have hb : s.indents.back? = some s.indents[i] := by
++      rw [Array.back?_eq_getElem?, show s.indents.size - 1 = i by omega,
++        Array.getElem?_eq_getElem hi]
++    exact Bool.false_ne_true ((hn _ hb hs.2).symm.trans hs.1)
++
++lemma pushMap (s : ScannerState) (c k : Int) :
++    (pushMappingIndent s c).indents.any (fun e => e.isSequence && e.column == k) =
++      s.indents.any (fun e => e.isSequence && e.column == k) := by
++  unfold pushMappingIndent
++  split <;> simp [ScannerState.emit]
++
++lemma indicator {s t : ScannerState} {c : Char} (hc : c = ':' ∨ c = '?')
++    (hd : scanNextToken_dispatchBlockIndicators s c = .ok (some t))
++    (hf : s.inFlow = false) (hm : IndentStackMono.Mono s)
++    (ht : s.currentIndent ≤ (s.col : Int))
++    (hk : c = ':' → (s.col : Int) ≤ s.currentIndent → s.simpleKey.pos.col = s.col ∧ s.simpleKey.possible = true) :
++    openAt t s.col = false := by
++  have hn := noSeq hm ht (by
++    intro e he hcol
++    have hle : (s.col : Int) ≤ s.currentIndent := by simp [ScannerState.currentIndent, he, hcol]
++    have ha : atSequenceIndent s = false := by
++      rcases hc with rfl | rfl
++      · exact seqTop_refuted_at_indicator_core (.inl rfl) hd hf hle (hk rfl hle).1 (hk rfl hle).2
++      · exact seqTop_refuted_at_question hd hf
++    simpa [atSequenceIndent, he, hcol] using ha)
++  unfold openAt
++  rw [Bool.or_eq_false_iff]
++  rcases hc with rfl | rfl
++  · have hv := dispatchBlock_colon_scanValue hd
++    obtain ⟨hcol, hind, -, _⟩ := PreprocessIndentStable.scanValueClearKey_fields s
++    constructor
++    · rw [scanValue_tokens _ _ hv]
++      unfold sameIndentSequenceOpen ScannerState.emit
++      simp only [Array.size_push, sameIndentSequenceOpenLoop, push_getElem!_top]
++      simp [ScannerState.currentPos, scanValuePrepare_col, hcol]
++    · rw [scanValue_indents_eq hv]
++      unfold scanValuePrepare
++      split
++      · split
++        · split <;> simp [hind, hn]
++        · simp [hind, hn]
++      · split
++        · simp [hind, hn]
++        · split
++          · rw [pushMap, hind, hn]
++          · rw [hind, hn]
++  · have hq := dispatchBlock_question_scanKey hd
++    constructor
++    · rw [DirectiveRuns.scanKey_tokens _ _ hq]
++      unfold sameIndentSequenceOpen ScannerState.emit
++      simp only [Array.size_push, sameIndentSequenceOpenLoop, push_getElem!_top]
++      simp [ScannerState.currentPos, pushMappingIndent, ScannerState.emit, hf]
++      <;> split <;> simp
++    · rw [scanKey_indents hf hq, pushMap, hn]
++
++
++lemma landed {s t : ScannerState} {c : Char} {k : Nat}
++    (hc : c = ':' ∨ c = '?')
++    (hd : scanNextToken_dispatchBlockIndicators (if s.allowDirectives then
++      { s with allowDirectives := false, documentEverStarted := true } else s) c = .ok (some t))
++    (hf : (if s.allowDirectives then
++      { s with allowDirectives := false, documentEverStarted := true } else s).inFlow = false)
++    (hm : IndentStackMono.Mono s) (ht : s.currentIndent ≤ (s.col : Int))
++    (hk : s.simpleKey.pos.col = s.col) (hp : s.simpleKey.possible = true)
++    (he : s.col = k) : openAt t k = false := by
++  subst k
++  split at hd
++  · exact indicator (s := { s with allowDirectives := false, documentEverStarted := true }) hc hd (noflow_of_noflow_disp (s_prep := s) hf) hm ht (fun _ _ => ⟨hk, hp⟩)
++  · exact indicator hc hd (noflow_of_noflow_disp (s_prep := s) hf) hm ht (fun _ _ => ⟨hk, hp⟩)
++
++/-- Stop at the key just written into slot two. A preceding sequence may
++    still be open, but its dashes are outside this mapping entry. -/
++lemma walk_saved {ts us : Array (Positioned YamlToken)} {i : Nat} {k : Int}
++    (h : SavedKey.Clear (DirectiveRuns.toks ts) i) (hs : us.size = ts.size + 1)
++    (hk : us[i + 1]!.val = .key) (hc : (us[i + 1]!.pos.col : Int) = k)
++    (ht : ∀ j, i + 1 < j → j < us.size → us[j]!.val ≠ .blockEntry ∨ (j < ts.size ∧ us[j]! = ts[j]!)) :
++    sameIndentSequenceOpen us k = false := by
++  have hb : i + 2 ≤ ts.size := by simpa using h.1
++  have aux : ∀ n, i + 2 + n ≤ us.size → sameIndentSequenceOpenLoop us k (i + 2 + n) = false := by
++    intro n
++    induction n with
++    | zero => intro; simp [sameIndentSequenceOpenLoop, hk, hc]
++    | succ n ih =>
++      intro hn
++      have hne : us[i + 2 + n]!.val ≠ .blockEntry := by
++        rcases ht (i + 2 + n) (by omega) (by omega) with e | ⟨hj, e⟩
++        · exact e
++        rw [e, getElem!_pos _ _ (by omega)]
++        intro he
++        apply h.2
++        refine List.mem_iff_getElem.mpr ⟨n, by simp; omega, ?_⟩
++        rw [List.getElem_drop]
++        simpa [DirectiveRuns.toks] using he
++      rw [Nat.add_succ, sameIndentSequenceOpenLoop]
++      simp [hne, ih (by omega)]
++  unfold sameIndentSequenceOpen
++  have hb' : i + 2 ≤ us.size := by omega
++  simpa [Nat.add_sub_of_le hb'] using aux (us.size - (i + 2)) (by omega)
++
++lemma pushed_value_ne {ts : Array (Positioned YamlToken)} {p : Positioned YamlToken} {j : Nat}
++    (he : j = ts.size) (ht : p.val = .value) : (ts.push p)[j]!.val ≠ .blockEntry := by
++  rw [he, push_getElem!_top, ht]
++  decide
++
++lemma saved {s t : ScannerState} (hv : scanValue s = .ok t)
++    (hf : s.inFlow = false) (hm : IndentStackMono.Mono s)
++    (ht : s.currentIndent ≤ (s.simpleKey.pos.col : Int))
++    (hp : s.simpleKey.possible = true) (hl : s.simpleKey.pos.line = s.line)
++    (hb : s.simpleKey.pos.offset ≠ s.offset) (hr : SavedKey.Ready s) :
++    openAt t s.simpleKey.pos.col = false := by
++  have h := hr.1 hp
++  have hi : s.simpleKey.tokenIndex + 1 < s.tokens.size := by have := h.1; rw [DirectiveRuns.vals_length] at this; omega
++  have hk := (scanValueClearKey_keyrun hl).resolve_right (fun h => hb h.2)
++  obtain ⟨-, hind, hfl, _⟩ := PreprocessIndentStable.scanValueClearKey_fields s
++  have he := (scanValueClearKey_sameLine_reads s).2.2.1
++  have hn := noSeq hm ht (by
++    intro e htop hc
++    exact scanValue_top_not_sequence (scanValue_ok_validate_ok hv)
++      (by rw [hk, hp]) (by rw [hfl, hf]) (by rw [hind, htop])
++      (by rw [hk, hc]) (by rw [hk, currentIndent_of_indents_eq hind]
++                           simp [ScannerState.currentIndent, htop, hc]))
++  unfold openAt
++  rw [scanValue_tokens _ _ hv, scanValue_indents_eq hv, ScannerState.emit]
++  have ha : (scanValuePrepare (scanValueClearKey s)).indents.any
++      (fun e => e.isSequence && e.column == (s.simpleKey.pos.col : Int)) = false := by
++    unfold scanValuePrepare
++    simp only [hk, hp, hfl, hf, Bool.not_false, ↓reduceIte]
++    split <;> simp [hind, hn]
++  rw [ha, Bool.or_false]
++  unfold scanValuePrepare
++  simp only [hk, hp, hfl, hf, Bool.not_false, ↓reduceIte]
++  split
++  all_goals
++    rw [he]
++    refine walk_saved (ts := s.tokens) h ?_ ?_ ?_ ?_
++    · simp
++    · rw [push_getElem!_below _ (by simpa using hi), setIfInBounds_getElem!_self (by simpa using hi)]
++    · rw [push_getElem!_below _ (by simpa using hi), setIfInBounds_getElem!_self (by simpa using hi)]
++    · intro j hj hj'
++      simp only [Array.size_push, Array.size_setIfInBounds] at hj'
++      by_cases hlt : j < s.tokens.size
++      · right
++        refine ⟨hlt, ?_⟩
++        rw [push_getElem!_below _ (by simpa using hlt), setIfInBounds_getElem!_ne (by omega)]
++        try rw [setIfInBounds_getElem!_ne (by omega)]
++      · left
++        exact pushed_value_ne (by simp only [Array.size_setIfInBounds]; omega) rfl
++
++lemma saved_dispatch {s t : ScannerState} {k : Nat}
++    (hd : scanNextToken_dispatchBlockIndicators (if s.allowDirectives then
++      { s with allowDirectives := false, documentEverStarted := true } else s) ':' = .ok (some t))
++    (hf : (if s.allowDirectives then
++      { s with allowDirectives := false, documentEverStarted := true } else s).inFlow = false)
++    (hm : IndentStackMono.Mono s) (ht : s.currentIndent ≤ (s.simpleKey.pos.col : Int))
++    (hp : s.simpleKey.possible = true) (hl : s.simpleKey.pos.line = s.line)
++    (hb : s.simpleKey.pos.offset ≠ s.offset) (hc : s.simpleKey.pos.col = k)
++    (hr : SavedKey.Ready s) : openAt t k = false := by
++  subst k
++  have hv := dispatchBlock_colon_scanValue hd
++  have hf' := noflow_of_noflow_disp (s_prep := s) hf
++  split at hv
++  · exact saved (s := { s with allowDirectives := false, documentEverStarted := true })
++      hv hf' hm ht hp hl hb hr
++  · exact saved hv hf' hm ht hp hl hb hr
++
++end ValueTail
++
+ lemma colon_open_map {sc : ScannerState} (sp_start sp_land sp_ind : SurfPos) (k : Nat)
+     (s_prep s' : ScannerState) (sp_scan' : SurfPos)
+     (h_stream_land : SLYamlStream sp_start sp_land)
+@@ -24367,7 +24881,8 @@ lemma colon_open_map {sc : ScannerState} (sp_start sp_land sp_ind : SurfPos) (k
+       ∀ sp_i sp_c : SurfPos, SIndent nv sp_v sp_i → GLit ':' sp_i sp_c →
+       ∀ sp_w : SurfPos, SBlockIndented nv .blockOut sp_c sp_w →
+       ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc)
+-    (h_top_in : s'.currentIndent ≤ (k : Int)) :
++    (h_top_in : s'.currentIndent ≤ (k : Int))
++    (h_guard : ValueTail.openAt s' k = false) :
+     ∃ sp_gram' sp_block' sp_flow' sp_scan',
+       SLYamlStream sp_start sp_gram' ∧
+       BlockStack sp_gram' sp_block' ∧
+@@ -24446,7 +24961,7 @@ lemma colon_open_map {sc : ScannerState} (sp_start sp_land sp_ind : SurfPos) (k
+           ResumeFrames.one_of_route (rootMapRouteF_or_refused h_ref_land hcol_land h_stream_land h_ind)⟩
+   exact ⟨sp_land, sp_land, sp_land, sp_scan', h_stream_land,
+          BlockStack.nil sp_land, FlowStackB.nil sp_land .sep,
+-         PendingNode.pendingMapValue (h_next := fun _ => dispatchBlock_colon_next h_noflow_disp hpeek_disp h_dispatch) (h_offer := dispatchBlock_colon_offerPred h_dispatch) sp_start sp_land sp_scan' k
++         PendingNode.pendingMapValue (h_noSeq := h_guard) (h_next := fun _ => dispatchBlock_colon_next h_noflow_disp hpeek_disp h_dispatch) (h_offer := dispatchBlock_colon_offerPred h_dispatch) sp_start sp_land sp_scan' k
+            (fun sp_v h_node =>
+              h_routeE sp_v
+                (SBlockMapEntry.emptyKeyNode k sp_ind sp_scan' sp_v h_lit
+@@ -24676,7 +25191,8 @@ lemma question_open_map {sc : ScannerState} (sp_start sp_land sp_ind : SurfPos)
+       ∀ sp_v : SurfPos, SBlockMapEntry k sp_ind sp_v →
+       ∀ sp_i sp_c : SurfPos, SIndent nv sp_v sp_i → GLit ':' sp_i sp_c →
+       ∀ sp_w : SurfPos, SBlockIndented nv .blockOut sp_c sp_w →
+-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc) :
++      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc)
++    (h_guard : ValueTail.openAt s' k = false) :
+     ∃ sp_gram' sp_block' sp_flow' sp_scan',
+       SLYamlStream sp_start sp_gram' ∧
+       BlockStack sp_gram' sp_block' ∧
+@@ -24780,7 +25296,7 @@ lemma question_open_map {sc : ScannerState} (sp_start sp_land sp_ind : SurfPos)
+        | Or.inr h_alt => Or.inr h_alt)
+   exact ⟨sp_land, sp_land, sp_land, sp_scan', h_stream_land,
+          BlockStack.nil sp_land, FlowStackB.nil sp_land .sep,
+-         PendingNode.pendingMapValue (h_next := fun _ => dispatchBlock_question_next _h_noflow_disp hpeek_disp h_dispatch) (h_offer := dispatchBlock_question_offerPred h_dispatch) sp_start sp_land sp_scan' k
++         PendingNode.pendingMapValue (h_noSeq := h_guard) (h_next := fun _ => dispatchBlock_question_next _h_noflow_disp hpeek_disp h_dispatch) (h_offer := dispatchBlock_question_offerPred h_dispatch) sp_start sp_land sp_scan' k
+            (fun sp_k h_node =>
+              h_route51 sp_k
+                (SBlockMapEntry.explicitEmpty k sp_ind sp_scan' sp_k h_lit
+@@ -24984,6 +25500,7 @@ lemma question_open_map {sc : ScannerState} (sp_start sp_land sp_ind : SurfPos)
+     derivations, and the invariant only asks for one of each. -/
+ lemma colon_open_map_explicit (sp_start sp_scan sp_mid sp_ind : SurfPos) (nv : Nat)
+     (s_prep s' : ScannerState) (sp_scan' : SurfPos)
++    (h_guard : ValueTail.openAt s' nv = false)
+     (h_stream_mid : SLYamlStream sp_start sp_mid)
+     (hvp : ∀ sp_m sp_i sp_c : SurfPos,
+       SSLComments sp_scan sp_m → SIndent nv sp_m sp_i → GLit ':' sp_i sp_c →
+@@ -25047,7 +25564,7 @@ lemma colon_open_map_explicit (sp_start sp_scan sp_mid sp_ind : SurfPos) (nv : N
+     fun sp_v h_sbi => (hvp sp_mid sp_ind sp_scan' h_ssl h_ind h_lit sp_v h_sbi).close
+   exact ⟨sp_mid, sp_mid, sp_mid, sp_scan', h_stream_mid,
+          BlockStack.nil sp_mid, FlowStackB.nil sp_mid .sep,
+-         PendingNode.pendingMapValue (h_next := fun _ => dispatchBlock_colon_next h_noflow_disp hpeek_disp h_dispatch) (h_offer := dispatchBlock_colon_offerPred h_dispatch) sp_start sp_mid sp_scan' nv
++         PendingNode.pendingMapValue (h_noSeq := h_guard) (h_next := fun _ => dispatchBlock_colon_next h_noflow_disp hpeek_disp h_dispatch) (h_offer := dispatchBlock_colon_offerPred h_dispatch) sp_start sp_mid sp_scan' nv
+            (fun sp_v h_node =>
+              h_slot sp_v (SBlockIndented.node nv .blockOut sp_scan' sp_v
+                h_node))
+@@ -25231,6 +25748,16 @@ lemma compact_open_map (sp_start sp_entry sp_ind : SurfPos) (n m : Nat)
+   -- Item 360: K7's pay — only the `:` kills the register; the compact `?` re-arms it.
+   -- Item 422: the right arm names its reason — the ARMED fact relayed whole, or the compact `?`
+   -- (which re-arms the register) — not a re-decline.
++  have h_guard : ValueTail.openAt s' (n + 1 + m : Nat) = false := by
++    have he : s_prep.col = n + 1 + m := by rw [← hcorr_prep.col_eq, SIndent_col h_ind, hcol_entry]
++    have ht : s_prep.currentIndent ≤ (s_prep.col : Int) := by
++      by_cases h : sc.currentIndent ≤ s_prep.currentIndent
++      · rw [currentIndent_of_indents_eq (preprocess_indents_eq_of_le h_preprocess h_mono h)]
++        omega
++      · omega
++    have hs := preprocess_saved_key_col h_sk (noflow_of_noflow_disp h_noflow_disp) h_preprocess
++    exact ValueTail.landed hc h_dispatch h_noflow_disp
++      (IndentStackMono.preprocess_mono h_preprocess h_mono) ht hs.2 hs.1 he
+   have h_ref : ExplicitValueRefused s' ∨
+       ((∃ x ∈ RegisterWitness.markedCols s_prep, x ≠ n + 1 + m) ∨ c = '?') :=
+     h_outer.elim (fun ⟨hs, hm, hk⟩ => hc.elim
+@@ -25437,7 +25964,7 @@ lemma compact_open_map (sp_start sp_entry sp_ind : SurfPos) (n m : Nat)
+         (compactExplicitKeyFrame h_close_old h_ind (h_qlit h)).2⟩
+   exact ⟨sp_block, sp_block, sp_block, sp_scan', h_stream_block,
+          BlockStack.nil sp_block, FlowStackB.nil sp_block .sep,
+-         PendingNode.pendingMapValue (h_next := fun _ => by
++         PendingNode.pendingMapValue (h_noSeq := h_guard) (h_next := fun _ => by
+              rcases hc with rfl | rfl
+              · exact dispatchBlock_colon_next h_noflow_disp hpeek_disp h_dispatch
+              · exact dispatchBlock_question_next h_noflow_disp hpeek_disp h_dispatch) (h_offer := dispatchBlock_colon_or_question_offerPred hc h_dispatch) sp_start sp_block sp_scan' (n + 1 + m)
+@@ -25638,7 +26165,8 @@ lemma indicator_open_map {sc : ScannerState}
+       ∀ sp_v : SurfPos, SBlockMapEntry k sp_ind sp_v →
+       ∀ sp_i sp_c : SurfPos, SIndent nv sp_v sp_i → GLit ':' sp_i sp_c →
+       ∀ sp_w : SurfPos, SBlockIndented nv .blockOut sp_c sp_w →
+-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc) :
++      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc)
++    (hm : IndentStackMono.Mono sc) (hp : s_prep.simpleKey.possible = true) :
+     ∃ sp_gram' sp_block' sp_flow' sp_scan',
+       SLYamlStream sp_start sp_gram' ∧
+       BlockStack sp_gram' sp_block' ∧
+@@ -25649,6 +26177,9 @@ lemma indicator_open_map {sc : ScannerState}
+     have := SIndent_col h_ind; rw [hcol_land] at this; omega
+   -- Item 147: the cover, measured once here and handed to whichever opener the
+   -- indicator selects.
++  have hg := ValueTail.landed hc h_dispatch h_noflow_disp
++    (IndentStackMono.preprocess_mono h_preprocess hm) h_top_prep h_save hp
++    (hcorr_prep.col_eq.symm.trans hcol_ind)
+   have h_cov_in : ∀ c', c' = ':' ∨ c' = '?' →
+       scanNextToken_preprocess sc = .ok (some (s_prep, c')) →
+       scanNextToken_dispatchBlockIndicators (if s_prep.allowDirectives then
+@@ -25664,7 +26195,7 @@ lemma indicator_open_map {sc : ScannerState}
+   cases hc with
+   | inl h =>
+     subst h
+-    exact colon_open_map sp_start sp_land sp_ind k s_prep s' sp_scan' h_stream_land
++    exact colon_open_map (h_guard := hg) sp_start sp_land sp_ind k s_prep s' sp_scan' h_stream_land
+       hcol_land h_ind hcorr_prep hcorr_result
+       (indicator_floor_colon_at_col_of_save hcol_ind hcorr_prep
+         h_noflow_disp h_save h_preprocess h_dispatch)
+@@ -25679,7 +26210,7 @@ lemma indicator_open_map {sc : ScannerState}
+       (indicator_top_kv_at_col (Or.inl rfl) hcol_ind hcorr_prep h_save h_noflow_disp h_top_prep h_dispatch)
+   | inr h =>
+     subst h
+-    exact question_open_map sp_start sp_land sp_ind k s_prep s' sp_scan' h_stream_land
++    exact question_open_map (h_guard := hg) sp_start sp_land sp_ind k s_prep s' sp_scan' h_stream_land
+       hcol_land h_ind hcorr_prep hcorr_result
+       (indicator_floor_question_at_col hcol_ind hcorr_prep h_noflow_disp
+         h_preprocess h_dispatch)
+@@ -25811,7 +26342,9 @@ lemma colon_open_map_implicit {alt : Prop} (sp_start sp_block sp_key sp_gram sp_
+       ∀ sp_i sp_c : SurfPos, SIndent nv sp_e sp_i → GLit ':' sp_i sp_c →
+       ∀ sp_w : SurfPos, SBlockIndented nv .blockOut sp_c sp_w →
+       ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ alt)
+-    (h_top_in : s'.currentIndent ≤ (k : Int)) :
++    (h_top_in : s'.currentIndent ≤ (k : Int))
++    (h_ready : SavedKey.Ready s_prep) (h_mono_pp : IndentStackMono.Mono s_prep)
++    (h_top_pp : s_prep.currentIndent ≤ (s_prep.simpleKey.pos.col : Int)) :
+     ∃ sp_gram' sp_block' sp_flow' sp_scan',
+       SLYamlStream sp_start sp_gram' ∧
+       BlockStack sp_gram' sp_block' ∧
+@@ -25852,7 +26385,10 @@ lemma colon_open_map_implicit {alt : Prop} (sp_start sp_block sp_key sp_gram sp_
+       (hc.of_indents_eq (by split <;> rfl))).dedup_head
+   exact ⟨sp_block, sp_block, sp_block, sp_scan', h_stream_block,
+          BlockStack.nil sp_block, FlowStackB.nil sp_block .sep,
+-         PendingNode.pendingMapValue (h_next := fun _ => dispatchBlock_colon_next h_noflow_disp hpeek_disp h_dispatch) (h_offer := dispatchBlock_colon_offerPred h_dispatch) sp_start sp_block sp_scan' k
++         PendingNode.pendingMapValue
++           (h_noSeq := ValueTail.saved_dispatch (s := s_prep) h_dispatch h_noflow_disp h_mono_pp h_top_pp
++             h_poss_pp h_kline_pp h_behind_pp h_kcol_pp h_ready)
++           (h_next := fun _ => dispatchBlock_colon_next h_noflow_disp hpeek_disp h_dispatch) (h_offer := dispatchBlock_colon_offerPred h_dispatch) sp_start sp_block sp_scan' k
+            (fun sp_v h_node =>
+              h_route sp_v
+                (SBlockMapEntry.implicitKeyNode k sp_key sp_ws sp_scan' sp_v h_ik h_lit
+@@ -26036,7 +26572,8 @@ lemma colon_open_map_props (sp_start sp_block sp_p sp_scan : SurfPos) (k : Nat)
+       ∀ sp_i sp_c : SurfPos, SIndent nv sp_e sp_i → GLit ':' sp_i sp_c →
+       ∀ sp_w : SurfPos, SBlockIndented nv .blockOut sp_c sp_w →
+       ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc)
+-    (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc) :
++    (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc)
++    (h_ready : SavedKey.Ready s_prep) (h_mono : IndentStackMono.Mono sc) :
+     ∃ sp_gram' sp_block' sp_flow' sp_scan',
+       SLYamlStream sp_start sp_gram' ∧
+       BlockStack sp_gram' sp_block' ∧
+@@ -26080,7 +26617,12 @@ lemma colon_open_map_props (sp_start sp_block sp_p sp_scan : SurfPos) (k : Nat)
+       (hc.of_indents_eq (by split <;> rfl))).dedup_head
+   exact ⟨sp_block, sp_block, sp_block, sp_scan', h_stream_block,
+          BlockStack.nil sp_block, FlowStackB.nil sp_block .sep,
+-         PendingNode.pendingMapValue (h_next := fun _ => dispatchBlock_colon_next h_noflow_disp hpeek_disp h_dispatch) (h_offer := dispatchBlock_colon_offerPred h_dispatch) sp_start sp_block sp_scan' k
++         PendingNode.pendingMapValue
++           (h_noSeq := ValueTail.saved_dispatch (s := s_prep) h_dispatch h_noflow_disp
++             (IndentStackMono.preprocess_mono h_preprocess h_mono)
++             (ValueTail.key_top h_preprocess h_lkt h_cf (by rw [h_inh]; exact h_poss) h_kline h_behind)
++             (by rw [h_inh]; exact h_poss) h_kline h_behind (by rw [h_inh]; exact h_kcol) h_ready)
++           (h_next := fun _ => dispatchBlock_colon_next h_noflow_disp hpeek_disp h_dispatch) (h_offer := dispatchBlock_colon_offerPred h_dispatch) sp_start sp_block sp_scan' k
+            (fun sp_v h_node =>
+              h_route sp_v
+                (SBlockMapEntry.implicitKeyNode k sp_p sp_prep sp_scan' sp_v h_ik h_lit
+@@ -27149,6 +27691,7 @@ lemma accum_block_on_noPending
+               { s_prep with allowDirectives := false, documentEverStarted := true }
+             else s_prep).explicitKeyCol) =>
+         indicator_open_map sp_start sp_mid _ k c hcv s_prep s' sp_scan'
++          (hm := h_mono) (hp := (preprocess_saved_key_col (h_arm.resolve_right (by simp [h_scflow])) h_noflow h_preprocess).1)
+           (ssl_comments_extend_stream sp_start sp_block _ h_stream_block h_colN h_ssl_pre)
+           hcol_mid h_ind hcorr_prep hcorr_result
+           -- Item 76: the seed's flag, not the landing's break — this park is
+@@ -28403,6 +28946,7 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
+             { s_prep with allowDirectives := false, documentEverStarted := true }
+           else s_prep).explicitKeyCol) =>
+         indicator_open_map sp_start sp_mid _ k c hcv s_prep s' sp_scan'
++          (hm := h_mono) (hp := preprocess_saved_key_possible_post (landing_or_park_ska h_noflow h_larm (h_park.imp_left And.left) h_preprocess) h_noflow h_preprocess)
+           h_stream_new hcol_mid h_ind hcorr_prep hcorr_result
+           (landing_or_park_save h_noflow h_larm (h_park.imp_left And.left) h_preprocess)
+           (preprocess_some_peek h_preprocess) (noflow_disp_of_noflow h_noflow)
+@@ -28504,7 +29048,11 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
+             SSLComments sp_gram sp_m → SIndent k sp_m sp_i → GLit ':' sp_i sp_c →
+             ∀ sp_v : SurfPos, SBlockIndented k .blockOut sp_c sp_v →
+             ResumeFrames (SLYamlStream sp_start) [FrameLevel.map k] sp_v) =>
+-          colon_open_map_explicit sp_start sp_gram sp_mid _ k s_prep s'
++          colon_open_map_explicit (h_guard := ValueTail.landed (.inl rfl) h_dispatch
++            (noflow_disp_of_noflow h_noflow) (IndentStackMono.preprocess_mono h_preprocess h_mono)
++            (dash_landing_floor h_noflow h_larm h_nic0 h_base h_preprocess) (landing_or_park_save h_noflow h_larm (h_park.imp_left And.left) h_preprocess)
++            (preprocess_saved_key_possible_post (landing_or_park_ska h_noflow h_larm (h_park.imp_left And.left) h_preprocess) h_noflow h_preprocess)
++            (by rw [← hcorr_prep.col_eq, SIndent_col h_ind, hcol_mid, Nat.zero_add])) sp_start sp_gram sp_mid _ k s_prep s'
+             sp_scan' h_stream_new hvp h_ssl hcol_mid h_ind hcorr_prep hcorr_result
+             -- Item 76: the explicit VALUE line measures on the same datum the
+             -- keyless opener does — `h_vpack` carries no flag, and the
+@@ -28644,6 +29192,7 @@ lemma colon_fires_props_key (sc : ScannerState)
+           { s_prep with allowDirectives := false, documentEverStarted := true }
+         else s_prep) ':' = .ok (some s'))
+     (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc)
++    (h_ready : SavedKey.Ready s_prep)
+ :
+     ∃ sp_gram' sp_block' sp_flow' sp_scan',
+       SLYamlStream sp_start sp_gram' ∧
+@@ -28790,7 +29339,7 @@ lemma colon_fires_props_key (sc : ScannerState)
+         -- Item 409: the pack's chain PAID — domained at the park, transported across the `:`.
+         (h_kslot_pk.imp (fun ⟨ns, hdom, routes⟩ =>
+           ⟨ns, RegisterWitness.MarkedColsIn.step_value h_sound h_mono h_preprocess h_dispatch hdom, routes⟩)
+-          id) h_cf h_lkt
++          id) h_cf h_lkt h_ready h_mono
+ 
+ /-- **The same-line `:` firing the pack** (items 15–17), lifted out of
+     `accum_block_on_pendingContent` by item 38 so that the two pendings whose
+@@ -28868,6 +29417,7 @@ lemma colon_fires_implicit_key
+           { s_prep with allowDirectives := false, documentEverStarted := true }
+         else s_prep) ':' = .ok (some s'))
+     (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc)
++    (h_ready : SavedKey.Ready s_prep)
+ :
+     ∃ sp_gram' sp_block' sp_flow' sp_scan',
+       SLYamlStream sp_start sp_gram' ∧
+@@ -29046,6 +29596,10 @@ lemma colon_fires_implicit_key
+               (by rw [h_inh, h_line_pp]; exact h_kline)
+               (by rw [h_inh]; have := h_kbc.1 h_poss; omega)
+               (by rw [h_inh]; exact h_kcol) h_noflow h_dispatch)
++            h_ready (IndentStackMono.preprocess_mono h_preprocess h_mono)
++            (ValueTail.key_top h_preprocess h_lkt h_cf (by rw [h_inh]; exact h_poss)
++              (by rw [h_inh, h_line_pp]; exact h_kline)
++              (by rw [h_inh]; have := h_kbc.1 h_poss; omega))
+     · -- ═══ Item 104: the key is STALE — saved on an earlier line, which is
+       -- what a flow collection closed across a break, a folded plain scalar
+       -- and a folded quoted one all leave at the park.  §7.4 refuses that `:`
+@@ -29224,7 +29778,8 @@ lemma accum_block_on_pendingContent
+       RegisterWitness.MarkedColsIn s' ns)
+     -- Item 366: the park state's soundness, for the K7 pay at the landed `:` (decided in this lemma).
+     (h_sound : PendingKeySound.Sound sc)
+-    (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc) :
++    (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc)
++    (h_ready : SavedKey.Ready s_prep) :
+     ∃ sp_gram' sp_block' sp_flow' sp_scan',
+       SLYamlStream sp_start sp_gram' ∧
+       BlockStack sp_gram' sp_block' ∧
+@@ -29272,7 +29827,7 @@ lemma accum_block_on_pendingContent
+         (Or.inr trivial)
+         -- Item 208: the park's own indent check, handed across.
+         h_nic0 h_run h_gate h_mcstep)
+-      hcorr_prep hcorr_result h_corr h_sound h_mono h_noflow h_preprocess h_dispatch h_cf h_lkt
++      hcorr_prep hcorr_result h_corr h_sound h_mono h_noflow h_preprocess h_dispatch h_cf h_lkt h_ready
+   · -- Item 37: `c ≠ ':'` at a park that follows a complete node — §7.5 left
+     -- the rest of the line at `NodeStop`, and neither remaining indicator is
+     -- in it.  The escape is REFUSED here, not paid (`"a" - b`, `[1] ? b`).
+@@ -29441,7 +29996,8 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
+       RegisterWitness.MarkedColsIn s' ((s_prep.col : Int).toNat :: ns))
+     (h_mcstep_ne : c ≠ '?' → ∀ ns : List Nat, RegisterWitness.MarkedColsIn sc ns →
+       RegisterWitness.MarkedColsIn s' ns)
+-    (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc) :
++    (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc)
++    (h_ready : SavedKey.Ready s_prep) :
+     ∃ sp_gram' sp_block' sp_flow' sp_scan',
+       SLYamlStream sp_start sp_gram' ∧
+       BlockStack sp_gram' sp_block' ∧
+@@ -29672,6 +30228,7 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
+               { s_prep with allowDirectives := false, documentEverStarted := true }
+             else s_prep).explicitKeyCol) =>
+           indicator_open_map sp_start sp_mid _ k c hcv s_prep s' sp_scan'
++            (hm := h_mono) (hp := preprocess_saved_key_possible_post (landing_or_park_ska h_noflow h_larm (h_park.imp_left And.left) h_preprocess) h_noflow h_preprocess)
+             (h_close_pending h_nd_land h_ui_land _ h_ssl) hcol_mid h_ind hcorr_prep hcorr_result
+             (landing_or_park_save h_noflow h_larm (h_park.imp_left And.left) h_preprocess)
+             (preprocess_some_peek h_preprocess) (noflow_disp_of_noflow h_noflow)
+@@ -29862,7 +30419,11 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
+               ∀ sp_i sp_c : SurfPos, SIndent k sp_e sp_i → GLit ':' sp_i sp_c →
+               ∀ sp_v : SurfPos, SBlockIndented k .blockOut sp_c sp_v →
+               ResumeFrames (SLYamlStream sp_start) [FrameLevel.map k] sp_v) =>
+-            colon_open_map_explicit sp_start sp_gram sp_mid _ k s_prep s'
++            colon_open_map_explicit (h_guard := ValueTail.landed (.inl rfl) h_dispatch
++            (noflow_disp_of_noflow h_noflow) (IndentStackMono.preprocess_mono h_preprocess h_mono)
++            (dash_landing_floor h_noflow h_larm h_nic0 h_base h_preprocess) (landing_or_park_save h_noflow h_larm (h_park.imp_left And.left) h_preprocess)
++            (preprocess_saved_key_possible_post (landing_or_park_ska h_noflow h_larm (h_park.imp_left And.left) h_preprocess) h_noflow h_preprocess)
++            (by rw [← hcorr_prep.col_eq, SIndent_col h_ind, hcol_mid, Nat.zero_add])) sp_start sp_gram sp_mid _ k s_prep s'
+               sp_scan' (h_close_pending h_nd_land h_ui_land _ h_ssl)
+               (fun sp_m sp_i sp_c h_ssl_m h_iv h_lit sp_v h_sbi =>
+                 kslot sp_m h_ssl_m sp_m (SCompactSeqTail.nil n sp_m)
+@@ -29970,7 +30531,7 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
+   · subst hc0
+     exact colon_fires_implicit_key sc sp_start sp_block sp_scan s_prep s' sp_prep sp_scan'
+       h_stream_block h_key h_stale h_park h_kbc h_scf h_live h_generic hcorr_prep hcorr_result h_corr h_sound h_mono
+-      h_noflow h_preprocess h_dispatch h_cf h_lkt
++      h_noflow h_preprocess h_dispatch h_cf h_lkt h_ready
+   · exact h_generic (fun h_res _ => (nodeStop_refutes_inline_residue h_line
+       ((block_indicator_char h_dispatch).imp id (fun h => h.resolve_left hc0)) h_res).elim)
+ 
+@@ -30454,6 +31015,7 @@ lemma accum_block_on_pendingBlock
+             { s_prep with allowDirectives := false, documentEverStarted := true }
+           else s_prep).explicitKeyCol) =>
+         indicator_open_map sp_start sp_mid _ k c hcv s_prep s' sp_scan'
++          (hm := h_mono) (hp := (preprocess_saved_key_col h_sk h_noflow h_preprocess).1)
+           (h_close_pending h_nd_land h_ui_land _ h_ssl) hcol_mid h_ind hcorr_prep hcorr_result
+           -- Item 76: this park carries the flag itself (item 59), so the `:`
+           -- measures at EVERY input here, landing or not.
+@@ -30662,7 +31224,11 @@ lemma accum_block_on_pendingBlock
+             ∀ sp_i sp_c : SurfPos, SIndent k sp_e sp_i → GLit ':' sp_i sp_c →
+             ∀ sp_v : SurfPos, SBlockIndented k .blockOut sp_c sp_v →
+             ResumeFrames (SLYamlStream sp_start) [FrameLevel.map k] sp_v) =>
+-          colon_open_map_explicit sp_start sp_scan sp_mid _ k s_prep s'
++          colon_open_map_explicit (h_guard := ValueTail.landed (.inl rfl) h_dispatch
++            (noflow_disp_of_noflow h_noflow) (IndentStackMono.preprocess_mono h_preprocess h_mono)
++            (landing_floor_of_arm h_noflow h_larm (by omega) h_base h_preprocess) (landing_or_park_save h_noflow h_larm (Or.inl h_sk) h_preprocess)
++            (preprocess_saved_key_possible_post (landing_or_park_ska h_noflow h_larm (Or.inl h_sk) h_preprocess) h_noflow h_preprocess)
++            (by rw [← hcorr_prep.col_eq, SIndent_col h_ind, hcol_mid, Nat.zero_add])) sp_start sp_scan sp_mid _ k s_prep s'
+             sp_scan' (h_close_pending h_nd_land h_ui_land _ h_ssl)
+             (fun sp_m sp_i sp_c h_ssl_m h_iv h_lit sp_v h_sbi =>
+               kslot sp_m (SBlockIndented.empty n .blockIn sp_scan sp_m h_ssl_m)
+@@ -31028,7 +31594,8 @@ lemma accum_block_pending (sc : ScannerState)
+     -- Item 357: the slot invariant and the column floor, so the block step can
+     -- transport the marked-column domain (`h_mcstep` below) to the producers.
+     (h_sound : PendingKeySound.Sound sc)
+-    (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc) :
++    (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc)
++    (h_ready : SavedKey.Ready s_prep) :
+     ∃ sp_gram' sp_block' sp_flow' sp_scan',
+       SLYamlStream sp_start sp_gram' ∧
+       BlockStack sp_gram' sp_block' ∧
+@@ -31196,7 +31763,7 @@ lemma accum_block_pending (sc : ScannerState)
+       (h_framesV108.imp (fun hall nv hm => let ⟨ks, hcov, fV⟩ := hall nv hm; ⟨ks, hcov, fV⟩) id)
+       -- Item 208: the park's own indent check (item 154's field, item 207's
+       -- unconditional reading), for the closed-park landing below.
+-      h_nic0C h_live290 h_mcstep h_mcstep_ne h_cf h_lkt
++      h_nic0C h_live290 h_mcstep h_mcstep_ne h_cf h_lkt h_ready
+   | pendingProps _ _ _ ha ht sp_node sp_p n_p h_sep_p h_run h_nic48 h_real48 h_anchor48 h_tag48
+       h_route48 h_key48 _ h_col0_p _ h_ska79 h_kslot91 _ _ _ _ h_closeFV_p _ _ _ _ h_nextP =>
+     -- ═══ Item 48: a `-`/`?` behind a parked property run is refused by the
+@@ -31255,7 +31822,7 @@ lemma accum_block_pending (sc : ScannerState)
+           (Or.inr trivial)
+           -- Item 208: refuted from the park's own column, as above.
+           (nic0_of_col_pos h_col0_p) (GStar.nil _) (fun _ _ => (h_nextP (sc_noflow_of_prep h_preprocess h_noflow)).gate) h_mcstep)
+-        hcorr_prep hcorr_result h_corr h_sound h_mono h_noflow h_preprocess h_dispatch h_cf h_lkt
++        hcorr_prep hcorr_result h_corr h_sound h_mono h_noflow h_preprocess h_dispatch h_cf h_lkt h_ready
+     · have h_prop : lastTokenIsNodePropertyOnLine sc.tokens sc.line = true := by
+         rcases PropsRun.ha_or_ht h_run with hha | hht
+         · exact lastTokenIsNodePropertyOnLine_of_run_any (h_anchor48 hha)
+@@ -31507,7 +32074,7 @@ lemma accum_block_pending (sc : ScannerState)
+       -- opener's arm has been waiting for since item 197.
+       (h_closeFV198.imp (fun hall nv hm => let ⟨ks, hw, hcov, fV⟩ := hall nv hm; ⟨ks, hw, hcov, fV⟩) id)
+       -- Item 208: the park's own indent check, read at the block landing.
+-      h_nic0B h_live290 h_runBC h_gateBC h_mcstep h_mcstep_ne h_cf h_lkt
++      h_nic0B h_live290 h_runBC h_gateBC h_mcstep h_mcstep_ne h_cf h_lkt h_ready
+   | pendingBlock _ _ _ n_old _h_close h_close_entry_old h_floor208 h_sk_old h_col_old h_kslot92
+       h_closeF369 _ h_seqF167 h_kslotUp190 h_closeFV198 h_top208 _ h_nextB =>
+     exact accum_block_on_pendingBlock (h_closeF_old := h_closeF369) sc sp_start sp_block sp_scan s_prep s' c sp_prep
+@@ -31565,7 +32132,8 @@ lemma accum_step_block (sc : ScannerState)
+     -- level, and that is the cover the `:`/`?` openers pay to the frames.
+     (h_mono : IndentStackMono.Mono sc)
+     (h_sound : PendingKeySound.Sound sc)
+-    (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc) :
++    (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc)
++    (h_ready : sc.flowLevel = 0 → SavedKey.Ready s_prep) :
+     ∃ sp_gram' sp_block' sp_flow' sp_scan',
+       SLYamlStream sp_start sp_gram' ∧
+       BlockStack sp_gram' sp_block' ∧
+@@ -31602,7 +32170,7 @@ lemma accum_step_block (sc : ScannerState)
+       accum_block_pending sc sp_start sp_flow sp_scan s_prep s' c
+         (absorb_stacksB sp_start sp_gram sp_block sp_flow h_stream h_stack h_flow)
+         h_kbc h_scf (h_pending h0) h_corr h_noflow h_preprocess h_dispatch h_bare h_dn h_fv h_base
+-        h_mono h_sound h_cf h_lkt
++        h_mono h_sound h_cf h_lkt (h_ready h0)
+     exact ⟨g', bl', fl', sn', q1, q2, ⟨0, 0, #[], none, _, q3.retail, rfl, fun h => absurd h (by omega), fun h => absurd h (by omega), Nat.zero_le _, fun h => absurd h (by omega)⟩, fun _ => q4, q5,
+            fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+   · -- ═══ DEPTH ≥ 1: three arms — one free, one BUILT here, one NOT. ═══
+@@ -42235,6 +42803,7 @@ lemma scanNextToken_accum_step (sc : ScannerState)
+     (h_sound : PendingKeySound.Sound sc)
+     (h_cf : ColFloor.ColFloor sc)
+     (h_lkt : ScalarWalkColFloor.LiveKeyTop sc)
++    (h_saved : SavedKey.Inv sc)
+     (h_ok : scanNextToken sc = .ok (some s')) :
+     ∃ sp_gram' sp_block' sp_flow' sp_scan' b',
+       SLYamlStream sp_start sp_gram' ∧
+@@ -42333,6 +42902,7 @@ lemma scanNextToken_accum_step (sc : ScannerState)
+                       accum_step_block sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_blk c_pre
+                         h_stream h_kbc h_scf h_stack h_flow h_pending h_corr h_interior h_pre
+                         h_dn h_fv h_str_eq h_blk h_bare h_base h_mono h_sound h_cf h_lkt
++                        (fun _ => h_saved.preprocess h_pre)
+                     exact ⟨g', bl', fl', sn', false, q1, q2, q3, q4, fun h => Bool.noConfusion h, q5, q6, h_sc'.1, h_sc'.2, h_lkt'⟩
+                   · rename_i h_blk_none
+                     -- Item 47: the adjacent-value check between the two dispatches.
+@@ -42473,6 +43043,7 @@ lemma scanLoop_grammar_prod (sc : ScannerState)
+     (h_sound : PendingKeySound.Sound sc)
+     (h_cf : ColFloor.ColFloor sc)
+     (h_lkt : ScalarWalkColFloor.LiveKeyTop sc)
++    (h_saved : SavedKey.Inv sc ∧ FlowSync.FlowSync sc)
+     (h_ok : scanLoop sc fuel = .ok tokens) :
+     ∃ sp_final : SurfPos, SLYamlStream sp_start sp_final ∧ sp_final.chars = [] := by
+   induction fuel generalizing sc sp_gram sp_block sp_flow sp_scan tokens b with
+@@ -42524,7 +43095,7 @@ lemma scanLoop_grammar_prod (sc : ScannerState)
+               h_pending', h_flag', h_corr', h_interior', h_sound', h_cf', h_lkt'⟩ :=
+         scanNextToken_accum_step sc sp_start sp_gram sp_block sp_flow sp_scan s_next
+           h_stream h_kbc h_scf h_stack h_flow h_pending h_dir_flag h_corr h_interior h_base
+-          h_mono h_sound h_cf h_lkt h_next
++          h_mono h_sound h_cf h_lkt h_saved.1 h_next
+       exact ih s_next sp_gram' sp_block' sp_flow' sp_scan' tokens
+         h_stream'
+         (ScannerCorrectness.scanNextToken_preserves_KeysBehindCursor sc s_next h_next h_kbc)
+@@ -42536,7 +43107,8 @@ lemma scanLoop_grammar_prod (sc : ScannerState)
+         -- Item 147: and its SHAPE — every push is guarded by
+         -- `col > currentIndent`, which is the strict step the new top owes the
+         -- old one, and the unwind only pops.
+-        (IndentStackMono.scanNextToken_mono h_next h_mono h_base) h_sound' h_cf' h_lkt' h_ok
++        (IndentStackMono.scanNextToken_mono h_next h_mono h_base) h_sound' h_cf' h_lkt'
++          ⟨h_saved.1.step h_saved.2 h_next, FlowSync.FlowSync_scanNextToken _ _ h_saved.2 h_next⟩ h_ok
+ 
+ /-! ## §4 Initial Stream + BOM Handling
+ 
+@@ -42798,7 +43370,7 @@ lemma scan_content_gives_stream_v2
+     seed_accum input _ rfl
+   exact scanLoop_grammar_prod _ ⟨input.toList, 0⟩ sp sp sp sp _ tokens h_stream h_kbc h_scf
+     (BlockStack.nil sp) h_flow (fun _ => h_pending) (fun hb => Bool.noConfusion hb) h_corr
+-    (fun hge => absurd hge h_fl) h_base h_mono h_sound h_cf h_lkt h
++    (fun hge => absurd hge h_fl) h_base h_mono h_sound h_cf h_lkt (SavedKey.initial input _ rfl) h
+ 
+ /-! ## §6 Gap Analysis (historical — file is sorry-free)
+ 
+diff --git a/L4YAML/Proofs/Serialization/TraceOf/ContentBridge.lean b/L4YAML/Proofs/Serialization/TraceOf/ContentBridge.lean
+index 9341dd2..b132818 100644
+--- a/L4YAML/Proofs/Serialization/TraceOf/ContentBridge.lean
++++ b/L4YAML/Proofs/Serialization/TraceOf/ContentBridge.lean
+@@ -2850,7 +2850,7 @@ lemma accum_step_key_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerSt
+   obtain ⟨g, b, f, sn, q1, q2, q3, q4, q5, q6, q7⟩ :=
+     accum_step_block sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
+       h_stream h_kbc h_scf h_stack hS h_pending h_corr h_interior h_preprocess h_dn h_fv
+-      h_str_none h_dispatch h_bare h_base h_mono h_sound h_cf h_lkt
++      h_str_none h_dispatch h_bare h_base h_mono h_sound h_cf h_lkt (fun h0 => absurd h0 (by omega))
+   have arm := q7 h_pos
+   obtain ⟨d, hd⟩ : ∃ d, sc.flowLevel = d + 1 := ⟨sc.flowLevel - 1, by omega⟩
+   have hmin : minContentIndentOf s' = minContentIndentOf sc :=
+diff --git a/L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean b/L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean
+index 8e7965b..37d5e73 100644
+--- a/L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean
++++ b/L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean
+@@ -1601,7 +1601,7 @@ open L4YAML.Proofs.Serialization.TraceOf.FlowWalk
+ open L4YAML.Proofs.ScannerPlainScalarValid
+ open L4YAML.Proofs.FlowIndexLift TPendingNode
+ 
+-/-- The ten scanner-side invariants the flow steps read, as one bundle: each is preserved by
++/-- The scanner-side invariants the fold reads, as one bundle: each is preserved by
+ `scanNextToken` given the others. -/
+ structure ScanBundle (s : ScannerState) : Prop where
+   kbc : ScannerCorrectness.KeysBehindCursor s
+@@ -1614,6 +1614,7 @@ structure ScanBundle (s : ScannerState) : Prop where
+   akpi : AllKeysPlaceholderInv s
+   fpsv : FlowContextPSV s.tokens
+   fni : FlowNestingInv s
++  saved : StreamAccum.SavedKey.Inv s ∧ FlowSync.FlowSync s
+ 
+ /-- The bundle rides every scanner step. -/
+ lemma ScanBundle.step {s s' : ScannerState} (hok : scanNextToken s = .ok (some s')) (b : ScanBundle s) :
+@@ -1624,7 +1625,8 @@ lemma ScanBundle.step {s s' : ScannerState} (hok : scanNextToken s = .ok (some s
+     StaleCursorFloor.scanNextToken_preserves_StaleKeyCursorFloor s s' hok b.scf,
+     IndentStackBase.scanNextToken_base hok b.base,
+     IndentStackMono.scanNextToken_mono hok b.mono b.base, hs, hc,
+-    ColFloor.scanNextToken_preserves_LiveKeyTop s s' hok b.lkt b.cf b.base, h3, h1, h2⟩
++    ColFloor.scanNextToken_preserves_LiveKeyTop s s' hok b.lkt b.cf b.base, h3, h1, h2,
++    ⟨b.saved.1.step b.saved.2 hok, FlowSync.FlowSync_scanNextToken _ _ b.saved.2 hok⟩⟩
+ 
+ /-- The S side of the fold's state at depth 0: the tuple `scanNextToken_accum_step` rides, with its
+ directive flag. -/
+@@ -1645,7 +1647,7 @@ lemma SDepth0.step {sp_start : SurfPos} {sc s' : ScannerState} (hok : scanNextTo
+   obtain ⟨bb, g, bl, fl, sn, h1, h3, h4, h5, h6, h2⟩ := h
+   obtain ⟨g', bl', fl', sn', b', q1, q2, q3, q4, q5, q6, _⟩ :=
+     scanNextToken_accum_step sc sp_start g bl fl sn s' h1 b.kbc b.scf h2 h3 (fun _ => h4) h5 h6
+-      (fun h => by omega) b.base b.mono b.sound b.cf b.lkt hok
++      (fun h => by omega) b.base b.mono b.sound b.cf b.lkt b.saved.1 hok
+   exact ⟨b', g', bl', fl', sn', q1, q3, q4 h0', q5, q6, q2⟩
+ 
+ /-- The outer park's route, frozen at the base `[` / `{`: a finished flow node at `sp_base`, read at
+@@ -4503,7 +4505,8 @@ lemma scanSeed_depth0 (input : String) :
+   obtain ⟨s_fpsv, s_fni, s_akpi⟩ := L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv input (scanSeed input) rfl
+   refine ⟨?_, ⟨false, sp, sp, [], [], [], ⟨?_, ?_⟩, .noPending sp [] h_col h_prefix rfl h_dir h_key, h_corr, nofun⟩,
+     ⟨false, sp_s, sp_s, sp_s, sp_s, s1, s_fl, s_pn, nofun, s_corr, .nil sp_s⟩,
+-    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni⟩⟩
++    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni,
++      StreamAccum.SavedKey.initial input _ rfl⟩⟩
+   · have : ∀ sc : ScannerState, sc.flowLevel = 0 → (sc.emit .streamStart).flowLevel = 0 := by
+       intro sc hsc; simp [ScannerState.emit, hsc]
+     unfold scanSeed
+diff --git a/Tests/AdversarialInstantiation.lean b/Tests/AdversarialInstantiation.lean
+index cbd8214..4e09f16 100644
+--- a/Tests/AdversarialInstantiation.lean
++++ b/Tests/AdversarialInstantiation.lean
+@@ -23060,12 +23060,13 @@ lemma park_openFacts (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) (s_
+   obtain ⟨sp_s, q1, s_kbc, s_scf, s_fl, s_pn, s_corr, s_n1, s_base, s_mono, s_sound, s_cf, s_lkt⟩ :=
+     L4YAML.Proofs.StreamAccum.seed_accum "--- [a]" (StreamBridge.scanSeed "--- [a]") rfl
+   obtain ⟨s_fpsv, s_fni, s_akpi⟩ := L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv "--- [a]" (StreamBridge.scanSeed "--- [a]") rfl
++  have h_saved := SavedKey.initial "--- [a]" (StreamBridge.scanSeed "--- [a]") rfl
+   have hb1 : ScanBundle s1 := ScanBundle.step h_ok
+-    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni⟩
++    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni, h_saved⟩
+   obtain ⟨g', bl', fl', sn', b', a1, a2, a3, a4, a5, a6, _⟩ :=
+     scanNextToken_accum_step (StreamBridge.scanSeed "--- [a]") ⟨"--- [a]".toList, 0⟩ sp_s sp_s sp_s sp_s s1
+       (b := false) q1 s_kbc s_scf (.nil sp_s) s_fl (fun _ => s_pn) nofun s_corr (fun h => absurd h s_n1)
+-      s_base s_mono s_sound s_cf s_lkt h_ok
++      s_base s_mono s_sound s_cf s_lkt h_saved.1 h_ok
+   have hd : (match stateAt "--- [a]" 1 with
+       | some s => decide (s.flowLevel = 0 ∧ s.directivesPresent = false ∧ s.input = "--- [a]" ∧ s.offset = 3 ∧
+           s.col = 3 ∧ s.needIndentCheck = false ∧ s.peek? = some ' ')
+@@ -23302,7 +23303,8 @@ lemma seed_openFacts (input : String) (s_prep : ScannerState) (c : Char)
+     | nil sp tl => exact ⟨#[], 0, KmSound.empty _ 0, fun n _ => ⟨.nil _ _, by omega⟩⟩
+     | «open» d ks km tl sp_block sp_cur h => cases h
+   exact ⟨sp, sp, sp, sp, sp, sp, [], [], 0, s1, .nil sp, h_flowT, s_pn, s_corr,
+-    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni⟩,
++    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni,
++      SavedKey.initial input _ rfl⟩,
+     .single _ sp sp sp [] [] h_prefix (.none _) (.nil _), by simpa using h_go,
+     .inr (.inl ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_prefix⟩)⟩
+ 
+@@ -29679,6 +29681,37 @@ def atFirstProp (rs : List String) : Nat × Nat × Nat := Id.run do
+ def g1 : Bool := tally.2.2.1 == 0 && tally.2.2.2.1 == 0 && tally.2.2.2.2.2 == 0
+ def g2 : Bool := (atFirstProp P215.underMapValue).1 == 0 && (atFirstProp P215.sharedColumn).1 == 3
+ end P217
++namespace SavedKeyTest
++open L4YAML L4YAML.Scanner
++/-- Inspect the suffix after the two reserved slots, before the colon overwrites them. -/
++def clearAfter (s : ScannerState) (k : SimpleKeyState) : Bool :=
++  k.tokenIndex + 2 ≤ s.tokens.size &&
++  !(s.tokens.extract (k.tokenIndex + 2) s.tokens.size).any (·.val == .blockEntry)
++
++/-- The dash's key really is dirty. Using its index in the new state would fail the test. -/
++def replacement : Bool := Id.run do
++  let [_, _, dash, key, value] := P166.statesOf ":\n-\na:" | return false
++  return dash.simpleKey.possible && dash.simpleKeyAllowed && !clearAfter dash dash.simpleKey &&
++    key.simpleKey.possible && !key.simpleKeyAllowed && !clearAfter key dash.simpleKey &&
++    clearAfter key key.simpleKey && P217.G key key.simpleKey.pos.col &&
++    !P217.G value key.simpleKey.pos.col
++
++def resolves (row : String) : Bool := Id.run do
++  let states := P166.statesOf row
++  for (pre, post) in states.zip states.tail do
++    if pre.flowLevel != 0 then continue
++    let .ok (some (s, ':')) := scanNextToken_preprocess pre | continue
++    let k := s.simpleKey
++    return k.possible && k.pos.offset < s.offset && clearAfter s k &&
++      post.tokens[k.tokenIndex + 1]?.map (·.val) == some .key && !P217.G post k.pos.col
++  return false
++
++def test (state : IO.Ref TestCollector) : IO Unit := do
++  check state "saved key: the dash's stale index fails and the replacement stops the walk" replacement
++  check state "saved key: a property alone supplies the key" (resolves "&p : v")
++  check state "saved key: two flow closes restore the outer key" (resolves "[{k: v}]: b")
++end SavedKeyTest
++
+ namespace P217Test
+ def testTailGuard (state : IO.Ref TestCollector) : IO Unit := do
+   check state "P217 G1 observed, 2989 steps: the guard is false behind a `:` (211), does not turn true without a `-`, and is true where a `-` lands on a completed node at the level's column (42)" P217.g1
+@@ -30509,6 +30542,7 @@ def collectTests : IO VerifiedSuiteResult := do
+   P214Test.testResumeStays state
+   P215Test.testRunBehindProps state
+   P216Test.testSeqOpenSteps state
++  SavedKeyTest.test state
+   P217Test.testTailGuard state
+   P218Test.testColonStays state
+   P219Test.testImplicitColons state
+diff --git a/Tests/Guards/Proofs/ArmDemandLedger.lean b/Tests/Guards/Proofs/ArmDemandLedger.lean
+index 502773a..e135b0b 100644
+--- a/Tests/Guards/Proofs/ArmDemandLedger.lean
++++ b/Tests/Guards/Proofs/ArmDemandLedger.lean
+@@ -175,7 +175,8 @@ lemma colon_fires_from_any_park
+         (if s_prep.allowDirectives then
+           { s_prep with allowDirectives := false, documentEverStarted := true }
+         else s_prep) ':' = .ok (some s'))
+-    (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc) :
++    (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc)
++    (h_saved : SavedKey.Inv sc) :
+     ∃ sp_gram' sp_block' sp_flow' sp_scan',
+       SLYamlStream sp_start sp_gram' ∧
+       BlockStack sp_gram' sp_block' ∧
+@@ -192,5 +193,6 @@ lemma colon_fires_from_any_park
+     -- Item 287: the consumer takes the punt as a builder, told what an inline
+     -- residue at the park is; this route's punt is already the conclusion.
+     h_kbc h_scf h_live (fun _ => h_punt) hcorr_prep hcorr_result h_corr h_sound h_mono h_noflow h_preprocess h_dispatch h_cf h_lkt
++    (h_saved.preprocess h_preprocess)
+ 
+ end Tests.Guards.ArmDemandLedger
+diff --git a/Tests/Guards/Proofs/ArmSpendCensus.lean b/Tests/Guards/Proofs/ArmSpendCensus.lean
+index 892c869..3e2bb90 100644
+--- a/Tests/Guards/Proofs/ArmSpendCensus.lean
++++ b/Tests/Guards/Proofs/ArmSpendCensus.lean
+@@ -282,7 +282,7 @@ def expectedBinders : List String :=
+ -- arm's shape (`simpleKeyAllowed = true ∧ … ∨ KeyAfterValueLayout sc`); `accum_step_flow` forwards the gap tuple's
+ -- `h_klay` into it at the two nested-open sites, which the census reads as a DECLINE (no `Or.inl` written).
+ def expectedTally : String :=
+-  "edges=115 skipped=41 DECLINE=22 FIELD=7 PAY=17 RELAY=37 VIA=32"
++  "edges=123 skipped=41 DECLINE=22 FIELD=7 PAY=19 RELAY=43 VIA=32"
+ 
+ run_cmd do
+   let env ← getEnv
+@@ -316,7 +316,7 @@ run_cmd do
+ -- each (the `h_outer` decision moved from the park's cover to the prepared register).
+ -- Item 604: 10 → 12 and 6 → 8 — each landing reads the save twice more, as the fresh-key premise of the cover it relays.
+ def expectedProjections : List String :=
+-  [ "12 accum_block_on_pendingBlockContent", "8 accum_block_on_closeThenBlock" ]
++  [ "11 accum_block_on_closeThenBlock", "15 accum_block_on_pendingBlockContent" ]
+ 
+ run_cmd do
+   let (es, _) ← armEdges ``L4YAML.Proofs.StreamAccum.landing_or_park_ska
+diff --git a/Tests/Guards/Proofs/CapstonePathAudit.lean b/Tests/Guards/Proofs/CapstonePathAudit.lean
+index 53a224f..ec34a5a 100644
+--- a/Tests/Guards/Proofs/CapstonePathAudit.lean
++++ b/Tests/Guards/Proofs/CapstonePathAudit.lean
+@@ -49,7 +49,7 @@ def expectedSummary : String :=
+   -- Item 602: positions 252 → 253, unresolved 67 → 68 — `accum_block_on_pendingContent.h_mapFV108`'s nested cover `∨ True` (see `OrTrueAudit`).
+   -- Item 604: positions 253 → 256, unresolved 68 → 71, on the owner's word (2026-12-10) — the nested cover `∨ True` of `h_resV_land` at the three openers (see `OrTrueAudit`); reached +1 / +1 (`resume_cover_of_indicator`).
+   -- Item 608: positions 256 → 258, unresolved 71 → 73, on the owner's word (2026-12-10) — the nested cover `∨ True` of `pendingProps.h_closeFEV` and of `accum_block_on_closeThenBlock.h_valFV` (see `OrTrueAudit`).
+-  "positions=258 on=7 off=178 unresolved=73 on-drop=3 on-via=0 on-relay=4 on-conclusion=0 off-honest=90 off-unread=55 off-conclusion=19 off-unreached=0 on-drop-nested=0 on-via-nested=0 on-relay-nested=0 off-honest-nested=14 nested-unresolved=73 on-by-alt: True=0 PackAlt=7 PackAltG=0 off-by-alt: True=122 PackAlt=49 PackAltG=7 pack-declines: on=5 off=39 consumed=scan_content_gives_stream_v2 streamAccum-reached=1156/1266 unrooted-arms=94 arms=228 relays=138 drop-set=8/8"
++  "positions=258 on=7 off=178 unresolved=73 on-drop=3 on-via=0 on-relay=4 on-conclusion=0 off-honest=90 off-unread=55 off-conclusion=19 off-unreached=0 on-drop-nested=0 on-via-nested=0 on-relay-nested=0 off-honest-nested=14 nested-unresolved=73 on-by-alt: True=0 PackAlt=7 PackAltG=0 off-by-alt: True=122 PackAlt=49 PackAltG=7 pack-declines: on=5 off=39 consumed=scan_content_gives_stream_v2 streamAccum-reached=1193/1304 unrooted-arms=94 arms=228 relays=138 drop-set=8/8"
+ 
+ def expectedOn : List String :=
+   -- Item 519: the four flow-close splits are PAID from `vslot` (shrink: `pendingContent.h_vpack` on-relay DECLINE 4 → 2).
+diff --git a/Tests/Guards/Proofs/CloseStackCover.lean b/Tests/Guards/Proofs/CloseStackCover.lean
+index 25094c2..a8bf12d 100644
+--- a/Tests/Guards/Proofs/CloseStackCover.lean
++++ b/Tests/Guards/Proofs/CloseStackCover.lean
+@@ -1185,7 +1185,7 @@ def expectedLine : String :=
+   -- 2026-12-03 (item 561): nodes 125599 → 125595 — `scan_content_gives_stream_v2`'s proof term, its seed now `seed_accum` (cause inferred: the only walked proof that changed).
+   -- Item 602: nodes 126759 → 126840 — `accum_block_pending` and `accum_block_on_pendingContent` relay `h_framesV`'s cover through `h_mapFV108`.
+   -- Item 608: doorUses 49 → 52, doorDropped 23 → 26 (`pendingProps.h_closeFEV`, see `expectedDoor`); nodes 127133 → 128931 — the cover relays through `pendingProps.h_closeFEV` and `h_valFV`.
+-  "positions=25 ctorFields=7 lemParams=24 lemmas=20 walked=26 doors=9 rows=128 ctorRows=49 lemRows=50 localRows=4 fnRows=19 fnpRows=4 valRows=2 coverTypes=5 mentions=0 pbc=6 pbcRelay=6 pbcPaid=0 pbcPunt=0 pbcCoverPunt=0 pb=7 pbRelay=3 pbPaid=4 pbPunt=0 pbCoverPunt=0 pmv=6 pmvRelay=4 pmvPaid=1 pmvPunt=0 pmvCoverPunt=1 valF=11 valFRelay=2 valFPaid=0 valFPunt=9 contentPaid=6 contentPunt=13 contentCoverPunt=4 contentLemma=0 contentOpen=2 contentPos=17 entryPaid=6 entryPunt=13 entryCoverPunt=4 entryLemma=0 entryOpen=2 entryPos=17 eight=8 eightPB=4 eightPBC=4 eightIndents=0 eightTop=8 eightFloor=0 eightMinCI=0 eightNic=8 eightPrep=8 eightCover=8 doorUses=52 doorKept=9 doorForgotten=17 doorDropped=26 doorsOther=5 nodes=128931"
++  "positions=25 ctorFields=7 lemParams=24 lemmas=20 walked=26 doors=9 rows=128 ctorRows=49 lemRows=50 localRows=4 fnRows=19 fnpRows=4 valRows=2 coverTypes=5 mentions=0 pbc=6 pbcRelay=6 pbcPaid=0 pbcPunt=0 pbcCoverPunt=0 pb=7 pbRelay=3 pbPaid=4 pbPunt=0 pbCoverPunt=0 pmv=6 pmvRelay=4 pmvPaid=1 pmvPunt=0 pmvCoverPunt=1 valF=11 valFRelay=2 valFPaid=0 valFPunt=9 contentPaid=6 contentPunt=13 contentCoverPunt=4 contentLemma=0 contentOpen=2 contentPos=17 entryPaid=6 entryPunt=13 entryCoverPunt=4 entryLemma=0 entryOpen=2 entryPos=17 eight=8 eightPB=4 eightPBC=4 eightIndents=0 eightTop=8 eightFloor=0 eightMinCI=0 eightNic=8 eightPrep=8 eightCover=8 doorUses=52 doorKept=9 doorForgotten=17 doorDropped=26 doorsOther=5 nodes=128993"
+ 
+ /-! ## §6 The reading -/
+ 
+diff --git a/Tests/Guards/Proofs/DeadDeclarationCensus.lean b/Tests/Guards/Proofs/DeadDeclarationCensus.lean
+index b9d789d..0a20057 100644
+--- a/Tests/Guards/Proofs/DeadDeclarationCensus.lean
++++ b/Tests/Guards/Proofs/DeadDeclarationCensus.lean
+@@ -206,7 +206,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
+ -- `TKeyFrames0`, `levelsOf_open_keyColon`, `keyColon_of_keyFrames0`, `keyContent_of_landing`,
+ -- `keyContent_of_frames0`, reached from the adversarial file only; A-orphan 87 unmoved.
+ def expectedDeadCensus : String :=
+-  "population=14323 thm=10362 def=2569 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6186 thm=4421 A-campaign=1351 A-orphan=87 C-api=1248 D-test-only=483 B-roster=3104 thm=2843 cluster-roots=1453"
++  "population=14361 thm=10395 def=2574 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6163 thm=4399 A-campaign=1352 A-orphan=87 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
+ 
+ /-- `B-roster=N` out of the summary. -/
+ def rosterCount (summary : String) : Option Nat := do
+diff --git a/Tests/Guards/Proofs/DeadDeclarationRoster.lean b/Tests/Guards/Proofs/DeadDeclarationRoster.lean
+index 7b2dc08..24c7bd6 100644
+--- a/Tests/Guards/Proofs/DeadDeclarationRoster.lean
++++ b/Tests/Guards/Proofs/DeadDeclarationRoster.lean
+@@ -397,7 +397,6 @@ L4YAML.Proofs.Indexed.EmitterScannability.EmitScans.scanNextTokenIx_maintains_No
+ L4YAML.Proofs.ParserNodeProofs.addAnchor_decls thm
+ L4YAML.Proofs.ScannerBound.skipDocEndWhitespace_BoundInv thm
+ L4YAML.Proofs.DumpRoundTrip.dump_literal_honored thm
+-L4YAML.Proofs.ScannerFlowCollection.scanFlowMappingEnd_flow_sync thm
+ L4YAML.Proofs.Acceptance.PlainEntryOk ind
+ L4YAML.Proofs.Acceptance.isNbJson_ne_cr thm
+ _private.L4YAML.Proofs.Parser.ParserNodeProofs.0.any_name_implies_findSome_isSome'.Array.any_true_findSome_isSome thm
+@@ -485,7 +484,6 @@ L4YAML.Proofs.Indexed.EmitterScannability.FilteredGrowth.dispatchFlowIndicators_
+ L4YAML.Proofs.EmitterScannability.emitPairList_toList_ne_nil thm
+ L4YAML.Proofs.Indexed.ScannerCorrectness.scanKeyIx_preserves_ScanInvIx thm
+ L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_hasMore thm
+-L4YAML.Proofs.FlowSync.FlowSync_flowMappingStart thm
+ L4YAML.Scanner.Indexed.scanBlockEntryIx_offset_monotonic thm
+ L4YAML.Proofs.EmitterScannability.FlowMonoChain_maintains_NoOverwriteAt thm
+ L4YAML.Proofs.RoundTrip.contentEq_refl_empty_map thm
+@@ -548,7 +546,6 @@ L4YAML.Proofs.Acceptance.BodyTail.blanks ctor
+ L4YAML.Proofs.Indexed.WellBehaved.parseSinglePairMapping_pos_mono_ix thm
+ L4YAML.Proofs.ColFloor.skipToContent_id_of_content thm
+ L4YAML.Proofs.Indexed.ScannerCorrectness.scanLoopIx_ordered thm
+-L4YAML.Proofs.FlowSync.FlowSync_mk' thm
+ L4YAML.Proofs.EmitterScannability.recseqbody_head_seq_project thm
+ L4YAML.Proofs.EmitterScannability.trailingNodeRun?_push_none thm
+ L4YAML.Proofs.EmitterScannability.seqLocated_of_recseqbody thm
+@@ -659,7 +656,6 @@ L4YAML.Proofs.Indexed.WellBehaved.parseBlockSequenceLoop_pos_mono_ix thm
+ L4YAML.Proofs.CommentProperties.classifyDocumentComments_preserves_directives thm
+ L4YAML.Scanner.Indexed.collectPlainScalarLoopIx_flow_indicator thm
+ L4YAML.Scanner.Indexed.hexStringValue_push thm
+-L4YAML.Proofs.ScannerContracts.scanFlowMappingStart_flow_sync thm
+ L4YAML.Proofs.Indexed.EmitterScannability.Basic.CursorSurfCorrIx.col_eq thm
+ L4YAML.Proofs.FoldNewlines.cForbidden_first_char thm
+ L4YAML.Proofs.Acceptance.skipSpacesLoop_prefix_accepts thm
+@@ -692,7 +688,6 @@ L4YAML.Proofs.RegisterWitness.scanFlowEntry_witness thm
+ L4YAML.Proofs.DocStartLive.lastReal_nil thm
+ L4YAML.Proofs.DumpRoundTrip.isPlainSafe_trailing_space thm
+ L4YAML.Proofs.Acceptance.PlainCharOk.colonSafe ctor
+-L4YAML.Proofs.ScannerFlowCollection.scanFlowSequenceEnd_flow_sync thm
+ L4YAML.Proofs.Indexed.ScannerCorrectness.scanLoopIx_increases_tokens thm
+ L4YAML.Proofs.Indexed.EmitterScannability.FilteredGrowth.scanTagDirective_new_token_eqIx thm
+ L4YAML.Proofs.ScannerIndent.advance_newline_line thm
+@@ -855,7 +850,6 @@ L4YAML.Proofs.Acceptance.GStar_SLEmptyOk_col thm
+ L4YAML.Proofs.Indexed.WellBehaved.flowNestingIx_pos_after_flow_start thm
+ L4YAML.Proofs.DocStartLive.Shape_append_ph thm
+ L4YAML.Proofs.Acceptance.BlockStopOk.toBodyTail thm
+-L4YAML.Proofs.FlowSync.FlowSync_dispatchStructural thm
+ L4YAML.Proofs.Indexed.NodeProofs.AG0 def
+ L4YAML.Proofs.EmitterScannability.scanFlowSequenceStart_first_filtered_token thm
+ L4YAML.Proofs.ScannerScalar.emitAt_then_setFlags_preserves_wellFormed thm
+@@ -890,7 +884,6 @@ L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanFlowSequenceEndIx_ex
+ L4YAML.Proofs.CouplingBridge.option_beq_none_absurd thm
+ L4YAML.Proofs.StructureProduction.scanFlowEntry_glit thm
+ L4YAML.Proofs.RoundTripComposition.roundtrip_newline thm
+-L4YAML.Proofs.FlowSync.FlowSync_dispatchContent thm
+ L4YAML.Proofs.EmitterScannability.scanNextToken_checkBareDocument_ok_of_landingLevel thm
+ L4YAML.Proofs.DocStartLive.Shape_nil thm
+ L4YAML.Proofs.Acceptance.fuel_of_corr thm
+@@ -1305,7 +1298,6 @@ L4YAML.Proofs.StreamAccum.danglingPark_refutes_eof thm
+ L4YAML.Proofs.Indexed.NodeProofs.AG.of_eq thm
+ L4YAML.Proofs.Indexed.EmitterScannability.FilteredGrowth.scanAnchorOrAliasIx_new_not_placeholderIx thm
+ L4YAML.Proofs.EmitterScannability.flowSubrangesOk_seq_floor_rejects_crossMatched_window thm
+-L4YAML.Proofs.FlowSync.FlowSync_scanNextToken thm
+ L4YAML.Proofs.CommentProperties.resolve_deterministic thm
+ L4YAML.Proofs.EmitterScannability.scanNextToken_preserves_position_specific_flow thm
+ L4YAML.Proofs.Indexed.WellBehaved.Scannable_true_implies_false thm
+@@ -1337,7 +1329,6 @@ L4YAML.Proofs.CharClass.ofNat_eq_zero_iff_of_isValidChar thm
+ L4YAML.Proofs.Indexed.EmitterScannability.ScanChain.ScanChainIx.to_scanLoopIx_exists thm
+ L4YAML.Proofs.CommentProperties.dumpDocumentWithComments_stripComments thm
+ L4YAML.Proofs.ScannerDoubleQuoted.escapeHex2_no_cr_bounded thm
+-L4YAML.Proofs.FlowSync.FlowSync_preprocess thm
+ L4YAML.Proofs.EmitterScannability.mapBodyProps_of_windowed_safebody thm
+ L4YAML.Proofs.Indexed.ScannerCorrectness.push_start_offset_eq thm
+ L4YAML.Scanner.Indexed.applyChomp_clip_of_not_endsWith thm
+@@ -1641,7 +1632,6 @@ L4YAML.Proofs.CommentProperties.compose_value_classifyDocumentComments_eq thm
+ L4YAML.Proofs.SchemaResolution.scalarType_not_seq thm
+ L4YAML.Proofs.ScannerIndentStack.pushSequenceIndent_preserves_sentinel thm
+ L4YAML.Proofs.Acceptance.DQBreakOk.length_lt thm
+-L4YAML.Proofs.FlowSync.FlowSync_dispatchBlock thm
+ L4YAML.Proofs.ScannerProofs.flowSeqStart_not_isVirtual thm
+ L4YAML.Proofs.EmitterScannability.seqRoot_seqPathAllSeq thm
+ L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanNextTokenIx_dispatchBlockIndicators_maintains_SKAFIx thm
+@@ -1692,7 +1682,6 @@ L4YAML.Proofs.DumpRoundTrip.dump_scalar_tag_anchor thm
+ L4YAML.Proofs.Indexed.ScannerCorrectness.SimpleKeyAboveIx_of_cleared_mono thm
+ L4YAML.Proofs.ScannerEkStack.skipDocEndWhitespace_preserves_explicitKeyStack thm
+ L4YAML.Proofs.DocumentContracts.atMostOneYaml_single thm
+-L4YAML.Proofs.ScannerContracts.advance_preserves_flowStack thm
+ L4YAML.Proofs.Acceptance.scanPlainScalar_accepts_multi thm
+ L4YAML.Proofs.FoldNewlines.cForbidden_dot_newline thm
+ L4YAML.Proofs.Indexed.EmitterScannability.FilteredGrowth.filtered_grows_of_any_newIx thm
+@@ -1701,7 +1690,6 @@ L4YAML.Proofs.BlockScalarContracts.newline_not_header_char thm
+ L4YAML.Proofs.Indexed.Composition.parses_block_map_two_lines thm
+ L4YAML.Proofs.ScannerProofs.streamStart_isVirtual thm
+ L4YAML.Proofs.Indexed.ScannerCorrectness.scanDocumentEndIx_preserves_AllKeysValidIx thm
+-L4YAML.Proofs.FlowSync.FlowSync_flowSequenceEnd thm
+ L4YAML.Proofs.RoundTrip.emit_scalar_with_backslash thm
+ L4YAML.Proofs.Acceptance.skipSpacesLoop_accepts thm
+ L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.advance_flowStack thm
+@@ -1772,7 +1760,6 @@ L4YAML.Proofs.Acceptance.isNsHexDigit_ne_cr thm
+ L4YAML.Proofs.ScalarProduction.isPlainSafe_to_plainChar_basic thm
+ L4YAML.Proofs.EmitterScannability.underIndentedFlowValuePos?_none_of_no_run thm
+ L4YAML.Proofs.EscapeResolution.isNamedEscapeChar_psep thm
+-L4YAML.Proofs.FlowSync.FlowSync_flowMappingEnd thm
+ L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanFlowEntryIx_preserves_explicitKeyStack thm
+ L4YAML.Proofs.CommentRoundTrip.Classification.dumpCommentLine_structure thm
+ L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.saveSimpleKeyIx_id_of_flow_ska_false_ek_none thm
+@@ -2019,7 +2006,6 @@ L4YAML.Proofs.EmitterScannability.seqWindow_flowBodyContent_general thm
+ L4YAML.Proofs.EndToEndCorrectness.parseYamlIx_implies_valid_stream thm
+ L4YAML.Scanner.Indexed.skipToContent_progress thm
+ L4YAML.Proofs.EmitterScannability.scanLoop_checkDanglingNode_ok_of_inFlow thm
+-L4YAML.Proofs.ScannerContracts.scanFlowSequenceStart_flow_sync thm
+ L4YAML.Proofs.Indexed.WellBehaved.flowBracketBalanceIx_compose_zero thm
+ L4YAML.Proofs.DocumentContracts.isDocumentBoundary def
+ L4YAML.Proofs.PreprocessProduction.skipToContent_col0_prod thm
+@@ -2037,7 +2023,6 @@ L4YAML.Proofs.EmitterScannability.flowSubrangesOk_of_window_producers thm
+ L4YAML.Proofs.ScannerIndentStack.pushSequenceIndent_preserves_offset_le thm
+ L4YAML.Proofs.CommentProperties.emitWithComments_no_comments thm
+ L4YAML.Proofs.IndentStackCover.scanNextToken_cover thm
+-L4YAML.Proofs.ScannerContracts.emit_preserves_flowStack thm
+ L4YAML.Proofs.EmitterScannability.recmappair_window thm
+ L4YAML.Proofs.RoundTripComposition.roundtrip_plain_hello thm
+ L4YAML.Proofs.DocumentProduction.doc_end_comments_give_suffix thm
+@@ -2097,7 +2082,6 @@ L4YAML.Proofs.DumpRoundTrip.dumpDocuments_two thm
+ L4YAML.Proofs.Indexed.Grammable.parseStreamIx_output_grammable thm
+ L4YAML.Proofs.EmitterScannability.MapInteriorSeparators'_descend thm
+ L4YAML.Proofs.Acceptance.PlainOneLineOk ind
+-L4YAML.Proofs.FlowSync.FlowSync_flowSequenceStart thm
+ L4YAML.Proofs.Indexed.EmitterScannability.ScanChain.scanLoopIx_eof_eq thm
+ L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.saveSimpleKeyIx_indents thm
+ L4YAML.Proofs.Indexed.WfaProofs.parseDocument_tokens_eq_ix thm
+@@ -2176,7 +2160,6 @@ L4YAML.Proofs.DumpRoundTrip.dump_empty_flow_seq thm
+ L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.AllTokensOnLineIx_scanFlowMappingEndIx thm
+ L4YAML.Proofs.FlowKeyLift.flowMapEntry_toKey thm
+ L4YAML.Proofs.Acceptance.DQCharOk ind
+-L4YAML.Proofs.FlowSync.FlowSync.consumeBOM thm
+ L4YAML.Proofs.Completeness.parseYaml_a_value thm
+ L4YAML.Proofs.CommentRoundTrip.commentRoundTrips def
+ L4YAML.Proofs.SurfaceCoupling.cr_gives_SBBreak thm
+@@ -2294,7 +2277,6 @@ L4YAML.Proofs.EmitterScannability.processEscape_named_ok thm
+ L4YAML.Proofs.Indexed.NodeProofs.parseBlockMapping_ag thm
+ L4YAML.Proofs.ScannerIndent.AdvancedNSpaces ind
+ L4YAML.Proofs.RoundTripComposition.roundtrip_nested_seq_in_map thm
+-L4YAML.Proofs.ScannerContracts.scanFlowSequenceStart_simpleKeyStack_sync thm
+ L4YAML.Proofs.Indexed.ScannerCorrectness.skipToContentS_preserves_AllKeysValidIx thm
+ L4YAML.Proofs.EmitterScannability.WClean.mono thm
+ L4YAML.Scanner.Indexed.roundtrip_flow_seq_two thm
+@@ -2356,7 +2338,6 @@ L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanNextTokenIx_preproce
+ L4YAML.Proofs.StreamAccum.nodeSlotAwaited_false_of_landing thm
+ L4YAML.Proofs.RoundTrip.emit_scalar_hello thm
+ L4YAML.Proofs.CommentProperties.compose_strip_all_comm thm
+-L4YAML.Proofs.FlowSync.FlowSync_dispatchFlow thm
+ L4YAML.Proofs.Acceptance.SBBreakOk.lf ctor
+ L4YAML.Proofs.Indexed.ScannerCorrectness.scanNextTokenIx_dispatchStructural_preserves_AllKeysValidIx thm
+ L4YAML.Proofs.EmitterScannability.escapeString_no_linebreak thm
+@@ -2374,7 +2355,6 @@ L4YAML.Proofs.NodeProduction.SFlowNode_plain_blockIn_to_flowOut_minimal thm
+ L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanKeyIx_preserves_flowStack thm
+ L4YAML.Proofs.Acceptance.LineCharOk.toNbChar thm
+ L4YAML.Proofs.EmitterScannability.mapEnclosed_descend thm
+-L4YAML.Proofs.FlowSync.FlowSync def
+ L4YAML.Proofs.Indexed.EmitterScannability.ScanChain.ScanChainIx.offset_monotonic_weak thm
+ L4YAML.Proofs.Acceptance.DQBreakOk.escaped ctor
+ L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanFlowMappingEndIx_flowStack thm
+@@ -2916,7 +2896,6 @@ L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanNextTokenIx_preproce
+ L4YAML.Proofs.RoundTrip.contentEq_ignores_collection_style thm
+ L4YAML.Proofs.Acceptance.consumeNewline_accepts thm
+ L4YAML.Proofs.Indexed.NodeProofs.AG0.of_anchors_eq thm
+-L4YAML.Proofs.ScannerContracts.emit_preserves_simpleKeyStack thm
+ L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.SimpleKeyAboveFloorIx_of_cleared_preserved thm
+ L4YAML.Proofs.EmitterScannability.SavedKeyDoesntResolve.toFlowMonoChain thm
+ L4YAML.Proofs.FlowAdjacencyIx.checkFlowAdjacencyIx_ok_of_sepChar thm
+@@ -3050,7 +3029,6 @@ L4YAML.Proofs.StructureProduction.isPrintableBool_of_ascii thm
+ L4YAML.Scanner.Indexed.foldBlockContent_empty thm
+ L4YAML.Proofs.Acceptance.atDocBoundary_false_of_corr thm
+ L4YAML.Scanner.Indexed.collectPlainScalarLoopIx_linebreak_flow_continue thm
+-L4YAML.Proofs.FlowSync.FlowSync.emit thm
+ L4YAML.Proofs.Indexed.Composition.parses_plain_x thm
+ L4YAML.Scanner.Indexed.skipCommentText_terminates thm
+ L4YAML.Proofs.Acceptance.PlainFirstOk.toSNsPlainFirst thm
+@@ -3073,7 +3051,6 @@ L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanFlowMappingStartIx_e
+ L4YAML.Proofs.EscapeResolution.escape_linefeed thm
+ L4YAML.Scanner.Indexed.ScannerStateIx.emit_inFlow thm
+ L4YAML.Proofs.Acceptance.not_space_tab_of_break thm
+-L4YAML.Proofs.ScannerContracts.scanFlowMappingStart_simpleKeyStack_sync thm
+ L4YAML.Proofs.EmitterScannability.scanValue_preserves_position_specific_flow thm
+ L4YAML.Scanner.Indexed.peekIsIndentChar_implies_hasMore thm
+ L4YAML.Proofs.Indexed.NodeProofs.parseFlowMappingLoop_ag thm
+diff --git a/Tests/Guards/Proofs/DispatchPrice.lean b/Tests/Guards/Proofs/DispatchPrice.lean
+index ce85cc7..8a79f2a 100644
+--- a/Tests/Guards/Proofs/DispatchPrice.lean
++++ b/Tests/Guards/Proofs/DispatchPrice.lean
+@@ -444,7 +444,7 @@ def expectedSteps : String :=
+ -- 2026-12-10 (item 598): stepHolders 2162 → 2166 (2167 with item 597), `scanNextToken_preprocess` decls 274 → 278 — `levelsOf_open_of_right`, `rootOpen_of_landing`, `rootOpen_of_frames0` and `rootOpen_of_docStart` hold the preprocess step.
+   -- Item 604: +4 / +2 — the four `…_cover_at` lemmas hold a step, `dispatchBlockIndicators_cover_at` and `resume_cover_of_indicator` the dispatch.
+   -- Item 609: +2 / 0, `scanNextToken_preprocess` decls 285 → 287 — `open_of_landing` and `nestedOpen_of_park` hold the preprocess step.
+-  "stepHolders=2194 dispHolders=447 dispTwoCorr=44 fns=75 fnsIx=26"  -- item 619: +4, `levelsOf_open_keyColon`, `keyColon_of_keyFrames0`, `keyContent_of_landing`, `keyContent_of_frames0` hold the preprocess step  -- item 618: +3, `colonStay_of_landing`, `colonStay_of_finished`, `colonStay_of_frames0` hold the preprocess step  -- item 614: +4, `levelsOf_preprocess_suffix`, `stay_of_landing`, `resumeStay_of_finished`, `resumeStay_of_frames0` hold the preprocess step  -- item 612: +2, `marker_of_park` and `marker_of_frames0` hold the preprocess step  -- item 597: +1 / +1, `seqTop_refuted_at_colon_cleared` holds the `:` dispatch  -- item 574: +1 / +1, `dispatchStructural_of_boundary` (ForbiddenFree) holds the structural dispatch  -- item 566, review: +1 / +1, `content_offset_pos` holds a content dispatch (its decls 199 → 200)  -- item 566: +3, `preprocess_goOut`, `open_facts_of_depth0`, `flow_open_of_depth0` (the first two hold a preprocess: decls 263 → 265; cause inferred from the statements)  -- item 561: +1, `SDepth0.step` holds one `scanNextToken`; 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
++  "stepHolders=2211 dispHolders=454 dispTwoCorr=44 fns=75 fnsIx=26"  -- item 619: +4, `levelsOf_open_keyColon`, `keyColon_of_keyFrames0`, `keyContent_of_landing`, `keyContent_of_frames0` hold the preprocess step  -- item 618: +3, `colonStay_of_landing`, `colonStay_of_finished`, `colonStay_of_frames0` hold the preprocess step  -- item 614: +4, `levelsOf_preprocess_suffix`, `stay_of_landing`, `resumeStay_of_finished`, `resumeStay_of_frames0` hold the preprocess step  -- item 612: +2, `marker_of_park` and `marker_of_frames0` hold the preprocess step  -- item 597: +1 / +1, `seqTop_refuted_at_colon_cleared` holds the `:` dispatch  -- item 574: +1 / +1, `dispatchStructural_of_boundary` (ForbiddenFree) holds the structural dispatch  -- item 566, review: +1 / +1, `content_offset_pos` holds a content dispatch (its decls 199 → 200)  -- item 566: +3, `preprocess_goOut`, `open_facts_of_depth0`, `flow_open_of_depth0` (the first two hold a preprocess: decls 263 → 265; cause inferred from the statements)  -- item 561: +1, `SDepth0.step` holds one `scanNextToken`; 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
+ -- 2026-12-06 (item 569): stepHolders 2137 → 2140 — the biconditional's skeleton in `TraceOf/Converse.lean` (`IffGap`,
+ -- `IffGap.converse`, `parse_iff_grammar_of_gap` are the module's only new statements; the guard prints the count, not the names).
+ -- 2026-12-07 (item 573): stepHolders 2140 → 2143, dispHolders 438 → 439 — `flow_dispatch_bracket` holds the flow dispatch;
+@@ -587,10 +587,10 @@ def expectedPerFn : List String :=
+   -- 2026-11-15 (item 517): +1 / +1, `content_km_transport_any` (`TraceOf/ContentBridge`) — the T mask's content-step transport.
+   -- 2026-12-07 (item 586): dispatchContent 201 → 203, preprocess 268 → 271 (chain 5 → 6) — `docEnd_landing_content`, `content_step_floor`
+   -- hold both; `content_of_depth0` holds the preprocess step.
+-  ["scanNextToken_dispatchContent decls=203 chain=1",
++  ["scanNextToken_dispatchContent decls=204 chain=1",
+    -- 2026-12-02 (item 551): preprocess 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b) holds the preprocess step's `.ok`.
+    -- 2026-12-02 (item 552): preprocess 262 → 263 — `key_step_coupled` (StreamBridge) holds the preprocess step's `.ok`.
+-   "scanNextToken_preprocess decls=300 chain=8"]  -- item 619: 296 → 300, `levelsOf_open_keyColon`, `keyColon_of_keyFrames0`, `keyContent_of_landing`, `keyContent_of_frames0`;  -- item 618: 293 → 296, `colonStay_of_landing`, `colonStay_of_finished`, `colonStay_of_frames0`;  -- item 614: 289 → 293, `levelsOf_preprocess_suffix`, `stay_of_landing`, `resumeStay_of_finished`, `resumeStay_of_frames0`;  -- item 612: 287 → 289, `marker_of_park`, `marker_of_frames0`
++   "scanNextToken_preprocess decls=302 chain=8"]  -- item 619: 296 → 300, `levelsOf_open_keyColon`, `keyColon_of_keyFrames0`, `keyContent_of_landing`, `keyContent_of_frames0`;  -- item 618: 293 → 296, `colonStay_of_landing`, `colonStay_of_finished`, `colonStay_of_frames0`;  -- item 614: 289 → 293, `levelsOf_preprocess_suffix`, `stay_of_landing`, `resumeStay_of_finished`, `resumeStay_of_frames0`;  -- item 612: 287 → 289, `marker_of_park`, `marker_of_frames0`
+ 
+ /-- **The one worked precedent is outside the work.**  It is not in item 238's
+     transitive set and not on either repair thread, so β.5 neither pays for it
+diff --git a/Tests/Guards/Proofs/GhostIndexCensus.lean b/Tests/Guards/Proofs/GhostIndexCensus.lean
+index 00c2cdd..7df44d2 100644
+--- a/Tests/Guards/Proofs/GhostIndexCensus.lean
++++ b/Tests/Guards/Proofs/GhostIndexCensus.lean
+@@ -293,7 +293,7 @@ it may only shrink. -/
+ -- `scanValue_km_transport` join the walk; `KeyArm.colonQuestion.h_lead` loses its `∨ sp_prep = sp_flow` disjunct.
+ -- 2026-12-10 (item 608): or 139 → 140, on the owner's word (2026-12-10) — the cover conjunct of `pendingProps.h_closeFEV` is the park's own
+ -- `∨ True` shape (its source `pendingBlock.h_closeFV` holds no more); PendingNode scalar 66 → 67 is its `lo`. ghost unmoved (74).
+-def expectedSummary : String := "carriers=64 snapshot=9 ghost=74 or=140"
++def expectedSummary : String := "carriers=68 snapshot=9 ghost=74 or=140"
+ 
+ -- 2026-10-24 (B3 [66] col-0 threading): carriers 61 → 62 — `SSLCommentsFrom` (the separator-less comment product).
+ -- 2026-10-25 (#99 landed): the `FlowLead`/`leadFree`/`closeFree` tally rows go with the deleted carrier and
+@@ -350,7 +350,7 @@ def expectedTally : List String :=
+    "ParkCore: surface=0 state=2 prop=5 scalar=6 snapshot=0 ghost=1 or=0",
+    "ParkFloor: surface=0 state=2 prop=4 scalar=4 snapshot=0 ghost=0 or=0",
+    "ParkSlot: surface=0 state=2 prop=3 scalar=7 snapshot=0 ghost=0 or=1",
+-   "PendingNode: surface=141 state=1 prop=301 scalar=67 snapshot=0 ghost=24 or=67",
++   "PendingNode: surface=141 state=1 prop=302 scalar=68 snapshot=0 ghost=24 or=67",
+    "PropsKeyPack: surface=13 state=1 prop=14 scalar=7 snapshot=0 ghost=3 or=5",
+    "PropsNodeRoute: surface=6 state=0 prop=1 scalar=0 snapshot=0 ghost=0 or=0",
+    "PropsRideRoute: surface=7 state=0 prop=1 scalar=0 snapshot=0 ghost=0 or=0",
+@@ -361,6 +361,10 @@ def expectedTally : List String :=
+    "ResumeWidths: surface=0 state=0 prop=2 scalar=4 snapshot=0 ghost=3 or=0",
+    "ResvOk: surface=0 state=1 prop=2 scalar=5 snapshot=0 ghost=0 or=0",
+    "ResvOkLe: surface=0 state=1 prop=2 scalar=5 snapshot=0 ghost=0 or=0",
++   "Clear: surface=0 state=0 prop=0 scalar=2 snapshot=0 ghost=0 or=0",
++   "Inv: surface=0 state=1 prop=2 scalar=0 snapshot=0 ghost=0 or=0",
++   "Ready: surface=0 state=1 prop=1 scalar=0 snapshot=0 ghost=0 or=0",
++   "Stacked: surface=0 state=0 prop=2 scalar=3 snapshot=0 ghost=0 or=0",
+    "SeqEntryTail: surface=3 state=0 prop=1 scalar=1 snapshot=0 ghost=0 or=0",
+    "SeqFrame: surface=40 state=0 prop=38 scalar=7 snapshot=0 ghost=1 or=0",
+    "SeqTopKey: surface=0 state=1 prop=0 scalar=1 snapshot=0 ghost=0 or=0",
+diff --git a/Tests/Guards/Proofs/HypothesisReaderCensus.lean b/Tests/Guards/Proofs/HypothesisReaderCensus.lean
+index c405278..1578b64 100644
+--- a/Tests/Guards/Proofs/HypothesisReaderCensus.lean
++++ b/Tests/Guards/Proofs/HypothesisReaderCensus.lean
+@@ -665,7 +665,7 @@ def expectedModuleTally : String :=
+ -- 2026-12-09 (item 597): READ −2, RELAY +1; constants and decls level (+1 `seqTop_refuted_at_colon_cleared`, −1 a `Classical.em` destructuring auxiliary) — `h_surv` leaves the three `seqTop_refuted_at_indicator*` lemmas.
+ -- Item 604: constants, decls and RETURN +6, READ +16, RELAY +10 — `resume_cover_of_indicator` and the three producers' cover terms (anonymous functions of the relay); the six were not identified by name.
+   -- 2026-12-10 (item 608): constants, decls +3 and READ +6 — generated matchers of the cover relays through `pendingProps.h_closeFEV` and `h_valFV` (no declaration added by hand; not identified by name).
+-  "constants=1755 decls=1399 eta=615 FIELD=174 READ=1426 RELAY=2932 RETURN=63 \
++  "constants=1796 decls=1430 eta=616 FIELD=178 READ=1448 RELAY=3024 RETURN=63 \
+ UNUSED=27"
+ -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
+ -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.
+diff --git a/Tests/Guards/Proofs/MapValueFloorUnconditional.lean b/Tests/Guards/Proofs/MapValueFloorUnconditional.lean
+index e779b43..6d06288 100644
+--- a/Tests/Guards/Proofs/MapValueFloorUnconditional.lean
++++ b/Tests/Guards/Proofs/MapValueFloorUnconditional.lean
+@@ -56,9 +56,10 @@ example {sc : ScannerState} {sp_start sp_block sp_scan : SurfPos} {n : Nat}
+     -- Item 350: the two `?`-entry faces take the "not a `?` park" fact instead.
+     (h_nq : NotQuestionPark sc)
+     (h_alt : PackAlt sc)
+-    (h_next : sc.inFlow = false → NextIsSep sc) :
++    (h_next : sc.inFlow = false → NextIsSep sc)
++    (h_noSeq : ValueTail.openAt sc n = false) :
+     PendingNode sc false sp_start sp_block sp_scan :=
+-  PendingNode.pendingMapValue (h_next := h_next) (h_offer := h_offer) sp_start sp_block sp_scan n h_close h_floor h_top
++  PendingNode.pendingMapValue (h_noSeq := h_noSeq) (h_next := h_next) (h_offer := h_offer) sp_start sp_block sp_scan n h_close h_floor h_top
+     -- Item 288: the slot's decline names the stamp this pin carries.
+     h_nic h_real (Or.inl h_ivl) (Or.inr h_nq) (Or.inr h_ivl)
+     h_sk h_col0 (Or.inr trivial) (Or.inr h_alt)
+diff --git a/Tests/Guards/Proofs/NarrowingWorthCensus.lean b/Tests/Guards/Proofs/NarrowingWorthCensus.lean
+index 53d09bc..c5551d2 100644
+--- a/Tests/Guards/Proofs/NarrowingWorthCensus.lean
++++ b/Tests/Guards/Proofs/NarrowingWorthCensus.lean
+@@ -931,7 +931,7 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
+ -- `Grammar.toYamlValue` / `stripAnnotations` families, `Emit.emit`, three scanner loops, …) and `ValidNode.plainScalar{Block,Flow}.congr_simp`.
+ -- 2026-12-04 (item 561): theorems +2 (6437 with #361) — two of `seed_accum`, `seed_flow_inv`, `SDepth0.step` are counted (which two not read).
+ -- Item 604: theorems +5 — the four `…_cover_at` lemmas and `resume_cover_of_indicator`.
+-def expectedNoopTally : String := "theorems=6444 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
++def expectedNoopTally : String := "theorems=6733 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+ -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
+ -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
+ -- grew and the predicate gained its tools.  What is new in kind: `AG` carries
+diff --git a/Tests/Guards/Proofs/OrTrueAudit.lean b/Tests/Guards/Proofs/OrTrueAudit.lean
+index db58e20..6baae5e 100644
+--- a/Tests/Guards/Proofs/OrTrueAudit.lean
++++ b/Tests/Guards/Proofs/OrTrueAudit.lean
+@@ -260,6 +260,8 @@ def posLine (p : Pos) : String := s!"{p.decl}{p.site} {p.kind} ∨ {p.alt}"
+ -- 2026-12-10 (item 608): positions 256 → 258 (nested +2, True +2), on the owner's word (2026-12-10) — the cover conjunct of the park field
+ -- `pendingProps.h_closeFEV` and of `accum_block_on_closeThenBlock.h_valFV`, each in its source's `∨ True` shape; inrTrivial falls
+ -- 447 → 444 (`accum_content_pending` ×74 → ×71: the three `h_closeFEV_k` folds relay; `accum_block_on_closeThenBlock` stays ×26, one relay and one decline on the slot branch).
++-- The saved-key argument changes the elaborated term in accum_block_pending (45 → 41).
++-- No position, supply class or consumer class changed.
+ def expectedSummary : String :=
+ -- Item 519: inrTrivial 497 → 495 — the two flow-close `h_vpack` `Or.inr trivial` arms are PAID from `vslot`
+ -- (the `h_framesV` arms keep their `[]` cover decline); shrink-only.
+@@ -268,7 +270,7 @@ def expectedSummary : String :=
+ -- Item 592: inrTrivial 458 → 461, on the owner's word (2026-12-09) — four writes of `accum_block_pending` counted apart by binder depth (`pendingProps` has one more field), no new type; one decline of `accum_block_on_pendingBlockContent` gone.
+   -- Item 602: positions 252 → 253, on the owner's word (2026-12-10) — `accum_block_on_pendingContent.h_mapFV108` states the cover it relays, in its source's `∨ True` shape; inrTrivial 451 → 449 (its two writes relay).
+   -- Item 604: positions 253 → 256, on the owner's word (2026-12-10) — `h_resV_land` of `colon_open_map`, `question_open_map` and `indicator_open_map` states the cover it relays, in its source's `∨ True` shape; inrTrivial 449 → 447 (one write each in the first two is now a relay).
+-  "positions=258 top=162 nested=96 True=183 PackAlt=66 PackAltG=9 modules=2 supply: paid=28 relayed=115 declined-only=0 never-supplied=0 unresolved=8 conclusions=9 consumers: spent=102 relayed=13 unused=0 unreadable=36 writers=37 inrTrivial=444"
++  "positions=258 top=162 nested=96 True=183 PackAlt=66 PackAltG=9 modules=2 supply: paid=28 relayed=115 declined-only=0 never-supplied=0 unresolved=8 conclusions=9 consumers: spent=102 relayed=13 unused=0 unreadable=36 writers=37 inrTrivial=440"
+ 
+ -- Item 508 (2026-11-14): `entryKeyPack_of_dispatch` took the `h_dead` premise after `h_preprocess`,
+ -- so its `h_nodeS` / `h_nodeSF` positions read [31] / [32] (were [30] / [31]) — an index shift, not a
+@@ -906,7 +908,7 @@ def expectedWriters : List String :=
+   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock ×22 (StreamAccum)",
+   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent ×21 (StreamAccum)",
+   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent ×10 (StreamAccum)",
+-  "L4YAML.Proofs.StreamAccum.accum_block_pending ×45 (StreamAccum)",
++  "L4YAML.Proofs.StreamAccum.accum_block_pending ×41 (StreamAccum)",
+   "L4YAML.Proofs.StreamAccum.accum_content_on_noPending ×12 (StreamAccum)",
+   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingBlock_indented ×24 (StreamAccum)",
+   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented ×29 (StreamAccum)",
+diff --git a/Tests/Guards/Proofs/PaidLeafDelta.lean b/Tests/Guards/Proofs/PaidLeafDelta.lean
+index cc00689..da3a9ef 100644
+--- a/Tests/Guards/Proofs/PaidLeafDelta.lean
++++ b/Tests/Guards/Proofs/PaidLeafDelta.lean
+@@ -429,7 +429,7 @@ def expectedLine : String :=
+   -- 2026-12-03 (item 561): nodes 125599 → 125595 — `scan_content_gives_stream_v2`'s proof term, its seed now `seed_accum` (cause inferred: the only walked proof that changed).
+   -- Item 602: nodes 126759 → 126840, floorNodes 35308 → 35417 — the `h_mapFV108` cover relay's proof terms; no row moved.
+   -- Item 608: floorLits 116 → 124, var 98 → 106, monoIndex 11 → 13, monoIndexLemmas 7 → 8, nodes 127133 → 128931, floorNodes 37332 → 38722 — the cover relays through `pendingProps.h_closeFEV` and `h_valFV` (see `expectedFloorLits`, `expectedTransports`).
+-  "rows=128 payments=1 literal=0 relay=1 scenarios=2 baseContent=17/6/13/4/2 allContent=19/6/12/6/2 baseEntry=17/6/13/4/2 allEntry=19/6/12/6/2 turnedPaidContent=0 turnedPaidEntry=0 originsBaseContent=6 originsAllContent=6 originsBaseEntry=6 originsAllEntry=6 puntContent=-1 puntEntry=-1 coverPuntContent=+2 coverPuntEntry=+2 mergedBase=true mergedAll=true floorLits=124 own=12 lit=6 var=106 ownLemmas=2 scanned=38 monoIndex=13 monoIndexLemmas=8 floorCons=4 floorConsLemmas=2 floorPopTo=2 floorPopToLemmas=2 leOfMem=0 coveredPopTo=2 coveredPopToLemmas=2 raiseFloor=0 dedupHead=3 dedupHeadLemmas=3 coveredCons=14 rootMonoCaller=1 rootMonoSite=1 rootNtop=1 nodes=128931 floorNodes=38722"
++  "rows=128 payments=1 literal=0 relay=1 scenarios=2 baseContent=17/6/13/4/2 allContent=19/6/12/6/2 baseEntry=17/6/13/4/2 allEntry=19/6/12/6/2 turnedPaidContent=0 turnedPaidEntry=0 originsBaseContent=6 originsAllContent=6 originsBaseEntry=6 originsAllEntry=6 puntContent=-1 puntEntry=-1 coverPuntContent=+2 coverPuntEntry=+2 mergedBase=true mergedAll=true floorLits=124 own=12 lit=6 var=106 ownLemmas=2 scanned=38 monoIndex=13 monoIndexLemmas=8 floorCons=4 floorConsLemmas=2 floorPopTo=2 floorPopToLemmas=2 leOfMem=0 coveredPopTo=2 coveredPopToLemmas=2 raiseFloor=0 dedupHead=3 dedupHeadLemmas=3 coveredCons=14 rootMonoCaller=1 rootMonoSite=1 rootNtop=1 nodes=128993 floorNodes=38761"
+ 
+ /-! ## §4 The reading -/
+ 
+diff --git a/Tests/Guards/Proofs/ParkGapWidth.lean b/Tests/Guards/Proofs/ParkGapWidth.lean
+index 4b68146..d618e5f 100644
+--- a/Tests/Guards/Proofs/ParkGapWidth.lean
++++ b/Tests/Guards/Proofs/ParkGapWidth.lean
+@@ -584,7 +584,7 @@ def expectedLadder : List String :=
+    -- 2026-12-02 (item 552): dispatchBlockIndicators holders 151 → 152 — `key_step_coupled` (StreamBridge) holds `h_dispatch`.
+    -- Item 597 (2026-12-09): `seqTop_refuted_at_colon_cleared` holds the `:` dispatch (+1 holder).
+    -- Item 604: +2 holders — `IndentStackCover.dispatchBlockIndicators_cover_at` and `resume_cover_of_indicator`.
+-   "scanNextToken_dispatchBlockIndicators holders=155 edge=1 chain=0",
++   "scanNextToken_dispatchBlockIndicators holders=159 edge=1 chain=0",
+    -- 2026-11-08 (item 459, review): dispatchContent holders 170 → 173 — `ScannerShape.dispatchContent_{anchor,alias,tag}_trace`.
+    -- 2026-11-08 (item 464, S3 slice (3) first PR): dispatchContent holders 173 → 175 — `ScannerShape.dispatchContent_{doubleQuoted,singleQuoted}_trace`.
+    -- 2026-11-12 (item 486, S3 slice (4) PR 1): dispatchContent holders 175 → 180 — `TraceOf/ContentBridge`'s three twins
+@@ -599,7 +599,7 @@ def expectedLadder : List String :=
+    -- 2026-12-06 (item 566, review): 199 → 200 — `TPendingNode.content_offset_pos` (StreamBridge) holds the content dispatch.
+    -- 2026-12-07 (item 586): dispatchContent holders 201 → 203; preprocess holders 268 → 271, edge 19 → 20, chain 5 → 6 —
+    -- `docEnd_landing_content`, `content_step_floor`, `content_of_depth0` (StreamBridge).
+-   "scanNextToken_dispatchContent holders=203 edge=3 chain=1",
++   "scanNextToken_dispatchContent holders=204 edge=3 chain=1",
+    -- 2026-11-12 (item 487, S3 slice (4) PR 2): preprocess holders 251 → 254 — `tailOf_preprocess_eq`, `contentLead_of_interior`, `accum_step_content_traceK`.
+    -- 2026-11-13 (item 489): 254 → 255 — `accum_step_content_pairB` holds `h_preprocess`.
+    -- 2026-11-14 (item 490): 255 → 256 — `accum_step_content_pairK` holds `h_preprocess`.
+@@ -608,7 +608,7 @@ def expectedLadder : List String :=
+    -- 2026-12-02 (item 551): preprocess holders 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b).
+    -- 2026-12-02 (item 552): preprocess holders 262 → 263 — `key_step_coupled` (StreamBridge).
+    -- 2026-12-06 (item 568): preprocess holders 265 → 266, edge 18 → 19, chain 4 → 5 — `docEnd_landing` (StreamBridge).
+-   "scanNextToken_preprocess holders=300 edge=28 chain=8"]  -- item 619: 296 → 300, edge 27 → 28 (one of the four), `levelsOf_open_keyColon`, `keyColon_of_keyFrames0`, `keyContent_of_landing`, `keyContent_of_frames0`;  -- item 618: 293 → 296, edge 26 → 27, `colonStay_of_landing` (edge +1), `colonStay_of_finished`, `colonStay_of_frames0`;  -- item 614: 289 → 293, `levelsOf_preprocess_suffix`, `stay_of_landing` (edge +1), `resumeStay_of_finished`, `resumeStay_of_frames0`;  -- item 612: 287 → 289, `marker_of_park`, `marker_of_frames0`;  -- item 609: 285 → 287, `open_of_landing` (edge +1), `nestedOpen_of_park`;  -- item 605: 282 → 285, `slots_of_akpi`, `rootColon_of_landing` (edge +1), `colonOpen_of_frames0`;  -- item 603: 280 → 282, `compactColon_of_block` (edge and chain +1), `levelsOf_open_colon_of_right`; item 600: 278 → 280, `compactOpen_of_block` (edge and chain +1), `indicatorOpen_of_frames0`; item 598: 274 → 278, `levelsOf_open_of_right`, `rootOpen_of_landing`, `rootOpen_of_frames0`, `rootOpen_of_docStart`
++   "scanNextToken_preprocess holders=302 edge=28 chain=8"]  -- item 619: 296 → 300, edge 27 → 28 (one of the four), `levelsOf_open_keyColon`, `keyColon_of_keyFrames0`, `keyContent_of_landing`, `keyContent_of_frames0`;  -- item 618: 293 → 296, edge 26 → 27, `colonStay_of_landing` (edge +1), `colonStay_of_finished`, `colonStay_of_frames0`;  -- item 614: 289 → 293, `levelsOf_preprocess_suffix`, `stay_of_landing` (edge +1), `resumeStay_of_finished`, `resumeStay_of_frames0`;  -- item 612: 287 → 289, `marker_of_park`, `marker_of_frames0`;  -- item 609: 285 → 287, `open_of_landing` (edge +1), `nestedOpen_of_park`;  -- item 605: 282 → 285, `slots_of_akpi`, `rootColon_of_landing` (edge +1), `colonOpen_of_frames0`;  -- item 603: 280 → 282, `compactColon_of_block` (edge and chain +1), `levelsOf_open_colon_of_right`; item 600: 278 → 280, `compactOpen_of_block` (edge and chain +1), `indicatorOpen_of_frames0`; item 598: 274 → 278, `levelsOf_open_of_right`, `rootOpen_of_landing`, `rootOpen_of_frames0`, `rootOpen_of_docStart`
+ 
+ /-- **What §1's proofs spend.**  `drop=false` is the non-circularity check
+     items 242 and 243 also carry: a measurement of what the escape costs may
+diff --git a/Tests/Guards/Proofs/PremiseNecessityCensus.lean b/Tests/Guards/Proofs/PremiseNecessityCensus.lean
+index f634ba3..b94ee59 100644
+--- a/Tests/Guards/Proofs/PremiseNecessityCensus.lean
++++ b/Tests/Guards/Proofs/PremiseNecessityCensus.lean
+@@ -419,7 +419,7 @@ def expectedModuleTallyP : String :=
+ -- 2026-12-09 (item 590): eta +1 and READ +1, as `HypothesisReaderCensus` (the field `pendingBlockContent.h_lvl` and its reader `h_lvl_old`).
+   -- Item 604: constants, decls +6, READ +16, RELAY +9, RETURN +7 — `resume_cover_of_indicator` and the cover relays of `h_resV_land` (see `HypothesisReaderCensus`).
+   -- Item 608: constants, decls +3 and READ +6, as `HypothesisReaderCensus` (the cover relays through `pendingProps.h_closeFEV` and `h_valFV`).
+-  "constants=1755 decls=1399 eta=615 FIELD=200 READ=1488 RELAY=2724 RETURN=183 UNUSED=27"
++  "constants=1796 decls=1430 eta=616 FIELD=205 READ=1511 RELAY=2815 RETURN=182 UNUSED=27"
+ 
+ -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot`, a READ one, left the
+ -- `_ ∨ True` population — its sibling's move, under this peel.  Item 288: and
+diff --git a/Tests/Guards/Proofs/PuntCoverInputs.lean b/Tests/Guards/Proofs/PuntCoverInputs.lean
+index 2a97542..05085ad 100644
+--- a/Tests/Guards/Proofs/PuntCoverInputs.lean
++++ b/Tests/Guards/Proofs/PuntCoverInputs.lean
+@@ -845,7 +845,7 @@ def expectedLine : String :=
+   -- 2026-12-03 (item 561): nodes 125599 → 125595 — `scan_content_gives_stream_v2`'s proof term, its seed now `seed_accum` (cause inferred: the only walked proof that changed).
+   -- Item 602: nodes 126759 → 126840 — `accum_block_pending` and `accum_block_on_pendingContent` relay `h_framesV`'s cover through `h_mapFV108`.
+   -- Item 608: nodes 127133 → 128931, as `CloseStackCover` (the cover relays through `pendingProps.h_closeFEV` and `h_valFV`).
+-  "sites=3 pb=0 pmv=0 props=3 idx0=2 mono=1 monoOpt=0 base=1 baseOpt=0 prep=1 dispB=0 dispC=3 hc=2 chr=2 dash=0 corr=3 noflow=3 save=1 fl=0 top=1 larm=0 floor=1 nic=3 armed=0 col0=1 ids=0 coverSites=1 coverBinders=4 coverFnSites=3 full=1 fullB=0 missMono=2 missBase=2 missPrep=2 missFloorSrc=2 own=1 empty=0 relay=1 relayEntries=4 bounds=1 below=1 belowSyn=1 belowArm=0 at=0 atSyn=0 atArm=0 undecided=0 bOwn=0 bOld=1 landedBelow=0 inlineBelow=1 payable=1 lack=2 lackCallers=16 lackSupplied=0 lackSuppliedB=2 lackLow=2 lackPayable=0 vacuous=2 bottomBelow=0 paidRows=16 bottomPaidBelow=5 bottomPaidRelay=9 named=12 rows=128 nodes=128931"
++  "sites=3 pb=0 pmv=0 props=3 idx0=2 mono=1 monoOpt=0 base=1 baseOpt=0 prep=1 dispB=0 dispC=3 hc=2 chr=2 dash=0 corr=3 noflow=3 save=1 fl=0 top=1 larm=0 floor=1 nic=3 armed=0 col0=1 ids=0 coverSites=1 coverBinders=4 coverFnSites=3 full=1 fullB=0 missMono=2 missBase=2 missPrep=2 missFloorSrc=2 own=1 empty=0 relay=1 relayEntries=4 bounds=1 below=1 belowSyn=1 belowArm=0 at=0 atSyn=0 atArm=0 undecided=0 bOwn=0 bOld=1 landedBelow=0 inlineBelow=1 payable=1 lack=2 lackCallers=16 lackSupplied=0 lackSuppliedB=2 lackLow=2 lackPayable=0 vacuous=2 bottomBelow=0 paidRows=16 bottomPaidBelow=5 bottomPaidRelay=9 named=12 rows=128 nodes=128993"
+ 
+ /-! ## §3 The reading -/
+ 
+diff --git a/Tests/Guards/Proofs/ValueLineOrigins.lean b/Tests/Guards/Proofs/ValueLineOrigins.lean
+index 57fdaaa..7e4856a 100644
+--- a/Tests/Guards/Proofs/ValueLineOrigins.lean
++++ b/Tests/Guards/Proofs/ValueLineOrigins.lean
+@@ -1234,7 +1234,7 @@ def expectedLine : String :=
+   -- 2026-12-03 (item 561): alts 5692 → 5844, nodes 14441 → 14437, liteNodes 695438 → 699321 — the walk now passes `seed_accum` on the way from `scan_content_gives_stream_v2` (walk sizes only; cause inferred, no row moved).
+   -- Item 602: alts 5901 → 5902, liteNodes 705763 → 705926 — the `h_mapFV108` cover relay's proof terms.
+   -- Item 608: lets 835 → 836, lapps 1316 → 1324, alts 5958 → 5971, nodes 14539 → 14541, liteNodes 713708 → 716862 — the cover relays through `pendingProps.h_closeFEV` and `h_valFV`; no origin row moved.
+-  "positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=195 ctorRows=104 paramRows=91 packagedRows=29 punt=4 stamp=38 built=153 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=15 allHeld=2 someHeld=122 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=399 lets=836 lapps=1324 alts=5971 nodes=14541 liteNodes=716862"
++  "positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=195 ctorRows=104 paramRows=91 packagedRows=29 punt=4 stamp=38 built=153 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=15 allHeld=2 someHeld=122 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=399 lets=842 lapps=1324 alts=5972 nodes=14604 liteNodes=717852"
+ 
+ /-! ## §4 The reading -/
+ 
+diff --git a/Tests/Guards/Proofs/ValueLinePacks.lean b/Tests/Guards/Proofs/ValueLinePacks.lean
+index c874a15..1b2188d 100644
+--- a/Tests/Guards/Proofs/ValueLinePacks.lean
++++ b/Tests/Guards/Proofs/ValueLinePacks.lean
+@@ -1147,7 +1147,7 @@ def expectedLine : String :=
+ -- punts are PAID chains from `FlowBaseRoutes.vslot` (every mark of the open state, read at the close).
+   -- 2026-12-03 (item 561): nodes 14406 → 14402 — as `CloseStackCover` (`scan_content_gives_stream_v2`'s proof term; cause inferred).
+   -- Item 608: nodes 14504 → 14506 — the cover conjunct of `pendingProps.h_closeFEV`.
+-  "packs=12 framesOn=7 params=33 paramLemmas=20 apps=51 rows=166 ctorRows=80 paramRows=86 punt=17 stamp=24 empty=1 relay=35 step=11 via=4 chain=53 route=2 frames=3 tail=2 other=6 alt=8 held=8 levelVar=55 none=15 spendTail=10 lemmas=21 helpers=[frameChainUnion,frameChainUnionD] touched=149 nodes=14506"
++  "packs=12 framesOn=7 params=33 paramLemmas=20 apps=51 rows=166 ctorRows=80 paramRows=86 punt=17 stamp=24 empty=1 relay=35 step=11 via=4 chain=53 route=2 frames=3 tail=2 other=6 alt=8 held=8 levelVar=55 none=15 spendTail=10 lemmas=21 helpers=[frameChainUnion,frameChainUnionD] touched=149 nodes=14568"
+ 
+ /-! ## §4 The reading -/
+ 
