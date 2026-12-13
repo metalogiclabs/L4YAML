@@ -5264,34 +5264,6 @@ lemma keyFrames_of_flowClosed {sp_start : SurfPos} {s_key s' : ScannerState} {k 
       fun _ => h_gate, h_route.2, h_poss, h_col, h_nodir, hb.base, hb.mono, nofun⟩
   · exact .inr ⟨sp_base, sp_tok, h_route.1, hct, h_res⟩
 
-/-- **A base `[` / `{` at a key's position freezes its entry's route** (item 639, the flow twin of
-`keyContentOn_of_entry`): the open leaves `FlowInvR` over `FlowKeyRoute`, off the S side and the
-bundle at depth 0; the other side is the directive flag held. -/
-lemma flowKeyOpen_of_entry {sp_start sp_block sp_prep : SurfPos}
-    {sc s_prep s' : ScannerState} {c : Char} {k : Nat} {ev_c ev : List Event} {ks : List FrameLevel}
-    (hS : TSLYamlStream sp_start sc sp_block ev_c ev [])
-    (hSD : SDepth0 sp_start sc) (hB : ScanBundle sc)
-    (h_ok : scanNextToken sc = .ok (some s'))
-    (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
-    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
-    (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
-    (h_ent : ∀ sp_e ev_e, TBlockMapEntry k sp_prep sp_e ev_e →
-      TResumeFrames (TLYamlStream sp_start) (FrameLevel.map k :: ks) sp_e (ev_c ++ ev ++ ev_e)) :
-    FlowInvR (FlowKeyRoute sp_start s_prep k ks) sp_start s' ∨ sc.directivesPresent = true := by
-  obtain ⟨bS, sp_gram, sp_blockS, sp_flow, sp_scan, h_stream, h_flow, h_pending, hdS, h_corr, h_stack⟩ := hSD
-  cases bS with
-  | true => exact .inr (hdS rfl)
-  | false =>
-  refine .inl (flow_open_step sp_start sc s' h_ok h0 h1 fun s_prep' c' h_pre' => ?_)
-  obtain ⟨rfl, rfl⟩ : s_prep' = s_prep ∧ c' = c := by
-    have h := h_pre'.symm.trans h_pre
-    simpa using h
-  exact ⟨sp_gram, sp_blockS, sp_blockS, sp_flow, sp_scan, sp_block, ev_c, ev, 0, h_stream, h_stack,
-    tflowStackK_of_depth0 h0 h_flow, h_pending, h_corr, hB, hS.stream, (preprocess_goOut h_pre).trans hS.events,
-    fun _ sb hsb => by
-      obtain rfl := ScannerSurfCorr_unique hsb hcorr_prep
-      exact ⟨⟨hsb, h_ent⟩, Nat.zero_le _⟩⟩
-
 end FlowKeyT
 
 /-- A quoted scalar's dispatch keeps whether a simple key is possible: it only stamps the key's end
