@@ -1,7 +1,7 @@
-name: Qualify EOF closure after PR 476
+name: Qualify the finite mapping walk and EOF
 on:
   push:
-    branches: [test/qualify-eof-after-476]
+    branches: [test/qualify-mapping-walk]
 permissions:
   contents: read
 jobs:
@@ -13,7 +13,7 @@ jobs:
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
       SOURCE: d9d5ae91fccb23d5f4edb97107dc0b758921fb22
       TREE: fa4c8fd0d50067c593d7fc664339dbe6662624a9
-      OWNER: 8d2456ce50cf86f47d6895671293fa8f10520b43
+      OWNER: 4b3ae3e419608299cb9bcf95c935927071a458b0
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,7 +33,7 @@ jobs:
           set -Eeuo pipefail
           mkdir -p ../results
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          git merge-base --is-ancestor 8d2456ce50cf86f47d6895671293fa8f10520b43 HEAD
+          git merge-base --is-ancestor 4b3ae3e419608299cb9bcf95c935927071a458b0 HEAD
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git merge-base --is-ancestor "$OWNER" HEAD
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json
@@ -42,8 +42,8 @@ jobs:
           git submodule update --init --recursive
           git rev-parse HEAD HEAD^{tree} | tee ../results/qualified-source.txt
           git submodule status --recursive | tee ../results/submodules.txt
-          git diff --exit-code 8d2456ce50cf86f47d6895671293fa8f10520b43 HEAD -- DOCS.md
-          git diff --check 8d2456ce50cf86f47d6895671293fa8f10520b43 HEAD
+          git diff --exit-code 4b3ae3e419608299cb9bcf95c935927071a458b0 HEAD -- DOCS.md
+          git diff --check 4b3ae3e419608299cb9bcf95c935927071a458b0 HEAD
           git diff --binary "$OWNER" HEAD > ../results/source.patch
           git bundle create ../results/source.bundle HEAD "^$OWNER"
           git bundle verify ../results/source.bundle
@@ -104,6 +104,29 @@ jobs:
           lake env lean ../evidence/Research/SavedKey/Axioms.lean > ../results/saved-key-axioms.log 2>&1
           lake env lean ../evidence/Research/SavedKey/Audit.lean > ../results/saved-key-audit.log 2>&1
           lake env lean ../evidence/Research/SavedKey/Spend.lean > ../results/spend.log 2>&1
+          cat > ../WalkAudit.lean <<'LEAN'
+          import Lean
+          import Tests.AdversarialInstantiation.LaterEntry
+          open Lean
+          #print axioms LaterEntry.scan_trace
+          run_cmd do
+            let env ← getEnv
+            let ax ← Lean.collectAxioms ``LaterEntry.scan_trace
+            for x in ax do
+              unless #[`propext, `Classical.choice, `Quot.sound].contains x ||
+                  (x.toString.contains "native_decide" && !x.toString.contains "LaterEntry" &&
+                    !x.toString.contains "StreamBridge") do
+                throwError "unexpected route axiom {x}"
+            for (payer, used) in [(``LaterEntry.scan_trace, ``LaterEntry.walk),
+                (``LaterEntry.walk, ``LaterEntry.later), (``LaterEntry.walk, ``LaterEntry.done),
+                (``LaterEntry.done, ``L4YAML.Proofs.Serialization.TraceOf.StreamBridge.finish_of_tdepth0),
+                (``LaterEntry.later, ``L4YAML.Proofs.Serialization.TraceOf.StreamBridge.guarded_keyColon_of_keyStay0)] do
+              let some ci := env.find? payer | throwError "missing {payer}"
+              let some body := ci.value? (allowOpaque := true) | throwError "missing proof of {payer}"
+              unless body.getUsedConstants.contains used do throwError "{payer} does not call {used}"
+              logInfo m!"{payer} consumes {used}"
+          LEAN
+          lake env lean ../WalkAudit.lean | tee ../results/route-audit.log
           cat > ../EOF.lean <<'LEAN'
           import Lean
           import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
@@ -138,6 +161,7 @@ jobs:
       - name: Show final verdicts
         if: always()
         run: |
+          grep -E "DEAD-CENSUS:|^expected:|^got:" results/dead-census.log || true
           for f in results/*.log; do echo "$f"; tail -8 "$f" | cut -c1-240; done
       - uses: actions/cache/save@v4
         if: always()
@@ -147,6 +171,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: eof-476-evidence
+          name: mapping-walk-evidence
           path: results/
           if-no-files-found: error
