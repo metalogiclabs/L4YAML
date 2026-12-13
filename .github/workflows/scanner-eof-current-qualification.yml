@@ -1,4 +1,4 @@
-name: Measure compact routes on 230c5799
+name: Test mandatory mapping and key ownership on 230c5799
 on:
   push:
     branches: [test/qualification-guarded-reader-497]
@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 25257f22c52cfbe6db700f3211e426c23de910f8
-      TREE: 11421a61305c311ff309d3b3a696d48ad8b015aa
+      SOURCE: 342f21cd5966b170d82ca5eda8d3f96d61f5480e
+      TREE: 54a8ed6788039a59832648d2f5ad21f75a9c7388
       OWNER: 230c5799be8dc608659cc268bb9b40d0b324e42b
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 25257f22c52cfbe6db700f3211e426c23de910f8
+          ref: 342f21cd5966b170d82ca5eda8d3f96d61f5480e
           fetch-depth: 8
           submodules: recursive
           path: source
@@ -65,20 +65,35 @@ jobs:
             scanner-eof-436-
             scanner-boundary-436-
             remaining-pr-436-
-      - name: Compile production and collect guard deltas
+      - name: Test the mandatory ownership obligations on an isolated copy
         working-directory: source
         run: |
           set -Eeuo pipefail
           lake build +L4YAML.Proofs.Production.StreamAccum:olean > ../results/production.log 2>&1
-          lake build scripts-repin > ../results/repin-build.log 2>&1
-          for i in 1 2 3; do
-            if lake build > ../results/build-$i.log 2>&1; then break; fi
-            lake exe scripts-repin ../results/build-$i.log > ../results/repin-$i.log 2>&1
-            git diff -- Tests/Guards/Proofs/ > ../results/pins.patch
-          done
-          git diff --stat
-          git diff --check
-          lake run census-dashboard -- --diff "$OWNER" > ../results/dashboard-diff.log 2>&1
+          f=L4YAML/Proofs/Production/StreamAccum.lean
+          sed -e 's/abbrev PackAlt (_sc : ScannerState) : Prop := True/abbrev PackAlt (_sc : ScannerState) : Prop := ExplicitValueRefused _sc/' -e 's/trivial  -- refused: _h/_h/' -e 's/| noKeyContext : KeyPackPunt sc/| noKeyContext (h : False) : KeyPackPunt sc/' -e 's/| noKeyContext =>.*/| noKeyContext h => exact h.elim/' "$f" > ../Demand.lean
+          diff -u "$f" ../Demand.lean > ../results/experiment.diff || test $? = 1
+          cat > ../results/Outer.lean <<'LEAN'
+          import L4YAML.Proofs.Scanner.RegisterWitness
+          open L4YAML L4YAML.Scanner L4YAML.Proofs RegisterWitness
+          namespace Outer
+          def seed (s : String) := (ScannerState.mk' s).emit .streamStart
+          def step (s : ScannerState) := (scanNextToken s).toOption.join.getD s
+          def sample (s : String) (n : Nat) := Id.run do
+            let mut st := seed s
+            let mut rows := []
+            for _ in [:n] do
+              let .ok (some (p,c)) := scanNextToken_preprocess st | return rows.reverse
+              let .ok (some next) := scanNextToken st | return rows.reverse
+              rows := (c,p.col,markedCols st,p.explicitKeyLine,p.explicitKeyCol,(scanValueClearKey p).simpleKey.possible,markedCols next) :: rows
+              st := next
+            return rows.reverse
+          #eval ["? ?\n: v","? - ?\n: v","? ? ?\n: v","? ? ?\n  : v","? ?\n  : v\n: w","? - a\n: v","? -\n: v","[a]: b","&p [a]: b"].map fun s => (s, (scan s).toOption.isSome, sample s 6)
+          LEAN
+          lake env lean ../results/Outer.lean > ../results/outer.log 2>&1
+          lake env lean -DmaxErrors=500 ../Demand.lean > ../results/demand.log 2>&1 || echo $? > ../results/elaboration-exit
+          grep -E '^.*Demand.lean:[0-9]+:[0-9]+: error' ../results/demand.log | cut -c1-130 | tee ../results/demand-sites.log
+          git diff --exit-code
       - name: Show final verdicts
         if: always()
         run: |
