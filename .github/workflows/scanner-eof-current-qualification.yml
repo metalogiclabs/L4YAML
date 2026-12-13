@@ -1,4 +1,4 @@
-name: Qualify guarded tail on f71d9ab4
+name: Verify compact ownership and bindings on f71d9ab4
 on:
   push:
     branches: [test/qualification-guarded-reader-497]
@@ -63,93 +63,39 @@ jobs:
             saved-key-counts-
             saved-key-census-
             scanner-eof-current-436-
-      - name: Full default and census-input builds
-        working-directory: source
-        run: |
-          set -Eeuo pipefail
-          lean --version > ../results/lean-version.txt
-          lake build > ../results/default-build.log 2>&1 || { grep -A4 "^error" ../results/default-build.log | head -100; exit 1; }
-          tail -1 ../results/default-build.log
-          lake build tests demo limittests L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > ../results/extra-build.log 2>&1
-          src=L4YAML/Proofs/Production/StreamAccum.lean
-          obj=.lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.olean
-          if [ "$src" -nt "$obj" ]; then
-            rm -f "$obj" .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.trace
-            lake build +L4YAML.Proofs.Production.StreamAccum:olean > ../results/fresh-ranges.log 2>&1
-            test "$obj" -nt "$src"
-            lake build > ../results/fresh-default-build.log 2>&1
-          fi
-      - name: Collect downstream readings in a separate directory after a failed build
-        if: failure()
-        working-directory: source
-        run: |
-          set -Eeuo pipefail
-          test -f ../results/default-build.log
-          export LEAN_PATH="$(pwd)/../measure:$(lake env printenv LEAN_PATH)"
-          mkdir -p ../measure
-          cp -a .lake/build/lib/lean/Tests ../measure/
-          for name in CloseLandingWidth CloseSplitFrames CloseStackCover PuntCoverInputs ValueLinePacks PaidLeafDelta ValueLineOrigins; do
-            f=Tests/Guards/Proofs/$name
-            sed -E '/pinned \{exp.length\}| moved:|moved under this pass:/ s/throwError /logInfo m!/g' "$f.lean" > "../measure/$f.lean"
-            lean -R ../measure -o "../measure/$f.olean" "../measure/$f.lean" > "../results/measure-$name.log" 2>&1 || tail -8 "../results/measure-$name.log"
-          done
-          git diff --exit-code
-      - uses: actions/cache/save@v4
-        if: always() && hashFiles('results/default-build.log') != ''
-        with:
-          path: source/.lake
-          key: scanner-eof-current-436-${{ github.run_id }}
-      - name: Native suites and every repository gate
+      - name: Check ownership proofs and both event implementations
         working-directory: source
         run: |
           set -Eeuo pipefail
           mkdir -p docs/reports
-          lake exe adversarialinstantiation > ../results/adversarial.log 2>&1
-          lake run run-all-tests -- docs/reports > ../results/native-suites.log 2> ../results/native-suites.stderr.log
-          python3 ../evidence/Research/CurrentComposed/strict-native.py ../results > ../results/strict-native.log
-          lake exe suiterunner > ../results/suiterunner.log 2>&1
-          lake exe eventscore --suite yaml-test-suite > ../results/eventscore.log 2>&1
-          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
-            lake run "$gate" > "../results/$gate.log" 2>&1
-          done
-          lake run dead-census -- --check > ../results/dead-census.log 2>&1
-          lake run census-dashboard -- --check --md ../results/dashboard.md > ../results/dashboard.log 2>&1
-          lake run census-dashboard -- --diff "$OWNER" > ../results/dashboard-diff.log 2>&1
-          lake exe collect-stats > ../results/collect-stats.log 2>&1
-          lake run check-hygiene -- docs/reports/stats.json > ../results/hygiene.log 2>&1
-          cp docs/reports/stats.json ../results/stats.json
-          lake env lean ../evidence/Research/SavedKey/Axioms.lean > ../results/saved-key-axioms.log 2>&1
-          lake env lean ../evidence/Research/SavedKey/Audit.lean > ../results/saved-key-audit.log 2>&1
-          lake env lean ../evidence/Research/SavedKey/Spend.lean > ../results/spend.log 2>&1
-          lake env lean ../evidence/Research/ValueTail/Reach.lean > ../results/Reach.log 2>&1
-          lake env lean ../evidence/Research/ValueTail/Joint.lean > ../results/Joint.log 2>&1
-          lake env lean ../evidence/Research/ValueTail/Three.lean > ../results/Three.log 2>&1
-          lake env lean ../evidence/Research/ValueTail/Touched.lean > ../results/Touched.log 2>&1
-          lake env lean ../evidence/Research/ValueTail/Skip.lean > ../results/Skip.log 2>&1
-          cat ../results/{strict-native,hygiene,spend,dashboard-diff}.log
-          tail -1 ../results/saved-key-audit.log
-      - name: Check the exact boundary against run 49154759545
+          lake build L4YAML suiterunner tryparse tryroundtrip trydump l4yaml-event l4yaml-event-ix > ../results/production.log 2>&1
+          cp ../evidence/Research/ValueTail/{Ownership.lean,owners.py} ../results/
+          lake env lean ../results/Ownership.lean | tee ../results/ownership.log
+          test "$(grep -c 'depends on axioms: \[propext, Classical.choice, Quot.sound\]' ../results/ownership.log)" = 5
+          python3 ../results/owners.py | tee ../results/owners.log
+      - name: Language bindings and cross-language behavior
         working-directory: source
         run: |
           set -Eeuo pipefail
-          base=393604b4429236674892109c15b8863221bb7952
-          git merge-base --is-ancestor "$base" HEAD
-          git diff --name-only "$base" HEAD | tee ../results/changed-from-49154759545.txt
-          git diff --exit-code "$base" HEAD -- . ':(exclude)DOCS.md' ':(exclude)Scripts/Docs/ClosureLog.lean' ':(exclude)Tests/AdversarialInstantiation.lean' ':(exclude)Tests/Guards/Proofs/*' ':(exclude)L4YAML/Proofs/**'
-      - name: API pages and immutable source receipt
-        working-directory: source
-        env:
-          LEAN_NUM_THREADS: 1
-        run: |
-          set -Eeuo pipefail
-          lake build :docs > ../results/api-docs.log 2>&1
-          tail -1 ../results/api-docs.log
-          test -s .lake/build/doc/index.html
-          test -s .lake/build/doc/L4YAML/Proofs/Production/StreamAccum.html
-          test "$(git rev-parse HEAD)" = "$SOURCE"
-          test "$(git rev-parse HEAD^{tree})" = "$TREE"
+          sudo apt-get update -qq
+          sudo apt-get install -y cmake libclang-dev python3-venv
+          python3 -m venv "$RUNNER_TEMP/bindings-venv"
+          "$RUNNER_TEMP/bindings-venv/bin/python3" -m pip install --quiet pytest pyyaml
+          export PYTHONNOUSERSITE=1
+          mkdir -p "$RUNNER_TEMP/bindings-venv/empty"
+          export PYTHONPATH="$RUNNER_TEMP/bindings-venv/empty"
+          export L4YAML_LIB="$PWD/ffi/out/libl4yaml.so"
+          export LD_LIBRARY_PATH="$PWD/ffi/out:$(lean --print-prefix)/lib/lean:${LD_LIBRARY_PATH:-}"
+          cmake -B ffi/out -S ffi > ../results/cmake-config.log 2>&1
+          cmake --build ffi/out --parallel 2 > ../results/cmake-build.log 2>&1
+          test -f ffi/out/libl4yaml.so && test -x ffi/out/tryparse_c
+          cargo build --manifest-path rust/l4yaml/Cargo.toml --release --example tryparse --jobs 2 > ../results/rust-build.log 2>&1
+          cargo test --manifest-path rust/Cargo.toml --workspace --release --locked --jobs 2 -- --test-threads=1 > ../results/rust-tests.log 2>&1
+          "$RUNNER_TEMP/bindings-venv/bin/python3" -m pytest Tests/test_python_ffi.py -q > ../results/python-ffi.log 2>&1
+          "$RUNNER_TEMP/bindings-venv/bin/python3" -m pytest python/tests/ -q > ../results/python-package.log 2>&1
+          export PATH="$RUNNER_TEMP/bindings-venv/bin:$PATH"
+          lake run cross-lang-compare -- docs/reports > ../results/cross-language.log 2>&1
           git diff --exit-code
-          test -z "$(git status --porcelain --untracked-files=no)"
           sha256sum ../results/source.bundle ../results/source.patch > ../results/qualified.sha256
       - name: Show final verdicts
         if: always()
