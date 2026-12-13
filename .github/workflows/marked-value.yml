@@ -72,21 +72,14 @@ jobs:
           LEAN
           lake env lean ../Marked.lean | tee ../audit.log
           ! grep sorryAx ../audit.log
-      - name: Collect all guard differences in one pass
+      - name: Check the unmodified guard files
         run: |
-          mkdir -p ../readings
-          # Collect discrepancies as errors without stopping at the first discrepancy in each module.
-          for f in Tests/Guards/Proofs/*.lean; do
-            if grep -q 'throwError .*moved' "$f"; then
-              sed -i -E '/^ +throwError ".*(moved|expected:|changed|drifted)/s/throwError /logError /' "$f"
-            fi
-          done
-          git diff -- Tests/Guards > ../readings/instrumentation.patch
+          mkdir -p ../logs
           rc=0
-          lake build Tests.Guards > ../readings/observed.log 2>&1 || rc=$?
-          git restore Tests/Guards
+          lake build Tests.Guards > ../logs/observed.log 2>&1 || rc=$?
+          grep -E -A55 '^error: ' ../logs/observed.log | grep -vE '^(✔|⚠|info:|trace:|warning:)' | head -480 | cut -c1-510 || true
+          grep -E '(Built|Replayed) Tests.Guards.Proofs.(ParkGapWidth|RelaySupplyCensus|OrTrueAudit)' ../logs/observed.log || true
           git diff --exit-code
-          grep -E -A7 '^error: ' ../readings/observed.log | cut -c1-800 | head -500 || true
           exit "$rc"
       - uses: actions/cache/save@v4
         if: always()
@@ -96,7 +89,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: marked-census
+          name: marked-guards
           path: |
             audit.log
-            readings/
+            logs/
