@@ -57,7 +57,7 @@ jobs:
             for n in [``accum_block_on_pendingBlock, ``accum_block_on_pendingBlockContent] do
               let some c := env.find? n | throwError "missing consumer"
               let some v := c.value? (allowOpaque := true) | throwError "missing body"
-              for fn in [``ValueTail.stamp_marked, ``RegisterWitness.MarkedColsIn.mem, ``KeyFrames.close, ``block_dispatch_deferred_stamp_nopack] do
+              for fn in [``ValueTail.stamp_marked, ``L4YAML.Proofs.RegisterWitness.MarkedColsIn.mem, ``KeyFrames.close, ``block_dispatch_deferred_stamp_nopack] do
                 unless v.getUsedConstants.contains fn do throwError "missing {fn} in {n}"
                 logInfo m!"{n} uses {fn}"
           run_cmd do
