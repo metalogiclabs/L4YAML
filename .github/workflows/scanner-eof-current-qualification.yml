@@ -1,7 +1,7 @@
-name: Qualify guarded tail on 8a89fe4f
+name: Qualify guarded tail on 80e8550a
 on:
   push:
-    branches: [test/qualify-guarded-censuses]
+    branches: [test/qualification-guarded-reader-497]
 permissions:
   contents: read
 jobs:
@@ -11,9 +11,9 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 619d264d5e0c243fac4d6788bffe66223ad0449c
-      TREE: 4eec0a540211a9d82097bcd8c8a80716de1edcc7
-      OWNER: 8a89fe4f70eed20055b0476c02a4a7b226ef8650
+      SOURCE: 393604b4429236674892109c15b8863221bb7952
+      TREE: 0d47d5736f0eb001e5f9f8d7913a2b64a91f08eb
+      OWNER: 80e8550a6ba06d2ef0fe392bb6e725dac2aa4dbd
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 619d264d5e0c243fac4d6788bffe66223ad0449c
+          ref: 393604b4429236674892109c15b8863221bb7952
           fetch-depth: 8
           submodules: recursive
           path: source
@@ -33,11 +33,10 @@ jobs:
           set -Eeuo pipefail
           mkdir -p ../results
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          git merge-base --is-ancestor b65c6ebfb3a9d794c0e869ab3e1abd8fc5617555 HEAD
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git merge-base --is-ancestor "$OWNER" HEAD
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json
-          test "$(git diff --numstat "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean | cut -f1,2)" = "$(printf '0\t23')"
+          test "$(git diff --numstat "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean | cut -f1,2)" = "$(printf '0\t6')"
           git diff "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean > ../results/reached.diff
           git submodule update --init --recursive
           git rev-parse HEAD HEAD^{tree} | tee ../results/qualified-source.txt
@@ -58,6 +57,7 @@ jobs:
           path: source/.lake
           key: scanner-eof-current-436-${{ github.run_id }}
           restore-keys: |
+            scanner-eof-current-436-49091237039
             saved-key-counts-
             saved-key-census-
             scanner-eof-current-436-
@@ -70,7 +70,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           lean --version > ../results/lean-version.txt
-          lake build > ../results/default-build.log 2>&1 || { tail -120 ../results/default-build.log; exit 1; }
+          lake build > ../results/default-build.log 2>&1 || { grep -A4 "^error" ../results/default-build.log | head -100; exit 1; }
           tail -1 ../results/default-build.log
           lake build tests demo limittests L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > ../results/extra-build.log 2>&1
           src=L4YAML/Proofs/Production/StreamAccum.lean
@@ -103,6 +103,11 @@ jobs:
           lake env lean ../evidence/Research/SavedKey/Axioms.lean > ../results/saved-key-axioms.log 2>&1
           lake env lean ../evidence/Research/SavedKey/Audit.lean > ../results/saved-key-audit.log 2>&1
           lake env lean ../evidence/Research/SavedKey/Spend.lean > ../results/spend.log 2>&1
+          lake env lean ../evidence/Research/ValueTail/Reach.lean > ../results/Reach.log 2>&1
+          lake env lean ../evidence/Research/ValueTail/Joint.lean > ../results/Joint.log 2>&1
+          lake env lean ../evidence/Research/ValueTail/Three.lean > ../results/Three.log 2>&1
+          lake env lean ../evidence/Research/ValueTail/Touched.lean > ../results/Touched.log 2>&1
+          lake env lean ../evidence/Research/ValueTail/Skip.lean > ../results/Skip.log 2>&1
           cat ../results/{strict-native,hygiene,spend,dashboard-diff}.log
           tail -1 ../results/saved-key-audit.log
       - name: Language bindings and cross-language behavior
@@ -154,6 +159,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: guarded-tail-evidence
+          name: guarded-reader-evidence
           path: results/
           if-no-files-found: error
