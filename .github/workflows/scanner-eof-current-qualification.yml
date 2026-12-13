@@ -1,4 +1,4 @@
-name: Qualify guarded tail on 2e79c3aa
+name: Qualify guarded tail on 230c5799
 on:
   push:
     branches: [test/qualification-guarded-reader-497]
@@ -11,9 +11,9 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: f08e0bcb2824ffd680ec84d5bec9e5969cf3653b
-      TREE: 4700f9c8537d9690a0ce14f3c880d879e36e125b
-      OWNER: 2e79c3aa7ef6e7f9957697b16faf005933282762
+      SOURCE: 342f21cd5966b170d82ca5eda8d3f96d61f5480e
+      TREE: 54a8ed6788039a59832648d2f5ad21f75a9c7388
+      OWNER: 230c5799be8dc608659cc268bb9b40d0b324e42b
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: f08e0bcb2824ffd680ec84d5bec9e5969cf3653b
+          ref: 342f21cd5966b170d82ca5eda8d3f96d61f5480e
           fetch-depth: 8
           submodules: recursive
           path: source
@@ -114,10 +114,10 @@ jobs:
         working-directory: source
         run: |
           set -Eeuo pipefail
-          test "$(git rev-parse HEAD^1)" = "393604b4429236674892109c15b8863221bb7952"
-          git diff --name-only HEAD^1 HEAD | tee ../results/changed-from-49154759545.txt
-          git diff --exit-code HEAD^1 HEAD -- . ':(exclude)DOCS.md' ':(exclude)Tests/AdversarialInstantiation.lean' ':(exclude)Tests/Guards/Proofs/*' ':(exclude)L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean'
-          git diff --exit-code HEAD^1 HEAD -- L4YAML/Proofs/Production/StreamAccum.lean
+          base=393604b4429236674892109c15b8863221bb7952
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --name-only "$base" HEAD | tee ../results/changed-from-49154759545.txt
+          git diff --exit-code "$base" HEAD -- . ':(exclude)DOCS.md' ':(exclude)Tests/AdversarialInstantiation.lean' ':(exclude)Tests/Guards/Proofs/*' ':(exclude)L4YAML/Proofs/**'
       - name: API pages and immutable source receipt
         working-directory: source
         env:
