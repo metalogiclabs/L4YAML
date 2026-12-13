@@ -1,0 +1,74 @@
+name: Verify the marked value continuation
+on:
+  push:
+    branches: [test/marked-value-verification]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      LEAN_NUM_THREADS: 3
+    defaults:
+      run:
+        shell: bash
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6f1c919e16113fd7d3dfafca1d7f3ae67a689bdb
+          fetch-depth: 20
+          path: source
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify the proof source and toolchain
+        run: |
+          test "$(git rev-parse HEAD^{tree})" = 22acff42ba7dfc2cdffcd56f95f837a0c2b61af6
+          git diff --check HEAD^ HEAD
+          git diff --exit-code HEAD^ HEAD -- . ':(exclude)L4YAML/Proofs/Production/StreamAccum.lean'
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: marked-value-${{ github.sha }}
+          restore-keys: |
+            marked-value-
+            scanner-eof-current-436-49173962631
+            scanner-eof-current-436-
+      - name: Build the changed production proof
+        run: |
+          lake build +L4YAML.Proofs.Production.StreamAccum:olean
+          git diff --exit-code
+      - name: Check the new dependency and the remaining fallback
+        run: |
+          cat > ../Marked.lean <<'LEAN'
+          import Lean
+          import L4YAML.Proofs.Production.StreamAccum
+          open Lean L4YAML.Proofs.StreamAccum
+          #print axioms accum_block_on_closeThenBlock
+          #print axioms accum_block_pending
+          run_cmd do
+            let env ← getEnv
+            let some c := env.find? ``accum_block_on_closeThenBlock | throwError "missing consumer"
+            let some v := c.value? (allowOpaque := true) | throwError "missing body"
+            let deps := v.getUsedConstants
+            unless deps.contains ``ValueTail.stamp_marked do throwError "no actual owner lookup"
+            if deps.contains ``block_dispatch_deferred_stamp_offcol then throwError "off-column fallback still used"
+            unless deps.contains ``block_dispatch_deferred_stamp_nopack do throwError "missing negative control"
+          LEAN
+          lake env lean ../Marked.lean | tee ../audit.log
+          ! grep sorryAx ../audit.log
+      - name: Measure the untouched census guards
+        if: success()
+        run: |
+          lake build 2>&1 | tee ../price.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: marked-results
+          path: |
+            audit.log
+            price.log
