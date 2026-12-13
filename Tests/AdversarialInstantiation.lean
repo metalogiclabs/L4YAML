@@ -32901,3 +32901,26 @@ def collectTests : IO VerifiedSuiteResult := do
 end Tests.AdversarialInstantiation
 
 end Blanket
+
+section FlowKeyBoundary
+open L4YAML L4YAML.Scanner L4YAML.Surface
+
+-- A break is legal in ordinary flow content, including before its delimiter.
+example : (scan "[a\n ]").toOption.isSome = true ∧
+    (scan "[a\n ]: v").toOption.isSome = false ∧
+    (scan "- [a, [b]]: v").toOption.isSome = true := by native_decide
+
+example :
+    SSeparate 0 .flowOut ⟨['\n', ']'], 1⟩ ⟨[']'], 0⟩ ∧
+    ¬ SSeparate 0 .blockKey ⟨['\n', ']'], 1⟩ ⟨[']'], 0⟩ := by
+  constructor
+  · exact SSeparateLines.commented _ _ _ _
+      (.withComment _ _ _ (.noSep _ _ (.break _ _ (.lf _ _))) (.nil _))
+      (.mk _ _ _ _ (.zero _) (.none _))
+  · intro h
+    cases h with
+    | whites _ _ w =>
+      cases w with
+      | mk _ _ head _ => cases head
+
+end FlowKeyBoundary

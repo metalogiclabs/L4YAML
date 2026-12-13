@@ -3,6 +3,8 @@ Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
+public import L4YAML.Proofs.Production.FlowKeyLift
+public import L4YAML.Proofs.Serialization.TraceOf.UniqueFlow
 public import L4YAML.Proofs.Production.StreamAccum
 public import L4YAML.Proofs.Serialization.TraceOf.DocBridge
 public import L4YAML.Proofs.Serialization.TraceOf.ContentBridge
@@ -5291,6 +5293,1002 @@ lemma scan_trace_of_gap (input : String) (tokens : Array (Positioned YamlToken))
   obtain ⟨h_fl, h_d0⟩ := scanSeed_depth0 input
   exact scanLoop_trace_of_gap g _ _ tokens (scanSeed_dirInv input).1 (scanSeed_dirInv input).2
     (fun _ => ⟨h_d0, g.seed⟩) (fun h1 => by omega) h'
+
+end
+
+end L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+
+/-! ## Flow collections as implicit keys
+
+The trace version of FlowKeyLift. Keep the event list through the context change.
+Inside a collection a separation can also end at EOF. The closing delimiter
+rules that case out, leaving only a line break in the consumed span. -/
+section
+public section
+open L4YAML L4YAML.Surface L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.FlowKeyLift
+namespace L4YAML.Proofs.Serialization.TraceOf
+
+lemma traceProps_toKey {n : Nat} {c tc : YamlContext} (hp : KeyPair c tc)
+    {s t : SurfPos} {ev : List Event} (h : TCNsProperties n c s t ev) :
+    TCNsProperties 0 tc s t ev ∨ SepResidue s t := by
+  match h with
+  | .tagFirst _ _ _ _ _ ht (.none _) => exact .inl (.tagFirst _ _ _ _ _ ht (.none _))
+  | .anchorFirst _ _ _ _ _ ha (.none _) => exact .inl (.anchorFirst _ _ _ _ _ ha (.none _))
+  | .tagFirst _ _ _ _ _ ht (.some _ _ _ (.mk _ _ _ _ _ hs ha)) =>
+    rcases sep_toKey hp hs.1 with h' | hr
+    · exact .inl (.tagFirst _ _ _ _ _ ht (.some _ _ _ (.mk _ _ _ _ _ ⟨h', hs.2⟩ ha)))
+    · exact .inr (sepResidue_widen (scNsTagProperty_suffix ht.1) (scNsAnchorProperty_suffix ha.1) hr)
+  | .anchorFirst _ _ _ _ _ ha (.some _ _ _ (.mk _ _ _ _ _ hs ht)) =>
+    rcases sep_toKey hp hs.1 with h' | hr
+    · exact .inl (.anchorFirst _ _ _ _ _ ha (.some _ _ _ (.mk _ _ _ _ _ ⟨h', hs.2⟩ ht)))
+    · exact .inr (sepResidue_widen (scNsAnchorProperty_suffix ha.1) (scNsTagProperty_suffix ht.1) hr)
+
+/-- A closing delimiter rules out EOF throughout the preceding span. -/
+lemma break_before_close {s a b u t : SurfPos} {ch : Char}
+    (hl : a.chars <:+ s.chars) (hr : u.chars <:+ b.chars)
+    (close : GLit ch u t) (h : SepResidue a b) : BreakBetween s t := by
+  have hb : ¬ atEnd b := by
+    intro e
+    have le := hr.length_le
+    unfold atEnd at e
+    rw [e] at le
+    cases close
+    simp at le
+  exact breakBetween_extend_right ((glit_suffix close).trans hr)
+    (breakBetween_extend_left hl (h.resolve_right hb))
+
+mutual
+
+lemma t_flowNode_toKey {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos} {ev : List Event}
+    (h : TFlowNode n c s s' ev) (hp : KeyPair c tc) :
+    TFlowNode 0 tc s s' ev ∨ SepResidue s s' := by
+  match h with
+  | .alias _ _ _ _ _ ha =>
+    exact Or.inl (TFlowNode.alias 0 tc _ _ _ ha)
+  | .content _ _ _ _ _ hc =>
+    rcases t_flowContent_toKey hc hp with hc2 | hres
+    · exact Or.inl (TFlowNode.content 0 tc _ _ _ hc2)
+    · exact Or.inr (Or.inl hres)
+  | .propsContent _ _ _ _ _ _ _ _ hprops hsep hc =>
+    have qprops := tprops_suffix hprops
+    have qsep := sSeparate_suffix hsep
+    have qc := tFlowContent_suffix hc
+    rcases traceProps_toKey hp hprops with hprops2 | hres
+    · rcases sep_toKey hp hsep with hsep2 | hres
+      · rcases t_flowContent_toKey hc hp with hc2 | hres
+        · exact Or.inl (TFlowNode.propsContent 0 tc _ _ _ _ _ _ hprops2 hsep2 hc2)
+        · exact Or.inr (sepResidue_widen (qsep.trans qprops) (List.suffix_refl _) (Or.inl hres))
+      · exact Or.inr (sepResidue_widen qprops qc hres)
+    · exact Or.inr (sepResidue_widen (List.suffix_refl _) (qc.trans qsep) hres)
+  | .propsEmpty _ _ _ _ _ hprops =>
+    rcases traceProps_toKey hp hprops with hprops2 | hres
+    · exact Or.inl (TFlowNode.propsEmpty 0 tc _ _ _ hprops2)
+    · exact Or.inr hres
+termination_by structural h
+
+lemma t_flowContent_toKey {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos} {ev : List Event}
+    (h : TFlowContent n c s s' ev) (hp : KeyPair c tc) :
+    TFlowContent 0 tc s s' ev ∨ BreakBetween s s' := by
+  match h with
+  | .plain _ _ _ _ hpl =>
+    rcases plain_toKey hp hpl with hpl2 | hres
+    · exact Or.inl (TFlowContent.plain 0 tc _ _ hpl2)
+    · exact Or.inr (plainResidue_break hres)
+  | .flowSeq _ _ _ _ _ hfs =>
+    rcases t_flowSequence_toKey hfs hp with hfs2 | hres
+    · exact Or.inl (TFlowContent.flowSeq 0 tc _ _ _ hfs2)
+    · exact Or.inr hres
+  | .flowMap _ _ _ _ _ hfm =>
+    rcases t_flowMapping_toKey hfm hp with hfm2 | hres
+    · exact Or.inl (TFlowContent.flowMap 0 tc _ _ _ hfm2)
+    · exact Or.inr hres
+  | .singleQ _ _ _ _ hsq =>
+    rcases singleQuoted_toKey hp hsq with hsq2 | hres
+    · exact Or.inl (TFlowContent.singleQ 0 tc _ _ hsq2)
+    · exact Or.inr (singleResidue_break hres)
+  | .doubleQ _ _ _ _ hdq =>
+    rcases doubleQuoted_toKey hp hdq with hdq2 | hres
+    · exact Or.inl (TFlowContent.doubleQ 0 tc _ _ hdq2)
+    · exact Or.inr (doubleResidue_break hres)
+termination_by structural h
+
+lemma t_scFlowJsonContent_toKey {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos} {ev : List Event}
+    (h : TCFlowJsonContent n c s s' ev) (hp : KeyPair c tc) :
+    TCFlowJsonContent 0 tc s s' ev ∨ SepResidue s s' := by
+  match h with
+  | .flowSeq _ _ _ _ _ hfs =>
+    rcases t_flowSequence_toKey hfs hp with hfs2 | hres
+    · exact Or.inl (TCFlowJsonContent.flowSeq 0 tc _ _ _ hfs2)
+    · exact Or.inr (Or.inl hres)
+  | .flowMap _ _ _ _ _ hfm =>
+    rcases t_flowMapping_toKey hfm hp with hfm2 | hres
+    · exact Or.inl (TCFlowJsonContent.flowMap 0 tc _ _ _ hfm2)
+    · exact Or.inr (Or.inl hres)
+  | .singleQ _ _ _ _ hsq =>
+    rcases singleQuoted_toKey hp hsq with hsq2 | hres
+    · exact Or.inl (TCFlowJsonContent.singleQ 0 tc _ _ hsq2)
+    · exact Or.inr (Or.inl (singleResidue_break hres))
+  | .doubleQ _ _ _ _ hdq =>
+    rcases doubleQuoted_toKey hp hdq with hdq2 | hres
+    · exact Or.inl (TCFlowJsonContent.doubleQ 0 tc _ _ hdq2)
+    · exact Or.inr (Or.inl (doubleResidue_break hres))
+termination_by structural h
+
+lemma t_scFlowJsonNode_toKey {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos} {ev : List Event}
+    (h : TCFlowJsonNode n c s s' ev) (hp : KeyPair c tc) :
+    TCFlowJsonNode 0 tc s s' ev ∨ SepResidue s s' := by
+  match h with
+  | .content _ _ _ _ _ hc =>
+    rcases t_scFlowJsonContent_toKey hc hp with hc2 | hres
+    · exact Or.inl (TCFlowJsonNode.content 0 tc _ _ _ hc2)
+    · exact Or.inr hres
+  | .propsContent _ _ _ _ _ _ _ _ hprops hsep hc =>
+    have qprops := tprops_suffix hprops
+    have qsep := sSeparate_suffix hsep
+    have qc := tCFlowJsonContent_suffix hc
+    rcases traceProps_toKey hp hprops with hprops2 | hres
+    · rcases sep_toKey hp hsep with hsep2 | hres
+      · rcases t_scFlowJsonContent_toKey hc hp with hc2 | hres
+        · exact Or.inl (TCFlowJsonNode.propsContent 0 tc _ _ _ _ _ _ hprops2 hsep2 hc2)
+        · exact Or.inr (sepResidue_widen (qsep.trans qprops) (List.suffix_refl _) hres)
+      · exact Or.inr (sepResidue_widen qprops qc hres)
+    · exact Or.inr (sepResidue_widen (List.suffix_refl _) (qc.trans qsep) hres)
+termination_by structural h
+
+lemma t_flowSequence_toKey {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos} {ev : List Event}
+    (h : TFlowSequence n c s s' ev) (hp : KeyPair c tc) :
+    TFlowSequence 0 tc s s' ev ∨ BreakBetween s s' := by
+  match h with
+  | .empty _ _ _ _ _ _ hl1 hsep hl2 =>
+    have ql1 := glit_suffix hl1
+    rcases sepOpt_toKey hp hsep with hsep2 | hres
+    · exact Or.inl (TFlowSequence.empty 0 tc _ _ _ _ hl1 hsep2 hl2)
+    · exact Or.inr (break_before_close ql1 (List.suffix_refl _) hl2 hres)
+  | .nonempty _ _ _ _ _ _ _ _ hl1 hsep hent hl2 =>
+    have ql1 := glit_suffix hl1
+    have qsep := gopt_suffix (fun _ _ => sSeparate_suffix) hsep
+    have qent := tFlowSeqEntries_suffix hent
+    rcases sepOpt_toKey hp hsep with hsep2 | hres
+    · rcases t_flowSeqEntries_toKey hent hp.inFlow with hent2 | hres
+      · exact Or.inl (TFlowSequence.nonempty 0 tc _ _ _ _ _ _ hl1 hsep2 hent2 hl2)
+      · exact Or.inr (break_before_close (qsep.trans ql1) (List.suffix_refl _) hl2 hres)
+    · exact Or.inr (break_before_close ql1 qent hl2 hres)
+termination_by structural h
+
+lemma t_flowSeqEntries_toKey {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos} {ev : List Event}
+    (h : TFlowSeqEntries n c s s' ev) (hp : KeyPair c tc) :
+    TFlowSeqEntries 0 tc s s' ev ∨ SepResidue s s' := by
+  match h with
+  | .single _ _ _ _ _ _ hent hsep =>
+    have qent := tFlowSeqEntry_suffix hent
+    have qsep := gopt_suffix (fun _ _ => sSeparate_suffix) hsep
+    rcases t_flowSeqEntry_toKey hent hp with hent2 | hres
+    · rcases sepOpt_toKey hp hsep with hsep2 | hres
+      · exact Or.inl (TFlowSeqEntries.single 0 tc _ _ _ _ hent2 hsep2)
+      · exact Or.inr (sepResidue_widen qent (List.suffix_refl _) hres)
+    · exact Or.inr (sepResidue_widen (List.suffix_refl _) qsep hres)
+  | .consMore _ _ _ _ _ _ _ _ _ _ hent hsep1 hcomma hsep2 hrest =>
+    have qent := tFlowSeqEntry_suffix hent
+    have qsep1 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep1
+    have qcomma := glit_suffix hcomma
+    have qsep2 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep2
+    have qrest := tFlowSeqEntries_suffix hrest
+    rcases t_flowSeqEntry_toKey hent hp with hent2 | hres
+    · rcases sepOpt_toKey hp hsep1 with hsep1b | hres
+      · rcases sepOpt_toKey hp hsep2 with hsep2b | hres
+        · rcases t_flowSeqEntries_toKey hrest hp with hrest2 | hres
+          · exact Or.inl (TFlowSeqEntries.consMore 0 tc _ _ _ _ _ _ _ _ hent2 hsep1b hcomma hsep2b hrest2)
+          · exact Or.inr (sepResidue_widen (qsep2.trans (qcomma.trans (qsep1.trans qent))) (List.suffix_refl _) hres)
+        · exact Or.inr (sepResidue_widen (qcomma.trans (qsep1.trans qent)) qrest hres)
+      · exact Or.inr (sepResidue_widen qent (qrest.trans (qsep2.trans qcomma)) hres)
+    · exact Or.inr (sepResidue_widen (List.suffix_refl _) (qrest.trans (qsep2.trans (qcomma.trans qsep1))) hres)
+  | .consEnd _ _ _ _ _ _ _ _ hent hsep1 hcomma hsep2 =>
+    have qent := tFlowSeqEntry_suffix hent
+    have qsep1 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep1
+    have qcomma := glit_suffix hcomma
+    have qsep2 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep2
+    rcases t_flowSeqEntry_toKey hent hp with hent2 | hres
+    · rcases sepOpt_toKey hp hsep1 with hsep1b | hres
+      · rcases sepOpt_toKey hp hsep2 with hsep2b | hres
+        · exact Or.inl (TFlowSeqEntries.consEnd 0 tc _ _ _ _ _ _ hent2 hsep1b hcomma hsep2b)
+        · exact Or.inr (sepResidue_widen (qcomma.trans (qsep1.trans qent)) (List.suffix_refl _) hres)
+      · exact Or.inr (sepResidue_widen qent (qsep2.trans qcomma) hres)
+    · exact Or.inr (sepResidue_widen (List.suffix_refl _) (qsep2.trans (qcomma.trans qsep1)) hres)
+termination_by structural h
+
+lemma t_flowSeqEntry_toKey {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos} {ev : List Event}
+    (h : TFlowSeqEntry n c s s' ev) (hp : KeyPair c tc) :
+    TFlowSeqEntry 0 tc s s' ev ∨ SepResidue s s' := by
+  match h with
+  | .node _ _ _ _ _ hn =>
+    rcases t_flowNode_toKey hn hp with hn2 | hres
+    · exact Or.inl (TFlowSeqEntry.node 0 tc _ _ _ hn2)
+    · exact Or.inr hres
+  | .pairValue _ _ _ _ _ _ _ _ _ _ hk hsep1 hcolon hsep2 hv =>
+    have qk := tFlowNode_suffix hk
+    have qsep1 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep1
+    have qcolon := glit_suffix hcolon
+    have qsep2 := sSeparate_suffix hsep2
+    have qv := tFlowNode_suffix hv
+    rcases t_flowNode_toKey hk hp with hk2 | hres
+    · rcases sepOpt_toKey hp hsep1 with hsep1b | hres
+      · rcases sep_toKey hp hsep2 with hsep2b | hres
+        · rcases t_flowNode_toKey hv hp with hv2 | hres
+          · exact Or.inl (TFlowSeqEntry.pairValue 0 tc _ _ _ _ _ _ _ _ hk2 hsep1b hcolon hsep2b hv2)
+          · exact Or.inr (sepResidue_widen (qsep2.trans (qcolon.trans (qsep1.trans qk))) (List.suffix_refl _) hres)
+        · exact Or.inr (sepResidue_widen (qcolon.trans (qsep1.trans qk)) qv hres)
+      · exact Or.inr (sepResidue_widen qk (qv.trans (qsep2.trans qcolon)) hres)
+    · exact Or.inr (sepResidue_widen (List.suffix_refl _) (qv.trans (qsep2.trans (qcolon.trans qsep1))) hres)
+  | .pairEmpty _ _ _ _ _ _ _ hk hsep hcolon =>
+    have qk := tFlowNode_suffix hk
+    have qsep := gopt_suffix (fun _ _ => sSeparate_suffix) hsep
+    have qcolon := glit_suffix hcolon
+    rcases t_flowNode_toKey hk hp with hk2 | hres
+    · rcases sepOpt_toKey hp hsep with hsep2 | hres
+      · exact Or.inl (TFlowSeqEntry.pairEmpty 0 tc _ _ _ _ _ hk2 hsep2 hcolon)
+      · exact Or.inr (sepResidue_widen qk qcolon hres)
+    · exact Or.inr (sepResidue_widen (List.suffix_refl _) (qcolon.trans qsep) hres)
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ hk hsep1 hcolon hsep2 hv =>
+    have qk := tCFlowJsonNode_suffix hk
+    have qsep1 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep1
+    have qcolon := glit_suffix hcolon
+    have qsep2 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep2
+    have qv := tFlowNode_suffix hv
+    rcases t_scFlowJsonNode_toKey hk hp with hk2 | hres
+    · rcases sepOpt_toKey hp hsep1 with hsep1b | hres
+      · rcases sepOpt_toKey hp hsep2 with hsep2b | hres
+        · rcases t_flowNode_toKey hv hp with hv2 | hres
+          · exact Or.inl (TFlowSeqEntry.pairJsonAdjacentValue 0 tc _ _ _ _ _ _ _ _ hk2 hsep1b hcolon hsep2b hv2)
+          · exact Or.inr (sepResidue_widen (qsep2.trans (qcolon.trans (qsep1.trans qk))) (List.suffix_refl _) hres)
+        · exact Or.inr (sepResidue_widen (qcolon.trans (qsep1.trans qk)) qv hres)
+      · exact Or.inr (sepResidue_widen qk (qv.trans (qsep2.trans qcolon)) hres)
+    · exact Or.inr (sepResidue_widen (List.suffix_refl _) (qv.trans (qsep2.trans (qcolon.trans qsep1))) hres)
+  | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ hq hsep1 hk hsep2 hcolon hsep3 hv =>
+    have qq := glit_suffix hq
+    have qsep1 := sSeparate_suffix hsep1
+    have qk := tCFlowJsonNode_suffix hk
+    have qsep2 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep2
+    have qcolon := glit_suffix hcolon
+    have qsep3 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep3
+    have qv := tFlowNode_suffix hv
+    rcases sep_toKey hp hsep1 with hsep1b | hres
+    · rcases t_scFlowJsonNode_toKey hk hp with hk2 | hres
+      · rcases sepOpt_toKey hp hsep2 with hsep2b | hres
+        · rcases sepOpt_toKey hp hsep3 with hsep3b | hres
+          · rcases t_flowNode_toKey hv hp with hv2 | hres
+            · exact Or.inl (TFlowSeqEntry.explicitPairJsonAdjacentValue 0 tc _ _ _ _ _ _ _ _ _ _ hq hsep1b hk2 hsep2b hcolon hsep3b hv2)
+            · exact Or.inr (sepResidue_widen (qsep3.trans (qcolon.trans (qsep2.trans (qk.trans (qsep1.trans qq))))) (List.suffix_refl _) hres)
+          · exact Or.inr (sepResidue_widen (qcolon.trans (qsep2.trans (qk.trans (qsep1.trans qq)))) qv hres)
+        · exact Or.inr (sepResidue_widen (qk.trans (qsep1.trans qq)) (qv.trans (qsep3.trans qcolon)) hres)
+      · exact Or.inr (sepResidue_widen (qsep1.trans qq) (qv.trans (qsep3.trans (qcolon.trans qsep2))) hres)
+    · exact Or.inr (sepResidue_widen qq (qv.trans (qsep3.trans (qcolon.trans (qsep2.trans qk)))) hres)
+  | .explicitPairValue _ _ _ _ _ _ _ _ _ _ _ _ hq hsep1 hk hsep2 hcolon hsep3 hv =>
+    have qq := glit_suffix hq
+    have qsep1 := sSeparate_suffix hsep1
+    have qk := tFlowNode_suffix hk
+    have qsep2 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep2
+    have qcolon := glit_suffix hcolon
+    have qsep3 := sSeparate_suffix hsep3
+    have qv := tFlowNode_suffix hv
+    rcases sep_toKey hp hsep1 with hsep1b | hres
+    · rcases t_flowNode_toKey hk hp with hk2 | hres
+      · rcases sepOpt_toKey hp hsep2 with hsep2b | hres
+        · rcases sep_toKey hp hsep3 with hsep3b | hres
+          · rcases t_flowNode_toKey hv hp with hv2 | hres
+            · exact Or.inl (TFlowSeqEntry.explicitPairValue 0 tc _ _ _ _ _ _ _ _ _ _ hq hsep1b hk2 hsep2b hcolon hsep3b hv2)
+            · exact Or.inr (sepResidue_widen (qsep3.trans (qcolon.trans (qsep2.trans (qk.trans (qsep1.trans qq))))) (List.suffix_refl _) hres)
+          · exact Or.inr (sepResidue_widen (qcolon.trans (qsep2.trans (qk.trans (qsep1.trans qq)))) qv hres)
+        · exact Or.inr (sepResidue_widen (qk.trans (qsep1.trans qq)) (qv.trans (qsep3.trans qcolon)) hres)
+      · exact Or.inr (sepResidue_widen (qsep1.trans qq) (qv.trans (qsep3.trans (qcolon.trans qsep2))) hres)
+    · exact Or.inr (sepResidue_widen qq (qv.trans (qsep3.trans (qcolon.trans (qsep2.trans qk)))) hres)
+  | .explicitPairEmpty _ _ _ _ _ _ _ _ _ hq hsep1 hk hsep2 hcolon =>
+    have qq := glit_suffix hq
+    have qsep1 := sSeparate_suffix hsep1
+    have qk := tFlowNode_suffix hk
+    have qsep2 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep2
+    have qcolon := glit_suffix hcolon
+    rcases sep_toKey hp hsep1 with hsep1b | hres
+    · rcases t_flowNode_toKey hk hp with hk2 | hres
+      · rcases sepOpt_toKey hp hsep2 with hsep2b | hres
+        · exact Or.inl (TFlowSeqEntry.explicitPairEmpty 0 tc _ _ _ _ _ _ _ hq hsep1b hk2 hsep2b hcolon)
+        · exact Or.inr (sepResidue_widen (qk.trans (qsep1.trans qq)) qcolon hres)
+      · exact Or.inr (sepResidue_widen (qsep1.trans qq) (qcolon.trans qsep2) hres)
+    · exact Or.inr (sepResidue_widen qq (qcolon.trans (qsep2.trans qk)) hres)
+  | .explicitPairKeyOnly _ _ _ _ _ _ _ hq hsep hk =>
+    have qq := glit_suffix hq
+    have qsep := sSeparate_suffix hsep
+    have qk := tFlowNode_suffix hk
+    rcases sep_toKey hp hsep with hsep2 | hres
+    · rcases t_flowNode_toKey hk hp with hk2 | hres
+      · exact Or.inl (TFlowSeqEntry.explicitPairKeyOnly 0 tc _ _ _ _ _ hq hsep2 hk2)
+      · exact Or.inr (sepResidue_widen (qsep.trans qq) (List.suffix_refl _) hres)
+    · exact Or.inr (sepResidue_widen qq qk hres)
+  | .explicitPairEmptyNodes _ _ _ _ _ hq hsep =>
+    have qq := glit_suffix hq
+    rcases sep_toKey hp hsep with hsep2 | hres
+    · exact Or.inl (TFlowSeqEntry.explicitPairEmptyNodes 0 tc _ _ _ hq hsep2)
+    · exact Or.inr (sepResidue_widen qq (List.suffix_refl _) hres)
+  | .emptyKeyValue _ _ _ _ _ _ _ hcolon hsep hv =>
+    have qcolon := glit_suffix hcolon
+    have qsep := sSeparate_suffix hsep
+    have qv := tFlowNode_suffix hv
+    rcases sep_toKey hp hsep with hsep2 | hres
+    · rcases t_flowNode_toKey hv hp with hv2 | hres
+      · exact Or.inl (TFlowSeqEntry.emptyKeyValue 0 tc _ _ _ _ _ hcolon hsep2 hv2)
+      · exact Or.inr (sepResidue_widen (qsep.trans qcolon) (List.suffix_refl _) hres)
+    · exact Or.inr (sepResidue_widen qcolon qv hres)
+  | .emptyKeyEmpty _ _ _ _ hcolon =>
+    exact Or.inl (TFlowSeqEntry.emptyKeyEmpty 0 tc _ _ hcolon)
+  | .explicitEmptyKeyValue _ _ _ _ _ _ _ _ _ hq hsep1 hcolon hsep2 hv =>
+    have qq := glit_suffix hq
+    have qsep1 := sSeparate_suffix hsep1
+    have qcolon := glit_suffix hcolon
+    have qsep2 := sSeparate_suffix hsep2
+    have qv := tFlowNode_suffix hv
+    rcases sep_toKey hp hsep1 with hsep1b | hres
+    · rcases sep_toKey hp hsep2 with hsep2b | hres
+      · rcases t_flowNode_toKey hv hp with hv2 | hres
+        · exact Or.inl (TFlowSeqEntry.explicitEmptyKeyValue 0 tc _ _ _ _ _ _ _ hq hsep1b hcolon hsep2b hv2)
+        · exact Or.inr (sepResidue_widen (qsep2.trans (qcolon.trans (qsep1.trans qq))) (List.suffix_refl _) hres)
+      · exact Or.inr (sepResidue_widen (qcolon.trans (qsep1.trans qq)) qv hres)
+    · exact Or.inr (sepResidue_widen qq (qv.trans (qsep2.trans qcolon)) hres)
+  | .explicitEmptyKeyEmpty _ _ _ _ _ _ hq hsep hcolon =>
+    have qq := glit_suffix hq
+    have qcolon := glit_suffix hcolon
+    rcases sep_toKey hp hsep with hsep2 | hres
+    · exact Or.inl (TFlowSeqEntry.explicitEmptyKeyEmpty 0 tc _ _ _ _ hq hsep2 hcolon)
+    · exact Or.inr (sepResidue_widen qq qcolon hres)
+termination_by structural h
+
+lemma t_flowMapping_toKey {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos} {ev : List Event}
+    (h : TFlowMapping n c s s' ev) (hp : KeyPair c tc) :
+    TFlowMapping 0 tc s s' ev ∨ BreakBetween s s' := by
+  match h with
+  | .empty _ _ _ _ _ _ hl1 hsep hl2 =>
+    have ql1 := glit_suffix hl1
+    rcases sepOpt_toKey hp hsep with hsep2 | hres
+    · exact Or.inl (TFlowMapping.empty 0 tc _ _ _ _ hl1 hsep2 hl2)
+    · exact Or.inr (break_before_close ql1 (List.suffix_refl _) hl2 hres)
+  | .nonempty _ _ _ _ _ _ _ _ hl1 hsep hent hl2 =>
+    have ql1 := glit_suffix hl1
+    have qsep := gopt_suffix (fun _ _ => sSeparate_suffix) hsep
+    have qent := tFlowMapEntries_suffix hent
+    rcases sepOpt_toKey hp hsep with hsep2 | hres
+    · rcases t_flowMapEntries_toKey hent hp.inFlow with hent2 | hres
+      · exact Or.inl (TFlowMapping.nonempty 0 tc _ _ _ _ _ _ hl1 hsep2 hent2 hl2)
+      · exact Or.inr (break_before_close (qsep.trans ql1) (List.suffix_refl _) hl2 hres)
+    · exact Or.inr (break_before_close ql1 qent hl2 hres)
+termination_by structural h
+
+lemma t_flowMapEntries_toKey {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos} {ev : List Event}
+    (h : TFlowMapEntries n c s s' ev) (hp : KeyPair c tc) :
+    TFlowMapEntries 0 tc s s' ev ∨ SepResidue s s' := by
+  match h with
+  | .single _ _ _ _ _ _ hent hsep =>
+    have qent := tFlowMapEntry_suffix hent
+    have qsep := gopt_suffix (fun _ _ => sSeparate_suffix) hsep
+    rcases t_flowMapEntry_toKey hent hp with hent2 | hres
+    · rcases sepOpt_toKey hp hsep with hsep2 | hres
+      · exact Or.inl (TFlowMapEntries.single 0 tc _ _ _ _ hent2 hsep2)
+      · exact Or.inr (sepResidue_widen qent (List.suffix_refl _) hres)
+    · exact Or.inr (sepResidue_widen (List.suffix_refl _) qsep hres)
+  | .consMore _ _ _ _ _ _ _ _ _ _ hent hsep1 hcomma hsep2 hrest =>
+    have qent := tFlowMapEntry_suffix hent
+    have qsep1 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep1
+    have qcomma := glit_suffix hcomma
+    have qsep2 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep2
+    have qrest := tFlowMapEntries_suffix hrest
+    rcases t_flowMapEntry_toKey hent hp with hent2 | hres
+    · rcases sepOpt_toKey hp hsep1 with hsep1b | hres
+      · rcases sepOpt_toKey hp hsep2 with hsep2b | hres
+        · rcases t_flowMapEntries_toKey hrest hp with hrest2 | hres
+          · exact Or.inl (TFlowMapEntries.consMore 0 tc _ _ _ _ _ _ _ _ hent2 hsep1b hcomma hsep2b hrest2)
+          · exact Or.inr (sepResidue_widen (qsep2.trans (qcomma.trans (qsep1.trans qent))) (List.suffix_refl _) hres)
+        · exact Or.inr (sepResidue_widen (qcomma.trans (qsep1.trans qent)) qrest hres)
+      · exact Or.inr (sepResidue_widen qent (qrest.trans (qsep2.trans qcomma)) hres)
+    · exact Or.inr (sepResidue_widen (List.suffix_refl _) (qrest.trans (qsep2.trans (qcomma.trans qsep1))) hres)
+  | .consEnd _ _ _ _ _ _ _ _ hent hsep1 hcomma hsep2 =>
+    have qent := tFlowMapEntry_suffix hent
+    have qsep1 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep1
+    have qcomma := glit_suffix hcomma
+    have qsep2 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep2
+    rcases t_flowMapEntry_toKey hent hp with hent2 | hres
+    · rcases sepOpt_toKey hp hsep1 with hsep1b | hres
+      · rcases sepOpt_toKey hp hsep2 with hsep2b | hres
+        · exact Or.inl (TFlowMapEntries.consEnd 0 tc _ _ _ _ _ _ hent2 hsep1b hcomma hsep2b)
+        · exact Or.inr (sepResidue_widen (qcomma.trans (qsep1.trans qent)) (List.suffix_refl _) hres)
+      · exact Or.inr (sepResidue_widen qent (qsep2.trans qcomma) hres)
+    · exact Or.inr (sepResidue_widen (List.suffix_refl _) (qsep2.trans (qcomma.trans qsep1)) hres)
+termination_by structural h
+
+lemma t_flowMapEntry_toKey {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos} {ev : List Event}
+    (h : TFlowMapEntry n c s s' ev) (hp : KeyPair c tc) :
+    TFlowMapEntry 0 tc s s' ev ∨ SepResidue s s' := by
+  match h with
+  | .explicitValue _ _ _ _ _ _ _ _ _ _ _ _ hq hsep1 hk hsep2 hcolon hsep3 hv =>
+    have qq := glit_suffix hq
+    have qsep1 := sSeparate_suffix hsep1
+    have qk := tFlowNode_suffix hk
+    have qsep2 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep2
+    have qcolon := glit_suffix hcolon
+    have qsep3 := sSeparate_suffix hsep3
+    have qv := tFlowNode_suffix hv
+    rcases sep_toKey hp hsep1 with hsep1b | hres
+    · rcases t_flowNode_toKey hk hp with hk2 | hres
+      · rcases sepOpt_toKey hp hsep2 with hsep2b | hres
+        · rcases sep_toKey hp hsep3 with hsep3b | hres
+          · rcases t_flowNode_toKey hv hp with hv2 | hres
+            · exact Or.inl (TFlowMapEntry.explicitValue 0 tc _ _ _ _ _ _ _ _ _ _ hq hsep1b hk2 hsep2b hcolon hsep3b hv2)
+            · exact Or.inr (sepResidue_widen (qsep3.trans (qcolon.trans (qsep2.trans (qk.trans (qsep1.trans qq))))) (List.suffix_refl _) hres)
+          · exact Or.inr (sepResidue_widen (qcolon.trans (qsep2.trans (qk.trans (qsep1.trans qq)))) qv hres)
+        · exact Or.inr (sepResidue_widen (qk.trans (qsep1.trans qq)) (qv.trans (qsep3.trans qcolon)) hres)
+      · exact Or.inr (sepResidue_widen (qsep1.trans qq) (qv.trans (qsep3.trans (qcolon.trans qsep2))) hres)
+    · exact Or.inr (sepResidue_widen qq (qv.trans (qsep3.trans (qcolon.trans (qsep2.trans qk)))) hres)
+  | .explicitEmpty _ _ _ _ _ _ _ _ _ hq hsep1 hk hsep2 hcolon =>
+    have qq := glit_suffix hq
+    have qsep1 := sSeparate_suffix hsep1
+    have qk := tFlowNode_suffix hk
+    have qsep2 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep2
+    have qcolon := glit_suffix hcolon
+    rcases sep_toKey hp hsep1 with hsep1b | hres
+    · rcases t_flowNode_toKey hk hp with hk2 | hres
+      · rcases sepOpt_toKey hp hsep2 with hsep2b | hres
+        · exact Or.inl (TFlowMapEntry.explicitEmpty 0 tc _ _ _ _ _ _ _ hq hsep1b hk2 hsep2b hcolon)
+        · exact Or.inr (sepResidue_widen (qk.trans (qsep1.trans qq)) qcolon hres)
+      · exact Or.inr (sepResidue_widen (qsep1.trans qq) (qcolon.trans qsep2) hres)
+    · exact Or.inr (sepResidue_widen qq (qcolon.trans (qsep2.trans qk)) hres)
+  | .explicitKeyOnly _ _ _ _ _ _ _ hq hsep hk =>
+    have qq := glit_suffix hq
+    have qsep := sSeparate_suffix hsep
+    have qk := tFlowNode_suffix hk
+    rcases sep_toKey hp hsep with hsep2 | hres
+    · rcases t_flowNode_toKey hk hp with hk2 | hres
+      · exact Or.inl (TFlowMapEntry.explicitKeyOnly 0 tc _ _ _ _ _ hq hsep2 hk2)
+      · exact Or.inr (sepResidue_widen (qsep.trans qq) (List.suffix_refl _) hres)
+    · exact Or.inr (sepResidue_widen qq qk hres)
+  | .implicitValue _ _ _ _ _ _ _ _ _ _ hk hsep1 hcolon hsep2 hv =>
+    have qk := tFlowNode_suffix hk
+    have qsep1 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep1
+    have qcolon := glit_suffix hcolon
+    have qsep2 := sSeparate_suffix hsep2
+    have qv := tFlowNode_suffix hv
+    rcases t_flowNode_toKey hk hp with hk2 | hres
+    · rcases sepOpt_toKey hp hsep1 with hsep1b | hres
+      · rcases sep_toKey hp hsep2 with hsep2b | hres
+        · rcases t_flowNode_toKey hv hp with hv2 | hres
+          · exact Or.inl (TFlowMapEntry.implicitValue 0 tc _ _ _ _ _ _ _ _ hk2 hsep1b hcolon hsep2b hv2)
+          · exact Or.inr (sepResidue_widen (qsep2.trans (qcolon.trans (qsep1.trans qk))) (List.suffix_refl _) hres)
+        · exact Or.inr (sepResidue_widen (qcolon.trans (qsep1.trans qk)) qv hres)
+      · exact Or.inr (sepResidue_widen qk (qv.trans (qsep2.trans qcolon)) hres)
+    · exact Or.inr (sepResidue_widen (List.suffix_refl _) (qv.trans (qsep2.trans (qcolon.trans qsep1))) hres)
+  | .implicitEmpty _ _ _ _ _ _ _ hk hsep hcolon =>
+    have qk := tFlowNode_suffix hk
+    have qsep := gopt_suffix (fun _ _ => sSeparate_suffix) hsep
+    have qcolon := glit_suffix hcolon
+    rcases t_flowNode_toKey hk hp with hk2 | hres
+    · rcases sepOpt_toKey hp hsep with hsep2 | hres
+      · exact Or.inl (TFlowMapEntry.implicitEmpty 0 tc _ _ _ _ _ hk2 hsep2 hcolon)
+      · exact Or.inr (sepResidue_widen qk qcolon hres)
+    · exact Or.inr (sepResidue_widen (List.suffix_refl _) (qcolon.trans qsep) hres)
+  | .jsonKeyAdjacentValue _ _ _ _ _ _ _ _ _ _ hk hsep1 hcolon hsep2 hv =>
+    have qk := tCFlowJsonNode_suffix hk
+    have qsep1 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep1
+    have qcolon := glit_suffix hcolon
+    have qsep2 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep2
+    have qv := tFlowNode_suffix hv
+    rcases t_scFlowJsonNode_toKey hk hp with hk2 | hres
+    · rcases sepOpt_toKey hp hsep1 with hsep1b | hres
+      · rcases sepOpt_toKey hp hsep2 with hsep2b | hres
+        · rcases t_flowNode_toKey hv hp with hv2 | hres
+          · exact Or.inl (TFlowMapEntry.jsonKeyAdjacentValue 0 tc _ _ _ _ _ _ _ _ hk2 hsep1b hcolon hsep2b hv2)
+          · exact Or.inr (sepResidue_widen (qsep2.trans (qcolon.trans (qsep1.trans qk))) (List.suffix_refl _) hres)
+        · exact Or.inr (sepResidue_widen (qcolon.trans (qsep1.trans qk)) qv hres)
+      · exact Or.inr (sepResidue_widen qk (qv.trans (qsep2.trans qcolon)) hres)
+    · exact Or.inr (sepResidue_widen (List.suffix_refl _) (qv.trans (qsep2.trans (qcolon.trans qsep1))) hres)
+  | .explicitJsonKeyAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ hq hsep1 hk hsep2 hcolon hsep3 hv =>
+    have qq := glit_suffix hq
+    have qsep1 := sSeparate_suffix hsep1
+    have qk := tCFlowJsonNode_suffix hk
+    have qsep2 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep2
+    have qcolon := glit_suffix hcolon
+    have qsep3 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep3
+    have qv := tFlowNode_suffix hv
+    rcases sep_toKey hp hsep1 with hsep1b | hres
+    · rcases t_scFlowJsonNode_toKey hk hp with hk2 | hres
+      · rcases sepOpt_toKey hp hsep2 with hsep2b | hres
+        · rcases sepOpt_toKey hp hsep3 with hsep3b | hres
+          · rcases t_flowNode_toKey hv hp with hv2 | hres
+            · exact Or.inl (TFlowMapEntry.explicitJsonKeyAdjacentValue 0 tc _ _ _ _ _ _ _ _ _ _ hq hsep1b hk2 hsep2b hcolon hsep3b hv2)
+            · exact Or.inr (sepResidue_widen (qsep3.trans (qcolon.trans (qsep2.trans (qk.trans (qsep1.trans qq))))) (List.suffix_refl _) hres)
+          · exact Or.inr (sepResidue_widen (qcolon.trans (qsep2.trans (qk.trans (qsep1.trans qq)))) qv hres)
+        · exact Or.inr (sepResidue_widen (qk.trans (qsep1.trans qq)) (qv.trans (qsep3.trans qcolon)) hres)
+      · exact Or.inr (sepResidue_widen (qsep1.trans qq) (qv.trans (qsep3.trans (qcolon.trans qsep2))) hres)
+    · exact Or.inr (sepResidue_widen qq (qv.trans (qsep3.trans (qcolon.trans (qsep2.trans qk)))) hres)
+  | .bareKey _ _ _ _ _ hk =>
+    rcases t_flowNode_toKey hk hp with hk2 | hres
+    · exact Or.inl (TFlowMapEntry.bareKey 0 tc _ _ _ hk2)
+    · exact Or.inr hres
+  | .emptyKeyValue _ _ _ _ _ _ _ hcolon hsep hv =>
+    have qcolon := glit_suffix hcolon
+    have qsep := sSeparate_suffix hsep
+    have qv := tFlowNode_suffix hv
+    rcases sep_toKey hp hsep with hsep2 | hres
+    · rcases t_flowNode_toKey hv hp with hv2 | hres
+      · exact Or.inl (TFlowMapEntry.emptyKeyValue 0 tc _ _ _ _ _ hcolon hsep2 hv2)
+      · exact Or.inr (sepResidue_widen (qsep.trans qcolon) (List.suffix_refl _) hres)
+    · exact Or.inr (sepResidue_widen qcolon qv hres)
+  | .emptyKeyEmpty _ _ _ _ hcolon =>
+    exact Or.inl (TFlowMapEntry.emptyKeyEmpty 0 tc _ _ hcolon)
+  | .explicitEmptyNodes _ _ _ _ _ hq hsep =>
+    have qq := glit_suffix hq
+    rcases sep_toKey hp hsep with hsep2 | hres
+    · exact Or.inl (TFlowMapEntry.explicitEmptyNodes 0 tc _ _ _ hq hsep2)
+    · exact Or.inr (sepResidue_widen qq (List.suffix_refl _) hres)
+  | .explicitEmptyKeyValue _ _ _ _ _ _ _ _ _ hq hsep1 hcolon hsep2 hv =>
+    have qq := glit_suffix hq
+    have qsep1 := sSeparate_suffix hsep1
+    have qcolon := glit_suffix hcolon
+    have qsep2 := sSeparate_suffix hsep2
+    have qv := tFlowNode_suffix hv
+    rcases sep_toKey hp hsep1 with hsep1b | hres
+    · rcases sep_toKey hp hsep2 with hsep2b | hres
+      · rcases t_flowNode_toKey hv hp with hv2 | hres
+        · exact Or.inl (TFlowMapEntry.explicitEmptyKeyValue 0 tc _ _ _ _ _ _ _ hq hsep1b hcolon hsep2b hv2)
+        · exact Or.inr (sepResidue_widen (qsep2.trans (qcolon.trans (qsep1.trans qq))) (List.suffix_refl _) hres)
+      · exact Or.inr (sepResidue_widen (qcolon.trans (qsep1.trans qq)) qv hres)
+    · exact Or.inr (sepResidue_widen qq (qv.trans (qsep2.trans qcolon)) hres)
+  | .explicitEmptyKeyEmpty _ _ _ _ _ _ hq hsep hcolon =>
+    have qq := glit_suffix hq
+    have qcolon := glit_suffix hcolon
+    rcases sep_toKey hp hsep with hsep2 | hres
+    · exact Or.inl (TFlowMapEntry.explicitEmptyKeyEmpty 0 tc _ _ _ _ hq hsep2 hcolon)
+    · exact Or.inr (sepResidue_widen qq qcolon hres)
+termination_by structural h
+
+end
+lemma implicitKey_of_flowClose {n : Nat} {s t u : SurfPos} {ev : List Event}
+    (h : TFlowContent n .flowOut s t ev)
+    (hb : ¬ BreakBetween s t)
+    (hw : GOpt SSeparateInLine t u) : TImplicitKey s u ev :=
+  .jsonKey _ _ _ _ (.content _ _ _ _ _
+    ((t_flowContent_toKey h (.inl ⟨rfl, rfl⟩)).resolve_right hb)) hw
+
+lemma implicitKey_of_decoratedFlow {n : Nat} {s a b t u : SurfPos} {props ev : List Event}
+    (hp : TCNsProperties n .flowOut s a props) (hs : SSeparate n .flowOut a b)
+    (hc : TFlowContent n .flowOut b t ev)
+    (hb : ¬ BreakBetween s t) (he : ¬ atEnd t)
+    (hw : GOpt SSeparateInLine t u) : TImplicitKey s u (props ++ ev) := by
+  have h : TFlowNode n .flowOut s t (props ++ ev) := .propsContent _ _ _ _ _ _ _ _ hp hs hc
+  exact .jsonKey _ _ _ _ ((t_flowNode_toKey h (.inl ⟨rfl, rfl⟩)).resolve_right
+    (fun r => r.elim hb he)) hw
+
+end L4YAML.Proofs.Serialization.TraceOf
+end
+end
+
+namespace L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+public section
+
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.ContentBridge L4YAML.Proofs.StreamAccum
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.ScalarProduction L4YAML.Proofs.CouplingBridge L4YAML.Proofs.FlowAdjacency
+open L4YAML.Proofs.PreprocessIndentStable L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.Serialization.TraceOf.FlowWalk L4YAML.Proofs.IndentStackCover
+open L4YAML.Proofs.ScannerPlainScalarValid L4YAML.Proofs.FlowIndexLift TPendingNode
+
+open L4YAML.Proofs.SurfaceSpan L4YAML.Proofs.FlowKeyLift
+
+section
+open ScannerCorrectness
+/-- The key at block depth lives in the active register or the oldest saved slot. -/
+@[expose] def blockKeyOf (s : ScannerState) : SimpleKeyState :=
+  s.simpleKeyStack[0]?.getD s.simpleKey
+
+lemma flow_blockKey {s t : ScannerState} {c : Char}
+    (h : scanNextToken_dispatchFlowIndicators s c = .ok (some t))
+    (hs : FlowSync.FlowSync s) : blockKeyOf t = blockKeyOf s := by
+  have push : ∀ k, (s.simpleKeyStack.push s.simpleKey)[0]?.getD k = blockKeyOf s := by
+    intro k
+    unfold blockKeyOf
+    rw [Array.getElem?_push]
+    split
+    · rename_i he
+      simp [Array.getElem?_eq_none (by omega : s.simpleKeyStack.size ≤ 0)]
+    · rw [Array.getElem?_eq_getElem (by omega : 0 < s.simpleKeyStack.size)]
+      rfl
+  have pop (hpos : 0 < s.flowLevel) :
+      s.simpleKeyStack.pop[0]?.getD (s.simpleKeyStack.back?.getD {}) = blockKeyOf s := by
+    unfold FlowSync.FlowSync at hs
+    unfold blockKeyOf
+    rw [Array.getElem?_pop, Array.back?_eq_getElem?]
+    split
+    · rw [Array.getElem?_eq_getElem (by omega : 0 < s.simpleKeyStack.size)]
+      rfl
+    · rw [show s.simpleKeyStack.size - 1 = 0 by omega,
+        Array.getElem?_eq_getElem (by omega : 0 < s.simpleKeyStack.size)]
+      rfl
+  unfold scanNextToken_dispatchFlowIndicators at h
+  replace h := peel_flowAdj h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  split at h
+  · simp only [Except.ok.injEq, Option.some.injEq] at h; subst t
+    unfold blockKeyOf
+    rw [scanFlowSequenceStart_stack_pushed]
+    exact push _
+  · split at h
+    · split at h
+      · simp at h
+      · split at h
+        · simp at h
+        · split at h
+          · simp at h
+          · have hpos : 0 < s.flowLevel := Nat.pos_of_ne_zero (by simp_all)
+            simp only [Except.ok.injEq, Option.some.injEq] at h; subst t
+            unfold blockKeyOf
+            rw [scanFlowSequenceEnd_stack_popped, scanFlowSequenceEnd_simpleKey_restored]
+            exact pop hpos
+    · split at h
+      · simp only [Except.ok.injEq, Option.some.injEq] at h; subst t
+        unfold blockKeyOf
+        rw [scanFlowMappingStart_stack_pushed]
+        exact push _
+      · split at h
+        · split at h
+          · simp at h
+          · split at h
+            · simp at h
+            · split at h
+              · simp at h
+              · have hpos : 0 < s.flowLevel := Nat.pos_of_ne_zero (by simp_all)
+                simp only [Except.ok.injEq, Option.some.injEq] at h; subst t
+                unfold blockKeyOf
+                rw [scanFlowMappingEnd_stack_popped, scanFlowMappingEnd_simpleKey_restored]
+                exact pop hpos
+        · split at h
+          · split at h
+            · simp at h
+            · split at h
+              · simp at h
+              · rename_i _ _ _ h_entry
+                simp only [Except.ok.injEq, Option.some.injEq] at h; subst t
+                have hn : s.flowLevel ≠ 0 := by simp_all
+                unfold FlowSync.FlowSync at hs
+                unfold blockKeyOf
+                rw [scanFlowEntry_preserves_simpleKeyStack s _ h_entry,
+                  Array.getElem?_eq_getElem (by omega : 0 < s.simpleKeyStack.size)]
+                rfl
+          · simp at h
+end
+
+/-- The open flow collection carries the block key and its map-entry continuation. -/
+@[expose] def KeyFlowInv (ks : List FrameLevel) (sp_start sp_base : SurfPos) (sc : ScannerState) : Prop :=
+  ∃ sp_gram sp_block sp_flow sp_scan sp_blockT ev_c ev_o ev,
+    SLYamlStream sp_start sp_gram ∧ BlockStack sp_gram sp_block ∧
+    TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow ev ∧
+    ScannerSurfCorr sc sp_scan ∧
+    (InteriorGap sc (tailOf sc.tokens) sp_flow sp_scan ∧ LastTokenReal sc.tokens ∧
+      sc.allowDirectives = false) ∧
+    FlowCoupled sc sp_flow sp_scan (ev_c ++ ev_o) ev [] ∧ ScanBundle sc ∧
+    TLYamlStream sp_start sp_blockT ev_c ∧
+    (blockKeyOf sc).possible = true ∧ (blockKeyOf sc).pos.col = sp_base.col ∧
+    (∀ sp_e ev_e, TBlockMapEntry sp_base.col sp_base sp_e ev_e →
+      TResumeFrames (TLYamlStream sp_start) (FrameLevel.map sp_base.col :: ks) sp_e (ev_c ++ ev_o ++ ev_e))
+
+/-- Carry the entry continuation across every interior token. On a base close
+the cursor and stack checks suffice to return to the block frames. -/
+lemma keyFlow_step {ks : List FrameLevel} {sp_start sp_base : SurfPos} {sc s' : ScannerState}
+    (h_ok : scanNextToken sc = .ok (some s')) (h1 : 1 ≤ sc.flowLevel)
+    (hF : KeyFlowInv ks sp_start sp_base sc) :
+    (1 ≤ s'.flowLevel → KeyFlowInv ks sp_start sp_base s') ∧
+    (s'.flowLevel = 0 → TKeyFramesOn false ks sp_start s' ∨
+      ∃ sp_tok, ScannerSurfCorr s' sp_tok ∧ BreakBetween sp_base sp_tok) := by
+  obtain ⟨sp_gram, sp_block, sp_flow, sp_scan, sp_blockT, ev_c, ev_o, ev, h_stream, h_stack, h_flowK,
+    h_corr, h_int, h_cpl, b, h_closed, hp, hk, h_ent⟩ := hF
+  have hb' : ScanBundle s' := b.step h_ok
+  have h_pending : sc.flowLevel = 0 → PendingNode sc false sp_start sp_flow sp_scan := fun h => by omega
+  have h_interior : sc.flowLevel ≥ 1 → InteriorGap sc (tailOf sc.tokens) sp_flow sp_scan ∧
+      LastTokenReal sc.tokens ∧ sc.allowDirectives = false := fun _ => h_int
+  obtain ⟨d, hd⟩ : ∃ d, sc.flowLevel = d + 1 := ⟨sc.flowLevel - 1, by omega⟩
+  unfold scanNextToken at h_ok
+  simp only [bind, Except.bind, pure, Except.pure] at h_ok
+  split at h_ok
+  · simp at h_ok
+  · split at h_ok
+    · exact absurd (Except.ok.inj h_ok) nofun
+    · rename_i s_pre c_pre h_pre
+      have hf := preprocess_preserves_flowLevel sc s_pre c_pre h_pre
+      have hs := FlowSync.FlowSync_preprocess sc s_pre c_pre h_pre b.saved.2
+      have he : ∀ t : ScannerState, t.simpleKeyStack = s_pre.simpleKeyStack →
+          blockKeyOf t = blockKeyOf sc := by
+        intro t ht
+        have hsize : 0 < sc.simpleKeyStack.size := by
+          have hh := b.saved.2
+          unfold FlowSync.FlowSync at hh
+          omega
+        unfold blockKeyOf
+        rw [ht, ScannerCorrectness.preprocess_preserves_simpleKeyStack sc s_pre c_pre h_pre,
+          Array.getElem?_eq_getElem hsize]
+        rfl
+      split at h_ok
+      · simp at h_ok
+      rename_i u_dn h_dn
+      cases u_dn
+      split at h_ok
+      · simp at h_ok
+      rename_i u_fv h_fv
+      cases u_fv
+      generalize h_str_eq : scanNextToken_dispatchStructural s_pre c_pre = str_res at h_ok
+      split at h_ok
+      · simp at h_ok
+      · split at h_ok
+        · rename_i s_str
+          have hfl := preprocess_preserves_flowLevel sc s_pre c_pre h_pre
+          exact absurd h_str_eq (L4YAML.Proofs.ScannerAllowDirectives.dispatchStructural_inFlow_no_success
+            s_pre s_str c_pre (inFlow_of_flowLevel_eq (hfl.trans hd))
+            ((L4YAML.Proofs.ScannerAllowDirectives.preprocess_preserves_allowDirectives sc s_pre c_pre h_pre).trans h_int.2.2))
+        · split at h_ok
+          · simp at h_ok
+          · split at h_ok
+            · simp at h_ok
+            rename_i u_bare h_bare
+            cases u_bare
+            split at h_ok
+            · simp at h_ok
+            · split at h_ok
+              · rename_i s_flow_out h_flow_disp
+                have h := Except.ok.inj h_ok; injection h with h; subst h
+                obtain ⟨g', bl', fl', sn', ev_g, q1, q2, _, q4, q5, q6, q7, q8⟩ :=
+                  accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_flow_out c_pre
+                    h_stream h_stack h_flowK h_pending h_corr h_interior h_pre b.sound h_dn h_fv h_bare
+                    b.base b.mono h_str_eq h_flow_disp
+                have ha : blockKeyOf s_flow_out = blockKeyOf sc := by
+                  rw [flow_blockKey h_flow_disp (by split <;> exact hs)]
+                  exact he _ (by split <;> rfl)
+                rcases q4 with ⟨hpos', sb, hsb, hK⟩ | ⟨h0, hin, hK0, sp_tok, hct, hclose⟩
+                · refine ⟨fun h1' => ?_, fun h0' => by omega⟩
+                  rcases hsb with ⟨_, rfl⟩ | ⟨h0, _⟩
+                  · exact ⟨g', bl', fl', sn', sp_blockT, ev_c, ev_o, ev ++ ev_g, q1, q2, hK, q6, q7 (by omega),
+                      ((q8 _ _).1 (by omega) h_cpl).1 (by omega), hb', h_closed, by rw [ha]; exact hp, by rw [ha]; exact hk, h_ent⟩
+                  · omega
+                · refine ⟨fun _ => by omega, fun _ => ?_⟩
+                  by_cases hnb : BreakBetween sp_base sp_tok
+                  · exact .inr ⟨sp_tok, hct, hnb⟩
+                  left
+                  have hgo := ((q8 (ev_c ++ ev_o) []).1 h1 h_cpl).2 h0
+                  have hrest : s_flow_out.simpleKey = blockKeyOf sc := by
+                    have hz := hb'.saved.2
+                    unfold FlowSync.FlowSync at hz
+                    rw [← ha, blockKeyOf, Array.getElem?_eq_none (by omega : s_flow_out.simpleKeyStack.size ≤ 0)]
+                    rfl
+                  refine ⟨sp_blockT, sp_tok, sp_base, sp_tok, sp_base.col, ev_c, ev_o, ev ++ ev_g,
+                    ⟨h_closed, by simpa [List.append_assoc] using hgo⟩, hct,
+                    fun _ hw => implicitKey_of_flowClose (hclose 0 (Nat.zero_le _)) hnb
+                      (gstar_sswhite_to_gopt_sep hw), .nil _, ?_, h_ent, by rw [hrest]; exact hp, by rw [hrest]; exact hk,
+                    nodir_of_flow_dispatch h_flow_disp, hb'.base, hb'.mono, nofun⟩
+                  exact fun _ => flow_dispatch_gate
+                    (corr_of_allowDirectives_update
+                      (ScanStrictCoupling.scanNextToken_preprocess_corr sc sp_scan h_corr s_pre c_pre h_pre).choose_spec)
+                    (by have hp' := preprocess_some_peek h_pre
+                        split <;> exact hp') h_flow_disp
+              · rename_i h_flow_none
+                split at h_ok
+                · simp at h_ok
+                · split at h_ok
+                  · rename_i s_blk h_blk
+                    have h := Except.ok.inj h_ok; injection h with h; subst h
+                    obtain ⟨g', bl', fl', sn', ev_g, q1, q2, _, hK, _, q6, q7, hHg⟩ :=
+                      accum_step_key_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_blk c_pre
+                        h_stream b.kbc b.scf h_stack h_flowK h_pending h_corr h_interior h_pre h_dn h_fv
+                        h_str_eq h_blk h_bare b.base b.mono b.sound b.cf b.lkt (by omega)
+                    have ha := he s_blk ((ScannerCorrectness.dispatchBlockIndicators_preserves_simpleKeyStack _ _ _ h_blk).trans
+                      (by split <;> rfl))
+                    have hfl' : s_blk.flowLevel = sc.flowLevel :=
+                      (ScannerCorrectness.dispatchBlockIndicators_preserves_flowLevel _ _ _ h_blk).trans
+                        ((show (if s_pre.allowDirectives then { s_pre with allowDirectives := false, documentEverStarted := true } else s_pre).flowLevel = s_pre.flowLevel by split <;> rfl).trans (preprocess_preserves_flowLevel sc s_pre c_pre h_pre))
+                    refine ⟨fun h1' => ?_, fun h0' => by omega⟩
+                    exact ⟨g', bl', fl', sn', sp_blockT, ev_c, ev_o, ev ++ ev_g, q1, q2, hK, q6, q7 (by omega),
+                      key_step_coupled (by omega) b.akpi h_pre h_blk hHg h_cpl fl' sn', hb', h_closed, by rw [ha]; exact hp, by rw [ha]; exact hk, h_ent⟩
+                  · rename_i h_blk_none
+                    split at h_ok
+                    · simp at h_ok
+                    · rename_i u_adj h_adj
+                      cases u_adj
+                      split at h_ok
+                      · simp at h_ok
+                      · rename_i s_cnt h_cnt
+                        have h := Except.ok.inj h_ok; injection h with h; subst h
+                        have h_not_doc : (if s_pre.allowDirectives then
+                              { s_pre with allowDirectives := false, documentEverStarted := true }
+                            else s_pre).col = 0 →
+                          atDocumentBoundary (if s_pre.allowDirectives then
+                              { s_pre with allowDirectives := false, documentEverStarted := true }
+                            else s_pre) = false := by
+                          split
+                          · intro hcol
+                            have : atDocumentBoundary
+                              { s_pre with allowDirectives := false, documentEverStarted := true }
+                              = atDocumentBoundary s_pre := by
+                              unfold atDocumentBoundary atDocumentStart atDocumentEnd
+                                ScannerState.peekAt?; rfl
+                            rw [this]
+                            exact dispatchStructural_none_not_doc_boundary h_str_eq hcol
+                          · exact dispatchStructural_none_not_doc_boundary h_str_eq
+                        obtain ⟨g', bl', fl', sn', ev_n, q1, q2, _, q4, q5, hbl, hK, q8⟩ :=
+                          accum_step_content_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_cnt c_pre
+                            h_stream h_stack h_flowK h_pending h_corr h_interior h_pre b.sound h_dn h_fv
+                            h_flow_none h_blk_none h_adj h_bare b.base b.mono h_cnt h_str_eq h_not_doc hd
+                        subst hbl
+                        have ha := he s_cnt ((ScannerCorrectness.dispatchContent_preserves_simpleKeyStack _ _ _ h_cnt).trans
+                          (by split <;> rfl))
+                        have hfl' : s_cnt.flowLevel = sc.flowLevel :=
+                          (ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ h_cnt).trans
+                            ((show (if s_pre.allowDirectives then { s_pre with allowDirectives := false, documentEverStarted := true } else s_pre).flowLevel = s_pre.flowLevel by split <;> rfl).trans (preprocess_preserves_flowLevel sc s_pre c_pre h_pre))
+                        refine ⟨fun h1' => ?_, fun h0' => by omega⟩
+                        exact ⟨g', bl', fl', sn', sp_blockT, ev_c, ev_o, ev ++ ev_n, q1, q2, hK, q4, q5 (by omega),
+                          q8 _ _ h_cpl, hb', h_closed, by rw [ha]; exact hp, by rw [ha]; exact hk, h_ent⟩
+
+/-- Seed the flow-key walk with the map-entry route at the preprocessed opener. -/
+lemma keyFlow_open {ks : List FrameLevel} {sp_start sp_blockT key : SurfPos}
+    {sc opener s' : ScannerState} {ev_c ev_o : List Event} {c : Char}
+    (h_ok : scanNextToken sc = .ok (some s'))
+    (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
+    (hpre : scanNextToken_preprocess sc = .ok (some (opener, c)))
+    (hop : ScannerSurfCorr opener key)
+    (hS : TSLYamlStream sp_start sc sp_blockT ev_c ev_o [])
+    (hD : SDepth0 sp_start sc) (b : ScanBundle sc) (hd : sc.directivesPresent = false)
+    (h_sk : sc.simpleKeyAllowed = true ∨
+      (opener.simpleKey.possible = true ∧ opener.simpleKey.pos.col = opener.col))
+    (h_ent : ∀ sp_e ev_e, TBlockMapEntry opener.col key sp_e ev_e →
+      TResumeFrames (TLYamlStream sp_start) (FrameLevel.map opener.col :: ks) sp_e (ev_c ++ ev_o ++ ev_e)) :
+    KeyFlowInv ks sp_start key s' := by
+  obtain ⟨flag, sp_gram, sp_block, sp_flow, sp_scan, h_stream, h_flow, h_pending, hdS, h_corr, h_stack⟩ := hD
+  have hf : flag = false := by
+    cases flag
+    · rfl
+    · exact absurd (hdS rfl) (by simp [hd])
+  subst flag
+  have h_flowK := tflowStackK_of_depth0 h0 h_flow
+  have h_go := (preprocess_goOut hpre).trans hS.events
+  have h_ok₀ := h_ok
+  unfold scanNextToken at h_ok
+  simp only [bind, Except.bind, pure, Except.pure] at h_ok
+  split at h_ok
+  · simp at h_ok
+  · split at h_ok
+    · exact absurd (Except.ok.inj h_ok) nofun
+    · rename_i s_pre c_pre h_pre
+      have hfl := preprocess_preserves_flowLevel sc s_pre c_pre h_pre
+      have h_ad_fl : (if s_pre.allowDirectives then
+          { s_pre with allowDirectives := false, documentEverStarted := true } else s_pre).flowLevel = 0 := by
+        rw [← h0, ← hfl]; split <;> rfl
+      split at h_ok
+      · simp at h_ok
+      rename_i u_dn h_dn
+      cases u_dn
+      split at h_ok
+      · simp at h_ok
+      rename_i u_fv h_fv
+      cases u_fv
+      generalize h_str_eq : scanNextToken_dispatchStructural s_pre c_pre = str_res at h_ok
+      split at h_ok
+      · simp at h_ok
+      · split at h_ok
+        · rename_i s_str
+          have h := Except.ok.inj h_ok; injection h with h; subst h
+          have := ScannerCorrectness.dispatchStructural_preserves_flowLevel _ _ _ h_str_eq
+          omega
+        · split at h_ok
+          · simp at h_ok
+          · split at h_ok
+            · simp at h_ok
+            rename_i u_bare h_bare
+            cases u_bare
+            split at h_ok
+            · simp at h_ok
+            · split at h_ok
+              · rename_i s_flow_out h_flow_disp
+                have h := Except.ok.inj h_ok; injection h with h; subst h
+                have he := hpre.symm.trans h_pre
+                simp only [Except.ok.injEq, Option.some.injEq, Prod.mk.injEq] at he
+                obtain ⟨rfl, rfl⟩ := he
+                obtain ⟨g', bl', fl', sn', ev_g, q1, q2, arm, q4, _, q6, q7, q8⟩ :=
+                  accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan opener s_flow_out c
+                    h_stream h_stack h_flowK (fun _ => h_pending) h_corr (fun h => by omega) h_pre b.sound h_dn h_fv
+                    h_bare b.base b.mono h_str_eq h_flow_disp
+                have h_open : ∃ sb, ScannerSurfCorr opener sb ∧
+                    TFlowStackK sp_start s_flow_out s_flow_out.flowLevel s_flow_out.flowStack
+                      (tailOf s_flow_out.tokens) bl' sb fl' ([] ++ ev_g) := by
+                  rcases q4 with ⟨_, sb, hsb, hK⟩ | ⟨h0', _⟩
+                  · rcases hsb with ⟨hpos, _⟩ | ⟨_, _, hbr⟩
+                    · omega
+                    · exact ⟨sb, hbr, hK⟩
+                  · omega
+                obtain ⟨sb, hbr, hK⟩ := h_open
+                have heq := ScannerSurfCorr_unique hbr hop
+                subst sb
+                have hs := FlowSync.FlowSync_preprocess sc opener c h_pre b.saved.2
+                have hf : opener.flowLevel = 0 := hfl.trans h0
+                have ha : blockKeyOf s_flow_out = opener.simpleKey := by
+                  rw [flow_blockKey h_flow_disp (by split <;> exact hs)]
+                  have hz : opener.simpleKeyStack.size ≤ 0 := by
+                    unfold FlowSync.FlowSync at hs
+                    omega
+                  unfold blockKeyOf
+                  split <;> simp [Array.getElem?_eq_none hz]
+                have hn : opener.inFlow = false := by unfold ScannerState.inFlow; rw [hf]; rfl
+                obtain ⟨hp, hk⟩ := h_sk.elim (fun h => preprocess_saved_key_col h hn h_pre) id
+                rw [← hop.col_eq] at h_ent
+                exact ⟨g', bl', fl', sn', sp_blockT, ev_c, ev_o, [] ++ ev_g, q1, q2, hK, q6, q7 (by omega),
+                  (q8 _ _).2 h0 h_go, b.step h_ok₀, hS.stream, by rw [ha]; exact hp, by rw [ha, hk, hop.col_eq], h_ent⟩
+              · rename_i h_flow_none
+                split at h_ok
+                · simp at h_ok
+                · split at h_ok
+                  · rename_i s_blk h_blk
+                    have h := Except.ok.inj h_ok; injection h with h; subst h
+                    have := ScannerCorrectness.dispatchBlockIndicators_preserves_flowLevel _ _ _ h_blk
+                    omega
+                  · rename_i h_blk_none
+                    split at h_ok
+                    · simp at h_ok
+                    · rename_i u_adj h_adj
+                      cases u_adj
+                      split at h_ok
+                      · simp at h_ok
+                      · rename_i s_cnt h_cnt
+                        have h := Except.ok.inj h_ok; injection h with h; subst h
+                        have := ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ h_cnt
+                        omega
+
+/-- A depth-zero opener, any number of interior steps and its matching base close.
+The continuation is supplied once, at the opener. -/
+lemma flowKey_of_steps {ks : List FrameLevel} {sp_start sp_blockT key : SurfPos}
+    {opener : ScannerState} {ev_c ev_o : List Event} {c : Char}
+    (s : Nat → ScannerState) (n : Nat)
+    (steps : ∀ i, i ≤ n + 1 → scanNextToken (s i) = .ok (some (s (i+1))))
+    (h0 : (s 0).flowLevel = 0)
+    (inside : ∀ i, i ≤ n → 1 ≤ (s (i+1)).flowLevel)
+    (close : (s (n+2)).flowLevel = 0)
+    (hpre : scanNextToken_preprocess (s 0) = .ok (some (opener, c)))
+    (hop : ScannerSurfCorr opener key)
+    (hS : TSLYamlStream sp_start (s 0) sp_blockT ev_c ev_o [])
+    (hD : SDepth0 sp_start (s 0)) (b : ScanBundle (s 0)) (hd : (s 0).directivesPresent = false)
+    (h_sk : (s 0).simpleKeyAllowed = true ∨
+      (opener.simpleKey.possible = true ∧ opener.simpleKey.pos.col = opener.col))
+    (h_route :
+      (∃ (a : SurfPos) (k : Nat), a.col = 0 ∧ SIndent k a key ∧
+        ∀ t ev, TBlockMapEntries k a t ev →
+          TResumeFrames (TLYamlStream sp_start) ks t (ev_c ++ ev_o ++ ev)) ∨
+      (∃ (a : SurfPos) (i m : Nat) (ctx : YamlContext), a.col = i + 1 ∧ SIndent m a key ∧
+        ∀ t ev, TBlockIndented i ctx a t ev →
+          TResumeFrames (TLYamlStream sp_start) ks t (ev_c ++ ev_o ++ ev))) :
+    TKeyFramesOn false ks sp_start (s (n+2)) ∨
+      ∃ sp_tok, ScannerSurfCorr (s (n+2)) sp_tok ∧ SurfaceSpan.BreakBetween key sp_tok := by
+  have h_ent : ∀ t ev, TBlockMapEntry opener.col key t ev →
+      TResumeFrames (TLYamlStream sp_start) (FrameLevel.map opener.col :: ks) t (ev_c ++ ev_o ++ ev) := by
+    have hc := hop.col_eq
+    rcases h_route with ⟨a, k, hz, hi, hm⟩ | ⟨a, i, m, ctx, hz, hi, hm⟩
+    · rw [show opener.col = k by have := SIndent_col hi; omega]
+      exact fun _ _ he => TResumeFrames.mapOpen hm hi he
+    · rw [show opener.col = i + 1 + m by have := SIndent_col hi; omega]
+      exact fun _ _ he => TResumeFrames.compactMapOpen hm hi he
+  have walk : ∀ i, i ≤ n → KeyFlowInv ks sp_start key (s (i+1)) := by
+    intro i
+    induction i with
+    | zero =>
+      intro h
+      exact keyFlow_open (steps 0 (Nat.zero_le _)) h0 (inside 0 h) hpre hop hS hD b hd h_sk h_ent
+    | succ i ih =>
+      intro h
+      have hi' : i ≤ n := Nat.le_of_succ_le h
+      exact (keyFlow_step (steps (i+1) (Nat.le_trans h (Nat.le_succ _))) (inside i hi') (ih hi')).1
+        (inside (i+1) h)
+  exact (keyFlow_step (steps (n+1) (Nat.le_refl _)) (inside n (Nat.le_refl _))
+    (walk n (Nat.le_refl _))).2 close
 
 end
 
