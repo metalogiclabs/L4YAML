@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 5a2c783b3f14fffa633a2a07fad0a677c3697085
-      TREE: b41ec7d296b4297751e36d3c17a8c79c5eecdac9
+      SOURCE: 4e56127350718616c7d2c91808cb9b23816f5db8
+      TREE: 5111b0c9a81245888615aa963db8c184546d594b
       OWNER: 8a1c40f817a0715920052f281180715ea84175a1
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 5a2c783b3f14fffa633a2a07fad0a677c3697085
+          ref: 4e56127350718616c7d2c91808cb9b23816f5db8
           fetch-depth: 16
           submodules: recursive
           path: source
