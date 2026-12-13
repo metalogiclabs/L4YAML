@@ -225,8 +225,9 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `ForbiddenFree.lean` (14 lemmas), reached from the adversarial file only until the `[206]` field reads them; A-orphan 87 unmoved.
 -- 2026-12-13 (item 633): population 14405 → 14406 (thm +1), unreached 6207 → 6208, A-campaign 1396 → 1397 —
 -- `dispatchContent_quoted_possible`, read by `keyContentOn_of_entry` only; A-orphan 87 unmoved.
+-- Guarded value tails add eight lemmas used by the block and content steps.
 def expectedDeadCensus : String :=
-  "population=14408 thm=10438 def=2578 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6210 thm=4442 A-campaign=1399 A-orphan=87 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
+  "population=14416 thm=10446 def=2578 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6210 thm=4442 A-campaign=1399 A-orphan=87 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
