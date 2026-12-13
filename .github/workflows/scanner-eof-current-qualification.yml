@@ -1,4 +1,4 @@
-name: Qualify later-entry proofs with #476 and #481
+name: Qualify later-entry proofs on updated PR 481
 on:
   push:
     branches: [test/qualify-later-entry]
@@ -11,9 +11,9 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 4e56127350718616c7d2c91808cb9b23816f5db8
-      TREE: 5111b0c9a81245888615aa963db8c184546d594b
-      OWNER: 8a1c40f817a0715920052f281180715ea84175a1
+      SOURCE: a0a758a372792c8a03d4b7de2df0e6a05df8ebac
+      TREE: e6d89b4b961b326a0fb901885e7d3edd647753db
+      OWNER: 4b3ae3e419608299cb9bcf95c935927071a458b0
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 4e56127350718616c7d2c91808cb9b23816f5db8
+          ref: a0a758a372792c8a03d4b7de2df0e6a05df8ebac
           fetch-depth: 16
           submodules: recursive
           path: source
@@ -33,17 +33,17 @@ jobs:
           set -Eeuo pipefail
           mkdir -p ../results
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          git merge-base --is-ancestor 5fed251e1c389b739f80f2ebddc3c23df1078cf6 HEAD
+          git merge-base --is-ancestor 4b3ae3e419608299cb9bcf95c935927071a458b0 HEAD
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git merge-base --is-ancestor "$OWNER" HEAD
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json
-          test "$(git diff --numstat "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean | cut -f1,2)" = "$(printf '0\t23')"
+          git diff --exit-code "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean
           git diff "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean > ../results/reached.diff
           git submodule update --init --recursive
           git rev-parse HEAD HEAD^{tree} | tee ../results/qualified-source.txt
           git submodule status --recursive | tee ../results/submodules.txt
-          git diff --exit-code 5fed251e1c389b739f80f2ebddc3c23df1078cf6 HEAD -- DOCS.md
-          git diff --check 5fed251e1c389b739f80f2ebddc3c23df1078cf6 HEAD
+          git diff --exit-code 4b3ae3e419608299cb9bcf95c935927071a458b0 HEAD -- DOCS.md
+          git diff --check 4b3ae3e419608299cb9bcf95c935927071a458b0 HEAD
           git diff --binary "$OWNER" HEAD > ../results/source.patch
           git bundle create ../results/source.bundle HEAD "^$OWNER"
           git bundle verify ../results/source.bundle
