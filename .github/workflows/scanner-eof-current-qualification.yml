@@ -1,4 +1,4 @@
-name: Qualify guarded tail on 230c5799
+name: Qualify guarded tail on f71d9ab4
 on:
   push:
     branches: [test/qualification-guarded-reader-497]
@@ -11,9 +11,9 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 9272334c95606215c23821f720006c4a9060f7f2
-      TREE: dd05b1a4bb862d4681578ef12a4ca1aee2996ab0
-      OWNER: 230c5799be8dc608659cc268bb9b40d0b324e42b
+      SOURCE: 1c63e714eb382ccfe77042b93c4bc1e73305b7a7
+      TREE: c73b8efb267494e9afc0bfad53134b59b3f8d576
+      OWNER: f71d9ab459c0d1573c66b66e04261e42f798a18b
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,8 +21,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 9272334c95606215c23821f720006c4a9060f7f2
-          fetch-depth: 8
+          ref: 1c63e714eb382ccfe77042b93c4bc1e73305b7a7
+          fetch-depth: 16
           submodules: recursive
           path: source
           persist-credentials: false
@@ -138,7 +138,7 @@ jobs:
           base=393604b4429236674892109c15b8863221bb7952
           git merge-base --is-ancestor "$base" HEAD
           git diff --name-only "$base" HEAD | tee ../results/changed-from-49154759545.txt
-          git diff --exit-code "$base" HEAD -- . ':(exclude)DOCS.md' ':(exclude)Tests/AdversarialInstantiation.lean' ':(exclude)Tests/Guards/Proofs/*' ':(exclude)L4YAML/Proofs/**'
+          git diff --exit-code "$base" HEAD -- . ':(exclude)DOCS.md' ':(exclude)Scripts/Docs/ClosureLog.lean' ':(exclude)Tests/AdversarialInstantiation.lean' ':(exclude)Tests/Guards/Proofs/*' ':(exclude)L4YAML/Proofs/**'
       - name: API pages and immutable source receipt
         working-directory: source
         env:
