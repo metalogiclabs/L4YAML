@@ -1,4 +1,4 @@
-name: Qualify EOF closure after PR 476
+name: Qualify EOF closure after PR 481
 on:
   push:
     branches: [test/qualify-eof-after-476]
@@ -11,9 +11,9 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 3e456ec668ddf6ea23adf1916af6e68b4c13097d
-      TREE: 1ac0224d8877b7424afc666badb7054807b77312
-      OWNER: 8d2456ce50cf86f47d6895671293fa8f10520b43
+      SOURCE: b5d54284e0af7d17c0458f3136a40ff8988bc9ae
+      TREE: cbcf0f549a82094ade22dc5e8215df0702d45589
+      OWNER: 57a72cd20c6d9223df0d176d4e9c2ea2103a75dd
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 3e456ec668ddf6ea23adf1916af6e68b4c13097d
+          ref: b5d54284e0af7d17c0458f3136a40ff8988bc9ae
           fetch-depth: 16
           submodules: recursive
           path: source
@@ -33,7 +33,7 @@ jobs:
           set -Eeuo pipefail
           mkdir -p ../results
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          git merge-base --is-ancestor 8d2456ce50cf86f47d6895671293fa8f10520b43 HEAD
+          git merge-base --is-ancestor 57a72cd20c6d9223df0d176d4e9c2ea2103a75dd HEAD
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git merge-base --is-ancestor "$OWNER" HEAD
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json
@@ -42,8 +42,8 @@ jobs:
           git submodule update --init --recursive
           git rev-parse HEAD HEAD^{tree} | tee ../results/qualified-source.txt
           git submodule status --recursive | tee ../results/submodules.txt
-          git diff --exit-code 8d2456ce50cf86f47d6895671293fa8f10520b43 HEAD -- DOCS.md
-          git diff --check 8d2456ce50cf86f47d6895671293fa8f10520b43 HEAD
+          git diff --exit-code 57a72cd20c6d9223df0d176d4e9c2ea2103a75dd HEAD -- DOCS.md
+          git diff --check 57a72cd20c6d9223df0d176d4e9c2ea2103a75dd HEAD
           git diff --binary "$OWNER" HEAD > ../results/source.patch
           git bundle create ../results/source.bundle HEAD "^$OWNER"
           git bundle verify ../results/source.bundle
@@ -147,6 +147,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: eof-476-evidence
+          name: eof-481-evidence
           path: results/
           if-no-files-found: error
