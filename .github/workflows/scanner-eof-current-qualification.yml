@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: bc84d9f6017ce6e6ca79ba75c30ae757538f99ea
-      TREE: 331765883bd13784c4e63637264a701f759a8aef
+      SOURCE: 9272334c95606215c23821f720006c4a9060f7f2
+      TREE: dd05b1a4bb862d4681578ef12a4ca1aee2996ab0
       OWNER: 230c5799be8dc608659cc268bb9b40d0b324e42b
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: bc84d9f6017ce6e6ca79ba75c30ae757538f99ea
+          ref: 9272334c95606215c23821f720006c4a9060f7f2
           fetch-depth: 8
           submodules: recursive
           path: source
@@ -57,6 +57,7 @@ jobs:
           path: source/.lake
           key: scanner-eof-current-436-${{ github.run_id }}
           restore-keys: |
+            scanner-eof-current-436-49171686307
             scanner-eof-current-436-49154759545
             saved-key-counts-
             saved-key-census-
@@ -88,7 +89,8 @@ jobs:
           set -Eeuo pipefail
           test -f ../results/default-build.log
           export LEAN_PATH="$(pwd)/../measure:$(lake env printenv LEAN_PATH)"
-          mkdir -p ../measure/Tests/Guards/Proofs
+          mkdir -p ../measure
+          cp -a .lake/build/lib/lean/Tests ../measure/
           for name in CloseLandingWidth CloseSplitFrames CloseStackCover PuntCoverInputs ValueLinePacks PaidLeafDelta ValueLineOrigins; do
             f=Tests/Guards/Proofs/$name
             sed -E '/pinned \{exp.length\}| moved:|moved under this pass:/ s/throwError /logInfo /g' "$f.lean" > "../measure/$f.lean"
