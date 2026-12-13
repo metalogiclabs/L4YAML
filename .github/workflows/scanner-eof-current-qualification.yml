@@ -11,9 +11,9 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: d9d5ae91fccb23d5f4edb97107dc0b758921fb22
-      TREE: fa4c8fd0d50067c593d7fc664339dbe6662624a9
-      OWNER: 4b3ae3e419608299cb9bcf95c935927071a458b0
+      SOURCE: 9097ff25cc90b2eea4894ccae9c963b4e461d91d
+      TREE: c77cb90a81c7620d8a0aec31dd42ee84636da8a2
+      OWNER: 06ce748af6cb68ea224694e9fa2fa6c961982f76
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: d9d5ae91fccb23d5f4edb97107dc0b758921fb22
+          ref: 9097ff25cc90b2eea4894ccae9c963b4e461d91d
           fetch-depth: 16
           submodules: recursive
           path: source
@@ -33,7 +33,7 @@ jobs:
           set -Eeuo pipefail
           mkdir -p ../results
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          git merge-base --is-ancestor 4b3ae3e419608299cb9bcf95c935927071a458b0 HEAD
+          git merge-base --is-ancestor 06ce748af6cb68ea224694e9fa2fa6c961982f76 HEAD
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git merge-base --is-ancestor "$OWNER" HEAD
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json
@@ -42,8 +42,8 @@ jobs:
           git submodule update --init --recursive
           git rev-parse HEAD HEAD^{tree} | tee ../results/qualified-source.txt
           git submodule status --recursive | tee ../results/submodules.txt
-          git diff --exit-code 4b3ae3e419608299cb9bcf95c935927071a458b0 HEAD -- DOCS.md
-          git diff --check 4b3ae3e419608299cb9bcf95c935927071a458b0 HEAD
+          git diff --exit-code 06ce748af6cb68ea224694e9fa2fa6c961982f76 HEAD -- DOCS.md
+          git diff --check 06ce748af6cb68ea224694e9fa2fa6c961982f76 HEAD
           git diff --binary "$OWNER" HEAD > ../results/source.patch
           git bundle create ../results/source.bundle HEAD "^$OWNER"
           git bundle verify ../results/source.bundle
@@ -108,9 +108,13 @@ jobs:
           import Lean
           import Tests.AdversarialInstantiation.LaterEntry
           open Lean
+          #check LaterEntry.popStr_closed
+          #print axioms LaterEntry.popStr_closed
           #print axioms LaterEntry.scan_trace
           run_cmd do
             let env ← getEnv
+            let popAx ← Lean.collectAxioms ``LaterEntry.popStr_closed
+            if popAx.contains ``sorryAx then throwError "unproved popStr_closed"
             let ax ← Lean.collectAxioms ``LaterEntry.scan_trace
             for x in ax do
               unless #[`propext, `Classical.choice, `Quot.sound].contains x ||
