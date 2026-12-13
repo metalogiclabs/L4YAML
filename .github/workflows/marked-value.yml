@@ -17,14 +17,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 310ef1978e0f3d54547015ca93a5191ba6cb69a1
+          ref: 082ac0ba5614f53c0232ab358251a11bd43e1986
           fetch-depth: 20
           path: source
           submodules: recursive
           persist-credentials: false
       - name: Verify the proof source and toolchain
         run: |
-          test "$(git rev-parse HEAD^{tree})" = 3556314c827dd6ea674f15e2e7f69d6ea5950f39
+          test "$(git rev-parse HEAD^{tree})" = 15fd6b5ffc8d5053e8e8a2bf724891745ccdb3a0
           git diff --check HEAD^ HEAD
           git diff --exit-code HEAD^ HEAD -- . ':(exclude)L4YAML/Proofs/Production/StreamAccum.lean' ':(exclude)Tests/Guards/Proofs/*.lean'
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -35,6 +35,7 @@ jobs:
           path: source/.lake
           key: marked-value-${{ github.sha }}
           restore-keys: |
+            prepared-readings-
             marked-value-
             scanner-eof-current-436-49173962631
             scanner-eof-current-436-
@@ -50,6 +51,16 @@ jobs:
           open Lean L4YAML.Proofs.StreamAccum
           #print axioms accum_block_on_closeThenBlock
           #print axioms accum_block_pending
+          #print axioms accum_block_on_pendingBlock
+          #print axioms accum_block_on_pendingBlockContent
+          run_cmd do
+            let env ← getEnv
+            for n in [``accum_block_on_pendingBlock, ``accum_block_on_pendingBlockContent] do
+              let some c := env.find? n | throwError "missing consumer"
+              let some v := c.value? (allowOpaque := true) | throwError "missing body"
+              for fn in [``ValueTail.stamp_marked, ``L4YAML.Proofs.RegisterWitness.MarkedColsIn.mem, ``KeyFrames.close, ``block_dispatch_deferred_stamp_nopack] do
+                unless v.getUsedConstants.contains fn do throwError "missing {fn} in {n}"
+                logInfo m!"{n} uses {fn}"
           run_cmd do
             let env ← getEnv
             let some c := env.find? ``accum_block_on_closeThenBlock | throwError "missing consumer"
