@@ -37,6 +37,7 @@ public import L4YAML.Proofs.Serialization.TokenEvents
 public import L4YAML.Proofs.Serialization.ParseCheckFrom
 public import L4YAML.Proofs.Parser.TokenGrammar
 public import L4YAML.Proofs.Serialization.TokenEvents
+import Tests.AdversarialInstantiation.LaterEntry
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket
