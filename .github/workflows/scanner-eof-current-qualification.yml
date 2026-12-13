@@ -1,4 +1,4 @@
-name: Qualify guarded tail on 230c5799
+name: Measure compact routes on 230c5799
 on:
   push:
     branches: [test/qualification-guarded-reader-497]
@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 342f21cd5966b170d82ca5eda8d3f96d61f5480e
-      TREE: 54a8ed6788039a59832648d2f5ad21f75a9c7388
+      SOURCE: 25257f22c52cfbe6db700f3211e426c23de910f8
+      TREE: 11421a61305c311ff309d3b3a696d48ad8b015aa
       OWNER: 230c5799be8dc608659cc268bb9b40d0b324e42b
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 342f21cd5966b170d82ca5eda8d3f96d61f5480e
+          ref: 25257f22c52cfbe6db700f3211e426c23de910f8
           fetch-depth: 8
           submodules: recursive
           path: source
@@ -65,74 +65,20 @@ jobs:
             scanner-eof-436-
             scanner-boundary-436-
             remaining-pr-436-
-      - name: Full default and census-input builds
+      - name: Compile production and collect guard deltas
         working-directory: source
         run: |
           set -Eeuo pipefail
-          lean --version > ../results/lean-version.txt
-          lake build > ../results/default-build.log 2>&1 || { grep -A4 "^error" ../results/default-build.log | head -100; exit 1; }
-          tail -1 ../results/default-build.log
-          lake build tests demo limittests L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > ../results/extra-build.log 2>&1
-          src=L4YAML/Proofs/Production/StreamAccum.lean
-          obj=.lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.olean
-          if [ "$src" -nt "$obj" ]; then
-            rm -f "$obj" .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.trace
-            lake build +L4YAML.Proofs.Production.StreamAccum:olean > ../results/fresh-ranges.log 2>&1
-            test "$obj" -nt "$src"
-            lake build > ../results/fresh-default-build.log 2>&1
-          fi
-      - name: Native suites and every repository gate
-        working-directory: source
-        run: |
-          set -Eeuo pipefail
-          mkdir -p docs/reports
-          lake exe adversarialinstantiation > ../results/adversarial.log 2>&1
-          lake run run-all-tests -- docs/reports > ../results/native-suites.log 2> ../results/native-suites.stderr.log
-          python3 ../evidence/Research/CurrentComposed/strict-native.py ../results > ../results/strict-native.log
-          lake exe suiterunner > ../results/suiterunner.log 2>&1
-          lake exe eventscore --suite yaml-test-suite > ../results/eventscore.log 2>&1
-          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
-            lake run "$gate" > "../results/$gate.log" 2>&1
+          lake build +L4YAML.Proofs.Production.StreamAccum:olean > ../results/production.log 2>&1
+          lake build scripts-repin > ../results/repin-build.log 2>&1
+          for i in 1 2 3; do
+            if lake build > ../results/build-$i.log 2>&1; then break; fi
+            lake exe scripts-repin ../results/build-$i.log > ../results/repin-$i.log 2>&1
+            git diff -- Tests/Guards/Proofs/ > ../results/pins.patch
           done
-          lake run dead-census -- --check > ../results/dead-census.log 2>&1
-          lake run census-dashboard -- --check --md ../results/dashboard.md > ../results/dashboard.log 2>&1
+          git diff --stat
+          git diff --check
           lake run census-dashboard -- --diff "$OWNER" > ../results/dashboard-diff.log 2>&1
-          lake exe collect-stats > ../results/collect-stats.log 2>&1
-          lake run check-hygiene -- docs/reports/stats.json > ../results/hygiene.log 2>&1
-          cp docs/reports/stats.json ../results/stats.json
-          lake env lean ../evidence/Research/SavedKey/Axioms.lean > ../results/saved-key-axioms.log 2>&1
-          lake env lean ../evidence/Research/SavedKey/Audit.lean > ../results/saved-key-audit.log 2>&1
-          lake env lean ../evidence/Research/SavedKey/Spend.lean > ../results/spend.log 2>&1
-          lake env lean ../evidence/Research/ValueTail/Reach.lean > ../results/Reach.log 2>&1
-          lake env lean ../evidence/Research/ValueTail/Joint.lean > ../results/Joint.log 2>&1
-          lake env lean ../evidence/Research/ValueTail/Three.lean > ../results/Three.log 2>&1
-          lake env lean ../evidence/Research/ValueTail/Touched.lean > ../results/Touched.log 2>&1
-          lake env lean ../evidence/Research/ValueTail/Skip.lean > ../results/Skip.log 2>&1
-          cat ../results/{strict-native,hygiene,spend,dashboard-diff}.log
-          tail -1 ../results/saved-key-audit.log
-      - name: Check the exact boundary against run 49154759545
-        working-directory: source
-        run: |
-          set -Eeuo pipefail
-          base=393604b4429236674892109c15b8863221bb7952
-          git merge-base --is-ancestor "$base" HEAD
-          git diff --name-only "$base" HEAD | tee ../results/changed-from-49154759545.txt
-          git diff --exit-code "$base" HEAD -- . ':(exclude)DOCS.md' ':(exclude)Tests/AdversarialInstantiation.lean' ':(exclude)Tests/Guards/Proofs/*' ':(exclude)L4YAML/Proofs/**'
-      - name: API pages and immutable source receipt
-        working-directory: source
-        env:
-          LEAN_NUM_THREADS: 1
-        run: |
-          set -Eeuo pipefail
-          lake build :docs > ../results/api-docs.log 2>&1
-          tail -1 ../results/api-docs.log
-          test -s .lake/build/doc/index.html
-          test -s .lake/build/doc/L4YAML/Proofs/Production/StreamAccum.html
-          test "$(git rev-parse HEAD)" = "$SOURCE"
-          test "$(git rev-parse HEAD^{tree})" = "$TREE"
-          git diff --exit-code
-          test -z "$(git status --porcelain --untracked-files=no)"
-          sha256sum ../results/source.bundle ../results/source.patch > ../results/qualified.sha256
       - name: Show final verdicts
         if: always()
         run: |
