@@ -1,7 +1,7 @@
-name: Qualify EOF closure after PR 481
+name: Check the column-zero key proof on PR 482
 on:
   push:
-    branches: [test/qualify-eof-after-476]
+    branches: [test/qualify-line-start-save]
 permissions:
   contents: read
 jobs:
@@ -11,9 +11,9 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: b5d54284e0af7d17c0458f3136a40ff8988bc9ae
-      TREE: cbcf0f549a82094ade22dc5e8215df0702d45589
-      OWNER: 57a72cd20c6d9223df0d176d4e9c2ea2103a75dd
+      SOURCE: 1537f802ddce344ddda0e74c599cc324f4b465a3
+      TREE: 969553d51fc45779766d58bf37cd44312ad7189f
+      OWNER: 5cd5867f296df766b4f98f30a06a3097acd6cbdf
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: b5d54284e0af7d17c0458f3136a40ff8988bc9ae
+          ref: 1537f802ddce344ddda0e74c599cc324f4b465a3
           fetch-depth: 16
           submodules: recursive
           path: source
@@ -33,7 +33,7 @@ jobs:
           set -Eeuo pipefail
           mkdir -p ../results
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          git merge-base --is-ancestor 57a72cd20c6d9223df0d176d4e9c2ea2103a75dd HEAD
+          git merge-base --is-ancestor 5cd5867f296df766b4f98f30a06a3097acd6cbdf HEAD
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git merge-base --is-ancestor "$OWNER" HEAD
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json
@@ -42,8 +42,8 @@ jobs:
           git submodule update --init --recursive
           git rev-parse HEAD HEAD^{tree} | tee ../results/qualified-source.txt
           git submodule status --recursive | tee ../results/submodules.txt
-          git diff --exit-code 57a72cd20c6d9223df0d176d4e9c2ea2103a75dd HEAD -- DOCS.md
-          git diff --check 57a72cd20c6d9223df0d176d4e9c2ea2103a75dd HEAD
+          git diff --exit-code 5cd5867f296df766b4f98f30a06a3097acd6cbdf HEAD -- DOCS.md
+          git diff --check 5cd5867f296df766b4f98f30a06a3097acd6cbdf HEAD
           git diff --binary "$OWNER" HEAD > ../results/source.patch
           git bundle create ../results/source.bundle HEAD "^$OWNER"
           git bundle verify ../results/source.bundle
@@ -104,30 +104,21 @@ jobs:
           lake env lean ../evidence/Research/SavedKey/Axioms.lean > ../results/saved-key-axioms.log 2>&1
           lake env lean ../evidence/Research/SavedKey/Audit.lean > ../results/saved-key-audit.log 2>&1
           lake env lean ../evidence/Research/SavedKey/Spend.lean > ../results/spend.log 2>&1
-          cat > ../EOF.lean <<'LEAN'
+          cat > ../Frame.lean <<'LEAN'
           import Lean
           import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
           open Lean L4YAML.Proofs.Serialization.TraceOf.StreamBridge
           
+          #check keyStay_of_frames0
+          #check colonStay_of_frames0
           run_cmd do
-            let env ← getEnv
-            let fields := (getStructureFields env ``ScanTraceGap).toList
-            logInfo m!"ScanTraceGap fields: {fields}"
-            unless fields == [`seed, `block, `flowOpen, `flowStep, `flowClose] do
-              throwError "unexpected scanner-trace fields"
-            for n in [``goOut_unwindIndents, ``preprocess_none_of_scanNextToken_none,
-                ``unwind_streamEnd_events, ``finish_of_tdepth0] do
+            for n in [``keyStay_of_frames0, ``colonStay_of_frames0, ``content_of_frames0, ``marker_of_frames0] do
               let ax ← Lean.collectAxioms n
               logInfo m!"{n} uses {ax}"
               unless ax.all (#[`propext, `Classical.choice, `Quot.sound].contains ·) do
                 throwError "unexpected axiom in {n}"
-            let some ci := env.find? ``scanLoop_trace_of_gap | throwError "missing scanner fold"
-            let some body := ci.value? (allowOpaque := true) | throwError "missing fold proof"
-            unless body.getUsedConstants.contains ``finish_of_tdepth0 do
-              throwError "fold never calls finish_of_tdepth0"
-            logInfo "The scanner fold consumes finish_of_tdepth0."
           LEAN
-          lake env lean ../EOF.lean | tee ../results/eof-audit.log
+          lake env lean ../Frame.lean | tee ../results/frame-audit.log
           cat ../results/{strict-native,hygiene,spend,dashboard-diff}.log
           tail -1 ../results/saved-key-audit.log
           test "$(git rev-parse HEAD)" = "$SOURCE"
@@ -147,6 +138,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: eof-481-evidence
+          name: frame-482-evidence
           path: results/
           if-no-files-found: error
