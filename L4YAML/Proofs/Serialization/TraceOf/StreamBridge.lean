@@ -2765,8 +2765,9 @@ lemma content_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c :
         unfold ScannerState.inFlow
         rw [preprocess_preserves_flowLevel _ _ _ h_pre, h0]
         rfl
+      have hp := preprocess_some_peek h_pre
       have ha := L4YAML.Proofs.LineOpenGuard.dispatchContent_arm_or_col_any
-        (by split <;> exact hf) (by split <;> exact preprocess_some_peek h_pre) h_c.2.1 h_c.2.2
+        (by split <;> exact hf) (by split <;> exact hp) h_c.2.1 h_c.2.2
       exact (ha.resolve_right (by omega)).1
     refine .inl ⟨false, _, sp_a, _, _, _, hS', by rw [h_lv]; exact hP', hcorr', nofun, fun hd => ?_, arm,
       L4YAML.Proofs.IndentStackBase.dispatchContent_base h_c.2.2
