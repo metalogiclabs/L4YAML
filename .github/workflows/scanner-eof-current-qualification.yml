@@ -1,7 +1,7 @@
-name: Qualify EOF closure after PR 481
+name: Check dispatch and park populations at d9686a61216a8f2a62c525e8a0fc4392cf8ca3a3
 on:
   push:
-    branches: [test/qualify-eof-after-476]
+    branches: [test/value-tail-census]
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: b5d54284e0af7d17c0458f3136a40ff8988bc9ae
+      SOURCE: d9686a61216a8f2a62c525e8a0fc4392cf8ca3a3
       TREE: cbcf0f549a82094ade22dc5e8215df0702d45589
       OWNER: 57a72cd20c6d9223df0d176d4e9c2ea2103a75dd
     steps:
@@ -21,32 +21,11 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: b5d54284e0af7d17c0458f3136a40ff8988bc9ae
+          ref: d9686a61216a8f2a62c525e8a0fc4392cf8ca3a3
           fetch-depth: 16
           submodules: recursive
           path: source
           persist-credentials: false
-      - name: Restore and identify the frozen source
-        working-directory: source
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          mkdir -p ../results
-          test "$(git rev-parse HEAD)" = "$SOURCE"
-          git merge-base --is-ancestor 57a72cd20c6d9223df0d176d4e9c2ea2103a75dd HEAD
-          test "$(git rev-parse HEAD^{tree})" = "$TREE"
-          git merge-base --is-ancestor "$OWNER" HEAD
-          git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json
-          git diff --exit-code "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean
-          git diff "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean > ../results/reached.diff
-          git submodule update --init --recursive
-          git rev-parse HEAD HEAD^{tree} | tee ../results/qualified-source.txt
-          git submodule status --recursive | tee ../results/submodules.txt
-          git diff --exit-code 57a72cd20c6d9223df0d176d4e9c2ea2103a75dd HEAD -- DOCS.md
-          git diff --check 57a72cd20c6d9223df0d176d4e9c2ea2103a75dd HEAD
-          git diff --binary "$OWNER" HEAD > ../results/source.patch
-          git bundle create ../results/source.bundle HEAD "^$OWNER"
-          git bundle verify ../results/source.bundle
       - name: Install the pinned toolchain
         working-directory: source
         run: |
@@ -66,87 +45,20 @@ jobs:
             scanner-eof-436-
             scanner-boundary-436-
             remaining-pr-436-
-      - name: Full default and census-input builds
+      - name: Compile the scanner module and verify the proof terms
         working-directory: source
         run: |
           set -Eeuo pipefail
-          lean --version > ../results/lean-version.txt
-          lake build > ../results/default-build.log 2>&1 || { grep -A8 "error:" ../results/default-build.log | cut -c1-400 || true; tail -25 ../results/default-build.log; exit 1; }
-          tail -1 ../results/default-build.log
-          lake build tests demo limittests L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > ../results/extra-build.log 2>&1
-          src=L4YAML/Proofs/Production/StreamAccum.lean
-          obj=.lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.olean
-          if [ "$src" -nt "$obj" ]; then
-            rm -f "$obj" .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.trace
-            lake build +L4YAML.Proofs.Production.StreamAccum:olean > ../results/fresh-ranges.log 2>&1
-            test "$obj" -nt "$src"
-            lake build > ../results/fresh-default-build.log 2>&1
-          fi
-      - name: Native suites and every repository gate
-        working-directory: source
-        run: |
-          set -Eeuo pipefail
-          mkdir -p docs/reports
-          lake exe adversarialinstantiation > ../results/adversarial.log 2>&1
-          lake run run-all-tests -- docs/reports > ../results/native-suites.log 2> ../results/native-suites.stderr.log
-          python3 ../evidence/Research/CurrentComposed/strict-native.py ../results > ../results/strict-native.log
-          lake exe suiterunner > ../results/suiterunner.log 2>&1
-          lake exe eventscore --suite yaml-test-suite > ../results/eventscore.log 2>&1
-          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
-            lake run "$gate" > "../results/$gate.log" 2>&1
-          done
-          lake run dead-census -- --check > ../results/dead-census.log 2>&1
-          lake run census-dashboard -- --check --md ../results/dashboard.md > ../results/dashboard.log 2>&1
-          lake run census-dashboard -- --diff "$OWNER" > ../results/dashboard-diff.log 2>&1
-          lake exe collect-stats > ../results/collect-stats.log 2>&1
-          lake run check-hygiene -- docs/reports/stats.json > ../results/hygiene.log 2>&1
-          cp docs/reports/stats.json ../results/stats.json
-          lake env lean ../evidence/Research/SavedKey/Axioms.lean > ../results/saved-key-axioms.log 2>&1
-          lake env lean ../evidence/Research/SavedKey/Audit.lean > ../results/saved-key-audit.log 2>&1
-          lake env lean ../evidence/Research/SavedKey/Spend.lean > ../results/spend.log 2>&1
-          cat > ../EOF.lean <<'LEAN'
-          import Lean
-          import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          open Lean L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          
-          run_cmd do
-            let env ← getEnv
-            let fields := (getStructureFields env ``ScanTraceGap).toList
-            logInfo m!"ScanTraceGap fields: {fields}"
-            unless fields == [`seed, `block, `flowOpen, `flowStep, `flowClose] do
-              throwError "unexpected scanner-trace fields"
-            for n in [``goOut_unwindIndents, ``preprocess_none_of_scanNextToken_none,
-                ``unwind_streamEnd_events, ``finish_of_tdepth0] do
-              let ax ← Lean.collectAxioms n
-              logInfo m!"{n} uses {ax}"
-              unless ax.all (#[`propext, `Classical.choice, `Quot.sound].contains ·) do
-                throwError "unexpected axiom in {n}"
-            let some ci := env.find? ``scanLoop_trace_of_gap | throwError "missing scanner fold"
-            let some body := ci.value? (allowOpaque := true) | throwError "missing fold proof"
-            unless body.getUsedConstants.contains ``finish_of_tdepth0 do
-              throwError "fold never calls finish_of_tdepth0"
-            logInfo "The scanner fold consumes finish_of_tdepth0."
-          LEAN
-          lake env lean ../EOF.lean | tee ../results/eof-audit.log
-          cat ../results/{strict-native,hygiene,spend,dashboard-diff}.log
-          tail -1 ../results/saved-key-audit.log
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          test "$(git rev-parse HEAD^{tree})" = "$TREE"
-          git diff --exit-code
-          test -z "$(git status --porcelain --untracked-files=no)"
-          sha256sum ../results/source.bundle ../results/source.patch > ../results/qualified.sha256
-      - name: Show final verdicts
-        if: always()
-        run: |
-          for f in results/*.log; do echo "$f"; tail -8 "$f" | cut -c1-240; done
-      - uses: actions/cache/save@v4
-        if: always()
-        with:
-          path: source/.lake
-          key: scanner-eof-current-436-${{ github.run_id }}
+          test "$(git rev-parse HEAD^{tree})" = "6965da6fc9c8ede7b36b7daec45a806ec4727fb7"
+          mkdir -p ../results
+          if ! lake build +Tests.Guards.Proofs.DispatchPrice:olean +Tests.Guards.Proofs.ParkGapWidth:olean +Tests.Guards.Proofs.ProducerDerivation:olean > ../results/check.log 2>&1; then
+            grep -A8 -E 'error:|expected:|got:' ../results/check.log |cut -c1-1500|head -160
+            exit 1
+          fi
+          tail -3 ../results/check.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: eof-481-evidence
+          name: proof-only
           path: results/
-          if-no-files-found: error
