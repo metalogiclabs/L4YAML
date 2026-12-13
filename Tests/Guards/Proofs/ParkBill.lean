@@ -189,7 +189,7 @@ def expectedBill : String :=
 -- 2026-12-13 (item 639): Tp 50 → 51, T 40 → 41, shared 33 → 34 — `flowKeyOpen_of_entry` calls `flow_open_step`
 -- at a flow key's base open.  Awaits the owner's approval.
 -- 2026-12-13 (item 642): Tp 51 → 54, T 41 → 44, shared 34 → 37 — `flowKeyOpen_of_keyEntry`,
--- `flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0` reach `flow_open_step` through `flowKeyOpen_of_entry`.
+-- `flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0` reach `flow_open_step` through `flowKeyOpen_of_keyEntry`.
   "Dp=11 Sp=0 Tp=54 T=44 shared=37 extra=17 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
