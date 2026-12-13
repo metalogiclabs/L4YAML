@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7f41eb784879934defcded1925521610d5b14d77
+          ref: ebe34bc4a1c5c647be5fa4d5c0faecc32e4b0808
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -22,6 +22,13 @@ jobs:
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/build/lib
+            .lake/build/ir
+          key: lean-436-flow-${{ github.sha }}
+          restore-keys: lean-436-flow-
       - name: Build the production library and adversarial suite
         run: |
           git rev-parse HEAD HEAD:L4YAML HEAD:Tests
@@ -141,6 +148,154 @@ jobs:
           python3 -m mathgraph_check.codex_hook gate --state "$d/state" --session review
           python3 -m mathgraph_check.codex_hook audit --state "$d/state" --session review
           cat "$d/loop.out" "$d/runtime.out"
+      - name: Audit the new proof dependencies
+        if: success() || failure()
+        run: |
+          cat > "$RUNNER_TEMP/Latest.lean" <<'FILE'
+          import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          #print axioms flow_fold_step
+          #print axioms flow_open_step
+          #print axioms scanSeed_depth0
+          #print axioms tprops_toKey
+          #print axioms break_before_close
+          #print axioms tFlowNode_toKey
+          #print axioms tFlowContent_toKey
+          #print axioms tCFlowJsonContent_toKey
+          #print axioms tCFlowJsonNode_toKey
+          #print axioms tFlowSequence_toKey
+          #print axioms tFlowSeqEntries_toKey
+          #print axioms tFlowSeqEntry_toKey
+          #print axioms tFlowMapping_toKey
+          #print axioms tFlowMapEntries_toKey
+          #print axioms tFlowMapEntry_toKey
+          #print axioms tFlowNode_toBlockKey
+          #print axioms tFlowContent_toBlockKey
+          #print axioms flowKey_of_closed
+          #print axioms flowKey_of_closedNode
+          #print axioms blockKeyOf
+          #print axioms flow_blockKey
+          #print axioms step_blockKey
+          #print axioms restored_blockKey
+          #print axioms inline_limit
+          #print axioms within_line
+          #print axioms FlowKeyRoute
+          #print axioms keyFrames_of_flowClosed
+          #print axioms colon_saved_line
+          #print axioms FramedColon
+          #print axioms FramedColon.frames
+          #print axioms FlowKeyResult
+          #print axioms flowKeyResult_of_close
+          #print axioms FlowKeyClose
+          #print axioms flowKeyClose_of_step
+          #print axioms flowKey_of_steps
+          #print axioms colon_no_fresh_save
+          #print axioms keyColon_of_keyFramesOn
+          #print axioms keyColon_of_keyFrames0
+          #print axioms keyColon_of_keyStay0
+          #print axioms ScanTraceGap
+          #print axioms scanLoop_trace_of_gap
+          #print axioms scan_trace_of_gap
+          #print axioms L4YAML.Proofs.ScannerBound.Inline
+          #print axioms L4YAML.Proofs.ScannerBound.Inline.trans
+          #print axioms L4YAML.Proofs.ScannerBound.LineStep
+          #print axioms L4YAML.Proofs.ScannerBound.LineStep.trans
+          #print axioms L4YAML.Proofs.ScannerBound.LineStep.advance
+          #print axioms L4YAML.Proofs.ScannerBound.BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.BoundInv.refl
+          #print axioms L4YAML.Proofs.ScannerBound.BoundInv.trans
+          #print axioms L4YAML.Proofs.ScannerBound.advance_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.emit_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.emitAt_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.pushSequenceIndent_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.pushMappingIndent_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.saveSimpleKey_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.fieldUpdate_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanFlowSequenceStart_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.closeStaleExplicitKey_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanFlowMappingStart_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanFlowSequenceEnd_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanFlowMappingEnd_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanFlowEntry_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanBlockEntry_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanKey_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.dispatchFlowIndicators_preserves_bound
+          #print axioms L4YAML.Proofs.ScannerBound.scanValue_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.dispatchBlockIndicators_preserves_bound
+          #print axioms L4YAML.Proofs.ScannerBound.advanceNLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.advanceN_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.skipWhitespaceLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.skipWhitespace_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.skipSpacesLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.skipSpaces_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.collectCommentTextLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.skipToContentComment_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.consumeNewline_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.skipToContentWs_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.skipToContentLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.skipToContent_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.unwindIndentsLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.unwindIndents_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.skipToEndOfLineLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.skipToEndOfLine_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.skipDocEndWhitespace_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.collectDirectiveNameLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.collectAnchorNameLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.collectVersionMajorLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.collectVersionMinorLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.collectTagHandleDirectiveLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.collectTagPrefixLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.collectVerbatimTagLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.collectTagSuffixLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.collectTagHandleLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.collectHexDigitsLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.collectLineContentLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.consumeExactSpaces_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.parseBlockHeaderLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.skipBlankLinesLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.skipTrailingSpaces_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanBlockScalarSkipComment_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanBlockScalarConsumeNewline_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.parseHexEscape_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.processEscape_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.foldQuotedNewlinesLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.foldQuotedNewlines_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanDocumentStart_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanDocumentEnd_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanYamlDirective_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanTagDirective_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanDirective_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanAnchorOrAlias_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanVerbatimTag_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanSecondaryTag_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanNamedTag_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanTag_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.collectBlockScalarLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanBlockScalarBody_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanBlockScalar_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.collectDoubleQuotedLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.collectSingleQuotedLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanDoubleQuoted_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanSingleQuoted_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.collectPlainScalar_handleBlockLineBreak_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.terminates?_state_eq
+          #print axioms L4YAML.Proofs.ScannerBound.collectPlainScalarLoop_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanPlainScalar_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.preprocess_preserves_bound
+          #print axioms L4YAML.Proofs.ScannerBound.dispatchStructural_preserves_bound
+          #print axioms L4YAML.Proofs.ScannerBound.dispatchContent_preserves_bound
+          #print axioms L4YAML.Proofs.ScannerBound.allowDirectives_toggle_BoundInv
+          #print axioms L4YAML.Proofs.ScannerBound.scanNextToken_from_pre
+          #print axioms L4YAML.Proofs.ScannerBound.scanNextToken_preserves_bound_full
+          #print axioms L4YAML.Proofs.ScannerBound.scanNextToken_preserves_bound
+          #print axioms L4YAML.Proofs.FlowKeyLift.PastLine
+          #print axioms L4YAML.Proofs.FlowKeyLift.lineBytes
+          #print axioms L4YAML.Proofs.FlowKeyLift.noBreak_of_byteLimit
+          #print axioms L4YAML.Proofs.FlowKeyLift.pastLine_of_break
+          #print axioms L4YAML.Proofs.FlowKeyLift.PastLine.residue
+          FILE
+          lake env lean "$RUNNER_TEMP/Latest.lean" 2>&1 | tee "$RUNNER_TEMP/axioms.log"
+          ! grep 'sorryAx' "$RUNNER_TEMP/axioms.log"
       - name: Full build
         if: success() || failure()
         run: |
@@ -169,9 +324,19 @@ jobs:
             [ "$(git diff | sha256sum)" != "$before" ] || exit 1
           done
           exit 1
+      - name: Save intermediate Lean compilation
+        if: success() || failure()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/build/lib
+            .lake/build/ir
+          key: lean-436-flow-${{ github.sha }}
       - name: Measure the dead-declaration population
+        if: success() || failure()
         run: |
           lake run dead-census -- --write
+          git diff --stat
           git diff --exit-code -- Tests/Guards/Proofs/DeadDeclarationRoster.lean
           git diff -- Tests/Guards/Proofs/DeadDeclarationCensus.lean
           lake build
@@ -184,14 +349,15 @@ jobs:
           done
           lake run dead-census -- --check || failed=1
           lake run census-dashboard -- --check || failed=1
-          lake run census-dashboard -- --diff 2e79c3aa7ef6e7f9957697b16faf005933282762 || failed=1
+          lake run census-dashboard -- --diff 230c5799be8dc608659cc268bb9b40d0b324e42b || failed=1
           exit "$failed"
       - name: Run native tests and hygiene
         if: success() || failure()
         run: |
           lake build tests demo limittests
           lake run run-all-tests -- docs/reports
-          lake exe suiterunner
+          lake exe suiterunner > "$RUNNER_TEMP/suite.log"
+          tail -12 "$RUNNER_TEMP/suite.log"
           lake exe eventscore
           lake exe collect-stats
           lake run check-hygiene -- docs/reports/stats.json
