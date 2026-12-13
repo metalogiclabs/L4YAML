@@ -28012,16 +28012,10 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
     -- residue on the compact alternatives, with an anchor stream for the
     -- tuple.  Callers with neither pass `Or.inr trivial` twice.
     --
-    -- ═══ **Item 192: `h_vpack` is a LIST of frames, and item 189's second
-    -- parameter is gone into it.**  Item 189 gave this lemma a `h_vpackUp`
-    -- beside `h_vpack` because a park nested in two open `?` frames holds two
-    -- value lines at two columns and one `∃ nv` names one of them; the two
-    -- parameters had the SAME TYPE, and offering a second candidate is what a
-    -- list does for arbitrarily many.  So the split becomes the list, the
-    -- landing decides `k ∈ ns` once instead of casing twice, and the single
-    -- site that paid `h_vpackUp` appends instead. ═══
-    (h_vpack : (∃ ns : List Nat, ∀ nv ∈ ns,
-      ∀ sp_m sp_i sp_c : SurfPos,
+    -- At a dedent the live register can select any surviving marked column.
+    -- Ask for the continuation there. An arbitrary list could always be empty.
+    (h_vpack : ∀ nv ∈ RegisterWitness.markedCols sc,
+      (∀ sp_m sp_i sp_c : SurfPos,
         SSLComments sp_gram sp_m → SIndent nv sp_m sp_i → GLit ':' sp_i sp_c →
         ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
         ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)
@@ -29190,20 +29184,6 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
                 Or.inl ⟨PendingKeySound.preprocess_sound h_preprocess h_sound h_mono, hdom,
                   fun _ => landing_or_park_save h_noflow h_larm (h_park.imp_left And.left) h_preprocess⟩)
               (fun hnot => Or.inr (RegisterWitness.exists_mem_ne_of_not_markedColsIn hnot)))
-        -- ═══ Item 125: the landed `:` decides its own stamp source by
-        -- classical case split — both conjuncts are the dispatch state's own
-        -- fields.  With a source the generic reopen's park carries a REAL
-        -- stamp; without one the register is live AT the landing's own
-        -- column, and the pack (when the park carries one at that column)
-        -- still fires the explicit route.  What is left is a live register at
-        -- the landing's column with no pack THERE, and that stays the
-        -- deferral it already was (item 126). ═══
-        -- ═══ **Item 189: …and the frames ABOVE the park are tried with it.**
-        -- A park nested inside outer `?` frames holds a value line for each of
-        -- them, at a different column each; the landing's own column names
-        -- which.  Item 189 read a second candidate from a second parameter;
-        -- **item 192 reads the whole chain from one list**, so the question the
-        -- landing asks is MEMBERSHIP and the four fallbacks below become two. ═══
         by_cases h_src : (if s_prep.allowDirectives then
             { s_prep with allowDirectives := false, documentEverStarted := true }
           else s_prep).explicitKeyLine = none ∨
@@ -29215,26 +29195,19 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
           else s_prep).col : Int) ≠ (if s_prep.allowDirectives then
             { s_prep with allowDirectives := false, documentEverStarted := true }
           else s_prep).explicitKeyCol
-        · rcases h_vpack with ⟨ns, hvp⟩ | _
-          · by_cases hknv : k ∈ ns
-            · exact h_explicit (hvp k hknv)
-            · exact h_generic (fun _ => h_src)
+        · by_cases hk : k ∈ RegisterWitness.markedCols sc
+          · exact (h_vpack k hk).elim h_explicit (fun _ => h_generic (fun _ => h_src))
           · exact h_generic (fun _ => h_src)
-        · rcases h_vpack with ⟨ns, hvp⟩ | _
-          -- Item 189: the park's own frame misses and one ABOVE it hits
-          -- (`?⏎  ?⏎: w`); item 192: or one further above still, which is why
-          -- the test is membership rather than a pair of equalities.
-          · by_cases hknv : k ∈ ns
-            · exact h_explicit (hvp k hknv)
-            · -- Item 185: no frame the park carries is at the landing's column.
-              exact block_dispatch_deferred_stamp_offcol sp_start sp_mid sp_scan' s'
-                h_stream_new
-                (arm_tight_of_block_dispatch h_preprocess h_dispatch hcorr_result) hcorr_result
-                (nodir_of_block_dispatch h_dispatch) h_src
-                (explicit_at_indent_of_dispatch h_dispatch
-                  (noflow_disp_of_noflow h_noflow) h_src) hknv
-                (nic0_of_block_dispatch h_preprocess h_dispatch hcorr_result) (Or.inl (block_indicator_arm h_dispatch)) ⟨sp_scan', GStar.nil _, fun _ _ => (dispatchBlock_next_of_some h_noflow (preprocess_some_peek h_preprocess) h_dispatch).gate⟩
-          · -- Item 185: the park carries NO pack.
+        · have hk := ValueTail.stamp_marked h_preprocess h_sound h_mono h_noflow
+            (k := k) (by rw [← hcorr_prep.col_eq, SIndent_col h_ind, hcol_mid, Nat.zero_add])
+            (fun he => h_src (.inl (by split <;> exact he)))
+            (Classical.byContradiction fun hn => h_src (.inr (.inr (by split <;> exact hn))))
+          rcases h_vpack k hk with hvp | _
+          · exact h_explicit hvp
+          · -- A finished key can still supply its line through the mapping frames.
+            rcases h_mapFV with hall | _
+            · obtain ⟨_, _, frames⟩ := hall k hk
+              exact h_explicit fun m i c hs hi hl v hv => (frames m hs).close i c hi hl v hv
             exact block_dispatch_deferred_stamp_nopack sp_start sp_mid sp_scan' s'
               h_stream_new
               (arm_tight_of_block_dispatch h_preprocess h_dispatch hcorr_result) hcorr_result
@@ -29802,7 +29775,7 @@ lemma accum_block_on_pendingContent
     -- landed `:` (see `accum_block_on_closeThenBlock`).  **Item 192: the
     -- park's whole chain of frames**, which is what a flow collection that
     -- closed into this park hands it.
-    (h_vpack : (∃ ns : List Nat, ∀ nv ∈ ns,
+    (h_vpack : (∃ ns : List Nat, RegisterWitness.MarkedColsIn sc ns ∧ ∀ nv ∈ ns,
       ∀ sp_m sp_i sp_c : SurfPos,
         SSLComments sp_gram sp_m → SIndent nv sp_m sp_i → GLit ':' sp_i sp_c →
         ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
@@ -29919,7 +29892,8 @@ lemma accum_block_on_pendingContent
     exact colon_fires_implicit_key sc sp_start sp_block sp_scan s_prep s' sp_prep sp_scan'
       h_stream_block h_key h_stale h_park h_kbc h_scf h_live
       (fun h_inl => accum_block_on_closeThenBlock (h_sound := h_sound) (h_mcstep_ne := h_mcstep_ne) sc sp_start sp_scan s_prep s' ':'
-        sp_prep sp_scan' h_close_pending h_vpack (Or.inr h_inl) hcorr_prep hcorr_result
+        sp_prep sp_scan' h_close_pending
+        (fun nv hm => h_vpack.imp_left fun ⟨_, dom, pay⟩ => pay nv (dom.mem hm)) (Or.inr h_inl) hcorr_prep hcorr_result
         h_corr h_noflow h_park h_preprocess h_dispatch (Or.inr trivial)
         (Or.inr trivial) h_bare h_dn h_fv h_base h_mono (Or.inl h_tail139) (Or.inr trivial)
         -- Item 168: the landing character is `:` here, so the `-` arm that
@@ -29945,12 +29919,10 @@ lemma accum_block_on_pendingContent
       sp_prep sp_scan' h_close_pending
       -- Item 307: the pack is the park's own stack (`h_mapFV108`, handed on below),
       -- closed at the landing — the third γ root of item 301.
-      (h_mapFV108.elim
-       (fun hall => Or.inl ⟨RegisterWitness.markedCols sc,
-           fun nv' hmem sp_m sp_i sp_c h_ssl_m h_iv h_lit sp_v h_sbi => by
+      (fun nv' hmem => h_mapFV108.imp_left (fun hall =>
+            fun sp_m sp_i sp_c h_ssl_m h_iv h_lit sp_v h_sbi => by
              obtain ⟨_, _, fV⟩ := hall nv' hmem
-             exact (fV sp_m h_ssl_m).close sp_i sp_c h_iv h_lit sp_v h_sbi⟩)
-       (fun h_alt => Or.inr h_alt))
+             exact (fV sp_m h_ssl_m).close sp_i sp_c h_iv h_lit sp_v h_sbi))
       (Or.inr (fun h_res _ => (nodeStop_refutes_inline_residue h_line
         ((block_indicator_char h_dispatch).imp id (fun h => h.resolve_left hc)) h_res).elim)) hcorr_prep hcorr_result h_corr h_noflow
       h_park h_preprocess h_dispatch (Or.inr trivial) (Or.inr trivial)
@@ -30293,13 +30265,11 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
           _ sp_scan' h_close_pending
           -- Item 307: the pack, from the stack — the entry is complete and the sequence
           -- at `n` ends at the landing (`accum_block_on_pendingBlock`'s note).
-          (h_closeFV_old.elim
-           (fun hall => Or.inl ⟨RegisterWitness.markedCols sc,
-               fun nv' hmem sp_m sp_i sp_c h_ssl_m h_iv h_lit sp_v h_sbi => by
+          (fun nv' hmem => h_closeFV_old.imp_left (fun hall =>
+            fun sp_m sp_i sp_c h_ssl_m h_iv h_lit sp_v h_sbi => by
                  obtain ⟨_, _, _, closeFV⟩ := hall nv' hmem
                  exact (closeFV sp_m h_ssl_m).1.close
-                   sp_i sp_c h_iv h_lit sp_v h_sbi⟩)
-           (fun h_alt => Or.inr h_alt))
+                   sp_i sp_c h_iv h_lit sp_v h_sbi))
           (Or.inr (fun h_res _ => (nodeStop_refutes_inline_residue h_line (Or.inl rfl) h_res).elim)) hcorr_prep hcorr_result h_corr h_noflow
           h_park h_preprocess h_dispatch (Or.inr trivial) (Or.inr trivial)
           h_bare h_dn h_fv h_base h_mono (Or.inl h_tail139) (Or.inr trivial)
@@ -31058,13 +31028,11 @@ lemma accum_block_on_pendingBlock
           -- (`?⏎-⏎  -⏎: w`).  Item 301 read this root as "the pack available upstream,
           -- not threaded"; threaded now, and the stack itself rides as `h_mapFV`
           -- below for the `-` arm's resume. ═══
-          (h_closeFV_old.elim
-           (fun hall => Or.inl ⟨RegisterWitness.markedCols sc,
-               fun nv' hmem sp_m sp_i sp_c h_ssl_m h_iv h_lit sp_v h_sbi => by
+          (fun nv' hmem => h_closeFV_old.imp_left (fun hall =>
+            fun sp_m sp_i sp_c h_ssl_m h_iv h_lit sp_v h_sbi => by
                  obtain ⟨_, _, _, closeFV⟩ := hall nv' hmem
                  exact (closeFV sp_m (SBlockIndented.empty n .blockIn sp_scan sp_m h_ssl_m)
-                   sp_m (SCompactSeqTail.nil n sp_m)).close sp_i sp_c h_iv h_lit sp_v h_sbi⟩)
-           (fun h_alt => Or.inr h_alt))
+                   sp_m (SCompactSeqTail.nil n sp_m)).close sp_i sp_c h_iv h_lit sp_v h_sbi))
           (Or.inr (fun h_res _ => (sslComments_refutes_inline_residue h_ssl (Or.inl rfl) h_res).elim)) hcorr_prep hcorr_result
           h_corr h_noflow (Or.inr (by omega)) h_preprocess h_dispatch (Or.inr trivial)
           (Or.inr trivial) h_bare h_dn h_fv h_base h_mono (Or.inr trivial) (Or.inr trivial)
@@ -31778,7 +31746,7 @@ lemma accum_block_pending (sc : ScannerState)
     -- own slot. ═══
     exact accum_block_on_closeThenBlock (h_sound := h_sound) (h_mcstep_ne := h_mcstep_ne) sc sp_start sp_scan s_prep s' c sp_prep sp_scan'
       h_close_pending
-      (Or.inr (PackAlt.ofRefused h_noekE)) (Or.inr (fun h_res _ => (docEnd_refutes_inline_residue h_line
+      (fun _ _ => Or.inr (PackAlt.ofRefused h_noekE)) (Or.inr (fun h_res _ => (docEnd_refutes_inline_residue h_line
         (block_indicator_char h_dispatch) h_res).elim)) hcorr_prep hcorr_result h_corr h_noflow
       h_arm77
       h_preprocess h_dispatch
@@ -31804,7 +31772,7 @@ lemma accum_block_pending (sc : ScannerState)
     -- inline residue is EMPTY and only the landed close remains. ═══
     exact accum_block_on_closeThenBlock (h_sound := h_sound) (h_mcstep_ne := h_mcstep_ne) sc sp_start sp_scan s_prep s' c sp_prep sp_scan'
       h_close_pending
-      (Or.inr (PackAlt.ofRefused h_noekS)) (Or.inr (fun _ h_pay =>
+      (fun _ _ => Or.inr (PackAlt.ofRefused h_noekS)) (Or.inr (fun _ h_pay =>
         (dispatch_refutes_sameLine h_nic48 h_real48 (Or.inr (Or.inl h_docline48))
           (preprocess_preserves_implicitValueLine sc s_prep c h_preprocess)
           (preprocess_preserves_docStartLine sc s_prep c h_preprocess)
@@ -31840,7 +31808,7 @@ lemma accum_block_pending (sc : ScannerState)
     -- punts its own, the recorded residue).
     exact accum_block_on_pendingContent (h_sound := h_sound) sc sp_start sp_block sp_scan s_prep s' c
       sp_prep sp_scan' sp_gramO h_stream_block h_runO h_gateO
-      h_closableO h_line h_key (h_vpack51.imp (fun ⟨ns, _, k⟩ => ⟨ns, k⟩) id) hcorr_prep hcorr_result h_corr
+      h_closableO h_line h_key h_vpack51 hcorr_prep hcorr_result h_corr
       h_noflow h_kbc h_scf h_stale47 h_arm77 h_preprocess h_dispatch h_bare h_dn h_fv h_base h_mono
       h_tail139 h_seqF168
       (h_framesS109.imp (fun ⟨ks, _, fS⟩ => ⟨ks, fS⟩) id)
@@ -31884,13 +31852,11 @@ lemma accum_block_pending (sc : ScannerState)
           -- Item 91: the landed `:` is the frame's VALUE line — the run
           -- closes as `propsEmpty` into the `?`'s key, and the pack routes
           -- the rest (`? &p⏎: - w`).
-          (match h_kslot91 with
-           | Or.inl ⟨ns, _, kslot⟩ => Or.inl ⟨ns, fun nv hmem =>
-               (fun sp_m sp_i sp_c h_ssl h_ind h_lit sp_v h_sbi =>
-                 kslot nv hmem sp_m (flowInBlock_blockNode h_sep_p
+          (fun nv hm => h_kslot91.imp_left fun ⟨_, dom, kslot⟩ =>
+             (fun sp_m sp_i sp_c h_ssl h_ind h_lit sp_v h_sbi =>
+                 kslot nv (dom.mem hm) sp_m (flowInBlock_blockNode h_sep_p
                    (SFlowNode.propsEmpty _ .flowOut sp_p sp_scan h_run.toProperties)
-                   h_ssl) sp_i sp_c h_ind h_lit sp_v h_sbi)⟩
-           | Or.inr h_alt => Or.inr h_alt)
+                   h_ssl) sp_i sp_c h_ind h_lit sp_v h_sbi))
           (Or.inr h_inl) hcorr_prep
           hcorr_result h_corr h_noflow (Or.inr h_col0_p) h_preprocess h_dispatch
           (Or.inr trivial) (Or.inr trivial) h_bare h_dn h_fv h_base h_mono
@@ -31916,13 +31882,11 @@ lemma accum_block_pending (sc : ScannerState)
         · exact lastTokenIsNodePropertyOnLine_of_run_any (h_tag48 hht)
       exact accum_block_on_closeThenBlock (h_sound := h_sound) (h_mcstep_ne := h_mcstep_ne) sc sp_start sp_scan s_prep s' c sp_prep sp_scan'
         h_close_pending
-        (match h_kslot91 with
-         | Or.inl ⟨ns, _, kslot⟩ => Or.inl ⟨ns, fun nv hmem =>
+        (fun nv hm => h_kslot91.imp_left fun ⟨_, dom, kslot⟩ =>
              (fun sp_m sp_i sp_c h_ssl h_ind h_lit sp_v h_sbi =>
-               kslot nv hmem sp_m (flowInBlock_blockNode h_sep_p
+               kslot nv (dom.mem hm) sp_m (flowInBlock_blockNode h_sep_p
                  (SFlowNode.propsEmpty _ .flowOut sp_p sp_scan h_run.toProperties)
-                 h_ssl) sp_i sp_c h_ind h_lit sp_v h_sbi)⟩
-         | Or.inr h_alt => Or.inr h_alt)
+                 h_ssl) sp_i sp_c h_ind h_lit sp_v h_sbi))
         (Or.inr (fun _ h_pay =>
           (dispatch_refutes_sameLine h_nic48 h_real48 (Or.inr (Or.inr ⟨h_prop, hc48⟩))
             (preprocess_preserves_implicitValueLine sc s_prep c h_preprocess)
@@ -31944,7 +31908,7 @@ lemma accum_block_pending (sc : ScannerState)
         (nic0_of_col_pos h_col0_p) (GStar.nil _) (fun _ _ => (h_nextP (sc_noflow_of_prep h_preprocess h_noflow)).gate) h_mcstep
   | pendingFlow _ _ _ _ h_arm77 _ h_nic0F _ h_gateF =>
     exact accum_block_on_closeThenBlock (h_sound := h_sound) (h_mcstep_ne := h_mcstep_ne) sc sp_start sp_scan s_prep s' c sp_prep sp_scan'
-      (fun _ _ => dropClose h_stream_block h_gateF.choose) (Or.inr trivial) (Or.inr (fun h_res _ => block_dispatch_deferred_inline sp_start sp_block sp_scan' h_stream_block h_preprocess h_dispatch hcorr_result h_res ⟨sp_scan', GStar.nil _, fun _ _ => (dispatchBlock_next_of_some h_noflow (preprocess_some_peek h_preprocess) h_dispatch).gate⟩)) hcorr_prep
+      (fun _ _ => dropClose h_stream_block h_gateF.choose) (fun _ _ => Or.inr trivial) (Or.inr (fun h_res _ => block_dispatch_deferred_inline sp_start sp_block sp_scan' h_stream_block h_preprocess h_dispatch hcorr_result h_res ⟨sp_scan', GStar.nil _, fun _ _ => (dispatchBlock_next_of_some h_noflow (preprocess_some_peek h_preprocess) h_dispatch).gate⟩)) hcorr_prep
       hcorr_result h_corr h_noflow h_arm77 h_preprocess h_dispatch
       (Or.inr trivial)
       (Or.inr trivial) h_bare h_dn h_fv h_base h_mono
@@ -31978,13 +31942,11 @@ lemma accum_block_pending (sc : ScannerState)
         -- twin reads the frame's value line (`? a:⏎: - w`).
         -- Item 196: the field is a chain, so the empty-node crossing — which
         -- is the same term for every ancestor — carries all of it.
-        (match h_kslot93 with
-         | Or.inl ⟨ns, _, kslot⟩ => Or.inl ⟨ns, fun nv hmem =>
+        (fun nv hm => h_kslot93.imp_left fun ⟨_, dom, kslot⟩ =>
              (fun sp_m sp_i sp_c h_ssl h_ind h_lit sp_v h_sbi =>
-               kslot nv hmem sp_m
+               kslot nv (dom.mem hm) sp_m
                  (SBlockNode.emptyNode (nmv + 1) .blockIn sp_scan sp_m h_ssl)
-                 sp_i sp_c h_ind h_lit sp_v h_sbi)⟩
-         | Or.inr h_alt => Or.inr h_alt)
+                 sp_i sp_c h_ind h_lit sp_v h_sbi))
         (Or.inr (fun _ h_pay =>
           (dispatch_refutes_sameLine h_nic48 h_real48 (Or.inl h_ivl48)
             (preprocess_preserves_implicitValueLine sc s_prep c h_preprocess)
@@ -32026,55 +31988,32 @@ lemma accum_block_pending (sc : ScannerState)
         (nic0_of_col_pos h_col0_mv) (GStar.nil _) (fun _ _ => (h_nextM (sc_noflow_of_prep h_preprocess h_noflow)).gate) h_mcstep
     · exact accum_block_on_closeThenBlock (h_sound := h_sound) (h_mcstep_ne := h_mcstep_ne) sc sp_start sp_scan s_prep s' c sp_prep sp_scan'
         h_close_pending
-        -- ═══ **Item 192: this park's OWN frame and the one above it, in ONE
-        -- list.**  Item 189 handed the second to a parameter of its own
-        -- because a park nested in two open `?` frames holds two value lines
-        -- at two columns and `∃ nv` names one; the two carriers had the same
-        -- type, so the chain absorbs them both and the landing decides by
-        -- membership.  `h_expl51` is this `?`'s own entry at `nmv`; item 93's
-        -- `h_kslot93` is the frame it stands inside (`?⏎  ?⏎: w` — inner at 2,
-        -- outer at 0), and either may be the one the landed `:` is on.
-        --
-        -- **Item 195: and the THIRD funder, which the park has carried since
-        -- item 191.**  `h_explUp190` is the whole chain above this park on the
-        -- ENTRY route, and at three open frames the landed `:` may be on a
-        -- further ancestor than the awaited-node lane reaches
-        -- (`?⏎  ?⏎    ?⏎: w` takes the `:` at 0, 2 AND 4).  The flow lane
-        -- unions all three since item 192; this lane read two of them.
-        -- (Item 196: `h_kslot93` is a chain too, so the three funders are
-        -- three lists and the union is over their concatenation.)  The reading is the same `[188]` `explicitEmpty`
-        -- the slot lane already spends `h_explUp` through, with the KEY empty
-        -- on the landing's comments instead of filled — the entry never got
-        -- its value, and the ancestor's `:` line follows. ═══
-        (frameChainUnion
-          (frameChainUnion
-            (match h_expl51 with
-             | Or.inl ⟨sp_q, h_qlit, route, _⟩ => Or.inl ⟨[nmv], frameChainOne (a := nmv)
-                 (fun sp_m sp_i sp_c h_ssl h_ind h_lit sp_v h_sbi =>
-                   ResumeFrames.one (route sp_v (SBlockMapEntry.explicit nmv sp_q sp_scan sp_m sp_i sp_c sp_v
-                     h_qlit (SBlockIndented.empty nmv .blockOut sp_scan sp_m h_ssl)
-                     h_ind h_lit h_sbi)))⟩
-             | Or.inr _ => Or.inl ⟨[], fun _ hm => (List.not_mem_nil hm).elim⟩)
-            -- Item 93: the explicit-`:` twin of the branch above.
-            (match h_kslot93 with
-             | Or.inl ⟨ns, _, kslot⟩ => Or.inl ⟨ns, fun nv hmem =>
-                 (fun sp_m sp_i sp_c h_ssl h_ind h_lit sp_v h_sbi =>
-                   kslot nv hmem sp_m
-                     (SBlockNode.emptyNode (nmv + 1) .blockIn sp_scan sp_m h_ssl)
-                     sp_i sp_c h_ind h_lit sp_v h_sbi)⟩
-             | Or.inr h_alt => Or.inr h_alt))
-          -- Items 190–191: the ancestors, reached by closing THIS `?`'s entry
-          -- empty around a key that never arrived — the flow lane's own
-          -- payment (item 192) with `SBlockIndented.empty` where it fills the
-          -- key with a collection.
-          (match h_explUp190 with
-           | Or.inl ⟨sp_q, nsU, h_qlit, _, up⟩ => Or.inl ⟨nsU, fun nvU hmem =>
-               fun sp_m sp_i sp_c h_ssl h_ind h_lit sp_v h_sbi =>
-                 up nvU hmem sp_m
-                   (SBlockMapEntry.explicitEmpty nmv sp_q sp_scan sp_m h_qlit
-                     (SBlockIndented.empty nmv .blockOut sp_scan sp_m h_ssl))
-                   sp_i sp_c h_ind h_lit sp_v h_sbi⟩
-           | Or.inr _ => Or.inl ⟨[], fun _ hm => (List.not_mem_nil hm).elim⟩))
+        -- An empty key closes its own entry at nmv. At another mark close
+        -- the inner entry without a value, then resume the selected ancestor.
+        (by
+          intro nv hm
+          rcases h_kslot93 with ⟨_, dom, slot⟩ | missing
+          · exact .inl fun m i c hs hi hl v hv =>
+              slot nv (dom.mem hm) m (SBlockNode.emptyNode (nmv + 1) .blockIn sp_scan m hs)
+                i c hi hl v hv
+          by_cases eq : nv = nmv
+          · subst nv
+            rcases h_expl51 with ⟨q, lit, route, _⟩ | _
+            · exact .inl fun m i c hs hi hl v hv =>
+                ResumeFrames.one (route v (SBlockMapEntry.explicit nmv q sp_scan m i c v
+                  lit (SBlockIndented.empty nmv .blockOut sp_scan m hs) hi hl hv))
+            · exact .inr missing
+          · rcases h_explUp190 with ⟨q, ns, lit, dom, up⟩ | _
+            · exact .inl fun m i c hs hi hl v hv =>
+                up nv ((List.mem_cons.mp (dom.mem hm)).resolve_left eq) m
+                  (SBlockMapEntry.explicitEmpty nmv q sp_scan m lit
+                    (SBlockIndented.empty nmv .blockOut sp_scan m hs)) i c hi hl v hv
+            · rcases h_expl51 with ⟨q, lit, _, up | _⟩ | _
+              · exact .inl fun m i c hs hi hl v hv =>
+                  up nv hm eq m (SBlockMapEntry.explicitEmpty nmv q sp_scan m lit
+                    (SBlockIndented.empty nmv .blockOut sp_scan m hs)) i c hi hl v hv
+              · exact .inr missing
+              · exact .inr missing)
         (match h_vslot51 with
          | Or.inl hvs => Or.inl ⟨nmv, sp_block, h_stream_block,
              -- Item 209: the slot's own stack top, handed across — the park
