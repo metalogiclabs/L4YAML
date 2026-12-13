@@ -1,4 +1,4 @@
-name: Check guarded proof dependencies at 1cac8698c1b6c9294a75d3350698c6c484d49fbb
+name: Check guarded proof dependencies at d9686a61216a8f2a62c525e8a0fc4392cf8ca3a3
 on:
   push:
     branches: [test/guard-proof]
@@ -11,7 +11,7 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 1cac8698c1b6c9294a75d3350698c6c484d49fbb
+      SOURCE: d9686a61216a8f2a62c525e8a0fc4392cf8ca3a3
       TREE: cbcf0f549a82094ade22dc5e8215df0702d45589
       OWNER: 57a72cd20c6d9223df0d176d4e9c2ea2103a75dd
     steps:
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 1cac8698c1b6c9294a75d3350698c6c484d49fbb
+          ref: d9686a61216a8f2a62c525e8a0fc4392cf8ca3a3
           fetch-depth: 16
           submodules: recursive
           path: source
@@ -50,7 +50,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          test "$(git rev-parse HEAD^{tree})" = "edb1a1d0a37d1b0c72d97922f57df83efc64c337"
+          test "$(git rev-parse HEAD^{tree})" = "6965da6fc9c8ede7b36b7daec45a806ec4727fb7"
           mkdir -p ../results
           lake build +L4YAML.Proofs.Production.StreamAccum:olean > ../results/lean.log 2>&1 || { grep -A10 'error:' ../results/lean.log | cut -c1-240 | head -160; exit 1; }
           tail -1 ../results/lean.log
