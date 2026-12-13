@@ -1,4 +1,4 @@
-name: Qualify guarded value tails 4bc5a94c8b
+name: Read all changed census rows for 4bc5a94c8b
 on:
   push:
     branches: [test/guard-validation]
@@ -7,7 +7,7 @@ permissions:
 jobs:
   qualify:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 120
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
@@ -65,99 +65,24 @@ jobs:
             scanner-eof-436-
             scanner-boundary-436-
             remaining-pr-436-
-      - name: Full default and census-input builds
+      - name: Report all census differences in a diagnostic checkout
         working-directory: source
         run: |
           set -Eeuo pipefail
-          lean --version > ../results/lean-version.txt
-          lake build +L4YAML.Proofs.Production.StreamAccum:olean > ../results/proof.log 2>&1 || { grep -A12 'error:' ../results/proof.log | cut -c1-220; exit 1; }
-          for i in {1..6}; do
-            if lake build > ../results/default-build.log 2>&1; then break; fi
-            grep -A6 'error:' ../results/default-build.log | cut -c1-380 | head -180 || true
-            if grep -q 'error: .*StreamAccum.lean:' ../results/default-build.log; then exit 1; fi
-            cp ../results/default-build.log ../results/build-$i.log
-            lake exe scripts-repin ../results/default-build.log
-            git diff Tests/Guards | cut -c1-280 | head -160 || true
-            git diff --quiet && exit 1
-            if [ "$i" = 6 ]; then exit 1; fi
-          done
-          tail -1 ../results/default-build.log
-          lake build tests demo limittests L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > ../results/extra-build.log 2>&1
-          src=L4YAML/Proofs/Production/StreamAccum.lean
-          obj=.lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.olean
-          if [ "$src" -nt "$obj" ]; then
-            rm -f "$obj" .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.trace
-            lake build +L4YAML.Proofs.Production.StreamAccum:olean > ../results/fresh-ranges.log 2>&1
-            test "$obj" -nt "$src"
-            lake build > ../results/fresh-default-build.log 2>&1
-          fi
-      - name: Native suites and every repository gate
-        working-directory: source
-        run: |
-          set -Eeuo pipefail
-          mkdir -p docs/reports
-          lake exe adversarialinstantiation > ../results/adversarial.log 2>&1
-          lake run run-all-tests -- docs/reports > ../results/native-suites.log 2> ../results/native-suites.stderr.log
-          python3 ../evidence/Research/CurrentComposed/strict-native.py ../results > ../results/strict-native.log
-          lake exe suiterunner > ../results/suiterunner.log 2>&1
-          lake exe eventscore --suite yaml-test-suite > ../results/eventscore.log 2>&1
-          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
-            lake run "$gate" > "../results/$gate.log" 2>&1
-          done
-          if ! lake run dead-census -- --check > ../results/dead-census.log 2>&1; then
-            tail -35 ../results/dead-census.log
-            lake run dead-census -- --write > ../results/diagnostic.log 2>&1
-            git diff Tests/Guards | head -240 | cut -c1-290 || true
-            exit 1
-          fi
-          lake run census-dashboard -- --check --md ../results/dashboard.md > ../results/dashboard.log 2>&1
-          lake run census-dashboard -- --diff "$OWNER" > ../results/dashboard-diff.log 2>&1
-          lake exe collect-stats > ../results/collect-stats.log 2>&1
-          lake run check-hygiene -- docs/reports/stats.json > ../results/hygiene.log 2>&1
-          cp docs/reports/stats.json ../results/stats.json
-          lake env lean ../evidence/Research/SavedKey/Axioms.lean > ../results/saved-key-axioms.log 2>&1
-          lake env lean ../evidence/Research/SavedKey/Audit.lean > ../results/saved-key-audit.log 2>&1
-          lake env lean ../evidence/Research/SavedKey/Spend.lean > ../results/spend.log 2>&1
-          cat > ../Tail.lean <<'LEAN'
-          import Lean
-          import L4YAML.Proofs.Production.StreamAccum
-          open Lean L4YAML.Proofs.StreamAccum
-          run_cmd do
-            for n in [``ValueTail.content, ``ValueTail.cover_iff, ``ValueTail.guarded_content, ``ValueTail.sibling, ``ValueTail.carry, ``ValueTail.guard] do
-              let ax ← Lean.collectAxioms n
-              logInfo m!"{n} uses {ax}"
-              unless ax.all (#[`propext, `Classical.choice, `Quot.sound].contains ·) do
-                throwError "unexpected axiom in {n}"
-            for (n, dep) in [(``accum_content_on_pendingMapValue_indented, ``ValueTail.guarded_content),
-                (``accum_content_on_pendingMapValue_indented, ``ValueTail.cover_iff),
-                (``accum_content_pending, ``ValueTail.carry),
-                (``accum_block_on_pendingBlockContent, ``ValueTail.sibling),
-                (``accum_content_on_pendingBlock_indented, ``ValueTail.guard)] do
-              let some ci := (← getEnv).find? n | throwError "missing {n}"
-              let some body := ci.value? (allowOpaque := true) | throwError "missing body"
-              unless body.getUsedConstants.contains dep do throwError "missing {dep} in {n}"
-              logInfo m!"{n} consumes {dep}"
-          LEAN
-          lake env lean ../Tail.lean | tee ../results/tail-audit.log
-          cat ../results/{strict-native,hygiene,spend,dashboard-diff}.log
-          tail -1 ../results/saved-key-audit.log
-          test "$(git rev-parse HEAD)" = "$SOURCE"
-          test "$(git rev-parse HEAD^{tree})" = "$TREE"
-          git diff --exit-code
-          test -z "$(git status --porcelain --untracked-files=no)"
-          sha256sum ../results/source.bundle ../results/source.patch > ../results/qualified.sha256
-      - name: Show final verdicts
-        if: always()
-        run: |
-          for f in results/*.log; do echo "$f"; tail -8 "$f" | cut -c1-240; done
-      - uses: actions/cache/save@v4
-        if: always()
-        with:
-          path: source/.lake
-          key: scanner-eof-current-436-${{ github.run_id }}
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in 'IndexCensus GhostIndexCensus RelaySupplyCensus HypothesisReaderCensus ConclusionRouteCensus OpenerFallbackReach OrTrueAudit'.split():
+            path=Path('Tests/Guards/Proofs/'+name+'.lean')
+            s=path.read_text()
+            s=s.replace('\n    throwError "', '\n    logInfo m!"').replace('\n      throwError "', '\n      logInfo m!"')
+            s=s.replace('throwError (String.intercalate "\\n\\n" moved.toList)','logInfo (String.intercalate "\\n\\n" moved.toList)')
+            path.write_text(s)
+          PY
+          git diff >../results/diagnostic.diff
+          lake build Tests.Guards >../results/read.log 2>&1 || { grep -A4 'error:' ../results/read.log|cut -c1-200|head -80; exit 1; }
+          grep -E 'moved|got:|expected:|Build completed' ../results/read.log |cut -c1-245|tail -90
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: value-tail-evidence
+          name: census-readings
           path: results/
-          if-no-files-found: error
