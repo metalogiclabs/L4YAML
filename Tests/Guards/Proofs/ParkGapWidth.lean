@@ -430,16 +430,16 @@ via={String.intercalate "," (s.via.map (·.getString!)).toList}"
 /-! ## §3 The pins -/
 
 /-- **The population, re-derived rather than typed.**  Every authored
-    declaration whose proof term references the producer or one of its three
+    declaration whose proof term references the producer or one of its two
     wrappers, and every application site inside those terms.  DOCS item 287
     moves the inline wrapper's applications to the arms they stand for, so
     `colon_fires_implicit_key`, `colon_fires_props_key` and
     `accum_block_pending` join the population (7 → 10) and the sites move by
     their one each, less the two `accum_block_on_*` lost (12 → 13). -/
-def expectedPop : String := "pop=10 sites=11"
+def expectedPop : String := "pop=9 sites=9"
 
-/-- **The answer, in one line.**  Six sites one step wide, ~~one~~ two two,
-    five with no scanner chain reaching the scan position at all — and
+/-- **The answer, in one line.**  Three sites one step wide, two two steps wide,
+    four with no scanner chain reaching the scan position at all — and
     `corrBlock=0` everywhere, which is item 243's reading taken one level down.
     DOCS item 287 traded the two `accum_block_on_*` inline sites, both
     unreached, for three: `accum_block_pending`'s, two steps wide, and the two

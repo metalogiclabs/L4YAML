@@ -27915,11 +27915,11 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
     --
     -- At a dedent the live register can select any surviving marked column.
     -- Ask for the continuation there. An arbitrary list could always be empty.
-    (h_vpack : ∀ nv ∈ RegisterWitness.markedCols sc,
-      (∀ sp_m sp_i sp_c : SurfPos,
-        SSLComments sp_gram sp_m → SIndent nv sp_m sp_i → GLit ':' sp_i sp_c →
-        ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
-        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)
+    (h_vpack : (s_prep.col ∈ RegisterWitness.markedCols sc →
+      ∀ sp_m sp_i sp_c : SurfPos,
+        SSLComments sp_gram sp_m → SIndent s_prep.col sp_m sp_i → GLit ':' sp_i sp_c →
+        ∀ sp_v : SurfPos, SBlockIndented s_prep.col .blockOut sp_c sp_v →
+        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map s_prep.col] sp_v) ∨ PackAlt sc)
     -- Item 58: the slot travels with the park's own simple-key coordinate.
     -- Only a `?`/`:` scan opens this slot, and both re-arm fresh saves, so a
     -- key recorded at the NEXT indicator sits AT it — which is what sends the
@@ -29085,6 +29085,9 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
                 Or.inl ⟨PendingKeySound.preprocess_sound h_preprocess h_sound h_mono, hdom,
                   fun _ => landing_or_park_save h_noflow h_larm (h_park.imp_left And.left) h_preprocess⟩)
               (fun hnot => Or.inr (RegisterWitness.exists_mem_ne_of_not_markedColsIn hnot)))
+        have hcol : s_prep.col = k := by
+          rw [← hcorr_prep.col_eq, SIndent_col h_ind, hcol_mid, Nat.zero_add]
+        rw [hcol] at h_vpack
         by_cases h_src : (if s_prep.allowDirectives then
             { s_prep with allowDirectives := false, documentEverStarted := true }
           else s_prep).explicitKeyLine = none ∨
@@ -29097,14 +29100,14 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
             { s_prep with allowDirectives := false, documentEverStarted := true }
           else s_prep).explicitKeyCol
         · by_cases hk : k ∈ RegisterWitness.markedCols sc
-          · exact (h_vpack k hk).elim h_explicit (fun _ => h_generic (fun _ => h_src))
+          · exact h_vpack.elim (fun pay => h_explicit (pay hk)) (fun _ => h_generic (fun _ => h_src))
           · exact h_generic (fun _ => h_src)
         · have hk := ValueTail.stamp_marked h_preprocess h_sound h_mono h_noflow
-            (k := k) (by rw [← hcorr_prep.col_eq, SIndent_col h_ind, hcol_mid, Nat.zero_add])
+            (k := k) hcol
             (fun he => h_src (.inl (by split <;> exact he)))
             (Classical.byContradiction fun hn => h_src (.inr (.inr (by split <;> exact hn))))
-          rcases h_vpack k hk with hvp | _
-          · exact h_explicit hvp
+          rcases h_vpack with hvp | _
+          · exact h_explicit (hvp hk)
           · -- A finished key can still supply its line through the mapping frames.
             rcases h_mapFV with hall | _
             · obtain ⟨_, _, frames⟩ := hall k hk
@@ -29794,7 +29797,7 @@ lemma accum_block_on_pendingContent
       h_stream_block h_key h_stale h_park h_kbc h_scf h_live
       (fun h_inl => accum_block_on_closeThenBlock (h_sound := h_sound) (h_mcstep_ne := h_mcstep_ne) sc sp_start sp_scan s_prep s' ':'
         sp_prep sp_scan' h_close_pending
-        (fun nv hm => h_vpack.imp_left fun ⟨_, dom, pay⟩ => pay nv (dom.mem hm)) (Or.inr h_inl) hcorr_prep hcorr_result
+        (h_vpack.imp_left fun ⟨_, dom, pay⟩ hm => pay _ (dom.mem hm)) (Or.inr h_inl) hcorr_prep hcorr_result
         h_corr h_noflow h_park h_preprocess h_dispatch (Or.inr trivial)
         (Or.inr trivial) h_bare h_dn h_fv h_base h_mono (Or.inl h_tail139) (Or.inr trivial)
         -- Item 168: the landing character is `:` here, so the `-` arm that
@@ -30166,9 +30169,9 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
           _ sp_scan' h_close_pending
           -- Item 307: the pack, from the stack — the entry is complete and the sequence
           -- at `n` ends at the landing (`accum_block_on_pendingBlock`'s note).
-          (fun nv' hmem => h_closeFV_old.imp_left (fun hall =>
+          (h_closeFV_old.imp_left (fun hall hmem =>
             fun sp_m sp_i sp_c h_ssl_m h_iv h_lit sp_v h_sbi => by
-                 obtain ⟨_, _, _, closeFV⟩ := hall nv' hmem
+                 obtain ⟨_, _, _, closeFV⟩ := hall _ hmem
                  exact (closeFV sp_m h_ssl_m).1.close
                    sp_i sp_c h_iv h_lit sp_v h_sbi))
           (Or.inr (fun h_res _ => (nodeStop_refutes_inline_residue h_line (Or.inl rfl) h_res).elim)) hcorr_prep hcorr_result h_corr h_noflow
@@ -30929,9 +30932,9 @@ lemma accum_block_on_pendingBlock
           -- (`?⏎-⏎  -⏎: w`).  Item 301 read this root as "the pack available upstream,
           -- not threaded"; threaded now, and the stack itself rides as `h_mapFV`
           -- below for the `-` arm's resume. ═══
-          (fun nv' hmem => h_closeFV_old.imp_left (fun hall =>
+          (h_closeFV_old.imp_left (fun hall hmem =>
             fun sp_m sp_i sp_c h_ssl_m h_iv h_lit sp_v h_sbi => by
-                 obtain ⟨_, _, _, closeFV⟩ := hall nv' hmem
+                 obtain ⟨_, _, _, closeFV⟩ := hall _ hmem
                  exact (closeFV sp_m (SBlockIndented.empty n .blockIn sp_scan sp_m h_ssl_m)
                    sp_m (SCompactSeqTail.nil n sp_m)).close sp_i sp_c h_iv h_lit sp_v h_sbi))
           (Or.inr (fun h_res _ => (sslComments_refutes_inline_residue h_ssl (Or.inl rfl) h_res).elim)) hcorr_prep hcorr_result
@@ -31647,7 +31650,7 @@ lemma accum_block_pending (sc : ScannerState)
     -- own slot. ═══
     exact accum_block_on_closeThenBlock (h_sound := h_sound) (h_mcstep_ne := h_mcstep_ne) sc sp_start sp_scan s_prep s' c sp_prep sp_scan'
       h_close_pending
-      (fun _ _ => Or.inr (PackAlt.ofRefused h_noekE)) (Or.inr (fun h_res _ => (docEnd_refutes_inline_residue h_line
+      (Or.inr (PackAlt.ofRefused h_noekE)) (Or.inr (fun h_res _ => (docEnd_refutes_inline_residue h_line
         (block_indicator_char h_dispatch) h_res).elim)) hcorr_prep hcorr_result h_corr h_noflow
       h_arm77
       h_preprocess h_dispatch
@@ -31673,7 +31676,7 @@ lemma accum_block_pending (sc : ScannerState)
     -- inline residue is EMPTY and only the landed close remains. ═══
     exact accum_block_on_closeThenBlock (h_sound := h_sound) (h_mcstep_ne := h_mcstep_ne) sc sp_start sp_scan s_prep s' c sp_prep sp_scan'
       h_close_pending
-      (fun _ _ => Or.inr (PackAlt.ofRefused h_noekS)) (Or.inr (fun _ h_pay =>
+      (Or.inr (PackAlt.ofRefused h_noekS)) (Or.inr (fun _ h_pay =>
         (dispatch_refutes_sameLine h_nic48 h_real48 (Or.inr (Or.inl h_docline48))
           (preprocess_preserves_implicitValueLine sc s_prep c h_preprocess)
           (preprocess_preserves_docStartLine sc s_prep c h_preprocess)
@@ -31753,9 +31756,9 @@ lemma accum_block_pending (sc : ScannerState)
           -- Item 91: the landed `:` is the frame's VALUE line — the run
           -- closes as `propsEmpty` into the `?`'s key, and the pack routes
           -- the rest (`? &p⏎: - w`).
-          (fun nv hm => h_kslot91.imp_left fun ⟨_, dom, kslot⟩ =>
+          (h_kslot91.imp_left fun ⟨_, dom, kslot⟩ hm =>
              (fun sp_m sp_i sp_c h_ssl h_ind h_lit sp_v h_sbi =>
-                 kslot nv (dom.mem hm) sp_m (flowInBlock_blockNode h_sep_p
+                 kslot _ (dom.mem hm) sp_m (flowInBlock_blockNode h_sep_p
                    (SFlowNode.propsEmpty _ .flowOut sp_p sp_scan h_run.toProperties)
                    h_ssl) sp_i sp_c h_ind h_lit sp_v h_sbi))
           (Or.inr h_inl) hcorr_prep
@@ -31783,9 +31786,9 @@ lemma accum_block_pending (sc : ScannerState)
         · exact lastTokenIsNodePropertyOnLine_of_run_any (h_tag48 hht)
       exact accum_block_on_closeThenBlock (h_sound := h_sound) (h_mcstep_ne := h_mcstep_ne) sc sp_start sp_scan s_prep s' c sp_prep sp_scan'
         h_close_pending
-        (fun nv hm => h_kslot91.imp_left fun ⟨_, dom, kslot⟩ =>
+        (h_kslot91.imp_left fun ⟨_, dom, kslot⟩ hm =>
              (fun sp_m sp_i sp_c h_ssl h_ind h_lit sp_v h_sbi =>
-               kslot nv (dom.mem hm) sp_m (flowInBlock_blockNode h_sep_p
+               kslot _ (dom.mem hm) sp_m (flowInBlock_blockNode h_sep_p
                  (SFlowNode.propsEmpty _ .flowOut sp_p sp_scan h_run.toProperties)
                  h_ssl) sp_i sp_c h_ind h_lit sp_v h_sbi))
         (Or.inr (fun _ h_pay =>
@@ -31809,7 +31812,7 @@ lemma accum_block_pending (sc : ScannerState)
         (nic0_of_col_pos h_col0_p) (GStar.nil _) (fun _ _ => (h_nextP (sc_noflow_of_prep h_preprocess h_noflow)).gate) h_mcstep
   | pendingFlow _ _ _ _ h_arm77 _ h_nic0F _ h_gateF =>
     exact accum_block_on_closeThenBlock (h_sound := h_sound) (h_mcstep_ne := h_mcstep_ne) sc sp_start sp_scan s_prep s' c sp_prep sp_scan'
-      (fun _ _ => dropClose h_stream_block h_gateF.choose) (fun _ _ => Or.inr trivial) (Or.inr (fun h_res _ => block_dispatch_deferred_inline sp_start sp_block sp_scan' h_stream_block h_preprocess h_dispatch hcorr_result h_res ⟨sp_scan', GStar.nil _, fun _ _ => (dispatchBlock_next_of_some h_noflow (preprocess_some_peek h_preprocess) h_dispatch).gate⟩)) hcorr_prep
+      (fun _ _ => dropClose h_stream_block h_gateF.choose) (Or.inr trivial) (Or.inr (fun h_res _ => block_dispatch_deferred_inline sp_start sp_block sp_scan' h_stream_block h_preprocess h_dispatch hcorr_result h_res ⟨sp_scan', GStar.nil _, fun _ _ => (dispatchBlock_next_of_some h_noflow (preprocess_some_peek h_preprocess) h_dispatch).gate⟩)) hcorr_prep
       hcorr_result h_corr h_noflow h_arm77 h_preprocess h_dispatch
       (Or.inr trivial)
       (Or.inr trivial) h_bare h_dn h_fv h_base h_mono
@@ -31843,9 +31846,9 @@ lemma accum_block_pending (sc : ScannerState)
         -- twin reads the frame's value line (`? a:⏎: - w`).
         -- Item 196: the field is a chain, so the empty-node crossing — which
         -- is the same term for every ancestor — carries all of it.
-        (fun nv hm => h_kslot93.imp_left fun ⟨_, dom, kslot⟩ =>
+        (h_kslot93.imp_left fun ⟨_, dom, kslot⟩ hm =>
              (fun sp_m sp_i sp_c h_ssl h_ind h_lit sp_v h_sbi =>
-               kslot nv (dom.mem hm) sp_m
+               kslot _ (dom.mem hm) sp_m
                  (SBlockNode.emptyNode (nmv + 1) .blockIn sp_scan sp_m h_ssl)
                  sp_i sp_c h_ind h_lit sp_v h_sbi))
         (Or.inr (fun _ h_pay =>
@@ -31892,25 +31895,25 @@ lemma accum_block_pending (sc : ScannerState)
         -- An empty key closes its own entry at nmv. At another mark close
         -- the inner entry without a value, then resume the selected ancestor.
         (by
-          intro nv hm
+          generalize s_prep.col = nv
           rcases h_kslot93 with ⟨_, dom, slot⟩ | missing
-          · exact .inl fun m i c hs hi hl v hv =>
+          · exact .inl fun hm m i c hs hi hl v hv =>
               slot nv (dom.mem hm) m (SBlockNode.emptyNode (nmv + 1) .blockIn sp_scan m hs)
                 i c hi hl v hv
           by_cases eq : nv = nmv
           · subst nv
             rcases h_expl51 with ⟨q, lit, route, _⟩ | _
-            · exact .inl fun m i c hs hi hl v hv =>
+            · exact .inl fun _ m i c hs hi hl v hv =>
                 ResumeFrames.one (route v (SBlockMapEntry.explicit nmv q sp_scan m i c v
                   lit (SBlockIndented.empty nmv .blockOut sp_scan m hs) hi hl hv))
             · exact .inr missing
           · rcases h_explUp190 with ⟨q, ns, lit, dom, up⟩ | _
-            · exact .inl fun m i c hs hi hl v hv =>
+            · exact .inl fun hm m i c hs hi hl v hv =>
                 up nv ((List.mem_cons.mp (dom.mem hm)).resolve_left eq) m
                   (SBlockMapEntry.explicitEmpty nmv q sp_scan m lit
                     (SBlockIndented.empty nmv .blockOut sp_scan m hs)) i c hi hl v hv
             · rcases h_expl51 with ⟨q, lit, _, up | _⟩ | _
-              · exact .inl fun m i c hs hi hl v hv =>
+              · exact .inl fun hm m i c hs hi hl v hv =>
                   up nv hm eq m (SBlockMapEntry.explicitEmpty nmv q sp_scan m lit
                     (SBlockIndented.empty nmv .blockOut sp_scan m hs)) i c hi hl v hv
               · exact .inr missing
