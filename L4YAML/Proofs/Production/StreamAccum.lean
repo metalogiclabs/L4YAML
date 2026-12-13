@@ -26160,13 +26160,22 @@ lemma compact_open_map (sp_start sp_entry sp_ind : SurfPos) (n m : Nat)
              (h_ref.elim (fun h => Or.inr (PackAlt.ofRefused h)) (fun _ => Or.inr trivial))
              (h_ref.elim (fun h => Or.inr (PackAlt.ofRefused h)) (fun _ => Or.inr trivial))
            (nodir_of_block_dispatch h_dispatch) (Or.inr trivial)
-           -- Item 190: the compact `?` has the literal but no outer frame's
-           -- line reaches it — this park stands inside a COMPACT key, whose
-           -- landing has yet to reach the branch that would spend one.
+           -- The compact entry closes with an empty tail before the outer
+           -- value line. Its own column is the only possible new mark.
            (match hc with
             | Or.inl h => Or.inr (Or.inl (dispatchBlock_colon_notQuestion (h ▸ h_dispatch)))
-            -- Item 405: the compact `?`'s chain has no domain here — DECLINED (ruling (a)).
-            | Or.inr _ => Or.inr (Or.inr trivial)),
+            | Or.inr h =>
+              match h_chainUp with
+              | Or.inl up => Or.inl ⟨sp_ind, RegisterWitness.markedCols sc, h_qlit h,
+                  by
+                    have he : s_prep.col = n + 1 + m := by
+                      rw [← hcorr_prep.col_eq, SIndent_col h_ind, hcol_entry]
+                    simpa only [Int.toNat_natCast, he] using
+                      h_mcstep _ (RegisterWitness.MarkedColsIn.self sc),
+                  fun nv hm sp_v entry => up nv hm sp_v
+                    (.compactMap n ctx m sp_entry sp_ind sp_v h_ind
+                      (.mk _ _ _ _ entry (.nil _ _)))⟩
+              | Or.inr _ => Or.inr (Or.inr trivial)),
          hcorr_result⟩
 
 -- The two KEYLESS block-mapping openers under one name (item 20).  They
@@ -29239,7 +29248,19 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
             · exact h_explicit (hvp k hknv)
             · exact h_generic (fun _ => h_src)
           · exact h_generic (fun _ => h_src)
-        · rcases h_vpack with ⟨ns, hvp⟩ | _
+        · have hm := ValueTail.stamp_marked h_preprocess h_sound h_mono h_noflow
+            (k := k) (by rw [← hcorr_prep.col_eq, SIndent_col h_ind, hcol_mid, Nat.zero_add])
+            (fun he => h_src (.inl (by split <;> exact he)))
+            (Classical.byContradiction fun hn => h_src (.inr (.inr (by split <;> exact hn))))
+          -- A stack can answer the landing even when the direct list misses.
+          rcases h_mapFV with hall | _
+          · obtain ⟨_, _, frames⟩ := hall k hm
+            exact h_explicit (fun sp_m i c ssl => (frames sp_m ssl).close i c)
+          rcases h_valFV with ⟨nn, hall⟩ | _
+          · obtain ⟨_, _, _, frames⟩ := hall k hm
+            exact h_explicit (fun sp_m i c ssl =>
+              (frames sp_m (.emptyNode (nn + 1) .blockIn sp_gram sp_m ssl)).close i c)
+          rcases h_vpack with ⟨ns, hvp⟩ | _
           -- Item 189: the park's own frame misses and one ABOVE it hits
           -- (`?⏎  ?⏎: w`); item 192: or one further above still, which is why
           -- the test is membership rather than a pair of equalities.
@@ -30548,8 +30569,7 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
         by_cases hc_colon : c = ':'
         · subst hc_colon
           have h_explicit := fun (kslot : ∀ sp_m : SurfPos, SSLComments sp_gram sp_m →
-              ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e →
-              ∀ sp_i sp_c : SurfPos, SIndent k sp_e sp_i → GLit ':' sp_i sp_c →
+              ∀ sp_i sp_c : SurfPos, SIndent k sp_m sp_i → GLit ':' sp_i sp_c →
               ∀ sp_v : SurfPos, SBlockIndented k .blockOut sp_c sp_v →
               ResumeFrames (SLYamlStream sp_start) [FrameLevel.map k] sp_v) =>
             colon_open_map_explicit (h_guard := ValueTail.landed (.inl rfl) h_dispatch
@@ -30559,8 +30579,7 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
             (by rw [← hcorr_prep.col_eq, SIndent_col h_ind, hcol_mid, Nat.zero_add])) sp_start sp_gram sp_mid _ k s_prep s'
               sp_scan' (h_close_pending h_nd_land h_ui_land _ h_ssl)
               (fun sp_m sp_i sp_c h_ssl_m h_iv h_lit sp_v h_sbi =>
-                kslot sp_m h_ssl_m sp_m (SCompactSeqTail.nil n sp_m)
-                  sp_i sp_c h_iv h_lit sp_v h_sbi)
+                kslot sp_m h_ssl_m sp_i sp_c h_iv h_lit sp_v h_sbi)
               h_ssl hcol_mid h_ind hcorr_prep hcorr_result
               (indicator_floor_colon_at_col_of_save
                 (by have := SIndent_col h_ind; rw [hcol_mid] at this; omega)
@@ -30623,18 +30642,24 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
             else s_prep).explicitKeyCol
           · rcases h_kslot with kslot | _
             · by_cases hknv : k ∈ RegisterWitness.markedCols sc
-              · exact h_explicit (kslot k hknv)
+              · exact h_explicit (fun m h => kslot k hknv m h m (.nil _ _))
               · rcases h_upSpend with hup | _
-                · exact h_explicit hup
+                · exact h_explicit (fun m h => hup m h m (.nil _ _))
                 · exact h_gen (fun _ => h_src)
             · rcases h_upSpend with hup | _
-              · exact h_explicit hup
+              · exact h_explicit (fun m h => hup m h m (.nil _ _))
               · exact h_gen (fun _ => h_src)
-          · rcases h_kslot with kslot | _
-            · exact h_explicit (kslot k (ValueTail.stamp_marked h_preprocess h_sound h_mono h_noflow
+          · have hm := ValueTail.stamp_marked h_preprocess h_sound h_mono h_noflow (k := k)
                 (by rw [← hcorr_prep.col_eq, SIndent_col h_ind, hcol_mid, Nat.zero_add])
                 (fun he => h_src (.inl (by split <;> exact he)))
-                (Classical.byContradiction fun hn => h_src (.inr (.inr (by split <;> exact hn))))))
+                (Classical.byContradiction fun hn => h_src (.inr (.inr (by split <;> exact hn))))
+            rcases h_kslot with kslot | _
+            · exact h_explicit (fun m h => kslot k hm m h m (.nil _ _))
+            rcases h_kslotUp with ⟨_, dom, up⟩ | _
+            · exact h_explicit (fun m h => up k (dom.mem hm) m h m (.nil _ _))
+            rcases h_closeFV_old with hall | _
+            · obtain ⟨_, _, _, frames⟩ := hall k hm
+              exact h_explicit (fun m h => (frames m h).1.close)
             · -- Item 185: the park carries NO pack.
               exact block_dispatch_deferred_stamp_nopack sp_start sp_mid sp_scan' s'
                 (h_close_pending h_nd_land h_ui_land _ h_ssl)
@@ -31339,8 +31364,7 @@ lemma accum_block_on_pendingBlock
       · subst hc_colon
         have h_explicit := fun (kslot : ∀ sp_m : SurfPos,
             SBlockIndented n .blockIn sp_scan sp_m →
-            ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e →
-            ∀ sp_i sp_c : SurfPos, SIndent k sp_e sp_i → GLit ':' sp_i sp_c →
+            ∀ sp_i sp_c : SurfPos, SIndent k sp_m sp_i → GLit ':' sp_i sp_c →
             ∀ sp_v : SurfPos, SBlockIndented k .blockOut sp_c sp_v →
             ResumeFrames (SLYamlStream sp_start) [FrameLevel.map k] sp_v) =>
           colon_open_map_explicit (h_guard := ValueTail.landed (.inl rfl) h_dispatch
@@ -31351,7 +31375,7 @@ lemma accum_block_on_pendingBlock
             sp_scan' (h_close_pending h_nd_land h_ui_land _ h_ssl)
             (fun sp_m sp_i sp_c h_ssl_m h_iv h_lit sp_v h_sbi =>
               kslot sp_m (SBlockIndented.empty n .blockIn sp_scan sp_m h_ssl_m)
-                sp_m (SCompactSeqTail.nil n sp_m) sp_i sp_c h_iv h_lit sp_v h_sbi)
+                sp_i sp_c h_iv h_lit sp_v h_sbi)
             h_ssl hcol_mid h_ind hcorr_prep hcorr_result
             (indicator_floor_colon_at_col_of_save
               (by have := SIndent_col h_ind; rw [hcol_mid] at this; omega)
@@ -31405,18 +31429,24 @@ lemma accum_block_on_pendingBlock
           else s_prep).explicitKeyCol
         · rcases h_kslot with kslot | _
           · by_cases hknv : k ∈ RegisterWitness.markedCols sc
-            · exact h_explicit (kslot k hknv)
+            · exact h_explicit (fun m h => kslot k hknv m h m (.nil _ _))
             · rcases h_upSpend with hup | _
-              · exact h_explicit hup
+              · exact h_explicit (fun m h => hup m h m (.nil _ _))
               · exact h_gen (fun _ => h_src)
           · rcases h_upSpend with hup | _
-            · exact h_explicit hup
+            · exact h_explicit (fun m h => hup m h m (.nil _ _))
             · exact h_gen (fun _ => h_src)
-        · rcases h_kslot with kslot | _
-          · exact h_explicit (kslot k (ValueTail.stamp_marked h_preprocess h_sound h_mono h_noflow
+        · have hm := ValueTail.stamp_marked h_preprocess h_sound h_mono h_noflow (k := k)
               (by rw [← hcorr_prep.col_eq, SIndent_col h_ind, hcol_mid, Nat.zero_add])
               (fun he => h_src (.inl (by split <;> exact he)))
-              (Classical.byContradiction fun hn => h_src (.inr (.inr (by split <;> exact hn))))))
+              (Classical.byContradiction fun hn => h_src (.inr (.inr (by split <;> exact hn))))
+          rcases h_kslot with kslot | _
+          · exact h_explicit (fun m h => kslot k hm m h m (.nil _ _))
+          rcases h_kslotUp with ⟨_, dom, up⟩ | _
+          · exact h_explicit (fun m h => up k (dom.mem hm) m h m (.nil _ _))
+          rcases h_closeFV_old with hall | _
+          · obtain ⟨_, _, _, frames⟩ := hall k hm
+            exact h_explicit (fun m h => (frames m h m (.nil _ _)).close)
           · -- Item 185: the park carries NO pack.
             exact block_dispatch_deferred_stamp_nopack sp_start sp_mid sp_scan' s'
               (h_close_pending h_nd_land h_ui_land _ h_ssl)
