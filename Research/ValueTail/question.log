@@ -1,0 +1,3 @@
+'QuestionCover.reached' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuestionCover.floors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QuestionCover.park' depends on axioms: [propext, Classical.choice, Quot.sound]
