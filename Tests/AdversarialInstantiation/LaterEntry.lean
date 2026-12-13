@@ -1,5 +1,6 @@
 module
 
+public import Tests.AdversarialInstantiation.Visited
 public import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public meta import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 
@@ -205,8 +206,416 @@ lemma scan_trace {s a r ts} (first : Start s a) (rest : Fits s 2 0 r)
   exact walk rest ⟨push key (b.step ok) fl col pre ic kl behind hk right lv',
     (b.step ok).step ok', advance (advance a0 ok) ok'⟩
 
+set_option maxHeartbeats 4000000
+
+lemma key_depth {s i k ks} (key : TKeyFramesOn ks (origin s) (run s (i+1)))
+    (ok : scanNextToken (run s i) = .ok (some (run s (i+1))))
+    (col : Colon s (i+1) k) : TDepth0 (origin s) (run s (i+1)) := by
+  obtain ⟨fl, nz, pre, _, _, _, _, pos, right⟩ := col
+  obtain ⟨bl, sn, _, _, gram, _, _, _, _, stream, corr, _, _, trail, gate, _, _, _, nd, _, _⟩ := key
+  have nf : (prep (run s (i+1))).inFlow = false := by
+    unfold ScannerState.inFlow
+    rw [preprocess_preserves_flowLevel _ _ _ pre, fl]; rfl
+  obtain ⟨m, w, p, split, ws, _, cp, pk, _⟩ :=
+    preprocess_some_ssl_comments_landing _ _ _ _ corr pre trail gate
+  have residue : InlineResidue sn ':' := by
+    rcases split with ⟨_, _, save⟩ | hs
+    · have eq := (save (by rwa [corr.col_eq]) nf).2.1
+      omega
+    · exact inline_residue_of_landing ⟨hs.1, hs.2.1⟩ ws pk cp (preprocess_some_peek pre)
+  have off := Nat.lt_of_le_of_lt (Nat.zero_le _) (ScannerCorrectness.scanNextToken_progress _ _ ok)
+  refine ⟨false, bl, sn, _, _, [], stream,
+    .pendingContent _ _ sn _ _ ?_ (.nil _) ?_ off nd, corr, nofun⟩
+  · intro mid h
+    exact (sslComments_refutes_inline_residue h (.inr (.inl rfl)) residue).elim
+  · rintro _ _ ⟨_, hash⟩
+    have h := LineOpenGuard.head_of_peek corr hash
+    obtain ⟨_, _, whites, head⟩ := residue
+    cases whites with
+    | nil => rw [head] at h; contradiction
+    | cons _ _ _ hw _ => cases hw <;> cases h
+
+inductive Through (s : String) : ScannerState → Prop where
+  | last {sc} : sc.flowLevel = 0 → TDepth0 (origin s) sc →
+      scanNextToken sc = .ok none → Through s sc
+  | step {sc t} : sc.flowLevel = 0 → TDepth0 (origin s) sc →
+      scanNextToken sc = .ok (some t) → Through s t → Through s sc
+
+lemma Through.depth {s sc} (p : Through s sc) : sc.flowLevel = 0 ∧ TDepth0 (origin s) sc := by
+  cases p <;> exact ⟨by assumption, by assumption⟩
+
+lemma Through.tail {s sc t} (p : Through s sc) (step : scanNextToken sc = .ok (some t)) :
+    Through s t := by
+  cases p with
+  | last _ _ e => rw [e] at step; cases step
+  | step _ _ eq q => rw [eq] at step; cases step; exact q
+
+lemma Through.gap {s} (p : Through s (scanSeed s)) :
+    ScanTraceGap (Visited s) (Visited s) s := by
+  apply canonical_gap.mp
+  apply gap_iff_block_exits.mpr
+  intro sc t v zero step
+  have q : Through s sc := by
+    clear zero step
+    induction v with
+    | seed => exact p
+    | step _ e ih => exact ih.tail e
+  have h := (q.tail step).depth
+  exact ⟨fun _ => h.2, fun pos => by omega⟩
+
+lemma eof_zero {s i ts} (a : Accepted s i ts) (e : scanNextToken (run s i) = .ok none) :
+    (run s i).flowLevel = 0 := by
+  obtain ⟨_ | fuel, h⟩ := a
+  · simp [scanLoop] at h
+  simp only [scanLoop, e] at h
+  split at h
+  · contradiction
+  · omega
+
+lemma keep_through {s i n c ts} (f : TFrames0 (origin s) (run s i))
+    (b : ScanBundle (run s i)) (a : Accepted s i ts)
+    (save : (run s i).col = 0 → (prep (run s i)).simpleKey.possible = true ∧
+      (prep (run s i)).simpleKey.pos.col = (prep (run s i)).col)
+    (h : Keep s i n c)
+    (ih : Ready s (i+2) n ts → Through s (run s (i+2))) :
+    Through s (run s i) := by
+  have tail := ih (later f b a save h).2
+  obtain ⟨⟨hf, pre, step, ok⟩, plain, line, top, down, tab, colon, _⟩ := h
+  obtain ⟨ks, ht⟩ := List.head?_eq_some_iff.mp top
+  rcases keyStay_precise f hf save pre step plain line ht with ⟨_, key, _⟩ | bad | bad
+  · exact .step hf f.depth0 ok (.step colon.1 (key_depth key ok colon) colon.2.2.2.2.1 tail)
+  · omega
+  · exact (tab bad.1).elim
+
+lemma through {s i k ts r} (h : Fits s i k r) (ready : Ready s i k ts) :
+    Through s (run s i) := by
+  induction r generalizing i k with
+  | stop => exact .last (eof_zero ready.2.2 h) ready.1.1.depth0 h
+  | last v =>
+    obtain ⟨⟨⟨hf, pre, step, ok⟩, right, pos, tab⟩, eof⟩ := h
+    exact .step hf ready.1.1.depth0 ok (.last (eof_zero (advance ready.2.2 ok) eof)
+      (ready.1.content hf pre step right pos tab).depth0 eof)
+  | empty c n r ih =>
+    obtain ⟨nz, keep, tail⟩ := h
+    exact keep_through ready.1.1 ready.2.1 ready.2.2 (fun hz => (nz hz).elim) keep (ih tail)
+  | more v c n r ih =>
+    obtain ⟨⟨⟨hf, pre, step, ok⟩, right, pos, tab⟩, keep, tail⟩ := h
+    have f := ready.1.content hf pre step right pos tab
+    have save := keyAtStart_of_content f hf keep.1.1 pre step keep.1.2.1
+    exact .step hf ready.1.1.depth0 ok
+      (keep_through f (ready.2.1.step ok) (advance ready.2.2 ok) save keep (ih tail))
+  | nested c n r ih =>
+    obtain ⟨⟨⟨hf, pre, step, ok⟩, plain, line, right, col, real, afterLine, tab, colon, lv⟩, tail⟩ := h
+    obtain ⟨f, b, a⟩ := ready
+    have key := f.nested hf pre step plain line right col real afterLine tab
+    have kd := key_depth key ok colon
+    obtain ⟨fl, nz, pc, ic, ok', kl, behind, pos, rc⟩ := colon
+    exact .step hf f.1.depth0 ok (.step fl kd ok' (ih tail
+      ⟨push key (b.step ok) fl nz pc ic kl behind pos rc lv,
+        (b.step ok).step ok', advance (advance a ok) ok'⟩))
+
+lemma mapping_gap {s a r ts} (first : Start s a) (rest : Fits s 2 0 r)
+    (okScan : scan s = .ok ts) : ScanTraceGap (Visited s) (Visited s) s := by
+  obtain ⟨lv, hd, ⟨hf, hp, hc, ok⟩, plain, line, hz, colon, lv'⟩ := first
+  obtain ⟨frames, b⟩ := seed s lv
+  have key := rootKey_zero frames hf hd hp hc plain line hz
+  have kd := key_depth key ok colon
+  obtain ⟨fl, col, pre, ic, ok', kl, behind, hk, right⟩ := colon
+  have a0 : Accepted s 0 ts := ⟨(s.utf8ByteSize + 1) * 4, okScan⟩
+  exact Through.gap (.step hf frames.depth0 ok (.step fl kd ok' (through rest
+    ⟨push key (b.step ok) fl col pre ic kl behind hk right lv',
+      (b.step ok).step ok', advance (advance a0 ok) ok'⟩)))
+
+set_option maxHeartbeats 4000000
+set_option synthInstance.maxSize 5000
+
+def headAt (s : String) (i : Nat) : Char :=
+  match scanNextToken_preprocess (run s i) with
+  | .ok (some (_, c)) => c
+  | _ => default
+
+def savedAt (s : String) (i : Nat) : Nat := (prep (run s (i+1))).simpleKey.pos.col
+
+def Reads (s : String) (i k : Nat) : Nat → Prop
+  | 0 => False
+  | n+1 =>
+    scanNextToken (run s i) = .ok none ∨
+    (Value s i k (headAt s i) ∧ scanNextToken (run s (i+1)) = .ok none) ∨
+    ((run s i).col ≠ 0 ∧ Keep s i (savedAt s i) (headAt s i) ∧
+      Reads s (i+2) (savedAt s i) n) ∨
+    (Value s i k (headAt s i) ∧ Keep s (i+1) (savedAt s (i+1)) (headAt s (i+1)) ∧
+      Reads s (i+3) (savedAt s (i+1)) n) ∨
+    (Enter s i (savedAt s i) (headAt s i) ∧ Reads s (i+2) (savedAt s i) n)
+
+lemma read_sound {s i k n} (h : Reads s i k n) : ∃ r, Fits s i k r := by
+  induction n generalizing i k with
+  | zero => exact False.elim h
+  | succ n ih =>
+    rcases h with e | v | ⟨nz, keep, t⟩ | ⟨v, keep, t⟩ | ⟨enter, t⟩
+    · exact ⟨.stop, e⟩
+    · exact ⟨.last (headAt s i), v⟩
+    · obtain ⟨r, hr⟩ := ih t
+      exact ⟨.empty (headAt s i) (savedAt s i) r, nz, keep, hr⟩
+    · obtain ⟨r, hr⟩ := ih t
+      exact ⟨.more (headAt s i) (headAt s (i+1)) (savedAt s (i+1)) r, v, keep, hr⟩
+    · obtain ⟨r, hr⟩ := ih t
+      exact ⟨.nested (headAt s i) (savedAt s i) r, enter, hr⟩
+
+lemma Content.head {s i c} (h : Content s i c) : headAt s i = c := by
+  unfold headAt
+  rw [h.2.1]
+
+lemma Enter.saved {s i k c} (h : Enter s i k c) : savedAt s i = k :=
+  h.2.2.2.2.2.2.2.2.1.2.2.2.2.2.2.2.1
+
+lemma Keep.saved {s i k c} (h : Keep s i k c) : savedAt s i = k :=
+  h.2.2.2.2.2.2.1.2.2.2.2.2.2.2.1
+
+lemma lessFuel {s i ts n} (h : scanLoop (run s i) n = .ok ts)
+    (step : scanNextToken (run s i) = .ok (some (run s (i+1)))) :
+    ∃ m, m < n ∧ scanLoop (run s (i+1)) m = .ok ts := by
+  cases n with
+  | zero => simp [scanLoop] at h
+  | succ m => exact ⟨m, by omega, by simpa only [scanLoop, step] using h⟩
+
+lemma read_complete {s i k r n ts fuel} (h : Fits s i k r)
+    (ok : scanLoop (run s i) fuel = .ok ts) (le : fuel ≤ n) : Reads s i k n := by
+  induction r generalizing i k n fuel <;> cases n
+  all_goals try
+    have z : fuel = 0 := by omega
+    subst fuel
+    simp [scanLoop] at ok
+  case stop.succ => exact .inl h
+  case last.succ =>
+    obtain ⟨v, e⟩ := h
+    rw [Reads, v.1.head]
+    exact .inr (.inl ⟨v, e⟩)
+  case empty.succ c k' r ih n =>
+    obtain ⟨nz, keep, t⟩ := h
+    obtain ⟨_, lt, a⟩ := lessFuel ok keep.1.2.2.2
+    obtain ⟨_, lt', b⟩ := lessFuel a keep.2.2.2.2.2.2.1.2.2.2.2.1
+    rw [Reads, keep.1.head, keep.saved]
+    exact .inr (.inr (.inl ⟨nz, keep, ih t b (by omega)⟩))
+  case more.succ v c k' r ih n =>
+    obtain ⟨val, keep, t⟩ := h
+    obtain ⟨_, l, av⟩ := lessFuel ok val.1.2.2.2
+    obtain ⟨_, lt, a⟩ := lessFuel av keep.1.2.2.2
+    obtain ⟨_, lt', b⟩ := lessFuel a keep.2.2.2.2.2.2.1.2.2.2.2.1
+    rw [Reads, val.1.head, keep.1.head, keep.saved]
+    exact .inr (.inr (.inr (.inl ⟨val, keep, ih t b (by omega)⟩)))
+  case nested.succ c k' r ih n =>
+    obtain ⟨enter, t⟩ := h
+    obtain ⟨_, lt, a⟩ := lessFuel ok enter.1.2.2.2
+    obtain ⟨_, lt', b⟩ := lessFuel a enter.2.2.2.2.2.2.2.2.1.2.2.2.2.1
+    rw [Reads, enter.1.head, enter.saved]
+    exact .inr (.inr (.inr (.inr ⟨enter, ih t b (by omega)⟩)))
+
+
+def Recognized (s : String) : Prop :=
+  Start s (headAt s 0) ∧ Reads s 2 0 ((s.utf8ByteSize + 1) * 4)
+
+lemma recognized_iff {s ts} (okScan : scan s = .ok ts) :
+    Recognized s ↔ ∃ a r, Start s a ∧ Fits s 2 0 r := by
+  constructor
+  · rintro ⟨start, read⟩
+    obtain ⟨r, rest⟩ := read_sound read
+    exact ⟨_, r, start, rest⟩
+  · rintro ⟨a, r, start, rest⟩
+    have h : scanLoop (run s 0) ((s.utf8ByteSize + 1) * 4) = .ok ts := okScan
+    obtain ⟨_, lt, h1⟩ := lessFuel h start.2.2.1.2.2.2
+    obtain ⟨_, lt', h2⟩ := lessFuel h1 start.2.2.2.2.2.2.1.2.2.2.2.1
+    exact ⟨by rw [start.2.2.1.head]; exact start, read_complete rest h2 (by omega)⟩
+
+lemma recognized_gap {s ts} (okScan : scan s = .ok ts) (h : Recognized s) :
+    ScanTraceGap (Visited s) (Visited s) s := by
+  obtain ⟨a, r, first, rest⟩ := (recognized_iff okScan).mp h
+  exact mapping_gap first rest okScan
+
 end
 
+local instance (s : String) (i k : Nat) (c : Char) : Decidable (Keep s i k c) := by
+  unfold Keep Plain Colon Content IndicatorStep ContentStep
+  dsimp only
+  infer_instance
+local instance (s : String) (i k : Nat) (c : Char) : Decidable (Enter s i k c) := by
+  unfold Enter Plain Colon Content IndicatorStep ContentStep FlowAdjacency.LastTokenReal
+  dsimp only
+  infer_instance
+local instance (s : String) (i k : Nat) (c : Char) : Decidable (Value s i k c) := by
+  unfold Value Content ContentStep
+  dsimp only
+  infer_instance
+local instance (s : String) (c : Char) : Decidable (Start s c) := by
+  unfold Start Plain Colon Content IndicatorStep ContentStep
+  dsimp only
+  infer_instance
+
+def readB (s : String) (i k : Nat) : Nat → Bool
+  | 0 => false
+  | n+1 =>
+    decide (scanNextToken (run s i) = .ok none) ||
+    (decide (Value s i k (headAt s i)) && decide (scanNextToken (run s (i+1)) = .ok none)) ||
+    (decide ((run s i).col ≠ 0) && decide (Keep s i (savedAt s i) (headAt s i)) &&
+      readB s (i+2) (savedAt s i) n) ||
+    (decide (Value s i k (headAt s i)) && decide (Keep s (i+1) (savedAt s (i+1)) (headAt s (i+1))) &&
+      readB s (i+3) (savedAt s (i+1)) n) ||
+    (decide (Enter s i (savedAt s i) (headAt s i)) && readB s (i+2) (savedAt s i) n)
+
+lemma readB_iff (s : String) (i k n : Nat) : readB s i k n = true ↔ Reads s i k n := by
+  induction n generalizing i k with
+  | zero => simp [readB, Reads]
+  | succ n ih => simp only [readB, Reads, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq,
+      ih, or_assoc, and_assoc]
+
+local instance (s : String) : Decidable (Recognized s) := by
+  unfold Recognized
+  rw [← readB_iff]
+  infer_instance
+
+example : Recognized "a:\n  b:\n    c: d\n    e: f\n  g: h\ni: j" := by native_decide
+example : Recognized "a: |\n  x\nb: c" := by native_decide
+example : ¬ Recognized "" := by native_decide
+example : ¬ Recognized "a: [b]" := by native_decide
+end LaterEntry
+
+namespace L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+public section
+open L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge L4YAML.Proofs.CouplingBridge
+variable {input : String}
+/-- The first open already has the bare-document continuation. -/
+lemma seed_flow {t : ScannerState} (step : scanNextToken (scanSeed input) = .ok (some t))
+    (pos : 1 ≤ t.flowLevel) : FlowInv ⟨input.toList, 0⟩ t := by
+  obtain ⟨z, _, _, b⟩ := scanSeed_depth0 input
+  apply flow_open_step _ _ _ step z pos
+  intro prep c hp
+  obtain ⟨sp, str, _, _, flow, pend, corr, _⟩ := StreamAccum.seed_accum input (scanSeed input) rfl
+  obtain ⟨sp', _, corr', col, hpref⟩ := StreamAccum.initial_stream_and_prefix input
+  obtain rfl := CouplingBridge.ScannerSurfCorr_unique corr' corr
+  refine ⟨_, _, _, _, _, _, [], [], 0, str, .nil _, tflowStackK_of_depth0 z flow, pend,
+    corr, b, .single _ _ _ _ [] [] hpref (.none _) (.nil _), ?_,
+    .inr (.inl ⟨rfl, col, by simpa using TLYamlStream.bareRoute hpref⟩)⟩
+  rw [preprocess_goOut hp]
+  have h_toks : ∀ sc : ScannerState, sc.tokens.toList = [] →
+      goOut (sc.emit .streamStart).tokens.toList [] = ([], []) := by
+    intro sc hsc
+    simpa using (TSLYamlStream.seed input.toList (sc.emit .streamStart)
+      (by intro t ht; simp [ScannerState.emit, hsc] at ht; simp [ht])).events
+  unfold scanSeed
+  split
+  · rw [ScannerCorrectness.consumeBOM_preserves_tokens]
+    exact h_toks _ (by simp [ScannerState.mk'])
+  · exact h_toks _ (by simp [ScannerState.mk'])
+
+/-- A root flow may contain any number of nested opens, content and close steps.
+    The empty stream also satisfies this condition. -/
+lemma root_flow_gap (h : ∀ sc t, Visited input sc → sc.flowLevel = 0 →
+    scanNextToken sc = .ok (some t) → sc = scanSeed input ∧ 1 ≤ t.flowLevel) :
+    ScanTraceGap (Visited input) (Visited input) input := by
+  apply canonical_gap.mp
+  apply gap_iff_block_exits.mpr
+  intro sc t v z step
+  obtain ⟨rfl, pos⟩ := h sc t v z step
+  exact ⟨fun hz => by omega, seed_flow step⟩
+
+end
+end L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+
+namespace LaterEntry
+public section
+
+/-- The collection may nest arbitrarily. Once it closes, only EOF remains. -/
+def terminal (x : ScannerState) : Nat → Bool
+  | 0 => false
+  | n+1 => match scanNextToken x with
+    | .ok none => true
+    | .ok (some t) => 0 < x.flowLevel && terminal t n
+    | .error _ => false
+
+def TailFlow (x : ScannerState) := ∃ n, terminal x n = true
+
+lemma TailFlow.step {x y} (h : TailFlow x) (e : scanNextToken x = .ok (some y)) :
+    0 < x.flowLevel ∧ TailFlow y := by
+  obtain ⟨n,h⟩ := h
+  cases n with
+  | zero => cases h
+  | succ n =>
+    simp [terminal, e] at h
+    exact ⟨h.1, n, h.2⟩
+
+lemma value_open {s x y p c k} (v : ValueFrames (origin s) x k)
+    (d : Depth0 (origin s) x) (z : x.flowLevel = 0) (nd : x.directivesPresent = false)
+    (pre : scanNextToken_preprocess x = .ok (some (p,c)))
+    (right : k < p.col) (tab : '\t' ∉ x.input.toList)
+    (step : scanNextToken x = .ok (some y)) (pos : 1 ≤ y.flowLevel) : FlowInv (origin s) y := by
+  apply flow_open_step _ _ _ step z pos
+  intro q a h
+  rw [pre] at h
+  cases h
+  obtain ⟨_, bl, sn, ec, ev, str, corr, route, floor, next⟩ := v
+  obtain ⟨b, g, w, f, sn', sg, fl, pend, hd, cr, stack⟩ := d.2.1
+  obtain rfl := ScannerSurfCorr_unique cr corr
+  cases b with
+  | true => rw [hd rfl] at nd; cases nd
+  | false =>
+    refine ⟨g, w, w, f, _, bl, ec, ev, k+1, sg, stack, tflowStackK_of_depth0 z fl, pend,
+      corr, d.2.2, str.stream, (preprocess_goOut pre).trans str.events,
+      .inl ⟨.mapValue k ev (fun m es h => (route m es h).close), floor, next, ?_⟩⟩
+    rintro pp mid cp ssl hz ⟨j, sx, hj, hi, _, stop⟩
+    rcases stop with rfl | ht
+    · have hcol := SIndent_col hi
+      rw [cp.col_eq] at hcol
+      omega
+    · have hs := (SurfaceSpan.sIndent_suffix hi).trans (SurfaceSpan.sslComments_suffix ssl)
+      obtain ⟨_, hp, _⟩ := corr.input_prefix
+      apply tab
+      rw [hp]
+      exact List.mem_append_right _ (hs.subset (List.mem_of_mem_head? ht))
+
+def FlowValue (s : String) (c : Char) (n : Nat) : Prop :=
+  let x := run s 2
+  x.flowLevel = 0 ∧ x.directivesPresent = false ∧
+  scanNextToken_preprocess x = .ok (some (prep x,c)) ∧ 0 < (prep x).col ∧
+  '\t' ∉ x.input.toList ∧ scanNextToken x = .ok (some (run s 3)) ∧
+  1 ≤ (run s 3).flowLevel ∧ terminal (run s 3) n = true
+
+lemma flowValue_gap {s a c n} (first : Start s a) (last : FlowValue s c n) :
+    ScanTraceGap (Visited s) (Visited s) s := by
+  obtain ⟨lv, hd, ⟨hf, hp, hc, ok⟩, plain, line, hz, colon, lv'⟩ := first
+  obtain ⟨frames, b⟩ := seed s lv
+  have key := rootKey_zero frames hf hd hp hc plain line hz
+  have kd := key_depth key ok colon
+  obtain ⟨fl, col, pre, ic, ok', kl, behind, hk, right⟩ := colon
+  have v := push key (b.step ok) fl col pre ic kl behind hk right lv'
+  obtain ⟨z, nd, hp2, r, tab, ok2, pos, tail⟩ := last
+  apply canonical_gap.mp
+  refine ⟨fun x => x = run s 0 ∨ x = run s 1 ∨ x = run s 2 ∨ TailFlow x, TailFlow,
+    .inl rfl, ?_, ?_, fun _ _ e _ _ h => (h.step e).2,
+    fun _ _ e _ _ _ h => .inr (.inr (.inr (h.step e).2))⟩
+  · rintro x t e zero zt ⟨_, rfl | rfl | rfl | h⟩
+    · rw [ok] at e; cases e
+      exact ⟨fun _ _ _ => kd, .inr (.inl rfl)⟩
+    · rw [ok'] at e; cases e
+      exact ⟨fun _ _ _ => v.1.depth0, .inr (.inr (.inl rfl))⟩
+    · rw [ok2] at e; cases e; omega
+    · have := (h.step e).1; omega
+  · rintro x t e zero ht ⟨d, rfl | rfl | rfl | h⟩
+    · rw [ok] at e; cases e; change 1 ≤ (run s 1).flowLevel at ht; omega
+    · rw [ok'] at e; cases e; change 1 ≤ (run s 2).flowLevel at ht; omega
+    · rw [ok2] at e; cases e
+      exact ⟨fun _ => value_open v d z nd hp2 r tab ok2 pos, n, tail⟩
+    · have := (h.step e).1; omega
+end
+
+example : ScanTraceGap (Visited "a: [b]") (Visited "a: [b]") "a: [b]" := by
+  apply flowValue_gap (a := 'a') (c := '[') (n := 4)
+  · unfold Start Plain Colon Content IndicatorStep ContentStep; dsimp only; native_decide
+  · unfold FlowValue; dsimp only; native_decide
+
+end LaterEntry
+namespace LaterEntry
+set_option synthInstance.maxSize 5000
+set_option maxHeartbeats 4000000
 lemma checked {s a r} (h : Start s a ∧ Fits s 2 0 r ∧ (scan s).toOption.isSome = true) :
     Guarded s 2 r ∧ ∃ ts, scan s = .ok ts ∧ TraceOf s (tokenEvents ts) := by
   obtain ⟨first, rest, ok⟩ := h
