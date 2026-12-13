@@ -273,8 +273,8 @@ lemma dispatchBI_span_glit {s s' : ScannerState} {c ch : Char} {rest : List Char
 
 /-! ## §2 The width census -/
 
-/-- The park's producer and the three wrappers item 185 split its classes into.
-    All four take `sp_start sp_X sp_scan' s'` as their first four arguments, so
+/-- The park's producer and its two remaining wrappers.
+    All three take `sp_start sp_X sp_scan' s'` as their first four arguments, so
     one index pair reads every site. -/
 def producer : Name := `L4YAML.Proofs.StreamAccum.block_dispatch_deferred
 def wrapOffcol : Name := `L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol
@@ -445,15 +445,12 @@ def expectedPop : String := "pop=10 sites=11"
     unreached, for three: `accum_block_pending`'s, two steps wide, and the two
     `:` consumers', unreached. -/
 def expectedWidth : String :=
-  "w0=0 w1=4 w2=2 unreached=5 corrBlock=0 corrScan=11"
+  "w0=0 w1=3 w2=2 unreached=4 corrBlock=0 corrScan=9"
 
 /-- Every site, with the step functions its width is spent on. -/
 def expectedSites : List String :=
   ["L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock <- \
 L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack width=1 \
-corrBlock=0 corrScan=1 via=scanNextToken_dispatchBlockIndicators",
-   "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock <- \
-L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol width=1 \
 corrBlock=0 corrScan=1 via=scanNextToken_dispatchBlockIndicators",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock <- \
 L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack width=1 \
@@ -471,9 +468,6 @@ corrBlock=0 corrScan=1 via=scanNextToken_dispatchContent,scanNextToken_preproces
 L4YAML.Proofs.StreamAccum.block_dispatch_deferred width=UNREACHED \
 corrBlock=0 corrScan=1 via=",
    "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack <- \
-L4YAML.Proofs.StreamAccum.block_dispatch_deferred width=UNREACHED \
-corrBlock=0 corrScan=1 via=",
-   "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol <- \
 L4YAML.Proofs.StreamAccum.block_dispatch_deferred width=UNREACHED \
 corrBlock=0 corrScan=1 via=",
    "L4YAML.Proofs.StreamAccum.colon_fires_implicit_key <- \

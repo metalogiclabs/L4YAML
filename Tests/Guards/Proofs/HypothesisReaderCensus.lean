@@ -300,7 +300,6 @@ is `colon_fires_implicit_key` alone.  Disjoint readers, from the term. -/
 -- park is now handed on to the `sp_gram`-stated step frames instead of being destructured here.
 def expectedCalibration : List String :=
   [ "FIELD block_dispatch_deferred#5 (h_arm)",
-    "RELAY block_dispatch_deferred_stamp_offcol#8 (h_arm)",
     "RELAY block_dispatch_deferred_stamp_nopack#7 (h_arm)",
     "RELAY block_dispatch_deferred_inline#7 (h_arm)",
     "RELAY accum_block_on_closeThenBlock#17 (h_park)",
@@ -320,7 +319,6 @@ run_cmd do
   let env ← getEnv
   let rows : List (Name × Nat × Name) :=
     [ (``block_dispatch_deferred, 5, `h_arm),
-      (``block_dispatch_deferred_stamp_offcol, 8, `h_arm),
       (``block_dispatch_deferred_stamp_nopack, 7, `h_arm),
       (``block_dispatch_deferred_inline, 7, `h_arm),
       (``accum_block_on_closeThenBlock, 17, `h_park),
@@ -688,9 +686,6 @@ def expectedUnused : List String :=
     "block_dispatch_deferred_stamp_nopack#10 (_h_src)",
     "block_dispatch_deferred_stamp_nopack#11 (_h_indent)",
     "block_dispatch_deferred_stamp_nopack#12 (_h_park)",
-    "block_dispatch_deferred_stamp_offcol#11 (_h_src)",
-    "block_dispatch_deferred_stamp_offcol#12 (_h_indent)",
-    "block_dispatch_deferred_stamp_offcol#13 (_h_ne)",
     "flowKeyPack_of_close#11 (_)",
     "ofGateClose#2 (_h)",
     "ofPark#2 (_h)",

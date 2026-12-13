@@ -16,7 +16,7 @@ at the position BEFORE the step — and called that pair the first thing in the
 chain that could turn a point into a path.
 
 **Three of those four hold no dispatch equation.**
-`block_dispatch_deferred_inline`, `…_stamp_nopack` and `…_stamp_offcol` carry
+`block_dispatch_deferred_inline` and `…_stamp_nopack` carry
 branch evidence — `_h_src`, `_h_indent`, `_h_ne`, `_h_park`, `_h_res` — and pass
 the producer's own five arguments straight through.  `accum_content_pending` is
 the one that holds `scanNextToken_dispatchContent … = .ok s'`, and its second

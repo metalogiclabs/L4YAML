@@ -1261,7 +1261,7 @@ run_cmd Lean.Elab.Command.liftTermElabM do
   posLines := posLines.qsort (· < ·)
   -- the eight's feeds
   for (l, p) in [(``indicator_open_map, `h_stream_land), (``colon_open_map_explicit, `h_stream_mid),
-      (``block_dispatch_deferred_stamp_offcol, `h_stream), (``block_dispatch_deferred_stamp_nopack, `h_stream)] do
+      (``block_dispatch_deferred_stamp_nopack, `h_stream)] do
     let some ci := env.find? l | throwError "{l}: missing"
     let some idx := ci.type.getForallBinderNames.toArray.findIdx? (· == p) | throwError "{l}.{p}: missing"
     cd := { cd with funnels := cd.funnels.insert l (idx, p), consts := cd.consts.insert l }

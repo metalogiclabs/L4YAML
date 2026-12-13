@@ -42,7 +42,6 @@ weakened lemmas which feed each other cannot mask one another — it reads:
 | tight consumer | self-errors | verdict |
 |---|---|---|
 | `block_dispatch_deferred` | 1 | CONDUIT → `PendingNode.pendingFlow`'s field |
-| `block_dispatch_deferred_stamp_offcol` | 1 | CONDUIT → `block_dispatch_deferred` |
 | `block_dispatch_deferred_stamp_nopack` | 1 | CONDUIT → `block_dispatch_deferred` |
 | `block_dispatch_deferred_inline` | 1 | CONDUIT → `block_dispatch_deferred` |
 | `accum_block_on_closeThenBlock` | 2 | PLUMBING — a stale `Or.imp_left` and its `refine` |
@@ -195,7 +194,6 @@ def expectedBinders : List String :=
   [ "loose accum_block_on_noPending#14 (h_arm)",
     "loose block_dispatch_deferred#9 (h_live0)",
     "loose block_dispatch_deferred_stamp_nopack#14 (h_live0)",
-    "loose block_dispatch_deferred_stamp_offcol#15 (h_live0)",
     "loose content_live0#4 (h_live0)",
     "loose flowKeyRoute_of_open#15 (h_park)",
     "loose flowKeyRoute_of_root#11 (h_park)",
@@ -210,7 +208,6 @@ def expectedBinders : List String :=
     "tight accum_block_on_pendingContent#24 (h_park)",
     "tight block_dispatch_deferred#5 (h_arm)",
     "tight block_dispatch_deferred_stamp_nopack#7 (h_arm)",
-    "tight block_dispatch_deferred_stamp_offcol#8 (h_arm)",
     "tight colon_fires_implicit_key#11 (h_arm)",
     "tight noPending#4 (h_arm)",
     "tight pendingBlockContent#12 (h_arm)",

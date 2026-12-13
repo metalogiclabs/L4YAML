@@ -27209,74 +27209,10 @@ lemma block_dispatch_deferred
     again on the park's value pack, and the two compact sites take a different
     route entirely:
 
-    * `block_dispatch_deferred_stamp_offcol` (3) — the park HAS a value pack,
-      at index `nv`, and the landing is at `k ≠ nv`.  `colon_open_map_explicit`
-      is the route and it is exact at `[187]`'s `s-indent(n)`, so what is
-      missing is a reason the two indices agree.  **Item 189 paid the first
-      shape of that**: one reason `nv ≠ k` is that the park stands inside a
-      SECOND frame and offered the wrong one — `?⏎  ?⏎: w` holds `[187]`s at
-      columns 2 and 0 and the landed `:` is on the outer — and the two could
-      not share one `∃ nv` because `explFrameValueLine` (deleted, item 409) read the park's two
-      funders as one datum, `h_expl` shadowing `h_kslot`.  Splitting them
-      (`h_vpackUp`, tried at `k` after `h_vpack`) is checked green both ways
-      round, so the shadowing was a policy; the carrier is `slotLandedMap`, at
-      `nv + 1 ≤ k` because `[187]` has no `seq-spaces` to reach down a column.
-      **Item 190 paid the COMPACT twin of that**, at the other two sites.  The
-      same two frames reached by a same-line `-` land on
-      `accum_block_on_pendingBlock` and `…_pendingBlockContent`, and there the
-      obstacle was neither a missing carrier nor a shadowed one: item 189's
-      field is premised on the AWAITED NODE (`[195]`'s `s-l+block-node`) and a
-      compact fill is `[186]`'s SLOT, which no `SBlockNode` names — one field
-      typed at the intersection of two productions.  `pendingMapValue.h_explUp`
-      splits it by production, `pendingBlock`/`pendingBlockContent.h_kslotUp`
-      carry it to the landing, and the two sites now try the frame ABOVE the
-      park's own before deferring.  ~~What still exits here is a landing TWO or
-      more frames up (`?⏎  ?⏎    ? -⏎: w`, accepted), which a second field
-      cannot reach and a LIST would.~~  **Item 191 made it that list**, and the
-      obstacle there was a fourth kind again: not a missing carrier, not a
-      shadowed one, not one that could not be stated — item 190's field already
-      admitted ANY ancestor, since its `∃ nv` was never tied to the nearest
-      frame.  What did not happen was the payment.  At a landed `?` the crossing
-      composed the closed park's own frame and DROPPED what that park was
-      holding above it, so the chain restarted at every level; the ladder
-      `?⏎  ?⏎    ? -⏎: w`, one `?` deeper, one deeper again is accepted at every
-      rung and has no largest member, so no fixed number of fields reaches it.
-      `slotChainMap` is the crossing read once and for all: `slotLandedMap`'s
-      side condition `nv + 1 ≤ k` weighs the PARK's index against the LANDING's
-      and is indifferent to which ancestor's `:` follows, so one term carries
-      the whole list and the cons needs no new bound.  ~~What still exits this
-      wrapper is the shapes the three `_stamp_offcol` parks do not pay the chain
-      to at all — the flow-open relay, and the two entry parks the instrument
-      names beside `accum_block_on_noPending`.~~  **Item 192 paid the flow-open
-      relay**, which is where the chain had to cross a CONSTRUCT boundary rather
-      than a landing: the open hands what the park holds across the brackets on
-      `FlowBaseRoutes.vslot`, the close hands it on (then through `flowVPack_of_close`,
-      an unconsumed restatement deleted at item 478) to `pendingContent.h_vpack`, and all three carried one index, so
-      `?⏎  ? - [1]⏎: w` — the block family's `?⏎  ? -⏎: w` with a collection in
-      the node's place — exited here while its twin was paid at item 190.  The
-      finding is a FIFTH kind after 188/189/190/191: the payment RETIRED a
-      parameter.  Item 189's `h_vpackUp` had the same TYPE as the `h_vpack` it
-      sat beside — a second candidate is what a list gives for arbitrarily many
-      — so the chain absorbed the split, the landing decides `k ∈ ns` once
-      instead of casing twice, and the four fallbacks became two.  The same
-      reading un-shadows the three content producers and the flow open's value
-      arm, whose `match`es answered with the first funder of two.  ~~What still
-      exits is the two entry parks the item-191 instrument names beside
-      `accum_block_on_noPending`.~~  **Item 193 measured those three and found
-      them THREE QUESTIONS**, which is the sixth kind after 188/189/190/191/192:
-      the punts pattern-match alike and their domains lie on opposite sides of
-      one side condition.  `accum_block_on_pendingBlock` is PAID — the `?` this
-      landing opens is the awaited entry's own node, `entryChainMap` crosses it,
-      and the runtime admits exactly the columns `n + 1 ≤ k` admits (`?⏎  -⏎
-      ? a⏎: w` at 3 and rightward; 1 and 2 are `trailingContent`).
-      `accum_block_on_pendingBlockContent` cannot use that crossing at all: off
-      a park whose content has arrived, the only `?` the scanner dispatches is a
-      DEDENT, so `n + 1 ≤ k` is false at every input it can reach and what would
-      serve it is the enclosing mapping's still-open tail — the MAPPING lane's
-      carrier.  `accum_block_on_noPending`'s chain is EMPTY by `h_nodoc` rather
-      than unknown.  What still exits here is that dedent lane and the parks
-      whose flow open carries no value route at all (`main`'s lane:
-      `pendingContent`, `pendingBlockContent`).
+    * The landed value reads its own marked column at all three consumers.
+      A chain covering the marks cannot miss that column. An absent continuation
+      remains a separate obligation.
+
     * `block_dispatch_deferred_stamp_nopack` (3) — the park carries no value
       pack at all.  **Item 186 paid the fourth site out**: the virgin park item
       185 read as "in the class by construction" was not in the class at all —
@@ -27334,41 +27270,6 @@ lemma block_dispatch_deferred
     dispatch state's column.  Every site produces that equation, so the datum
     a route into the `?` frame's value slot has to land on is known to be
     present at all of them. -/
-
-/-- **The escape's stamp source, the park's pack OFF the landing's column**
-    (item 185).  The consumer found value packs for the frames `ns` and the
-    landing is at `k`; `colon_open_map_explicit` fires only at a frame whose
-    index the landing matches, because `[187]`'s `s-indent(n)` is exact.  The
-    NON-MEMBERSHIP is the branch's own, so this class empties exactly when
-    something puts the landing's column into the park's list.
-
-    **Item 192: `k ∉ ns`, not `nv ≠ k`.**  Item 185 wrote the premise against
-    the one index a park could name; items 189–191 made the park's holding a
-    chain, and this premise now says what is actually left — the landing is on
-    NONE of the frames the park is standing inside. -/
-lemma block_dispatch_deferred_stamp_offcol
-    (sp_start sp_X sp_scan' : SurfPos) (s' : ScannerState) {s_dis : ScannerState}
-    {ns : List Nat} {k : Nat}
-    (h_stream : SLYamlStream sp_start sp_X)
-    (h_arm : (s'.simpleKeyAllowed = true ∧ s'.simpleKey.possible = false) ∨ 0 < sp_scan'.col)
-    (hcorr : ScannerSurfCorr s' sp_scan')
-    (h_nodir : s'.allowDirectives = false)
-    (_h_src : ¬(s_dis.explicitKeyLine = none ∨
-      (scanValueClearKey s_dis).simpleKey.possible = true ∨
-      (s_dis.col : Int) ≠ s_dis.explicitKeyCol))
-    (_h_indent : (s_dis.col : Int) = s_dis.currentIndent)
-    (_h_ne : k ∉ ns)
-    (h_nic0 : sp_scan'.col = 0 → s'.needIndentCheck = true)
-    (h_live0 : s'.simpleKeyAllowed = true ∨ s'.simpleKey.possible = true)
-    (h_gate : ∃ sp_g, GStar SSWhite sp_g sp_scan' ∧
-        (sp_g = sp_scan' → s'.col ≠ 0 → ¬ (CommentOk s' ∧ s'.peek? = some '#'))) :
-    ∃ sp_gram' sp_block' sp_flow' sp_scan',
-      SLYamlStream sp_start sp_gram' ∧
-      BlockStack sp_gram' sp_block' ∧
-      FlowStackB sp_start 0 0 none s' 0 #[] #[] .sep sp_block' sp_flow' ∧
-      PendingNode s' false sp_start sp_flow' sp_scan' ∧
-      ScannerSurfCorr s' sp_scan' :=
-  block_dispatch_deferred sp_start sp_X sp_scan' s' h_stream h_arm hcorr h_nodir h_nic0 h_live0 h_gate
 
 /-- **The escape's stamp source with NO pack at the park** (item 185): the
     class whose park carries no value pack.  What empties it is a CARRIER — a

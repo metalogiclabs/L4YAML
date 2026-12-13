@@ -137,7 +137,6 @@ def guards : List Name :=
     drifting. -/
 def deferral : List Name :=
   [`block_dispatch_deferred,
-   `block_dispatch_deferred_stamp_offcol,
    `block_dispatch_deferred_stamp_nopack,
    -- ~~`block_dispatch_deferred_stamp_compact`~~ — **the wrapper LEFT the list
    -- at item 209**, which is the shape the docstring above named: a class does
@@ -467,7 +466,7 @@ All three lanes, in one walk of the module. -/
        "flowKeyRoute_of_root: rootMapRoute_or_refused=1 rootMapRouteF_or_refused=1",
        "question_open_map: rootMapRoute_or_refused=1 rootMapRouteF_or_refused=1"]⟩,
     ⟨⟨"DEFERRAL", deferral, deferral.map (ns ++ ·)⟩,
-      ["accum_block_on_closeThenBlock: block_dispatch_deferred_stamp_offcol=1 block_dispatch_deferred_stamp_nopack=1",
+      ["accum_block_on_closeThenBlock: block_dispatch_deferred_stamp_nopack=1",
        -- Both sequence parks spend the registered column directly.
        "accum_block_on_pendingBlock: block_dispatch_deferred_stamp_nopack=1",
        "accum_block_on_pendingBlockContent: block_dispatch_deferred_stamp_nopack=1",

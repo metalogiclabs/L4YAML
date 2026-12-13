@@ -182,36 +182,17 @@ example {s s' : ScannerState}
     s'.implicitValueLine = some s'.line :=
   scanValue_stamp_of_src h h_noflow h_peek h_src
 
-/-- `offcol`: the frames the park holds and the landing's column, and the
-    NON-MEMBERSHIP between them — `colon_open_map_explicit` fires only at a
-    frame whose index the landing matches.
-
-    **Item 192: `k ∉ ns`, not `nv ≠ k`.**  Item 185 wrote the premise against
-    the one index a park could name; items 189–191 made the holding a chain,
-    and the honest statement of what is left is that the landing is on NONE of
-    the frames the park is standing inside. -/
-example (sp_start sp_X sp_scan' : SurfPos) (s' s_dis : ScannerState)
-    (ns : List Nat) (k : Nat)
-    (h_stream : SLYamlStream sp_start sp_X)
-    (h_arm : (s'.simpleKeyAllowed = true ∧ s'.simpleKey.possible = false) ∨ 0 < sp_scan'.col)
-    (hcorr : ScannerSurfCorr s' sp_scan')
-    (h_nodir : s'.allowDirectives = false)
-    (h_src : StampBranch s_dis)
-    (h_indent : (s_dis.col : Int) = s_dis.currentIndent)
-    (h_ne : k ∉ ns)
-    (h_nic0 : sp_scan'.col = 0 → s'.needIndentCheck = true)
-    -- Item 293: the escape's park reads `flag ∨ live`.
-    (h_live0 : s'.simpleKeyAllowed = true ∨ s'.simpleKey.possible = true)
-    (h_gate : s'.col ≠ 0 → ¬(Proofs.ScannerCoupling.CommentOk s' ∧ s'.peek? = some '#')) :
-    ∃ sp_gram' sp_block' sp_flow' sp_scan'',
-      SLYamlStream sp_start sp_gram' ∧
-      BlockStack sp_gram' sp_block' ∧
-      FlowStackB sp_start 0 0 none s' 0 #[] #[] .sep sp_block' sp_flow' ∧
-      PendingNode s' false sp_start sp_flow' sp_scan'' ∧
-      ScannerSurfCorr s' sp_scan'' :=
-  block_dispatch_deferred_stamp_offcol sp_start sp_X sp_scan' s' h_stream h_arm
-    hcorr h_nodir h_src h_indent h_ne h_nic0 h_live0
-    ⟨sp_scan', GStar.nil _, fun _ => h_gate⟩
+/-- Even when preprocessing pops the innermost question, the selected column
+    belongs to every chain covering the original marks. -/
+example {sc s : ScannerState} {ns : List Nat}
+    (hp : scanNextToken_preprocess sc = .ok (some (s, ':')))
+    (hs : L4YAML.Proofs.PendingKeySound.Sound sc)
+    (hm : L4YAML.Proofs.IndentStackMono.Mono sc)
+    (hf : s.inFlow = false) (hl : s.explicitKeyLine ≠ none)
+    (he : (s.col : Int) = s.explicitKeyCol)
+    (dom : L4YAML.Proofs.RegisterWitness.MarkedColsIn sc ns) :
+    s.col ∈ ns :=
+  dom.mem (ValueTail.stamp_marked hp hs hm hf rfl hl he)
 
 /-- `nopack`: nothing about the pack — and, since item 187, the PARK's own
     register, read LIVE.  That is the class's proposition: it is what says the

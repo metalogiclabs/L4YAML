@@ -69,7 +69,7 @@ exactly this for `KeyPackPunt` and stopped there.  (**165**, corrected at item
 
 Read in source they are three kinds, and none is a premise carried by accident:
 
-* **class markers, 7.**  `block_dispatch_deferred_stamp_offcol`,
+* **class markers, 4.**
   `…_stamp_nopack` and `…_inline` have ONE call in the body —
   `block_dispatch_deferred …` — and the premise the body does not read is the
   only thing that says which dispatch class the site is in.  Item 187's own
@@ -188,7 +188,7 @@ run_cmd do
   let env ← getEnv
   let got := expectedCalibration.length
   let rows : List (Name × Nat) :=
-    [ (``block_dispatch_deferred, 5), (``block_dispatch_deferred_stamp_offcol, 8),
+    [ (``block_dispatch_deferred, 5),
       (``block_dispatch_deferred_stamp_nopack, 7), (``block_dispatch_deferred_inline, 7),
       (``accum_block_on_closeThenBlock, 17), (``colon_fires_implicit_key, 11),
       (``accum_block_on_pendingContent, 23), (``accum_block_on_pendingBlockContent, 25),
@@ -746,9 +746,6 @@ def expectedDead : List String :=
    "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#10 (_h_src) [class marker]",
    "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#11 (_h_indent) [class marker]",
    "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#12 (_h_park) [class marker]",
-   "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol#11 (_h_src) [class marker]",
-   "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol#12 (_h_indent) [class marker]",
-   "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol#13 (_h_ne) [class marker]",
    "L4YAML.Proofs.StreamAccum.content_dispatch_after_close#23 (h_alt) [promised step]",
    "L4YAML.Proofs.StreamAccum.content_dispatch_routed#29 (h_alt) [promised step]",
    "L4YAML.Proofs.StreamAccum.entryKeyPack_of_dispatch#29 (h_alt) [promised step]",
@@ -765,10 +762,7 @@ def deadReason : String → String
   | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_inline#12"
   | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#10"
   | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#11"
-  | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#12"
-  | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol#11"
-  | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol#12"
-  | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol#13" => "class marker"
+  | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#12" => "class marker"
   | "L4YAML.Proofs.StreamAccum.flowKeyPack_of_close#11" => "conclusion binder"
   -- Item 315: relayed to `PackAlt.step_content`, whose own step binder is unused while its promise is not yet
   -- its body — so the chase ends at a dead binder; alive the moment `PackAlt` is the predicate.
