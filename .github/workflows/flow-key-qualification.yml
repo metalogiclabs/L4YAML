@@ -1,0 +1,52 @@
+name: Flow-key qualification
+on:
+  push:
+    branches: [qualification/flow-key-642]
+permissions:
+  contents: read
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      LEAN_NUM_THREADS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Build the production library and adversarial suite
+        run: |
+          git rev-parse HEAD HEAD:L4YAML HEAD:Tests
+          lean --version
+          lake build Tests.AdversarialInstantiation adversarialinstantiation
+          lake exe adversarialinstantiation > "$RUNNER_TEMP/adversarial.log"
+          tail -10 "$RUNNER_TEMP/adversarial.log"
+      - name: Full build
+        run: lake build
+      - name: Check the proof and census gates
+        if: success() || failure()
+        run: |
+          failed=0
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-serialization-proofs check-gate-vocab check-pack-births check-scripts-lean; do
+            lake run "$gate" || failed=1
+          done
+          lake run dead-census -- --check || failed=1
+          lake run census-dashboard -- --check || failed=1
+          lake run census-dashboard -- --diff 2e79c3aa7ef6e7f9957697b16faf005933282762 || failed=1
+          exit "$failed"
+      - name: Run native tests and hygiene
+        if: success() || failure()
+        run: |
+          lake build tests demo limittests
+          lake run run-all-tests -- docs/reports
+          lake exe suiterunner
+          lake exe eventscore
+          lake exe collect-stats
+          lake run check-hygiene -- docs/reports/stats.json
