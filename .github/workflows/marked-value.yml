@@ -17,14 +17,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 082ac0ba5614f53c0232ab358251a11bd43e1986
+          ref: ec076d2fc5f13f55b451adefd43515aab46bf014
           fetch-depth: 20
           path: source
           submodules: recursive
           persist-credentials: false
       - name: Verify the proof source and toolchain
         run: |
-          test "$(git rev-parse HEAD^{tree})" = 15fd6b5ffc8d5053e8e8a2bf724891745ccdb3a0
+          test "$(git rev-parse HEAD^{tree})" = f7fc49ec50e1609e715c9d90005d5e30e31fd79e
           git diff --check HEAD^ HEAD
           git diff --exit-code HEAD^ HEAD -- . ':(exclude)L4YAML/Proofs/Production/StreamAccum.lean' ':(exclude)Tests/Guards/Proofs/*.lean'
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -76,7 +76,15 @@ jobs:
         run: |
           mkdir -p ../logs
           rc=0
-          lake build Tests.Guards > ../logs/observed.log 2>&1 || rc=$?
+          lake env lean Tests/Guards/Proofs/ParkGapWidth.lean > ../logs/width.log 2>&1 || { tail -20 ../logs/width.log; exit 1; }
+          echo "ParkGapWidth checked against source"
+          if ! lake build Tests.Guards > ../logs/observed.log 2>&1; then
+            rc=1
+            sed '1586,$s/^    throwError "/    logError m!"/' Tests/Guards/Proofs/RelaySupplyCensus.lean > ../Relay.lean
+            lake env lean ../Relay.lean > ../logs/relay.log 2>&1 || cat ../logs/relay.log
+          else
+            lake run dead-census -- --check > ../logs/dead.log 2>&1 || { tail -20 ../logs/dead.log; rc=1; }
+          fi
           grep -E -A55 '^error: ' ../logs/observed.log | grep -vE '^(✔|⚠|info:|trace:|warning:)' | head -480 | cut -c1-510 || true
           grep -E '(Built|Replayed) Tests.Guards.Proofs.(ParkGapWidth|RelaySupplyCensus|OrTrueAudit)' ../logs/observed.log || true
           git diff --exit-code
