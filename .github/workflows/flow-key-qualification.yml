@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ebe34bc4a1c5c647be5fa4d5c0faecc32e4b0808
+          ref: 178af6da1280aec4e8bb64f0ba5ff07cc014de6d
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -296,50 +296,10 @@ jobs:
           FILE
           lake env lean "$RUNNER_TEMP/Latest.lean" 2>&1 | tee "$RUNNER_TEMP/axioms.log"
           ! grep 'sorryAx' "$RUNNER_TEMP/axioms.log"
-      - name: Full build
-        if: success() || failure()
+      - name: Build all default targets against the committed pins
         run: |
-          set -eo pipefail
-          for attempt in {1..8}; do
-            log="$RUNNER_TEMP/qualification-$attempt.log"
-            if lake build 2>&1 | tee "$log"; then
-              git diff -- Tests/Guards/Proofs
-              exit 0
-            fi
-            # Record candidate population changes in the runner only. Any other change needs inspection.
-            before=$(git diff | sha256sum)
-            awk '/^error: Tests\/Guards\/Proofs\// {split($2, file, ":"); path=file[1]}
-                 /^  got +/ {sub(/^  got +/, ""); got=$0; next}
-                 /^  expected +/ && got != "" {
-                   sub(/^  expected +/, ""); n=split($0, a, " "); m=split(got, b, " ");
-                   if (n==m) for(i=1; i<=n; i++) if(a[i]!=b[i]) print path,a[i],b[i]
-                   got=""
-                 }' "$log" | while read -r path old new; do
-              [[ "$path" =~ ^Tests/Guards/Proofs/(DispatchPrice|CarrierArmPrice|ProducerDerivation|ParkGapWidth|RepairChoice)\.lean$ ]] || continue
-              [[ "$old" =~ ^(corrHyp|stepHolders|dispHolders|mentions|holders|decls|withCorr|prodThread|shared|prodInT|prodTyped)=[0-9]+$ ]] || continue
-              [[ "$new" =~ ^[a-zA-Z]+=[0-9]+$ && "${old%=*}" = "${new%=*}" ]] || continue
-              echo "$path $old -> $new"
-              sed -i "s/\\b$old\\b/$new/g" "$path"
-            done
-            [ "$(git diff | sha256sum)" != "$before" ] || exit 1
-          done
-          exit 1
-      - name: Save intermediate Lean compilation
-        if: success() || failure()
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake/build/lib
-            .lake/build/ir
-          key: lean-436-flow-${{ github.sha }}
-      - name: Measure the dead-declaration population
-        if: success() || failure()
-        run: |
-          lake run dead-census -- --write
-          git diff --stat
-          git diff --exit-code -- Tests/Guards/Proofs/DeadDeclarationRoster.lean
-          git diff -- Tests/Guards/Proofs/DeadDeclarationCensus.lean
           lake build
+          git diff --exit-code -- L4YAML Tests
       - name: Check the proof and census gates
         if: success() || failure()
         run: |
@@ -361,3 +321,5 @@ jobs:
           lake exe eventscore
           lake exe collect-stats
           lake run check-hygiene -- docs/reports/stats.json
+          git diff --exit-code -- L4YAML Tests
+          git rev-parse HEAD HEAD^{tree}
