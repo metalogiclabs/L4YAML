@@ -231,8 +231,9 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `FlowKeyLift` §3 in `StreamBridge.lean` (`tprops_toKey`, ten `t*_toKey`, two `*_toBlockKey`, `flowKey_of_closed`,
 -- `flowKey_of_closedNode`), reached from the adversarial file only until the flow key's close reads them; A-orphan 87 → 85
 -- (shrink-only, down): `tFlowContent_suffix` and `tCFlowJsonContent_suffix` (UniqueFlow) are now read outside their own block.
+-- The guarded value-line reader reaches OpenSeqEntry and five block-entry lemmas.
 def expectedDeadCensus : String :=
-  "population=14452 thm=10482 def=2578 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6254 thm=4486 A-campaign=1443 A-orphan=85 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
+  "population=14458 thm=10488 def=2578 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6248 thm=4481 A-campaign=1443 A-orphan=85 C-api=1248 D-test-only=482 B-roster=3075 thm=2816 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
