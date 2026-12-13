@@ -17,14 +17,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 608f0bc3de65420ec983c2318283f40cf1c77b9c
+          ref: a83eb730fc4f00540bf8e807ddfe2098142644c5
           fetch-depth: 20
           path: source
           submodules: recursive
           persist-credentials: false
       - name: Verify the proof source and toolchain
         run: |
-          test "$(git rev-parse HEAD^{tree})" = b7a877228addee131f3a8552bbc4ea5503b8d4e6
+          test "$(git rev-parse HEAD^{tree})" = bd38465eafce3c8828efc763a4012f10a4198b06
           git diff --check HEAD^ HEAD
           git diff --exit-code HEAD^ HEAD -- . ':(exclude)Tests/Guards/Proofs/*.lean'
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
