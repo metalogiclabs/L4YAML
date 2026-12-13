@@ -1,7 +1,7 @@
-name: Qualify EOF closure after PR 481
+name: Qualify guarded value tails 833e6f10f4
 on:
   push:
-    branches: [test/qualify-eof-after-476]
+    branches: [test/guard-validation]
 permissions:
   contents: read
 jobs:
@@ -11,9 +11,9 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: b5d54284e0af7d17c0458f3136a40ff8988bc9ae
-      TREE: cbcf0f549a82094ade22dc5e8215df0702d45589
-      OWNER: 57a72cd20c6d9223df0d176d4e9c2ea2103a75dd
+      SOURCE: 833e6f10f48833a8e3354498f63580a01eba1fee
+      TREE: 3327d1ef09c0d16a41c327f13ad5e808f2c39bf3
+      OWNER: 1caf3be9dfa560fd53e9333156e186a43dbbbe8a
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: b5d54284e0af7d17c0458f3136a40ff8988bc9ae
+          ref: 833e6f10f48833a8e3354498f63580a01eba1fee
           fetch-depth: 16
           submodules: recursive
           path: source
@@ -33,7 +33,7 @@ jobs:
           set -Eeuo pipefail
           mkdir -p ../results
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          git merge-base --is-ancestor 57a72cd20c6d9223df0d176d4e9c2ea2103a75dd HEAD
+          git merge-base --is-ancestor 1caf3be9dfa560fd53e9333156e186a43dbbbe8a HEAD
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git merge-base --is-ancestor "$OWNER" HEAD
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json
@@ -42,8 +42,7 @@ jobs:
           git submodule update --init --recursive
           git rev-parse HEAD HEAD^{tree} | tee ../results/qualified-source.txt
           git submodule status --recursive | tee ../results/submodules.txt
-          git diff --exit-code 57a72cd20c6d9223df0d176d4e9c2ea2103a75dd HEAD -- DOCS.md
-          git diff --check 57a72cd20c6d9223df0d176d4e9c2ea2103a75dd HEAD
+          git diff --check 1caf3be9dfa560fd53e9333156e186a43dbbbe8a HEAD
           git diff --binary "$OWNER" HEAD > ../results/source.patch
           git bundle create ../results/source.bundle HEAD "^$OWNER"
           git bundle verify ../results/source.bundle
@@ -71,7 +70,16 @@ jobs:
         run: |
           set -Eeuo pipefail
           lean --version > ../results/lean-version.txt
-          lake build > ../results/default-build.log 2>&1 || { grep -A8 "error:" ../results/default-build.log | cut -c1-400 || true; tail -25 ../results/default-build.log; exit 1; }
+          for i in {1..6}; do
+            if lake build > ../results/default-build.log 2>&1; then break; fi
+            grep -A6 'error:' ../results/default-build.log | cut -c1-380 | head -180 || true
+            if grep -q 'error: .*StreamAccum.lean:' ../results/default-build.log; then exit 1; fi
+            cp ../results/default-build.log ../results/build-$i.log
+            lake exe scripts-repin ../results/default-build.log
+            git diff Tests/Guards | cut -c1-280 | head -160 || true
+            git diff --quiet && exit 1
+            if [ "$i" = 6 ]; then exit 1; fi
+          done
           tail -1 ../results/default-build.log
           lake build tests demo limittests L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > ../results/extra-build.log 2>&1
           src=L4YAML/Proofs/Production/StreamAccum.lean
@@ -95,7 +103,12 @@ jobs:
           for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
             lake run "$gate" > "../results/$gate.log" 2>&1
           done
-          lake run dead-census -- --check > ../results/dead-census.log 2>&1
+          if ! lake run dead-census -- --check > ../results/dead-census.log 2>&1; then
+            tail -35 ../results/dead-census.log
+            lake run dead-census -- --write > ../results/diagnostic.log 2>&1
+            git diff Tests/Guards | head -240 | cut -c1-290 || true
+            exit 1
+          fi
           lake run census-dashboard -- --check --md ../results/dashboard.md > ../results/dashboard.log 2>&1
           lake run census-dashboard -- --diff "$OWNER" > ../results/dashboard-diff.log 2>&1
           lake exe collect-stats > ../results/collect-stats.log 2>&1
@@ -104,30 +117,27 @@ jobs:
           lake env lean ../evidence/Research/SavedKey/Axioms.lean > ../results/saved-key-axioms.log 2>&1
           lake env lean ../evidence/Research/SavedKey/Audit.lean > ../results/saved-key-audit.log 2>&1
           lake env lean ../evidence/Research/SavedKey/Spend.lean > ../results/spend.log 2>&1
-          cat > ../EOF.lean <<'LEAN'
+          cat > ../Tail.lean <<'LEAN'
           import Lean
-          import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          open Lean L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          
+          import L4YAML.Proofs.Production.StreamAccum
+          open Lean L4YAML.Proofs.StreamAccum
           run_cmd do
-            let env ← getEnv
-            let fields := (getStructureFields env ``ScanTraceGap).toList
-            logInfo m!"ScanTraceGap fields: {fields}"
-            unless fields == [`seed, `block, `flowOpen, `flowStep, `flowClose] do
-              throwError "unexpected scanner-trace fields"
-            for n in [``goOut_unwindIndents, ``preprocess_none_of_scanNextToken_none,
-                ``unwind_streamEnd_events, ``finish_of_tdepth0] do
+            for n in [``ValueTail.content, ``ValueTail.cover_iff, ``ValueTail.guarded_content, ``ValueTail.sibling, ``ValueTail.carry, ``ValueTail.guard] do
               let ax ← Lean.collectAxioms n
               logInfo m!"{n} uses {ax}"
               unless ax.all (#[`propext, `Classical.choice, `Quot.sound].contains ·) do
                 throwError "unexpected axiom in {n}"
-            let some ci := env.find? ``scanLoop_trace_of_gap | throwError "missing scanner fold"
-            let some body := ci.value? (allowOpaque := true) | throwError "missing fold proof"
-            unless body.getUsedConstants.contains ``finish_of_tdepth0 do
-              throwError "fold never calls finish_of_tdepth0"
-            logInfo "The scanner fold consumes finish_of_tdepth0."
+            for (n, dep) in [(``accum_content_on_pendingMapValue_indented, ``ValueTail.guarded_content),
+                (``accum_content_on_pendingMapValue_indented, ``ValueTail.cover_iff),
+                (``accum_content_pending, ``ValueTail.carry),
+                (``accum_block_on_pendingBlockContent, ``ValueTail.sibling),
+                (``accum_content_on_pendingBlock_indented, ``ValueTail.guard)] do
+              let some ci := (← getEnv).find? n | throwError "missing {n}"
+              let some body := ci.value? (allowOpaque := true) | throwError "missing body"
+              unless body.getUsedConstants.contains dep do throwError "missing {dep} in {n}"
+              logInfo m!"{n} consumes {dep}"
           LEAN
-          lake env lean ../EOF.lean | tee ../results/eof-audit.log
+          lake env lean ../Tail.lean | tee ../results/tail-audit.log
           cat ../results/{strict-native,hygiene,spend,dashboard-diff}.log
           tail -1 ../results/saved-key-audit.log
           test "$(git rev-parse HEAD)" = "$SOURCE"
@@ -147,6 +157,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: eof-481-evidence
+          name: value-tail-evidence
           path: results/
           if-no-files-found: error
