@@ -1,7 +1,7 @@
-name: Qualify guarded tail on 8a89fe4f
+name: Qualify guarded tail on 8c4742a4
 on:
   push:
-    branches: [test/qualify-guarded-censuses]
+    branches: [test/qualify-property-value-frames]
 permissions:
   contents: read
 jobs:
@@ -11,9 +11,9 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 619d264d5e0c243fac4d6788bffe66223ad0449c
-      TREE: 4eec0a540211a9d82097bcd8c8a80716de1edcc7
-      OWNER: 8a89fe4f70eed20055b0476c02a4a7b226ef8650
+      SOURCE: 5897934bec455d5082d17ca1cb4796ba95f933b2
+      TREE: fd933e7baecace2e91697106f747c34374e35b4f
+      OWNER: 8c4742a4f10edb51635d15415d79357955757ff6
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 619d264d5e0c243fac4d6788bffe66223ad0449c
+          ref: 5897934bec455d5082d17ca1cb4796ba95f933b2
           fetch-depth: 8
           submodules: recursive
           path: source
@@ -33,11 +33,10 @@ jobs:
           set -Eeuo pipefail
           mkdir -p ../results
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          git merge-base --is-ancestor b65c6ebfb3a9d794c0e869ab3e1abd8fc5617555 HEAD
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git merge-base --is-ancestor "$OWNER" HEAD
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json
-          test "$(git diff --numstat "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean | cut -f1,2)" = "$(printf '0\t23')"
+          git diff --exit-code "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean
           git diff "$OWNER" HEAD -- Tests/Guards/Proofs/DeadDeclarationRoster.lean > ../results/reached.diff
           git submodule update --init --recursive
           git rev-parse HEAD HEAD^{tree} | tee ../results/qualified-source.txt
@@ -70,7 +69,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           lean --version > ../results/lean-version.txt
-          lake build > ../results/default-build.log 2>&1 || { tail -120 ../results/default-build.log; exit 1; }
+          lake build > ../results/default-build.log 2>&1 || { grep -A4 "^error" ../results/default-build.log | head -100; exit 1; }
           tail -1 ../results/default-build.log
           lake build tests demo limittests L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > ../results/extra-build.log 2>&1
           src=L4YAML/Proofs/Production/StreamAccum.lean
@@ -154,6 +153,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: guarded-tail-evidence
+          name: property-value-frames-evidence
           path: results/
           if-no-files-found: error
