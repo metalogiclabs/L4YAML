@@ -303,13 +303,14 @@ def expected : List String :=
    -- Item 608: `occ=2` ×7 → ×5, `occ=4` ×18 → ×20, `other/occ=2` → `occ=4` — the frames of `pendingProps.h_closeFEV` and `h_valFV` are also read by the cover each now states.
    "valueline/frames/occ=2  ×5",
    "valueline/frames/occ=3  ×9",
-   "valueline/frames/occ=4  ×20",
+   "valueline/frames/occ=4  ×17",
+   "valueline/frames/occ=5  ×3",
    "valueline/other/occ=10  ×5",
    "valueline/other/occ=13  ×1",
    "valueline/other/occ=16  ×1",
    "valueline/other/occ=19  ×1",
    "valueline/other/occ=3  ×1",
-   "valueline/other/occ=4  ×1"]
+   "valueline/other/occ=6  ×1"]
 
 /-- The three carriers a TYPE-ONLY census cannot see. -/
 def expectedSurface : List String :=
