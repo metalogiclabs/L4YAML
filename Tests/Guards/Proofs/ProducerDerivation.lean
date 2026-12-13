@@ -345,7 +345,7 @@ def expectedCensus : String :=
 -- 2026-12-13 (item 642): corrHyp 734 unmoved; union 37 → 40 — the three callers of `flowKeyOpen_of_entry` off the frames.
 -- 2026-12-13 (item 645): corrHyp 734 → 736 — `scanNextToken_scanBase` and `scanLoop_scanBase` (`ForbiddenFree.lean`) hold a cursor tie and conclude a document base, not a stream.
 -- 2026-12-13 (item 644): corrHyp 736 → 740 — four more declarations hold a correspondence hypothesis and conclude no stream; `not_breakBetween_of_line` and `advance_crlf_corr` are among them, the full four were not read off.
-  "corrHyp=740 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
+  "corrHyp=742 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=
