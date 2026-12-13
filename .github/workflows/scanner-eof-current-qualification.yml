@@ -63,10 +63,6 @@ jobs:
             saved-key-counts-
             saved-key-census-
             scanner-eof-current-436-
-            scanner-item566-436-
-            scanner-eof-436-
-            scanner-boundary-436-
-            remaining-pr-436-
       - name: Check the ownership theorem and counterexamples
         working-directory: source
         run: |
