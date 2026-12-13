@@ -1,4 +1,4 @@
-name: Test mandatory mapping and key ownership on 230c5799
+name: Qualify guarded tail on 230c5799
 on:
   push:
     branches: [test/qualification-guarded-reader-497]
@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 342f21cd5966b170d82ca5eda8d3f96d61f5480e
-      TREE: 54a8ed6788039a59832648d2f5ad21f75a9c7388
+      SOURCE: bc84d9f6017ce6e6ca79ba75c30ae757538f99ea
+      TREE: 331765883bd13784c4e63637264a701f759a8aef
       OWNER: 230c5799be8dc608659cc268bb9b40d0b324e42b
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 342f21cd5966b170d82ca5eda8d3f96d61f5480e
+          ref: bc84d9f6017ce6e6ca79ba75c30ae757538f99ea
           fetch-depth: 8
           submodules: recursive
           path: source
@@ -65,35 +65,93 @@ jobs:
             scanner-eof-436-
             scanner-boundary-436-
             remaining-pr-436-
-      - name: Test the mandatory ownership obligations on an isolated copy
+      - name: Full default and census-input builds
         working-directory: source
         run: |
           set -Eeuo pipefail
-          lake build +L4YAML.Proofs.Production.StreamAccum:olean > ../results/production.log 2>&1
-          f=L4YAML/Proofs/Production/StreamAccum.lean
-          sed -e 's/abbrev PackAlt (_sc : ScannerState) : Prop := True/abbrev PackAlt (_sc : ScannerState) : Prop := ExplicitValueRefused _sc/' -e 's/trivial  -- refused: _h/_h/' -e 's/| noKeyContext : KeyPackPunt sc/| noKeyContext (h : False) : KeyPackPunt sc/' -e 's/| noKeyContext =>.*/| noKeyContext h => exact h.elim/' "$f" > ../Demand.lean
-          diff -u "$f" ../Demand.lean > ../results/experiment.diff || test $? = 1
-          cat > ../results/Outer.lean <<'LEAN'
-          import L4YAML.Proofs.Scanner.RegisterWitness
-          open L4YAML L4YAML.Scanner L4YAML.Proofs RegisterWitness
-          namespace Outer
-          def seed (s : String) := (ScannerState.mk' s).emit .streamStart
-          def step (s : ScannerState) := (scanNextToken s).toOption.join.getD s
-          def sample (s : String) (n : Nat) := Id.run do
-            let mut st := seed s
-            let mut rows := []
-            for _ in [:n] do
-              let .ok (some (p,c)) := scanNextToken_preprocess st | return rows.reverse
-              let .ok (some next) := scanNextToken st | return rows.reverse
-              rows := (c,p.col,markedCols st,p.explicitKeyLine,p.explicitKeyCol,(scanValueClearKey p).simpleKey.possible,markedCols next) :: rows
-              st := next
-            return rows.reverse
-          #eval ["? ?\n: v","? - ?\n: v","? ? ?\n: v","? ? ?\n  : v","? ?\n  : v\n: w","? - a\n: v","? -\n: v","[a]: b","&p [a]: b"].map fun s => (s, (scan s).toOption.isSome, sample s 6)
-          LEAN
-          lake env lean ../results/Outer.lean > ../results/outer.log 2>&1
-          lake env lean -DmaxErrors=500 ../Demand.lean > ../results/demand.log 2>&1 || echo $? > ../results/elaboration-exit
-          grep -E '^.*Demand.lean:[0-9]+:[0-9]+: error' ../results/demand.log | cut -c1-130 | tee ../results/demand-sites.log
+          lean --version > ../results/lean-version.txt
+          lake build > ../results/default-build.log 2>&1 || { grep -A4 "^error" ../results/default-build.log | head -100; exit 1; }
+          tail -1 ../results/default-build.log
+          lake build tests demo limittests L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > ../results/extra-build.log 2>&1
+          src=L4YAML/Proofs/Production/StreamAccum.lean
+          obj=.lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.olean
+          if [ "$src" -nt "$obj" ]; then
+            rm -f "$obj" .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.trace
+            lake build +L4YAML.Proofs.Production.StreamAccum:olean > ../results/fresh-ranges.log 2>&1
+            test "$obj" -nt "$src"
+            lake build > ../results/fresh-default-build.log 2>&1
+          fi
+      - name: Collect downstream readings in a separate directory after a failed build
+        if: failure()
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          test -f ../results/default-build.log
+          export LEAN_PATH="$(pwd)/../measure:$(lake env printenv LEAN_PATH)"
+          mkdir -p ../measure/Tests/Guards/Proofs
+          for name in CloseLandingWidth CloseSplitFrames CloseStackCover PuntCoverInputs ValueLinePacks PaidLeafDelta ValueLineOrigins; do
+            f=Tests/Guards/Proofs/$name
+            sed -E '/pinned \{exp.length\}| moved:|moved under this pass:/ s/throwError /logInfo /g' "$f.lean" > "../measure/$f.lean"
+            lean -R ../measure -o "../measure/$f.olean" "../measure/$f.lean" > "../results/measure-$name.log" 2>&1 || tail -8 "../results/measure-$name.log"
+          done
           git diff --exit-code
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('results/default-build.log') != ''
+        with:
+          path: source/.lake
+          key: scanner-eof-current-436-${{ github.run_id }}
+      - name: Native suites and every repository gate
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p docs/reports
+          lake exe adversarialinstantiation > ../results/adversarial.log 2>&1
+          lake run run-all-tests -- docs/reports > ../results/native-suites.log 2> ../results/native-suites.stderr.log
+          python3 ../evidence/Research/CurrentComposed/strict-native.py ../results > ../results/strict-native.log
+          lake exe suiterunner > ../results/suiterunner.log 2>&1
+          lake exe eventscore --suite yaml-test-suite > ../results/eventscore.log 2>&1
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
+            lake run "$gate" > "../results/$gate.log" 2>&1
+          done
+          lake run dead-census -- --check > ../results/dead-census.log 2>&1
+          lake run census-dashboard -- --check --md ../results/dashboard.md > ../results/dashboard.log 2>&1
+          lake run census-dashboard -- --diff "$OWNER" > ../results/dashboard-diff.log 2>&1
+          lake exe collect-stats > ../results/collect-stats.log 2>&1
+          lake run check-hygiene -- docs/reports/stats.json > ../results/hygiene.log 2>&1
+          cp docs/reports/stats.json ../results/stats.json
+          lake env lean ../evidence/Research/SavedKey/Axioms.lean > ../results/saved-key-axioms.log 2>&1
+          lake env lean ../evidence/Research/SavedKey/Audit.lean > ../results/saved-key-audit.log 2>&1
+          lake env lean ../evidence/Research/SavedKey/Spend.lean > ../results/spend.log 2>&1
+          lake env lean ../evidence/Research/ValueTail/Reach.lean > ../results/Reach.log 2>&1
+          lake env lean ../evidence/Research/ValueTail/Joint.lean > ../results/Joint.log 2>&1
+          lake env lean ../evidence/Research/ValueTail/Three.lean > ../results/Three.log 2>&1
+          lake env lean ../evidence/Research/ValueTail/Touched.lean > ../results/Touched.log 2>&1
+          lake env lean ../evidence/Research/ValueTail/Skip.lean > ../results/Skip.log 2>&1
+          cat ../results/{strict-native,hygiene,spend,dashboard-diff}.log
+          tail -1 ../results/saved-key-audit.log
+      - name: Check the exact boundary against run 49154759545
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          base=393604b4429236674892109c15b8863221bb7952
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --name-only "$base" HEAD | tee ../results/changed-from-49154759545.txt
+          git diff --exit-code "$base" HEAD -- . ':(exclude)DOCS.md' ':(exclude)Tests/AdversarialInstantiation.lean' ':(exclude)Tests/Guards/Proofs/*' ':(exclude)L4YAML/Proofs/**'
+      - name: API pages and immutable source receipt
+        working-directory: source
+        env:
+          LEAN_NUM_THREADS: 1
+        run: |
+          set -Eeuo pipefail
+          lake build :docs > ../results/api-docs.log 2>&1
+          tail -1 ../results/api-docs.log
+          test -s .lake/build/doc/index.html
+          test -s .lake/build/doc/L4YAML/Proofs/Production/StreamAccum.html
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$TREE"
+          git diff --exit-code
+          test -z "$(git status --porcelain --untracked-files=no)"
+          sha256sum ../results/source.bundle ../results/source.patch > ../results/qualified.sha256
       - name: Show final verdicts
         if: always()
         run: |
