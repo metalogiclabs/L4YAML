@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5eabc069bc7106c9f9be18c1f94c068780a53c7b
+          ref: 95c7e1cc587d4904287ffb761855dcf4dea07670
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -32,7 +32,7 @@ jobs:
       - name: Build the production library and adversarial suite
         run: |
           git rev-parse HEAD HEAD:L4YAML HEAD:Tests
-          test "$(git rev-parse HEAD^{tree})" = cae5d749f820c4fdf12e2641522a2027a61da5e5
+          test "$(git rev-parse HEAD^{tree})" = 5fa498319bdaa0b6b514acd8533896fcc1f6bc1c
           lean --version
           rm -f .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.{olean,trace}
           lake build +L4YAML.Proofs.Production.StreamAccum
