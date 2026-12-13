@@ -13,6 +13,11 @@ set_option synthInstance.maxSize 5000
 set_option maxHeartbeats 4000000
 deriving instance DecidableEq for Positioned, SimpleKeyState, IndentEntry, ScannerState, Except
 
+/-! A finite route describes scanner observations only. It does not assume grammar
+    evidence, equality of event streams, the saved-key guard, or a global trace gap.
+    The index advances by the number of actual scanner steps in each branch. -/
+public section
+
 def run (s : String) : Nat → ScannerState
   | 0 => scanSeed s
   | i+1 => ((scanNextToken (run s i)).toOption.join).getD default
@@ -42,8 +47,234 @@ lemma push {sp : SurfPos} {sc p t : ScannerState} {k : Nat}
   · exact col hz
   · omega
 
+/-- Scanner facts only. All surface and frame conclusions are proved below. -/
+def Content (s : String) (i : Nat) (c : Char) : Prop :=
+  let x := run s i
+  let y := run s (i+1)
+  x.flowLevel = 0 ∧ scanNextToken_preprocess x = .ok (some (prep x, c)) ∧
+    ContentStep (prep x) y c ∧ scanNextToken x = .ok (some y)
 
+def Colon (s : String) (i k : Nat) : Prop :=
+  let x := run s i
+  let p := prep x
+  let y := run s (i+1)
+  x.flowLevel = 0 ∧ x.col ≠ 0 ∧ scanNextToken_preprocess x = .ok (some (p, ':')) ∧
+    IndicatorStep p y ':' ∧ scanNextToken x = .ok (some y) ∧
+    p.simpleKey.pos.line = p.line ∧ p.simpleKey.pos.offset ≠ p.offset ∧
+    p.simpleKey.pos.col = k ∧ k < p.col
 
+def Value (s : String) (i k : Nat) (c : Char) : Prop :=
+  let x := run s i
+  Content s i c ∧ (prep x).currentIndent < ((prep x).col : Int) ∧
+    k < (prep x).col ∧ '\t' ∉ x.input.toList
+
+def Plain (c : Char) : Prop :=
+  c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '"' ∧ c ≠ '\''
+
+def Start (s : String) (a : Char) : Prop :=
+  let x := run s 0
+  levelsOf x = [] ∧ x.allowDirectives = true ∧ Content s 0 a ∧ Plain a ∧
+    (run s 1).line = (prep x).line ∧ (prep x).col = 0 ∧ Colon s 1 0 ∧
+    levelsOf (run s 2) = FrameLevel.map 0 :: levelsOf (run s 1)
+
+def Enter (s : String) (i k : Nat) (c : Char) : Prop :=
+  let x := run s i
+  let p := prep x
+  Content s i c ∧ Plain c ∧ (run s (i+1)).line = p.line ∧
+    p.currentIndent < (p.col : Int) ∧ x.col ≠ 0 ∧
+    FlowAdjacency.LastTokenReal x.tokens ∧ p.line ≠ x.line ∧ '\t' ∉ x.input.toList ∧
+    Colon s (i+1) k ∧ levelsOf (run s (i+2)) = FrameLevel.map k :: levelsOf (run s (i+1))
+
+def Keep (s : String) (i k : Nat) (c : Char) : Prop :=
+  let x := run s i
+  let p := prep x
+  let y := run s (i+1)
+  let q := prep y
+  Content s i c ∧ Plain c ∧ y.line = p.line ∧
+    (levelsOf p).head? = some (FrameLevel.map p.col) ∧
+    (x.col = 0 ∨ p.col < x.col) ∧ '\t' ∉ x.input.toList ∧
+    Colon s (i+1) k ∧ q.currentIndent < (q.col : Int) ∧
+    (q.simpleKey.pos.col : Int) = q.currentIndent ∧ q.explicitKeyLine = none
+
+/- The route records plain key heads and columns. Scanner facts below are checked independently of the grammar. -/
+inductive Route where
+  | stop
+  | last (v : Char)
+  | empty (c : Char) (k : Nat) (tail : Route)
+  | more (v c : Char) (k : Nat) (tail : Route)
+  | nested (c : Char) (k : Nat) (tail : Route)
+
+def Fits (s : String) (i k : Nat) : Route → Prop
+  | .stop => scanNextToken (run s i) = .ok none
+  | .last v => Value s i k v ∧ scanNextToken (run s (i+1)) = .ok none
+  | .empty c n r => (run s i).col ≠ 0 ∧ Keep s i n c ∧ Fits s (i+2) n r
+  | .more v c n r => Value s i k v ∧ Keep s (i+1) n c ∧ Fits s (i+3) n r
+  | .nested c n r => Enter s i n c ∧ Fits s (i+2) n r
+
+def Accepted (s : String) (i : Nat) (ts : Array (Positioned YamlToken)) : Prop :=
+  ∃ fuel, scanLoop (run s i) fuel = .ok ts
+
+lemma advance {s i ts} (a : Accepted s i ts)
+    (ok : scanNextToken (run s i) = .ok (some (run s (i+1)))) : Accepted s (i+1) ts := by
+  obtain ⟨_ | fuel, h⟩ := a
+  · simp [scanLoop] at h
+  · exact ⟨fuel, by simpa only [scanLoop, ok] using h⟩
+
+lemma done {s i ts} (a : Accepted s i ts) (f : TFrames0 (origin s) (run s i))
+    (e : scanNextToken (run s i) = .ok none) : TraceOf s (tokenEvents ts) := by
+  obtain ⟨_ | fuel, h⟩ := a
+  · simp [scanLoop] at h
+  simp only [scanLoop, e] at h
+  split at h
+  · contradiction
+  split at h
+  · contradiction
+  rename_i hd
+  split at h
+  · contradiction
+  split at h
+  · contradiction
+  simp only [Except.ok.injEq] at h
+  rw [← h]
+  exact finish_of_tdepth0 f.depth0 (by simpa using hd) e
+
+def Ready (s : String) (i k : Nat) (ts : Array (Positioned YamlToken)) : Prop :=
+  ValueFrames (origin s) (run s i) k ∧ ScanBundle (run s i) ∧ Accepted s i ts
+
+lemma later {s i n c ts} (f : TFrames0 (origin s) (run s i))
+    (b : ScanBundle (run s i)) (a : Accepted s i ts)
+    (save : (run s i).col = 0 → (prep (run s i)).simpleKey.possible = true ∧
+      (prep (run s i)).simpleKey.pos.col = (prep (run s i)).col)
+    (h : Keep s i n c) :
+    ValueTail.openAt (run s (i+2)) n = false ∧ Ready s (i+2) n ts := by
+  obtain ⟨⟨hf, pre, step, ok⟩, plain, line, top, down, tab,
+    ⟨hk, _, pc, ic, ok', kl, behind, pos, _⟩, right, atTop, nek⟩ := h
+  obtain ⟨ks, ht⟩ := List.head?_eq_some_iff.mp top
+  have key : TKeyStay0 (origin s) (run s (i+1)) := by
+    rcases keyStay_precise f hf save pre step plain line ht with key | bad | bad
+    · exact key
+    · omega
+    · exact (tab bad.1).elim
+  have keep := guarded_keyColon_of_keyStay0 hf pre step key hk (b.step ok) pc ic kl
+    behind right atTop (fun _ hh => by rw [nek] at hh; cases hh)
+  rw [pos] at keep
+  exact ⟨keep.1, keep.2, (b.step ok).step ok', advance (advance a ok) ok'⟩
+
+/-- Every later colon on the route closes its saved-key guard, including after pops. -/
+def Guarded (s : String) (i : Nat) : Route → Prop
+  | .stop | .last _ => True
+  | .empty _ n r => ValueTail.openAt (run s (i+2)) n = false ∧ Guarded s (i+2) r
+  | .more _ _ n r => ValueTail.openAt (run s (i+3)) n = false ∧ Guarded s (i+3) r
+  | .nested _ _ r => Guarded s (i+2) r
+
+lemma walk {s i k ts r} (h : Fits s i k r) (ready : Ready s i k ts) :
+    Guarded s i r ∧ TraceOf s (tokenEvents ts) := by
+  induction r generalizing i k with
+  | stop => exact ⟨trivial, done ready.2.2 ready.1.1 h⟩
+  | last v =>
+    obtain ⟨⟨⟨hf, pre, step, ok⟩, right, pos, tab⟩, eof⟩ := h
+    exact ⟨trivial, done (advance ready.2.2 ok) (ready.1.content hf pre step right pos tab) eof⟩
+  | empty c n r ih =>
+    obtain ⟨nz, keep, tail⟩ := h
+    obtain ⟨guard, next⟩ := later ready.1.1 ready.2.1 ready.2.2 (fun hz => (nz hz).elim) keep
+    obtain ⟨guards, trace⟩ := ih tail next
+    exact ⟨⟨guard, guards⟩, trace⟩
+  | more v c n r ih =>
+    obtain ⟨⟨⟨hf, pre, step, ok⟩, right, pos, tab⟩, keep, tail⟩ := h
+    have f := ready.1.content hf pre step right pos tab
+    have save := keyAtStart_of_content f hf keep.1.1 pre step keep.1.2.1
+    obtain ⟨guard, next⟩ := later f (ready.2.1.step ok) (advance ready.2.2 ok) save keep
+    obtain ⟨guards, trace⟩ := ih tail next
+    exact ⟨⟨guard, guards⟩, trace⟩
+  | nested c n r ih =>
+    obtain ⟨⟨⟨hf, pre, step, ok⟩, plain, line, right, col, real, afterLine, tab,
+      ⟨fl, nz, pc, ic, ok', kl, behind, pos, rc⟩, lv⟩, tail⟩ := h
+    obtain ⟨f, b, a⟩ := ready
+    have key := f.nested hf pre step plain line right col real afterLine tab
+    exact ih tail ⟨push key (b.step ok) fl nz pc ic kl behind pos rc lv,
+      (b.step ok).step ok', advance (advance a ok) ok'⟩
+
+/-- Trace leg for plain mapping keys along a checked route. A nested key pushes a
+    level. A later key can keep a nonzero level or pop back to an ancestor. -/
+lemma scan_trace {s a r ts} (first : Start s a) (rest : Fits s 2 0 r)
+    (okScan : scan s = .ok ts) : Guarded s 2 r ∧ TraceOf s (tokenEvents ts) := by
+  obtain ⟨lv, hd, ⟨hf, hp, hc, ok⟩, plain, line, hz, ⟨fl, col, pre, ic, ok', kl, behind, hk, right⟩, lv'⟩ := first
+  obtain ⟨frames, b⟩ := seed s lv
+  have key := rootKey_zero frames hf hd hp hc plain line hz
+  have a0 : Accepted s 0 ts := ⟨(s.utf8ByteSize + 1) * 4, okScan⟩
+  exact walk rest ⟨push key (b.step ok) fl col pre ic kl behind hk right lv',
+    (b.step ok).step ok', advance (advance a0 ok) ok'⟩
+
+end
+
+lemma checked {s a r} (h : Start s a ∧ Fits s 2 0 r ∧ (scan s).toOption.isSome = true) :
+    Guarded s 2 r ∧ ∃ ts, scan s = .ok ts ∧ TraceOf s (tokenEvents ts) := by
+  obtain ⟨first, rest, ok⟩ := h
+  cases eq : scan s with
+  | error _ => rw [eq] at ok; contradiction
+  | ok ts =>
+    obtain ⟨guards, trace⟩ := scan_trace first rest eq
+    exact ⟨guards, ts, rfl, trace⟩
+
+lemma empty_trace : Guarded "a:\nb: c" 2 (.empty 'b' 0 (.last 'c')) ∧
+    ∃ ts, scan "a:\nb: c" = .ok ts ∧ TraceOf "a:\nb: c" (tokenEvents ts) := by
+  apply checked (a := 'a')
+  simp only [Fits, Start, Keep, Value, Plain, Colon, Content, IndicatorStep, ContentStep]
+  native_decide
+
+lemma block_trace : Guarded "a: |\n  x\nb: c" 2 (.more '|' 'b' 0 (.last 'c')) ∧
+    ∃ ts, scan "a: |\n  x\nb: c" = .ok ts ∧ TraceOf "a: |\n  x\nb: c" (tokenEvents ts) := by
+  apply checked (a := 'a')
+  simp only [Fits, Start, Keep, Value, Plain, Colon, Content, IndicatorStep, ContentStep]
+  native_decide
+
+lemma alias_trace : Guarded "a: &x\nb: *x" 2 (.more '&' 'b' 0 (.last '*')) ∧
+    ∃ ts, scan "a: &x\nb: *x" = .ok ts ∧ TraceOf "a: &x\nb: *x" (tokenEvents ts) := by
+  apply checked (a := 'a')
+  simp only [Fits, Start, Keep, Value, Plain, Colon, Content, IndicatorStep, ContentStep]
+  native_decide
+
+lemma pop_trace : Guarded "a:\n  b: c\nd: e" 2 (.nested 'b' 2 (.more 'c' 'd' 0 (.last 'e'))) ∧
+    ∃ ts, scan "a:\n  b: c\nd: e" = .ok ts ∧ TraceOf "a:\n  b: c\nd: e" (tokenEvents ts) := by
+  apply checked (a := 'a')
+  simp only [Fits, Start, Enter, Keep, Value, Plain, Colon, Content, IndicatorStep, ContentStep,
+    FlowAdjacency.LastTokenReal]
+  native_decide
+
+lemma deep_trace : Guarded "a:\n  b: c\n  d: e\nf: g # tail" 2 (.nested 'b' 2 (.more 'c' 'd' 2 (.more 'e' 'f' 0 (.last 'g')))) ∧
+    ∃ ts, scan "a:\n  b: c\n  d: e\nf: g # tail" = .ok ts ∧ TraceOf "a:\n  b: c\n  d: e\nf: g # tail" (tokenEvents ts) := by
+  apply checked (a := 'a')
+  simp only [Fits, Start, Enter, Keep, Value, Plain, Colon, Content, IndicatorStep, ContentStep,
+    FlowAdjacency.LastTokenReal]
+  native_decide
+
+lemma mixed_trace : Guarded "a: b\nc: d\ne:\nf: g\nh:" 2 (.more 'b' 'c' 0 (.more 'd' 'e' 0 (.empty 'f' 0 (.more 'g' 'h' 0 .stop)))) ∧
+    ∃ ts, scan "a: b\nc: d\ne:\nf: g\nh:" = .ok ts ∧ TraceOf "a: b\nc: d\ne:\nf: g\nh:" (tokenEvents ts) := by
+  apply checked (a := 'a')
+  simp only [Fits, Start, Keep, Value, Plain, Colon, Content, IndicatorStep, ContentStep]
+  native_decide
+
+lemma twoPops_trace : Guarded "a:\n  b:\n    c: d\n    e: f\n  g: h\ni: j" 2 (.nested 'b' 2 (.nested 'c' 4 (.more 'd' 'e' 4 (.more 'f' 'g' 2 (.more 'h' 'i' 0 (.last 'j')))))) ∧
+    ∃ ts, scan "a:\n  b:\n    c: d\n    e: f\n  g: h\ni: j" = .ok ts ∧ TraceOf "a:\n  b:\n    c: d\n    e: f\n  g: h\ni: j" (tokenEvents ts) := by
+  apply checked (a := 'a')
+  simp only [Fits, Start, Enter, Keep, Value, Plain, Colon, Content, IndicatorStep, ContentStep,
+    FlowAdjacency.LastTokenReal]
+  native_decide
+
+lemma lastEmpty_trace : Guarded "a:" 2 (.stop) ∧
+    ∃ ts, scan "a:" = .ok ts ∧ TraceOf "a:" (tokenEvents ts) := by
+  apply checked (a := 'a')
+  simp only [Fits, Start, Plain, Colon, Content, IndicatorStep, ContentStep]
+  native_decide
+
+lemma comment_trace : Guarded "a: b # comment" 2 (.last 'b') ∧
+    ∃ ts, scan "a: b # comment" = .ok ts ∧ TraceOf "a: b # comment" (tokenEvents ts) := by
+  apply checked (a := 'a')
+  simp only [Fits, Start, Value, Plain, Colon, Content, IndicatorStep, ContentStep]
+  native_decide
+
+/- The following position-specific checks additionally pin the frame stack and
+    the guard at the named intermediate state. -/
 lemma finish {s : String} {t : ScannerState} (h : TFrames0 (origin s) t)
     (hd : t.directivesPresent = false) (he : t.offset ≥ t.input.utf8ByteSize) :
     TraceOf s (tokenEvents t.tokens) := by
@@ -66,33 +297,11 @@ def Target (s : String) (i : Nat) : Prop :=
 
 def output (s : String) : Array (Positioned YamlToken) := (scan s).toOption.getD #[]
 
-
-/-- Scanner facts only. All surface and frame conclusions are proved below. -/
-def Content (s : String) (i : Nat) (c : Char) : Prop :=
-  let x := run s i
-  let y := run s (i+1)
-  x.flowLevel = 0 ∧ scanNextToken_preprocess x = .ok (some (prep x, c)) ∧
-    ContentStep (prep x) y c ∧ scanNextToken x = .ok (some y)
-
-def Colon (s : String) (i k : Nat) : Prop :=
-  let x := run s i
-  let p := prep x
-  let y := run s (i+1)
-  x.flowLevel = 0 ∧ x.col ≠ 0 ∧ scanNextToken_preprocess x = .ok (some (p, ':')) ∧
-    IndicatorStep p y ':' ∧ scanNextToken x = .ok (some y) ∧
-    p.simpleKey.pos.line = p.line ∧ p.simpleKey.pos.offset ≠ p.offset ∧
-    p.simpleKey.pos.col = k ∧ k < p.col
-
 def First (s : String) : Prop :=
   let x := run s 0
   levelsOf x = [] ∧ x.allowDirectives = true ∧ Content s 0 'a' ∧
     (run s 1).line = (prep x).line ∧ (prep x).col = 0 ∧ Colon s 1 0 ∧
     levelsOf (run s 2) = FrameLevel.map 0 :: levelsOf (run s 1)
-
-def Value (s : String) (i k : Nat) (c : Char) : Prop :=
-  let x := run s i
-  Content s i c ∧ (prep x).currentIndent < ((prep x).col : Int) ∧
-    k < (prep x).col ∧ '\t' ∉ x.input.toList
 
 def Pop (s : String) : Prop :=
   let x := run s 2
@@ -158,7 +367,6 @@ lemma nested {s : String} (h : First s ∧ Pop s ∧ Value s 4 2 'c' ∧ Last s 
   have key := f.nested hf pre step (by decide) line r col real later tab
   have inner := push key (b.step ok) fl nz pc ic kl behind pos right lv
   exact ⟨afterValue inner ((b.step ok).step ok') rest, twoLevels⟩
-
 
 lemma empty_keep : Target "a:\nb: c" 4 := by
   have h : First "a:\nb: c" ∧ (run "a:\nb: c" 2).col ≠ 0 ∧ Last "a:\nb: c" 2 'b' 'c' := by

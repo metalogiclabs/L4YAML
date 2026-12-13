@@ -1856,6 +1856,16 @@ lemma TPendingNode.contentPark {sp_start sp_block sp_scan : SurfPos} {sc : Scann
   | pendingBlockContent _ _ sp_gram _ _ _ h_closable _ h_run _ h_off =>
     exact .inr (.inr (.inr ⟨sp_gram, h_closable, h_run, h_off⟩))
 
+/-- Unwinding adds only silent block-end tokens, preserving events and held handles. -/
+lemma goOut_unwindIndents (s : ScannerState) (col : Int) (p : List String) :
+    goOut (unwindIndents s col).tokens.toList p = goOut s.tokens.toList p := by
+  obtain ⟨ends, he, hs⟩ := unwindIndents_tokens_append s col
+  rw [he, goOut_append]
+  have h : goOut ends (goOut s.tokens.toList p).2 = ([], (goOut s.tokens.toList p).2) := by
+    simpa using goOut_blockEnds ends hs [] (goOut s.tokens.toList p).2
+  rw [h]
+  simp
+
 /-- **Preprocessing is silent** (item 566): its writers are the armed unwind (`blockEnd`s) and the
 save (two placeholders); neither has an event, so the token events ride it. -/
 lemma preprocess_goOut {sc s_prep : ScannerState} {c : Char}
@@ -1869,12 +1879,7 @@ lemma preprocess_goOut {sc s_prep : ScannerState} {c : Char}
   have h_u : goOut s_u.tokens.toList [] = goOut sc.tokens.toList [] := by
     rcases h_cases with rfl | rfl
     · rw [h_skip]
-    · obtain ⟨ends, he, hall⟩ := unwindIndents_tokens_append s_skip (s_skip.col : Int)
-      show goOut (unwindIndents s_skip (s_skip.col : Int)).tokens.toList [] = _
-      rw [he, goOut_append, h_skip]
-      have := goOut_blockEnds ends hall [] (goOut sc.tokens.toList []).2
-      rw [List.append_nil] at this
-      rw [this]; simp [goOut]
+    · rw [goOut_unwindIndents, h_skip]
   rw [h_close, ← h_u]
   unfold saveSimpleKey
   split
@@ -4458,7 +4463,7 @@ lemma keyStay_of_finished_precise {sp_start sp_block sp_scan sp_gram : SurfPos}
     (h_gate : sp_gram = sp_scan → sc.col ≠ 0 →
       ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#')) :
     TKeyStay0 sp_start s' ∨ (sc.col ≠ 0 ∧ sc.col ≤ s_prep.col) ∨
-      ∃ sp_prep sp_l, ScannerSurfCorr s_prep sp_prep ∧ GStar SSWhite sp_l sp_prep ∧
+      '\t' ∈ sc.input.toList ∧ ∃ sp_prep sp_l, ScannerSurfCorr s_prep sp_prep ∧ GStar SSWhite sp_l sp_prep ∧
         ∃ sa sb, GStar SSWhite sp_l sa ∧ SSWhite sa sb ∧ sa.chars.head? = some '\t' ∧
           GStar SSWhite sb sp_prep := by
   have h_fl : s_prep.flowLevel = 0 := by rw [preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
@@ -4496,7 +4501,12 @@ lemma keyStay_of_finished_precise {sp_start sp_block sp_scan sp_gram : SurfPos}
           { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).indents =
             s_prep.indents := by split <;> rfl
       rw [h_kc, ← h_colk, ← h_top]; unfold levelsOf; rw [h2, h3]
-    · exact .inr (.inr ⟨_, _, hcorr_prep, h_ws, h_tab⟩)
+    · refine .inr (.inr ⟨?_, _, _, hcorr_prep, h_ws, h_tab⟩)
+      obtain ⟨_, _, hw, _, ht, _⟩ := h_tab
+      have hs := (SurfaceSpan.gstar_suffix (fun _ _ => SurfaceSpan.sswhite_suffix) hw).trans h_suf
+      obtain ⟨pre, hp, _⟩ := h_corr.input_prefix
+      rw [hp]
+      exact List.mem_append_right _ (hs.subset (List.mem_of_mem_head? ht))
   · have hw := gstar_white_col_le h_ws
     rw [h_corr.col_eq, hcorr_prep.col_eq] at hw
     exact .inr (.inl ⟨by rwa [← h_corr.col_eq], hw⟩)
@@ -4526,7 +4536,7 @@ lemma keyStay_of_finished {sp_start sp_block sp_scan sp_gram : SurfPos}
     h_top h_closable h_run h_gate with h | h | h
   · exact .inl h
   · exact .inr (.inl (by rw [h_corr.col_eq]; exact h.1))
-  · exact .inr (.inr h)
+  · exact .inr (.inr h.2)
 
 /-- **The root key off the frames' depth-0 state** (item 619): where directives are allowed (the seed, behind
 `...`) a one-line plain scalar at a line's indentation parks as the key's state; the rest is a tab
@@ -4812,7 +4822,7 @@ lemma keyStay_precise {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Ch
     (h_line : s'.line = s_prep.line)
     (h_top : levelsOf s_prep = FrameLevel.map s_prep.col :: ks) :
     TKeyStay0 sp_start s' ∨ (sc.col ≠ 0 ∧ sc.col ≤ s_prep.col) ∨
-      ∃ sp_prep sp_l, ScannerSurfCorr s_prep sp_prep ∧ GStar SSWhite sp_l sp_prep ∧
+      '\t' ∈ sc.input.toList ∧ ∃ sp_prep sp_l, ScannerSurfCorr s_prep sp_prep ∧ GStar SSWhite sp_l sp_prep ∧
         ∃ sa sb, GStar SSWhite sp_l sa ∧ SSWhite sa sb ∧ sa.chars.head? = some '\t' ∧
           GStar SSWhite sb sp_prep := by
   obtain ⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, h_bdp, h_e, h_base, h_mono⟩ := hT
@@ -4833,7 +4843,7 @@ lemma keyStay_precise {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Ch
         ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#')) →
       TSLYamlStream sp_start sc sp_blockT ev_c ev [] →
       TKeyStay0 sp_start s' ∨ (sc.col ≠ 0 ∧ sc.col ≤ s_prep.col) ∨
-      ∃ sp_prep sp_l, ScannerSurfCorr s_prep sp_prep ∧ GStar SSWhite sp_l sp_prep ∧
+      '\t' ∈ sc.input.toList ∧ ∃ sp_prep sp_l, ScannerSurfCorr s_prep sp_prep ∧ GStar SSWhite sp_l sp_prep ∧
         ∃ sa sb, GStar SSWhite sp_l sa ∧ SSWhite sa sb ∧ sa.chars.head? = some '\t' ∧
           GStar SSWhite sb sp_prep :=
     fun {_} close run gate stream =>
@@ -4882,7 +4892,7 @@ lemma keyStay_at_zero {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Ch
   rcases keyStay_precise hT h0 h_key h_pre h_c h_plain h_line h_top with h | h | h
   · exact h
   · omega
-  · obtain ⟨_, _, hc, _, _, _, _, hstep, _, hws⟩ := h
+  · obtain ⟨_, _, hc, _, _, _, _, hstep, _, hws⟩ := h.2
     have hle := gstar_white_col_le hws
     rw [hc.col_eq, hz] at hle
     cases hstep <;> simp at hle
@@ -5100,11 +5110,57 @@ lemma keepEntry {sp : SurfPos} {sc p key q t : ScannerState} {c : Char} {ks : Li
 
 end ContentFold
 
+/-- Only preprocessing can end the scan. All successful dispatches return a state. -/
+lemma preprocess_none_of_scanNextToken_none {sc : ScannerState} (h : scanNextToken sc = .ok none) :
+    scanNextToken_preprocess sc = .ok none := by
+  unfold scanNextToken at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  split at h
+  · contradiction
+  · split at h
+    · assumption
+    · repeat' split at h <;> try cases h
+
+/-- The indentation unwind and terminal marker do not change the token events. -/
+lemma unwind_streamEnd_events (sc : ScannerState) :
+    tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens = tokenEvents sc.tokens := by
+  have hu := goOut_unwindIndents sc (-1) []
+  have h : goOut ((unwindIndents sc (-1)).emit .streamEnd).tokens.toList [] =
+      goOut sc.tokens.toList [] := by
+    rcases he : goOut sc.tokens.toList [] with ⟨ev, p⟩
+    exact TPendingNode.events_emit (unwindIndents sc (-1)) .streamEnd rfl (by decide) (by intro h p; simp)
+      ev (hu.trans he)
+  simp only [tokenEvents_eq_goOut]
+  rw [h]
+
+/-- **End of input for `scanLoop_trace_of_gap`.** As at a document marker, close the park
+over the landing. A scalar may already have consumed the space before a trailing comment,
+so read [79] from the start of the park's white run. -/
+lemma finish_of_tdepth0 {sp_start : SurfPos} {sc : ScannerState}
+    (hD : TDepth0 sp_start sc) (hclear : sc.directivesPresent = false)
+    (hnone : scanNextToken sc = .ok none) :
+    ∃ col, TLYamlStream sp_start ⟨[], col⟩
+      (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens) := by
+  obtain ⟨b, bl, sn, ec, eo, p, hS, hP, hcorr, hflag⟩ := hD
+  have hb : b = false := by
+    cases b with
+    | false => rfl
+    | true => have := hflag rfl; simp [hclear] at this
+  subst b
+  obtain ⟨⟨cs, col⟩, hfrom, hchars, hok⟩ :=
+    L4YAML.Proofs.StreamAccum.preprocess_none_ssl_comments sc sn hcorr (preprocess_none_of_scanNextToken_none hnone)
+  change cs = [] at hchars
+  subst cs
+  obtain ⟨rfl, ht⟩ := TPendingNode.close_landing hS hP hcorr (sp_mid := ⟨[], col⟩)
+    (fun _ hrun hgate => L4YAML.Proofs.PreprocessProduction.SSLCommentsFrom_at_park hcorr hrun hgate hfrom hok)
+  rw [unwind_streamEnd_events, hS.total]
+  exact ⟨col, ht⟩
+
 /-- **What `scan_trace` still owes.**  `B` is what the block steps need beside `TDepth0` (the
 frames tied to `sc.indents`, the saved key's slots); `BF` is the part of it frozen across a flow
 collection.  Both must be projections of the scanner state (Rule 8); neither is chosen here.  The
 fold's state inside a flow collection is `FlowInv ∧ BF`, at depth 0 `Depth0 ∧ B`; the flow step, the
-`Depth0` half of its close, and the S side and the bundle of a block step are the fold's. -/
+`Depth0` half of its close, the S side and the bundle of a block step, and EOF are the fold's. -/
 structure ScanTraceGap (B BF : ScannerState → Prop) (input : String) : Prop where
   /-- The seed satisfies the block side's extra invariant. -/
   seed : B (scanSeed input)
@@ -5132,12 +5188,6 @@ structure ScanTraceGap (B BF : ScannerState → Prop) (input : String) : Prop wh
   /-- The `]` / `}` that returns to depth 0: the block side thaws. -/
   flowClose : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → s'.flowLevel = 0 →
     Depth0 ⟨input.toList, 0⟩ s' → BF sc → B s'
-  /-- The end of input: the park closes and the unwind's tokens add no event. -/
-  finish : ∀ sc, scanNextToken sc = .ok none → sc.flowLevel = 0 → sc.directivesPresent = false →
-    scanLoop_checkDanglingNode sc = .ok () → scanLoop_checkFlowValueIndent sc = .ok () →
-    Depth0 ⟨input.toList, 0⟩ sc ∧ B sc →
-    ∃ col, TLYamlStream ⟨input.toList, 0⟩ ⟨[], col⟩
-      (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens)
 
 /-- The loop: the state rides every step, the end of input closes it. -/
 lemma scanLoop_trace_of_gap {B BF : ScannerState → Prop} {input : String}
@@ -5163,13 +5213,13 @@ lemma scanLoop_trace_of_gap {B BF : ScannerState → Prop} {input : String}
       rename_i h_dir
       split at h
       · simp at h
-      rename_i u1 h_dn
+      rename_i u1 _
       split at h
       · simp at h
-      rename_i u2 h_fv
+      rename_i u2 _
       cases u1; cases u2
       have h_fl0 : sc.flowLevel = 0 := by omega
-      have := g.finish sc h_none h_fl0 (by simpa using h_dir) h_dn h_fv (h0 h_fl0)
+      have := finish_of_tdepth0 (h0 h_fl0).1.1 (by simpa using h_dir) h_none
       simp only [Except.ok.injEq] at h
       rw [← h]; exact this
     · rename_i s' h_some
