@@ -1,7 +1,7 @@
-name: Qualify later-entry proofs on updated PR 481
+name: Qualify EOF closure after PR 476
 on:
   push:
-    branches: [test/qualify-later-entry]
+    branches: [test/qualify-eof-after-476]
 permissions:
   contents: read
 jobs:
@@ -11,9 +11,9 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: a0a758a372792c8a03d4b7de2df0e6a05df8ebac
-      TREE: e6d89b4b961b326a0fb901885e7d3edd647753db
-      OWNER: 4b3ae3e419608299cb9bcf95c935927071a458b0
+      SOURCE: d9d5ae91fccb23d5f4edb97107dc0b758921fb22
+      TREE: fa4c8fd0d50067c593d7fc664339dbe6662624a9
+      OWNER: 8d2456ce50cf86f47d6895671293fa8f10520b43
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: a0a758a372792c8a03d4b7de2df0e6a05df8ebac
+          ref: d9d5ae91fccb23d5f4edb97107dc0b758921fb22
           fetch-depth: 16
           submodules: recursive
           path: source
@@ -33,7 +33,7 @@ jobs:
           set -Eeuo pipefail
           mkdir -p ../results
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          git merge-base --is-ancestor 4b3ae3e419608299cb9bcf95c935927071a458b0 HEAD
+          git merge-base --is-ancestor 8d2456ce50cf86f47d6895671293fa8f10520b43 HEAD
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git merge-base --is-ancestor "$OWNER" HEAD
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json
@@ -42,8 +42,8 @@ jobs:
           git submodule update --init --recursive
           git rev-parse HEAD HEAD^{tree} | tee ../results/qualified-source.txt
           git submodule status --recursive | tee ../results/submodules.txt
-          git diff --exit-code 4b3ae3e419608299cb9bcf95c935927071a458b0 HEAD -- DOCS.md
-          git diff --check 4b3ae3e419608299cb9bcf95c935927071a458b0 HEAD
+          git diff --exit-code 8d2456ce50cf86f47d6895671293fa8f10520b43 HEAD -- DOCS.md
+          git diff --check 8d2456ce50cf86f47d6895671293fa8f10520b43 HEAD
           git diff --binary "$OWNER" HEAD > ../results/source.patch
           git bundle create ../results/source.bundle HEAD "^$OWNER"
           git bundle verify ../results/source.bundle
@@ -104,25 +104,30 @@ jobs:
           lake env lean ../evidence/Research/SavedKey/Axioms.lean > ../results/saved-key-axioms.log 2>&1
           lake env lean ../evidence/Research/SavedKey/Audit.lean > ../results/saved-key-audit.log 2>&1
           lake env lean ../evidence/Research/SavedKey/Spend.lean > ../results/spend.log 2>&1
-          cat > ../LaterAudit.lean <<'LEAN'
+          cat > ../EOF.lean <<'LEAN'
+          import Lean
           import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          #print axioms ValueFrames
-          #print axioms keyColon_of_keyFramesOn_precise
-          #print axioms keyColon_of_keyFramesOn
-          #print axioms keyStay_of_finished_precise
-          #print axioms keyStay_of_finished
-          #print axioms keyStay_precise
-          #print axioms keyStay_at_zero
-          #print axioms keyAtStart_of_content
-          #print axioms guarded_keyColon_of_keyStay0
-          #print axioms ValueFrames.content
-          #print axioms ValueFrames.nested
-          #print axioms rootKey_zero
-          #print axioms keepEntry
+          open Lean L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          
+          run_cmd do
+            let env ← getEnv
+            let fields := (getStructureFields env ``ScanTraceGap).toList
+            logInfo m!"ScanTraceGap fields: {fields}"
+            unless fields == [`seed, `block, `flowOpen, `flowStep, `flowClose] do
+              throwError "unexpected scanner-trace fields"
+            for n in [``goOut_unwindIndents, ``preprocess_none_of_scanNextToken_none,
+                ``unwind_streamEnd_events, ``finish_of_tdepth0] do
+              let ax ← Lean.collectAxioms n
+              logInfo m!"{n} uses {ax}"
+              unless ax.all (#[`propext, `Classical.choice, `Quot.sound].contains ·) do
+                throwError "unexpected axiom in {n}"
+            let some ci := env.find? ``scanLoop_trace_of_gap | throwError "missing scanner fold"
+            let some body := ci.value? (allowOpaque := true) | throwError "missing fold proof"
+            unless body.getUsedConstants.contains ``finish_of_tdepth0 do
+              throwError "fold never calls finish_of_tdepth0"
+            logInfo "The scanner fold consumes finish_of_tdepth0."
           LEAN
-          lake env lean ../LaterAudit.lean | tee ../results/later-axioms.log
-          if grep -E "sorryAx|StreamBridge.*native_decide" ../results/later-axioms.log; then exit 1; fi
+          lake env lean ../EOF.lean | tee ../results/eof-audit.log
           cat ../results/{strict-native,hygiene,spend,dashboard-diff}.log
           tail -1 ../results/saved-key-audit.log
           test "$(git rev-parse HEAD)" = "$SOURCE"
@@ -142,6 +147,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: later-entry-evidence
+          name: eof-476-evidence
           path: results/
           if-no-files-found: error
