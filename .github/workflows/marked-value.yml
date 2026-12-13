@@ -1,0 +1,73 @@
+name: Check explicit landings on both sequence parks
+on:
+  push:
+    branches: [test/sequence-owner-check]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      LEAN_NUM_THREADS: 3
+    defaults:
+      run:
+        shell: bash
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f5b9d8b1de530a7c3e5371e2efc00d51015c3db5
+          fetch-depth: 20
+          path: source
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify the proof source and toolchain
+        run: |
+          test "$(git rev-parse HEAD^{tree})" = 5202692007f9d5b32fee415042480047221b457b
+          git diff --check HEAD^ HEAD
+          git diff --exit-code HEAD^ HEAD -- . ':(exclude)L4YAML/Proofs/Production/StreamAccum.lean' ':(exclude)Tests/Guards/Proofs/*.lean'
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: marked-value-${{ github.sha }}
+          restore-keys: |
+            marked-value-
+            scanner-eof-current-436-49173962631
+            scanner-eof-current-436-
+      - name: Build the changed production proof
+        run: |
+          lake build +L4YAML.Proofs.Production.StreamAccum:olean
+          git diff --exit-code
+      - name: Check the new dependency and the remaining fallback
+        run: |
+          cat > ../Marked.lean <<'LEAN'
+          import Lean
+          import L4YAML.Proofs.Production.StreamAccum
+          open Lean L4YAML.Proofs.StreamAccum
+          #print axioms accum_block_on_closeThenBlock
+          #print axioms accum_block_pending
+          #print axioms accum_block_on_pendingBlock
+          #print axioms accum_block_on_pendingBlockContent
+          run_cmd do
+            let env ← getEnv
+            for n in [``accum_block_on_pendingBlock, ``accum_block_on_pendingBlockContent] do
+              let some c := env.find? n | throwError "missing consumer"
+              let some v := c.value? (allowOpaque := true) | throwError "missing body"
+              for fn in [``ValueTail.stamp_marked, ``RegisterWitness.MarkedColsIn.mem, ``KeyFrames.close, ``block_dispatch_deferred_stamp_nopack] do
+                unless v.getUsedConstants.contains fn do throwError "missing {fn} in {n}"
+                logInfo m!"{n} uses {fn}"
+          run_cmd do
+            let env ← getEnv
+            let some c := env.find? ``accum_block_on_closeThenBlock | throwError "missing consumer"
+            let some v := c.value? (allowOpaque := true) | throwError "missing body"
+            let deps := v.getUsedConstants
+            unless deps.contains ``ValueTail.stamp_marked do throwError "no actual owner lookup"
+            if env.contains `L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol then throwError "off-column fallback remains"
+            unless deps.contains ``block_dispatch_deferred_stamp_nopack do throwError "missing negative control"
+          LEAN
+          lake env lean ../Marked.lean | tee ../audit.log
+          ! grep sorryAx ../audit.log
