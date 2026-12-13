@@ -162,7 +162,7 @@ jobs:
               · simp at run
               split at run
               · simp at run
-              have ht := finish_of_tdepth0 hf.depth0 (by simpa using hdir) hNone
+              have ht := finish_of_tdepth0 hf.depth0 (by simpa [post] using hdir) hNone
               simp only [Except.ok.injEq] at run
               rw [← run]
               exact ht
