@@ -1,4 +1,4 @@
-name: Qualify guarded value tails d9686a6121
+name: Qualify guarded value tails 4bc5a94c8b
 on:
   push:
     branches: [test/guard-validation]
@@ -11,9 +11,9 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: d9686a61216a8f2a62c525e8a0fc4392cf8ca3a3
-      TREE: 6965da6fc9c8ede7b36b7daec45a806ec4727fb7
-      OWNER: 0b473929eda9fbcb29d83feb39a190c98a01c532
+      SOURCE: 4bc5a94c8bc22302ec4758ccdc98b3d74e558b65
+      TREE: 46fc963bd7b64fdd07f171cb869de1994bd2e87e
+      OWNER: 8c4742a4f10edb51635d15415d79357955757ff6
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: d9686a61216a8f2a62c525e8a0fc4392cf8ca3a3
+          ref: 4bc5a94c8bc22302ec4758ccdc98b3d74e558b65
           fetch-depth: 16
           submodules: recursive
           path: source
@@ -33,7 +33,7 @@ jobs:
           set -Eeuo pipefail
           mkdir -p ../results
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          git merge-base --is-ancestor 0b473929eda9fbcb29d83feb39a190c98a01c532 HEAD
+          git merge-base --is-ancestor 8c4742a4f10edb51635d15415d79357955757ff6 HEAD
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git merge-base --is-ancestor "$OWNER" HEAD
           git diff --exit-code "$OWNER" HEAD -- lean-toolchain lake-manifest.json
@@ -42,7 +42,7 @@ jobs:
           git submodule update --init --recursive
           git rev-parse HEAD HEAD^{tree} | tee ../results/qualified-source.txt
           git submodule status --recursive | tee ../results/submodules.txt
-          git diff --check 0b473929eda9fbcb29d83feb39a190c98a01c532 HEAD
+          git diff --check 8c4742a4f10edb51635d15415d79357955757ff6 HEAD
           git diff --binary "$OWNER" HEAD > ../results/source.patch
           git bundle create ../results/source.bundle HEAD "^$OWNER"
           git bundle verify ../results/source.bundle
