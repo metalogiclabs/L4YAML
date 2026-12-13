@@ -1,0 +1,91 @@
+name: Preserve the optional premise at the prepared column
+on:
+  push:
+    branches: [test/prepared-column-readings]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      LEAN_NUM_THREADS: 3
+    defaults:
+      run:
+        shell: bash
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 310ef1978e0f3d54547015ca93a5191ba6cb69a1
+          fetch-depth: 20
+          path: source
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify the proof source and toolchain
+        run: |
+          test "$(git rev-parse HEAD^{tree})" = 3556314c827dd6ea674f15e2e7f69d6ea5950f39
+          git diff --check HEAD^ HEAD
+          git diff --exit-code HEAD^ HEAD -- . ':(exclude)L4YAML/Proofs/Production/StreamAccum.lean' ':(exclude)Tests/Guards/Proofs/*.lean'
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: marked-value-${{ github.sha }}
+          restore-keys: |
+            marked-value-
+            scanner-eof-current-436-49173962631
+            scanner-eof-current-436-
+      - name: Build the changed production proof
+        run: |
+          lake build +L4YAML.Proofs.Production.StreamAccum:olean
+          git diff --exit-code
+      - name: Check the new dependency and the remaining fallback
+        run: |
+          cat > ../Marked.lean <<'LEAN'
+          import Lean
+          import L4YAML.Proofs.Production.StreamAccum
+          open Lean L4YAML.Proofs.StreamAccum
+          #print axioms accum_block_on_closeThenBlock
+          #print axioms accum_block_pending
+          run_cmd do
+            let env ← getEnv
+            let some c := env.find? ``accum_block_on_closeThenBlock | throwError "missing consumer"
+            let some v := c.value? (allowOpaque := true) | throwError "missing body"
+            let deps := v.getUsedConstants
+            unless deps.contains ``ValueTail.stamp_marked do throwError "no actual owner lookup"
+            if env.contains `L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol then throwError "off-column fallback remains"
+            unless deps.contains ``block_dispatch_deferred_stamp_nopack do throwError "missing negative control"
+          LEAN
+          lake env lean ../Marked.lean | tee ../audit.log
+          ! grep sorryAx ../audit.log
+      - name: Collect all guard differences in one pass
+        run: |
+          mkdir -p ../readings
+          # Collect discrepancies as errors without stopping at the first discrepancy in each module.
+          for f in Tests/Guards/Proofs/*.lean; do
+            if grep -q 'throwError .*moved' "$f"; then
+              sed -i -E '/^ +throwError ".*(moved|expected:|changed|drifted)/s/throwError /logError /' "$f"
+            fi
+          done
+          git diff -- Tests/Guards > ../readings/instrumentation.patch
+          rc=0
+          lake build Tests.Guards > ../readings/observed.log 2>&1 || rc=$?
+          git restore Tests/Guards
+          git diff --exit-code
+          grep -E -A7 '^error: ' ../readings/observed.log | cut -c1-800 | head -500 || true
+          exit "$rc"
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: source/.lake
+          key: prepared-readings-${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: marked-census
+          path: |
+            audit.log
+            readings/
