@@ -1,0 +1,65 @@
+name: Flow-close proof on item 644
+on:
+  push:
+    branches: [test/flow-503-qualification]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      LEAN_NUM_THREADS: 3
+    defaults:
+      run:
+        shell: bash
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4deb87ca1d2cd3dc53c4f915d1a36439a8e07ddb
+          fetch-depth: 20
+          path: source
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify the proof source and toolchain
+        run: |
+          test "$(git rev-parse HEAD^{tree})" = f693d8469eeeb1a88ebcbbb6c9ab3ec35df09a3b
+          git diff --check HEAD^ HEAD
+          git diff --exit-code HEAD^ HEAD -- . ':(exclude)L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean' ':(exclude)Tests/AdversarialInstantiation.lean'
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: marked-value-${{ github.sha }}
+          restore-keys: |
+            flow-503-
+            marked-value-
+            scanner-eof-current-436-49173962631
+            scanner-eof-current-436-
+      - name: Check item 644 through the executed close
+        run: |
+          lake build +L4YAML.Proofs.Serialization.TraceOf.StreamBridge:olean
+          cat > ../Use.lean <<'LEAN'
+          import Lean
+          import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          open Lean L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          #print axioms flowKey_of_steps
+          run_cmd do
+            let env ← getEnv
+            for (n,m) in [(``scanLoop_trace_of_gap, ``flowKeyClose_of_step), (``flowKeyClose_of_step,``keyFrames_of_flowClosed_line), (``keyFrames_of_flowClosed_line,``not_breakBetween_of_line), (``scanLoop_trace_of_gap,``FramedColon.frames)] do
+              let some ci := env.find? n | throwError "missing {n}"
+              let some v := ci.value? (allowOpaque := true) | throwError "absent proof"
+              unless v.getUsedConstants.contains m do throwError "no direct use of {m} in {n}"
+              logInfo m!"{n} uses {m}"
+          LEAN
+          lake env lean ../Use.lean
+      - name: Check the witnesses
+        run: lake build Tests.AdversarialInstantiation
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: source/.lake
+          key: flow-503-${{ github.sha }}
