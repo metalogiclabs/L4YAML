@@ -1,4 +1,4 @@
-name: Check value-chain ownership on f71d9ab4
+name: Qualify guarded tail on f71d9ab4
 on:
   push:
     branches: [test/qualification-guarded-reader-497]
@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 1c63e714eb382ccfe77042b93c4bc1e73305b7a7
-      TREE: c73b8efb267494e9afc0bfad53134b59b3f8d576
+      SOURCE: 48f61451096c7ac99b48f8f34385e7f5c05e4942
+      TREE: 03e643bb2aa6a713713790bb1f7cc7cdab81f652
       OWNER: f71d9ab459c0d1573c66b66e04261e42f798a18b
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 1c63e714eb382ccfe77042b93c4bc1e73305b7a7
+          ref: 48f61451096c7ac99b48f8f34385e7f5c05e4942
           fetch-depth: 16
           submodules: recursive
           path: source
@@ -57,94 +57,100 @@ jobs:
           path: source/.lake
           key: scanner-eof-current-436-${{ github.run_id }}
           restore-keys: |
-            scanner-eof-current-436-49168819507
-            scanner-eof-current-436-49171686307
+            scanner-eof-current-436-49173962631
+            scanner-eof-current-436-49173794005
             scanner-eof-current-436-49154759545
             saved-key-counts-
             saved-key-census-
             scanner-eof-current-436-
-      - name: Check the ownership theorem and counterexamples
+      - name: Full default and census-input builds
         working-directory: source
         run: |
           set -Eeuo pipefail
-          lake build +L4YAML.Proofs.Production.StreamAccum:olean > ../results/production.log 2>&1
-          cat > ../results/Ownership.lean <<'LEAN'
-          import L4YAML.Proofs.Production.StreamAccum
-          open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs
-          open StreamAccum RegisterWitness
-          namespace Ownership
-          set_option maxRecDepth 8192
-          set_option maxHeartbeats 6000000
-          
-          def seed (src : String) := (ScannerState.mk' src).emit .streamStart
-          def step (s : ScannerState) := (scanNextToken s).toOption.join.getD s
-          def first := step (seed "? ?\n: w")
-          def second := step first
-          def prep (s : ScannerState) := ((scanNextToken_preprocess s).toOption.join.getD (s,' ')).1
-          
-          lemma actual (s : ScannerState) (ok : (scanNextToken s).toOption.join.isSome = true) :
-              scanNextToken s = .ok (some (step s)) := by
-            unfold step
-            cases e : scanNextToken s with
-            | error => simp [e, Except.toOption] at ok
-            | ok v => cases v <;> simp [e, Except.toOption] at ok ⊢
-          
-          -- The scanner keeps both questions. The live stamp after preprocessing
-          -- names the outer one, even though the inner one is the most recent.
-          lemma nested :
-              scanNextToken (seed "? ?\n: w") = .ok (some first) ∧
-              scanNextToken first = .ok (some second) ∧
-              scanNextToken second = .ok (some (step second)) ∧
-              markedCols second = [0, 2] ∧
-              (prep second).peek? = some ':' ∧ (prep second).col = 0 ∧
-              (prep second).explicitKeyLine ≠ none ∧ (prep second).explicitKeyCol = 0 ∧
-              (scanValueClearKey (prep second)).simpleKey.possible = false ∧
-              (prep second).col ∉ [2] := by
-            refine ⟨actual _ ?_, actual _ ?_, actual _ ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
-          
-          -- These refute implications on the current *types*. They do not assert
-          -- that a particular proof term chose a particular disjunct.
-          lemma pack_does_not_refuse : ¬ (∀ sc, PackAlt sc → ExplicitValueRefused sc) := by
-            intro h
-            have live : second.explicitKeyLine ≠ none := by decide +kernel
-            exact live (h second trivial)
-          
-          lemma key_does_not_refuse : ¬ (∀ sc, KeyPackPunt sc →
-              (scanNextToken sc).toOption.join.isSome = true → sc.peek? ≠ some ':') := by
-            intro h
-            let s := step (step (step (seed "[a]: b")))
-            exact h s .noKeyContext (by unfold s; decide +kernel) (by unfold s; decide +kernel)
-          
-          -- Even on this actual scanner trace, the value-chain premise alone
-          -- gives no information about membership at the landing.
-          lemma weak_chain (P : Nat → Prop) :
-              (∃ ns : List Nat, ∀ k ∈ ns, P k) ∧ (prep second).col ∈ markedCols second ∧
-              ¬ (∀ ns : List Nat, (∀ k ∈ ns, P k) → (prep second).col ∈ ns) := by
-            have zero : (prep second).col = 0 := by decide +kernel
-            have marks : markedCols second = [0,2] := by decide +kernel
-            exact ⟨⟨[], fun _ h => (List.not_mem_nil h).elim⟩, by simp [zero,marks],
-              fun h => List.not_mem_nil (h [] fun _ h' => (List.not_mem_nil h').elim)⟩
-          
-          -- Uniform in scanner state and grammar continuation. The owner may be
-          -- the current entry or any enclosing entry, including after a dedent.
-          lemma spend {sc s : ScannerState} {k n : Nat} {ns : List Nat} {P : Nat → Prop}
-              (hp : scanNextToken_preprocess sc = .ok (some (s, ':')))
-              (hs : PendingKeySound.Sound sc) (hm : IndentStackMono.Mono sc)
-              (hf : s.inFlow = false) (hc : s.col = k)
-              (hl : s.explicitKeyLine ≠ none) (he : (s.col : Int) = s.explicitKeyCol)
-              (dom : MarkedColsIn sc (n :: ns)) (own : P n) (up : ∀ v ∈ ns, P v) : P k :=
-            dom.relay (frameChainCons own up) k (ValueTail.stamp_marked hp hs hm hf hc hl he)
-          
-          #print axioms spend
-          #print axioms weak_chain
-          #print axioms nested
-          #print axioms pack_does_not_refuse
-          #print axioms key_does_not_refuse
-          end Ownership
-          LEAN
-          lake env lean ../results/Ownership.lean | tee ../results/ownership.log
-          ! grep -q sorryAx ../results/ownership.log || exit 1
+          lean --version > ../results/lean-version.txt
+          lake build > ../results/default-build.log 2>&1 || { grep -A4 "^error" ../results/default-build.log | head -100; exit 1; }
+          tail -1 ../results/default-build.log
+          lake build tests demo limittests L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > ../results/extra-build.log 2>&1
+          src=L4YAML/Proofs/Production/StreamAccum.lean
+          obj=.lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.olean
+          if [ "$src" -nt "$obj" ]; then
+            rm -f "$obj" .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.trace
+            lake build +L4YAML.Proofs.Production.StreamAccum:olean > ../results/fresh-ranges.log 2>&1
+            test "$obj" -nt "$src"
+            lake build > ../results/fresh-default-build.log 2>&1
+          fi
+      - name: Collect downstream readings in a separate directory after a failed build
+        if: failure()
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          test -f ../results/default-build.log
+          export LEAN_PATH="$(pwd)/../measure:$(lake env printenv LEAN_PATH)"
+          mkdir -p ../measure
+          cp -a .lake/build/lib/lean/Tests ../measure/
+          for name in CloseLandingWidth CloseSplitFrames CloseStackCover PuntCoverInputs ValueLinePacks PaidLeafDelta ValueLineOrigins; do
+            f=Tests/Guards/Proofs/$name
+            sed -E '/pinned \{exp.length\}| moved:|moved under this pass:/ s/throwError /logInfo m!/g' "$f.lean" > "../measure/$f.lean"
+            lean -R ../measure -o "../measure/$f.olean" "../measure/$f.lean" > "../results/measure-$name.log" 2>&1 || tail -8 "../results/measure-$name.log"
+          done
           git diff --exit-code
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('results/default-build.log') != ''
+        with:
+          path: source/.lake
+          key: scanner-eof-current-436-${{ github.run_id }}
+      - name: Native suites and every repository gate
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p docs/reports
+          lake exe adversarialinstantiation > ../results/adversarial.log 2>&1
+          lake run run-all-tests -- docs/reports > ../results/native-suites.log 2> ../results/native-suites.stderr.log
+          python3 ../evidence/Research/CurrentComposed/strict-native.py ../results > ../results/strict-native.log
+          lake exe suiterunner > ../results/suiterunner.log 2>&1
+          lake exe eventscore --suite yaml-test-suite > ../results/eventscore.log 2>&1
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
+            lake run "$gate" > "../results/$gate.log" 2>&1
+          done
+          lake run dead-census -- --check > ../results/dead-census.log 2>&1
+          lake run census-dashboard -- --check --md ../results/dashboard.md > ../results/dashboard.log 2>&1
+          lake run census-dashboard -- --diff "$OWNER" > ../results/dashboard-diff.log 2>&1
+          lake exe collect-stats > ../results/collect-stats.log 2>&1
+          lake run check-hygiene -- docs/reports/stats.json > ../results/hygiene.log 2>&1
+          cp docs/reports/stats.json ../results/stats.json
+          lake env lean ../evidence/Research/SavedKey/Axioms.lean > ../results/saved-key-axioms.log 2>&1
+          lake env lean ../evidence/Research/SavedKey/Audit.lean > ../results/saved-key-audit.log 2>&1
+          lake env lean ../evidence/Research/SavedKey/Spend.lean > ../results/spend.log 2>&1
+          lake env lean ../evidence/Research/ValueTail/Reach.lean > ../results/Reach.log 2>&1
+          lake env lean ../evidence/Research/ValueTail/Joint.lean > ../results/Joint.log 2>&1
+          lake env lean ../evidence/Research/ValueTail/Three.lean > ../results/Three.log 2>&1
+          lake env lean ../evidence/Research/ValueTail/Touched.lean > ../results/Touched.log 2>&1
+          lake env lean ../evidence/Research/ValueTail/Skip.lean > ../results/Skip.log 2>&1
+          cat ../results/{strict-native,hygiene,spend,dashboard-diff}.log
+          tail -1 ../results/saved-key-audit.log
+      - name: Check the exact boundary against run 49154759545
+        working-directory: source
+        run: |
+          set -Eeuo pipefail
+          base=393604b4429236674892109c15b8863221bb7952
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --name-only "$base" HEAD | tee ../results/changed-from-49154759545.txt
+          git diff --exit-code "$base" HEAD -- . ':(exclude)DOCS.md' ':(exclude)Scripts/Docs/ClosureLog.lean' ':(exclude)Tests/AdversarialInstantiation.lean' ':(exclude)Tests/Guards/Proofs/*' ':(exclude)L4YAML/Proofs/**'
+      - name: API pages and immutable source receipt
+        working-directory: source
+        env:
+          LEAN_NUM_THREADS: 1
+        run: |
+          set -Eeuo pipefail
+          lake build :docs > ../results/api-docs.log 2>&1
+          tail -1 ../results/api-docs.log
+          test -s .lake/build/doc/index.html
+          test -s .lake/build/doc/L4YAML/Proofs/Production/StreamAccum.html
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$TREE"
+          git diff --exit-code
+          test -z "$(git status --porcelain --untracked-files=no)"
+          sha256sum ../results/source.bundle ../results/source.patch > ../results/qualified.sha256
       - name: Show final verdicts
         if: always()
         run: |
