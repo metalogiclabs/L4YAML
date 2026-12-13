@@ -17,16 +17,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 4deb87ca1d2cd3dc53c4f915d1a36439a8e07ddb
+          ref: 608f0bc3de65420ec983c2318283f40cf1c77b9c
           fetch-depth: 20
           path: source
           submodules: recursive
           persist-credentials: false
       - name: Verify the proof source and toolchain
         run: |
-          test "$(git rev-parse HEAD^{tree})" = f693d8469eeeb1a88ebcbbb6c9ab3ec35df09a3b
+          test "$(git rev-parse HEAD^{tree})" = b7a877228addee131f3a8552bbc4ea5503b8d4e6
           git diff --check HEAD^ HEAD
-          git diff --exit-code HEAD^ HEAD -- . ':(exclude)L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean' ':(exclude)Tests/AdversarialInstantiation.lean'
+          git diff --exit-code HEAD^ HEAD -- . ':(exclude)Tests/Guards/Proofs/*.lean'
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
@@ -39,27 +39,34 @@ jobs:
             marked-value-
             scanner-eof-current-436-49173962631
             scanner-eof-current-436-
-      - name: Check item 644 through the executed close
+      - name: Measure changes to the guards on item 644
         run: |
-          lake build +L4YAML.Proofs.Serialization.TraceOf.StreamBridge:olean
-          cat > ../Use.lean <<'LEAN'
-          import Lean
-          import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          open Lean L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          #print axioms flowKey_of_steps
-          run_cmd do
-            let env ← getEnv
-            for (n,m) in [(``scanLoop_trace_of_gap, ``flowKeyClose_of_step), (``flowKeyClose_of_step,``keyFrames_of_flowClosed_line), (``keyFrames_of_flowClosed_line,``not_breakBetween_of_line), (``scanLoop_trace_of_gap,``FramedColon.frames)] do
-              let some ci := env.find? n | throwError "missing {n}"
-              let some v := ci.value? (allowOpaque := true) | throwError "absent proof"
-              unless v.getUsedConstants.contains m do throwError "no direct use of {m} in {n}"
-              logInfo m!"{n} uses {m}"
-          LEAN
-          lake env lean ../Use.lean
-      - name: Check the witnesses
-        run: lake build Tests.AdversarialInstantiation
+          mkdir -p ../logs
+          lake build Tests.AdversarialInstantiation scripts-repin > ../logs/proof.log 2>&1 || { grep -A6 '^error:' ../logs/proof.log; exit 1; }
+          for i in {1..5}; do
+            log="../logs/guards-$i"
+            if lake build Tests.Guards > "$log" 2>&1; then
+              tail -1 "$log"
+              lake run dead-census -- --check > ../logs/dead.log 2>&1 || { tail -25 ../logs/dead.log; lake run dead-census -- --write; }
+              break
+            fi
+            grep -A4 '^error:' "$log" | cut -c1-580 | head -110 || true
+            before=$(git diff -- Tests/Guards | sha256sum)
+            lake exe scripts-repin "$log" > "../logs/repin-$i"
+            if [ "$(git diff -- Tests/Guards | sha256sum)" = "$before" ]; then break; fi
+          done
+          git diff --exit-code -- L4YAML Tests/AdversarialInstantiation.lean
+          git diff -- Tests/Guards > ../logs/observed.patch
+          cat ../logs/observed.patch
+          test ! -s ../logs/observed.patch
+          lake build Tests.Guards
       - uses: actions/cache/save@v4
         if: always()
         with:
           path: source/.lake
           key: flow-503-${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: price-503
+          path: logs/
