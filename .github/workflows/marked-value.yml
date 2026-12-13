@@ -76,7 +76,7 @@ jobs:
         run: |
           mkdir -p ../logs
           rc=0
-          lake env lean Tests/Guards/Proofs/ParkGapWidth.lean > ../logs/width.log 2>&1 || { tail -20 ../logs/width.log; exit 1; }
+          lake build +Tests.Guards.Proofs.ParkGapWidth:olean > ../logs/width.log 2>&1 || { tail -20 ../logs/width.log; exit 1; }
           echo "ParkGapWidth checked against source"
           if ! lake build Tests.Guards > ../logs/observed.log 2>&1; then
             rc=1
