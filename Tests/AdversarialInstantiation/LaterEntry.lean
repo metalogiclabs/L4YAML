@@ -393,11 +393,70 @@ lemma plain_keep : Target "a: b\nc: d" 5 :=
     dsimp only
     native_decide)
 
+private lemma content_unique {s i c p t} (fact : Content s i c)
+    (pre : scanNextToken_preprocess (run s i) = .ok (some (p, c))) (step : ContentStep p t c) :
+    t = run s (i+1) := by
+  rw [fact.2.1] at pre
+  cases pre
+  have h := step.2.2
+  rw [fact.2.2.1.2.2] at h
+  cases h
+  rfl
+
+private lemma colon_unique {s i k p t} (fact : Colon s i k)
+    (pre : scanNextToken_preprocess (run s i) = .ok (some (p, ':'))) (step : IndicatorStep p t ':') :
+    t = run s (i+1) := by
+  rw [fact.2.2.1] at pre
+  cases pre
+  have h := step.2
+  rw [fact.2.2.2.1.2] at h
+  cases h
+  rfl
+
+private lemma pop_steps : First "a:\n  b: c\nd: e" ∧ Pop "a:\n  b: c\nd: e" ∧ Value "a:\n  b: c\nd: e" 4 2 'c' ∧ Last "a:\n  b: c\nd: e" 5 'd' 'e' := by
+  unfold First Pop Last Value Colon Content IndicatorStep ContentStep FlowAdjacency.LastTokenReal
+  dsimp only
+  native_decide
+
 lemma pop_keep : Target "a:\n  b: c\nd: e" 7 ∧
     levelsOf (run "a:\n  b: c\nd: e" 5) = [FrameLevel.map 2, FrameLevel.map 0] :=
-  nested (by
-    unfold First Pop Last Value Colon Content IndicatorStep ContentStep FlowAdjacency.LastTokenReal
-    dsimp only
-    native_decide)
+  nested pop_steps
+
+/-- The fourteen premises of P225.popStr_keep determine the actual scanner states.
+    This gives its frame conclusion directly, together with the guard and full trace. -/
+public lemma popStr_closed {p1 t1 p2 t2 p3 t3 p4 t4 p5 t5 p6 t6 p7 t7 : ScannerState}
+    (h_pre1 : scanNextToken_preprocess (scanSeed "a:\n  b: c\nd: e") = .ok (some (p1, 'a')))
+    (h_c1 : ContentStep p1 t1 'a')
+    (h_pre2 : scanNextToken_preprocess t1 = .ok (some (p2, ':')))
+    (h_c2 : IndicatorStep p2 t2 ':')
+    (h_pre3 : scanNextToken_preprocess t2 = .ok (some (p3, 'b')))
+    (h_c3 : ContentStep p3 t3 'b')
+    (h_pre4 : scanNextToken_preprocess t3 = .ok (some (p4, ':')))
+    (h_c4 : IndicatorStep p4 t4 ':')
+    (h_pre5 : scanNextToken_preprocess t4 = .ok (some (p5, 'c')))
+    (h_c5 : ContentStep p5 t5 'c')
+    (h_pre6 : scanNextToken_preprocess t5 = .ok (some (p6, 'd')))
+    (h_c6 : ContentStep p6 t6 'd')
+    (h_pre7 : scanNextToken_preprocess t6 = .ok (some (p7, ':')))
+    (h_c7 : IndicatorStep p7 t7 ':') :
+    TFrames0 ⟨"a:\n  b: c\nd: e".toList, 0⟩ t7 ∧ ValueTail.openAt t7 0 = false ∧
+    levelsOf t7 = [FrameLevel.map 0] ∧
+    ∃ ts, scan "a:\n  b: c\nd: e" = .ok ts ∧ TraceOf "a:\n  b: c\nd: e" (tokenEvents ts) := by
+  obtain ⟨firstStep, inner, valStep, lastStep⟩ := pop_steps
+  have e1 := content_unique firstStep.2.2.1 h_pre1 h_c1
+  subst t1
+  have e2 := colon_unique firstStep.2.2.2.2.2.1 h_pre2 h_c2
+  subst t2
+  have e3 := content_unique inner.1 h_pre3 h_c3
+  subst t3
+  have e4 := colon_unique inner.2.2.2.2.2.2.2.1 h_pre4 h_c4
+  subst t4
+  have e5 := content_unique valStep.1 h_pre5 h_c5
+  subst t5
+  have e6 := content_unique lastStep.1 h_pre6 h_c6
+  subst t6
+  have e7 := colon_unique lastStep.2.2.2.2.2.1 h_pre7 h_c7
+  subst t7
+  exact ⟨pop_keep.1.1, pop_keep.1.2.1, pop_keep.1.2.2.1, pop_trace.2⟩
 
 end LaterEntry
