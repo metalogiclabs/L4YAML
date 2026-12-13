@@ -32367,7 +32367,7 @@ lemma empty_out : TFlowContent 3 .flowOut k0 k2 [] :=
 
 /-- `[]: b`: the closed `[]` is the implicit key, no events; the residue side is refuted on the span. -/
 lemma empty_key : TImplicitKey k0 k2 [] := by
-  rcases flowKey_of_closed empty_out with h | h | h
+  rcases flowKey_of_closed empty_out with h | h
   · exact h _ (.nil _)
   · obtain ⟨pre, hsp, ch, hmem, hbr⟩ := h
     have : pre = ['[', ']'] := by
@@ -32379,7 +32379,6 @@ lemma empty_key : TImplicitKey k0 k2 [] := by
     subst this
     simp at hmem
     rcases hmem with rfl | rfl <;> exact absurd hbr (by decide)
-  · exact absurd h (by unfold atEnd k2; simp)
 
 open L4YAML.Proofs.FlowKeyLift in
 /-- The node form of the same: `[]` as a `[161]` node. -/
@@ -32399,9 +32398,9 @@ lemma map_out : TFlowMapping 3 .flowIn (at_ "{}" 1) (at_ "" 3) [] :=
 
 /-- Each of the eight collection lemmas on a literal-only derivation, at the entries' pairing
 (`.flowIn` to `.flowKey`): the floor 3 becomes 0, the events stay. -/
-lemma arm_sequence : TFlowSequence 0 .flowKey (at_ "[]" 1) (at_ "" 3) [] ∨ SepResidue (at_ "[]" 1) (at_ "" 3) :=
+lemma arm_sequence : TFlowSequence 0 .flowKey (at_ "[]" 1) (at_ "" 3) [] ∨ L4YAML.Proofs.SurfaceSpan.BreakBetween (at_ "[]" 1) (at_ "" 3) :=
   tFlowSequence_toKey seq_out (.inr ⟨rfl, rfl⟩)
-lemma arm_mapping : TFlowMapping 0 .flowKey (at_ "{}" 1) (at_ "" 3) [] ∨ SepResidue (at_ "{}" 1) (at_ "" 3) :=
+lemma arm_mapping : TFlowMapping 0 .flowKey (at_ "{}" 1) (at_ "" 3) [] ∨ L4YAML.Proofs.SurfaceSpan.BreakBetween (at_ "{}" 1) (at_ "" 3) :=
   tFlowMapping_toKey map_out (.inr ⟨rfl, rfl⟩)
 lemma arm_jsonContent :
     TCFlowJsonContent 0 .flowKey (at_ "[]" 1) (at_ "" 3) [] ∨ SepResidue (at_ "[]" 1) (at_ "" 3) :=
@@ -33050,3 +33049,26 @@ def collectTests : IO VerifiedSuiteResult := do
 end Tests.AdversarialInstantiation
 
 end Blanket
+
+section FlowKeyBoundary
+open L4YAML L4YAML.Scanner L4YAML.Surface
+
+-- A break is legal in ordinary flow content, including before its delimiter.
+example : (scan "[a\n ]").toOption.isSome = true ∧
+    (scan "[a\n ]: v").toOption.isSome = false ∧
+    (scan "- [a, [b]]: v").toOption.isSome = true := by native_decide
+
+example :
+    SSeparate 0 .flowOut ⟨['\n', ']'], 1⟩ ⟨[']'], 0⟩ ∧
+    ¬ SSeparate 0 .blockKey ⟨['\n', ']'], 1⟩ ⟨[']'], 0⟩ := by
+  constructor
+  · exact SSeparateLines.commented _ _ _ _
+      (.withComment _ _ _ (.noSep _ _ (.break _ _ (.lf _ _))) (.nil _))
+      (.mk _ _ _ _ (.zero _) (.none _))
+  · intro h
+    cases h with
+    | whites _ _ w =>
+      cases w with
+      | mk _ _ head _ => cases head
+
+end FlowKeyBoundary
