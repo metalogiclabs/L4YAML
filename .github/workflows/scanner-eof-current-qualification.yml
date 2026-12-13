@@ -1,4 +1,4 @@
-name: Qualify guarded tail on 80e8550a
+name: Qualify guarded tail on 2e79c3aa
 on:
   push:
     branches: [test/qualification-guarded-reader-497]
@@ -11,9 +11,9 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
-      SOURCE: 393604b4429236674892109c15b8863221bb7952
-      TREE: 0d47d5736f0eb001e5f9f8d7913a2b64a91f08eb
-      OWNER: 80e8550a6ba06d2ef0fe392bb6e725dac2aa4dbd
+      SOURCE: f08e0bcb2824ffd680ec84d5bec9e5969cf3653b
+      TREE: 4700f9c8537d9690a0ce14f3c880d879e36e125b
+      OWNER: 2e79c3aa7ef6e7f9957697b16faf005933282762
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 393604b4429236674892109c15b8863221bb7952
+          ref: f08e0bcb2824ffd680ec84d5bec9e5969cf3653b
           fetch-depth: 8
           submodules: recursive
           path: source
@@ -57,7 +57,7 @@ jobs:
           path: source/.lake
           key: scanner-eof-current-436-${{ github.run_id }}
           restore-keys: |
-            scanner-eof-current-436-49091237039
+            scanner-eof-current-436-49154759545
             saved-key-counts-
             saved-key-census-
             scanner-eof-current-436-
@@ -110,28 +110,14 @@ jobs:
           lake env lean ../evidence/Research/ValueTail/Skip.lean > ../results/Skip.log 2>&1
           cat ../results/{strict-native,hygiene,spend,dashboard-diff}.log
           tail -1 ../results/saved-key-audit.log
-      - name: Language bindings and cross-language behavior
+      - name: Check the exact boundary against run 49154759545
         working-directory: source
         run: |
           set -Eeuo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y cmake libclang-dev python3-venv
-          python3 -m venv "$RUNNER_TEMP/bindings-venv"
-          "$RUNNER_TEMP/bindings-venv/bin/python3" -m pip install --quiet pytest pyyaml
-          export PYTHONNOUSERSITE=1
-          mkdir -p "$RUNNER_TEMP/bindings-venv/empty"
-          export PYTHONPATH="$RUNNER_TEMP/bindings-venv/empty"
-          export L4YAML_LIB="$PWD/ffi/out/libl4yaml.so"
-          export LD_LIBRARY_PATH="$PWD/ffi/out:$(lean --print-prefix)/lib/lean:${LD_LIBRARY_PATH:-}"
-          cmake -B ffi/out -S ffi > ../results/cmake-config.log 2>&1
-          cmake --build ffi/out --parallel 2 > ../results/cmake-build.log 2>&1
-          test -f ffi/out/libl4yaml.so && test -x ffi/out/tryparse_c
-          cargo build --manifest-path rust/l4yaml/Cargo.toml --release --example tryparse --jobs 2 > ../results/rust-build.log 2>&1
-          cargo test --manifest-path rust/Cargo.toml --workspace --release --locked --jobs 2 -- --test-threads=1 > ../results/rust-tests.log 2>&1
-          "$RUNNER_TEMP/bindings-venv/bin/python3" -m pytest Tests/test_python_ffi.py -q > ../results/python-ffi.log 2>&1
-          "$RUNNER_TEMP/bindings-venv/bin/python3" -m pytest python/tests/ -q > ../results/python-package.log 2>&1
-          export PATH="$RUNNER_TEMP/bindings-venv/bin:$PATH"
-          lake run cross-lang-compare -- docs/reports > ../results/cross-language.log 2>&1
+          test "$(git rev-parse HEAD^1)" = "393604b4429236674892109c15b8863221bb7952"
+          git diff --name-only HEAD^1 HEAD | tee ../results/changed-from-49154759545.txt
+          git diff --exit-code HEAD^1 HEAD -- . ':(exclude)DOCS.md' ':(exclude)Tests/AdversarialInstantiation.lean' ':(exclude)Tests/Guards/Proofs/*' ':(exclude)L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean'
+          git diff --exit-code HEAD^1 HEAD -- L4YAML/Proofs/Production/StreamAccum.lean
       - name: API pages and immutable source receipt
         working-directory: source
         env:
@@ -151,11 +137,6 @@ jobs:
         if: always()
         run: |
           for f in results/*.log; do echo "$f"; tail -3 "$f" | cut -c1-240; done
-      - uses: actions/cache/save@v4
-        if: always()
-        with:
-          path: source/.lake
-          key: scanner-eof-current-436-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
