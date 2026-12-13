@@ -86,8 +86,8 @@ jobs:
               scanNextToken s = .ok (some (step s)) := by
             unfold step
             cases e : scanNextToken s with
-            | error => simp [e] at ok
-            | ok v => cases v <;> simp [e] at ok ⊢
+            | error => simp [e, Except.toOption] at ok
+            | ok v => cases v <;> simp [e, Except.toOption] at ok ⊢
           
           -- The scanner keeps both questions. The live stamp after preprocessing
           -- names the outer one, even though the inner one is the most recent.
@@ -143,6 +143,7 @@ jobs:
           end Ownership
           LEAN
           lake env lean ../results/Ownership.lean | tee ../results/ownership.log
+          ! grep -q sorryAx ../results/ownership.log || exit 1
           git diff --exit-code
       - name: Show final verdicts
         if: always()
