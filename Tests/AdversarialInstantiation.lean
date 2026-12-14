@@ -30071,9 +30071,7 @@ lemma aB_open {p1 t1 p2 s2 : ScannerState}
     TFrames0 ⟨aB.toList, 0⟩ s2 ∨
       (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p2 sp_prep ∧ sp_prep.col = p2.col ∧
         ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
-      ∃ sp_prep sp_l, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p1 sp_prep ∧ GStar SSWhite sp_l sp_prep ∧
-        (sp_l.col ≠ 0 ∨ ∃ sa sb, GStar SSWhite sp_l sa ∧ SSWhite sa sb ∧ sa.chars.head? = some '\t' ∧
-          GStar SSWhite sb sp_prep) := by
+      KeyWhite (scanSeed aB) p1 := by
   have he1 := P205.prepS_eq h_pre1
   have ht1 : t1 = s1 := by
     have h := h_c1.2.2
@@ -34319,6 +34317,23 @@ example {sp : SurfPos} {sc s_prep s'' : ScannerState} (h : ColonKey sp sc)
   · rw [h2] at h; cases h
   · rw [h3] at hl; cases hl
 
+/-- The empty scanner has a single reachable state. The frames and
+key alone admit steps from an unrelated input (see FrameSource). -/
+lemma emptyPrefix {sc : ScannerState} (path : ScanPrefix "" sc) : sc = StreamBridge.scanSeed "" := by
+  induction path with
+  | seed => rfl
+  | step _ h ih => rw [ih, P148.seedEmpty_none] at h; cases h
+
+lemma framesColonGapEmpty : FramesColonGap (fun _ => False) (fun _ => False) "" where
+  block := fun _ _ h _ _ _ _ _ path => by rw [emptyPrefix path, P148.seedEmpty_none] at h; cases h
+  flowOpen := fun _ _ h _ _ _ _ _ path => by rw [emptyPrefix path, P148.seedEmpty_none] at h; cases h
+  flowStep := fun _ _ _ _ _ h => h.elim
+  flowClose := fun _ _ _ _ _ _ h => h.elim
+
+example (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
+    TraceOf "" (tokenEvents tokens) :=
+  scan_trace_of_gap "" tokens framesColonGapEmpty.framesKeyGap.framesFlowGap.framesGap.gap h
+
 /-- The four adapters composed: a `FramesColonGap` is a `ScanTraceGap`, so a scan's events are a trace. -/
 example {KR KS : ScannerState → Prop} {input : String} (g : FramesColonGap KR KS input)
     (tokens : Array (Positioned YamlToken)) (h : scan input = .ok tokens) :
@@ -34608,11 +34623,31 @@ def g1 : Bool := corpus.1 == 171 && corpus.2.1 + corpus.2.2.1 == 171 && corpus.2
 -- control: a `:` at a line's start is not refuted by offsets, one on its key's line is
 def g2 : Bool := sides ["? a\n: b"] == (1, 0, 1, 1, 1) && sides ["a: b"] == (1, 1, 0, 0, 0)
 
-/-- Not fixed here: `KeyResidue`'s white-run side holds at every landing off column 0, on the empty
-run from the landing itself. -/
-lemma keyResidue_vacuous {sp : SurfPos} {sc s_prep : ScannerState} {sp_prep : SurfPos}
-    (h : ScannerSurfCorr s_prep sp_prep) (hc : s_prep.col ≠ 0) : KeyResidue sp sc s_prep :=
-  .inr (.inr (.inl ⟨sp_prep, sp_prep, h, .nil _, .inl (by rw [h.col_eq]; exact hc)⟩))
+/-- A suffix check alone still admits the empty run at any nonzero column. -/
+example {sc p : ScannerState} {s t : SurfPos} (_a : ScannerSurfCorr sc s) (b : ScannerSurfCorr p t)
+    (suf : t.chars <:+ s.chars) (nz : p.col ≠ 0) :
+    ∃ l, l.chars <:+ s.chars ∧ GStar SSWhite l t ∧ l.col ≠ 0 :=
+  ⟨t, suf, .nil _, by rw [b.col_eq]; exact nz⟩
+
+/-- At an unchanged cursor with no separator, neither side can be manufactured. -/
+example {sc : ScannerState} (h : ¬ L4YAML.Proofs.StreamAccum.NextIsSep sc) :
+    ¬ KeyWhite sc sc := by
+  rintro ⟨s,t,l,hs,ht,suf,_,same | ⟨a,b,before,step,_,after⟩⟩
+  · exact h same.2.2
+  obtain rfl := ScannerSurfCorr_unique hs ht
+  have len := suf.length_le
+  obtain ⟨u,hu,_⟩ := whites_chars_col before
+  obtain ⟨v,hv,_⟩ := whites_chars_col after
+  have lt : b.chars.length < a.chars.length := by cases step <;> simp
+  simp only [hu, List.length_append] at len
+  rw [hv, List.length_append] at lt
+  omega
+
+/-- The inherited-key exclusion holds for every block landing, including off the corpus. -/
+example {sc p : ScannerState} {c : Char} (start : sc.col = 0 → sc.simpleKeyAllowed = true)
+    (nf : p.inFlow = false) (hp : scanNextToken_preprocess sc = .ok (some (p, c)))
+    (behind : p.simpleKey.pos.offset ≠ p.offset) : ¬ LineStartLanding sc p :=
+  fun land => behind (land.fresh start nf hp)
 end P263
 namespace P263Test
 def testColonSide (state : IO.Ref TestCollector) : IO Unit := do
@@ -35203,7 +35238,7 @@ def vac (sc : ScannerState) : Bool :=
     | none => false
 
 /-- Per arm of the block steps: (steps; park state where `openFinished_vacuous` applies; of those, on a
-non-empty white run; landing off column 0, where `keyResidue_vacuous` applies). -/
+non-empty white run; landing off column 0, where the former white side held). -/
 def tally (rows : List String) : List (String × Nat × Nat × Nat × Nat) := Id.run do
   let mut m : List (String × Nat × Nat × Nat × Nat) := []
   for s in rows do
@@ -35224,7 +35259,7 @@ def tally (rows : List String) : List (String × Nat × Nat × Nat × Nat) := Id
   return m
 def corpus := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- the 1260 block steps: `OpenFinished` holds outright before 477 (337 content, 125 `:`, 13 `-`, 2 `?`),
--- 355 of them across a white run; 529 landings are off column 0 (`P263.keyResidue_vacuous`)
+-- 355 of them across a white run; 529 landings are off column 0 (former white side)
 #guard corpus == [("content", 666, 337, 337, 368), ("colon", 171, 125, 3, 127), ("docStart", 115, 0, 0, 0),
   ("docEnd", 97, 0, 0, 0), ("dash", 118, 13, 13, 31), ("question", 29, 2, 2, 3), ("directive", 64, 0, 0, 0)]
 #guard tally ["a: b", "a: # c\n  b", "a:\tb", "- a\n- b", "a:  b"] ==
