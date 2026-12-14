@@ -34608,17 +34608,25 @@ def g1 : Bool := corpus.1 == 171 && corpus.2.1 + corpus.2.2.1 == 171 && corpus.2
 -- control: a `:` at a line's start is not refuted by offsets, one on its key's line is
 def g2 : Bool := sides ["? a\n: b"] == (1, 0, 1, 1, 1) && sides ["a: b"] == (1, 1, 0, 0, 0)
 
-/-- Not fixed here: `KeyResidue`'s white-run side holds at every landing off column 0, on the empty
-run from the landing itself. -/
-lemma keyResidue_vacuous {sp : SurfPos} {sc s_prep : ScannerState} {sp_prep : SurfPos}
-    (h : ScannerSurfCorr s_prep sp_prep) (hc : s_prep.col ≠ 0) : KeyResidue sp sc s_prep :=
-  .inr (.inr (.inl ⟨sp_prep, sp_prep, h, .nil _, .inl (by rw [h.col_eq]; exact hc)⟩))
+/-- A suffix check alone still admits the empty run at any nonzero column. -/
+example {sc p : ScannerState} {s t : SurfPos} (_a : ScannerSurfCorr sc s) (b : ScannerSurfCorr p t)
+    (suf : t.chars <:+ s.chars) (nz : p.col ≠ 0) :
+    ∃ l, l.chars <:+ s.chars ∧ GStar SSWhite l t ∧ l.col ≠ 0 :=
+  ⟨t, suf, .nil _, by rw [b.col_eq]; exact nz⟩
 
-/-- The inherited-key exclusion holds for every block landing, including off the corpus. -/
-example {sc p : ScannerState} {c : Char} (start : sc.col = 0 → sc.simpleKeyAllowed = true)
-    (nf : p.inFlow = false) (hp : scanNextToken_preprocess sc = .ok (some (p, c)))
-    (behind : p.simpleKey.pos.offset ≠ p.offset) : ¬ LineStartLanding sc p :=
-  fun land => behind (land.fresh start nf hp)
+/-- At an unchanged cursor with no separator, neither side can be manufactured. -/
+example {sc : ScannerState} (h : ¬ L4YAML.Proofs.StreamAccum.NextIsSep sc) :
+    ¬ KeyWhite sc sc := by
+  rintro ⟨s,t,l,hs,ht,suf,_,same | ⟨a,b,before,step,_,after⟩⟩
+  · exact h same.2.2
+  obtain rfl := ScannerSurfCorr_unique hs ht
+  have len := suf.length_le
+  obtain ⟨u,hu,_⟩ := whites_chars_col before
+  obtain ⟨v,hv,_⟩ := whites_chars_col after
+  have lt : b.chars.length < a.chars.length := by cases step <;> simp
+  simp only [hu, List.length_append] at len
+  rw [hv, List.length_append] at lt
+  omega
 end P263
 namespace P263Test
 def testColonSide (state : IO.Ref TestCollector) : IO Unit := do
