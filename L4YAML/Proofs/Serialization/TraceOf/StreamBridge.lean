@@ -4315,6 +4315,48 @@ lemma LineStartLanding.offset_le {sc s_prep : ScannerState} (h : LineStartLandin
   rw [← hb, ← hb', this, listByteSize_append, listByteSize_append, ← h₂.col_eq, hcol, h0]
   omega
 
+open L4YAML.Proofs in
+/-- At a block line start the saved key belongs to this cursor. Either the park was
+already at column zero or preprocessing crossed a line break and rearmed the key.
+On the same line the byte distance is strictly less than the landing column. -/
+lemma LineStartLanding.fresh {sc p : ScannerState} {c : Char}
+    (land : LineStartLanding sc p) (start : sc.col = 0 → sc.simpleKeyAllowed = true)
+    (nf : p.inFlow = false) (hp : scanNextToken_preprocess sc = .ok (some (p,c))) :
+    p.simpleKey.pos.offset = p.offset := by
+  have input := TabIndentBridge.preprocess_input hp
+  have bound := land.offset_le input
+  obtain ⟨a, _, _, ha, -⟩ := land
+  have fresh : p.simpleKeyAllowed = true := by
+    by_cases hz : a.col = 0
+    · exact preprocess_simpleKeyAllowed_mono (start (ha.col_eq.symm.trans hz)) hp
+    obtain ⟨m,w,b,disj,hw,_,hb,pk,_⟩ := preprocess_some_ssl_comments_anyCol sc a p c ha hp
+    rcases disj with ⟨_,_,_,save⟩ | ⟨rfl,_⟩
+    · exact (save hz nf).2.2.1
+    obtain rfl : b = w := pk.resolve_right (by rw [preprocess_some_peek hp]; simp)
+    have white : ∀ {x y : SurfPos}, GStar SSWhite x y →
+        listByteSize x.chars + x.col = listByteSize y.chars + y.col := by
+      intro x y h
+      induction h with
+      | nil => rfl
+      | cons _ _ _ h _ ih =>
+        cases h <;> simp [listByteSize, Char.utf8Size] at ih ⊢ <;> omega
+    have size := white hw
+    obtain ⟨l,hl,el⟩ := ha.input_prefix
+    obtain ⟨r,hr,er⟩ := hb.input_prefix
+    rw [input, hl] at hr
+    have e := congrArg listByteSize hr
+    rw [listByteSize_append,listByteSize_append,el,er] at e
+    have := hb.col_eq
+    omega
+  obtain ⟨u, _, _, rfl, _⟩ := EntryBoundaryLayout.preprocess_save_elim hp
+  rw [CloseStaleExplicitKey.closeStaleExplicitKey_inFlow, EntryBoundaryLayout.saveSimpleKey_inFlow] at nf
+  rw [CloseStaleExplicitKey.closeStaleExplicitKey_simpleKeyAllowed, saveSimpleKey_allowed] at fresh
+  change _ = (closeStaleExplicitKey (saveSimpleKey u)).currentPos.offset
+  rw [CloseStaleExplicitKey.closeStaleExplicitKey_simpleKey, CloseStaleExplicitKey.closeStaleExplicitKey_currentPos]
+  unfold saveSimpleKey
+  rw [ite_eq_right (by simp [nf]), ite_eq_left fresh]
+  rfl
+
 /-- The implicit key's `:` off the key's state over `ks`, the levels after it given (item 625): the
 level at the key's column stands on `[193]`'s entry (`TResumeFrames.mapOpen` over the key's route). -/
 lemma keyColon_of_keyFramesOn {sp_start : SurfPos} {sc s_prep s' : ScannerState} {ks : List FrameLevel}
@@ -7037,16 +7079,14 @@ scanner state and its next landing; no index. -/
 
 /-- The sides on which the frames behind a `:` stay owed (item 659): `IndicatorResidue`, a landing at
 or left of the top level off a mapping level's column, a `?` pending on another line right of the top
-level, the key's state on the wrong side of the key's column, or `keyColon_of_keyFramesOn`'s residue
-(the `:` on its line's indentation). -/
+level, or the key's state on the wrong side of the key's column. -/
 @[expose] def ColonOwed (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
   IndicatorResidue sp_start sc ':' ∨
     ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
       ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∨
     (s_prep.currentIndent < (s_prep.col : Int) ∧ ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) ∨
     ((∃ pr, TKeyFrames0 pr sp_start sc) ∧ ¬ s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int)) ∨
-    ((∃ pr, TKeyStay0 pr sp_start sc) ∧ ¬ (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent) ∨
-    LineStartLanding sc s_prep
+    ((∃ pr, TKeyStay0 pr sp_start sc) ∧ ¬ (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent)
 
 /-- **The `:` off `ColonKey` and the frames' state** (items 658, 659): the frames' state behind the
 `:` — the implicit key's by its key's state, the `:` that saves its own key or has none by
@@ -7076,15 +7116,20 @@ lemma keyColon_of_colonKey {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     · exact absurd h h_ek
   by_cases h_behind : s_prep.simpleKey.pos.offset = s_prep.offset
   · exact h_open
+  have notLanding : ¬ LineStartLanding sc s_prep := by
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, start⟩ := hT
+    have nf : s_prep.inFlow = false := by
+      unfold ScannerState.inFlow
+      rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ h_pre, h0]
+      rfl
+    exact fun land => h_behind (land.fresh start nf h_pre)
   rcases hK s_prep s' h_pre h_c with ⟨pr, hF⟩ | ⟨pr, hS⟩ | h | h | h
   · by_cases h_right : s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int)
-    · exact (keyColon_of_keyFrames0 hF h0 h_akpi h_pre h_c h_behind h_rightc h_right h_nek).imp_right
-        fun h => .inr (.inr (.inr (.inr (.inr h))))
+    · exact .inl ((keyColon_of_keyFrames0 hF h0 h_akpi h_pre h_c h_behind h_rightc h_right h_nek).resolve_right notLanding)
     · exact .inr (.inr (.inr (.inr (.inl ⟨⟨pr, hF⟩, h_right⟩))))
   · by_cases h_at : (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent
-    · exact (keyColon_of_keyStay0 hS h0 h_akpi h_pre h_c h_behind h_rightc h_at h_nek).imp_right
-        fun h => .inr (.inr (.inr (.inr (.inr h))))
-    · exact .inr (.inr (.inr (.inr (.inr (.inl ⟨⟨pr, hS⟩, h_at⟩)))))
+    · exact .inl ((keyColon_of_keyStay0 hS h0 h_akpi h_pre h_c h_behind h_rightc h_at h_nek).resolve_right notLanding)
+    · exact .inr (.inr (.inr (.inr (.inr ⟨⟨pr, hS⟩, h_at⟩))))
   · exact absurd h h_behind
   · exact h_open
   · exact absurd h h_ek

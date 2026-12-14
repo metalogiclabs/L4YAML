@@ -34613,6 +34613,12 @@ run from the landing itself. -/
 lemma keyResidue_vacuous {sp : SurfPos} {sc s_prep : ScannerState} {sp_prep : SurfPos}
     (h : ScannerSurfCorr s_prep sp_prep) (hc : s_prep.col ≠ 0) : KeyResidue sp sc s_prep :=
   .inr (.inr (.inl ⟨sp_prep, sp_prep, h, .nil _, .inl (by rw [h.col_eq]; exact hc)⟩))
+
+/-- The inherited-key exclusion holds for every block landing, including off the corpus. -/
+example {sc p : ScannerState} {c : Char} (start : sc.col = 0 → sc.simpleKeyAllowed = true)
+    (nf : p.inFlow = false) (hp : scanNextToken_preprocess sc = .ok (some (p, c)))
+    (behind : p.simpleKey.pos.offset ≠ p.offset) : ¬ LineStartLanding sc p :=
+  fun land => behind (land.fresh start nf hp)
 end P263
 namespace P263Test
 def testColonSide (state : IO.Ref TestCollector) : IO Unit := do
