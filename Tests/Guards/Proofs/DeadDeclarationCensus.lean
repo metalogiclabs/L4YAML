@@ -244,7 +244,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 1476 → 1478, D-test-only 482 → 483 — the three unreached are on the chain to `keyFrames_of_flowClosed_line`, which `P242` / `P244`
 -- alone read (which three was not read off); the other additions are reached through `ScannerSurfCorr`'s producers; A-orphan 86 unmoved.
 def expectedDeadCensus : String :=
-  "population=14503 thm=10522 def=2589 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6290 thm=4514 A-campaign=1478 A-orphan=86 C-api=1248 D-test-only=483 B-roster=3081 thm=2821 cluster-roots=1452"
+  "population=14517 thm=10532 def=2593 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6304 thm=4524 A-campaign=1492 A-orphan=86 C-api=1248 D-test-only=483 B-roster=3081 thm=2821 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
