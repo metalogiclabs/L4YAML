@@ -17,14 +17,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a83eb730fc4f00540bf8e807ddfe2098142644c5
+          ref: 623473ef3930cd9b41b775aec8e9997c7bb8033d
           fetch-depth: 20
           path: source
           submodules: recursive
           persist-credentials: false
       - name: Verify the proof source and toolchain
         run: |
-          test "$(git rev-parse HEAD^{tree})" = bd38465eafce3c8828efc763a4012f10a4198b06
+          test "$(git rev-parse HEAD^{tree})" = 98fb2a01753f6ca4224d9488ea4862088598b26a
           git diff --check HEAD^ HEAD
           git diff --exit-code HEAD^ HEAD -- . ':(exclude)Tests/Guards/Proofs/*.lean'
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -47,13 +47,16 @@ jobs:
             log="../logs/guards-$i"
             if lake build Tests.Guards > "$log" 2>&1; then
               tail -1 "$log"
-              lake run dead-census -- --check > ../logs/dead.log 2>&1 || { tail -25 ../logs/dead.log; lake run dead-census -- --write; }
+              lake run dead-census -- --check > ../logs/dead.log 2>&1 || { tail -25 ../logs/dead.log; lake run dead-census -- --write || true; }
               break
             fi
             grep -A4 '^error:' "$log" | cut -c1-580 | head -110 || true
             before=$(git diff -- Tests/Guards | sha256sum)
             lake exe scripts-repin "$log" > "../logs/repin-$i"
-            if [ "$(git diff -- Tests/Guards | sha256sum)" = "$before" ]; then break; fi
+            if [ "$(git diff -- Tests/Guards | sha256sum)" = "$before" ]; then
+              grep -A22 "^error: Tests/" "$log" | head -90 || true
+              break
+            fi
           done
           git diff --exit-code -- L4YAML Tests/AdversarialInstantiation.lean
           git diff -- Tests/Guards > ../logs/observed.patch
