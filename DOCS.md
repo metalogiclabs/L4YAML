@@ -59020,6 +59020,46 @@ The readings above were taken before item 649 was merged in; over it the two ite
 
 **NEXT — `K` chosen for the key's `:`.**  (1) `K` at depth 0 as the proposition `FramesKeyGap.flowClose` receives (the key's state at a confirmed `:` behind a base close) beside the block steps' own key states (`TKeyFrames0`, `TKeyStay0` behind `keyContent_of_frames0` / `keyStay_of_frames0`), so that the `:` step of `FramesGap.block` is paid by `keyColon_of_keyFrames0` / `keyColon_of_keyStay0`; priced first on the 171 `:` steps item 651 left owed.  (2) `KR` and `KS` chosen with it.  (3) Item 651's NEXT (3)–(4) stand as written.
 
+### Item 657 (2026-12-14)
+
+**The nine reservation sites before `[211]` PRICED by their field (`CLOSEF-OUTER-657` 13 errors / 7 declarations, 0 direct writers; `CLOSEF-PROPS-DANGLING-657` 6 / 4; `RES-LAND-657` 9 / 3, unchanged); the language-side fallback lane PARKED: `ExactSurfaceLanguage` is `∃ ev, TraceOf input ev`, over `TLYamlStream`, and on `parse_iff_grammar_of_gap`'s closure no declaration outside `StreamAccum.lean` opens the surface park.  No library edit.**
+
+**The mandate.**  Item 655's NEXT: "language side: (1) the nine sites of `RES-LAND-655` read `∨ True` conjuncts of `h_closeF` in two park lemmas, in four classes (the park's close route declined; an uncovered park; a cover above the landing; a sibling `:` at the park's column) plus one relay; pay them class by class, the cover beside the value-line stack this item wrote first (it is the declining leaf this item added).  (2) At 0 the surface and trace `[211]` flips are applied together (item 579's NEXT (2) stands).  (3) `SForbiddenFree` on `TLBareDocument.mk` (items 652 and 654 have landed).  (4) Issue #509's cleanups, at any time."  This item answers (1) by a price and departs from it: no site is paid, because the price found no direct writer to pay and the closure reading below says the lane is not on `parse_iff_grammar`'s path.  The owner chose to park it and to record this item as priced only.
+
+**Predictions** (written before each flip; `P5` was not).
+
+| # | Prediction |
+|---|---|
+| P1 | `CLOSEF-OUTER-657` (the outer `∨ True` of `h_closeF` deleted on `pendingBlockContent` and `pendingBlock`): round 1 reads 11 errors / 6 declarations (item 583's reading); fixpoint in ≤ 4 rounds |
+| P2 | Between 4 and 8 of the errors are direct writers (an `Or.inr trivial` for the whole field at a park construction); the rest relay another `… ∨ True` |
+| P3 | `RES-LAND-655`'s nine sites still read 9 / 3 on the merged base (read before the predictions were written: recorded, not predicted) |
+| P4 | `CLOSEF-PROPS-DANGLING-657` (`pendingProps.h_closeF`'s outer `∨ True` restated as `∨ danglingNodePos? sc ≠ none`): round 1 reads 10–20 errors, the two root births of `content_dispatch_routed` among them |
+| P5 | none stated before `RES-LAND-657` was read on the tree carrying the experimental edit |
+
+**The reading.**  *The field* (`CLOSEF-OUTER-657`, `scripts/flips/item657_closef_outer.json`).  Round 1: 13 errors / 7 declarations; round 2: 2 more in 1 new declaration; 15 / 8 after two rounds, restored `identical=true`.  None of the errors is a direct writer: the two `Or.inr trivial` sites re-decline the field's own right arm and every other site relays the fallback of a kin field (`h_closeF_old`, `h_closeF99`, `h_closeFV`).  The nine sites therefore cannot be paid class by class at the two park lemmas: their declines are born at other fields.
+
+*The property park* (`CLOSEF-PROPS-DANGLING-657`, `scripts/flips/item657_closef_props_dangling.json`).  6 errors / 4 declarations, the two root births among them, restored `identical=true`.  `danglingNodePos? sc ≠ none` is a `Bool` of the scanner state and the guard `h_route` already reads at those births.
+
+*The experiment, not landed.*  The restatement was written at the two root births of `content_dispatch_routed` and at `accum_content_on_pendingBlock_indented` (`Floor.mono_index` for the `n + 1` floor); `lake build L4YAML` passed.  Read off the guards the edit moved: `RouteShapes` punt 66 → 63 and `RelaySupplyCensus` DECLINE 232 → 229 (three declines of `pendingProps.h_closeF` paid), and `OrTrueAudit` `inrTrivial` 440 → 442 (the two new arms hold no frames and decline the cover beside them).  `RES-LAND-657` on that tree: 9 / 3 — `accum_block_on_closeThenBlock` 1, `accum_block_on_pendingBlockContent` 4, `accum_block_on_pendingBlock` 4 — unchanged.  The full build with every pin was not completed on that tree, so these three readings are of the modules that built, not of a green tree.  The edit is dropped: it pays none of the nine sites and moves a shrink-only count away from its goal.
+
+*The path* (a closure probe over `import L4YAML.Capstones`, constants used by type and value, 20641 constants reached from `parse_iff_grammar_of_gap`; the probe is a scratch file and is not committed).  2194 of them are in `StreamAccum.lean`.  The fold enters it at `accum_step_block`, `accum_step_flow`, `accum_step_content` (through `ContentBridge.accum_step_key_pairK`, `accum_step_flow_pairK`, `accum_step_content_pairK`) and `scanNextToken_accum_step` (`SDepth0.step`).  Outside that file, the declarations that use any constant of `PendingNodeF` other than the type itself number 2 — `marker_of_depth0` and `directive_of_depth0` — and both use `PendingNodeF.nil_gate_of_allowDirectives` only; no constructor, recursor or `casesOn` of `PendingNodeF` is used outside `StreamAccum.lean`.  `IffGap`'s four fields are stated over `TraceOf` (`TLYamlStream`), `scan` and `parseYaml`; `SLYamlStream` occurs in none.  So the surface park is carried by the fold and stepped, and its optional fields are not read by anything that builds the trace.  The trace lane's own account (its items 651–658): a landing on an open collection is paid by `TPendingNodeF (TResumeFrames … (levelsOf sc))` with the residues owed in `FramesGap` / `FramesColonGap`, not by a field of `PendingNodeF`.
+
+**Predictions, scored.**
+
+| # | Verdict | Reading |
+|---|---|---|
+| P1 | REFUTED | 13 / 7 at round 1; fixpoint not reached in 2 rounds (15 / 8) |
+| P2 | REFUTED | 0 direct writers |
+| P3 | — | 9 / 3, recorded before; re-read on the base that holds items 656 and 658 with no edit: 9 / 3, `identical=true`, rebuilt exit 0 |
+| P4 | REFUTED, low | 6 / 4; the two root births among them |
+| P5 | — | not predicted; 9 / 3 |
+
+**Limits.**  (1) The probe reads which constants a declaration uses, not which side of a disjunction a proof term takes (§7): "not read" here means "no declaration outside `StreamAccum.lean` destructures the park".  The surface invariant's own proofs stay on the closure and must keep compiling under any restatement.  (2) `verdict`, `scans` and `shape` are unproved; nothing here shows their proofs will not want a surface fact.  (3) The trace side's residues are owed, not refuted, and no `FramesColonGap` is built for an input: that the trace side suffices is its design, not a lemma.  (4) Every flip is one build of `L4YAML` per round, a floor.  (5) What the parked lane still decides: `scannerDrop` and the vacuity of 7.1, 7.2 and 7.6 (Row 12 step 12.4), with `OrTrueAudit`'s 258 positions and 440 writes as its distance.
+
+**Gates.**  No library or guard file changed; three flip specs added under `scripts/flips/`.  `declaredGaps` loses its `657` row.  On the base through item 659: `lake build` exit 0, 2671 jobs; no pin moved; `run-all-tests`, `check-closure-log` (2 gaps declared), `check-gate-vocab` (unresolved=0), `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, the dead census and the dashboard checks pass; suite runner 869 / 0 / 151; event score 347 / 358.  `check-hygiene` not run.  The closure probe's counts were read on the base at item 658.
+
+**NEXT —** this lane: (1) `SForbiddenFree` on `TLBareDocument.mk` — stated, instantiated on the corpus's bare documents and priced at its construction sites in `StreamBridge.lean` before any edit, the premise shape agreed with the trace lane, which owns that file; (2) the explicit-only narrowing of `TLYamlStream.implicitContinue`, priced alone (item 653's `NARROW-211-653` read the surface twin); (3) `verdict` re-asked by statement over the narrowed trace grammar.  Parked: item 655's NEXT (1)–(2), until step 12.4.  Issue #509's cleanups, at any time.  The trace lane's NEXT is item 658's.
+
 ### Item 658 (2026-12-14)
 
 **`K` chosen for the key's `:` — `ColonKey` BUILT (`keyColon_of_colonKey`, `colonKey_of_content`, `scanSeed_colonKey`, `FramesColonGap`, `FramesColonGap.framesKeyGap`); the 171 block `:` steps PRICED by what their key stands on (`P258`): 49 saved at the `:` itself, 116 behind a content step, 6 behind a base flow close.**
@@ -59088,11 +59128,103 @@ The readings above were taken before item 649 was merged in; over it the two ite
 
 **NEXT — `KR` and `KS` chosen, and a `FramesColonGap` for a concrete input.**  (1) `KR` (the flow key's route at its open) and `KS` (the key's state behind a base close) chosen so that `flowOpen` and `flowClose` are paid by `flowKeyOn_open` / `flowKeyOn_fold_step`, priced first on the 247 base opens and the 8 closes before a `:`.  (2) `FramesColonGap` instantiated on one input (`a: b`) with every residue refuted there, so the adapters have a caller that is not generic.  (3) Item 651's NEXT (3)–(4) stand as written.
 
+### Item 660 (2026-12-14)
+
+**`IffGap.scans` stated per refusal constructor (`P260.ScansAt`) and tested before any proof — PRICED: 47,315 scanner refusals over four rosters reach 39 of the 47 `ScanError` constructors; at five of them a refused member of the surface language is BUILT whose built trace passes the state check (`⇥a`, `U+FEFF U+FEFF a`, `%YAML 1.2⏎%YAML 1.2⏎---`, `&a⏎&b`, `%TAG⏎---`).  No library file is edited.**
+
+**The mandate.**  Item 659's NEXT: "**NEXT — `KR` and `KS` chosen, and a `FramesColonGap` for a concrete input.**  (1) `KR` (the flow key's route at its open) and `KS` (the key's state behind a base close) chosen so that `flowOpen` and `flowClose` are paid by `flowKeyOn_open` / `flowKeyOn_fold_step`, priced first on the 247 base opens and the 8 closes before a `:`. …"  (Item 659 landed while this item was in review; the work was done against item 658.)  This item departs from it on the owner's instruction: "scans, then shape: stated and tested per refusal constructor first", in a session separate from the two lanes (`trace` in `StreamBridge.lean`, `verdict`'s prerequisites in `StreamAccum.lean`; neither file is touched).  Item 659's NEXT stands for the trace lane.  Item 657 is the verdict lane's.  Only `scans` is done here; `shape` is the NEXT.  Capstone: `parse_iff_grammar`; chain: `IffGap.scans` → `IffGap.converse` → `parse_iff_grammar_of_gap`.
+
+**The statement.**  `ScansAt k`: for every input the scanner refuses with the `k`-th constructor of `ScanError` (`ScanError.ctorIdx`), it is not the case that `ExactSurfaceLanguage input ∧ TraceWellFormed input`.  `scans_iff_scansAt`: the `scans` field at every input is `∀ k, ScansAt k`.  A *case* is a row of a roster that `scan` refuses with constructor `k`.  An *exception* is a case for which a trace was built by hand (so the input is a member) and the built trace's events pass `checkFrom`.  Two limits: the grammar has no decision procedure, so "0 exceptions" means none was built, not that none exists; and `TraceWellFormed` quantifies over every trace of the input, which is not proved for any of the five — each refutation lemma takes it as a hypothesis (`tab_refutes (hw : TraceWellFormed "\ta") : ¬ ScansAt 0`).  What is proved outright: the five inputs are members (`member_*`), the scanner refuses them, and therefore `IffGap` at each forces an ill-formed trace (`gap_forces`, `gap_tab`).
+
+**Predictions** (written after the probe run and the five hand-built traces, before any tally over the corpus, the words or the grid).
+
+| # | Prediction |
+|---|---|
+| P1 | The rosters together reach 38 of the 47 constructors; unreached: the 6 raised only by the parser, `fuelExhausted`, `directiveAfterContent` and one more |
+| P2 | The corpus by `scan` reads as item 564's by `scanFiltered`: 165 refusals, 29 constructors |
+| P3 | The words: 34,767 refusals, 18 constructors |
+| P4 | No pin moves (test file only) |
+| P5 | Exceptions are confined to the five constructors already built; none sits in a corpus row other than through `invalidBareDocument` / `tabInIndentation` |
+
+**The reading.**  *The rosters* (`P260`).  264 probes written per raising site (directives, tabs, anchors and aliases, tags, flow brackets, quoted and block scalars, markers, `?`/`:` forms, byte order marks; empty, one-character and nested inputs; first, middle and last line; after `---`, after `...`, inside flow, after a dedent); the 792 corpus rows of `P113`, `P118`, `P135`; the 41,370 words of `P164` (lengths 1–4 over 14 lexemes); 18,279 grid words (lengths 0–3 over 26 characters).  Refusals: 142 on 39 constructors, 165 on 29, 34,767 on 18, 12,241 on 22; 47,315 in all on 39 constructors.
+
+*Per constructor.*  "Not refuted" is not "held": no proof of any `ScansAt k` is attempted.
+
+| k | Constructor | probes | corpus | words | grid | cases | exceptions | `ScansAt k` |
+|---|---|---|---|---|---|---|---|---|
+| 0 | `tabInIndentation` | 8 | 0 | 0 | 453 | 461 | 1 | REFUTED if the input's traces are well formed: `⇥a` |
+| 1 | `unexpectedChar` | 7 | 1 | 5393 | 2463 | 7864 | 1 | REFUTED if the input's traces are well formed: `U+FEFF U+FEFF a` |
+| 2 | `unterminatedScalar` | 2 | 4 | 0 | 1649 | 1655 | 0 | not refuted |
+| 3 | `unterminatedEscape` | 1 | 0 | 0 | 31 | 32 | 0 | not refuted |
+| 4 | `unknownEscape` | 1 | 1 | 0 | 20 | 22 | 0 | not refuted |
+| 5 | `invalidHexEscape` | 1 | 0 | 0 | 0 | 1 | 0 | not refuted |
+| 6 | `unicodeOutOfRange` | 1 | 0 | 0 | 0 | 1 | 0 | not refuted |
+| 7 | `expectedNewline` | 4 | 0 | 0 | 1454 | 1458 | 0 | not refuted |
+| 8 | `fuelExhausted` | 0 | 0 | 0 | 0 | 0 | 0 | no case: `scan` returned it on no row |
+| 9 | `directiveTrailingContent` | 7 | 3 | 0 | 0 | 10 | 0 | not refuted |
+| 10 | `duplicateYamlDirective` | 4 | 1 | 0 | 0 | 5 | 1 | REFUTED if the input's traces are well formed: `%YAML 1.2⏎%YAML 1.2⏎---` |
+| 11 | `duplicateTagDirective` | 0 | 0 | 0 | 0 | 0 | 0 | no case: `scan` returned it on no row |
+| 12 | `directiveAfterContent` | 4 | 4 | 414 | 6 | 428 | 0 | not refuted |
+| 13 | `directiveWithoutDocument` | 2 | 8 | 5828 | 762 | 6600 | 0 | not refuted |
+| 14 | `documentMarkerInScalar` | 4 | 2 | 0 | 0 | 6 | 0 | not refuted |
+| 15 | `trailingContentAfterDocEnd` | 2 | 1 | 0 | 0 | 3 | 0 | not refuted |
+| 16 | `flowEndOutsideFlow` | 4 | 17 | 10536 | 2650 | 13207 | 0 | not refuted |
+| 17 | `mismatchedFlowClose` | 2 | 2 | 0 | 82 | 86 | 0 | not refuted |
+| 18 | `blockScalarInFlow` | 2 | 0 | 0 | 144 | 146 | 0 | not refuted |
+| 19 | `invalidNodeProperties` | 3 | 22 | 1176 | 665 | 1866 | 0 | not refuted |
+| 20 | `underIndentedScalar` | 2 | 3 | 6 | 0 | 11 | 0 | not refuted |
+| 21 | `documentMarkerInFlow` | 2 | 8 | 31 | 0 | 41 | 0 | not refuted |
+| 22 | `underIndentedFlowContent` | 4 | 1 | 41 | 0 | 46 | 0 | not refuted |
+| 23 | `invalidControlChar` | 2 | 0 | 0 | 0 | 2 | 0 | not refuted |
+| 24 | `unseparatedValue` | 3 | 0 | 0 | 10 | 13 | 0 | not refuted |
+| 25 | `sameLineBlockCollection` | 3 | 6 | 2030 | 4 | 2043 | 0 | not refuted |
+| 26 | `nestedMappingOnLine` | 5 | 2 | 589 | 2 | 598 | 0 | not refuted |
+| 27 | `expectedToken` | 0 | 0 | 0 | 0 | 0 | 0 | no case: `scan` returned it on no row |
+| 28 | `nestingDepthExceeded` | 0 | 0 | 0 | 0 | 0 | 0 | no case: `scan` returned it on no row |
+| 29 | `multipleDocuments` | 0 | 0 | 0 | 0 | 0 | 0 | no case: `scan` returned it on no row |
+| 30 | `trailingContent` | 3 | 8 | 478 | 85 | 574 | 0 | not refuted |
+| 31 | `duplicateAnchor` | 0 | 0 | 0 | 0 | 0 | 0 | no case: `scan` returned it on no row |
+| 32 | `contentOnDocumentStartLine` | 1 | 4 | 494 | 0 | 499 | 0 | not refuted |
+| 33 | `unterminatedFlowCollection` | 2 | 4 | 1865 | 598 | 2469 | 0 | not refuted |
+| 34 | `invalidFlowEntry` | 4 | 5 | 557 | 90 | 656 | 0 | not refuted |
+| 35 | `invalidImplicitKey` | 1 | 5 | 100 | 0 | 106 | 0 | not refuted |
+| 36 | `invalidBareDocument` | 23 | 15 | 282 | 27 | 347 | 1 | REFUTED if the input's traces are well formed: `&a⏎&b` |
+| 37 | `invalidTagHandle` | 4 | 11 | 0 | 0 | 15 | 1 | REFUTED if the input's traces are well formed: `%TAG⏎---` |
+| 38 | `malformedUriEscape` | 3 | 2 | 0 | 44 | 49 | 0 | not refuted |
+| 39 | `undeclaredTagHandle` | 0 | 0 | 0 | 0 | 0 | 0 | no case: `scan` returned it on no row |
+| 40 | `blockScalarIndentMismatch` | 1 | 0 | 0 | 0 | 1 | 0 | not refuted |
+| 41 | `undefinedAlias` | 14 | 20 | 4945 | 755 | 5734 | 0 | not refuted |
+| 42 | `misindentedExplicitValue` | 2 | 0 | 2 | 0 | 4 | 0 | not refuted |
+| 43 | `sameLineExplicitValue` | 0 | 0 | 0 | 0 | 0 | 0 | no case: `scan` returned it on no row |
+| 44 | `emptyAnchorName` | 2 | 2 | 0 | 247 | 251 | 0 | not refuted |
+| 45 | `emptyVerbatimTagURI` | 1 | 2 | 0 | 0 | 3 | 0 | not refuted |
+| 46 | `unterminatedVerbatimTag` | 1 | 1 | 0 | 0 | 2 | 0 | not refuted |
+
+*The eight with no case.*  Six have no raising site under `L4YAML/Scanner/` (`duplicateTagDirective`, `expectedToken`, `nestingDepthExceeded`, `multipleDocuments`, `duplicateAnchor`, `undeclaredTagHandle`): `ScansAt k` is vacuous for them unless a scanner site is added, and they belong to `shape`.  `fuelExhausted` has four scanner sites; `scan` runs the loop on `4 × (bytes + 1)` fuel and no row exhausts it, the empty input included.  `sameLineExplicitValue` has a site in `IndexedDispatch.lean` (`:` on the line of a pending `?` with no possible key, outside flow); none of the `?`/`:` probes written for it reached it.
+
+*The five exceptions, by cause.*  (1) `tabInIndentation` at `⇥a`: `s-separate-in-line` before a top-level plain scalar admits a tab, the scanner refuses a tab in the indentation of a line.  (2) `unexpectedChar` at two byte order marks: `[211]` is `l-document-prefix*` and each prefix may carry a mark; the scanner consumes one.  (3) `duplicateYamlDirective`: `[209]` is `l-directive+` and the "at most one `%YAML`" sentence of §6.8.1 is prose; it is not in `SerializationWellFormed`.  (4) `invalidBareDocument` at `&a⏎&b`: `TLYamlStream.implicitContinue` reads two bare documents, each an anchored empty node.  (5) `invalidTagHandle` at `%TAG` with nothing after it: `SLDirective.tag` takes `GStar` of the handle's characters where `[89]` requires `!`.  The first four are the scanner narrower than the grammar as transcribed; the fifth is the transcription wider than YAML 1.2.2.  The control: `undefinedAlias` at `*a` is not an exception — its one-event trace fails the state check (`alias_excluded`), as item 564 found.
+
+**Predictions, scored.**
+
+| # | Verdict | What the reading said |
+|---|---|---|
+| P1 | REFUTED | 39 reached, 8 not.  `directiveAfterContent` is reached (6 in the grid, shortest `!⏎%`); the two parser-also constructors `trailingContent` and `contentOnDocumentStartLine` are returned by `scan`; the unreached scanner constructors are `fuelExhausted` and `sameLineExplicitValue` |
+| P2 | HELD | 165 on 29 |
+| P3 | HELD | 34,767 on 18 |
+| P4 | HELD | no pin under `Tests/Guards/` moved; `census-dashboard -- --diff` reads 0 directed, 0 population |
+| P5 | NOT MEASURED | no further exception was built, and none was searched for: membership is not decidable by an instrument here |
+
+**Not done.**  `shape` is not stated.  `TraceWellFormed` is not proved for any of the five inputs, so no `ScansAt k` is refuted outright and `IffGap.scans` is not refuted at any input.  No `ScansAt k` is proved.  The 34 "not refuted" constructors were not each given a hand-built member; only the five above and the `*a` control were.  No instrument enumerates members, so the exception counts are floors.  Whether each of the five is to be closed by narrowing the language side, by widening the scanner, or by a clause of `SerializationWellFormed` is the owner's decision and is not taken here.
+
+**Gates.**  `lake build` exit 0, 2671 jobs, 34 lines of the log mention a warning (unchanged).  No pin moved.  adversarialinstantiation 65502/65502 after the merge of item 659 (the five `P260` checks); suiterunner 869 passed, 0 failed, 151 skipped; eventscore 347/358; `run-all-tests` exit 0 (after `lake build tests demo limittests`: the three executables were absent from `.lake/build/bin` on the first run); `dead-census --check`, `check-closure-log`, `check-gate-vocab`, `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-serialization-proofs`, `check-scripts-lean`, `check-pack-births` and `census-dashboard -- --check` green.  `check-hygiene` was not run.  Axioms: `scans_iff_scansAt`, `not_scansAt`, `gap_forces`, the five `member_*` and `alias_excluded` depend on `propext`, `Classical.choice`, `Quot.sound`; the five `*_refutes` and `gap_tab` on those plus one `native_decide` site each (the scanner's refusal); no `sorryAx`.
+
+**NEXT — `shape` per refusal, and the five exceptions decided.**  (1) `IffGap.shape` stated per refusal of the token parser (`parseStream`'s `ScanError` sites, the six parser-only constructors first) as `ScansAt` is here, and tested on the same four rosters before any proof.  (2) For each of the five exceptions, `TraceWellFormed` of the input proved or refuted, so that each `ScansAt k` is refuted outright or the exception withdrawn.  (3) The owner's choice per exception: language side, scanner side, or state check.  (4) A case built for `sameLineExplicitValue`, or its site shown unreachable.
+
 ### Item 661 (2026-12-14)
 
 **The end of the input PAID off the frames' state (`finish_of_frames0`, `goOut_finish`, `preprocess_none_of_scan_none`); the `finish` field is gone from `FramesGap`, `FramesFlowGap`, `FramesKeyGap` and `FramesColonGap`; the accepted inputs' final states PRICED (`P261`): 627, 190 with a level open, 0 where the unwind adds an event.**
 
-**The mandate.**  Item 659's NEXT: "**`KR` and `KS` chosen, and a `FramesColonGap` for a concrete input.**  (1) `KR` (the flow key's route at its open) and `KS` (the key's state behind a base close) chosen so that `flowOpen` and `flowClose` are paid by `flowKeyOn_open` / `flowKeyOn_fold_step`, priced first on the 247 base opens and the 8 closes before a `:`.  (2) `FramesColonGap` instantiated on one input (`a: b`) with every residue refuted there, so the adapters have a caller that is not generic.  (3) Item 651's NEXT (3)–(4) stand as written."  Departure: neither (1) nor (2) is done.  Pricing (2) showed a prerequisite: `finish` was owed outright at every adapter level, and no lemma closed the frames' state at the end of the input, so every non-empty instance was blocked on it.  This item is that prerequisite.  Item 660 is the third lane's (step 4, `scans` / `shape` per refusal constructor), in flight; its gap is declared in `Scripts/Docs/ClosureLog.lean`.
+**The mandate.**  Item 659's NEXT: "**`KR` and `KS` chosen, and a `FramesColonGap` for a concrete input.**  (1) `KR` (the flow key's route at its open) and `KS` (the key's state behind a base close) chosen so that `flowOpen` and `flowClose` are paid by `flowKeyOn_open` / `flowKeyOn_fold_step`, priced first on the 247 base opens and the 8 closes before a `:`.  (2) `FramesColonGap` instantiated on one input (`a: b`) with every residue refuted there, so the adapters have a caller that is not generic.  (3) Item 651's NEXT (3)–(4) stand as written."  Departure: neither (1) nor (2) is done.  Pricing (2) showed a prerequisite: `finish` was owed outright at every adapter level, and no lemma closed the frames' state at the end of the input, so every non-empty instance was blocked on it.  This item is that prerequisite.  Item 660 is the third lane's (step 4, `scans` / `shape` per refusal constructor); it landed before this item, so no gap is declared for it.
 
 **Predictions** (written after the library build of `finish_of_frames0`, before the corpus measurement and the full build).
 
@@ -59125,3 +59257,45 @@ The readings above were taken before item 649 was merged in; over it the two ite
 **Gates.**  `lake build` exit 0, 2671 jobs; 34 lines of the log mention a warning (a grep count, not a warning count).  Directed: none (`census-dashboard -- --diff` against item 659's head).  Population: `ParkBill.expectedGateHolders` elsewhere dn/eof 19 → 15, fv/eof 20 → 16 (the four `finish` fields held both gates' `.ok`); `DispatchPrice.expectedSteps` stepHolders 2305 → 2303 (four projections out, `finish_of_frames0` and `preprocess_none_of_scan_none` in); dead census population 14605 → 14604, thm 10602 → 10601, unreached 6256 → 6255, A-campaign 1456 → 1455.  Axioms: `preprocess_none_of_scan_none`, `goOut_finish` and `finish_of_frames0` the standard three; `FramesGap.gap`, `FramesFlowGap.framesGap`, `FramesKeyGap.framesFlowGap` and `FramesColonGap.framesKeyGap` the standard three plus inherited `native_decide` sites; the `P261` declarations were not probed.  adversarialinstantiation 65499/65499; suiterunner 869 passed, 0 failed, 151 skipped; eventscore 347/358; `run-all-tests` exit 0; `check-hygiene` 0 sorries, 733/733 raw nonstandard axioms replay-validated; theorem keyword, import closure, reflection index, doc graphs, serialization proofs, pack births, scripts ledger, closure log, gate vocabulary, census dashboard and dead census green.
 
 **NEXT — `KR` and `KS` chosen, and a `FramesColonGap` for a concrete input.**  Item 659's NEXT (1)–(3) stand as written, with `finish` no longer in the way.  For (2), the gap's state parameters must pin the scan's own states on the instance (as `framesGapEmpty` does with `· = scanSeed ""`), or the gap must be restated over reachable states; price which before building.
+
+### Item 662 (2026-12-14)
+
+**`[206]` on the trace grammar PRICED in three layers, no library edit: the premise on `TLBareDocument.mk` alone (`T-NARROW-206-662` 9 errors / 8 declarations), with the two stream-level routes restated (`T-ROUTES-206-662` 19 / 13), and with the continuation carrying the premise (`T-PREMISE-206-662` 97 / 23); all in `StreamBridge.lean`.**
+
+**The mandate.**  Item 657's NEXT (1): "`SForbiddenFree` on `TLBareDocument.mk` — stated, instantiated on the corpus's bare documents and priced at its construction sites in `StreamBridge.lean` before any edit, the premise shape agreed with the trace lane, which owns that file".  This item is the statement and the price.  Departure: no new instantiation is written — the fact each site owes is the one `P172` (the span as a `Bool`), `P234` and `P247` (`DocFree` along the scan) instantiated for the surface twin, on the same spans; the trace statement itself is not instantiated.  The trace lane's mandate is item 659's NEXT, untouched.
+
+**Predictions** (each written before its flip ran).
+
+| # | Prediction |
+|---|---|
+| P1 | `T-NARROW-206-662`: 9 errors in 8 declarations, all at a `TLBareDocument.mk` in `StreamBridge.lean` |
+| P2 | no error outside `StreamBridge.lean` in round 1 |
+| P3 | at most 2 of the 9 sites (the stream-level routes) can take the span's fact as a premise of the route itself; the other 7 sit under a `docStart` continuation whose end is universally quantified |
+| P4 | `T-ROUTES-206-662`: 19 errors (the 7 inner sites and the 12 applications of the two routes) in 12–14 declarations |
+| P5 | `T-PREMISE-206-662`: 60–100 errors in 40–60 declarations (the surface twin `TERMINAL-PREMISE-NODIR-646` read 78 / 36) |
+
+**The statement.**  `TLBareDocument.mk s s' ev : TBlockNode 0 .blockIn s s' ev → SForbiddenFree s s' → TLBareDocument s s' ev` — the surface constructor's premise (item 647), on the annotated twin.  Without it `TraceOf` reads a column-0 `...` / `---` line both as a plain scalar's continuation and as a marker (`Tests/Guards/Proofs/TraceOfForbiddenAmbiguity.lean`), so `verdict` cannot hold of every trace.
+
+**The reading** (each flip one build of `L4YAML`, a floor; every patched file restored `identical=true`, `L4YAML` rebuilt exit 0).
+
+*`T-NARROW-206-662`* (`scripts/flips/item662_tnarrow206.json`): 9 / 8 — `TLYamlStream.suffixRoute` 1, `TLYamlStream.bareRoute` 1, `content_step_docStart` 1, `flow_route_park` 1, `TPendingNode.ContentPark.entriesRoute` 2, `rootOpen_of_docStart` 1, `colonOpen_of_frames0` 1, `flow_route_parkF` 1.
+
+*`T-ROUTES-206-662`* (`item662_troutes206.json`: the same, and `bareRoute` / `suffixRoute` conclude `… → SForbiddenFree sp sp_m → TLYamlStream …`): 19 / 13 — `content_step_docStart` 1, `content_step_docEnd` 1, `flow_route_park` 1, `open_facts_of_depth0` 1, `openFactsR_of_openFacts` 1, `content_of_park` 1, `ContentPark.entriesRoute` 2, `rootOpen_of_frames0` 2, `rootOpen_of_docStart` 1, `colonOpen_of_frames0` 3, `keyEntry_of_root` 2, `flow_route_parkF` 1, `flowOpen_of_frames0` 2.  Each owes `SForbiddenFree a e` from the document's start `a` to a continuation's end `e` that is universally quantified: no hypothesis at the site holds it.
+
+*`T-PREMISE-206-662`* (`item662_tpremise206.json`: `TLYamlStream sp_start` replaced by `fun e ev => ForbiddenFree.DocFree sc e → TLYamlStream sp_start e ev` in `TPendingNode` and `TFrames0`, the constructor not narrowed): 97 / 23 — `close_with_ssl` 7, `docStart_step_noPending` 1, `docStart_step_run` 1, `depth0_of_flowClosed` 1, `TPendingNode.contentPark` 7, `TPendingNode.close_landing` 2, `content_of_depth0` 3, `content_of_frames0` 3, `open_of_landing` 2, `compactOpen_of_block` 2, `compactColon_of_block` 1, `indicatorOpen_of_frames0` 11, `stay_of_landing` 2, `resumeStay_of_frames0` 7, `colonStay_of_landing` 1, `colonStay_of_frames0` 7, `rootColon_of_landing` 1, `colonOpen_of_frames0` 9, `keyColon_of_keyFramesOn` 1, `keyEntryStay_of_frames0` 11, `keyEntry_of_frames0` 9, `flowOpen_of_frames0` 7, `frames0_of_flowClosed` 1.  The premise is the surface side's (`DocStream`, `DocFree`): a proposition of the scanner state and the continuation's end, no index and no field; `DocFree.back_step`, already applied in this file for the surface park, is the transport from a step's later state to its earlier one.
+
+**Predictions, scored.**
+
+| # | Verdict | Reading |
+|---|---|---|
+| P1 | HELD | 9 / 8 |
+| P2 | HELD | all in `StreamBridge.lean` |
+| P3 | HELD | 2 stream-level, 7 under a `docStart` continuation |
+| P4 | HELD | 19 / 13 |
+| P5 | HELD on errors, REFUTED low on declarations | 97 / 23 |
+
+**Limits.**  (1) One round each: declarations behind the first failing ones are unmeasured, and the three layers are not composed in one flip.  (2) The premise's shape follows the surface side's choice and is not re-priced here: a premise indexed by the document's start needs a base no index holds (item 634) or a projection of the scanner state (item 640, 84 / 38 against item 646's 78 / 36 without one), so `DocFree sc` is taken; the cost it brings — the transport at every step that restates a park — is inside the 97 only as far as one round reaches.  (3) Whether the end of the input (`finish_of_frames0`, item 661) can pay `DocFree` at its state is not read.  (4) The readings are on the base at item 659 (items 657 and 660, merged since, change no library file); items 661 and 663 of the trace lane change `StreamBridge.lean` and the readings must be repeated on them (§10).  (5) No instantiation of the trace statement.
+
+**Gates.**  No library or guard file changed; three flip specs added under `scripts/flips/`; `declaredGaps` gains `661` (the trace lane's item, in flight).  Local, on the base through item 660: `lake build` exit 0 (2671 jobs); `run-all-tests` exit 0; suite runner 869 / 0 / 151; `check-closure-log` (649 entries, 3 gaps), `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, the dead census and the dashboard checks agree; no pin moved.  `check-hygiene` not run.
+
+**NEXT —** this lane, in the window the trace lane opens once its items 661 and 663 have landed: (1) the three flips repeated on that base; (2) the trace continuation under `DocFree sc` instantiated on the corpus before the edit; (3) the `[206]` premise on `TLBareDocument.mk` built in `StreamBridge.lean` as one item; (4) then the explicit-only narrowing of `TLYamlStream.implicitContinue`, priced alone; (5) `verdict` re-asked by statement.  Parked: item 655's NEXT (1)–(2).  The trace lane's NEXT is item 659's.
