@@ -242,8 +242,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- until the continuation premise reads it; A-orphan 85 → 86 — `scan_scanBase`, the loop's closing statement, read by `P245` only.
 -- EOF: four lemmas replace the finish projection (+3 campaign declarations). Roster unchanged.
 -- The guarded value-line reader reaches OpenSeqEntry and five block-entry lemmas.
+-- 2026-12-13 (item 646): population 14488 → 14494 (thm +5, def +1), unreached 6287 → 6293, A-campaign 1476 → 1482 — `BaseFree` and the
+-- lemmas of the continuation premise (`SForbiddenFree.restrict`, `ScanBase.suffix`, `ScanBase.extend`, `BaseFree.back`,
+-- `BaseFree.restrict`); A-orphan 86 → 88 — `BaseFree.back` and `BaseFree.restrict`, read by `P246` only until the premise lands.
 def expectedDeadCensus : String :=
-  "population=14526 thm=10537 def=2594 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6304 thm=4523 A-campaign=1494 A-orphan=85 C-api=1248 D-test-only=487 B-roster=3075 thm=2816 cluster-roots=1451"
+  "population=14532 thm=10542 def=2595 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6310 thm=4528 A-campaign=1500 A-orphan=87 C-api=1248 D-test-only=487 B-roster=3075 thm=2816 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
