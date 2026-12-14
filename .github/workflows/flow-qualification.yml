@@ -1,0 +1,111 @@
+name: flow-confirmation-check
+on:
+  push:
+    branches: [test/flow-confirmation-check]
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Proof ${{ matrix.pr }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pr: "499"
+            ref: 4fc5dfc4312e75976246c07ae8cf7b6a0dfbd67a
+            tree: 718dfa465512044048dbbd044e5d7a2afca89167
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      LEAN_NUM_THREADS: 3
+    defaults:
+      run:
+        shell: bash
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: probe
+          sparse-checkout: '*.patch'
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nasa-jpl/L4YAML
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
+          path: source
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify the proof source and toolchain
+        run: |
+          git apply --index ../probe/${{ matrix.pr }}.patch
+          test "$(git write-tree)" = ${{ matrix.tree }}
+          git diff --check 4fc5dfc4312e75976246c07ae8cf7b6a0dfbd67a --cached
+          git diff --exit-code 4fc5dfc4312e75976246c07ae8cf7b6a0dfbd67a --cached -- . ':(exclude)Tests/**' ':(exclude)L4YAML/Proofs/**'
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: flow648-${{ matrix.pr }}-${{ github.sha }}
+          restore-keys: |
+            flow648-${{ matrix.pr }}-
+            flow648-475-
+            base504-${{ matrix.pr }}-
+            flow-503-
+            marked-value-
+            scanner-eof-current-436-49173962631
+            scanner-eof-current-436-
+      - name: Build the scanner and all guards on the recorded tree
+        run: |
+          mkdir -p ../logs
+          for n in 1 2 3 4 5; do
+            if lake build Tests.AdversarialInstantiation Tests.Guards Tests.Reflections > ../logs/check-$n.log 2>&1; then break; fi
+            grep -A8 '^error:' ../logs/check-$n.log | cut -c1-900 | head -160 || true
+            if grep -qE '^error: (L4YAML|Tests/AdversarialInstantiation)' ../logs/check-$n.log; then exit 1; fi
+            lake exe scripts-repin ../logs/check-$n.log
+          done
+          lake run dead-census -- --write > ../logs/dead.log 2>&1 || { tail -25 ../logs/dead.log; exit 1; }
+          git diff --exit-code -- . ':(exclude)Tests/Guards/Proofs/**'
+          git diff > ../logs/pins.patch
+          git diff --stat
+          gzip -nc ../logs/pins.patch | base64 -w0 | sed 's/^/PINS=/'
+          echo
+          git add Tests/Guards/Proofs
+          git diff --cached --check
+          git write-tree | tee ../logs/tree
+          lake build Tests.AdversarialInstantiation Tests.Guards > ../logs/check.log 2>&1 || { grep -A8 '^error:' ../logs/check.log | head -160; exit 1; }
+          cat > ../Check.lean <<'LEAN'
+          import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          #print axioms break_before_close
+          #print axioms flow_close_col
+          #print axioms flow_boundary
+          #print axioms flowKey_fresh
+          #print axioms colon_inherits
+          #print axioms flowKey_confirmed
+          #print axioms keyFrames_of_flowClosed_line
+          #print axioms flowKeyClose_of_step
+          #print axioms flowKey_of_steps
+          #print axioms FramedColon.frames
+          #print axioms scanLoop_trace_of_gap
+          LEAN
+          lake env lean ../Check.lean > ../logs/axioms
+          grep -E "^'|sorryAx" ../logs/axioms | cut -c1-160
+          lake run dead-census -- --check
+          lake run census-dashboard -- --check > ../logs/dashboard
+          lake run census-dashboard -- --diff 4fc5dfc4312e75976246c07ae8cf7b6a0dfbd67a > ../logs/change
+          head -14 ../logs/change
+          git diff --exit-code -- L4YAML Tests
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: source/.lake
+          key: flow648-${{ matrix.pr }}-${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scanner-${{ matrix.pr }}
+          path: logs/
