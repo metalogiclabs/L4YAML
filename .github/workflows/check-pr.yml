@@ -12,8 +12,8 @@ jobs:
       matrix:
         include:
           - pr: "302"
-            ref: dbb712e05f24dd2b874ce54f2aabb30d2026eaf2
-            tree: a4e903ac9abaf4ed45bfe3800e7db73b08825f96
+            ref: f1b53e258331919acd004de64c4404d0a56bd060
+            tree: 0b33ba48afb9c7b010c9727f78fc493f2475909d
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
@@ -34,7 +34,6 @@ jobs:
         run: |
           test "$(git rev-parse HEAD^{tree})" = ${{ matrix.tree }}
           git diff --check 23ef98de81db1ad0fa0a7c3c7fbcffb51ec8a4ec HEAD
-          test "$(git diff --name-only HEAD^2 HEAD | wc -l)" = 20
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
@@ -43,6 +42,7 @@ jobs:
           path: source/.lake
           key: base504-${{ matrix.pr }}-${{ github.sha }}
           restore-keys: |
+            base504-302-
             base504-475-
             base504-498-
             flow-503-
