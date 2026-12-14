@@ -34522,7 +34522,7 @@ example {sp : SurfPos} {sc p next : ScannerState} {c : Char}
   Nat.lt_of_not_ge fun recent => cross (content_key_line d h zero end0 hp hc live recent).1
 
 /-- The empty stack is impossible on any actual scan prefix, without a frame premise. -/
-example {input : String} (s : Nat → ScannerState) (n : Nat) (seed : s 0 = StreamBridge.scanSeed input)
+lemma colonLevelsNonempty {input : String} (s : Nat → ScannerState) (n : Nat) (seed : s 0 = StreamBridge.scanSeed input)
     (steps : ∀ i, i < n → scanNextToken (s i) = .ok (some (s (i+1))))
     (zero : (s n).flowLevel = 0) {p next : ScannerState}
     (hp : scanNextToken_preprocess (s n) = .ok (some (p, ':')))
@@ -34804,7 +34804,7 @@ closes the park over the landing's comments and every open level on its empty ta
 frames' state no longer take `finish`. -/
 
 /-- The empty input through the lemma: the seed's frames close into the stream. -/
-example : ∃ col, TLYamlStream ⟨("" : String).toList, 0⟩ ⟨[], col⟩
+lemma emptySeedStream : ∃ col, TLYamlStream ⟨("" : String).toList, 0⟩ ⟨[], col⟩
     (tokenEvents ((unwindIndents (StreamBridge.scanSeed "") (-1)).emit .streamEnd).tokens) :=
   finish_of_frames0 (scanSeed_frames0 "") P148.seedEmpty_none rfl
 
