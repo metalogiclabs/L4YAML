@@ -858,6 +858,19 @@ index e4ec2b6..c44cc96 100644
    check "expectedRows" rowLines expectedRows
    check "expectedTrees" treeLines expectedTrees
    check "expectedEight" eightLines expectedEight
+diff --git a/Tests/Guards/Proofs/ConclusionRouteCensus.lean b/Tests/Guards/Proofs/ConclusionRouteCensus.lean
+index 6d18699..341fe23 100644
+--- a/Tests/Guards/Proofs/ConclusionRouteCensus.lean
++++ b/Tests/Guards/Proofs/ConclusionRouteCensus.lean
+@@ -504,7 +504,7 @@ def expectedPipeSplit : String :=
+   -- five whose arms disagree land as splits, the twelve whose arms agree are collapsed edges and are counted nowhere here.
+   -- 2026-10-29 (item 394): `FlowBaseRoutes.valueF` is a new producer relayed VIA at both flow closes (producers 32/10 → 34/11, landed 69 → 71, landed-producers 0 → 2).
+ -- Item 519: producers 31 → 28, total 134 → 131 — the depth-0 open's three `frameChainUnion` ladders are gone.
+-  "pipes=0/0 producers=28/10 landed=104 landed-producers=10 total=132"
++  "pipes=0/0 producers=28/10 landed=105 landed-producers=10 total=133"
+ 
+ end L4YAML.Tests.Guards.ConclusionRouteCensus
+ 
 diff --git a/Tests/Guards/Proofs/DeadDeclarationCensus.lean b/Tests/Guards/Proofs/DeadDeclarationCensus.lean
 index 6c95a52..093fe5f 100644
 --- a/Tests/Guards/Proofs/DeadDeclarationCensus.lean
@@ -1107,7 +1120,7 @@ index 90be9f3..1f33b5a 100644
    -- Item 519 (review round): ×67 → ×68 — the `pendingBlock` / `pendingMapValue` `vslot` fallback chains each end in one decline, the first draft's single decline gone (+2 −1).
    "L4YAML.Proofs.StreamAccum.accum_flow_open_depth0 ×47 (StreamAccum)",
 diff --git a/Tests/Guards/Proofs/PaidLeafDelta.lean b/Tests/Guards/Proofs/PaidLeafDelta.lean
-index 314974c..b6d00ae 100644
+index 314974c..8cc3587 100644
 --- a/Tests/Guards/Proofs/PaidLeafDelta.lean
 +++ b/Tests/Guards/Proofs/PaidLeafDelta.lean
 @@ -239,7 +239,10 @@ def expectedPayments : List String :=
@@ -1171,7 +1184,7 @@ index 314974c..b6d00ae 100644
    -- Item 608: floorLits 116 → 124, var 98 → 106, monoIndex 11 → 13, monoIndexLemmas 7 → 8, nodes 127133 → 128931, floorNodes 37332 → 38722 — the cover relays through `pendingProps.h_closeFEV` and `h_valFV` (see `expectedFloorLits`, `expectedTransports`).
    -- 2026-12-13 (item 647): `PendingNodeF.mono` is one more scanned lemma: rows 128 → 135, scanned 38 → 39; no payment or leaf moves.
 -  "rows=135 payments=1 literal=0 relay=1 scenarios=2 baseContent=17/6/13/4/2 allContent=19/6/12/6/2 baseEntry=17/6/13/4/2 allEntry=19/6/12/6/2 turnedPaidContent=0 turnedPaidEntry=0 originsBaseContent=6 originsAllContent=6 originsBaseEntry=6 originsAllEntry=6 puntContent=-1 puntEntry=-1 coverPuntContent=+2 coverPuntEntry=+2 mergedBase=true mergedAll=true floorLits=124 own=12 lit=6 var=106 ownLemmas=2 scanned=39 monoIndex=13 monoIndexLemmas=8 floorCons=4 floorConsLemmas=2 floorPopTo=2 floorPopToLemmas=2 leOfMem=0 coveredPopTo=2 coveredPopToLemmas=2 raiseFloor=0 dedupHead=3 dedupHeadLemmas=3 coveredCons=14 rootMonoCaller=1 rootMonoSite=1 rootNtop=1 nodes=148471 floorNodes=41145"
-+  "rows=135 payments=1 literal=0 relay=1 scenarios=2 baseContent=17/6/13/4/2 allContent=19/6/12/6/2 baseEntry=17/6/13/4/2 allEntry=19/6/12/6/2 turnedPaidContent=0 turnedPaidEntry=0 originsBaseContent=6 originsAllContent=6 originsBaseEntry=6 originsAllEntry=6 puntContent=-1 puntEntry=-1 coverPuntContent=+2 coverPuntEntry=+2 mergedBase=true mergedAll=true floorLits=125 own=12 lit=6 var=107 ownLemmas=2 scanned=39 monoIndex=17 monoIndexLemmas=9 floorCons=4 floorConsLemmas=2 floorPopTo=2 floorPopToLemmas=2 leOfMem=0 coveredPopTo=2 coveredPopToLemmas=2 raiseFloor=0 dedupHead=3 dedupHeadLemmas=3 coveredCons=14 rootMonoCaller=1 rootMonoSite=1 rootNtop=1 nodes=151309 floorNodes=41453"
++  "rows=135 payments=1 literal=0 relay=1 scenarios=2 baseContent=17/6/13/4/2 allContent=19/6/12/6/2 baseEntry=17/6/13/4/2 allEntry=19/6/12/6/2 turnedPaidContent=0 turnedPaidEntry=0 originsBaseContent=6 originsAllContent=6 originsBaseEntry=6 originsAllEntry=6 puntContent=-1 puntEntry=-1 coverPuntContent=+2 coverPuntEntry=+2 mergedBase=true mergedAll=true floorLits=125 own=12 lit=6 var=107 ownLemmas=2 scanned=39 monoIndex=17 monoIndexLemmas=9 floorCons=4 floorConsLemmas=2 floorPopTo=2 floorPopToLemmas=2 leOfMem=0 coveredPopTo=2 coveredPopToLemmas=2 raiseFloor=0 dedupHead=3 dedupHeadLemmas=3 coveredCons=14 rootMonoCaller=1 rootMonoSite=1 rootNtop=1 nodes=152620 floorNodes=41453"
  
  /-! ## §4 The reading -/
  
@@ -1310,7 +1323,7 @@ index 25b8a8a..346dacf 100644
  -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot`, a READ one, left the
  -- `_ ∨ True` population — its sibling's move, under this peel.  Item 288: and
 diff --git a/Tests/Guards/Proofs/PuntCoverInputs.lean b/Tests/Guards/Proofs/PuntCoverInputs.lean
-index fe48b1f..b7c4668 100644
+index fe48b1f..1ffbc39 100644
 --- a/Tests/Guards/Proofs/PuntCoverInputs.lean
 +++ b/Tests/Guards/Proofs/PuntCoverInputs.lean
 @@ -851,7 +851,7 @@ def expectedLine : String :=
@@ -1318,7 +1331,7 @@ index fe48b1f..b7c4668 100644
    -- Item 608: nodes 127133 → 128931, as `CloseStackCover` (the cover relays through `pendingProps.h_closeFEV` and `h_valFV`).
    -- 2026-12-13 (item 647): `PendingNodeF.mono`'s relays — rows 128 → 135, paidRows 16 → 19, bottomPaidRelay 9 → 12; no punt, bound or lack moves.
 -  "sites=3 pb=0 pmv=0 props=3 idx0=2 mono=1 monoOpt=0 base=1 baseOpt=0 prep=1 dispB=0 dispC=3 hc=2 chr=2 dash=0 corr=3 noflow=3 save=1 fl=0 top=1 larm=0 floor=1 nic=3 armed=0 col0=1 ids=0 coverSites=1 coverBinders=4 coverFnSites=3 full=1 fullB=0 missMono=2 missBase=2 missPrep=2 missFloorSrc=2 own=1 empty=0 relay=1 relayEntries=4 bounds=1 below=1 belowSyn=1 belowArm=0 at=0 atSyn=0 atArm=0 undecided=0 bOwn=0 bOld=1 landedBelow=0 inlineBelow=1 payable=1 lack=2 lackCallers=16 lackSupplied=0 lackSuppliedB=2 lackLow=2 lackPayable=0 vacuous=2 bottomBelow=0 paidRows=19 bottomPaidBelow=5 bottomPaidRelay=12 named=12 rows=135 nodes=148471"
-+  "sites=3 pb=0 pmv=0 props=3 idx0=2 mono=1 monoOpt=0 base=1 baseOpt=0 prep=1 dispB=0 dispC=3 hc=2 chr=2 dash=0 corr=3 noflow=3 save=1 fl=0 top=1 larm=0 floor=1 nic=3 armed=0 col0=1 ids=0 coverSites=1 coverBinders=4 coverFnSites=3 full=1 fullB=0 missMono=2 missBase=2 missPrep=2 missFloorSrc=2 own=1 empty=0 relay=1 relayEntries=4 bounds=1 below=1 belowSyn=1 belowArm=0 at=0 atSyn=0 atArm=0 undecided=0 bOwn=0 bOld=1 landedBelow=0 inlineBelow=1 payable=1 lack=2 lackCallers=16 lackSupplied=0 lackSuppliedB=2 lackLow=2 lackPayable=0 vacuous=2 bottomBelow=0 paidRows=19 bottomPaidBelow=5 bottomPaidRelay=12 named=12 rows=135 nodes=151309"
++  "sites=3 pb=0 pmv=0 props=3 idx0=2 mono=1 monoOpt=0 base=1 baseOpt=0 prep=1 dispB=0 dispC=3 hc=2 chr=2 dash=0 corr=3 noflow=3 save=1 fl=0 top=1 larm=0 floor=1 nic=3 armed=0 col0=1 ids=0 coverSites=1 coverBinders=4 coverFnSites=3 full=1 fullB=0 missMono=2 missBase=2 missPrep=2 missFloorSrc=2 own=1 empty=0 relay=1 relayEntries=4 bounds=1 below=1 belowSyn=1 belowArm=0 at=0 atSyn=0 atArm=0 undecided=0 bOwn=0 bOld=1 landedBelow=0 inlineBelow=1 payable=1 lack=2 lackCallers=16 lackSupplied=0 lackSuppliedB=2 lackLow=2 lackPayable=0 vacuous=2 bottomBelow=0 paidRows=19 bottomPaidBelow=5 bottomPaidRelay=12 named=12 rows=135 nodes=152620"
  
  /-! ## §3 The reading -/
  

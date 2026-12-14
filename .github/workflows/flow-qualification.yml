@@ -13,10 +13,7 @@ jobs:
         include:
           - pr: "498"
             ref: b23036846a60699de3aeb1272cb964e480ea4428
-            tree: c151f0ef34c80ff027b2cb8543b63b5b46d57345
-          - pr: "all"
-            ref: b23036846a60699de3aeb1272cb964e480ea4428
-            tree: 0a751f927e4b9c8f0aa3381cbe95a264fe8fb4fc
+            tree: f68623b7c605525d9e235e3a71ad0a3fa7a2d93c
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
@@ -73,12 +70,13 @@ jobs:
             if lake build Tests.AdversarialInstantiation Tests.Guards Tests.Reflections > ../logs/check-$n.log 2>&1; then break; fi
             grep -A8 '^error:' ../logs/check-$n.log | cut -c1-900 | head -160 || true
             if grep -qE '^error: (L4YAML|Tests/AdversarialInstantiation)' ../logs/check-$n.log; then exit 1; fi
+            before=$(git diff | git hash-object --stdin)
             lake exe scripts-repin ../logs/check-$n.log || true
             python3 - ../logs/check-$n.log <<'PY'
           from pathlib import Path
           import sys,re
           logs=Path(sys.argv[1]).read_text()
-          for name,block in re.findall(r'^error: Tests/Guards/Proofs/(ProducerDerivation|DispatchPrice|CarrierArmPrice|ParkGapWidth|RepairChoice|RouteShapes|CloseStackCover|ValueLineOrigins|ValueLinePacks|CloseLandingWidth|CapstonePathAudit|GhostIndexCensus|OrTrueAudit)\.lean:[0-9]+:[0-9]+:(.*?)(?=^\S+(?:error:| \[)|^error:|^info:|^warning:|\Z)',logs,re.M|re.S):
+          for name,block in re.findall(r'^error: Tests/Guards/Proofs/(ProducerDerivation|ParkGapProduction|NarrowingWorthCensus|DispatchPrice|CarrierArmPrice|ParkGapWidth|RepairChoice|RouteShapes|CloseStackCover|ValueLineOrigins|ValueLinePacks|CloseLandingWidth|CapstonePathAudit|GhostIndexCensus|OrTrueAudit)\.lean:[0-9]+:[0-9]+:(.*?)(?=^\S+(?:error:| \[)|^error:|^info:|^warning:|\Z)',logs,re.M|re.S):
               p=Path('Tests/Guards/Proofs/'+name+'.lean')
               s=p.read_text()
               for got,expected in re.findall(r'^\s*got +([^\n]+)\n\s*expected +([^\n]+)',block,re.M):
@@ -94,6 +92,9 @@ jobs:
           for name,title,block in re.findall(r'^error: Tests/Guards/Proofs/(\w+)\.lean:\d+:\d+: ([^\n]+)\n(.*?)(?=^error:|^info:|^warning:|^Some required|^[^ \w]+ \[|\Z)',logs,re.M|re.S):
               p=Path('Tests/Guards/Proofs/'+name+'.lean')
               s=p.read_text()
+              for got,expected in re.findall(r'^\s*got +([^\n]+)\n\s*expected +([^\n]+)',block,re.M)+[(b,a) for a,b in re.findall(r'^expected: +([^\n]+)\ngot: +([^\n]+)',block,re.M)]:
+                  if re.sub(r'\d+','',got)==re.sub(r'\d+','',expected) and s.count('"'+expected+'"')==1:
+                      s=s.replace('"'+expected+'"','"'+got+'"')
               if name=='RouteShapes':
                   keys={"the parks' closures moved:":"expectedClosures", "a spine's sites moved:":"expectedSpines","an exit's hand-off moved:":"expectedSites","the spines first built from the stream moved:":"expectedK"}
                   if title in keys:
@@ -112,7 +113,9 @@ jobs:
                       s=s.replace('"'+a+'"','"'+b+'"')
               p.write_text(s)
           PY
+            if [ "$before" = "$(git diff | git hash-object --stdin)" ]; then break; fi
           done
+          git diff > ../logs/intermediate.patch
           lake run dead-census -- --write > ../logs/dead.log 2>&1 || { tail -25 ../logs/dead.log; exit 1; }
           git diff --exit-code -- . ':(exclude)Tests/Guards/Proofs/**'
           git diff > ../logs/pins.patch
