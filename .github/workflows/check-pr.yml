@@ -54,13 +54,10 @@ jobs:
             line644-499-
             base504-475-
             base504-498-
-            flow-503-
-            marked-value-
-            scanner-eof-current-436-49173962631
-            scanner-eof-current-436-
       - name: Build the scanner and all guards on the recorded tree
         run: |
           mkdir -p ../logs
+          rm -f .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.olean
           lake build Tests.AdversarialInstantiation Tests.Guards > ../logs/check.log 2>&1 || { grep -A7 '^error:' ../logs/check.log | head -120; exit 1; }
           tail -1 ../logs/check.log
           lake run dead-census -- --check
