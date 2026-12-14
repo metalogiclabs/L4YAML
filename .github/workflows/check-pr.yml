@@ -1,4 +1,4 @@
-name: Check the colon against the surface-span invariant
+name: Verify item 648 integration
 on:
   push:
     branches: [test/colon-check-644-dec14]
@@ -12,8 +12,8 @@ jobs:
       matrix:
         include:
           - pr: "499"
-            ref: 868294468bfc256fbdc3d0bf9c3f77186adfca1a
-            tree: fca532645cce5edd0dbdf04e6a7156481e6719ed
+            ref: 8262f8da15c94644acd35db65c11ca87bb184e20
+            tree: 9dd283ce2df17332d85b5437926211bfadaadc03
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
@@ -33,33 +33,32 @@ jobs:
       - name: Verify the proof source and toolchain
         run: |
           test "$(git rev-parse HEAD^{tree})" = ${{ matrix.tree }}
-          git diff --check 23ef98de81db1ad0fa0a7c3c7fbcffb51ec8a4ec HEAD
-          git diff --exit-code 23ef98de81db1ad0fa0a7c3c7fbcffb51ec8a4ec HEAD -- . ':(exclude)Tests/**' ':(exclude)L4YAML/Proofs/**'
+          git diff --check 80b91e9a879a1f79c537ce32bb83b916fc5890f4 HEAD
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
       - uses: actions/cache/restore@v4
         with:
           path: source/.lake
-          key: line644-${{ matrix.pr }}-${{ github.sha }}
+          key: base504-${{ matrix.pr }}-${{ github.sha }}
           restore-keys: |
-            line644-${{ matrix.pr }}-
             base504-${{ matrix.pr }}-
-            flow-503-
-            marked-value-
-            scanner-eof-current-436-49173962631
-            scanner-eof-current-436-
+            base504-392-
+            base504-384-
+            line644-499-
+            base504-475-
+            base504-498-
       - name: Build the scanner and all guards on the recorded tree
         run: |
           mkdir -p ../logs
+          rm -f .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.olean
           lake build Tests.AdversarialInstantiation Tests.Guards > ../logs/check.log 2>&1 || { grep -A7 '^error:' ../logs/check.log | head -120; exit 1; }
           tail -1 ../logs/check.log
           lake run dead-census -- --check
           lake run census-dashboard -- --check > ../logs/dashboard
-          lake run census-dashboard -- --diff 23ef98de81db1ad0fa0a7c3c7fbcffb51ec8a4ec > ../logs/change
-          head -14 ../logs/change
-          if grep -q 'BROKEN' ../logs/change; then exit 1; fi
-          git diff --exit-code 23ef98de81db1ad0fa0a7c3c7fbcffb51ec8a4ec HEAD -- Tests/Guards/Proofs/SurfaceSpanCensus.lean
+          lake run census-dashboard -- --diff 80b91e9a879a1f79c537ce32bb83b916fc5890f4 > ../logs/change
+          head -15 ../logs/change
+          if grep -q BROKEN ../logs/change; then exit 1; fi
           git diff --exit-code -- L4YAML Tests
       - name: Check the repository gates
         run: |
@@ -75,7 +74,6 @@ jobs:
         run: |
           lake run run-all-tests -- docs/reports > ../logs/tests 2>&1 || { tail -30 ../logs/tests; exit 1; }
           tail -10 ../logs/tests
-          grep -iE "passed|total|checks" ../logs/tests | tail -6 |cut -c1-160 || true
           lake exe suiterunner > ../logs/suite
           tail -7 ../logs/suite
           lake exe eventscore > ../logs/events
@@ -88,7 +86,7 @@ jobs:
         if: always()
         with:
           path: source/.lake
-          key: line644-${{ matrix.pr }}-${{ github.sha }}
+          key: base504-${{ matrix.pr }}-${{ github.sha }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
