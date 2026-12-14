@@ -34521,6 +34521,17 @@ example {sp : SurfPos} {sc p next : ScannerState} {c : Char}
     next.simpleKey.pos.line < next.line :=
   Nat.lt_of_not_ge fun recent => cross (content_key_line d h zero end0 hp hc live recent).1
 
+/-- The empty stack is impossible on any actual scan prefix, without a frame premise. -/
+example {input : String} (s : Nat → ScannerState) (n : Nat) (seed : s 0 = StreamBridge.scanSeed input)
+    (steps : ∀ i, i < n → scanNextToken (s i) = .ok (some (s (i+1))))
+    (zero : (s n).flowLevel = 0) {p next : ScannerState}
+    (hp : scanNextToken_preprocess (s n) = .ok (some (p, ':')))
+    (hc : IndicatorStep p next ':') (left : (p.col : Int) ≤ p.currentIndent) :
+    levelsOf p ≠ [] := by
+  obtain ⟨ks, top⟩ := colon_floor_of_steps s n seed steps zero hp hc left
+  rw [top]
+  simp
+
 /-- The four adapters composed: a `FramesColonGap` is a `ScanTraceGap`, so a scan's events are a trace. -/
 example {input : String} (g : FramesColonGap input)
     (tokens : Array (Positioned YamlToken)) (h : scan input = .ok tokens) :

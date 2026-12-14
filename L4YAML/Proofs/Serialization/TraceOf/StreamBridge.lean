@@ -7812,6 +7812,77 @@ lemma content_key_line {sp : SurfPos} {sc p next : ScannerState} {c : Char}
   have := line_le_of_corr prep out ((scanNextToken_input corr h).trans (TabIndentBridge.preprocess_input hp).symm) (Nat.le_of_lt step)
   omega
 
+/-- At positive depth the base slot, rather than the current flow
+key, is what a following block colon can spend. -/
+@[expose] def KeyReady (s : ScannerState) : Prop :=
+  (s.flowLevel = 0 → BlockKeyReady s) ∧
+    (1 ≤ s.flowLevel → ∃ k, s.simpleKeyStack[0]? = some k ∧ k.possible = true)
+
+lemma KeyReady.seed (input : String) : KeyReady (scanSeed input) := by
+  have zero := (scanSeed_depth0 input).1
+  exact ⟨fun _ => BlockKeyReady.seed input, fun _ => by omega⟩
+
+lemma KeyReady.step {s t : ScannerState} (ready : KeyReady s)
+    (bundle : ScanBundle s) (h : scanNextToken s = .ok (some t)) : KeyReady t := by
+  have hz := bundle.lkt.2.2
+  have ht := (bundle.step h).lkt.2.2
+  obtain ⟨p, c, hp, stack⟩ := scanNextToken_keyStack h
+  by_cases zero : s.flowLevel = 0
+  · refine ⟨fun end0 => (ready.1 zero).block h zero end0, fun inside => ?_⟩
+    have empty : s.simpleKeyStack = #[] := Array.eq_empty_of_size_eq_zero (hz.trans zero)
+    rcases stack with push | ⟨pop, -⟩ | keep
+    · exact ⟨p.simpleKey, by rw [push, empty]; rfl,
+        (ready.1 zero).prep zero hp (open_step_bracket h zero inside).1⟩
+    · rw [pop, empty] at ht; simp at ht; omega
+    · rw [keep, empty] at ht; simp at ht; omega
+  obtain ⟨k, bottom, live⟩ := ready.2 (by omega)
+  rcases stack with push | ⟨pop, restore⟩ | keep
+  · rw [push, Array.size_push] at ht
+    refine ⟨fun _ => by omega, fun _ => ⟨k, ?_, live⟩⟩
+    rw [push, Array.getElem?_push_lt (by omega)]
+    rw [← bottom]; exact (Array.getElem?_eq_getElem (by omega)).symm
+  · rw [pop, Array.size_pop] at ht
+    refine ⟨fun end0 _ => .inr ?_, fun _ => ⟨k, ?_, live⟩⟩
+    · have one : s.simpleKeyStack.size = 1 := by omega
+      rw [restore, Array.back?_eq_getElem?, one, bottom]; exact live
+    · rw [pop, Array.getElem?_pop]
+      split
+      · exact bottom
+      · omega
+  · rw [keep] at ht
+    exact ⟨fun _ => by omega, fun _ => ⟨k, by rw [keep]; exact bottom, live⟩⟩
+
+/-- Every finite successful scan prefix keeps the base key ready.
+No frame, gap, grammar or successful completion premise is needed. -/
+lemma keyReady_of_steps {input : String} (s : Nat → ScannerState) (n : Nat)
+    (seed : s 0 = scanSeed input)
+    (steps : ∀ i, i < n → scanNextToken (s i) = .ok (some (s (i+1)))) :
+    ScanBundle (s n) ∧ KeyReady (s n) := by
+  induction n with
+  | zero => rw [seed]; exact ⟨(scanSeed_depth0 input).2.2.2, KeyReady.seed input⟩
+  | succ n ih =>
+    obtain ⟨b, k⟩ := ih (fun i hi => steps i (by omega))
+    have h := steps n (by omega)
+    exact ⟨b.step h, k.step b h⟩
+
+/-- A block colon at the indentation floor of any scan prefix has
+a mapping on top. This also covers a fresh or cleared explicit key. -/
+lemma colon_floor_of_steps {input : String} (s : Nat → ScannerState) (n : Nat)
+    (seed : s 0 = scanSeed input)
+    (steps : ∀ i, i < n → scanNextToken (s i) = .ok (some (s (i+1))))
+    (zero : (s n).flowLevel = 0) {p next : ScannerState}
+    (hp : scanNextToken_preprocess (s n) = .ok (some (p, ':')))
+    (hc : IndicatorStep p next ':') (left : (p.col : Int) ≤ p.currentIndent) :
+    ∃ ks, levelsOf p = FrameLevel.map p.col :: ks := by
+  obtain ⟨bundle, ready⟩ := keyReady_of_steps s n seed steps
+  exact colon_at_floor zero bundle hp hc left (.inl ((ready.1 zero).prep zero hp
+    ((ScanStrictCoupling.preprocess_some_directivesPresent hp).symm.trans hc.1)))
+
+lemma FlowFramesInv.bundle {sp : SurfPos} {sc : ScannerState}
+    (frames : FlowFramesInv sp sc) : ScanBundle sc := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, -, -, -, -, -, -, b, -⟩ := frames
+  exact b
+
 /-- What remains at a block step and at the opening bracket. The scanner
 carries the frame route and the saved slot through the entire collection. -/
 structure FramesColonGap (input : String) : Prop where
@@ -7851,16 +7922,16 @@ structure FramesColonGap (input : String) : Prop where
 /-- **The key gap at `K := ColonKey`** (item 658): the implicit key's `:` is `keyColon_of_colonKey`'s,
 the key's state behind a content step `colonKey_of_content`'s, behind a base close the flow key's. -/
 lemma FramesColonGap.framesKeyGap {input : String} (g : FramesColonGap input) :
-    FramesKeyGap (fun s => ColonKey ⟨input.toList, 0⟩ s ∧ BlockKeyReady s)
-      (fun s => FlowFramesInv ⟨input.toList, 0⟩ s ∧ ∃ p, FlowKeyBase p s ∧ p.simpleKey.possible = true)
+    FramesKeyGap (fun s => ColonKey ⟨input.toList, 0⟩ s ∧ KeyReady s)
+      (fun s => FlowFramesInv ⟨input.toList, 0⟩ s ∧ KeyReady s)
       (FlowColonSlot ⟨input.toList, 0⟩) input where
-  seed := ⟨scanSeed_colonKey input, BlockKeyReady.seed input⟩
+  seed := ⟨scanSeed_colonKey input, KeyReady.seed input⟩
   block := fun sc s' h_ok h0 h0' hD hT ⟨hK, ready⟩ => by
     obtain ⟨h_t, h_k⟩ := g.block sc s' h_ok h0 h0' hD hT hK
-    refine ⟨fun hm hc hi => ?_, ?_, ready.block h_ok h0 h0'⟩
+    refine ⟨fun hm hc hi => ?_, ?_, ready.step hD.2.2 h_ok⟩
     · by_cases hk : ∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, ':')) →
           IndicatorStep s_prep s' ':' → ColonOwed ⟨input.toList, 0⟩ sc s_prep
-      · exact h_t hm hc hi fun p hp his => ready.colon h0 hp his (hk p hp his)
+      · exact h_t hm hc hi fun p hp his => (ready.1 h0).colon h0 hp his (hk p hp his)
       · obtain ⟨s_prep, hk⟩ := Classical.not_forall.mp hk
         obtain ⟨hp, hk⟩ := Classical.not_imp.mp hk
         obtain ⟨his, hk⟩ := Classical.not_imp.mp hk
@@ -7881,18 +7952,17 @@ lemma FramesColonGap.framesKeyGap {input : String} (g : FramesColonGap input) :
   flowOpen := fun sc next h zero pos hd ht ⟨hk, ready⟩ => by
     obtain ⟨fin, fr, key⟩ := g.flowOpen sc next h zero pos hd ht hk
     have bracket := open_step_bracket h zero pos
-    obtain ⟨q, c, prep, -⟩ := scanNextToken_keyStack h
     refine ⟨fin, fr, ⟨(flowOpen_of_frames0 ht hd.2.1 hd.2.2 h zero pos bracket.2).elim id fr,
-      q, flowKeyBase_open hd.2.1 hd.2.2 h zero pos prep, ready.prep zero prep bracket.1⟩, ?_⟩
+      ready.step hd.2.2 h⟩, ?_⟩
     intro p c hp side
     have owed := side.resolve_left (by simp [bracket.1])
     exact ⟨p, flowKeyBase_open hd.2.1 hd.2.2 h zero pos hp, fun _ ahead =>
       (key p c hp owed ahead).elim (flowKeyOn_of_props h zero pos hd hp) id⟩
-  flowStep := fun _ _ h pos inside ⟨frames, p, base, live⟩ =>
-    ⟨⟨(flowFrames_fold_step h pos frames).1 inside, p, (flowKeyBase_step h pos frames base).1 inside,
-      live⟩, FlowColonSlot.step h pos inside frames⟩
-  flowClose := fun _ _ h pos zero _ ⟨frames, p, base, live⟩ slot => by
-    refine ⟨?_, fun _ => .inr (by rw [((flowKeyBase_step h pos frames base).2 zero).2, live])⟩
+  flowStep := fun _ _ h pos inside ⟨frames, ready⟩ =>
+    ⟨⟨(flowFrames_fold_step h pos frames).1 inside, ready.step (FlowFramesInv.bundle frames) h⟩,
+      FlowColonSlot.step h pos inside frames⟩
+  flowClose := fun _ _ h pos zero _ ⟨frames, ready⟩ slot => by
+    refine ⟨?_, ready.step (FlowFramesInv.bundle frames) h⟩
     rcases slot with slot | hS
     · exact FlowColonSlot.close h pos zero frames slot
     · intro s_prep s'' hp his
