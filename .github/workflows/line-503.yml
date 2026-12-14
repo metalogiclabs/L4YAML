@@ -1,4 +1,4 @@
-name: Scanner proofs on item 646
+name: Scanner proofs on merged item 644
 on:
   push:
     branches: [test/flow-503-qualification]
@@ -12,17 +12,17 @@ jobs:
       matrix:
         include:
           - pr: "475"
-            ref: acdb3fe3bb53df48bb065b3e396f9760441146ca
-            tree: 210a15de9cd63a7f55b59efe23fe3d33e1ac38e3
+            ref: d520446eccae1ad3e6135d6a2f980b767db5e6a7
+            tree: 3541f6249eb5b9892120ad9f693b9f7520afb687
           - pr: "498"
-            ref: 036b06eb47e40f2c8112dfe2245f18a388139779
-            tree: 0e5af6f4d43381fcab31e17967f825e01ddac1e9
+            ref: 8156cefb75492cdd17cbcc193323e9db52df9735
+            tree: 04322def42dce0680805a775b825855cab80aac0
           - pr: "499"
-            ref: d1fe1416bf080de762ab1fc7071dabab78b4a6a1
-            tree: 46505a16994210de61f566e16e0349dbd90c3fd6
+            ref: c02ff35572fe7bfc189e350ceeed7aeb7c093597
+            tree: 973459158d9f13344b25989a87852f2eaedf8725
           - pr: "all"
-            ref: aee3844ad7b7060e3f8ee61b61985f878105e26e
-            tree: a9a8147c7685b7650cfaf93d97a19a2e645e637d
+            ref: d5d9e842914c1714820f89f64bf237d1a2e3392e
+            tree: c6fc545c155a1c7bcb43bd739b0f1ff387380826
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
@@ -42,16 +42,17 @@ jobs:
       - name: Verify the proof source and toolchain
         run: |
           test "$(git rev-parse HEAD^{tree})" = ${{ matrix.tree }}
-          git diff --check 3e0acf89dbfe1377a01a6b0a44fb166d617bc7ea HEAD
-          git diff --exit-code 3e0acf89dbfe1377a01a6b0a44fb166d617bc7ea HEAD -- . ':(exclude)Tests/**' ':(exclude)L4YAML/Proofs/**'
+          git diff --check 23ef98de81db1ad0fa0a7c3c7fbcffb51ec8a4ec HEAD
+          git diff --exit-code 23ef98de81db1ad0fa0a7c3c7fbcffb51ec8a4ec HEAD -- . ':(exclude)Tests/**' ':(exclude)L4YAML/Proofs/**'
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
       - uses: actions/cache/restore@v4
         with:
           path: source/.lake
-          key: base504-${{ matrix.pr }}-${{ github.sha }}
+          key: line644-${{ matrix.pr }}-${{ github.sha }}
           restore-keys: |
+            line644-${{ matrix.pr }}-
             base504-${{ matrix.pr }}-
             flow-503-
             marked-value-
@@ -64,7 +65,7 @@ jobs:
           tail -1 ../logs/check.log
           lake run dead-census -- --check
           lake run census-dashboard -- --check > ../logs/dashboard
-          lake run census-dashboard -- --diff 3e0acf89dbfe1377a01a6b0a44fb166d617bc7ea > ../logs/change
+          lake run census-dashboard -- --diff 23ef98de81db1ad0fa0a7c3c7fbcffb51ec8a4ec > ../logs/change
           head -14 ../logs/change
           git diff --exit-code -- L4YAML Tests
       - name: Check the repository gates
@@ -81,6 +82,7 @@ jobs:
         run: |
           lake run run-all-tests -- docs/reports > ../logs/tests 2>&1 || { tail -30 ../logs/tests; exit 1; }
           tail -10 ../logs/tests
+          grep -iE "passed|total|checks" ../logs/tests | tail -6 |cut -c1-160 || true
           lake exe suiterunner > ../logs/suite
           tail -7 ../logs/suite
           lake exe eventscore > ../logs/events
@@ -93,7 +95,7 @@ jobs:
         if: always()
         with:
           path: source/.lake
-          key: base504-${{ matrix.pr }}-${{ github.sha }}
+          key: line644-${{ matrix.pr }}-${{ github.sha }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
