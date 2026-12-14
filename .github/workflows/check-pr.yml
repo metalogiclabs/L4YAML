@@ -1,4 +1,4 @@
-name: Verify scanner PR 392
+name: Verify item 648 integration
 on:
   push:
     branches: [test/scan-392-644-dec14]
@@ -12,8 +12,14 @@ jobs:
       matrix:
         include:
           - pr: "392"
-            ref: fe84cafd21ae87061018e8eb2a7de6f32bb91d1d
-            tree: 24f825de9789dce17f918d0548d2abf5d48a0d29
+            ref: 0a0c2e5a14fc52c53e39f8c4041223e7b80f1e4f
+            tree: 012fb7e25bc1d2cc230e7d99301490772de81967
+          - pr: "475"
+            ref: 11410e41cb8b8808fa4dca91a8cc3d598d9d1f59
+            tree: 430be045078db558dde6c06e842adf06018ece56
+          - pr: "498"
+            ref: c228e594ae9e480d87c8a600fee57a95509dd4aa
+            tree: d91d78b9f7f7c48436e322162bd3009d8823890c
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
@@ -33,7 +39,7 @@ jobs:
       - name: Verify the proof source and toolchain
         run: |
           test "$(git rev-parse HEAD^{tree})" = ${{ matrix.tree }}
-          git diff --check 23ef98de81db1ad0fa0a7c3c7fbcffb51ec8a4ec HEAD
+          git diff --check 80b91e9a879a1f79c537ce32bb83b916fc5890f4 HEAD
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
@@ -42,7 +48,10 @@ jobs:
           path: source/.lake
           key: base504-${{ matrix.pr }}-${{ github.sha }}
           restore-keys: |
+            base504-${{ matrix.pr }}-
             base504-392-
+            base504-384-
+            line644-499-
             base504-475-
             base504-498-
             flow-503-
@@ -52,24 +61,14 @@ jobs:
       - name: Build the scanner and all guards on the recorded tree
         run: |
           mkdir -p ../logs
-          lake build +L4YAML.Proofs.Production.StreamAccum:olean scripts-repin > ../logs/first.log 2>&1 || { grep -A7 '^error:' ../logs/first.log | head -120; exit 1; }
-          for i in {1..7}; do
-            log="../logs/check-$i.log"
-            if lake build Tests.AdversarialInstantiation Tests.Guards > "$log" 2>&1; then break; fi
-            grep -A5 '^error:' "$log" | cut -c1-320 | head -80 || true
-            before=$(git diff -- Tests/Guards | sha256sum)
-            lake exe scripts-repin "$log" > "../logs/repin-$i"
-            if [ "$(git diff -- Tests/Guards | sha256sum)" = "$before" ]; then break; fi
-          done
-          lake run dead-census -- --check > ../logs/dead.log 2>&1 || lake run dead-census -- --write || true
-          git diff -- Tests/Guards > ../logs/observed.patch
-          cat ../logs/observed.patch
-          lake build Tests.AdversarialInstantiation Tests.Guards
+          lake build Tests.AdversarialInstantiation Tests.Guards > ../logs/check.log 2>&1 || { grep -A7 '^error:' ../logs/check.log | head -120; exit 1; }
+          tail -1 ../logs/check.log
           lake run dead-census -- --check
           lake run census-dashboard -- --check > ../logs/dashboard
-          lake run census-dashboard -- --diff 23ef98de81db1ad0fa0a7c3c7fbcffb51ec8a4ec > ../logs/change
-          head -14 ../logs/change
-          git diff --exit-code -- L4YAML Tests/AdversarialInstantiation.lean
+          lake run census-dashboard -- --diff 80b91e9a879a1f79c537ce32bb83b916fc5890f4 > ../logs/change
+          head -15 ../logs/change
+          if grep -q BROKEN ../logs/change; then exit 1; fi
+          git diff --exit-code -- L4YAML Tests
       - name: Check the repository gates
         run: |
           for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
@@ -91,7 +90,7 @@ jobs:
           lake exe collect-stats > ../logs/stats
           lake run check-hygiene -- docs/reports/stats.json > ../logs/hygiene 2>&1 || { tail -35 ../logs/hygiene; exit 1; }
           tail -18 ../logs/hygiene
-          git diff --exit-code -- L4YAML Tests/AdversarialInstantiation.lean
+          git diff --exit-code -- L4YAML Tests
       - uses: actions/cache/save@v4
         if: always()
         with:
