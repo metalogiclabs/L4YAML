@@ -833,6 +833,7 @@ def expectedNamed : String :=
 -- 2026-11-17 (item 520, rebased over item 521 + review round 1): nodes 123,560 → 125,681 (round 2: the stamp witnesses and their readers gone) — `accum_step_flow_pairK`'s proof term joins the walk; the base-mask witness reads each arm's own stamps (round 1); every structural field unmoved.
 -- Item 604: named 8 → 12, rows 125 → 128, nodes 126840 → 127133 — the four `…_cover_at` lemmas and `resume_cover_of_indicator`'s three feeds.
 def expectedLine : String :=
+  -- Same proof walk as CloseStackCover after removing the two off-column fallbacks (−112 nodes).
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); nodes 117690 → 117529 (walked-term total).
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`); the three `match h_kslot_* with` blocks go — nodes 117529 → 117431 (walked-term total).
   -- 2026-10-26 (item 365): nodes 117848 → 117885 (`StreamAccum` AST size: the `h_refused` decisions and the eleven
@@ -851,7 +852,7 @@ def expectedLine : String :=
   -- Item 602: nodes 126759 → 126840 — `accum_block_pending` and `accum_block_on_pendingContent` relay `h_framesV`'s cover through `h_mapFV108`.
   -- Item 608: nodes 127133 → 128931, as `CloseStackCover` (the cover relays through `pendingProps.h_closeFEV` and `h_valFV`).
   -- 2026-12-13 (item 647): `PendingNodeF.mono`'s relays — rows 128 → 135, paidRows 16 → 19, bottomPaidRelay 9 → 12; no punt, bound or lack moves.
-  "sites=3 pb=0 pmv=0 props=3 idx0=2 mono=1 monoOpt=0 base=1 baseOpt=0 prep=1 dispB=0 dispC=3 hc=2 chr=2 dash=0 corr=3 noflow=3 save=1 fl=0 top=1 larm=0 floor=1 nic=3 armed=0 col0=1 ids=0 coverSites=1 coverBinders=4 coverFnSites=3 full=1 fullB=0 missMono=2 missBase=2 missPrep=2 missFloorSrc=2 own=1 empty=0 relay=1 relayEntries=4 bounds=1 below=1 belowSyn=1 belowArm=0 at=0 atSyn=0 atArm=0 undecided=0 bOwn=0 bOld=1 landedBelow=0 inlineBelow=1 payable=1 lack=2 lackCallers=16 lackSupplied=0 lackSuppliedB=2 lackLow=2 lackPayable=0 vacuous=2 bottomBelow=0 paidRows=19 bottomPaidBelow=5 bottomPaidRelay=12 named=12 rows=135 nodes=150082"
+  "sites=3 pb=0 pmv=0 props=3 idx0=2 mono=1 monoOpt=0 base=1 baseOpt=0 prep=1 dispB=0 dispC=3 hc=2 chr=2 dash=0 corr=3 noflow=3 save=1 fl=0 top=1 larm=0 floor=1 nic=3 armed=0 col0=1 ids=0 coverSites=1 coverBinders=4 coverFnSites=3 full=1 fullB=0 missMono=2 missBase=2 missPrep=2 missFloorSrc=2 own=1 empty=0 relay=1 relayEntries=4 bounds=1 below=1 belowSyn=1 belowArm=0 at=0 atSyn=0 atArm=0 undecided=0 bOwn=0 bOld=1 landedBelow=0 inlineBelow=1 payable=1 lack=2 lackCallers=16 lackSupplied=0 lackSuppliedB=2 lackLow=2 lackPayable=0 vacuous=2 bottomBelow=0 paidRows=19 bottomPaidBelow=5 bottomPaidRelay=12 named=12 rows=135 nodes=149970"
 
 /-! ## §3 The reading -/
 

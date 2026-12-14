@@ -199,7 +199,9 @@ def expectedBill : String :=
 -- transport across a step) rebuilds every park, `pendingFlow` among them.  Awaits the owner's approval.
 -- 2026-12-14 (item 656): Tp 59 → 62, T 48 → 51, shared 41 → 44 — `flowKeyOn_open`, `flowKeyOn_fold_step` and
 -- `FramesKeyGap.framesFlowGap`: the key route joined to the frames' flow state.  Awaits the owner's approval.
-  "Dp=12 Sp=0 Tp=62 T=51 shared=44 extra=18 capstonesInTp=2"
+  -- The five new transitive consumers in DropDependents also depend on
+  -- pendingFlow. The direct users and the 18 outside the overlap are unchanged.
+  "Dp=12 Sp=0 Tp=67 T=56 shared=49 extra=18 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
     no syntactic reading separates (item 240).  **Seven of the nine break and

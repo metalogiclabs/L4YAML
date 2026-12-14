@@ -313,6 +313,8 @@ def expectedAbsorbReaders : List String :=
 -- conclusion; `broken=3` unmoved: `openBase` stays in the escape class though its landing is now carried (`h_sp`).
 -- 2026-11-17 (item 522): mentions 44 → 45 — `accum_step_key_pairK` concludes `KeyArm` (ContentBridge §12).
 def expectedLine : String :=
+  -- FlowContentResidue adds one production. BlockStack gains framesKeyGap,
+  -- content_key_line and flowKeyOn_of_props and loses flowKeyOpen_of_entry.
   -- 2026-11-12 (item 487): prods 172 → 173, ctors 328 → 330, anchoredOnly 17 → 19 — `ContentLead` (two anchored arms).
   -- 2026-11-13 (item 489, the landing agreement): prods 173 → 174 (`LastNonWhite`, ContentBridge §7, read now that
   -- §7–§9 are exported), mentions 41 → 42 (`accum_step_content_pairB` names the arm); arm classes unchanged.
@@ -332,7 +334,7 @@ def expectedLine : String :=
   -- 2026-12-13 (item 645): prods 178 → 179 — `ScanBase` (see `DispatchPrice.expectedAlphabet`).
   -- 2026-12-13 (item 647): prods 180 → 182 — `DocStream`, `PendingNode` (see `DispatchPrice.expectedAlphabet`).
   -- 2026-12-13 (item 646): prods 179 → 180 — `BaseFree` (see `DispatchPrice.expectedAlphabet`).
-  "prods=182 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=62 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)  -- item 652: mentions +1, `flowOpen_of_frames0`
+  "prods=183 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=64 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)  -- item 652: mentions +1, `flowOpen_of_frames0`
 
 /-- Non-circularity, items 242–245's check: the closing lemma spends item 244's
     span (`glit`), lands in the candidate arm (`arm`), and routes through no

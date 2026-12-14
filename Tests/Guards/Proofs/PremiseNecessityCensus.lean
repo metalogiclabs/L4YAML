@@ -422,7 +422,9 @@ def expectedModuleTallyP : String :=
   -- Item 645: constants −3, decls −2, READ −2, as `HypothesisReaderCensus` (three lemmas move to `CouplingBridge.lean`).
   -- Item 644: RELAY +4, as `HypothesisReaderCensus` (the `\r` premise relayed to `advance_corr`).
   -- Item 655: constants +8, decls +7, READ +6, RELAY +15, as `HypothesisReaderCensus` (the `ValueTail` step lemmas).
-  "constants=1823 decls=1453 eta=616 FIELD=207 READ=1560 RELAY=2900 RETURN=197 UNUSED=27"
+  -- stamp_marked and its two explicit-value callers add one declaration
+  -- and seven relays in StreamAccum. The unused premise count stays at 27.
+  "constants=1824 decls=1454 eta=616 FIELD=207 READ=1560 RELAY=2907 RETURN=197 UNUSED=27"
 
 -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot`, a READ one, left the
 -- `_ ∨ True` population — its sibling's move, under this peel.  Item 288: and

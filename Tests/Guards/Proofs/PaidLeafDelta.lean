@@ -407,6 +407,7 @@ def expectedTransports : List String :=
 -- 2026-11-17 (item 520, rebased over item 521 + review round 1): nodes 123,560 → 125,681, floorNodes 34967 → 34958 (round 2: the stamp witnesses and their readers gone), floorNodes 34,967 unmoved (the +1 read on items 518/519's trees is gone with round 1's inlined witness) — `accum_step_flow_pairK`'s proof term joins the walk; the base-mask witness reads each arm's own stamps (round 1); every structural field unmoved.
 -- Item 604: rows 125 → 128, floorLits 111 → 116 (var 93 → 98), scanned 36 → 38, the three transports +1 each, nodes — see the lists above.
 def expectedLine : String :=
+  -- Same proof walk as CloseStackCover after removing the two off-column fallbacks (−112 nodes).
 -- Item 599: floorLits 101 → 111, var 83 → 93 (the ten cover relays); floorNodes 35050 → 35308 and nodes are walked-term totals.
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); nodes 117690 → 117529, floorNodes 28226 → 28222 (walked-term totals).
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`); the three `match h_kslot_* with` blocks go — nodes 117529 → 117431 (walked-term total; floorNodes read from the build).
@@ -431,7 +432,7 @@ def expectedLine : String :=
   -- Item 602: nodes 126759 → 126840, floorNodes 35308 → 35417 — the `h_mapFV108` cover relay's proof terms; no row moved.
   -- Item 608: floorLits 116 → 124, var 98 → 106, monoIndex 11 → 13, monoIndexLemmas 7 → 8, nodes 127133 → 128931, floorNodes 37332 → 38722 — the cover relays through `pendingProps.h_closeFEV` and `h_valFV` (see `expectedFloorLits`, `expectedTransports`).
   -- 2026-12-13 (item 647): `PendingNodeF.mono` is one more scanned lemma: rows 128 → 135, scanned 38 → 39; no payment or leaf moves.
-  "rows=135 payments=1 literal=0 relay=1 scenarios=2 baseContent=17/6/13/4/2 allContent=19/6/12/6/2 baseEntry=17/6/13/4/2 allEntry=19/6/12/6/2 turnedPaidContent=0 turnedPaidEntry=0 originsBaseContent=6 originsAllContent=6 originsBaseEntry=6 originsAllEntry=6 puntContent=-1 puntEntry=-1 coverPuntContent=+2 coverPuntEntry=+2 mergedBase=true mergedAll=true floorLits=124 own=12 lit=6 var=106 ownLemmas=2 scanned=39 monoIndex=13 monoIndexLemmas=8 floorCons=4 floorConsLemmas=2 floorPopTo=2 floorPopToLemmas=2 leOfMem=0 coveredPopTo=2 coveredPopToLemmas=2 raiseFloor=0 dedupHead=3 dedupHeadLemmas=3 coveredCons=14 rootMonoCaller=1 rootMonoSite=1 rootNtop=1 nodes=150082 floorNodes=41361"
+  "rows=135 payments=1 literal=0 relay=1 scenarios=2 baseContent=17/6/13/4/2 allContent=19/6/12/6/2 baseEntry=17/6/13/4/2 allEntry=19/6/12/6/2 turnedPaidContent=0 turnedPaidEntry=0 originsBaseContent=6 originsAllContent=6 originsBaseEntry=6 originsAllEntry=6 puntContent=-1 puntEntry=-1 coverPuntContent=+2 coverPuntEntry=+2 mergedBase=true mergedAll=true floorLits=124 own=12 lit=6 var=106 ownLemmas=2 scanned=39 monoIndex=13 monoIndexLemmas=8 floorCons=4 floorConsLemmas=2 floorPopTo=2 floorPopToLemmas=2 leOfMem=0 coveredPopTo=2 coveredPopToLemmas=2 raiseFloor=0 dedupHead=3 dedupHeadLemmas=3 coveredCons=14 rootMonoCaller=1 rootMonoSite=1 rootNtop=1 nodes=149970 floorNodes=41361"
 
 /-! ## §4 The reading -/
 
