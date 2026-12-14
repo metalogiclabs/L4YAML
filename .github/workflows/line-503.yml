@@ -17,14 +17,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8addb107551e81e21d4cd1d845e24eb2a6fb1ae8
+          ref: 2b46d3089fff48f499ab994730f971d384f01ce0
           fetch-depth: 20
           path: source
           submodules: recursive
           persist-credentials: false
       - name: Verify the proof source and toolchain
         run: |
-          test "$(git rev-parse HEAD^{tree})" = 2c00f5e4526e2c9dcff866b2e2c496d35aefeb33
+          test "$(git rev-parse HEAD^{tree})" = 9f4e60e8c46431b829b0fb30ccfdc2329524c7b1
           git diff --check HEAD^ HEAD
           git diff --exit-code HEAD^ HEAD -- . ':(exclude)Tests/Guards/Proofs/*.lean'
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -62,7 +62,11 @@ jobs:
           git diff -- Tests/Guards > ../logs/observed.patch
           cat ../logs/observed.patch
           test ! -s ../logs/observed.patch
-          lake build Tests.Guards
+          lake build Tests.Guards > ../logs/fresh.log 2>&1
+          tail -1 ../logs/fresh.log
+          lake run dead-census -- --check
+          lake run census-dashboard -- --check
+          git diff --exit-code
       - uses: actions/cache/save@v4
         if: always()
         with:
