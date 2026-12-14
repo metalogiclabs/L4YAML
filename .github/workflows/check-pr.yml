@@ -12,8 +12,8 @@ jobs:
       matrix:
         include:
           - pr: "384"
-            ref: e965b9ba022a412780db73c63352475333a4413a
-            tree: c956b22e9cb947d688a863638fc959ead8bbbfd8
+            ref: eecf4943efcc9d063a8152d67c07e6dda235d350
+            tree: b3b58a0ff1923adec24ef2b5da020e1a00c1c015
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
@@ -42,6 +42,7 @@ jobs:
           path: source/.lake
           key: base504-${{ matrix.pr }}-${{ github.sha }}
           restore-keys: |
+            base504-384-
             base504-384-
             base504-475-
             base504-498-
