@@ -4315,6 +4315,48 @@ lemma LineStartLanding.offset_le {sc s_prep : ScannerState} (h : LineStartLandin
   rw [← hb, ← hb', this, listByteSize_append, listByteSize_append, ← h₂.col_eq, hcol, h0]
   omega
 
+open L4YAML.Proofs in
+/-- At a block line start the saved key belongs to this cursor. Either the park was
+already at column zero or preprocessing crossed a line break and rearmed the key.
+On the same line the byte distance is strictly less than the landing column. -/
+lemma LineStartLanding.fresh {sc p : ScannerState} {c : Char}
+    (land : LineStartLanding sc p) (start : sc.col = 0 → sc.simpleKeyAllowed = true)
+    (nf : p.inFlow = false) (hp : scanNextToken_preprocess sc = .ok (some (p,c))) :
+    p.simpleKey.pos.offset = p.offset := by
+  have input := TabIndentBridge.preprocess_input hp
+  have bound := land.offset_le input
+  obtain ⟨a, _, _, ha, -⟩ := land
+  have fresh : p.simpleKeyAllowed = true := by
+    by_cases hz : a.col = 0
+    · exact preprocess_simpleKeyAllowed_mono (start (ha.col_eq.symm.trans hz)) hp
+    obtain ⟨m,w,b,disj,hw,_,hb,pk,_⟩ := preprocess_some_ssl_comments_anyCol sc a p c ha hp
+    rcases disj with ⟨_,_,_,save⟩ | ⟨rfl,_⟩
+    · exact (save hz nf).2.2.1
+    obtain rfl : b = w := pk.resolve_right (by rw [preprocess_some_peek hp]; simp)
+    have white : ∀ {x y : SurfPos}, GStar SSWhite x y →
+        listByteSize x.chars + x.col = listByteSize y.chars + y.col := by
+      intro x y h
+      induction h with
+      | nil => rfl
+      | cons _ _ _ h _ ih =>
+        cases h <;> simp [listByteSize, Char.utf8Size] at ih ⊢ <;> omega
+    have size := white hw
+    obtain ⟨l,hl,el⟩ := ha.input_prefix
+    obtain ⟨r,hr,er⟩ := hb.input_prefix
+    rw [input, hl] at hr
+    have e := congrArg listByteSize hr
+    rw [listByteSize_append,listByteSize_append,el,er] at e
+    have := hb.col_eq
+    omega
+  obtain ⟨u, _, _, rfl, _⟩ := EntryBoundaryLayout.preprocess_save_elim hp
+  rw [CloseStaleExplicitKey.closeStaleExplicitKey_inFlow, EntryBoundaryLayout.saveSimpleKey_inFlow] at nf
+  rw [CloseStaleExplicitKey.closeStaleExplicitKey_simpleKeyAllowed, saveSimpleKey_allowed] at fresh
+  change _ = (closeStaleExplicitKey (saveSimpleKey u)).currentPos.offset
+  rw [CloseStaleExplicitKey.closeStaleExplicitKey_simpleKey, CloseStaleExplicitKey.closeStaleExplicitKey_currentPos]
+  unfold saveSimpleKey
+  rw [ite_eq_right (by simp [nf]), ite_eq_left fresh]
+  rfl
+
 /-- The implicit key's `:` off the key's state over `ks`, the levels after it given (item 625): the
 level at the key's column stands on `[193]`'s entry (`TResumeFrames.mapOpen` over the key's route). -/
 lemma keyColon_of_keyFramesOn {sp_start : SurfPos} {sc s_prep s' : ScannerState} {ks : List FrameLevel}
@@ -7030,16 +7072,14 @@ scanner state and its next landing; no index. -/
 
 /-- The sides on which the frames behind a `:` stay owed (item 659): `IndicatorResidue`, a landing at
 or left of the top level off a mapping level's column, a `?` pending on another line right of the top
-level, the key's state on the wrong side of the key's column, or `keyColon_of_keyFramesOn`'s residue
-(the `:` on its line's indentation). -/
+level, or the key's state on the wrong side of the key's column. -/
 @[expose] def ColonOwed (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
   IndicatorResidue sp_start sc ':' ∨
     ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
       ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∨
     (s_prep.currentIndent < (s_prep.col : Int) ∧ ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) ∨
     ((∃ pr, TKeyFrames0 pr sp_start sc) ∧ ¬ s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int)) ∨
-    ((∃ pr, TKeyStay0 pr sp_start sc) ∧ ¬ (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent) ∨
-    LineStartLanding sc s_prep
+    ((∃ pr, TKeyStay0 pr sp_start sc) ∧ ¬ (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent)
 
 /-- **The `:` off `ColonKey` and the frames' state** (items 658, 659): the frames' state behind the
 `:` — the implicit key's by its key's state, the `:` that saves its own key or has none by
@@ -7069,15 +7109,20 @@ lemma keyColon_of_colonKey {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     · exact absurd h h_ek
   by_cases h_behind : s_prep.simpleKey.pos.offset = s_prep.offset
   · exact h_open
+  have notLanding : ¬ LineStartLanding sc s_prep := by
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, start⟩ := hT
+    have nf : s_prep.inFlow = false := by
+      unfold ScannerState.inFlow
+      rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ h_pre, h0]
+      rfl
+    exact fun land => h_behind (land.fresh start nf h_pre)
   rcases hK s_prep s' h_pre h_c with ⟨pr, hF⟩ | ⟨pr, hS⟩ | h | h | h
   · by_cases h_right : s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int)
-    · exact (keyColon_of_keyFrames0 hF h0 h_akpi h_pre h_c h_behind h_rightc h_right h_nek).imp_right
-        fun h => .inr (.inr (.inr (.inr (.inr h))))
+    · exact .inl ((keyColon_of_keyFrames0 hF h0 h_akpi h_pre h_c h_behind h_rightc h_right h_nek).resolve_right notLanding)
     · exact .inr (.inr (.inr (.inr (.inl ⟨⟨pr, hF⟩, h_right⟩))))
   · by_cases h_at : (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent
-    · exact (keyColon_of_keyStay0 hS h0 h_akpi h_pre h_c h_behind h_rightc h_at h_nek).imp_right
-        fun h => .inr (.inr (.inr (.inr (.inr h))))
-    · exact .inr (.inr (.inr (.inr (.inr (.inl ⟨⟨pr, hS⟩, h_at⟩)))))
+    · exact .inl ((keyColon_of_keyStay0 hS h0 h_akpi h_pre h_c h_behind h_rightc h_at h_nek).resolve_right notLanding)
+    · exact .inr (.inr (.inr (.inr (.inr ⟨⟨pr, hS⟩, h_at⟩))))
   · exact absurd h h_behind
   · exact h_open
   · exact absurd h h_ek
@@ -7145,12 +7190,20 @@ lemma scanSeed_colonKey (input : String) : ColonKey ⟨input.toList, 0⟩ (scanS
   · exact .inr (.inr (.inl (by rw [h.2]; rfl)))
   · exact .inr (.inr (.inr (.inl (by rw [h]; exact h_key))))
 
+/-- Successful scanner prefixes from this input. A pending content park
+can promise closure from any stream start when its comment premise is
+impossible. Carry the source through both block and flow transitions. -/
+inductive ScanPrefix (input : String) : ScannerState → Prop where
+  | seed : ScanPrefix input (scanSeed input)
+  | step {s t} : ScanPrefix input s → scanNextToken s = .ok (some t) → ScanPrefix input t
+
 /-- **What the fold owes once `K` is `ColonKey`** (item 658): `FramesKeyGap` at `K := ColonKey`.  The
 frames behind a `:` are owed only on `ColonOwed`; `ColonKey` is owed behind a content step only on
 `KeyOwed`, behind a base close only off `KS`, and behind every other block step. -/
 structure FramesColonGap (KR KS : ScannerState → Prop) (input : String) : Prop where
   block : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → s'.flowLevel = 0 →
     Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → ColonKey ⟨input.toList, 0⟩ sc →
+    ScanPrefix input sc →
     ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
         sc.directivesPresent = true) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
@@ -7166,6 +7219,7 @@ structure FramesColonGap (KR KS : ScannerState → Prop) (input : String) : Prop
       s'.simpleKeyAllowed = false → ColonKey ⟨input.toList, 0⟩ s')
   flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
     Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → ColonKey ⟨input.toList, 0⟩ sc →
+    ScanPrefix input sc →
     (OpenFinished ⟨input.toList, 0⟩ sc ∨
         (∃ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) ∧ OpenUnderRun ⟨input.toList, 0⟩ sc s_prep c) →
       FlowInv ⟨input.toList, 0⟩ s') ∧
@@ -7186,15 +7240,16 @@ structure FramesColonGap (KR KS : ScannerState → Prop) (input : String) : Prop
     (s'.col = 0 ∧ s'.simpleKeyAllowed = false → TFrames0 ⟨input.toList, 0⟩ s') ∧
     (KS sc → ColonKey ⟨input.toList, 0⟩ s')
 
-/-- **The key gap at `K := ColonKey`** (item 658): the implicit key's `:` is `keyColon_of_colonKey`'s,
+/-- **The key gap at a reachable `ColonKey`** (item 658): the implicit key's `:` is `keyColon_of_colonKey`'s,
 the key's state behind a content step `colonKey_of_content`'s, behind a base close the flow key's. -/
 lemma FramesColonGap.framesKeyGap {KR KS : ScannerState → Prop} {input : String}
     (g : FramesColonGap KR KS input) :
-    FramesKeyGap (ColonKey ⟨input.toList, 0⟩) KR KS input where
-  seed := scanSeed_colonKey input
-  block := fun sc s' h_ok h0 h0' hD hT hK => by
-    obtain ⟨h_t, h_k⟩ := g.block sc s' h_ok h0 h0' hD hT hK
-    refine ⟨fun hm hc hi => ?_, ?_⟩
+    FramesKeyGap (fun sc => ColonKey ⟨input.toList, 0⟩ sc ∧ ScanPrefix input sc)
+      (fun sc => KR sc ∧ ScanPrefix input sc) KS input where
+  seed := ⟨scanSeed_colonKey input, .seed⟩
+  block := fun sc s' h_ok h0 h0' hD hT ⟨hK, path⟩ => by
+    obtain ⟨h_t, h_k⟩ := g.block sc s' h_ok h0 h0' hD hT hK path
+    refine ⟨fun hm hc hi => ?_, ?_, path.step h_ok⟩
     · by_cases hk : ∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, ':')) →
           IndicatorStep s_prep s' ':' → ColonOwed ⟨input.toList, 0⟩ sc s_prep
       · exact h_t hm hc hi hk
@@ -7213,11 +7268,15 @@ lemma FramesColonGap.framesKeyGap {KR KS : ScannerState → Prop} {input : Strin
         obtain ⟨hp, hc⟩ := Classical.not_imp.mp hc
         obtain ⟨hcs, hc⟩ := Classical.not_imp.mp hc
         exact (colonKey_of_content hT h0 hp hcs).resolve_right hc
-  flowOpen := g.flowOpen
-  flowStep := g.flowStep
-  flowClose := fun sc s' h_ok h1 h0' hD hR hS => by
+  flowOpen := fun sc s' h h0 h1 hD hT ⟨hK, path⟩ => by
+    obtain ⟨inv, frames, key, slot⟩ := g.flowOpen sc s' h h0 h1 hD hT hK path
+    exact ⟨inv, frames, ⟨key, path.step h⟩, slot⟩
+  flowStep := fun sc s' h h1 h1' ⟨hR, path⟩ => by
+    obtain ⟨key, slot⟩ := g.flowStep sc s' h h1 h1' hR
+    exact ⟨⟨key, path.step h⟩, slot⟩
+  flowClose := fun sc s' h_ok h1 h0' hD ⟨hR, path⟩ hS => by
     obtain ⟨h_t, h_k⟩ := g.flowClose sc s' h_ok h1 h0' hD hR
-    refine ⟨h_t, ?_⟩
+    refine ⟨h_t, ?_, path.step h_ok⟩
     rcases hS with hS | hS
     · exact h_k hS
     · intro s_prep s'' hp his

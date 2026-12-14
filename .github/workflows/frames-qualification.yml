@@ -11,10 +11,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - target: white2
-            revision: 7d059359eb9e39af50227b835a76fbdb8215bb1b
-            tree: 73f5209c9bc573491f48814da2699c8cac1b4d24
-            baseline: 5e8ff6bbc60c4197bfff89858ec41b4b4da3de12
+          - target: integrated
+            revision: eab517d0b58fdc2facc13182f3a79dce54742645
+            tree: 50a530a091edb05b3943f53ad6a90e4fe2ac9c13
+            baseline: 9fdce14a9a2eb9d381ee5ec8db868e302290cc83
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
@@ -58,12 +58,18 @@ jobs:
           tail -10 "$RUNNER_TEMP/adversarial.log"
       - name: Check proof dependencies
         run: |
-          cat > "$RUNNER_TEMP/Check.lean" <<'LEAN'
-          import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          cp Tests/Guards/Proofs/FrameSource.lean "$RUNNER_TEMP/Check.lean"
+          cat >> "$RUNNER_TEMP/Check.lean" <<'LEAN'
+          #print axioms L4YAML.Tests.Guards.FrameSource.refuteBlock
+          #print axioms L4YAML.Tests.Guards.FrameSource.refuteFlow
+          #print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.FramesColonGap.framesKeyGap
           #print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.keyEntry_of_finished
           #print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.keyEntry_of_park
+          #print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.LineStartLanding.fresh
+          #print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.keyColon_of_colonKey
           LEAN
           lake env lean "$RUNNER_TEMP/Check.lean" > "$RUNNER_TEMP/check"
+          lake env lean Tests/FrameWitnesses.lean >> "$RUNNER_TEMP/check"
           grep 'depends on axioms' "$RUNNER_TEMP/check"
           if grep -q 'sorryAx' "$RUNNER_TEMP/check"; then exit 1; fi
       - name: Build all guards on the unmodified candidate
