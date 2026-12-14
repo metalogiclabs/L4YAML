@@ -34319,23 +34319,6 @@ example {sp : SurfPos} {sc s_prep s'' : ScannerState} (h : ColonKey sp sc)
   · rw [h2] at h; cases h
   · rw [h3] at hl; cases hl
 
-/-- The empty scanner has a single reachable state. The frames and
-key alone admit steps from an unrelated input (see FrameSource). -/
-lemma emptyPrefix {sc : ScannerState} (path : ScanPrefix "" sc) : sc = StreamBridge.scanSeed "" := by
-  induction path with
-  | seed => rfl
-  | step _ h ih => rw [ih, P148.seedEmpty_none] at h; cases h
-
-lemma framesColonGapEmpty : FramesColonGap (fun _ => False) (fun _ => False) "" where
-  block := fun _ _ h _ _ _ _ _ path => by rw [emptyPrefix path, P148.seedEmpty_none] at h; cases h
-  flowOpen := fun _ _ h _ _ _ _ _ path => by rw [emptyPrefix path, P148.seedEmpty_none] at h; cases h
-  flowStep := fun _ _ _ _ _ h => h.elim
-  flowClose := fun _ _ _ _ _ _ h => h.elim
-
-example (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
-    TraceOf "" (tokenEvents tokens) :=
-  scan_trace_of_gap "" tokens framesColonGapEmpty.framesKeyGap.framesFlowGap.framesGap.gap h
-
 /-- The four adapters composed: a `FramesColonGap` is a `ScanTraceGap`, so a scan's events are a trace. -/
 example {KR KS : ScannerState → Prop} {input : String} (g : FramesColonGap KR KS input)
     (tokens : Array (Positioned YamlToken)) (h : scan input = .ok tokens) :
@@ -34630,6 +34613,12 @@ run from the landing itself. -/
 lemma keyResidue_vacuous {sp : SurfPos} {sc s_prep : ScannerState} {sp_prep : SurfPos}
     (h : ScannerSurfCorr s_prep sp_prep) (hc : s_prep.col ≠ 0) : KeyResidue sp sc s_prep :=
   .inr (.inr (.inl ⟨sp_prep, sp_prep, h, .nil _, .inl (by rw [h.col_eq]; exact hc)⟩))
+
+/-- The inherited-key exclusion holds for every block landing, including off the corpus. -/
+example {sc p : ScannerState} {c : Char} (start : sc.col = 0 → sc.simpleKeyAllowed = true)
+    (nf : p.inFlow = false) (hp : scanNextToken_preprocess sc = .ok (some (p, c)))
+    (behind : p.simpleKey.pos.offset ≠ p.offset) : ¬ LineStartLanding sc p :=
+  fun land => behind (land.fresh start nf hp)
 end P263
 namespace P263Test
 def testColonSide (state : IO.Ref TestCollector) : IO Unit := do

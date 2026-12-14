@@ -11,10 +11,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - target: upstream523
-            revision: c19692bde07bd94fe15f76209d78e17d1cd79d82
-            tree: 5b2f86c3aad35d3c97655c2ad46d94bf42f4967a
-            baseline: d1e1af7f3f832f2f00ef6d4dc6b7b5f0be735655
+          - target: inherited
+            revision: 27f8c06dac91fb6a4fed60ba04a51f972c2b1899
+            tree: 691768a13b2cde4dc69f662385b6643b96bcf343
+            baseline: 5e8ff6bbc60c4197bfff89858ec41b4b4da3de12
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
@@ -56,18 +56,16 @@ jobs:
           lake build Tests.AdversarialInstantiation adversarialinstantiation > "$RUNNER_TEMP/adv" 2>&1 || { grep -A6 '^error:' "$RUNNER_TEMP/adv" | head -120; exit 1; }
           lake exe adversarialinstantiation > "$RUNNER_TEMP/adversarial.log"
           tail -10 "$RUNNER_TEMP/adversarial.log"
-      - name: Check both refutations and the adapter
+      - name: Check proof dependencies
         run: |
-          cp Tests/Guards/Proofs/FrameSource.lean "$RUNNER_TEMP/Check.lean"
-          cat >> "$RUNNER_TEMP/Check.lean" <<'LEAN'
-          #print axioms L4YAML.Tests.Guards.FrameSource.refuteFlow
-          #print axioms L4YAML.Tests.Guards.FrameSource.refuteBlock
-          #print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.FramesColonGap.framesKeyGap
+          cat > "$RUNNER_TEMP/Check.lean" <<'LEAN'
+          import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          #print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.LineStartLanding.fresh
+          #print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.keyColon_of_colonKey
           LEAN
           lake env lean "$RUNNER_TEMP/Check.lean" > "$RUNNER_TEMP/check"
           grep 'depends on axioms' "$RUNNER_TEMP/check"
           if grep -q 'sorryAx' "$RUNNER_TEMP/check"; then exit 1; fi
-          grep -q 'refuteBlock' "$RUNNER_TEMP/check"
       - name: Build all guards on the unmodified candidate
         run: |
           lake build > "$RUNNER_TEMP/build" 2>&1 || {
