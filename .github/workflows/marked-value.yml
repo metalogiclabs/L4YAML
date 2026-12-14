@@ -72,23 +72,30 @@ jobs:
           LEAN
           lake env lean ../Marked.lean | tee ../audit.log
           ! grep sorryAx ../audit.log
-      - name: Check the unmodified guard files
+      - name: Measure changes to the guards at the prepared column
         run: |
           mkdir -p ../logs
-          rc=0
-          lake build +Tests.Guards.Proofs.ParkGapWidth:olean > ../logs/width.log 2>&1 || { tail -20 ../logs/width.log; exit 1; }
-          echo "ParkGapWidth checked against source"
-          if ! lake build Tests.Guards > ../logs/observed.log 2>&1; then
-            rc=1
-            sed '1581,$s/^    throwError "/    logError m!"/' Tests/Guards/Proofs/RelaySupplyCensus.lean > ../Relay.lean
-            lake env lean ../Relay.lean > ../logs/relay.log 2>&1 || cat ../logs/relay.log
-          else
-            lake run dead-census -- --check > ../logs/dead.log 2>&1 || { tail -20 ../logs/dead.log; rc=1; lake run dead-census -- --write && git diff -- Tests/Guards/Proofs/DeadDeclaration*; }
-          fi
-          grep -E -A55 '^error: ' ../logs/observed.log | grep -vE '^(✔|⚠|info:|trace:|warning:)' | head -480 | cut -c1-510 || true
-          grep -E '(Built|Replayed) Tests.Guards.Proofs.(ParkGapWidth|RelaySupplyCensus|OrTrueAudit)' ../logs/observed.log || true
-          git diff --exit-code -- L4YAML
-          exit "$rc"
+          lake build +Tests.Guards.Proofs.ParkGapWidth:olean scripts-repin > ../logs/proof.log 2>&1 || { grep -A6 '^error:' ../logs/proof.log; exit 1; }
+          for i in {1..5}; do
+            log="../logs/guards-$i"
+            if lake build Tests.Guards > "$log" 2>&1; then
+              tail -1 "$log"
+              lake run dead-census -- --check > ../logs/dead.log 2>&1 || { tail -25 ../logs/dead.log; lake run dead-census -- --write || true; }
+              break
+            fi
+            grep -A4 '^error:' "$log" | cut -c1-580 | head -110 || true
+            before=$(git diff -- Tests/Guards | sha256sum)
+            lake exe scripts-repin "$log" > "../logs/repin-$i"
+            if [ "$(git diff -- Tests/Guards | sha256sum)" = "$before" ]; then
+              grep -A185 "^error: Tests/" "$log" | head -540 || true
+              break
+            fi
+          done
+          git diff --exit-code -- L4YAML Tests/AdversarialInstantiation.lean
+          git diff -- Tests/Guards > ../logs/observed.patch
+          cat ../logs/observed.patch
+          test ! -s ../logs/observed.patch
+          lake build Tests.Guards
       - uses: actions/cache/save@v4
         if: always()
         with:
@@ -97,7 +104,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: marked-guards
-          path: |
-            audit.log
-            logs/
+          name: marked-prepared
+          path: logs/
