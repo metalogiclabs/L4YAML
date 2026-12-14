@@ -25094,6 +25094,31 @@ lemma dash_open {sc s_prep s' : ScannerState} {c : Char} {k : Nat}
       rw [← hs, ← hcol]; split <;> rfl
     rw [← preprocess_walk hp]; exact this
 
+section
+open L4YAML.Proofs.PendingKeySound
+
+/-- An explicit value on its register column spends a mark that was
+    already present before the landing, even across a dedent. -/
+lemma stamp_marked {sc s : ScannerState} {k : Nat}
+    (hp : scanNextToken_preprocess sc = .ok (some (s, ':')))
+    (hs : Sound sc) (hm : IndentStackMono.Mono sc)
+    (hf : s.inFlow = false) (hc : s.col = k)
+    (hl : s.explicitKeyLine ≠ none) (he : (s.col : Int) = s.explicitKeyCol) :
+    k ∈ RegisterWitness.markedCols sc := by
+  have h := preprocess_sound hp hs hm
+  have hr := h.reg (by simpa [ScannerState.inFlow] using hf)
+  rw [innermostPendingKey_eq] at hr
+  obtain ⟨l, e⟩ := Option.ne_none_iff_exists'.mp hl
+  rw [e, ← he] at hr
+  obtain ⟨i, _, hi, hcol⟩ := innermost_some_mem _ _ _ _ hr.symm
+  obtain ⟨c, hc', _⟩ := h.slots.2 i l hi
+  rw [hc'] at hcol
+  change c = (s.col : Int) at hcol
+  have hmem := RegisterWitness.preprocess_markedCols hp
+    (RegisterWitness.MarkedColsIn.self sc) i l c hi hc'
+  simpa [hcol, hc] using hmem
+end
+
 end ValueTail
 
 lemma colon_open_map {sc : ScannerState} (sp_start sp_land sp_ind : SurfPos) (k : Nat)
@@ -30872,24 +30897,10 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
               · exact h_explicit hup
               · exact h_gen (fun _ => h_src)
           · rcases h_kslot with kslot | _
-            · by_cases hknv : k ∈ RegisterWitness.markedCols sc
-              · exact h_explicit (kslot k hknv)
-              · -- Item 185: the pack is OFF the landing's column.
-                -- **Item 190: …so the frame ABOVE it is tried before deferring**
-                -- (`?⏎  ? - a⏎: w` — the inner `?` at 2, the outer at 0).
-                rcases h_upSpend with hup | ⟨nsU, hU⟩
-                · exact h_explicit hup
-                · -- Item 192: the premise is over the park's own frame AND the
-                  -- chain above it — every frame this park is standing inside.
-                  exact block_dispatch_deferred_stamp_offcol sp_start sp_mid sp_scan' s'
-                    (h_close_pending h_nd_land h_ui_land _ h_ssl (hfree _ (by first | exact (sIndent_suffix h_ind).length_le | exact (gstar_suffix (fun _ _ => sswhite_suffix) hws).length_le | exact hsuf_mid.length_le | exact Nat.le_refl _)))
-                    (arm_tight_of_block_dispatch h_preprocess h_dispatch hcorr_result) hcorr_result
-                    (nodir_of_block_dispatch h_dispatch) h_src
-                    (explicit_at_indent_of_dispatch h_dispatch
-                      (noflow_disp_of_noflow h_noflow) h_src)
-                    (ns := RegisterWitness.markedCols sc ++ nsU)
-                    (fun hm => (List.mem_append.mp hm).elim hknv hU)
-                    (nic0_of_block_dispatch h_preprocess h_dispatch hcorr_result) (Or.inl (block_indicator_arm h_dispatch)) ⟨sp_scan', GStar.nil _, fun _ _ => (dispatchBlock_next_of_some h_noflow (preprocess_some_peek h_preprocess) h_dispatch).gate⟩
+            · exact h_explicit (kslot k (ValueTail.stamp_marked h_preprocess h_sound h_mono h_noflow
+                (by rw [← hcorr_prep.col_eq, SIndent_col h_ind, hcol_mid, Nat.zero_add])
+                (fun he => h_src (.inl (by split <;> exact he)))
+                (Classical.byContradiction fun hn => h_src (.inr (.inr (by split <;> exact hn))))))
             · -- Item 185: the park carries NO pack.
               exact block_dispatch_deferred_stamp_nopack sp_start sp_mid sp_scan' s'
                 (h_close_pending h_nd_land h_ui_land _ h_ssl (hfree _ (by first | exact (sIndent_suffix h_ind).length_le | exact (gstar_suffix (fun _ _ => sswhite_suffix) hws).length_le | exact hsuf_mid.length_le | exact Nat.le_refl _)))
@@ -31674,23 +31685,10 @@ lemma accum_block_on_pendingBlock
             · exact h_explicit hup
             · exact h_gen (fun _ => h_src)
         · rcases h_kslot with kslot | _
-          · by_cases hknv : k ∈ RegisterWitness.markedCols sc
-            · exact h_explicit (kslot k hknv)
-            · -- Item 185: the pack is OFF the landing's column.
-              -- **Item 190: …so the frame ABOVE it is tried before deferring.**
-              rcases h_upSpend with hup | ⟨nsU, hU⟩
-              · exact h_explicit hup
-              · -- Item 192: over the park's own frame and its chain, as on the
-                -- content twin.
-                exact block_dispatch_deferred_stamp_offcol sp_start sp_mid sp_scan' s'
-                  (h_close_pending h_nd_land h_ui_land _ h_ssl (hfree _ (by first | exact (sIndent_suffix h_ind).length_le | exact (gstar_suffix (fun _ _ => sswhite_suffix) hws).length_le | exact hsuf_mid.length_le | exact Nat.le_refl _)))
-                  (arm_tight_of_block_dispatch h_preprocess h_dispatch hcorr_result) hcorr_result
-                  (nodir_of_block_dispatch h_dispatch) h_src
-                  (explicit_at_indent_of_dispatch h_dispatch
-                    (noflow_disp_of_noflow h_noflow) h_src)
-                  (ns := RegisterWitness.markedCols sc ++ nsU)
-                  (fun hm => (List.mem_append.mp hm).elim hknv hU)
-                  (nic0_of_block_dispatch h_preprocess h_dispatch hcorr_result) (Or.inl (block_indicator_arm h_dispatch)) ⟨sp_scan', GStar.nil _, fun _ _ => (dispatchBlock_next_of_some h_noflow (preprocess_some_peek h_preprocess) h_dispatch).gate⟩
+          · exact h_explicit (kslot k (ValueTail.stamp_marked h_preprocess h_sound h_mono h_noflow
+              (by rw [← hcorr_prep.col_eq, SIndent_col h_ind, hcol_mid, Nat.zero_add])
+              (fun he => h_src (.inl (by split <;> exact he)))
+              (Classical.byContradiction fun hn => h_src (.inr (.inr (by split <;> exact hn))))))
           · -- Item 185: the park carries NO pack.
             exact block_dispatch_deferred_stamp_nopack sp_start sp_mid sp_scan' s'
               (h_close_pending h_nd_land h_ui_land _ h_ssl (hfree _ (by first | exact (sIndent_suffix h_ind).length_le | exact (gstar_suffix (fun _ _ => sswhite_suffix) hws).length_le | exact hsuf_mid.length_le | exact Nat.le_refl _)))
