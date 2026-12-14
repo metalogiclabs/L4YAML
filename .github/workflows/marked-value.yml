@@ -17,14 +17,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 4ecb58044e2ca33ca1707471203cb3ef84fbbb44
+          ref: 93464be4e7ee6192c2bca9c665b04f10d6993f2b
           fetch-depth: 20
           path: source
           submodules: recursive
           persist-credentials: false
       - name: Verify the proof source and toolchain
         run: |
-          test "$(git rev-parse HEAD^{tree})" = ad54be82f2fb5f3427b5f2e91bdc23b9bf5e34b9
+          test "$(git rev-parse HEAD^{tree})" = 938b5547360a540039da9da6b9ea76c0c8897996
           git diff --check HEAD^ HEAD
           git diff --exit-code HEAD^ HEAD -- . ':(exclude)L4YAML/Proofs/Production/StreamAccum.lean' ':(exclude)Tests/Guards/Proofs/*.lean'
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -72,30 +72,14 @@ jobs:
           LEAN
           lake env lean ../Marked.lean | tee ../audit.log
           ! grep sorryAx ../audit.log
-      - name: Measure changes to the guards at the prepared column
+      - name: Check all measured guards
         run: |
           mkdir -p ../logs
-          lake build +Tests.Guards.Proofs.ParkGapWidth:olean scripts-repin > ../logs/proof.log 2>&1 || { grep -A6 '^error:' ../logs/proof.log; exit 1; }
-          for i in {1..5}; do
-            log="../logs/guards-$i"
-            if lake build Tests.Guards > "$log" 2>&1; then
-              tail -1 "$log"
-              lake run dead-census -- --check > ../logs/dead.log 2>&1 || { tail -25 ../logs/dead.log; lake run dead-census -- --write || true; }
-              break
-            fi
-            grep -A4 '^error:' "$log" | cut -c1-580 | head -110 || true
-            before=$(git diff -- Tests/Guards | sha256sum)
-            lake exe scripts-repin "$log" > "../logs/repin-$i"
-            if [ "$(git diff -- Tests/Guards | sha256sum)" = "$before" ]; then
-              grep -A185 "^error: Tests/" "$log" | head -540 || true
-              break
-            fi
-          done
-          git diff --exit-code -- L4YAML Tests/AdversarialInstantiation.lean
-          git diff -- Tests/Guards > ../logs/observed.patch
-          cat ../logs/observed.patch
-          test ! -s ../logs/observed.patch
-          lake build Tests.Guards
+          lake build Tests.Guards > ../logs/guards 2>&1 || { grep -A10 '^error:' ../logs/guards | head -140; exit 1; }
+          tail -1 ../logs/guards
+          lake run dead-census -- --check > ../logs/dead 2>&1 || { tail -18 ../logs/dead; lake run dead-census -- --write; git diff -- Tests/Guards; exit 1; }
+          lake run census-dashboard -- --check > ../logs/dashboard
+          git diff --exit-code
       - uses: actions/cache/save@v4
         if: always()
         with:

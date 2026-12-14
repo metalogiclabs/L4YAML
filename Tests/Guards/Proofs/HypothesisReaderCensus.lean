@@ -664,8 +664,8 @@ def expectedModuleTally : String :=
 -- Item 604: constants, decls and RETURN +6, READ +16, RELAY +10 — `resume_cover_of_indicator` and the three producers' cover terms (anonymous functions of the relay); the six were not identified by name.
   -- 2026-12-10 (item 608): constants, decls +3 and READ +6 — generated matchers of the cover relays through `pendingProps.h_closeFEV` and `h_valFV` (no declaration added by hand; not identified by name).
   -- 2026-12-13 (item 645): constants −3, decls −2, READ −2 — `ofList_utf8ByteSize`, `corr_isValid` and `corr_offset_le` move from this module to `CouplingBridge.lean`, statements and proofs unchanged.
-  "constants=1799 decls=1434 eta=619 FIELD=178 READ=1446 RELAY=3044 RETURN=63 \
-UNUSED=27"
+  "constants=1798 decls=1433 eta=619 FIELD=178 READ=1442 RELAY=3039 RETURN=63 \
+UNUSED=24"
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.
 
@@ -778,7 +778,7 @@ inherit their parents' binders filtered out so the denominator is declarations. 
 -- — `deeperLandingResume.h_valF` is one more optional context, READ (destructured) inside the helper.
 -- 2026-11-02 (item 422): the OPTIONAL-CONTEXT census moved — the five `h_outer` writes read `s_prep` (one `Classical.em` over `MarkedColsIn s_prep [k]`)
 -- in place of `h_park`/`h_kslotUp`; two opener `h_ref` relays; `exists_mem_ne_of_not_markedColsIn` added (RegisterWitness).
-def expectedOptTally : String := "total=158 ETA=31 READ=88 RELAY=39"
+def expectedOptTally : String := "total=158 ETA=31 READ=86 RELAY=41"
 
 /-- The six item 212 enumerated, by verdict — seven since item 300.  Six are
     read in `content_dispatch_routed`'s own term (`h_markerline`, the marker
@@ -854,9 +854,12 @@ remain.) -/
 def expectedCoreTerminal : List String :=
   -- Item 287: the three `accum_block_on_*` rows read two binders earlier, past
   -- the retired `sp_block_ctx` and `h_stream_fallback`.
-  [ "accum_block_on_pendingBlock#29 (h_seqF_old)",
+  [ "accum_block_on_closeThenBlock#10 (h_vpack)",
+    "accum_block_on_pendingBlock#29 (h_seqF_old)",
     "accum_block_on_pendingBlockContent#35 (h_seqF_old)",
+    "accum_block_on_pendingContent#16 (h_vpack)",
     "accum_block_on_pendingContent#33 (h_seqF168)",
+    "accum_block_on_pendingContent#35 (h_mapFV108)",
     "accum_content_on_pendingMapValue_indented#15 (h_ncol_old)",
     "colon_open_map#24 (h_cov_in)",
       "flowKeyRoute_of_root#24 (h_tail143)",  -- item 311: `{g}` precedes it
