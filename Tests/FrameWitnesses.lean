@@ -263,3 +263,43 @@ lemma acceptedList : ∃ tokens, scan "[]" = .ok tokens ∧ TraceOf "[]" (tokenE
 #print axioms acceptedList
 
 end FrameWitnesses
+namespace FalsePark
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs L4YAML.Proofs.StreamAccum
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge L4YAML.Proofs.CouplingBridge
+
+/-- Even the complete frames predicate can lose its stream start. -/
+lemma arbitraryStart {sc : ScannerState} {sn : SurfPos} (corr : ScannerSurfCorr sc sn)
+    (handles : (goOut sc.tokens.toList []).2 = []) (nd : sc.allowDirectives = false)
+    (off : 0 < sc.offset) (nc : sc.peek? ≠ some '#') (col : sc.col ≠ 0)
+    (base : IndentStackBase.SentinelBase sc) (mono : IndentStackMono.Mono sc)
+    (blocked : ∀ mid, ¬ SSLComments sn mid) (input : List Char) :
+    TFrames0 ⟨input,0⟩ sc := by
+  refine ⟨false,⟨input,0⟩,sn,[],(goOut sc.tokens.toList []).1,[],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _),Prod.ext rfl handles⟩,
+    .pendingContent _ _ _ _ _ (fun mid h => (blocked mid h).elim) (.nil _)
+      (fun _ _ h => nc h.2) off nd,corr,nofun,
+    (fun h => by rw [nd] at h; cases h),base,mono,fun h => (col h).elim⟩
+
+open FrameWitnesses
+/-- The reachable cursor at the colon in "a: b" admits every stream start. -/
+lemma atColon (input : List Char) : TFrames0 ⟨input,0⟩ (s 1) := by
+  have b := prefixBundle reachedA
+  refine arbitraryStart corrA (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) b.base b.mono ?_ input
+  intro mid h
+  unfold afterA at h
+  cases h with
+  | withComment _ _ _ hline _ =>
+    cases hline with
+    | withSep _ _ _ sep _ _ =>
+      cases sep with
+      | whites => rename_i plus; cases plus with
+        | mk => rename_i one _; cases one
+    | noSep _ hb => cases hb with
+      | «break» _ _ br => cases br
+
+#print axioms arbitraryStart
+#print axioms atColon
+end FalsePark
