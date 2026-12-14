@@ -11,9 +11,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - pr: "499"
-            ref: 4fc5dfc4312e75976246c07ae8cf7b6a0dfbd67a
-            tree: 718dfa465512044048dbbd044e5d7a2afca89167
+          - pr: "498"
+            ref: b23036846a60699de3aeb1272cb964e480ea4428
+            tree: bd1bd4f18a1507f4a1742e83d86e3d2729411e90
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
@@ -41,18 +41,20 @@ jobs:
         run: |
           git apply --index ../probe/${{ matrix.pr }}.patch
           test "$(git write-tree)" = ${{ matrix.tree }}
-          git diff --check 4fc5dfc4312e75976246c07ae8cf7b6a0dfbd67a --cached
-          git diff --exit-code 4fc5dfc4312e75976246c07ae8cf7b6a0dfbd67a --cached -- . ':(exclude)Tests/**' ':(exclude)L4YAML/Proofs/**'
+          git diff --check b23036846a60699de3aeb1272cb964e480ea4428 --cached
+          git diff --exit-code b23036846a60699de3aeb1272cb964e480ea4428 --cached -- . ':(exclude)Tests/**' ':(exclude)L4YAML/Proofs/**'
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
       - uses: actions/cache/restore@v4
         with:
           path: source/.lake
-          key: flow648-${{ matrix.pr }}-${{ github.sha }}
+          key: flow650-${{ matrix.pr }}-${{ github.sha }}
           restore-keys: |
+            flow650-${{ matrix.pr }}-
+            flow650-
             flow648-${{ matrix.pr }}-
-            flow648-475-
+            flow648-
             base504-${{ matrix.pr }}-
             flow-503-
             marked-value-
@@ -61,49 +63,44 @@ jobs:
       - name: Build the scanner and all guards on the recorded tree
         run: |
           mkdir -p ../logs
-          for n in 1 2 3 4 5; do
-            if lake build Tests.AdversarialInstantiation Tests.Guards Tests.Reflections > ../logs/check-$n.log 2>&1; then break; fi
-            grep -A8 '^error:' ../logs/check-$n.log | cut -c1-900 | head -160 || true
-            if grep -qE '^error: (L4YAML|Tests/AdversarialInstantiation)' ../logs/check-$n.log; then exit 1; fi
-            lake exe scripts-repin ../logs/check-$n.log
-          done
-          lake run dead-census -- --write > ../logs/dead.log 2>&1 || { tail -25 ../logs/dead.log; exit 1; }
-          git diff --exit-code -- . ':(exclude)Tests/Guards/Proofs/**'
-          git diff > ../logs/pins.patch
-          git diff --stat
-          gzip -nc ../logs/pins.patch | base64 -w0 | sed 's/^/PINS=/'
-          echo
-          git add Tests/Guards/Proofs
-          git diff --cached --check
           git write-tree | tee ../logs/tree
-          lake build Tests.AdversarialInstantiation Tests.Guards > ../logs/check.log 2>&1 || { grep -A8 '^error:' ../logs/check.log | head -160; exit 1; }
-          cat > ../Check.lean <<'LEAN'
-          import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          #print axioms break_before_close
-          #print axioms flow_close_col
-          #print axioms flow_boundary
-          #print axioms flowKey_fresh
-          #print axioms colon_inherits
-          #print axioms flowKey_confirmed
-          #print axioms keyFrames_of_flowClosed_line
-          #print axioms flowKeyClose_of_step
-          #print axioms flowKey_of_steps
-          #print axioms FramedColon.frames
-          #print axioms scanLoop_trace_of_gap
-          LEAN
-          lake env lean ../Check.lean > ../logs/axioms
-          grep -E "^'|sorryAx" ../logs/axioms | cut -c1-160
-          lake run dead-census -- --check
+          rm -f .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.olean
+          lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge > ../logs/proof 2>&1 || { grep -A6 '^error' ../logs/proof|head -140; exit 1; }
+          lake build Tests.AdversarialInstantiation Tests.Guards > ../logs/check.log 2>&1 || { grep -A7 '^error:' ../logs/check.log | head -120; exit 1; }
+          tail -1 ../logs/check.log
+          lake run dead-census -- --check > ../logs/dead 2>&1 || { tail -16 ../logs/dead; exit 1; }
           lake run census-dashboard -- --check > ../logs/dashboard
-          lake run census-dashboard -- --diff 4fc5dfc4312e75976246c07ae8cf7b6a0dfbd67a > ../logs/change
+          lake run census-dashboard -- --diff b23036846a60699de3aeb1272cb964e480ea4428 > ../logs/change
           head -14 ../logs/change
+          if grep -E 'BROKEN|AWAY' ../logs/change; then exit 1; fi
+          git diff --exit-code -- L4YAML Tests
+      - name: Check the repository gates
+        run: |
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
+            lake run "$gate" > "../logs/$gate" 2>&1 || { tail -15 "../logs/$gate"; exit 1; }
+          done
+      - name: Build native tests
+        run: |
+          lake build > ../logs/build.log 2>&1 || { grep -A7 '^error:' ../logs/build.log | head -120; exit 1; }
+          tail -1 ../logs/build.log
+          lake build tests demo limittests > ../logs/targets.log 2>&1 || { tail -20 ../logs/targets.log; exit 1; }
+      - name: Run native tests, suite and hygiene
+        run: |
+          lake run run-all-tests -- docs/reports > ../logs/tests 2>&1 || { tail -30 ../logs/tests; exit 1; }
+          tail -10 ../logs/tests
+          lake exe suiterunner > ../logs/suite
+          tail -7 ../logs/suite
+          lake exe eventscore > ../logs/events
+          tail -7 ../logs/events
+          lake exe collect-stats > ../logs/stats
+          lake run check-hygiene -- docs/reports/stats.json > ../logs/hygiene 2>&1 || { tail -35 ../logs/hygiene; exit 1; }
+          tail -18 ../logs/hygiene
           git diff --exit-code -- L4YAML Tests
       - uses: actions/cache/save@v4
         if: always()
         with:
           path: source/.lake
-          key: flow648-${{ matrix.pr }}-${{ github.sha }}
+          key: flow650-${{ matrix.pr }}-${{ github.sha }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
