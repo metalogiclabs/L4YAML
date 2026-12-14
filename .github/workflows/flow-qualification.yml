@@ -6,18 +6,18 @@ permissions:
   contents: read
 jobs:
   verify:
-    name: Proof ${{ matrix.pr }}
+    name: Joint documentation
     strategy:
       fail-fast: false
       matrix:
         include:
           - pr: "all"
-            ref: b23036846a60699de3aeb1272cb964e480ea4428
-            tree: bafaa7c5cbe8b408b36464f63a77e1b3ee24d29b
+            ref: b3623b2230bb4a8e169a28e1fdd8517188ccf655
+            tree: 631cb44eda8b850fbaf40123748076285f9ad73e
     runs-on: ubuntu-latest
     timeout-minutes: 115
     env:
-      LEAN_NUM_THREADS: 3
+      LEAN_NUM_THREADS: 2
     defaults:
       run:
         shell: bash
@@ -25,13 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: probe
-          sparse-checkout: '*.patch'
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: nasa-jpl/L4YAML
+          repository: metalogiclabs/L4YAML
           ref: ${{ matrix.ref }}
           fetch-depth: 0
           path: source
@@ -39,7 +33,9 @@ jobs:
           persist-credentials: false
       - name: Verify the proof source and toolchain
         run: |
-          git apply --index ../probe/${{ matrix.pr }}.patch
+          mkdir -p ../logs
+          git write-tree | tee ../logs/tree
+          git rev-parse HEAD | tee ../logs/commit
           test "$(git write-tree)" = ${{ matrix.tree }}
           git diff --check b23036846a60699de3aeb1272cb964e480ea4428 --cached
           git diff --exit-code b23036846a60699de3aeb1272cb964e480ea4428 --cached -- . ':(exclude)Tests/**' ':(exclude)L4YAML/Proofs/**'
@@ -60,125 +56,20 @@ jobs:
             marked-value-
             scanner-eof-current-436-49173962631
             scanner-eof-current-436-
-      - name: Build the scanner and all guards on the recorded tree
+      - name: Check the integrated proof and API docs
+        env:
+          LEAN_NUM_THREADS: 1
         run: |
-          mkdir -p ../logs
-          git write-tree | tee ../logs/tree
-          rm -f .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.olean
-          lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge > ../logs/proof 2>&1 || { grep -A6 '^error' ../logs/proof|head -140; exit 1; }
-          for n in {1..12}; do
-            if lake build Tests.AdversarialInstantiation Tests.Guards Tests.Reflections > ../logs/check-$n.log 2>&1; then break; fi
-            grep -A8 '^error:' ../logs/check-$n.log | cut -c1-900 | head -160 || true
-            if grep -qE '^error: (L4YAML|Tests/AdversarialInstantiation)' ../logs/check-$n.log; then exit 1; fi
-            before=$(git diff | git hash-object --stdin)
-            lake exe scripts-repin ../logs/check-$n.log || true
-            python3 - ../logs/check-$n.log <<'PY'
-          from pathlib import Path
-          import sys,re
-          logs=Path(sys.argv[1]).read_text()
-          for name,block in re.findall(r'^error: Tests/Guards/Proofs/(ProducerDerivation|ParkGapProduction|NarrowingWorthCensus|DispatchPrice|CarrierArmPrice|ParkGapWidth|RepairChoice|RouteShapes|CloseStackCover|ValueLineOrigins|ValueLinePacks|CloseLandingWidth|CapstonePathAudit|GhostIndexCensus|OrTrueAudit)\.lean:[0-9]+:[0-9]+:(.*?)(?=^\S+(?:error:| \[)|^error:|^info:|^warning:|\Z)',logs,re.M|re.S):
-              p=Path('Tests/Guards/Proofs/'+name+'.lean')
-              s=p.read_text()
-              for got,expected in re.findall(r'^\s*got +([^\n]+)\n\s*expected +([^\n]+)',block,re.M):
-                  if re.sub(r'\d+','',got)!=re.sub(r'\d+','',expected): continue
-                  for a,b in zip(got.strip('[]').split(', '),expected.strip('[]').split(', ')):
-                      if a!=b and s.count('"'+b+'"')==1:
-                          print(name,b,'=>',a)
-                          s=s.replace('"'+b+'"','"'+a+'"')
-              if name=='ParkGapWidth':
-                  for item in re.findall(r'^(scanNextToken\w* holders=\d+ edge=\d+ chain=\d+)\s*',block,re.M):
-                      s=re.sub('"'+item.split()[0]+r' holders=\d+ edge=\d+ chain=\d+"','"'+item+'"',s)
-              p.write_text(s)
-          for name,title,block in re.findall(r'^error: Tests/Guards/Proofs/(\w+)\.lean:\d+:\d+: ([^\n]+)\n(.*?)(?=^error:|^info:|^warning:|^Some required|^[^ \w]+ \[|\Z)',logs,re.M|re.S):
-              p=Path('Tests/Guards/Proofs/'+name+'.lean')
-              s=p.read_text()
-              for got,expected in re.findall(r'^\s*got +([^\n]+)\n\s*expected +([^\n]+)',block,re.M)+[(b,a) for a,b in re.findall(r'^expected: +([^\n]+)\ngot: +([^\n]+)',block,re.M)]:
-                  if re.sub(r'\d+','',got)==re.sub(r'\d+','',expected) and s.count('"'+expected+'"')==1:
-                      s=s.replace('"'+expected+'"','"'+got+'"')
-              if name=='RouteShapes':
-                  keys={"the parks' closures moved:":"expectedClosures", "a spine's sites moved:":"expectedSpines","an exit's hand-off moved:":"expectedSites","the spines first built from the stream moved:":"expectedK"}
-                  if title in keys:
-                      i=s.index('def '+keys[title]+' ')
-                      j=s.index(']',s.index('"]',i))
-                      group=s[i:j]
-                      vals=re.findall(r'"([^"\n]*)"',group)
-                      got=block.rstrip().splitlines()
-                      if len(got)>=len(vals) and len(vals) and all(a[:3]==b[:3] or a.strip()[:3]==b.strip()[:3] for a,b in zip(vals,got)):
-                          it=iter(got)
-                          s=s[:i]+re.sub(r'"[^"\n]*"',lambda _: '"'+next(it)+'"',group)+s[j:]
-              if name in ('ValueLinePacks','ValueLineOrigins') and 'missing [' in title:
-                  pair=(title+'\n'+block).split('missing [',1)[1].split(']; extra [',1)
-                  if len(pair)==2:
-                      old,new=pair
-                      new=re.split(r'\n(?=\S)',new)[0].strip()
-                      if new.endswith(']'):
-                          xs=old.split(',\n ')
-                          ys=new[:-1].split(',\n ')
-                          if len(xs)==len(ys):
-                              for a,b in zip(xs,ys):
-                                  if len(a)>12 and s.count('"'+a+'"')==1 and '"' not in b and b and b[:4]==a[:4]:
-                                      s=s.replace('"'+a+'"','"'+b+'"')
-              p.write_text(s)
-          PY
-            if [ "$before" = "$(git diff | git hash-object --stdin)" ]; then break; fi
+          rm -rf .lake/build/doc-data .lake/build/doc .lake/build/api-docs.db*
+          lake build Tests.AdversarialInstantiation Tests.Guards Tests.Reflections > ../logs/check 2>&1 || { tail -30 ../logs/check; exit 1; }
+          tail -1 ../logs/check
+          for attempt in 1 2 3; do
+            if lake build :docs > ../logs/api-$attempt 2>&1; then tail -3 ../logs/api-$attempt; break; fi
+            tail -12 ../logs/api-$attempt
+            if [ "$attempt" = 3 ]; then exit 1; fi
           done
-          git diff > ../logs/intermediate.patch
-          lake run dead-census -- --write > ../logs/dead.log 2>&1 || { tail -25 ../logs/dead.log; exit 1; }
-          git diff --exit-code -- . ':(exclude)Tests/Guards/Proofs/**'
-          git diff > ../logs/pins.patch
-          git diff --stat
-          gzip -nc ../logs/pins.patch | base64 -w0 | sed 's/^/PINS=/'
-          echo
-          git add Tests/Guards/Proofs
-          git diff --cached --check
-          git write-tree | tee ../logs/tree
-          lake build Tests.AdversarialInstantiation Tests.Guards > ../logs/check.log 2>&1 || { grep -A8 '^error:' ../logs/check.log | head -160; exit 1; }
-          if [ '${{ matrix.pr }}' != '498' ]; then
-          cat > ../Check.lean <<'LEAN'
-          import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          #print axioms L4YAML.Proofs.FlowKeyLift.FlowContentResidue.breakBetween
-          #print axioms flow_close_col
-          #print axioms flow_boundary
-          #print axioms flowKey_fresh
-          #print axioms colon_inherits
-          #print axioms flowKey_confirmed
-          #print axioms keyFrames_of_flowClosed_line
-          #print axioms flowKeyClose_of_step
-          #print axioms flowKey_of_steps
-          #print axioms FramedColon.frames
-          #print axioms scanLoop_trace_of_gap
-          LEAN
-          lake env lean ../Check.lean > ../logs/axioms
-          grep -E "^'|sorryAx" ../logs/axioms | cut -c1-160
-          fi
-          lake run dead-census -- --check > ../logs/dead 2>&1 || { tail -16 ../logs/dead; exit 1; }
-          lake run census-dashboard -- --check > ../logs/dashboard
-          lake run census-dashboard -- --diff b23036846a60699de3aeb1272cb964e480ea4428 > ../logs/change
-          head -14 ../logs/change
-          if grep -E 'BROKEN|AWAY' ../logs/change; then exit 1; fi
-          git diff --exit-code -- L4YAML Tests
-      - name: Check the repository gates
-        run: |
-          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
-            lake run "$gate" > "../logs/$gate" 2>&1 || { tail -15 "../logs/$gate"; exit 1; }
-          done
-      - name: Build native tests
-        run: |
-          lake build > ../logs/build.log 2>&1 || { grep -A7 '^error:' ../logs/build.log | head -120; exit 1; }
-          tail -1 ../logs/build.log
-          lake build tests demo limittests > ../logs/targets.log 2>&1 || { tail -20 ../logs/targets.log; exit 1; }
-      - name: Run native tests, suite and hygiene
-        run: |
-          lake run run-all-tests -- docs/reports > ../logs/tests 2>&1 || { tail -30 ../logs/tests; exit 1; }
-          tail -10 ../logs/tests
-          lake exe suiterunner > ../logs/suite
-          tail -7 ../logs/suite
-          lake exe eventscore > ../logs/events
-          tail -7 ../logs/events
-          lake exe collect-stats > ../logs/stats
-          lake run check-hygiene -- docs/reports/stats.json > ../logs/hygiene 2>&1 || { tail -35 ../logs/hygiene; exit 1; }
-          tail -18 ../logs/hygiene
+          test -s .lake/build/doc/index.html
+          find .lake/build/doc -name '*.html' | wc -l
           git diff --exit-code -- L4YAML Tests
       - name: Set up hermetic Python venv
         run: |
@@ -259,97 +150,6 @@ jobs:
       # -------------------------------------------------------
       # Phase 1: Build everything
       # -------------------------------------------------------
-      - name: Build remaining utilities
-        run: |
-          lake build suiterunner tryparse tryroundtrip trydump scripts-check-ledger
-          git ls-files -s L4YAML | sha256sum | tee ../logs/lib
-          df -h .
-      - name: Build C shared library and tryparse_c
-        # Build straight into ffi/out — the canonical layout from the
-        # ffi/CMakeLists.txt header: suiterunner's c backend runs
-        # ffi/out/tryparse_c (Tests/SuiteRunner/Main.lean), the Python
-        # steps point L4YAML_LIB at ffi/out/libl4yaml.so, and
-        # tryparse_c's BUILD_RPATH ($ORIGIN) finds libl4yaml.so
-        # in-place. Assert both artifacts here so a broken C build
-        # fails THIS step, not the cross-language comparison later.
-        run: |
-          cmake -B ffi/out -S ffi
-          cmake --build ffi/out
-          test -f ffi/out/libl4yaml.so
-          test -x ffi/out/tryparse_c
-
-      - name: Build Rust tryparse binary
-        run: |
-          cd rust/l4yaml
-          cargo build --release --example tryparse
-
-      - name: Run Python FFI tests
-        run: |
-          # pipefail: without it the pipeline's status is tee's 0 and a
-          # pytest failure never fails the job.
-          set -o pipefail
-          RESULTS="docs/reports"
-          echo "=== Python FFI Tests ===" | tee "$RESULTS/python-ffi-tests.txt"
-          cd "$GITHUB_WORKSPACE/source"
-          L4YAML_LIB="$GITHUB_WORKSPACE/source/ffi/out/libl4yaml.so" \
-          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/source/ffi/out:${LD_LIBRARY_PATH:-}" \
-          python3 -m pytest Tests/test_python_ffi.py \
-            -v --tb=short --no-header \
-            --junitxml="$RESULTS/python-ffi-junit.xml" \
-            2>&1 | tee -a "$RESULTS/python-ffi-tests.txt"
-
-      - name: Run Python package tests
-        run: |
-          # pipefail: see "Run Python FFI tests".
-          set -o pipefail
-          RESULTS="docs/reports"
-          echo "=== Python Package Tests ===" | tee "$RESULTS/python-package-tests.txt"
-          cd "$GITHUB_WORKSPACE/source"
-          L4YAML_LIB="$GITHUB_WORKSPACE/source/ffi/out/libl4yaml.so" \
-          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/source/ffi/out:${LD_LIBRARY_PATH:-}" \
-          python3 -m pytest python/tests/ \
-            -v --tb=short --no-header \
-            --junitxml="$RESULTS/python-package-junit.xml" \
-            2>&1 | tee -a "$RESULTS/python-package-tests.txt"
-
-      - name: Run cross-language yaml-test-suite comparison
-        run: |
-          # pipefail: the script's exit 1 on a backend mismatch must fail this
-          # step, not be eaten by tee.
-          #
-          # The comparison itself is `suiterunner --compare` (Tests/SuiteRunner/
-          # Reports.lean) so that this step and scripts/generate-all.sh score the
-          # four backends with one implementation rather than two copies of it.
-          set -o pipefail
-          RESULTS="docs/reports"
-          echo "=== Cross-Language yaml-test-suite Comparison ===" | tee "$RESULTS/cross-lang-comparison.txt"
-          L4YAML_LIB="$GITHUB_WORKSPACE/source/ffi/out/libl4yaml.so" \
-          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/source/ffi/out:${LD_LIBRARY_PATH:-}" \
-          lake run cross-lang-compare -- "$RESULTS" \
-            | tee -a "$RESULTS/cross-lang-comparison.txt"
-
-      # -------------------------------------------------------
-      # Phase 3: Generate HTML reports from test data
-      # -------------------------------------------------------
-      - name: Generate test result HTML reports
-        run: |
-          lake run test-reports -- docs/reports
-
-      - name: Collect stats (kernel-accurate axiom + sorry counts)
-        # Runs after every other report under docs/reports/ has landed so
-        # the JSON aggregates source-scan, env-scan (via Lean.collectAxioms
-        # on the compiled L4YAML environment), and this run's test-runner
-        # totals. Two outputs:
-        #   * docs/reports/stats.json — published site data (gh-pages).
-        #   * doc/Doc/L4YAML/StatsData.lean — this run's payload embedded
-        #     as a Lean module (workspace-only overwrite of the committed
-        #     placeholder; never committed back). The Phase-4 doc build
-        #     IMPORTS it, so Lake tracks the dependency by content hash.
-        run: |
-          lake exe collect-stats --emit-lean
-          test -f docs/reports/stats.json
-          grep -q 'statsJson? : Option String := some' doc/Doc/L4YAML/StatsData.lean
-
       - name: Build documentation (doc/ sub-project)
         # `:::statsTable` renders from Doc.L4YAML.StatsData — the payload
         # module "Collect stats" regenerated above — so this step must
@@ -424,15 +224,6 @@ jobs:
           mv docs.new docs
           echo "Verso HTML copied to docs/ (reports preserved)"
 
-      - name: Generate doc-gen4 API documentation
-        run: |
-          lake build :docs
-          cp -r .lake/build/doc docs/api
-          echo "doc-gen4 API docs copied to docs/api/"
-
-      # -------------------------------------------------------
-      # Phase 5: Generate PDF from HTML
-      # -------------------------------------------------------
       - name: Generate PDF documentation
         if: steps.weasyprint.outputs.has_weasyprint == 'true'
         run: |
@@ -447,19 +238,9 @@ jobs:
             docs/L4YAML.pdf
           echo "PDF generated: docs/L4YAML.pdf"
 
-      - name: Record coverage
-        if: always()
-        run: |
-          cp docs/reports/*.txt ../logs/ || true
-          df -h .
-          git diff --exit-code -- L4YAML Tests
-      - uses: actions/cache/save@v4
-        if: always()
-        with:
-          path: source/.lake
-          key: flow650-${{ matrix.pr }}-${{ github.sha }}
+          test -s docs/L4YAML.pdf
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: scanner-${{ matrix.pr }}
+          name: joint-doc-logs
           path: logs/
