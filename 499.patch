@@ -1053,7 +1053,7 @@ index 58ea12c..4931d7e 100644
                (fun l h => by
                  subst hec; subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1;
 diff --git a/Tests/Guards/Proofs/CarrierArmPrice.lean b/Tests/Guards/Proofs/CarrierArmPrice.lean
-index 33e9693..27cde0c 100644
+index 33e9693..812530f 100644
 --- a/Tests/Guards/Proofs/CarrierArmPrice.lean
 +++ b/Tests/Guards/Proofs/CarrierArmPrice.lean
 @@ -332,7 +332,7 @@ def expectedLine : String :=
@@ -1061,14 +1061,23 @@ index 33e9693..27cde0c 100644
    -- 2026-12-13 (item 647): prods 180 → 182 — `DocStream`, `PendingNode` (see `DispatchPrice.expectedAlphabet`).
    -- 2026-12-13 (item 646): prods 179 → 180 — `BaseFree` (see `DispatchPrice.expectedAlphabet`).
 -  "prods=182 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=61 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)
-+  "prods=182 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=60 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)
++  "prods=183 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=60 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)
  
  /-- Non-circularity, items 242–245's check: the closing lemma spends item 244's
      span (`glit`), lands in the candidate arm (`arm`), and routes through no
 diff --git a/Tests/Guards/Proofs/DispatchPrice.lean b/Tests/Guards/Proofs/DispatchPrice.lean
-index c7e94d3..6b0eec6 100644
+index c7e94d3..e214164 100644
 --- a/Tests/Guards/Proofs/DispatchPrice.lean
 +++ b/Tests/Guards/Proofs/DispatchPrice.lean
+@@ -256,7 +256,7 @@ def readDecl (prods : Std.HashSet Name) (n : Name) : MetaM R := do
+ -- 2026-12-13 (item 647): prodTyped 180 → 182 — `DocStream` (a stream under its `[206]` premise) and the abbreviation `PendingNode` beside the
+ -- now-parameterized `PendingNodeF` (StreamAccum); neither is a production.  prodSurf 96 → 97 — `SForbiddenFree` moved into
+ -- `L4YAML/Surface/Document.lean`, where `SLBareDocument.mk` reads it.
+-def expectedAlphabet : String := "prodTyped=182 prodSurf=97 prodSpec=58"
++def expectedAlphabet : String := "prodTyped=183 prodSurf=97 prodSpec=58"
+ -- 133 → 137 on 2026-10-23: the four narrowed relations of `Proofs.Production.Acceptance.Quoted`
+ -- (`DQCharOk`, `SQCharOk`, `SCDoubleQuotedOk`, `SCSingleQuotedOk`); not under `Surface`, no rule tag.
+ 
 @@ -456,7 +456,7 @@ def expectedSteps : String :=
    -- Item 638: +15 / +5 — the whole-step `[206]` walk of `ForbiddenFree.lean` (the leaf `…_inline` lemmas, the four `dispatch…_forbiddenFree`, `scanNextToken_preprocess_forbiddenFree`, `scanNextToken_forbiddenFree`); which declarations was not read off the census.
    -- Item 645: +3 — the base lemmas of `ForbiddenFree.lean`; three of its new declarations state `scanNextToken` (`scanNextToken_scanBase`, `scanLoop_scanBase`, `scan_scanBase`), not read off the census.
@@ -1104,6 +1113,32 @@ index 1078da6..d84e339 100644
     `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_fold_step,
     `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_of_depth0,
     `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_step,
+diff --git a/Tests/Guards/Proofs/NarrowingWorthCensus.lean b/Tests/Guards/Proofs/NarrowingWorthCensus.lean
+index fb30173..06ac5f1 100644
+--- a/Tests/Guards/Proofs/NarrowingWorthCensus.lean
++++ b/Tests/Guards/Proofs/NarrowingWorthCensus.lean
+@@ -936,7 +936,7 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
+ -- 2026-12-13 (item 644): theorems 6735 → 6750 — the line-count lemmas, the `advance` helpers and the two flow-key lemmas of this item; the fifteen were not listed.
+ -- 2026-12-13 (item 647): theorems 6750 → 7010 — not itemized; the item's own lemmas are a few dozen, so most of the 260 are
+ -- generated (the matchers and equation lemmas of the proofs restated under the `[206]` premise) or came with the merged base.
+-def expectedNoopTally : String := "theorems=7010 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
++def expectedNoopTally : String := "theorems=7011 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+ -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
+ -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
+ -- grew and the predicate gained its tools.  What is new in kind: `AG` carries
+diff --git a/Tests/Guards/Proofs/ParkGapProduction.lean b/Tests/Guards/Proofs/ParkGapProduction.lean
+index c1ca76e..cd08e23 100644
+--- a/Tests/Guards/Proofs/ParkGapProduction.lean
++++ b/Tests/Guards/Proofs/ParkGapProduction.lean
+@@ -413,7 +413,7 @@ def expectedEndsLit : List String :=
+ -- 2026-12-13 (item 646): prods 179 → 180 — `BaseFree` (see `DispatchPrice.expectedAlphabet`).
+ def expectedLine : String :=
+   "pop=10 sites=13 spend=6 nospend=7 len1=6 ends=GStar(SSWhite)+SIndent \
+-depth=3 prods=182 ctors=336 \
++depth=3 prods=183 ctors=336 \
+ endsLit=48 minus=1 question=3 colon=26 chainEnds=0 blockArms=1 seqArms=10 \
+ mapArms=10 streamArms=4 streamHonest=3"
+ 
 diff --git a/Tests/Guards/Proofs/ParkGapWidth.lean b/Tests/Guards/Proofs/ParkGapWidth.lean
 index eb297d5..be690a0 100644
 --- a/Tests/Guards/Proofs/ParkGapWidth.lean
@@ -1118,9 +1153,18 @@ index eb297d5..be690a0 100644
  /-- **What §1's proofs spend.**  `drop=false` is the non-circularity check
      items 242 and 243 also carry: a measurement of what the escape costs may
 diff --git a/Tests/Guards/Proofs/ProducerDerivation.lean b/Tests/Guards/Proofs/ProducerDerivation.lean
-index cbbfa42..0f08c8a 100644
+index cbbfa42..f3c8dcc 100644
 --- a/Tests/Guards/Proofs/ProducerDerivation.lean
 +++ b/Tests/Guards/Proofs/ProducerDerivation.lean
+@@ -351,7 +351,7 @@ def expectedCensus : String :=
+ -- 2026-12-13 (item 645): corrHyp 734 → 736 — `scanNextToken_scanBase` and `scanLoop_scanBase` (`ForbiddenFree.lean`) hold a cursor tie and conclude a document base, not a stream.
+ -- 2026-12-13 (item 644, over item 646): corrHyp 738 → 742 — four more declarations hold a correspondence hypothesis and conclude no stream; read off the diff in item 648: five new holders, `not_breakBetween_of_line` and `advance_crlf_corr` among them, less the deleted `skip_byte_corr`.
+ -- 2026-12-13 (item 646): corrHyp 736 → 738 — `ScanBase.extend` and `BaseFree.back` (`ForbiddenFree.lean`) hold a cursor tie and conclude a document base and the `[206]` premise, not a stream.
+-  "corrHyp=755 streamConcl=94 both=45 free=0 pairConcl=2 held=3 pairAny=9"
++  "corrHyp=754 streamConcl=94 both=45 free=0 pairConcl=2 held=3 pairAny=9"
+ 
+ /-- The one conclusion that pairs them, and it is the stream's origin. -/
+ def expectedSeedConcl : List Name :=
 @@ -378,7 +378,7 @@ def expectedHeldOnThreads : String := "onProdThread=0 onThread=0"
  def expectedProdThread : String :=
  -- 2026-12-03 (item 555): prodThread 24 → 27 — `flow_fold_step`, `scanLoop_trace_of_gap`, `scan_trace_of_gap` join it.
