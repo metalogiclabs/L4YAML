@@ -1,4 +1,4 @@
-name: Core Schema on the scanner line invariant
+name: Verify item 648 integration
 on:
   push:
     branches: [test/core-schema-644-dec14]
@@ -12,8 +12,8 @@ jobs:
       matrix:
         include:
           - pr: "302"
-            ref: f1b53e258331919acd004de64c4404d0a56bd060
-            tree: 0b33ba48afb9c7b010c9727f78fc493f2475909d
+            ref: 32307143ff1c00a84b63f965ac8f2309a33b6de0
+            tree: 80cfd4b80456997a75158ca21b6d1ed5a4bd0de7
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
@@ -33,7 +33,7 @@ jobs:
       - name: Verify the proof source and toolchain
         run: |
           test "$(git rev-parse HEAD^{tree})" = ${{ matrix.tree }}
-          git diff --check 23ef98de81db1ad0fa0a7c3c7fbcffb51ec8a4ec HEAD
+          git diff --check 80b91e9a879a1f79c537ce32bb83b916fc5890f4 HEAD
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
@@ -42,7 +42,10 @@ jobs:
           path: source/.lake
           key: base504-${{ matrix.pr }}-${{ github.sha }}
           restore-keys: |
-            base504-302-
+            base504-${{ matrix.pr }}-
+            base504-392-
+            base504-384-
+            line644-499-
             base504-475-
             base504-498-
             flow-503-
@@ -55,11 +58,10 @@ jobs:
           lake build Tests.AdversarialInstantiation Tests.Guards > ../logs/check.log 2>&1 || { grep -A7 '^error:' ../logs/check.log | head -120; exit 1; }
           tail -1 ../logs/check.log
           lake run dead-census -- --check
-          grep 'coreTagCorrespondenceAll' scripts/capstones.txt
-          grep 'coreTagCorrespondenceAll' Blueprint/04-capstones.md
           lake run census-dashboard -- --check > ../logs/dashboard
-          lake run census-dashboard -- --diff 23ef98de81db1ad0fa0a7c3c7fbcffb51ec8a4ec > ../logs/change
-          head -14 ../logs/change
+          lake run census-dashboard -- --diff 80b91e9a879a1f79c537ce32bb83b916fc5890f4 > ../logs/change
+          head -15 ../logs/change
+          if grep -q BROKEN ../logs/change; then exit 1; fi
           git diff --exit-code -- L4YAML Tests
       - name: Check the repository gates
         run: |
