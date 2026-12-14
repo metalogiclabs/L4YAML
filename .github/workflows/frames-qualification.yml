@@ -6,6 +6,19 @@ permissions:
   contents: read
 jobs:
   lean:
+    name: Qualify ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: base523
+            revision: 770e70a6a3d49588ce6e2a21470947987be294d1
+            tree: 228a65f820f9389bf45a9021b5c2b54c41cbcaa7
+            baseline: d54d6b699c19a652ea29ee11fe2333e94308a184
+          - target: pair524
+            revision: db792a501fb4e2dcc0fedb55b81457dab70149bf
+            tree: 30768c4463ec28532499d1210913e45b46ee154a
+            baseline: 5ac10cea730830ca5b2a63d34464481a16e691e2
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
@@ -16,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 436a2c5fa2a9c3f2b0331ef093883a2c9f50267b
+          ref: ${{ matrix.revision }}
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -30,14 +43,14 @@ jobs:
           path: |
             .lake/build/lib
             .lake/build/ir
-          key: lean-436-flow-${{ github.sha }}
+          key: lean-436-flow-${{ matrix.target }}-${{ github.sha }}
           restore-keys: |
             lean-436-flow-
             flow-termination-
       - name: Build the production library and adversarial suite
         run: |
           git rev-parse HEAD HEAD:L4YAML HEAD:Tests
-          test "$(git rev-parse HEAD^{tree})" = 7f1f4377caffce1792a22f0bcf3d3b140bc95949
+          test "$(git rev-parse HEAD^{tree})" = ${{ matrix.tree }}
           lean --version
           rm -f .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.{olean,trace}
           rm -f .lake/build/lib/lean/L4YAML/Proofs/Serialization/TraceOf/StreamBridge.{olean,trace}
@@ -57,7 +70,8 @@ jobs:
           LEAN
           lake env lean "$RUNNER_TEMP/Check.lean" > "$RUNNER_TEMP/check"
           grep 'depends on axioms' "$RUNNER_TEMP/check"
-          ! grep -q 'sorryAx' "$RUNNER_TEMP/check"
+          if grep -q 'sorryAx' "$RUNNER_TEMP/check"; then exit 1; fi
+          grep -q 'refuteBlock' "$RUNNER_TEMP/check"
       - name: Build all guards on the unmodified candidate
         run: |
           lake build > "$RUNNER_TEMP/build" 2>&1 || {
@@ -77,7 +91,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: measured-guards
+          name: measured-guards-${{ matrix.target }}
           path: |
             ${{ runner.temp }}/guards.patch
             ${{ runner.temp }}/adv
@@ -89,7 +103,7 @@ jobs:
           path: |
             .lake/build/lib
             .lake/build/ir
-          key: lean-436-flow-${{ github.sha }}
+          key: lean-436-flow-${{ matrix.target }}-${{ github.sha }}
       - name: Check the proof and census gates
         if: success() || failure()
         run: |
@@ -99,7 +113,7 @@ jobs:
           done
           lake run dead-census -- --check || failed=1
           lake run census-dashboard -- --check || failed=1
-          lake run census-dashboard -- --diff 082d099dbc0251373a42a7dc04de028c4e1cbe75 || failed=1
+          lake run census-dashboard -- --diff ${{ matrix.baseline }} || failed=1
           exit "$failed"
       - name: Run native tests and hygiene
         if: success() || failure()
