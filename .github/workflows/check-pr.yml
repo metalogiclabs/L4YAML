@@ -1,0 +1,95 @@
+name: Core Schema on the scanner line invariant
+on:
+  push:
+    branches: [test/core-schema-644-dec14]
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Proof ${{ matrix.pr }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pr: "302"
+            ref: dbb712e05f24dd2b874ce54f2aabb30d2026eaf2
+            tree: a4e903ac9abaf4ed45bfe3800e7db73b08825f96
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      LEAN_NUM_THREADS: 3
+    defaults:
+      run:
+        shell: bash
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
+          path: source
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify the proof source and toolchain
+        run: |
+          test "$(git rev-parse HEAD^{tree})" = ${{ matrix.tree }}
+          git diff --check 23ef98de81db1ad0fa0a7c3c7fbcffb51ec8a4ec HEAD
+          test "$(git diff --name-only HEAD^2 HEAD | wc -l)" = 20
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: source/.lake
+          key: base504-${{ matrix.pr }}-${{ github.sha }}
+          restore-keys: |
+            base504-475-
+            base504-498-
+            flow-503-
+            marked-value-
+            scanner-eof-current-436-49173962631
+            scanner-eof-current-436-
+      - name: Build the scanner and all guards on the recorded tree
+        run: |
+          mkdir -p ../logs
+          lake build Tests.AdversarialInstantiation Tests.Guards > ../logs/check.log 2>&1 || { grep -A7 '^error:' ../logs/check.log | head -120; exit 1; }
+          tail -1 ../logs/check.log
+          lake run dead-census -- --check
+          grep 'coreTagCorrespondenceAll' scripts/capstones.txt
+          grep 'coreTagCorrespondenceAll' Blueprint/04-capstones.md
+          lake run census-dashboard -- --check > ../logs/dashboard
+          lake run census-dashboard -- --diff 23ef98de81db1ad0fa0a7c3c7fbcffb51ec8a4ec > ../logs/change
+          head -14 ../logs/change
+          git diff --exit-code -- L4YAML Tests
+      - name: Check the repository gates
+        run: |
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
+            lake run "$gate" > "../logs/$gate" 2>&1 || { tail -15 "../logs/$gate"; exit 1; }
+          done
+      - name: Build native tests
+        run: |
+          lake build > ../logs/build.log 2>&1 || { grep -A7 '^error:' ../logs/build.log | head -120; exit 1; }
+          tail -1 ../logs/build.log
+          lake build tests demo limittests > ../logs/targets.log 2>&1 || { tail -20 ../logs/targets.log; exit 1; }
+      - name: Run native tests, suite and hygiene
+        run: |
+          lake run run-all-tests -- docs/reports > ../logs/tests 2>&1 || { tail -30 ../logs/tests; exit 1; }
+          tail -10 ../logs/tests
+          lake exe suiterunner > ../logs/suite
+          tail -7 ../logs/suite
+          lake exe eventscore > ../logs/events
+          tail -7 ../logs/events
+          lake exe collect-stats > ../logs/stats
+          lake run check-hygiene -- docs/reports/stats.json > ../logs/hygiene 2>&1 || { tail -35 ../logs/hygiene; exit 1; }
+          tail -18 ../logs/hygiene
+          git diff --exit-code -- L4YAML Tests
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: source/.lake
+          key: base504-${{ matrix.pr }}-${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scanner-${{ matrix.pr }}
+          path: logs/
