@@ -34410,8 +34410,8 @@ example {K KR KS : ScannerState → Prop} {input : String} (g : FramesKeyGap K K
 /-- The levels of `FlowKeyOn` are the scanner's or the ones below its top mapping level: the two
 readings are not interchangeable (a key's level list is one of them, by its column). -/
 example {sp : SurfPos} {sc : ScannerState} (h : FlowKeyOn sp sc) :
-    ∃ (s_key : ScannerState) (ks : List _), levelsOf sc = ks ∨ levelsOf sc = ⟨s_key.col, false⟩ :: ks := by
-  obtain ⟨s_key, ks, -, hl⟩ := h; exact ⟨s_key, ks, hl.imp_left And.left⟩
+    ∃ (k : Nat) (ks : List _), levelsOf sc = ks ∨ levelsOf sc = ⟨k, false⟩ :: ks := by
+  obtain ⟨_, k, ks, -, hl⟩ := h; exact ⟨k, ks, hl.imp_left And.left⟩
 
 /-- (base opens; landing right of the top level; at or left of it on a mapping level's column; at or
 left of it elsewhere; base closes; of those followed by a `:` landing; of those with the key saved
@@ -34492,6 +34492,42 @@ example {input : String} (g : FramesColonGap input)
     (tokens : Array (Positioned YamlToken)) (h : scan input = .ok tokens) :
     TraceOf input (tokenEvents tokens) :=
   scan_trace_of_gap input tokens g.framesKeyGap.framesFlowGap.framesGap.gap h
+
+/-- Bracket column, saved key column, column restored at the colon.
+An anchor or tag moves the bracket without moving the saved key. -/
+def keyCols (input : String) : Option (Nat × Nat × Nat) := Id.run do
+  let mut sc := StreamBridge.scanSeed input
+  let mut openPos : Option (Nat × Nat) := none
+  for _ in [:input.length + 1] do
+    let .ok (some (p, c)) := scanNextToken_preprocess sc | return none
+    let .ok (some next) := scanNextToken sc | return none
+    if sc.flowLevel == 0 && c == '[' then openPos := some (p.col, p.simpleKey.pos.col)
+    if sc.flowLevel == 0 && c == ':' && p.simpleKey.possible && p.simpleKey.pos.offset < p.offset then
+      return openPos.map fun k => (k.1, k.2, p.simpleKey.pos.col)
+    sc := next
+  return none
+
+#guard keyCols "[]: x" == some (0, 0, 0)
+#guard keyCols "&a []: x" == some (3, 0, 0)
+#guard keyCols "!foo []: x" == some (5, 0, 0)
+#guard keyCols "[]" == none
+
+example {sc next : ScannerState} (h : scanNextToken sc = .ok (some next))
+    (hz : next.flowLevel = 0) (eof : scanNextToken_preprocess next = .ok none) :
+    ¬ FlowColonAhead sc := by
+  intro ahead
+  cases ahead with
+  | close e _ hp _ _ _ =>
+    rw [h] at e
+    simp only [Except.ok.injEq, Option.some.injEq] at e
+    cases e
+    rw [eof] at hp
+    cases hp
+  | step e pos _ =>
+    rw [h] at e
+    simp only [Except.ok.injEq, Option.some.injEq] at e
+    cases e
+    omega
 
 /-- A nested collection can be as deep as the scanner allows. A disabled
 bottom slot survives the entire step, even when the other slots change. -/
