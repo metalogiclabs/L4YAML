@@ -386,7 +386,7 @@ def expectedCensus : String :=
 -- 2026-12-13 (item 639): T 40 → 41 — `flowKeyOpen_of_entry` (StreamBridge) calls `flow_open_step` at a flow
 -- key's base open, so `dropClose`'s drop reaches it; D / S / R unmoved.  Awaits the owner's approval.
 -- 2026-12-13 (item 642): T 41 → 44 — `flowKeyOpen_of_keyEntry`, `flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0`
--- (StreamBridge) reach `flow_open_step` through `flowKeyOpen_of_keyEntry`: the flow key's open off the frames' state.
+-- (StreamBridge) reach `flow_open_step` through `flowKeyOpen_of_entry`: the flow key's open off the frames' state.
   "D=4 S=0 R=0 T=44 capstonesInT=2 rawElim=11"
 
 /-- The first ring: two in the library, two in the instruments that exhibit the
@@ -438,10 +438,10 @@ def expectedTrans : List Name :=
    -- 2026-12-06 (item 569): the biconditional from `IffGap` calls `scan_trace_of_gap` in its forward direction.
    `L4YAML.Proofs.Serialization.TraceOf.Converse.parse_iff_grammar_of_gap,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.SDepth0.step,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_entry,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_frames0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_keyEntry,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyStay_of_frames0,
-   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKey_of_steps,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_fold_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_of_depth0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_step,

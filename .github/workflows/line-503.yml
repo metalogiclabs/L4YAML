@@ -1,4 +1,4 @@
-name: Flow-close proof on item 644
+name: Scanner proofs on item 646
 on:
   push:
     branches: [test/flow-503-qualification]
@@ -6,6 +6,23 @@ permissions:
   contents: read
 jobs:
   verify:
+    name: Proof ${{ matrix.pr }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pr: "475"
+            ref: acdb3fe3bb53df48bb065b3e396f9760441146ca
+            tree: 210a15de9cd63a7f55b59efe23fe3d33e1ac38e3
+          - pr: "498"
+            ref: 036b06eb47e40f2c8112dfe2245f18a388139779
+            tree: 0e5af6f4d43381fcab31e17967f825e01ddac1e9
+          - pr: "499"
+            ref: d1fe1416bf080de762ab1fc7071dabab78b4a6a1
+            tree: 46505a16994210de61f566e16e0349dbd90c3fd6
+          - pr: "all"
+            ref: aee3844ad7b7060e3f8ee61b61985f878105e26e
+            tree: a9a8147c7685b7650cfaf93d97a19a2e645e637d
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
@@ -17,63 +34,68 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2b46d3089fff48f499ab994730f971d384f01ce0
-          fetch-depth: 20
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
           path: source
           submodules: recursive
           persist-credentials: false
       - name: Verify the proof source and toolchain
         run: |
-          test "$(git rev-parse HEAD^{tree})" = 9f4e60e8c46431b829b0fb30ccfdc2329524c7b1
-          git diff --check HEAD^ HEAD
-          git diff --exit-code HEAD^ HEAD -- . ':(exclude)Tests/Guards/Proofs/*.lean'
+          test "$(git rev-parse HEAD^{tree})" = ${{ matrix.tree }}
+          git diff --check 3e0acf89dbfe1377a01a6b0a44fb166d617bc7ea HEAD
+          git diff --exit-code 3e0acf89dbfe1377a01a6b0a44fb166d617bc7ea HEAD -- . ':(exclude)Tests/**' ':(exclude)L4YAML/Proofs/**'
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
       - uses: actions/cache/restore@v4
         with:
           path: source/.lake
-          key: marked-value-${{ github.sha }}
+          key: base504-${{ matrix.pr }}-${{ github.sha }}
           restore-keys: |
+            base504-${{ matrix.pr }}-
             flow-503-
             marked-value-
             scanner-eof-current-436-49173962631
             scanner-eof-current-436-
-      - name: Measure changes to the guards on item 644
+      - name: Build the scanner and all guards on the recorded tree
         run: |
           mkdir -p ../logs
-          lake build Tests.AdversarialInstantiation scripts-repin > ../logs/proof.log 2>&1 || { grep -A6 '^error:' ../logs/proof.log; exit 1; }
-          for i in {1..5}; do
-            log="../logs/guards-$i"
-            if lake build Tests.Guards > "$log" 2>&1; then
-              tail -1 "$log"
-              lake run dead-census -- --check > ../logs/dead.log 2>&1 || { tail -25 ../logs/dead.log; lake run dead-census -- --write || true; }
-              break
-            fi
-            grep -A4 '^error:' "$log" | cut -c1-580 | head -110 || true
-            before=$(git diff -- Tests/Guards | sha256sum)
-            lake exe scripts-repin "$log" > "../logs/repin-$i"
-            if [ "$(git diff -- Tests/Guards | sha256sum)" = "$before" ]; then
-              grep -A22 "^error: Tests/" "$log" | head -90 || true
-              break
-            fi
-          done
-          git diff --exit-code -- L4YAML Tests/AdversarialInstantiation.lean
-          git diff -- Tests/Guards > ../logs/observed.patch
-          cat ../logs/observed.patch
-          test ! -s ../logs/observed.patch
-          lake build Tests.Guards > ../logs/fresh.log 2>&1
-          tail -1 ../logs/fresh.log
+          lake build Tests.AdversarialInstantiation Tests.Guards > ../logs/check.log 2>&1 || { grep -A7 '^error:' ../logs/check.log | head -120; exit 1; }
+          tail -1 ../logs/check.log
           lake run dead-census -- --check
-          lake run census-dashboard -- --check
-          git diff --exit-code
+          lake run census-dashboard -- --check > ../logs/dashboard
+          lake run census-dashboard -- --diff 3e0acf89dbfe1377a01a6b0a44fb166d617bc7ea > ../logs/change
+          head -14 ../logs/change
+          git diff --exit-code -- L4YAML Tests
+      - name: Check the repository gates
+        run: |
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births check-serialization-proofs; do
+            lake run "$gate" > "../logs/$gate" 2>&1 || { tail -15 "../logs/$gate"; exit 1; }
+          done
+      - name: Build native tests
+        run: |
+          lake build > ../logs/build.log 2>&1 || { grep -A7 '^error:' ../logs/build.log | head -120; exit 1; }
+          tail -1 ../logs/build.log
+          lake build tests demo limittests > ../logs/targets.log 2>&1 || { tail -20 ../logs/targets.log; exit 1; }
+      - name: Run native tests, suite and hygiene
+        run: |
+          lake run run-all-tests -- docs/reports > ../logs/tests 2>&1 || { tail -30 ../logs/tests; exit 1; }
+          tail -10 ../logs/tests
+          lake exe suiterunner > ../logs/suite
+          tail -7 ../logs/suite
+          lake exe eventscore > ../logs/events
+          tail -7 ../logs/events
+          lake exe collect-stats > ../logs/stats
+          lake run check-hygiene -- docs/reports/stats.json > ../logs/hygiene 2>&1 || { tail -35 ../logs/hygiene; exit 1; }
+          tail -18 ../logs/hygiene
+          git diff --exit-code -- L4YAML Tests
       - uses: actions/cache/save@v4
         if: always()
         with:
           path: source/.lake
-          key: flow-503-${{ github.sha }}
+          key: base504-${{ matrix.pr }}-${{ github.sha }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: price-503
+          name: scanner-${{ matrix.pr }}
           path: logs/

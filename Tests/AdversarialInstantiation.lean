@@ -68,29 +68,19 @@ namespace Tests.AdversarialInstantiation
 
 /-- `ScannerSurfCorr.line_col` at a hand-built witness: the prefix is the one given, and either its
 last character is no line break or the column is 0 (item 641). -/
-lemma lineCol_of {inp : String} {chars : List Char} {col line : Nat} (P : List Char)
+lemma lineCol_of {inp : String} {chars : List Char} {col : Nat} (P : List Char)
     (h : inp.toList = P ++ chars)
     (hd : ((P != [] && P.getLast?.all (fun b => !(b == '\n' || b == '\r'))) || col == 0) = true)
     (hz : (col != 0 || P == [] || P == ['\uFEFF'] ||
-      P.getLast?.any (fun b => b == '\n' || b == '\r')) = true := by native_decide)
-    (hl : (line == L4YAML.Proofs.CouplingBridge.lineBreaks P &&
-      !(P.getLast? == some '\r' && chars.head? == some '\n')) = true := by native_decide) :
+      P.getLast?.any (fun b => b == '\n' || b == '\r')) = true := by native_decide) :
     ∀ (pre : List Char), inp.toList = pre ++ chars →
       (pre = [] → col = 0) ∧
       (∀ b, pre.getLast? = some b → L4YAML.CharPredicates.isLineBreakProp b → col = 0) ∧
-      (col = 0 → L4YAML.Proofs.CouplingBridge.AtLineStart pre) ∧
-      line = L4YAML.Proofs.CouplingBridge.lineBreaks pre ∧
-      ¬ (pre.getLast? = some '\r' ∧ chars.head? = some '\n') := by
+      (col = 0 → L4YAML.Proofs.CouplingBridge.AtLineStart pre) := by
   intro pre hs
   have : pre = P := List.append_cancel_right (hs.symm.trans h)
   subst this
-  simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true', Bool.and_eq_false_iff,
-    beq_eq_false_iff_ne, ne_eq] at hl
-  refine ⟨fun hl => ?_, fun b hl hb => ?_, fun h0 => ?_, hl.1, fun hc => ?_⟩
-  rotate_right
-  · rcases hl.2 with h | h
-    · exact h hc.1
-    · exact h hc.2
+  refine ⟨fun hl => ?_, fun b hl hb => ?_, fun h0 => ?_⟩
   · subst hl; simpa using hd
   · rw [hl] at hd
     rcases hb with hb | hb <;>
@@ -21711,10 +21701,6 @@ lemma seedEmpty_none : scanNextToken (StreamBridge.scanSeed "") = .ok none := by
   | error e => simp
   | ok o => cases o <;> simp
 
-/-- The end of the empty input adds no event. -/
-lemma seedEmpty_events :
-    tokenEvents ((unwindIndents (StreamBridge.scanSeed "") (-1)).emit .streamEnd).tokens = [] := by native_decide
-
 /-- **The gap is inhabited on the empty input** (Rule 2's smallest instance): no step exists, and
 the end of input closes the empty stream.  `B` pins the one reachable state. -/
 lemma gapEmpty : ScanTraceGap (· = StreamBridge.scanSeed "") (fun _ => False) "" where
@@ -21723,9 +21709,6 @@ lemma gapEmpty : ScanTraceGap (· = StreamBridge.scanSeed "") (fun _ => False) "
   flowOpen := fun sc s' h _ _ hb => by rw [hb.2, seedEmpty_none] at h; cases h
   flowStep := fun _ _ _ _ _ h => h.elim
   flowClose := fun _ _ _ _ _ _ h => h.elim
-  finish := fun sc _ _ _ _ _ hb => by
-    rw [hb.2, seedEmpty_events]
-    exact ⟨0, .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _)⟩
 
 /-- The skeleton, spent unconditionally on the empty input: its scan's events are its trace. -/
 lemma scanTrace_empty (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
@@ -21778,7 +21761,7 @@ def indB (inp : String) (c : Char) : Bool :=
     (match scanNextToken_dispatchBlockIndicators (adOf s) c with
       | .ok (some sb) => sb.flowLevel == 0 &&
           (match scanNextToken sb with | .ok none => true | _ => false) &&
-          tokenEvents ((unwindIndents sb (-1)).emit .streamEnd).tokens == [] && P146.parkFactsB sb 1
+          P146.parkFactsB sb 1
       | _ => false)
   | _ => false
 
@@ -21792,16 +21775,11 @@ def stepCmp (inp : String) (c : Char) : String :=
       | _ => "noDispatch")
   | _, _ => "noStep"
 
-/-- The state the gap's `B` allows after the step: the end of input, no event, and the park closed. -/
-def IndDone (inp : String) (sc : ScannerState) : Prop :=
-  scanNextToken sc = .ok none ∧
-  tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens = [] ∧
-  ∃ col, TLYamlStream ⟨inp.toList, 0⟩ ⟨[], col⟩ []
-
-lemma indStep {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toList = [c])
+/-- After the indicator step only the scanner EOF result is needed. -/
+lemma indStep {inp : String} {c : Char} (hB : indB inp c = true)
     (h_route : ∀ s', L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1 → TPendingNode.IndicatorRoute (TLYamlStream ⟨inp.toList, 0⟩) s' ⟨inp.toList, 0⟩ ([] ++ []) c)
     (s' : ScannerState) (h : scanNextToken (StreamBridge.scanSeed inp) = .ok (some s')) :
-    s'.flowLevel = 0 ∧ TDepth0 ⟨inp.toList, 0⟩ s' ∧ IndDone inp s' := by
+    s'.flowLevel = 0 ∧ TDepth0 ⟨inp.toList, 0⟩ s' ∧ scanNextToken s' = .ok none := by
   have hb := hB
   unfold indB at hb
   simp only [Bool.and_eq_true] at hb
@@ -21830,7 +21808,7 @@ lemma indStep {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toLis
     split at hd
     · rename_i sb h_disp
       simp only [Bool.and_eq_true, beq_iff_eq] at hd
-      obtain ⟨⟨⟨hsbfl, hnone⟩, hevEnd⟩, hpf⟩ := hd
+      obtain ⟨⟨hsbfl, hnone⟩, hpf⟩ := hd
       have hs' : s' = sb := step_blockInd h h_pre hdn' hfv' hst' hnd' hbd' hfl' h_disp
       subst hs'
       have hnone' : scanNextToken s' = .ok none := by
@@ -21852,43 +21830,31 @@ lemma indStep {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toLis
       have hS : TSLYamlStream ⟨inp.toList, 0⟩ (adOf s) ⟨inp.toList, 0⟩ [] [] [] :=
         ⟨(TSLYamlStream.seed inp.toList (ScannerState.mk' "") (by simp [ScannerState.mk'])).stream,
           by simpa using hev⟩
-      obtain ⟨sp', h_lit, hcorr', hS', hP⟩ := TPendingNode.indicator_step_park hS hcorr_ad hpeek h_disp (L4YAML.Proofs.StreamAccum.allowDirectives_update_false _)
+      obtain ⟨sp', -, hcorr', hS', hP⟩ := TPendingNode.indicator_step_park hS hcorr_ad hpeek h_disp (L4YAML.Proofs.StreamAccum.allowDirectives_update_false _)
         (fun _ i t hi ht => by
           rcases hi with rfl | rfl
           · rw [ht] at hp1; simpa [isPh] using hp1
           · rw [ht] at hp2; simpa [isPh] using hp2) (h_route _ (P146.parkFacts_of_B hpf).1) (P146.parkFacts_of_B hpf).2
-      refine ⟨hsbfl, ⟨false, _, sp', [], [], [], hS', hP, hcorr', nofun⟩, hnone', hevEnd, ?_⟩
-      rw [hl] at h_lit
-      cases h_lit
-      have h_close := TPendingNode.close_with_ssl hS' hP
-        (.withComment _ _ _ (.noSep _ _ (.eof 1)) (.nil _))
-      exact ⟨1, by simpa using h_close⟩
+      exact ⟨hsbfl, ⟨false, _, sp', [], [], [], hS', hP, hcorr', nofun⟩, hnone'⟩
     · cases hd
   · cases hb
 
 /-- **The gap inhabited on a one-character block indicator**: one real `block` step (the scanner's
 own, through `indicator_step_park`), then the end of input.  The flow fields stay vacuous here. -/
-lemma gapInd {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toList = [c])
+lemma gapInd {inp : String} {c : Char} (hB : indB inp c = true)
     (h_route : ∀ s', L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1 → TPendingNode.IndicatorRoute (TLYamlStream ⟨inp.toList, 0⟩) s' ⟨inp.toList, 0⟩ ([] ++ []) c) :
-    ScanTraceGap (fun sc => sc = StreamBridge.scanSeed inp ∨ IndDone inp sc) (fun _ => False) inp where
+    ScanTraceGap (fun sc => sc = StreamBridge.scanSeed inp ∨ scanNextToken sc = .ok none) (fun _ => False) inp where
   seed := Or.inl rfl
   block := fun sc s' h _ _ hb => by
     rcases hb.2 with rfl | hd
-    · have := indStep hB hl h_route s' h; exact ⟨fun _ _ _ _ => this.2.1, Or.inr this.2.2⟩
-    · rw [hd.1] at h; cases h
+    · have := indStep hB h_route s' h; exact ⟨fun _ _ _ => this.2.1, Or.inr this.2.2⟩
+    · rw [hd] at h; cases h
   flowOpen := fun sc s' h _ h1 hb => by
     rcases hb.2 with rfl | hd
-    · have := (indStep hB hl h_route s' h).1; omega
-    · rw [hd.1] at h; cases h
+    · have := (indStep hB h_route s' h).1; omega
+    · rw [hd] at h; cases h
   flowStep := fun _ _ _ _ _ h => h.elim
   flowClose := fun _ _ _ _ _ _ h => h.elim
-  finish := fun sc h _ _ _ _ hb => by
-    rcases hb.2 with rfl | hd
-    · have hb := hB
-      unfold indB at hb
-      simp only [Bool.and_eq_true] at hb
-      rw [h] at hb; simp at hb
-    · rw [hd.2.1]; exact hd.2.2
 
 lemma dashRoute0 (s' : ScannerState) (hf : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1) :
     TPendingNode.IndicatorRoute (TLYamlStream ⟨("-" : String).toList, 0⟩) s' ⟨("-" : String).toList, 0⟩ ([] ++ []) '-' :=
@@ -21914,15 +21880,15 @@ lemma colonRoute0 (s' : ScannerState) (hf : L4YAML.Proofs.PreprocessIndentStable
 /-- The skeleton spent on `-`, `?` and `:`: each scan is traced through one real `block` step. -/
 lemma scanTrace_dash (tokens : Array (Positioned YamlToken)) (h : scan "-" = .ok tokens) :
     TraceOf "-" (tokenEvents tokens) :=
-  scan_trace_of_gap "-" tokens (gapInd (by native_decide) (by decide) dashRoute0) h
+  scan_trace_of_gap "-" tokens (gapInd (by native_decide) dashRoute0) h
 
 lemma scanTrace_question (tokens : Array (Positioned YamlToken)) (h : scan "?" = .ok tokens) :
     TraceOf "?" (tokenEvents tokens) :=
-  scan_trace_of_gap "?" tokens (gapInd (by native_decide) (by decide) questionRoute0) h
+  scan_trace_of_gap "?" tokens (gapInd (by native_decide) questionRoute0) h
 
 lemma scanTrace_colon (tokens : Array (Positioned YamlToken)) (h : scan ":" = .ok tokens) :
     TraceOf ":" (tokenEvents tokens) :=
-  scan_trace_of_gap ":" tokens (gapInd (by native_decide) (by decide) colonRoute0) h
+  scan_trace_of_gap ":" tokens (gapInd (by native_decide) colonRoute0) h
 end DashGap
 
 /-- The seed's tokens, offset and flow depth, read on a row. -/
@@ -24074,11 +24040,11 @@ lemma gapOf (inp : String)
 /-- **The gap inhabited on three non-empty inputs** (`-`, `?`, `:`): the trace leg is item 548's
 `gapInd`, one real `block` step each. -/
 lemma gapDash : ConverseGap "-" :=
-  gapOf "-" (by native_decide) (by native_decide) ⟨_, _, P148.gapInd (by native_decide) (by decide) P148.dashRoute0⟩
+  gapOf "-" (by native_decide) (by native_decide) ⟨_, _, P148.gapInd (by native_decide) P148.dashRoute0⟩
 lemma gapQuestion : ConverseGap "?" :=
-  gapOf "?" (by native_decide) (by native_decide) ⟨_, _, P148.gapInd (by native_decide) (by decide) P148.questionRoute0⟩
+  gapOf "?" (by native_decide) (by native_decide) ⟨_, _, P148.gapInd (by native_decide) P148.questionRoute0⟩
 lemma gapColon : ConverseGap ":" :=
-  gapOf ":" (by native_decide) (by native_decide) ⟨_, _, P148.gapInd (by native_decide) (by decide) P148.colonRoute0⟩
+  gapOf ":" (by native_decide) (by native_decide) ⟨_, _, P148.gapInd (by native_decide) P148.colonRoute0⟩
 
 /-- The skeleton spent on them: `TraceWellFormed` is the one premise left (it quantifies over every
 trace of the input, so no reading of the scanner's events discharges it). -/
@@ -25251,7 +25217,7 @@ acceptance, the converse accepts it again from that membership. -/
 lemma iff_dash (h_wf : TraceWellFormed "-") :
     ExactSurfaceLanguage "-" ∧ ∃ docs, parseYaml "-" = .ok docs :=
   have g := gapOf "-" (by native_decide) (by native_decide)
-    ⟨_, _, P148.gapInd (by native_decide) (by decide) P148.dashRoute0⟩ h_wf
+    ⟨_, _, P148.gapInd (by native_decide) P148.dashRoute0⟩ h_wf
   have hl := ((parse_iff_grammar_of_gap "-" g).1 (P163.parseYaml_dash h_wf)).1
   ⟨hl, (parse_iff_grammar_of_gap "-" g).2 ⟨hl, h_wf⟩⟩
 
@@ -26595,6 +26561,82 @@ def testKeylessColon (state : IO.Ref TestCollector) : IO Unit := do
   check state "P197 G2 four rows aimed at it: reached once, refused, not parsed" P197.g2
   check state "P197 G3 six valid explicit-key rows with a sequence key: never reached, parsed" P197.g3
 end P197Test
+
+/-! ## End of input at the trace fold
+A plain scalar can consume the whitespace that makes the following comment legal.
+Exercise the actual dispatch, then close over that whitespace with `finish_of_tdepth0`. -/
+namespace PEOF
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.StreamAccum
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.DocBridge
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.Serialization.TokenEvents
+
+def fixtures : List String :=
+  ["", "- a\n- b", "? k\n: [a]", "a:\n  - b: c # d", "%TAG !e! tag:x\n--- a",
+   "# c", " # c\n", "a", "a ", "a # c", "a\n# c\n", "\"a\"#c", "\"a\" # c",
+   "[a] # c", "... # c", "&x # c", "- # c", "!t # c", "| # h\n a\n", "*x # c", "é # c"]
+
+def rows : List String := P113.allRows ++ P118.extraRows ++ P135.extraRows ++ fixtures
+
+def prefixes : List ScannerState := rows.flatMap P166.statesOf
+
+def transport : Bool := prefixes.all fun s =>
+  tokenEvents ((unwindIndents s (-1)).emit .streamEnd).tokens == tokenEvents s.tokens
+
+def eofCount : Nat := (prefixes.filter fun s =>
+  match scanNextToken s with | .ok none => true | _ => false).length
+
+def needsConsumedWhite : Bool :=
+  match P158.stateAt "a # c" 1 with
+  | some s => s.col != 0 && P112.commentOkBool s && s.peek? == some '#'
+  | none => false
+
+/-- Direct production content dispatch retains the original consumed comment separator. -/
+def before : ScannerState :=
+  { (ScannerState.mk' "a # c").emit .streamStart with allowDirectives := false, documentEverStarted := true }
+
+def paidB : Bool := match scanNextToken_dispatchContent before 'a' with
+  | .ok post => post.directivesPresent == false &&
+    goOut post.tokens.toList [] == ([], []) &&
+    (match scanNextToken post with | .ok none => true | _ => false)
+  | _ => false
+
+lemma actual_plain_eof : ∃ post, scanNextToken_dispatchContent before 'a' = .ok post ∧
+    ∃ col, TLYamlStream ⟨"a # c".toList, 0⟩ ⟨[], col⟩
+      (tokenEvents ((unwindIndents post (-1)).emit .streamEnd).tokens) := by
+  have hb : paidB = true := by native_decide
+  unfold paidB at hb
+  split at hb
+  · rename_i post hd
+    simp only [Bool.and_eq_true, beq_iff_eq] at hb
+    obtain ⟨⟨hdir, hgo⟩, hn⟩ := hb
+    have hnone : scanNextToken post = .ok none := by
+      revert hn
+      cases scanNextToken post with
+      | error e => simp
+      | ok o => cases o <;> simp
+    have hinit := initial_corr "a # c" "a # c".toList (chars_from_zero_toList _)
+    have hc : ScannerSurfCorr before ⟨"a # c".toList, 0⟩ :=
+      ⟨hinit.chars_from, hinit.col_eq, hinit.end_eq, hinit.input_prefix, hinit.indent_cols_nonneg,
+        hinit.line_col⟩
+    obtain ⟨gram, scan, ht, hrun, hgate, hc'⟩ := ContentBridge.content_leaf_at 0 hc
+      (by native_decide) (by native_decide) (fun _ => by native_decide)
+      (by decide) (by decide) (by decide) (by decide) (by decide) hd (Nat.zero_le _)
+    have hs : TSLYamlStream ⟨"a # c".toList, 0⟩ post ⟨"a # c".toList, 0⟩ [] [] [] :=
+      ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), hgo⟩
+    have hp : TPendingNode ⟨"a # c".toList, 0⟩ post false ⟨"a # c".toList, 0⟩ scan [] [] [] :=
+      .pendingContent _ scan gram [] [] (fun mid hssl =>
+        TLYamlStream.bareRoute (.nil _) mid []
+          (.flowInBlock 0 .blockIn _ _ gram mid [] (.inline _ _ _ (.startOfLine _))
+            (.content _ _ _ _ _ ht) hssl)) hrun hgate
+          (TPendingNode.content_offset_pos (by native_decide) (fun _ => by native_decide) hd)
+          (L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ hd)
+    exact ⟨post, hd, finish_of_tdepth0 ⟨false, _, _, [], [], [], hs, hp, hc', nofun⟩ hdir hnone⟩
+  · cases hb
+
+end PEOF
+
 namespace P180
 /-! **Priority 180 (item 580): `ScanTraceGap.block` priced.**  Every depth-0 → depth-0 step of the
 corpus, by the scanner's arm and by what the trace side's step lemma needs from the state before it. -/
@@ -32444,7 +32486,7 @@ lemma empty_out : TFlowContent 3 .flowOut k0 k2 [] :=
 
 /-- `[]: b`: the closed `[]` is the implicit key, no events; the residue side is refuted on the span. -/
 lemma empty_key : TImplicitKey k0 k2 [] := by
-  rcases flowKey_of_closed empty_out with h | h
+  rcases flowKey_of_closed empty_out with h | h | h
   · exact h _ (.nil _)
   · obtain ⟨pre, hsp, ch, hmem, hbr⟩ := h
     have : pre = ['[', ']'] := by
@@ -32456,6 +32498,7 @@ lemma empty_key : TImplicitKey k0 k2 [] := by
     subst this
     simp at hmem
     rcases hmem with rfl | rfl <;> exact absurd hbr (by decide)
+  · exact absurd h (by unfold atEnd k2; simp)
 
 open L4YAML.Proofs.FlowKeyLift in
 /-- The node form of the same: `[]` as a `[161]` node. -/
@@ -32476,7 +32519,7 @@ open L4YAML.Proofs.FlowKeyLift in
 /-- `[[]]: b`: the outer collection is read at `.blockKey`, its entry `[]` at `.flowKey` (`KeyPair.inFlow`),
 both through the `nonempty` arm; the right side is the residue, not refuted here. -/
 lemma nested_key : TFlowContent 0 .blockKey ⟨"[[]]: b".toList, 0⟩ ⟨": b".toList, 4⟩ [] ∨
-    L4YAML.Proofs.SurfaceSpan.BreakBetween ⟨"[[]]: b".toList, 0⟩ ⟨": b".toList, 4⟩ :=
+    SepResidue ⟨"[[]]: b".toList, 0⟩ ⟨": b".toList, 4⟩ :=
   tFlowContent_toBlockKey nested_out
 
 /-- The target of `nested_key` is inhabited as stated: the inner `[]` stands at `.flowKey` under the outer `.blockKey`. -/
@@ -32502,9 +32545,9 @@ lemma map_out : TFlowMapping 3 .flowIn (at_ "{}" 1) (at_ "" 3) [] :=
 
 /-- Each of the eight collection lemmas on a literal-only derivation, at the entries' pairing
 (`.flowIn` to `.flowKey`): the floor 3 becomes 0, the events stay. -/
-lemma arm_sequence : TFlowSequence 0 .flowKey (at_ "[]" 1) (at_ "" 3) [] ∨ L4YAML.Proofs.SurfaceSpan.BreakBetween (at_ "[]" 1) (at_ "" 3) :=
+lemma arm_sequence : TFlowSequence 0 .flowKey (at_ "[]" 1) (at_ "" 3) [] ∨ SepResidue (at_ "[]" 1) (at_ "" 3) :=
   tFlowSequence_toKey seq_out (.inr ⟨rfl, rfl⟩)
-lemma arm_mapping : TFlowMapping 0 .flowKey (at_ "{}" 1) (at_ "" 3) [] ∨ L4YAML.Proofs.SurfaceSpan.BreakBetween (at_ "{}" 1) (at_ "" 3) :=
+lemma arm_mapping : TFlowMapping 0 .flowKey (at_ "{}" 1) (at_ "" 3) [] ∨ SepResidue (at_ "{}" 1) (at_ "" 3) :=
   tFlowMapping_toKey map_out (.inr ⟨rfl, rfl⟩)
 lemma arm_jsonContent :
     TCFlowJsonContent 0 .flowKey (at_ "[]" 1) (at_ "" 3) [] ∨ SepResidue (at_ "[]" 1) (at_ "" 3) :=
@@ -32883,51 +32926,6 @@ example (sc : ScannerState) (rest : List Char)
   L4YAML.Proofs.ScalarCoupling.consumeBOM_corr sc rest hcorr hmore h0
 end P243
 
-namespace P244
-/-! **Priority 244 (item 644): the scanner's line is the number of line breaks before the cursor.**
-`ScannerSurfCorr.line_col` gains the equality (`\r\n` counted once) and that no cursor stands between
-a `\r` and its `\n`; a flow key closed on its open's line then leaves no crossed-line residue. -/
-def extra : List String := ["a\r\nb", "a\rb", "a: b\r\nc: d\r\n", "- a\r\n- b", "\uFEFFa\r\nb", "# c\r\na",
-  "a: |\r\n  b\r\n  c\r\nd: e", "[a,\r\n b]", "\"a\r\n b\"", "'a\r\n\r\n b'", "a\r\n\r\nb", "a\r\r\nb", "a\n\rb",
-  "--- a\r\n...\r\n--- b", "[a]: b\r\n[c]: d", "{a: b,\r\n c: d}: e", "a: >\r\n  b\r\n\r\n  c\r\n", "a # c\r\nb # d\r\n"]
-def rows : List String := P234.rows ++ extra
-/-- The count the field states, read off the input's first `k` characters. -/
-def brk (l : List Char) (k : Nat) : Nat := L4YAML.Proofs.CouplingBridge.lineBreaks (l.take k)
-def between (l : List Char) (k : Nat) : Bool := k ≥ 1 && l[k - 1]? == some '\r' && l[k]? == some '\n'
-/-- (states, line ≠ breaks, between `\r` and `\n`; preprocess landings, line ≠ breaks, between). -/
-def walk (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
-  let mut n := 0; let mut bad := 0; let mut btw := 0; let mut pn := 0; let mut pbad := 0; let mut pbtw := 0
-  for i in rows do
-    let l := i.toList
-    for sc0 in P166.statesOf i do
-      for j in js do
-        let sc := P176.advN j sc0
-        n := n + 1
-        match P176.charIdx? i sc.offset with
-        | none => bad := bad + 1000000
-        | some k =>
-          if sc.line != brk l k then bad := bad + 1
-          if between l k then btw := btw + 1
-        if j == 0 then
-          match scanNextToken_preprocess sc with
-          | .ok (some (sp, _)) =>
-            pn := pn + 1
-            match P176.charIdx? i sp.offset with
-            | none => pbad := pbad + 1000000
-            | some k =>
-              if sp.line != brk l k then pbad := pbad + 1
-              if between l k then pbtw := pbtw + 1
-          | _ => pure ()
-  return (n, bad, btw, pn, pbad, pbtw)
-/-- The first control is the 1 / 2 character advance: a plain `advance` over the `\n` of a `\r\n` counts twice. -/
-def g1 : Bool := walk [0] rows == (4228, 0, 0, 3472, 0, 0)
-def g2 : Bool := walk [1, 2] rows == (8456, 14, 21, 0, 0, 0)
-example : g1 = true := by native_decide
-example : g2 = true := by native_decide
-/-- The count on a `\r\n`: the pair is one break, a lone `\r` or `\n` one each. -/
-example : L4YAML.Proofs.CouplingBridge.lineBreaks "a\r\nb\rc\nd\n\re".toList = 5 := by decide
-end P244
-
 namespace P245
 /-! **Priority 245 (item 645): the document base along the scan loop.**  A returned step that is no
 marker's keeps the base read off the input (`P243.offBase`); a marker's step lands the cursor on the
@@ -32992,6 +32990,79 @@ example {input : String} {tokens : Array (Positioned YamlToken)} (h : scan input
       scanNextToken s = .ok none :=
   L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.scan_scanBase h
 end P245
+
+namespace P246
+/-! **Priority 246 (item 646): the document base between the parts of one step.**  The continuation
+premise is transported between a state, its preprocess landing and the returned state.  The base read
+off the input (`P243.offBase`) is the same at the landing as at the start, and the same behind a
+dispatch that is no marker's.  Control: a marker's dispatch moves it. -/
+/-- (returned steps, landing's base ≠ start's, non-marker dispatches, of those base moved,
+marker dispatches, of those base kept). -/
+def walk (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut pre := 0; let mut nm := 0; let mut moved := 0; let mut mk := 0; let mut kept := 0
+  for i in rows do
+    let l := i.toList
+    for sc0 in P166.statesOf i do
+      for j in js do
+        let sc := P176.advN j sc0
+        match scanNextToken sc, scanNextToken_preprocess sc with
+        | .ok (some s'), .ok (some (sp, _)) =>
+          match P176.charIdx? i sc.offset, P176.charIdx? i sp.offset, P176.charIdx? i s'.offset with
+          | some k, some km, some k' =>
+            n := n + 1
+            let b := P243.offBase true l k
+            let bm := P243.offBase true l km
+            let b' := P243.offBase true l k'
+            if bm != b then pre := pre + 1
+            if sp.col == 0 && atDocumentBoundary sp then
+              mk := mk + 1
+              if b' == bm then kept := kept + 1
+            else
+              nm := nm + 1
+              if b' != bm then moved := moved + 1
+          | _, _, _ => pre := pre + 1000000
+        | _, _ => pure ()
+  return (n, pre, nm, moved, mk, kept)
+/-- (reached states, base behind the cursor). -/
+def behind (rows : List String) : Nat × Nat := Id.run do
+  let mut n := 0; let mut bad := 0
+  for i in rows do
+    let l := i.toList
+    for sc in P166.statesOf i do
+      match P176.charIdx? i sc.offset with
+      | some k =>
+        n := n + 1
+        match P243.offBase true l k with
+        | some b => if b > k then bad := bad + 1
+        | none => pure ()
+      | none => bad := bad + 1000000
+  return (n, bad)
+/-- The last component is the control: no marker's dispatch keeps the base. -/
+def g1 : Bool := walk [0] P234.rows == (3249, 0, 2873, 0, 376, 0)
+def g2 : Bool := walk [1, 2] P234.rows == (4924, 0, 4512, 0, 412, 0)
+def g3 : Bool := behind P234.rows == (4152, 0)
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+/-- The transport of the premise, as the library states it: the premise at a later cursor of the
+same input, reached over a `[206]`-free span, pays it at the earlier one. -/
+example {sc s' : ScannerState} {sp sp' e : L4YAML.Surface.SurfPos} {m : List Char}
+    (hcorr : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp)
+    (hc' : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp') (hin : s'.input = sc.input)
+    (hm : sp.chars = m ++ sp'.chars) (hm0 : m = [] → sp'.col = sp.col)
+    (hf : L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.SForbiddenFree sp sp')
+    (h : L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.BaseFree s' sp' e) :
+    L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.BaseFree sc sp e :=
+  h.back hcorr hc' hin hm hm0 hf
+/-- The premise read at a document's own start behind the cursor (item 636's R under H2). -/
+example {sc : ScannerState} {sp b m e : L4YAML.Surface.SurfPos} {p : List Char}
+    (h : L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.BaseFree sc sp e)
+    (hb : L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.ScanBase sc sp b)
+    (hm : sp.chars = p ++ m.chars)
+    (h2 : m.col = 0 → ¬ L4YAML.Surface.SCForbidden ⟨m.chars, 0⟩) :
+    L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.SForbiddenFree m e :=
+  h.restrict hb hm h2
+end P246
 
 namespace P238Test
 def testStepForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
@@ -33058,130 +33129,54 @@ def g2 : Bool := ["[a,\n b]", "a: [b]", "[a,\n b]: c", "- [a]", "[a]"].all (fun 
 def emptyStr : String := "[]: b"
 def e0 : SurfPos := ⟨emptyStr.toList, 0⟩
 
-open L4YAML.Proofs L4YAML.Proofs.CouplingBridge L4YAML.Proofs.FlowKeyLift
+/-- The stream at the seed of `[]: b`: nothing closed, nothing open. -/
+lemma empty_stream : TSLYamlStream e0 (scanSeed emptyStr) e0 [] [] [] :=
+  ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
 
-def walk (input : String) : Nat → ScannerState
-  | 0 => StreamBridge.scanSeed input
-  | i+1 => stepS (walk input i)
+/-- The entry's route at the root of `[]: b`: the entry opens `[187]` at column 0, a bare document. -/
+lemma empty_route : ∀ sp_e ev_e, TBlockMapEntry 0 e0 sp_e ev_e →
+    TResumeFrames (TLYamlStream e0) (FrameLevel.map 0 :: []) sp_e ([] ++ [] ++ ev_e) :=
+  by
+  intro sp_e ev_e he
+  have h_map : ∀ sp_m ev_n, TBlockMapEntries 0 e0 sp_m ev_n →
+      TResumeFrames (TLYamlStream e0) [] sp_m ([] ++ [] ++ ev_n) := fun sp_m ev_n h =>
+    .bottom _ _ (by
+      simpa using TLYamlStream.bareRoute (sp_start := e0) (.nil _) sp_m ev_n
+        (by simpa using (TBlockNode.blockMap 0 .blockIn 0 e0 e0 e0 sp_m [] ev_n (.none _)
+          (L4YAML.Proofs.StreamAccum.sslComments_refl_of_col0 rfl) (by simpa using h))))
+  exact TResumeFrames.mapOpen (fun sp_end ev' h => h_map _ _ h) (.zero _) he
 
-lemma walk_step {input : String} {i : Nat}
-    (h : (scanNextToken (walk input i)).toOption.join.isSome = true) :
-    scanNextToken (walk input i) = .ok (some (walk input (i+1))) := by
-  rw [walk]
-  unfold stepS
-  cases he : scanNextToken (walk input i) with
-  | error => rw [he] at h; contradiction
-  | ok opt => rw [he] at h; cases opt <;> first | rfl | contradiction
-
-/-- Check just the scanner facts. The grammar, events and frame stack come from the proof. -/
-def rootChecks (input : String) (n : Nat) : Prop :=
-  let s := walk input
-  (s 0).offset = 0 ∧ (s 0).col = 0 ∧ (s 0).input = input ∧
-  (s 0).directivesPresent = false ∧ (s 0).simpleKeyAllowed = true ∧ levelsOf (s 0) = [] ∧
-  (∀ i : Fin (n+2), (scanNextToken (s i.val)).toOption.join.isSome = true) ∧
-  (∀ i : Fin (n+1), 1 ≤ (s (i.val+1)).flowLevel) ∧ (s (n+2)).flowLevel = 0 ∧
-  (match scanNextToken_preprocess (s (n+2)) with
-   | .ok (some (q, ':')) => q.simpleKey.pos.offset != q.offset && decide (q.currentIndent < (q.col : Int)) &&
-       q.explicitKeyLine.isNone && decide (q.currentIndent < 0) && !q.directivesPresent &&
-       (scanNextToken_dispatchBlockIndicators (P146.ad q) ':').toOption.join.isSome
-   | _ => false) = true ∧
-  (match scanNextToken_preprocess (s 0) with
-   | .ok (some (p, c)) => p.offset == 0 && p.col == 0 && p.simpleKey.possible && p.simpleKey.pos.col == p.col &&
-       levelsOf p == [] && (c == '[' || c == '{')
-   | _ => false) = true
-
-lemma root_colon (input : String) (n : Nat) (hcheck : rootChecks input n) :
-    TFrames0 ⟨input.toList, 0⟩ (P222.indS (P205.prepS (walk input (n+2))) ':') := by
-  let s := walk input
-  let key : SurfPos := ⟨input.toList, 0⟩
-  obtain ⟨off, col, inp, hd, ha, hl, ok, inside, close, colon, prep⟩ := hcheck
-  have steps : ∀ i, i ≤ n+1 → scanNextToken (s i) = .ok (some (s (i+1))) := by
-    intro i hi
-    have h := ok ⟨i, by omega⟩
-    exact walk_step h
-  have seed := scanSeed_depth0 input
-  have ht : TFrames0 key (s 0) := TFrames0.of_depth0 seed.2.1 hl seed.2.2.2.base seed.2.2.2.mono (fun _ => ha)
-  have start : ∀ {sc : ScannerState} {pos : SurfPos}, ScannerSurfCorr sc pos →
-      sc.offset = 0 → sc.col = 0 → sc.input = input → pos = key := by
-    intro sc pos h ho hc hi
-    obtain ⟨pre, eq, len⟩ := h.input_prefix
-    have hp : pre = [] := by
-      apply Classical.byContradiction
-      intro hn
-      have := listByteSize_pos_of_ne_nil hn
-      omega
-    rw [hp, hi, List.nil_append] at eq
-    have hcol := h.col_eq.trans hc
-    cases pos
-    exact congr (congrArg SurfPos.mk eq.symm) hcol
-  obtain ⟨_, _, pos, _, _, _, _, _, corr, _⟩ := id ht
-  obtain rfl := start corr off col inp
-  cases he : scanNextToken_preprocess (walk input 0) with
-  | error => rw [he] at prep; contradiction
-  | ok opt =>
-    cases opt with
-    | none => rw [he] at prep; contradiction
-    | some pair =>
-      obtain ⟨p, c⟩ := pair
-      simp only [he, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at prep
-      obtain ⟨⟨⟨⟨⟨po, pc⟩, poss⟩, kcol⟩, pl⟩, -⟩ := prep
-      obtain ⟨sp, hp⟩ := ScanStrictCoupling.scanNextToken_preprocess_corr _ _ corr _ _ he
-      have pin := (ScannerBound.preprocess_preserves_bound _ _ _
-        (.refl _ (CouplingBridge.corr_offset_le corr) (CouplingBridge.corr_isValid corr)) corr.end_eq he).input_eq
-      obtain rfl := start hp po pc (pin.trans inp)
-      have stream : TSLYamlStream key (s 0) key [] [] [] := by
-        refine ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), ?_⟩
-        change L4YAML.Proofs.Serialization.TokenEvents.goOut (StreamBridge.scanSeed input).tokens.toList [] = ([], [])
-        unfold StreamBridge.scanSeed
-        split
-        · rw [ScannerCorrectness.consumeBOM_preserves_tokens]; rfl
-        · rfl
-      have route : ∀ sp_e ev_e, TBlockMapEntry 0 key sp_e ev_e →
-          TResumeFrames (TLYamlStream key) [FrameLevel.map 0] sp_e ([] ++ [] ++ ev_e) := by
-        intro sp_e ev_e entry
-        refine TResumeFrames.mapOpen (fun sp_end ev' h => .bottom _ _ ?_) (.zero _) entry
-        simpa using TLYamlStream.bareRoute (sp_start := key) (.nil _) sp_end ev'
-          (by simpa using (TBlockNode.blockMap 0 .blockIn 0 key key key sp_end [] ev' (.none _)
-            (StreamAccum.sslComments_refl_of_col0 rfl) (by simpa using h)))
-      have entry := keyEntry_of_entry stream hp pc poss kcol route
-      generalize hq : scanNextToken_preprocess (walk input (n+2)) = out at colon
-      match out with
-      | .error _ | .ok none => contradiction
-      | .ok (some (q, d)) =>
-        by_cases eq : d = ':'
-        · subst d
-          simp only [Bool.and_eq_true, bne_iff_ne, decide_eq_true_eq, Option.isNone_iff_eq_none,
-            Bool.not_eq_true'] at colon
-          obtain ⟨⟨⟨⟨⟨behind, right⟩, explicit⟩, push⟩, dir⟩, okc⟩ := colon
-          have dispatch : IndicatorStep q (P222.indS q ':') ':' := by
-            refine ⟨dir, ?_⟩
-            unfold P222.indS
-            change scanNextToken_dispatchBlockIndicators (P146.ad q) ':' = _
-            cases hv : scanNextToken_dispatchBlockIndicators (P146.ad q) ':' with
-            | error => rw [hv] at okc; contradiction
-            | ok v => rw [hv] at okc; cases v <;> first | rfl | contradiction
-          rw [← P205.prepS_eq hq]
-          obtain ⟨result, lv, -⟩ := flowKey_of_steps s n steps seed.1 (fun i hi => inside ⟨i, by omega⟩)
-            close he entry hp seed.2.2.1 seed.2.2.2 hd
-          exact (result.2 hq dispatch behind right
-            (by simp [explicit]) (.inl ⟨lv.trans pl, by rw [pc]; exact push⟩)).2
-        · simp [eq] at colon
-
-example : TFrames0 ⟨"[a]: b".toList, 0⟩ (P222.indS (P205.prepS (walk "[a]: b" 3)) ':') :=
-  root_colon _ 1 (by unfold rootChecks; native_decide)
-example : TFrames0 ⟨"[é]: b".toList, 0⟩ (P222.indS (P205.prepS (walk "[é]: b" 3)) ':') :=
-  root_colon _ 1 (by unfold rootChecks; native_decide)
-example : TFrames0 ⟨"{a: b}: c".toList, 0⟩ (P222.indS (P205.prepS (walk "{a: b}: c" 5)) ':') :=
-  root_colon _ 3 (by unfold rootChecks; native_decide)
-example : TFrames0 ⟨"[[]]: b".toList, 0⟩ (P222.indS (P205.prepS (walk "[[]]: b" 4)) ':') :=
-  root_colon _ 2 (by unfold rootChecks; native_decide)
-lemma empty_colon : TFrames0 e0 (P222.indS (P205.prepS (walk emptyStr 2)) ':') :=
-  root_colon emptyStr 0 (by unfold rootChecks; native_decide)
-
--- The restored slot alone does not authorize a multiline implicit key.
-example : ["[a\n ]: b", "[a\r ]: b", "[a\r\n ]: b"].all (fun input =>
-    (walk input 3).flowLevel == 0 && (walk input 3).simpleKey.possible &&
-    (walk input 3).line > (walk input 0).line && !(scan input).toOption.isSome) = true := by native_decide
+/-- **`[]: b`: the `[` freezes the entry's route, the `]` leaves the key's state**, two steps off the
+seed: `flowKeyOpen_of_entry`, `flow_fold_step`, `keyFrames_of_flowClosed`; the side kept is the
+collection crossing a line. -/
+lemma empty_close {p1 s1 s2 : ScannerState}
+    (h_pre1 : scanNextToken_preprocess (scanSeed emptyStr) = .ok (some (p1, '[')))
+    (h_ok1 : scanNextToken (scanSeed emptyStr) = .ok (some s1))
+    (h_ok2 : scanNextToken s1 = .ok (some s2)) :
+    TKeyFramesOn false [] e0 s2 ∨
+      ∃ sp_base sp_tok, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p1 sp_base ∧
+        L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s2 sp_tok ∧
+        L4YAML.Proofs.FlowKeyLift.SepResidue sp_base sp_tok := by
+  have he1 := P205.prepS_eq h_pre1
+  have hs1 := stepS_eq h_ok1
+  have hs2 := stepS_eq h_ok2
+  have hD := (scanSeed_depth0 emptyStr).2
+  have hcp : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p1 e0 := by
+    subst he1
+    exact ⟨.cons _ (by native_decide) '[' _ (by native_decide)
+        (.cons _ (by native_decide) ']' _ (by native_decide)
+        (.cons _ (by native_decide) ':' _ (by native_decide)
+        (.cons _ (by native_decide) ' ' _ (by native_decide)
+        (.cons _ (by native_decide) 'b' _ (by native_decide)
+        (.at_end _ (by native_decide)))))),
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
+      lineCol_of ([]) (by native_decide) (by native_decide)⟩
+  rcases flowKeyOpen_of_entry empty_stream hD.2.1 hD.2.2 h_ok1 (by native_decide)
+    (by subst hs1; native_decide) h_pre1 hcp empty_route with hF | hd
+  · exact keyFrames_of_flowClosed
+      ((flow_fold_step e0 s1 s2 h_ok2 (by subst hs1; native_decide) hF).2 (by subst hs2; subst hs1; native_decide))
+      (by subst hs2; subst hs1; native_decide) (by subst hs2; subst hs1; native_decide)
+  · exact absurd hd (by native_decide)
 
 -- The frozen route read at an ordinary close, as `depth0_of_flowClosed` reads it: the closed
 -- documents' events, then the open ones, then the collection's, in that order.
@@ -33303,8 +33298,9 @@ lemma fm_seed : TFrames0 fm0 (scanSeed fmStr) := by
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 /-- **`[a]: b`: the flow key off the frames' state, then its `:`**: `flowKeyOpen_of_frames0` (the open
-freezes the entry's route), `flow_fold_step` to the base close, `keyFrames_of_flowClosed_line`,
-`levelsOf_flow_step`, `keyColon_of_keyFrames0`.  The collection's line is the scanner's (item 644), so no crossed-line side.  The sides kept: the `:` at a line's start, `KeyResidue` at the open. -/
+freezes the entry's route), `flow_fold_step` to the base close, `keyFrames_of_flowClosed`,
+`levelsOf_flow_step`, `keyColon_of_keyFrames0`.  The sides kept: the collection crossing a line between
+the open's state and the close's, the `:` at a line's start, `KeyResidue` at the open. -/
 lemma fa_open {p1 s1 s2 s3 pc sc' : ScannerState}
     (h_pre1 : scanNextToken_preprocess (scanSeed faStr) = .ok (some (p1, '[')))
     (h_ok1 : scanNextToken (scanSeed faStr) = .ok (some s1))
@@ -33314,6 +33310,9 @@ lemma fa_open {p1 s1 s2 s3 pc sc' : ScannerState}
     (h_cc : IndicatorStep pc sc' ':') :
     TFrames0 fa0 sc' ∨ (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr pc sp_prep ∧ sp_prep.col = pc.col ∧
         ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
+      (∃ sp_base sp_tok, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p1 sp_base ∧
+        L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s3 sp_tok ∧
+        L4YAML.Proofs.FlowKeyLift.SepResidue sp_base sp_tok) ∨
       KeyResidue fa0 (scanSeed faStr) p1 := by
   have he1 := P205.prepS_eq h_pre1
   have hs1 := P239.stepS_eq h_ok1
@@ -33328,9 +33327,8 @@ lemma fa_open {p1 s1 s2 s3 pc sc' : ScannerState}
       (by subst hs2; subst hs1; native_decide)
     have hC := (flow_fold_step fa0 s2 s3 h_ok3 (by subst hs2; subst hs1; native_decide) hF2).2
       (by subst hs3; subst hs2; subst hs1; native_decide)
-    have hK := keyFrames_of_flowClosed_line hC (by subst hs3; subst hs2; subst hs1; native_decide)
-      (by subst hs3; subst hs2; subst hs1; subst he1; native_decide)
-      (by subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs3; subst hs2; subst hs1; subst he1; native_decide)
+    rcases keyFrames_of_flowClosed hC (by subst hs3; subst hs2; subst hs1; native_decide)
+      (by subst hs3; subst hs2; subst hs1; subst he1; native_decide) with hK | hres
     · have hlv : levelsOf s3 = levelsOf (scanSeed faStr) :=
         ((levelsOf_flow_step h_ok3 (by subst hs2; subst hs1; native_decide)).trans
         ((levelsOf_flow_step h_ok2 (by subst hs1; native_decide)).trans
@@ -33346,13 +33344,15 @@ lemma fa_open {p1 s1 s2 s3 pc sc' : ScannerState}
           rw [this] at h; cases h) with h | h
       · exact .inl h
       · exact .inr (.inl h)
+    · exact .inr (.inr (.inl hres))
   · exact absurd hd (by native_decide)
-  · exact .inr (.inr hr)
+  · exact .inr (.inr (.inr hr))
   · exact absurd hl (by subst he1; native_decide)
 
 /-- **`{a: b}: c`: the flow key off the frames' state, then its `:`**: `flowKeyOpen_of_frames0` (the open
-freezes the entry's route), `flow_fold_step` to the base close, `keyFrames_of_flowClosed_line`,
-`levelsOf_flow_step`, `keyColon_of_keyFrames0`.  The collection's line is the scanner's (item 644), so no crossed-line side.  The sides kept: the `:` at a line's start, `KeyResidue` at the open. -/
+freezes the entry's route), `flow_fold_step` to the base close, `keyFrames_of_flowClosed`,
+`levelsOf_flow_step`, `keyColon_of_keyFrames0`.  The sides kept: the collection crossing a line between
+the open's state and the close's, the `:` at a line's start, `KeyResidue` at the open. -/
 lemma fm_open {p1 s1 s2 s3 s4 s5 pc sc' : ScannerState}
     (h_pre1 : scanNextToken_preprocess (scanSeed fmStr) = .ok (some (p1, '{')))
     (h_ok1 : scanNextToken (scanSeed fmStr) = .ok (some s1))
@@ -33364,6 +33364,9 @@ lemma fm_open {p1 s1 s2 s3 s4 s5 pc sc' : ScannerState}
     (h_cc : IndicatorStep pc sc' ':') :
     TFrames0 fm0 sc' ∨ (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr pc sp_prep ∧ sp_prep.col = pc.col ∧
         ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
+      (∃ sp_base sp_tok, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p1 sp_base ∧
+        L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s5 sp_tok ∧
+        L4YAML.Proofs.FlowKeyLift.SepResidue sp_base sp_tok) ∨
       KeyResidue fm0 (scanSeed fmStr) p1 := by
   have he1 := P205.prepS_eq h_pre1
   have hs1 := P239.stepS_eq h_ok1
@@ -33384,9 +33387,8 @@ lemma fm_open {p1 s1 s2 s3 s4 s5 pc sc' : ScannerState}
       (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
     have hC := (flow_fold_step fm0 s4 s5 h_ok5 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide) hF4).2
       (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-    have hK := keyFrames_of_flowClosed_line hC (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-      (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide)
-      (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide)
+    rcases keyFrames_of_flowClosed hC (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
+      (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) with hK | hres
     · have hlv : levelsOf s5 = levelsOf (scanSeed fmStr) :=
         ((levelsOf_flow_step h_ok5 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)).trans
         ((levelsOf_flow_step h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide)).trans
@@ -33404,8 +33406,9 @@ lemma fm_open {p1 s1 s2 s3 s4 s5 pc sc' : ScannerState}
           rw [this] at h; cases h) with h | h
       · exact .inl h
       · exact .inr (.inl h)
+    · exact .inr (.inr (.inl hres))
   · exact absurd hd (by native_decide)
-  · exact .inr (.inr hr)
+  · exact .inr (.inr (.inr hr))
   · exact absurd hl (by subst he1; native_decide)
 
 
@@ -33432,7 +33435,7 @@ lemma fd_seed : TFrames0 fd0 (scanSeed fdStr) := by
 
 /-- **`- [a]: b`: the flow key behind a `-` on its line, then its `:`**: `rootOpen_of_frames0` (the `-`),
 `SDepth0.step` / `ScanBundle.step` across it, `flowKeyOpen_of_frames0` (the compact entry),
-`flow_fold_step` to the base close, `keyFrames_of_flowClosed_line`, `keyColon_of_keyFrames0`. -/
+`flow_fold_step` to the base close, `keyFrames_of_flowClosed`, `keyColon_of_keyFrames0`. -/
 lemma fd_open {p0 p1 s1 s2 s3 s4 pc sc' : ScannerState}
     (h_pre0 : scanNextToken_preprocess (scanSeed fdStr) = .ok (some (p0, '-')))
     (h_c0 : IndicatorStep p0 s1 '-')
@@ -33446,6 +33449,9 @@ lemma fd_open {p0 p1 s1 s2 s3 s4 pc sc' : ScannerState}
     TFrames0 fd0 sc' ∨
       (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr pc sp_prep ∧ sp_prep.col = pc.col ∧
         ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
+      (∃ sp_base sp_tok, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p1 sp_base ∧
+        L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s4 sp_tok ∧
+        L4YAML.Proofs.FlowKeyLift.SepResidue sp_base sp_tok) ∨
       KeyResidue fd0 s1 p1 := by
   have hs1 := P239.stepS_eq h_ok1
   have hs2 := P239.stepS_eq h_ok2
@@ -33463,9 +33469,8 @@ lemma fd_open {p0 p1 s1 s2 s3 s4 pc sc' : ScannerState}
       (by subst hs3; subst hs2; subst hs1; native_decide)
     have hC := (flow_fold_step fd0 s3 s4 h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide) hF3).2
       (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-    have hK := keyFrames_of_flowClosed_line hC (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-      (by subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide)
-      (by subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide)
+    rcases keyFrames_of_flowClosed hC (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
+      (by subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) with hK | hres
     · have hlv : levelsOf s4 = levelsOf s1 :=
         ((levelsOf_flow_step h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide)).trans
         ((levelsOf_flow_step h_ok3 (by subst hs2; subst hs1; native_decide)).trans
@@ -33486,8 +33491,9 @@ lemma fd_open {p0 p1 s1 s2 s3 s4 pc sc' : ScannerState}
           · rw [h'] at h; cases h) with h | h
       · exact .inl h
       · exact .inr (.inl h)
+    · exact .inr (.inr (.inl hres))
   · exact absurd hd (by subst hs1; native_decide)
-  · exact .inr (.inr hr)
+  · exact .inr (.inr (.inr hr))
   · exact absurd hl (by subst he1; subst hs1; native_decide)
 
 def fsStr : String := "a: b\n[c]: d"
@@ -33517,7 +33523,7 @@ lemma fs_seed : TFrames0 fs0 (scanSeed fsStr) := by
 /-- **`a: b⏎[c]: d`: the flow key of a later entry, then the `:` that keeps the level**:
 `keyContent_of_frames0`, `keyColon_of_keyFrames0`, `content_of_frames0` (the first entry),
 `flowKeyStay_of_frames0` (the open at the level's column), `flow_fold_step` to the base close,
-`keyFrames_of_flowClosed_line`, `keyColon_of_keyStay0`. -/
+`keyFrames_of_flowClosed`, `keyColon_of_keyStay0`. -/
 lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
     (h_pre1 : scanNextToken_preprocess (scanSeed fsStr) = .ok (some (p1, 'a')))
     (h_c1 : ContentStep p1 s1 'a')
@@ -33536,6 +33542,9 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
     (h_cc : IndicatorStep pc sc' ':') :
     TFrames0 fs0 sc' ∨ (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr pc sp_prep ∧ sp_prep.col = pc.col ∧
         ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
+      (∃ sp_base sp_tok, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p4 sp_base ∧
+        L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s6 sp_tok ∧
+        L4YAML.Proofs.FlowKeyLift.SepResidue sp_base sp_tok) ∨
       IndicatorResidue fs0 s3 '[' ∨ KeyResidue fs0 s3 p4 ∨ ContentResidue fs0 s2 p3 'b' ∨
       (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p2 sp_prep ∧ sp_prep.col = p2.col ∧
         ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
@@ -33576,9 +33585,8 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
             (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
           have hC := (flow_fold_step fs0 s5 s6 h_ok6 (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide) hF5).2
             (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-          have hK6 := keyFrames_of_flowClosed_line hC (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-            (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he4; native_decide)
-            (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he4; native_decide) (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he4; native_decide)
+          rcases keyFrames_of_flowClosed hC (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
+            (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he4; native_decide) with hK6 | hres
           · have hK0 : TKeyStay0 false fs0 s6 := ⟨[], hK6, by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide⟩
             rcases keyColon_of_keyStay0 hK0 (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
               (P203.akpi_of (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc
@@ -33590,14 +33598,15 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
                 rw [this] at h; cases h) with h | h
             · exact .inl h
             · exact .inr (.inl h)
+          · exact .inr (.inr (.inl hres))
         · exact absurd hd (by subst hs3; subst hs2; subst hs1; native_decide)
-        · exact .inr (.inr (.inl hr))
         · exact .inr (.inr (.inr (.inl hr)))
-      · exact .inr (.inr (.inr (.inr (.inl hr))))
+        · exact .inr (.inr (.inr (.inr (.inl hr))))
+      · exact .inr (.inr (.inr (.inr (.inr (.inl hr)))))
       · exfalso; subst he3; subst hs2; subst hs1; revert hl; native_decide
-    · exact .inr (.inr (.inr (.inr (.inr (.inl h)))))
-  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl hr))))))
-  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr hr))))))
+    · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl h))))))
+  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl hr)))))))
+  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr hr)))))))
   · exfalso; subst he1; revert hl; native_decide
 /-- **The event order across the flow fold** (review of item 642): `flowKeyOpen_of_keyEntry` holds two
 splits of the scanner's events, its own and the entry's; the entry's route reads their concatenation
@@ -33624,54 +33633,18 @@ def testColumnZero (state : IO.Ref TestCollector) : IO Unit := do
   check state "P243 G1 946 reached column-0 states are at a line start (control without the byte-order mark: 15); the input base equals the token base on 4152 states (control: 10); 376 marker steps start at a line start" P243.g1
   check state "P243 G2 states advanced by 1 / 2 characters: 782 column-0 states, all at a line start" P243.g2
 end P243Test
-namespace P244
-open L4YAML L4YAML.Scanner L4YAML.Surface
-/-- Per base flow collection: (the close on the open's scanner line, a line break in its span). -/
-def spans (i : String) : List (Bool × Bool) :=
-  let l := i.toList
-  let rec go (open? : Option ScannerState) : List ScannerState → List (Bool × Bool)
-    | a :: b :: rest =>
-      if a.flowLevel == 0 && b.flowLevel ≥ 1 then go (some (P205.prepS a)) (b :: rest)
-      else if a.flowLevel ≥ 1 && b.flowLevel == 0 then
-        (match open? with
-          | some p => (match P176.charIdx? i p.offset, P176.charIdx? i b.offset with
-            | some k, some k' => [(b.line == p.line, ((l.take k').drop k).any P243.isBrk)]
-            | _, _ => [(true, true)])
-          | none => []) ++ go none (b :: rest)
-      else go open? (b :: rest)
-    | _ => []
-  go none (P239.states i)
-def crossed : List String := ["[a,\n b]: c", "[a,\r\n b]: c", "{a: b,\n c: d}: e", "[\n]: a", "[a,\r b]: c",
-  "- [a,\n  b]"]
--- Refutable: the scanner's line agrees across a base collection exactly when its span has no break.
-def g3 : Bool := (P242.rows.map (·.1)).all (fun i => spans i == [(true, false)]) &&
-  crossed.all (fun i => spans i == [(false, true)]) &&
-  rows.all (fun i => (spans i).all fun (s, b) => s != b)
-#guard g3
-/-- The field read at two cursors of one input: equal lines leave no break between them. -/
-example {s₁ s₂ : ScannerState} {a b : SurfPos}
-    (h₁ : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s₁ a)
-    (h₂ : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s₂ b)
-    (h_in : s₂.input = s₁.input) (h_line : s₂.line = s₁.line) :
-    ¬ L4YAML.Proofs.FlowKeyLift.SepResidue a b ∨ b.chars = [] := by
-  by_cases he : b.chars = []
-  · exact .inr he
-  · exact .inl fun h => h.elim
-      (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.not_breakBetween_of_line h₁ h₂ h_in h_line) he
-end P244
-
-namespace P244Test
-def testLineCount (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P244 G1 4228 reached states and 3472 preprocess landings: the scanner's line is the line breaks before the cursor, none between a CR and its LF" P244.g1
-  check state "P244 G2 control, states advanced by 1 / 2 characters: 14 of 8456 off the count, 21 between a CR and its LF" P244.g2
-  check state "P244 G3 a base flow collection closes on its open's scanner line exactly when its span has no line break (11 keys, 6 crossed)" P244.g3
-end P244Test
 namespace P245Test
 def testScanBase (state : IO.Ref TestCollector) : IO Unit := do
   check state "P245 G1 3249 returned steps: the 2873 that are no marker's keep the input base, the 376 markers' land on the new one (control: none keeps its base)" P245.g1
   check state "P245 G2 states advanced by 1 / 2 characters: 4924 steps, 412 markers', the same" P245.g2
   check state "P245 G3 15 rows led by a byte-order mark: 47 reached states, none at the mark, 15 just behind it at column 0 (control: the raw start state stands at the mark on all 15)" P245.g3
 end P245Test
+namespace P246Test
+def testBaseParts (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P246 G1 3249 returned steps: the preprocess landing has the start's input base; the 2873 dispatches that are no marker's keep it (control: none of the 376 markers' does)" P246.g1
+  check state "P246 G2 states advanced by 1 / 2 characters: 4924 steps, 4512 dispatches that are no marker's, 412 markers', the same" P246.g2
+  check state "P246 G3 4152 reached states: the input base is at or before the cursor" P246.g3
+end P246Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -34169,6 +34142,10 @@ def collectTests : IO VerifiedSuiteResult := do
   P192Test.testRightOfTop state
   P195Test.testLeftOfTop state
   P197Test.testKeylessColon state
+  check state "EOF unwind and stream end preserve token events" PEOF.transport
+  check state "EOF transport covers 3788 prefixes including 658 successful ends"
+    (PEOF.prefixes.length == 3788 && PEOF.eofCount == 658)
+  check state "EOF plain scalar consumed the comment separator" PEOF.needsConsumedWhite
   P180Test.testBlockFieldPrice state
   P182Test.testDirectiveArm state
   P185Test.testMarkerArm state
@@ -34216,8 +34193,8 @@ def collectTests : IO VerifiedSuiteResult := do
   P241Test.testLineCol state
   P242Test.testFlowKeyOpen state
   P243Test.testColumnZero state
-  P244Test.testLineCount state
   P245Test.testScanBase state
+  P246Test.testBaseParts state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
