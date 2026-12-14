@@ -11,14 +11,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - target: latest523
-            revision: f4bf28fec30d9ad20881e217ba297a759c018b7f
-            tree: b951105761c19462129cb24a5e4b656a6a31f4e3
-            baseline: c519b16ecebdec7672936d389c0d202f734c505d
-          - target: latest524
-            revision: 3e75e17dc9c6ad49c8f28642b2f47d2e9c4e89cc
-            tree: ba749a852ae23540cd77e28e497aa6d8da88415a
-            baseline: 5ac10cea730830ca5b2a63d34464481a16e691e2
+          - target: with524
+            revision: c30f6476d040dd8ea8d26b8e3da7d1c9ff4c80f9
+            tree: 5b2f86c3aad35d3c97655c2ad46d94bf42f4967a
+            baseline: 7d0be0f7142a4db24d1f7930b1dfb4fdbf4aa40f
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
