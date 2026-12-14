@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9c9b11807ceeda23258f87433dfffcf4da758973
+          ref: 436a2c5fa2a9c3f2b0331ef093883a2c9f50267b
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -37,7 +37,7 @@ jobs:
       - name: Build the production library and adversarial suite
         run: |
           git rev-parse HEAD HEAD:L4YAML HEAD:Tests
-          test "$(git rev-parse HEAD^{tree})" = ef75ee9d4c3ade361dbcef78bfd6c4243a880d59
+          test "$(git rev-parse HEAD^{tree})" = 7f1f4377caffce1792a22f0bcf3d3b140bc95949
           lean --version
           rm -f .lake/build/lib/lean/L4YAML/Proofs/Serialization/TraceOf/StreamBridge.{olean,trace}
           lake build +L4YAML.Proofs.Serialization.TraceOf.StreamBridge > "$RUNNER_TEMP/lib" 2>&1 || { grep -A8 '^error:' "$RUNNER_TEMP/lib" | head -120; exit 1; }
