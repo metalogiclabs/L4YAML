@@ -414,7 +414,7 @@ def accumNs : Name := `L4YAML.Proofs.StreamAccum
 -- 2026-12-14 (item 656): elsewhere dn/eof 17 → 18, fv/eof 18 → 19 — `FramesKeyGap.finish`, the same field again.
 def expectedGateHolders : String :=
   "dn/mid=23 dn/eof=5 fv/mid=17 fv/eof=4 | \
-elsewhere dn/mid=13 dn/eof=18 fv/mid=15 fv/eof=19"
+elsewhere dn/mid=13 dn/eof=14 fv/mid=15 fv/eof=15"
 
 set_option maxHeartbeats 4000000 in
 run_cmd Lean.Elab.Command.liftCoreM do

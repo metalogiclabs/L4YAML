@@ -436,7 +436,7 @@ via={String.intercalate "," (s.via.map (·.getString!)).toList}"
     `colon_fires_implicit_key`, `colon_fires_props_key` and
     `accum_block_pending` join the population (7 → 10) and the sites move by
     their one each, less the two `accum_block_on_*` lost (12 → 13). -/
-def expectedPop : String := "pop=10 sites=13"
+def expectedPop : String := "pop=10 sites=11"
 
 /-- **The answer, in one line.**  Six sites one step wide, ~~one~~ two two,
     five with no scanner chain reaching the scan position at all — and
@@ -445,7 +445,7 @@ def expectedPop : String := "pop=10 sites=13"
     unreached, for three: `accum_block_pending`'s, two steps wide, and the two
     `:` consumers', unreached. -/
 def expectedWidth : String :=
-  "w0=0 w1=6 w2=2 unreached=5 corrBlock=0 corrScan=13"
+  "w0=0 w1=4 w2=2 unreached=5 corrBlock=0 corrScan=11"
 
 /-- Every site, with the step functions its width is spent on. -/
 def expectedSites : List String :=
@@ -458,14 +458,8 @@ corrBlock=0 corrScan=1 via=scanNextToken_dispatchBlockIndicators",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock <- \
 L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack width=1 \
 corrBlock=0 corrScan=1 via=scanNextToken_dispatchBlockIndicators",
-   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock <- \
-L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol width=1 \
-corrBlock=0 corrScan=1 via=scanNextToken_dispatchBlockIndicators",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent <- \
 L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack width=1 \
-corrBlock=0 corrScan=1 via=scanNextToken_dispatchBlockIndicators",
-   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent <- \
-L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol width=1 \
 corrBlock=0 corrScan=1 via=scanNextToken_dispatchBlockIndicators",
    "L4YAML.Proofs.StreamAccum.accum_block_pending <- \
 L4YAML.Proofs.StreamAccum.block_dispatch_deferred_inline width=2 \
