@@ -1483,6 +1483,12 @@ def expectedBranchSupply : List String :=
    "h_valFV :: accum_block_on_closeThenBlock#32 :: splits=1 sup=11 [DECLINE=8,FIELD=2,RELAY=1] ⇐ -,PendingNode.pendingMapValue.h_closeFV,h_closeFV_old@accum_block_on_pendingBlock ⇒ DECLINE+PAY+brDECLINE+brPAY",
    "h_vslot :: accum_content_on_pendingMapValue_indented#17 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNode.pendingMapValue.h_vslot ⇒ ORPHAN"]
 
+/-- **The lemmas that actually WRITE the declines** the 99 splits branch on,
+    and how often each is reached.  The COUNT is per chase and per edge — a
+    lemma that declines a field which several branch premises read is counted
+    once for each of them — so the **19 names** are the claim and the numbers
+    are how the machine re-derives them.
+
     This is the domain a corpus census would have to cover, and it is the
     number item 218 exists to produce: **the runtime question is not 99 splits
     wide, it is these nineteen lemmas' construction sites wide.**  Most of them

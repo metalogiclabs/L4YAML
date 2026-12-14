@@ -17,14 +17,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 67b75a42117dcc308681e8ef33a39a4cc33b30a0
+          ref: 4ecb58044e2ca33ca1707471203cb3ef84fbbb44
           fetch-depth: 20
           path: source
           submodules: recursive
           persist-credentials: false
       - name: Verify the proof source and toolchain
         run: |
-          test "$(git rev-parse HEAD^{tree})" = f46732ac44eb0625aaf828dc6d04db2034f21b2d
+          test "$(git rev-parse HEAD^{tree})" = ad54be82f2fb5f3427b5f2e91bdc23b9bf5e34b9
           git diff --check HEAD^ HEAD
           git diff --exit-code HEAD^ HEAD -- . ':(exclude)L4YAML/Proofs/Production/StreamAccum.lean' ':(exclude)Tests/Guards/Proofs/*.lean'
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -80,7 +80,7 @@ jobs:
           echo "ParkGapWidth checked against source"
           if ! lake build Tests.Guards > ../logs/observed.log 2>&1; then
             rc=1
-            sed '1586,$s/^    throwError "/    logError m!"/' Tests/Guards/Proofs/RelaySupplyCensus.lean > ../Relay.lean
+            sed '1581,$s/^    throwError "/    logError m!"/' Tests/Guards/Proofs/RelaySupplyCensus.lean > ../Relay.lean
             lake env lean ../Relay.lean > ../logs/relay.log 2>&1 || cat ../logs/relay.log
           else
             lake run dead-census -- --check > ../logs/dead.log 2>&1 || { tail -20 ../logs/dead.log; rc=1; lake run dead-census -- --write && git diff -- Tests/Guards/Proofs/DeadDeclaration*; }
