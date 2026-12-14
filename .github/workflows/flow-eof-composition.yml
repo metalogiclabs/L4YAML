@@ -9,14 +9,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      LEAN_NUM_THREADS: 2
+      LEAN_NUM_THREADS: 3
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: af508e07d356281a630bdac59c86a5cfa0a4f12a
+          ref: e920b75e80ee367aa3a6cb3b62584e2791a5c5a4
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -36,8 +36,9 @@ jobs:
             lean-436-flow-
       - name: Restore the combined proof
         run: |
-          test "$(git rev-parse HEAD^{tree})" = 9a8134e21678e546952fa0d16db2dd6dc3cb7b02
-          lake build Tests.AdversarialInstantiation
+          test "$(git rev-parse HEAD^{tree})" = 8b5213e2dd316e4d9561ad9ddf00999f42dce8bf
+          lake build Tests.AdversarialInstantiation > "$RUNNER_TEMP/build" 2>&1 || { grep -A5 "^error:" "$RUNNER_TEMP/build" | head -70; exit 1; }
+          tail -1 "$RUNNER_TEMP/build"
       - name: Prove scanner to EOF on a flow key with an empty value
         run: |
           cat > "$RUNNER_TEMP/FlowEOF.lean" <<'LEAN'
@@ -208,3 +209,20 @@ jobs:
             logInfo "The scanner fold consumes finish_of_tdepth0."
           LEAN
           lake env lean "$RUNNER_TEMP/Fields.lean"
+      - name: Verify joint guard counts and the unchanged runtime
+        run: |
+          git diff --exit-code f71d9ab459c0d1573c66b66e04261e42f798a18b HEAD -- . ':(exclude)Tests/**' ':(exclude)L4YAML/Proofs/**'
+          lake build Tests.Guards > "$RUNNER_TEMP/guards" 2>&1 || { grep -A6 '^error:' "$RUNNER_TEMP/guards" | head -90; exit 1; }
+          tail -1 "$RUNNER_TEMP/guards"
+          lake run dead-census -- --check > "$RUNNER_TEMP/roster" 2>&1 || { tail -16 "$RUNNER_TEMP/roster"; exit 1; }
+          lake run census-dashboard -- --check > /dev/null
+          lake run census-dashboard -- --diff f71d9ab459c0d1573c66b66e04261e42f798a18b > "$RUNNER_TEMP/delta"
+          head -n 18 "$RUNNER_TEMP/delta"
+          git diff --exit-code -- L4YAML Tests
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            .lake/build/lib
+            .lake/build/ir
+          key: flow-termination-${{ github.sha }}
