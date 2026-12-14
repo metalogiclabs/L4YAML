@@ -30071,9 +30071,7 @@ lemma aB_open {p1 t1 p2 s2 : ScannerState}
     TFrames0 ⟨aB.toList, 0⟩ s2 ∨
       (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p2 sp_prep ∧ sp_prep.col = p2.col ∧
         ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
-      ∃ sp_prep sp_l, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p1 sp_prep ∧ GStar SSWhite sp_l sp_prep ∧
-        (sp_l.col ≠ 0 ∨ ∃ sa sb, GStar SSWhite sp_l sa ∧ SSWhite sa sb ∧ sa.chars.head? = some '\t' ∧
-          GStar SSWhite sb sp_prep) := by
+      KeyWhite (scanSeed aB) p1 := by
   have he1 := P205.prepS_eq h_pre1
   have ht1 : t1 = s1 := by
     have h := h_c1.2.2

@@ -11,9 +11,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - target: white
-            revision: 60a0895ac85767b6bd6a5f1bd364e35370ddcc07
-            tree: 8487994f3eba2017d6f2be4927e1261cb131f303
+          - target: white2
+            revision: 7d059359eb9e39af50227b835a76fbdb8215bb1b
+            tree: 73f5209c9bc573491f48814da2699c8cac1b4d24
             baseline: 5e8ff6bbc60c4197bfff89858ec41b4b4da3de12
     runs-on: ubuntu-latest
     timeout-minutes: 180
