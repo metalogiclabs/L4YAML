@@ -34775,12 +34775,9 @@ def g1 : Bool := corpus.1 == 49 && corpus.2.1 + corpus.2.2.1 == 49 && corpus.2.2
 def g2 : Bool := corpus.2.2.2.2.2.1 == 143 && corpus.2.2.2.2.2.2.2.2.1 == 0 &&
   corpus.2.2.2.2.2.2.2.2.2 == 0
 end P259
-namespace P259Test
-def testColonSelf (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P259 G1 the 49 `:` that save their own key: 24 at a mapping level's column, 25 right of the top level, 0 with a `?` pending elsewhere, 0 at or left of the top level off a mapping column" P259.g1
-  check state "P259 G2 of the 171 `:`, 143 stand behind a state with `simpleKeyAllowed` down, all behind a content step or a base flow close; 0 content keys with the flag up" P259.g2
-end P259Test
-
+namespace P261
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 /-! **Priority 261 (item 661): the end of the input off the frames' state.**  `finish_of_frames0`
 closes the park over the landing's comments and every open level on its empty tail; the gaps over the
 frames' state no longer take `finish`. -/
@@ -34845,6 +34842,11 @@ def testFinish (state : IO.Ref TestCollector) : IO Unit := do
   check state "P261 G1 the 627 accepted inputs end on `scanNextToken = none` with `directivesPresent` down, 0 inside a flow collection" P261.g1
   check state "P261 G2 the unwind and `streamEnd` add no event and no pending handle on any of the 627; 190 end with a level open; the control token changes the events" P261.g2
 end P261Test
+namespace P259Test
+def testColonSelf (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P259 G1 the 49 `:` that save their own key: 24 at a mapping level's column, 25 right of the top level, 0 with a `?` pending elsewhere, 0 at or left of the top level off a mapping column" P259.g1
+  check state "P259 G2 of the 171 `:`, 143 stand behind a state with `simpleKeyAllowed` down, all behind a content step or a base flow close; 0 content keys with the flag up" P259.g2
+end P259Test
 namespace P258Test
 def testColonKey (state : IO.Ref TestCollector) : IO Unit := do
   check state "P258 G1 the corpus' 171 block `:` steps: 49 with the key saved at the `:` itself, 103 + 13 with a content step's key, 6 with a base flow close's" P258.g1
