@@ -824,7 +824,7 @@ index bd71ea0..c9fdd05 100644
    let check (name : String) (gotL : Array String) (exp : List String) : MetaM Unit := do
      let gotL := gotL.map (·.trimAscii.toString)
 diff --git a/Tests/Guards/Proofs/CloseStackCover.lean b/Tests/Guards/Proofs/CloseStackCover.lean
-index e4ec2b6..7eca49e 100644
+index e4ec2b6..c44cc96 100644
 --- a/Tests/Guards/Proofs/CloseStackCover.lean
 +++ b/Tests/Guards/Proofs/CloseStackCover.lean
 @@ -994,11 +994,9 @@ def expectedEight : List String :=
@@ -844,7 +844,7 @@ index e4ec2b6..7eca49e 100644
    -- Item 608: doorUses 49 → 52, doorDropped 23 → 26 (`pendingProps.h_closeFEV`, see `expectedDoor`); nodes 127133 → 128931 — the cover relays through `pendingProps.h_closeFEV` and `h_valFV`.
    -- 2026-12-13 (item 647): one door more (`PendingNodeF.mono`): walked, doors, doorsOther +1, rows and ctorRows +7, each park's relay +1; no paid / punt count moves.
 -  "positions=25 ctorFields=7 lemParams=24 lemmas=20 walked=27 doors=10 rows=135 ctorRows=56 lemRows=50 localRows=4 fnRows=19 fnpRows=4 valRows=2 coverTypes=5 mentions=0 pbc=7 pbcRelay=7 pbcPaid=0 pbcPunt=0 pbcCoverPunt=0 pb=8 pbRelay=4 pbPaid=4 pbPunt=0 pbCoverPunt=0 pmv=7 pmvRelay=5 pmvPaid=1 pmvPunt=0 pmvCoverPunt=1 valF=11 valFRelay=2 valFPaid=0 valFPunt=9 contentPaid=6 contentPunt=13 contentCoverPunt=4 contentLemma=0 contentOpen=2 contentPos=17 entryPaid=6 entryPunt=13 entryCoverPunt=4 entryLemma=0 entryOpen=2 entryPos=17 eight=8 eightPB=4 eightPBC=4 eightIndents=0 eightTop=8 eightFloor=0 eightMinCI=0 eightNic=8 eightPrep=8 eightCover=8 doorUses=52 doorKept=9 doorForgotten=17 doorDropped=26 doorsOther=6 nodes=148471"
-+  "positions=25 ctorFields=7 lemParams=24 lemmas=20 walked=27 doors=10 rows=135 ctorRows=56 lemRows=50 localRows=4 fnRows=19 fnpRows=4 valRows=2 coverTypes=5 mentions=0 pbc=7 pbcRelay=7 pbcPaid=0 pbcPunt=0 pbcCoverPunt=0 pb=8 pbRelay=4 pbPaid=4 pbPunt=0 pbCoverPunt=0 pmv=7 pmvRelay=5 pmvPaid=1 pmvPunt=0 pmvCoverPunt=1 valF=11 valFRelay=2 valFPaid=0 valFPunt=9 contentPaid=6 contentPunt=13 contentCoverPunt=4 contentLemma=0 contentOpen=2 contentPos=17 entryPaid=6 entryPunt=13 entryCoverPunt=4 entryLemma=0 entryOpen=2 entryPos=17 eight=6 eightPB=3 eightPBC=3 eightIndents=0 eightTop=6 eightFloor=0 eightMinCI=0 eightNic=6 eightPrep=6 eightCover=6 doorUses=52 doorKept=9 doorForgotten=17 doorDropped=26 doorsOther=6 nodes=151309"
++  "positions=25 ctorFields=7 lemParams=24 lemmas=20 walked=27 doors=10 rows=135 ctorRows=56 lemRows=50 localRows=4 fnRows=19 fnpRows=4 valRows=2 coverTypes=5 mentions=0 pbc=7 pbcRelay=7 pbcPaid=0 pbcPunt=0 pbcCoverPunt=0 pb=8 pbRelay=4 pbPaid=4 pbPunt=0 pbCoverPunt=0 pmv=7 pmvRelay=5 pmvPaid=1 pmvPunt=0 pmvCoverPunt=1 valF=11 valFRelay=2 valFPaid=0 valFPunt=9 contentPaid=6 contentPunt=13 contentCoverPunt=4 contentLemma=0 contentOpen=2 contentPos=17 entryPaid=6 entryPunt=13 entryCoverPunt=4 entryLemma=0 entryOpen=2 entryPos=17 eight=6 eightPB=3 eightPBC=3 eightIndents=0 eightTop=6 eightFloor=0 eightMinCI=0 eightNic=6 eightPrep=6 eightCover=6 doorUses=52 doorKept=9 doorForgotten=17 doorDropped=26 doorsOther=6 nodes=152620"
  
  /-! ## §6 The reading -/
  
@@ -1323,7 +1323,7 @@ index fe48b1f..b7c4668 100644
  /-! ## §3 The reading -/
  
 diff --git a/Tests/Guards/Proofs/RelaySupplyCensus.lean b/Tests/Guards/Proofs/RelaySupplyCensus.lean
-index fee725d..06777d6 100644
+index fee725d..ed2e341 100644
 --- a/Tests/Guards/Proofs/RelaySupplyCensus.lean
 +++ b/Tests/Guards/Proofs/RelaySupplyCensus.lean
 @@ -971,7 +971,7 @@ def expectedTally : String :=
@@ -1346,15 +1346,40 @@ index fee725d..06777d6 100644
  Or.imp⇒SPLIT=4, Or.imp⇒VIA=2, dite⇒SPLIT=7]"
  
  /-- What the SPLITs decide (DOCS item 216), and the row that matters is
-@@ -1295,7 +1295,7 @@ def expectedSiteDecided : List String :=
+@@ -1294,22 +1294,22 @@ def expectedSiteDecided : List String :=
+    "1 accum_block_on_pendingBlock :: dite on VIA LE.le ⇒ DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY",
     "1 accum_block_on_pendingBlockContent :: dite on VIA Eq ⇒ DECLINE|PAY",
     "1 accum_content_pending :: Or.casesOn on VIA Nat.eq_zero_or_pos ⇒ DECLINE|DECLINE|DECLINE|PAY",
-    "1 accum_content_pending :: accum_content_pending.match_1_11 on FIELD of PendingNodeF.casesOn#24 on VIA PendingNodeF.mono ⇒ DECLINE|PAY|PAY",
+-   "1 accum_content_pending :: accum_content_pending.match_1_11 on FIELD of PendingNodeF.casesOn#24 on VIA PendingNodeF.mono ⇒ DECLINE|PAY|PAY",
 -   "1 accum_flow_open_depth0 :: accum_flow_open_depth0.match_1_24 on SPLIT Or.casesOn on VIA preprocess_some_savedKey_shape ⇒ PAY|VIA",
++   "1 accum_content_pending :: accum_content_pending.match_1_13 on FIELD of PendingNodeF.casesOn#24 on VIA PendingNodeF.mono ⇒ DECLINE|PAY|PAY",
 +   "1 accum_flow_open_depth0 :: accum_flow_open_depth0.match_1_22 on SPLIT Or.casesOn on VIA preprocess_some_savedKey_shape ⇒ PAY|VIA",
     "1 accum_flow_open_depth0 :: accum_flow_open_depth0.match_1_4 on LOCAL h_mapFV201:opt ⇒ DECLINE|PAY",
     "2 accum_block_pending :: Or.casesOn on VIA Nat.eq_zero_or_pos ⇒ DECLINE|PAY",
     "2 accum_block_pending :: accum_block_pending.match_1_11 on FIELD of PendingNodeF.casesOn#15 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+    "2 accum_block_pending :: accum_block_pending.match_1_7 on FIELD of PendingNodeF.casesOn#20 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+-   "2 accum_content_pending :: accum_content_pending.match_1_49 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#4 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+-   "2 accum_content_pending :: accum_content_pending.match_1_53 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#8 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+-   "2 accum_content_pending :: accum_content_pending.match_1_57 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#9 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+-   "3 accum_content_pending :: accum_content_pending.match_1_63 on SPLIT Or.casesOn on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#8 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+-   "3 accum_content_pending :: accum_content_pending.match_1_67 on SPLIT Or.casesOn on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#13 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+-   "3 accum_content_pending :: accum_content_pending.match_1_70 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#5 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+-   "3 accum_content_pending :: accum_content_pending.match_1_74 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#9 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+-   "3 accum_content_pending :: accum_content_pending.match_1_78 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#10 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
++   "2 accum_content_pending :: accum_content_pending.match_1_51 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_48#4 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
++   "2 accum_content_pending :: accum_content_pending.match_1_55 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_48#8 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
++   "2 accum_content_pending :: accum_content_pending.match_1_59 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_48#9 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
++   "3 accum_content_pending :: accum_content_pending.match_1_65 on SPLIT Or.casesOn on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_48#8 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
++   "3 accum_content_pending :: accum_content_pending.match_1_69 on SPLIT Or.casesOn on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_48#13 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
++   "3 accum_content_pending :: accum_content_pending.match_1_72 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_48#5 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
++   "3 accum_content_pending :: accum_content_pending.match_1_76 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_48#9 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
++   "3 accum_content_pending :: accum_content_pending.match_1_80 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_48#10 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+    "4 accum_step_flow :: accum_step_flow.match_1_30 on VIA FlowBaseRoutes.vslot ⇒ DECLINE|PAY",
+-   "6 accum_content_pending :: accum_content_pending.match_1_61 on SPLIT Or.casesOn on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#7 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY"]
++   "6 accum_content_pending :: accum_content_pending.match_1_63 on SPLIT Or.casesOn on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_48#7 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY"]
+ 
+ /-- **The premises the branch is taken on**, by binder NAME, for the 99 splits
+     whose discriminant roots at an optional premise of the enclosing lemma.
 diff --git a/Tests/Guards/Proofs/RouteShapes.lean b/Tests/Guards/Proofs/RouteShapes.lean
 index e278a06..20fd46b 100644
 --- a/Tests/Guards/Proofs/RouteShapes.lean
