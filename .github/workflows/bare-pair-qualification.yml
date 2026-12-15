@@ -12,21 +12,21 @@ jobs:
     env:
       LEAN_NUM_THREADS: 2
       TARGET: published
-      BASE: 0930547d3a04d1b74e733e8c8881b4ff25463924
-      TREE: 3ce390a17d5764ff13854cc59a510df12475cb99
+      BASE: 3f7efc8257ade1b31f9869bbfc1485d3d1ddff10
+      TREE: f1608c94570df885f9ce2a1e875775ed661f149e
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: cb1f6bdb4965bc9f049b6904abb18082738fadbb
+          ref: fe7b4eb25c47c2b7e191aa8385a9191ac1404961
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
       - name: Verify exact Git tree and scoped diff
         run: |
-          test "$(git rev-parse HEAD)" = cb1f6bdb4965bc9f049b6904abb18082738fadbb
+          test "$(git rev-parse HEAD)" = fe7b4eb25c47c2b7e191aa8385a9191ac1404961
           git rev-parse HEAD HEAD^{tree} HEAD:yaml-test-suite
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git diff --stat "$BASE" HEAD
@@ -44,7 +44,7 @@ jobs:
             .lake/build/ir
           key: lean-436-flow-${{ github.sha }}
           restore-keys: |
-            lean-436-flow-5e69f241d7a8f111dd38fdba4546625e353c36f9
+            lean-436-flow-c1b4131b8510cedb2fb47227f46ee6fac47b6b1a
             lean-436-flow-
             flow-termination-
       - name: Regenerate and compare the census and roster
