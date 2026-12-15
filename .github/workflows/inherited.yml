@@ -9,12 +9,12 @@ jobs:
     env:
       LEAN_NUM_THREADS: 2
       BASE: 2608aa3b3c97fc64b5bf0d75554bd0ba9a113569
-      TARGET: f212aa0598543cd6c032f040ea1b4bda61407e9f
-      TREE: cfe2bbd219b06db12ea5e4e754ccfd305b703d15
+      TARGET: c16b8f1bed4e33743a5b1fca801d395cabd4fd69
+      TREE: 1213f47668c62ed358e9b56ad8f5b7a9d7c10e28
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f212aa0598543cd6c032f040ea1b4bda61407e9f
+          ref: c16b8f1bed4e33743a5b1fca801d395cabd4fd69
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -34,9 +34,9 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake/build/lib
-          key: lean-436-flow-f212aa0598543cd6c032f040ea1b4bda61407e9f
+          key: lean-436-flow-c16b8f1bed4e33743a5b1fca801d395cabd4fd69
           restore-keys: |
-            lean-436-flow-0326eaa0108cbaa1c977a237fed93db93ce27b43
+            lean-436-flow-f212aa0598543cd6c032f040ea1b4bda61407e9f
             lean-436-flow-
       - name: Full build and guard readings
         run: |
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/cache/save@v4
         with:
           path: .lake/build/lib
-          key: lean-436-flow-f212aa0598543cd6c032f040ea1b4bda61407e9f
+          key: lean-436-flow-c16b8f1bed4e33743a5b1fca801d395cabd4fd69
       - name: Axioms and corpus
         shell: bash
         run: |
@@ -69,37 +69,15 @@ jobs:
           #print axioms P276.g1
           #eval P271.corpus
           #eval P276.residual (P113.allRows ++ P118.extraRows ++ P135.extraRows)
-          open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TraceOf
-          open L4YAML.Proofs.IndentStackCover (FrameLevel)
-          def selfRoutes (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
-            let mut r := (0, 0, 0, 0, 0, 0)
-            for s in rows do
-              match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
-              | some sts =>
-                for (pre, post) in sts do
-                  if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
-                    match scanNextToken_preprocess pre with
-                    | .ok (some (p, _)) =>
-                      if p.simpleKey.pos.offset == p.offset then
-                        let b (x : Bool) : Nat := if x then 1 else 0
-                        let (n, stay, miss, q, push, free) := r
-                        let low := decide ((p.col : Int) ≤ p.currentIndent)
-                        let top := decide ((levelsOf p).head? = some (FrameLevel.map p.col))
-                        let pending := p.explicitKeyLine.any (· != p.line)
-                        r := (n+1, stay + b (low && top), miss + b (low && !top),
-                          q + b (!low && pending), push + b (!low && !pending), free + b (P269.free pre))
-                    | _ => pure ()
-              | none => pure ()
-            return r
-          #eval selfRoutes (P113.allRows ++ P118.extraRows ++ P135.extraRows)
-          #eval selfRoutes ["? a\n: b", "a: b", ": b"]
           LEAN
           lake env lean "$RUNNER_TEMP/Mapping.lean" | tee "$RUNNER_TEMP/colon.log"
       - name: Native tests and hygiene
         run: |
+          lake exe adversarialinstantiation > "$RUNNER_TEMP/adversarial.log" 2>&1 || { tail -30 "$RUNNER_TEMP/adversarial.log"; exit 1; }
+          tail -5 "$RUNNER_TEMP/adversarial.log"
           mkdir -p docs/reports
           lake run run-all-tests -- docs/reports > "$RUNNER_TEMP/native.log" 2>&1 || { tail -70 "$RUNNER_TEMP/native.log"; exit 1; }
-          grep -i adversarialinstantiation "$RUNNER_TEMP/native.log" | tail -4 || true
+          grep -i 'Adversarial Instantiation' "$RUNNER_TEMP/native.log" | tail -4 || true
           tail -25 "$RUNNER_TEMP/native.log"
           lake exe suiterunner > "$RUNNER_TEMP/suite.log"
           tail -5 "$RUNNER_TEMP/suite.log"
@@ -123,7 +101,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: inherited-f212aa0598543cd6c032f040ea1b4bda61407e9f
+          name: inherited-c16b8f1bed4e33743a5b1fca801d395cabd4fd69
           path: |
             ${{ runner.temp }}/*.log
             docs/reports/stats.json

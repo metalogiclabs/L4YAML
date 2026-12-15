@@ -59730,4 +59730,14 @@ One build round each (floors); the flip restored its file identically before the
 
 **The reading.**  In `keyColon_of_colonKey`, `LineStartLanding.saved` uses `saved_offset_of_allowed` to contradict an inherited offset under the park's save invariant. `TKeyFrames0.stay` closes a duplicate mapping frame and `TKeyStay0.at_top` identifies the saved column. This feeds `FramesColonGap.framesKeyGap` on the way to 7.7. `P276.off_owed` excludes the residual given the inherited guard, question and mapping premises. The corpus checks those premises on observed steps only.
 
+**Predictions, scored.**
+
+| Prediction | Reading | Verdict |
+|---|---|---|
+| P1 | Of 171 block colons, 122 have the guard down. 109 keys lie right of the top, 13 at it, all 13 with the matching mapping frame. No pending question on another line or possible line start by offset. | HELD |
+| P2 | `DispatchPrice` step holders 2313 → 2316. Preprocess holders 349 → 352 there and in `ParkGapWidth`, edge 30 and chain 9 unchanged. The two save lemmas and `TKeyStay0.at_top` take the preprocess equation. | HELD |
+| P3 | `DeadDeclarationCensus` population 14634 → 14638, thm 10622 → 10626, unreached 6281 → 6285 (thm 4489 → 4493), A-campaign 1480 → 1484 for the four lemmas. Cluster roots 1452 → 1451 as `TKeyStay0.at_top` calls `ScannerSurfCorr.currentIndent_nonneg`. No directed move. | HELD |
+
+**Gates.**  [Rebased build](https://github.com/metalogiclabs/L4YAML/actions/runs/49664599824) on `f212aa05`, before this score and moving the P276 block beside P271. `lake build` 2671 jobs, 20 lines starting with `warning:`. The four lemmas, `ColonOwed` and `P276.off_owed`, `residual`, `g1` use the standard three axioms. `keyColon_of_colonKey` also uses inherited `native_decide` sites. Adversarial instantiation 65527/65527, `suiterunner` 869 passed, 0 failed, 151 skipped, `eventscore` 347/358. Native suites, serialization proofs, hygiene (0 sorries, 0 unvalidated axioms), dead census, dashboard, closure log, gate vocabulary, theorem keyword, import closure, reflection index, doc graphs, pack births and scripts ledger green.
+
 **NEXT — the remaining block colons.**  Separate the 49 self-saves by indicator route. The universal supply of the inherited premises and item 672's NEXT (1) remain open.

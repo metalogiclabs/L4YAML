@@ -36407,6 +36407,70 @@ def g2 : Bool := tally ["a: b"] == (1, 0, 0, 0, 0, 0, 1) && tally ["? a\n: b"] =
   tally ["[a]: b"] == (1, 0, 0, 0, 0, 0, 1)
 #guard g1 && g2
 end P271
+
+namespace P276
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+
+/-- Item 676. An inherited key whose colon lands right of the top clears all
+sides if it opens or matches the top mapping and no other line owns a question. -/
+lemma off_owed {sp : SurfPos} {sc p : ScannerState}
+    (h1 : p.simpleKey.pos.offset ≠ p.offset) (h2 : p.simpleKey.possible = true)
+    (h3 : p.currentIndent < (p.col : Int))
+    (hq : ∀ l, p.explicitKeyLine = some l → l = p.line)
+    (hk : p.currentIndent < (p.simpleKey.pos.col : Int) ∨
+      (levelsOf sc).head? = some (FrameLevel.map sc.simpleKey.pos.col)) :
+    ¬ ColonOwed sp sc p := by
+  rintro (⟨-, h | h | h⟩ | ⟨h, -⟩ | ⟨-, l, hl, hn⟩ | ⟨-, hn, ht⟩)
+  · exact h1 h
+  · rw [h2] at h; cases h
+  · omega
+  · omega
+  · exact hn (hq l hl)
+  · apply ht
+    have he := hk.resolve_left hn
+    cases h : levelsOf sc with
+    | nil => rw [h] at he; cases he
+    | cons v vs =>
+      rw [h] at he
+      exact ⟨vs, by rw [show v = _ from Option.some.inj he]⟩
+
+/-- The inherited block colons, pending questions on other lines, keys
+left of / at / right of the top, candidates for a line start by offset,
+and non-opening keys with a matching top mapping frame. -/
+def residual (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut r := (0, 0, 0, 0, 0, 0, 0)
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
+          match scanNextToken_preprocess pre with
+          | .ok (some (p, _)) =>
+            if !P271.guardB p then
+              let b (x : Bool) : Nat := if x then 1 else 0
+              let (n, q, left, equal, right, line, stay) := r
+              let k := (p.simpleKey.pos.col : Int)
+              r := (n + 1, q + b (p.explicitKeyLine.any (· != p.line)),
+                left + b (k < p.currentIndent), equal + b (k == p.currentIndent),
+                right + b (k > p.currentIndent), line + b (pre.offset + p.col ≤ p.offset),
+                stay + b (decide (k ≤ p.currentIndent) &&
+                  decide ((levelsOf pre).head? = some (FrameLevel.map pre.simpleKey.pos.col))))
+          | _ => pure ()
+    | none => pure ()
+  return r
+def g1 : Bool :=
+  residual (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (122, 0, 0, 13, 109, 0, 13) &&
+  residual ["a: b", "a: b\nc: d", "? a\n: b", "[a]: b"] == (4, 0, 0, 1, 3, 0, 1)
+#guard g1
+end P276
+
+namespace P276Test
+def testInheritedColon (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P276 G1 all 122 inherited block colons clear ColonOwed, 109 open and 13 continue" P276.g1
+end P276Test
+
 namespace P272
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.CouplingBridge
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
@@ -36564,69 +36628,6 @@ def testKeyWhiteRun (state : IO.Ref TestCollector) : IO Unit := do
   check state "P272 G1 the 1260 block steps: the anchored white-run side on the park's line before 477, behind a tab before 0, off both before 783" P272.g1
   check state "P272 G2 controls: `a: b` on the park's line; `-⏎ ⇥b`, `a:⏎ ⇥b` behind a tab" P272.g2
 end P272Test
-namespace P276
-open L4YAML L4YAML.Scanner L4YAML.Surface
-open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-open L4YAML.Proofs.IndentStackCover (FrameLevel)
-
-/-- An inherited key opens a level or continues the top mapping. Either
-route rules out every remaining side unless a different line owns a question. -/
-lemma off_owed {sp : SurfPos} {sc p : ScannerState}
-    (h1 : p.simpleKey.pos.offset ≠ p.offset) (h2 : p.simpleKey.possible = true)
-    (h3 : p.currentIndent < (p.col : Int))
-    (hq : ∀ l, p.explicitKeyLine = some l → l = p.line)
-    (hk : p.currentIndent < (p.simpleKey.pos.col : Int) ∨
-      (levelsOf sc).head? = some (FrameLevel.map sc.simpleKey.pos.col)) :
-    ¬ ColonOwed sp sc p := by
-  rintro (⟨-, h | h | h⟩ | ⟨h, -⟩ | ⟨-, l, hl, hn⟩ | ⟨-, hn, ht⟩)
-  · exact h1 h
-  · rw [h2] at h; cases h
-  · omega
-  · omega
-  · exact hn (hq l hl)
-  · apply ht
-    have he := hk.resolve_left hn
-    cases h : levelsOf sc with
-    | nil => rw [h] at he; cases he
-    | cons v vs =>
-      rw [h] at he
-      exact ⟨vs, by rw [show v = _ from Option.some.inj he]⟩
-
-/-- The inherited block colons, pending questions on other lines, keys
-left of / at / right of the top, candidates for a line start by offset,
-and non-opening keys with a matching top mapping frame. -/
-def residual (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
-  let mut r := (0, 0, 0, 0, 0, 0, 0)
-  for s in rows do
-    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
-    | some sts =>
-      for (pre, post) in sts do
-        if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
-          match scanNextToken_preprocess pre with
-          | .ok (some (p, _)) =>
-            if !P271.guardB p then
-              let b (x : Bool) : Nat := if x then 1 else 0
-              let (n, q, left, equal, right, line, stay) := r
-              let k := (p.simpleKey.pos.col : Int)
-              r := (n + 1, q + b (p.explicitKeyLine.any (· != p.line)),
-                left + b (k < p.currentIndent), equal + b (k == p.currentIndent),
-                right + b (k > p.currentIndent), line + b (pre.offset + p.col ≤ p.offset),
-                stay + b (decide (k ≤ p.currentIndent) &&
-                  decide ((levelsOf pre).head? = some (FrameLevel.map pre.simpleKey.pos.col))))
-          | _ => pure ()
-    | none => pure ()
-  return r
-def g1 : Bool :=
-  residual (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (122, 0, 0, 13, 109, 0, 13) &&
-  residual ["a: b", "a: b\nc: d", "? a\n: b", "[a]: b"] == (4, 0, 0, 1, 3, 0, 1)
-#guard g1
-end P276
-
-namespace P276Test
-def testInheritedColon (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P276 G1 all 122 inherited block colons clear ColonOwed, 109 open and 13 continue" P276.g1
-end P276Test
-
 namespace P271Test
 def testColonGuard (state : IO.Ref TestCollector) : IO Unit := do
   check state "P271 G1 the 171 block `:` steps: the `IndicatorResidue` side's guard is up before 49, `OpenFinished` free under it before 0" P271.g1
