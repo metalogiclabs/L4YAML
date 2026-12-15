@@ -1,0 +1,177 @@
+name: Qualify bare document proofs
+on:
+  push:
+    branches: [test/bare-pair-qualification]
+permissions:
+  contents: read
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: published
+            base: 1637c67a68d360e341fb1cd012f1416ade44b86b
+            tree: cb9c580bab0b6db2cee41008503d2045d6143df3
+          - target: node-last
+            base: ca465be23c03e7aa4d93b3b5e227e7db264baff3
+            tree: c48f0e761ccd41e4ffb586649641fdd2ba82bbe9
+    name: Lean (${{ matrix.target }})
+    env:
+      LEAN_NUM_THREADS: 2
+      TARGET: ${{ matrix.target }}
+      BASE: ${{ matrix.base }}
+      TREE: ${{ matrix.tree }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0e999de57eb0e1ac28e2ccda5d1a33f76a3b63ea
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify exact Git tree and one-file diff
+        run: |
+          test "$(git rev-parse HEAD)" = 0e999de57eb0e1ac28e2ccda5d1a33f76a3b63ea
+          if [[ "$TARGET" = node-last ]]; then
+            git fetch https://github.com/nasa-jpl/L4YAML.git "$BASE"
+            git -c user.name='Qualification' -c user.email='test@localhost' merge --no-edit "$BASE"
+          fi
+          git rev-parse HEAD HEAD^{tree} HEAD:yaml-test-suite
+          test "$(git rev-parse HEAD^{tree})" = "$TREE"
+          test "$(git diff --name-only "$BASE" HEAD)" = Tests/AdversarialInstantiation.lean
+          git diff --check "$BASE" HEAD
+      - name: Install pinned Lean
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/build/lib
+            .lake/build/ir
+          key: lean-436-flow-${{ github.sha }}
+          restore-keys: |
+            lean-436-flow-
+            flow-termination-
+      - name: Build library, full adversarial module, guards and executables
+        run: |
+          lean --version
+          lake build Tests.AdversarialInstantiation > "$RUNNER_TEMP/module.log" 2>&1 || { tail -100 "$RUNNER_TEMP/module.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/module.log"
+          lake build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -120 "$RUNNER_TEMP/build.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/build.log"
+          grep -c '^warning:' "$RUNNER_TEMP/build.log" || true
+          lake build tests demo limittests suiterunner tryparse eventscore collect-stats
+      - name: Audit all new declarations and check the seven cases
+        run: |
+          cat > "$RUNNER_TEMP/Audit.lean" <<'LEAN'
+          import all Tests.AdversarialInstantiation
+          open Tests.AdversarialInstantiation.P265
+          #print axioms BarePair.Boundary
+          #print axioms BarePair.start
+          #print axioms BarePair.afterName
+          #print axioms BarePair.inline_eq
+          #print axioms BarePair.comments_eq
+          #print axioms BarePair.prefix_eq
+          #print axioms BarePair.ssl_eq
+          #print axioms BarePair.newline
+          #print axioms BarePair.line_eq
+          #print axioms BarePair.sep_eq
+          #print axioms BarePair.sep_after_anchor
+          #print axioms BarePair.no_plain
+          #print axioms BarePair.no_content
+          #print axioms BarePair.props
+          #print axioms BarePair.flow
+          #print axioms BarePair.no_map
+          #print axioms BarePair.entries
+          #print axioms BarePair.block
+          #print axioms BarePair.pre_eq
+          #print axioms BarePair.excluded
+          #print axioms anchorAlias_not_member
+          #print axioms twoAnchors_not_member
+          LEAN
+          lake env lean "$RUNNER_TEMP/Audit.lean" | tee "$RUNNER_TEMP/audit.log"
+          ! grep -E 'sorryAx|native_decide' "$RUNNER_TEMP/audit.log"
+          cat > "$RUNNER_TEMP/CheckSeven.lean" <<'LEAN'
+          import all Tests.AdversarialInstantiation
+
+          namespace Tests.AdversarialInstantiation.P265
+          open L4YAML L4YAML.Proofs.Serialization.TraceOf
+          open L4YAML.Proofs.Serialization.TraceOf.Converse
+          open L4YAML.Proofs.Serialization.SerializationWellFormed
+
+          lemma agrees_of_refusal (s : String) (hp : refused s = true)
+              (hn : ¬ ExactSurfaceLanguage s) : IffAt s := by
+            constructor
+            · rintro ⟨docs, hd⟩
+              simp [refused, hd] at hp
+            · exact fun h => (hn h.1).elim
+
+          lemma exceptions_after_668 (input : String) (h : input ∈ seven) :
+              IffAt input ↔ input = "&a\n*a" ∨ input = "&a\n&b" := by
+            constructor
+            · intro hi
+              simp only [seven, List.mem_cons, List.not_mem_nil, or_false] at h
+              rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+              · exact (tab_not_iff hi).elim
+              · exact (twoBoms_not_iff hi).elim
+              · exact (twoYaml_not_iff hi).elim
+              · exact .inr rfl
+              · exact (emptyTag_not_iff hi).elim
+              · exact (twoTags_not_iff hi).elim
+              · exact .inl rfl
+            · rintro (rfl | rfl)
+              · exact agrees_of_refusal _ (by native_decide) anchorAlias_not_member
+              · exact agrees_of_refusal _ (by native_decide) twoAnchors_not_member
+
+          #print axioms exceptions_after_668
+          end Tests.AdversarialInstantiation.P265
+          LEAN
+          lake env lean "$RUNNER_TEMP/CheckSeven.lean"
+      - name: Run native suites, YAML matrix and proof hygiene
+        if: success() || failure()
+        run: |
+          lake run run-all-tests -- docs/reports > "$RUNNER_TEMP/native.log" 2>&1 || { tail -70 "$RUNNER_TEMP/native.log"; exit 1; }
+          tail -25 "$RUNNER_TEMP/native.log"
+          lake exe suiterunner > "$RUNNER_TEMP/suite.log"
+          tail -5 "$RUNNER_TEMP/suite.log"
+          lake exe eventscore > "$RUNNER_TEMP/event.log"
+          tail -10 "$RUNNER_TEMP/event.log"
+          lake exe collect-stats
+          lake run check-hygiene -- docs/reports/stats.json
+      - name: Verify repository gates and compare census
+        if: success() || failure()
+        run: |
+          failed=0
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-serialization-proofs check-gate-vocab check-pack-births check-scripts-lean; do
+            lake run "$gate" || failed=1
+          done
+          lake run census-dashboard -- --check || failed=1
+          lake run census-dashboard -- --diff "$BASE" || failed=1
+          git diff --exit-code HEAD -- L4YAML Tests || failed=1
+          exit "$failed"
+      - name: Compare the dead declaration census without changing pins
+        if: success() || failure()
+        run: |
+          lake run dead-census -- --check > "$RUNNER_TEMP/dead.log" 2>&1 || { grep -E 'expected:|got:|DEAD-CENSUS' "$RUNNER_TEMP/dead.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/dead.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-${{ matrix.target }}
+          path: |
+            ${{ runner.temp }}/module.log
+            ${{ runner.temp }}/build.log
+            ${{ runner.temp }}/audit.log
+            ${{ runner.temp }}/native.log
+            ${{ runner.temp }}/suite.log
+            ${{ runner.temp }}/event.log
+            ${{ runner.temp }}/dead.log
+            docs/reports/stats.json
+            docs/reports/coverage-summary.json
