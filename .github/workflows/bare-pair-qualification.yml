@@ -1,4 +1,4 @@
-name: Qualify scanner frame proofs
+name: Qualify scoped trace obligation after item 670
 on:
   push:
     branches: [test/bare-pair-qualification]
@@ -12,21 +12,21 @@ jobs:
     env:
       LEAN_NUM_THREADS: 2
       TARGET: published
-      BASE: 0930547d3a04d1b74e733e8c8881b4ff25463924
-      TREE: 2bd73288f3c5fdc6214740f4a0907c871c3a7f38
+      BASE: f16222f30cd757795830670801a96d6994f62d0d
+      TREE: 74f007e611febfb086378d388c7c9d46ee200c64
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d0582b6bb7a24a671f01db5b0d82e1d10203a149
+          ref: 3ac563f79c4853600bef2975a830f7d8865e92e5
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
       - name: Verify exact Git tree and scoped diff
         run: |
-          test "$(git rev-parse HEAD)" = d0582b6bb7a24a671f01db5b0d82e1d10203a149
+          test "$(git rev-parse HEAD)" = 3ac563f79c4853600bef2975a830f7d8865e92e5
           git rev-parse HEAD HEAD^{tree} HEAD:yaml-test-suite
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git diff --stat "$BASE" HEAD
@@ -62,16 +62,20 @@ jobs:
             .lake/build/lib
             .lake/build/ir
           key: lean-436-flow-${{ github.sha }}
-      - name: Audit the frame proofs and both counterexamples
+      - name: Audit the scanner witness, the refutations and both directions
         run: |
-          cp Tests/Guards/Proofs/FrameSource.lean "$RUNNER_TEMP/Audit.lean"
-          cat >> "$RUNNER_TEMP/Audit.lean" <<'LEAN'
-          open L4YAML.Tests.Guards.FrameSource
-          #print axioms refuteBlock
-          #print axioms refuteFlow
-          #print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.FramesColonGap.framesKeyGap
+          cat > "$RUNNER_TEMP/Audit.lean" <<'LEAN'
+          import Tests.AdversarialInstantiation
+          open Tests.AdversarialInstantiation.P270.AnchorAlias
+          #print axioms scans
+          #print axioms no_gap
+          #print axioms no_frames
+          #print axioms no_legs
+          #print axioms gap
+          #print axioms L4YAML.Proofs.Serialization.TraceOf.Converse.parse_iff_grammar_of_gap
           LEAN
-          lake env lean "$RUNNER_TEMP/Audit.lean" | tee "$RUNNER_TEMP/audit.log"
+          lake env lean "$RUNNER_TEMP/Audit.lean" > "$RUNNER_TEMP/audit.log" 2>&1 || { head -40 "$RUNNER_TEMP/audit.log"; exit 1; }
+          grep -E "^'" "$RUNNER_TEMP/audit.log"
           if grep -E 'sorryAx' "$RUNNER_TEMP/audit.log"; then exit 1; fi
       - name: Run native suites, YAML matrix and proof hygiene
         if: success() || failure()
