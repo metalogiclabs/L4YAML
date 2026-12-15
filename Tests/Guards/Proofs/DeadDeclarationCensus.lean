@@ -292,9 +292,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- A-campaign −1, A-orphan back to 93); `NodeLast`, `nodeLast_of_content`, `nodeLast_of_flowClose` in (population
 -- +3, unreached +3, A-campaign +3; called by the content steps and `flow_fold_step`, themselves unreached).
 -- No directed move against item 663's pin.
+-- ScanPrefix, seed and step add three campaign declarations. No orphan or roster change.
 -- KeyWhite, the two save lemmas and the two mapping lemmas add five campaign declarations.
+-- P270.AnchorAlias.no_frames references the four frame adapters. The named examples also reach
+-- ScannerSurfCorr.currentIndent_nonneg through TKeyStay0.at_top, moving it from the roster to test-only.
 def expectedDeadCensus : String :=
-  "population=14635 thm=10624 def=2611 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6286 thm=4494 A-campaign=1486 A-orphan=93 C-api=1244 D-test-only=481 B-roster=3075 thm=2815 cluster-roots=1452"
+  "population=14638 thm=10624 def=2611 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6289 thm=4494 A-campaign=1489 A-orphan=89 C-api=1244 D-test-only=482 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
