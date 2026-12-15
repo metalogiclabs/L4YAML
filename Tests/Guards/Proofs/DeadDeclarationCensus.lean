@@ -299,8 +299,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- thm +2, def +1), all reached; unreached −1, A-campaign −2, D-test-only +1 (`shaped_cases` and
 -- `collectTagHandleDirectiveLoop_chars` moved from `DocBridge.lean` to `StructureProduction.lean`, where
 -- `scanTagDirective_prod` now calls them; which declarations make the −1 / −2 / +1 was not read off the list).
+-- Item 676: four unreached campaign lemmas. TKeyStay0.at_top consumes
+-- ScannerSurfCorr.currentIndent_nonneg, removing one cluster root.
 def expectedDeadCensus : String :=
-  "population=14634 thm=10622 def=2612 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6281 thm=4489 A-campaign=1480 A-orphan=92 C-api=1244 D-test-only=482 B-roster=3075 thm=2815 cluster-roots=1452"
+  "population=14638 thm=10626 def=2612 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6285 thm=4493 A-campaign=1484 A-orphan=92 C-api=1244 D-test-only=482 B-roster=3075 thm=2815 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
