@@ -1,0 +1,105 @@
+name: Verify inherited block colon routes
+on: push
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      LEAN_NUM_THREADS: 2
+      BASE: 2608aa3b3c97fc64b5bf0d75554bd0ba9a113569
+      TARGET: f212aa0598543cd6c032f040ea1b4bda61407e9f
+      TREE: cfe2bbd219b06db12ea5e4e754ccfd305b703d15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f212aa0598543cd6c032f040ea1b4bda61407e9f
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify exact candidate
+        run: |
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse HEAD^{tree})" = "$TREE"
+          git show -s --format='%H %T %P'
+          git diff --check "$BASE" HEAD
+          git diff --stat "$BASE" HEAD
+      - name: Install pinned Lean
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: .lake/build/lib
+          key: lean-436-flow-f212aa0598543cd6c032f040ea1b4bda61407e9f
+          restore-keys: |
+            lean-436-flow-0326eaa0108cbaa1c977a237fed93db93ce27b43
+            lean-436-flow-
+      - name: Full build and guard readings
+        run: |
+          lean --version
+          lake build Tests.AdversarialInstantiation > "$RUNNER_TEMP/module.log" 2>&1 || { tail -90 "$RUNNER_TEMP/module.log"; exit 1; }
+          lake build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -120 "$RUNNER_TEMP/build.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/build.log"
+          grep -c '^warning:' "$RUNNER_TEMP/build.log" || true
+          grep -E 'DispatchPrice prodTyped|ParkGapWidth pop=' "$RUNNER_TEMP/build.log" || true
+          lake build tests demo limittests suiterunner tryparse eventscore collect-stats
+      - uses: actions/cache/save@v4
+        with:
+          path: .lake/build/lib
+          key: lean-436-flow-f212aa0598543cd6c032f040ea1b4bda61407e9f
+      - name: Axioms and corpus
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/Mapping.lean" <<'LEAN'
+          import Tests.AdversarialInstantiation
+          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          open Tests.AdversarialInstantiation
+          #print axioms saved_offset_of_allowed
+          #print axioms LineStartLanding.saved
+          #print axioms TKeyFrames0.stay
+          #print axioms TKeyStay0.at_top
+          #print axioms ColonOwed
+          #print axioms keyColon_of_colonKey
+          #print axioms P276.off_owed
+          #print axioms P276.residual
+          #print axioms P276.g1
+          #eval P271.corpus
+          #eval P276.residual (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+          LEAN
+          lake env lean "$RUNNER_TEMP/Mapping.lean" | tee "$RUNNER_TEMP/colon.log"
+      - name: Native tests and hygiene
+        run: |
+          mkdir -p docs/reports
+          lake run run-all-tests -- docs/reports > "$RUNNER_TEMP/native.log" 2>&1 || { tail -70 "$RUNNER_TEMP/native.log"; exit 1; }
+          grep -i adversarialinstantiation "$RUNNER_TEMP/native.log" | tail -4 || true
+          tail -25 "$RUNNER_TEMP/native.log"
+          lake exe suiterunner > "$RUNNER_TEMP/suite.log"
+          tail -5 "$RUNNER_TEMP/suite.log"
+          lake exe eventscore > "$RUNNER_TEMP/event.log"
+          tail -10 "$RUNNER_TEMP/event.log"
+          lake exe collect-stats
+          lake run check-hygiene -- docs/reports/stats.json
+      - name: Repository gates
+        run: |
+          rm -f .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.{olean,trace}
+          lake build L4YAML.Proofs.Production.StreamAccum > /tmp/fresh.log 2>&1 || { tail -60 /tmp/fresh.log; exit 1; }
+          failed=0
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-serialization-proofs check-gate-vocab check-pack-births check-scripts-lean; do
+            lake run "$gate" || failed=1
+          done
+          lake run census-dashboard -- --check || failed=1
+          lake run census-dashboard -- --diff "$BASE" || failed=1
+          lake run dead-census -- --check || failed=1
+          git diff --exit-code HEAD -- L4YAML Tests || failed=1
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: inherited-f212aa0598543cd6c032f040ea1b4bda61407e9f
+          path: |
+            ${{ runner.temp }}/*.log
+            docs/reports/stats.json
