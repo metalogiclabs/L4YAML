@@ -1,4 +1,4 @@
-name: Qualify 7.7 on the anchor pair and the mapping after items 670 and 671
+name: Verify inherited colon routes on item 671
 on:
   push:
     branches: [test/bare-pair-qualification]
@@ -12,21 +12,21 @@ jobs:
     env:
       LEAN_NUM_THREADS: 2
       TARGET: published
-      BASE: 0930547d3a04d1b74e733e8c8881b4ff25463924
-      TREE: 3ce390a17d5764ff13854cc59a510df12475cb99
+      BASE: 3f7efc8257ade1b31f9869bbfc1485d3d1ddff10
+      TREE: f1608c94570df885f9ce2a1e875775ed661f149e
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: cb1f6bdb4965bc9f049b6904abb18082738fadbb
+          ref: fe7b4eb25c47c2b7e191aa8385a9191ac1404961
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
       - name: Verify exact Git tree and scoped diff
         run: |
-          test "$(git rev-parse HEAD)" = cb1f6bdb4965bc9f049b6904abb18082738fadbb
+          test "$(git rev-parse HEAD)" = fe7b4eb25c47c2b7e191aa8385a9191ac1404961
           git rev-parse HEAD HEAD^{tree} HEAD:yaml-test-suite
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git diff --stat "$BASE" HEAD
@@ -62,7 +62,7 @@ jobs:
             .lake/build/lib
             .lake/build/ir
           key: lean-436-flow-${{ github.sha }}
-      - name: Audit the frame proofs and both counterexamples
+      - name: Audit the inherited colon lemmas and corpus
         run: |
           cat > "$RUNNER_TEMP/Mapping.lean" <<'LEAN'
           import Tests.AdversarialInstantiation
@@ -72,34 +72,10 @@ jobs:
           #print axioms TKeyStay0.at_top
           #print axioms Tests.AdversarialInstantiation.P263.no_key_white
           #print axioms Tests.AdversarialInstantiation.P271.off_owed
-          #print axioms Tests.AdversarialInstantiation.Mapping.gap
           #eval Tests.AdversarialInstantiation.P271.residual (Tests.AdversarialInstantiation.P113.allRows ++ Tests.AdversarialInstantiation.P118.extraRows ++ Tests.AdversarialInstantiation.P135.extraRows)
           LEAN
           lake env lean "$RUNNER_TEMP/Mapping.lean" | tee "$RUNNER_TEMP/colon.log"
           if grep -E 'sorryAx|native_decide' "$RUNNER_TEMP/colon.log"; then exit 1; fi
-          cat > "$RUNNER_TEMP/Scope.lean" <<'LEAN'
-          import Tests.AdversarialInstantiation
-          open Tests.AdversarialInstantiation.P270.AnchorAlias
-          #print axioms scans
-          #print axioms no_gap
-          #print axioms no_frames
-          #print axioms no_legs
-          #print axioms gap
-          #print axioms Tests.AdversarialInstantiation.Mapping.accepted
-          #print axioms L4YAML.Proofs.Serialization.TraceOf.Converse.parse_iff_grammar_of_gap
-          LEAN
-          lake env lean "$RUNNER_TEMP/Scope.lean" > "$RUNNER_TEMP/scope.log" 2>&1 || { head -40 "$RUNNER_TEMP/scope.log"; exit 1; }
-          grep -E "^'" "$RUNNER_TEMP/scope.log"
-          if grep -E 'sorryAx' "$RUNNER_TEMP/scope.log"; then exit 1; fi
-          cp Tests/Guards/Proofs/FrameSource.lean "$RUNNER_TEMP/Audit.lean"
-          cat >> "$RUNNER_TEMP/Audit.lean" <<'LEAN'
-          open L4YAML.Tests.Guards.FrameSource
-          #print axioms refuteBlock
-          #print axioms refuteFlow
-          #print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.FramesColonGap.framesKeyGap
-          LEAN
-          lake env lean "$RUNNER_TEMP/Audit.lean" | tee "$RUNNER_TEMP/audit.log"
-          if grep -E 'sorryAx' "$RUNNER_TEMP/audit.log"; then exit 1; fi
       - name: Run native suites, YAML matrix and proof hygiene
         if: success() || failure()
         run: |
@@ -136,9 +112,7 @@ jobs:
           path: |
             ${{ runner.temp }}/module.log
             ${{ runner.temp }}/build.log
-            ${{ runner.temp }}/audit.log
             ${{ runner.temp }}/colon.log
-            ${{ runner.temp }}/scope.log
             ${{ runner.temp }}/native.log
             ${{ runner.temp }}/suite.log
             ${{ runner.temp }}/event.log
