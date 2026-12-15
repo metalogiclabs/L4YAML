@@ -1,4 +1,4 @@
-name: Qualify 7.7 on the anchor pair and the mapping after items 670 and 671
+name: Generate and verify the dead declaration roster
 on:
   push:
     branches: [test/bare-pair-qualification]
@@ -13,20 +13,20 @@ jobs:
       LEAN_NUM_THREADS: 2
       TARGET: published
       BASE: 0930547d3a04d1b74e733e8c8881b4ff25463924
-      TREE: 82a4a99141449f2eb2d471157c7613ee1f2e1500
+      TREE: 3ce390a17d5764ff13854cc59a510df12475cb99
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ada8f2bb1da468ea05410651912e71d777a00df1
+          ref: cb1f6bdb4965bc9f049b6904abb18082738fadbb
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
       - name: Verify exact Git tree and scoped diff
         run: |
-          test "$(git rev-parse HEAD)" = ada8f2bb1da468ea05410651912e71d777a00df1
+          test "$(git rev-parse HEAD)" = cb1f6bdb4965bc9f049b6904abb18082738fadbb
           git rev-parse HEAD HEAD^{tree} HEAD:yaml-test-suite
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git diff --stat "$BASE" HEAD
@@ -47,102 +47,20 @@ jobs:
             lean-436-flow-5e69f241d7a8f111dd38fdba4546625e353c36f9
             lean-436-flow-
             flow-termination-
-      - name: Build library, full adversarial module, guards and executables
+      - name: Regenerate and compare the census and roster
         run: |
-          lean --version
-          lake build Tests.AdversarialInstantiation > "$RUNNER_TEMP/module.log" 2>&1 || { tail -100 "$RUNNER_TEMP/module.log"; exit 1; }
-          tail -1 "$RUNNER_TEMP/module.log"
-          lake build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -120 "$RUNNER_TEMP/build.log"; exit 1; }
-          tail -1 "$RUNNER_TEMP/build.log"
-          grep -c '^warning:' "$RUNNER_TEMP/build.log" || true
-          lake build tests demo limittests suiterunner tryparse eventscore collect-stats
-      - uses: actions/cache/save@v4
-        continue-on-error: true
-        with:
-          path: |
-            .lake/build/lib
-            .lake/build/ir
-          key: lean-436-flow-${{ github.sha }}
-      - name: Audit the frame proofs and both counterexamples
-        run: |
-          cat > "$RUNNER_TEMP/Mapping.lean" <<'LEAN'
-          import Tests.AdversarialInstantiation
-          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          #print axioms LineStartLanding.saved
-          #print axioms TKeyFrames0.stay
-          #print axioms TKeyStay0.at_top
-          #print axioms Tests.AdversarialInstantiation.P263.no_key_white
-          #print axioms Tests.AdversarialInstantiation.P271.off_owed
-          #print axioms Tests.AdversarialInstantiation.Mapping.gap
-          #eval Tests.AdversarialInstantiation.P271.residual (Tests.AdversarialInstantiation.P113.allRows ++ Tests.AdversarialInstantiation.P118.extraRows ++ Tests.AdversarialInstantiation.P135.extraRows)
-          LEAN
-          lake env lean "$RUNNER_TEMP/Mapping.lean" | tee "$RUNNER_TEMP/colon.log"
-          if grep -E 'sorryAx|native_decide' "$RUNNER_TEMP/colon.log"; then exit 1; fi
-          cat > "$RUNNER_TEMP/Scope.lean" <<'LEAN'
-          import Tests.AdversarialInstantiation
-          open Tests.AdversarialInstantiation.P270.AnchorAlias
-          #print axioms scans
-          #print axioms no_gap
-          #print axioms no_frames
-          #print axioms no_legs
-          #print axioms gap
-          #print axioms Tests.AdversarialInstantiation.Mapping.accepted
-          #print axioms L4YAML.Proofs.Serialization.TraceOf.Converse.parse_iff_grammar_of_gap
-          LEAN
-          lake env lean "$RUNNER_TEMP/Scope.lean" > "$RUNNER_TEMP/scope.log" 2>&1 || { head -40 "$RUNNER_TEMP/scope.log"; exit 1; }
-          grep -E "^'" "$RUNNER_TEMP/scope.log"
-          if grep -E 'sorryAx' "$RUNNER_TEMP/scope.log"; then exit 1; fi
-          cp Tests/Guards/Proofs/FrameSource.lean "$RUNNER_TEMP/Audit.lean"
-          cat >> "$RUNNER_TEMP/Audit.lean" <<'LEAN'
-          open L4YAML.Tests.Guards.FrameSource
-          #print axioms refuteBlock
-          #print axioms refuteFlow
-          #print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.FramesColonGap.framesKeyGap
-          LEAN
-          lake env lean "$RUNNER_TEMP/Audit.lean" | tee "$RUNNER_TEMP/audit.log"
-          if grep -E 'sorryAx' "$RUNNER_TEMP/audit.log"; then exit 1; fi
-      - name: Run native suites, YAML matrix and proof hygiene
-        if: success() || failure()
-        run: |
-          lake run run-all-tests -- docs/reports > "$RUNNER_TEMP/native.log" 2>&1 || { tail -70 "$RUNNER_TEMP/native.log"; exit 1; }
-          tail -25 "$RUNNER_TEMP/native.log"
-          lake exe suiterunner > "$RUNNER_TEMP/suite.log"
-          tail -5 "$RUNNER_TEMP/suite.log"
-          lake exe eventscore > "$RUNNER_TEMP/event.log"
-          tail -10 "$RUNNER_TEMP/event.log"
-          lake exe collect-stats
-          lake run check-hygiene -- docs/reports/stats.json
-      - name: Verify repository gates and compare census
-        if: success() || failure()
-        run: |
-          rm -f .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.{olean,trace}
-          lake build L4YAML.Proofs.Production.StreamAccum > /tmp/fresh.log 2>&1 || { tail -60 /tmp/fresh.log; exit 1; }
-          failed=0
-          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-serialization-proofs check-gate-vocab check-pack-births check-scripts-lean; do
-            lake run "$gate" || failed=1
-          done
-          lake run census-dashboard -- --check || failed=1
-          lake run census-dashboard -- --diff "$BASE" || failed=1
-          git diff --exit-code HEAD -- L4YAML Tests || failed=1
-          exit "$failed"
-      - name: Compare the dead declaration census without changing pins
-        if: success() || failure()
-        run: |
-          lake run dead-census -- --check > "$RUNNER_TEMP/dead.log" 2>&1 || { tail -40 "$RUNNER_TEMP/dead.log"; exit 1; }
-          tail -1 "$RUNNER_TEMP/dead.log"
+          lake build L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > /tmp/build.log 2>&1 || { tail -50 /tmp/build.log; exit 1; }
+          lake run dead-census -- --write > /tmp/gen.log 2>&1 || { tail -30 /tmp/gen.log; exit 1; }
+          tail -1 /tmp/gen.log
+          git diff --stat
+          git diff -- Tests/Guards/Proofs/DeadDeclarationCensus.lean
+          git diff --numstat -- Tests/Guards/Proofs/DeadDeclarationRoster.lean
+          git hash-object Tests/Guards/Proofs/DeadDeclarationRoster.lean
+          lake run dead-census -- --check >/tmp/check.log 2>&1 || { tail -30 /tmp/check.log; exit 1; }
+          tail -1 /tmp/check.log
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: frame-verification
+          name: generated
           path: |
-            ${{ runner.temp }}/module.log
-            ${{ runner.temp }}/build.log
-            ${{ runner.temp }}/audit.log
-            ${{ runner.temp }}/colon.log
-            ${{ runner.temp }}/scope.log
-            ${{ runner.temp }}/native.log
-            ${{ runner.temp }}/suite.log
-            ${{ runner.temp }}/event.log
-            ${{ runner.temp }}/dead.log
-            docs/reports/stats.json
-            docs/reports/coverage-summary.json
+            Tests/Guards/Proofs/DeadDeclarationRoster.lean
+            Tests/Guards/Proofs/DeadDeclarationCensus.lean
