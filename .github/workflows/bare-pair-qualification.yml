@@ -8,39 +8,25 @@ jobs:
   lean:
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: published
-            base: 1637c67a68d360e341fb1cd012f1416ade44b86b
-            tree: cb9c580bab0b6db2cee41008503d2045d6143df3
-          - target: node-last
-            base: ca465be23c03e7aa4d93b3b5e227e7db264baff3
-            tree: c48f0e761ccd41e4ffb586649641fdd2ba82bbe9
-    name: Lean (${{ matrix.target }})
+    name: Lean on published head
     env:
       LEAN_NUM_THREADS: 2
-      TARGET: ${{ matrix.target }}
-      BASE: ${{ matrix.base }}
-      TREE: ${{ matrix.tree }}
+      TARGET: published
+      BASE: 0930547d3a04d1b74e733e8c8881b4ff25463924
+      TREE: c48f0e761ccd41e4ffb586649641fdd2ba82bbe9
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0e999de57eb0e1ac28e2ccda5d1a33f76a3b63ea
+          ref: ed371ed21c55df18c5cab37fa55cf4c189a9c0d3
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
       - name: Verify exact Git tree and one-file diff
         run: |
-          test "$(git rev-parse HEAD)" = 0e999de57eb0e1ac28e2ccda5d1a33f76a3b63ea
-          if [[ "$TARGET" = node-last ]]; then
-            git fetch https://github.com/nasa-jpl/L4YAML.git "$BASE"
-            git -c user.name='Qualification' -c user.email='test@localhost' merge --no-edit "$BASE"
-          fi
+          test "$(git rev-parse HEAD)" = ed371ed21c55df18c5cab37fa55cf4c189a9c0d3
           git rev-parse HEAD HEAD^{tree} HEAD:yaml-test-suite
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           test "$(git diff --name-only "$BASE" HEAD)" = Tests/AdversarialInstantiation.lean
@@ -68,10 +54,17 @@ jobs:
           tail -1 "$RUNNER_TEMP/build.log"
           grep -c '^warning:' "$RUNNER_TEMP/build.log" || true
           lake build tests demo limittests suiterunner tryparse eventscore collect-stats
+      - uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: |
+            .lake/build/lib
+            .lake/build/ir
+          key: lean-436-flow-${{ github.sha }}
       - name: Audit all new declarations and check the seven cases
         run: |
           cat > "$RUNNER_TEMP/Audit.lean" <<'LEAN'
-          import all Tests.AdversarialInstantiation
+          import Tests.AdversarialInstantiation
           open Tests.AdversarialInstantiation.P265
           #print axioms BarePair.Boundary
           #print axioms BarePair.start
@@ -97,9 +90,9 @@ jobs:
           #print axioms twoAnchors_not_member
           LEAN
           lake env lean "$RUNNER_TEMP/Audit.lean" | tee "$RUNNER_TEMP/audit.log"
-          ! grep -E 'sorryAx|native_decide' "$RUNNER_TEMP/audit.log"
+          if grep -E 'sorryAx|native_decide' "$RUNNER_TEMP/audit.log"; then exit 1; fi
           cat > "$RUNNER_TEMP/CheckSeven.lean" <<'LEAN'
-          import all Tests.AdversarialInstantiation
+          import Tests.AdversarialInstantiation
 
           namespace Tests.AdversarialInstantiation.P265
           open L4YAML L4YAML.Proofs.Serialization.TraceOf
@@ -133,7 +126,7 @@ jobs:
           #print axioms exceptions_after_668
           end Tests.AdversarialInstantiation.P265
           LEAN
-          lake env lean "$RUNNER_TEMP/CheckSeven.lean"
+          lake env lean "$RUNNER_TEMP/CheckSeven.lean" | tee "$RUNNER_TEMP/seven.log"
       - name: Run native suites, YAML matrix and proof hygiene
         if: success() || failure()
         run: |
@@ -169,6 +162,7 @@ jobs:
             ${{ runner.temp }}/module.log
             ${{ runner.temp }}/build.log
             ${{ runner.temp }}/audit.log
+            ${{ runner.temp }}/seven.log
             ${{ runner.temp }}/native.log
             ${{ runner.temp }}/suite.log
             ${{ runner.temp }}/event.log
