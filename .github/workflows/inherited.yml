@@ -7,14 +7,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 100
     env:
-      LEAN_NUM_THREADS: 3
-      BASE: 3a193c478342c373454aa1398d805731e4c54773
-      TARGET: fd1ae65170fe8ca9d9f924e1cfb00dedbbe355d0
-      TREE: 10ef6462cfad5fe9e5f7dd850171c42610e2a9e7
+      LEAN_NUM_THREADS: 4
+      BASE: 5daabd7b43dce34064fa0eefa2582e3820e3ed49
+      TARGET: cb1134fd59b901c2cf8972c227007f6340b26fc5
+      TREE: b7331eae265ba2894f1e8f625a45608de720d746
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fd1ae65170fe8ca9d9f924e1cfb00dedbbe355d0
+          ref: cb1134fd59b901c2cf8972c227007f6340b26fc5
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake/build/lib
-          key: lean-436-flow-fd1ae65170fe8ca9d9f924e1cfb00dedbbe355d0
+          key: lean-436-flow-cb1134fd59b901c2cf8972c227007f6340b26fc5
           restore-keys: |
             lean-436-flow-c16b8f1bed4e33743a5b1fca801d395cabd4fd69
             lean-436-flow-
@@ -42,6 +42,7 @@ jobs:
         run: |
           lean --version
           lake build Tests.AdversarialInstantiation > "$RUNNER_TEMP/module.log" 2>&1 || { tail -90 "$RUNNER_TEMP/module.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/module.log"
           lake build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -120 "$RUNNER_TEMP/build.log"; exit 1; }
           tail -1 "$RUNNER_TEMP/build.log"
           grep -c '^warning:' "$RUNNER_TEMP/build.log" || true
@@ -50,7 +51,7 @@ jobs:
       - uses: actions/cache/save@v4
         with:
           path: .lake/build/lib
-          key: lean-436-flow-fd1ae65170fe8ca9d9f924e1cfb00dedbbe355d0
+          key: lean-436-flow-cb1134fd59b901c2cf8972c227007f6340b26fc5
       - name: Axioms and corpus
         shell: bash
         run: |
@@ -125,7 +126,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: inherited-fd1ae65170fe8ca9d9f924e1cfb00dedbbe355d0
+          name: inherited-cb1134fd59b901c2cf8972c227007f6340b26fc5
           path: |
             ${{ runner.temp }}/*.log
             docs/reports/stats.json
