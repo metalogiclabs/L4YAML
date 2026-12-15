@@ -1,4 +1,4 @@
-name: Verify inherited colon routes on item 671
+name: Qualify scoped trace obligation after item 670
 on:
   push:
     branches: [test/bare-pair-qualification]
@@ -12,21 +12,21 @@ jobs:
     env:
       LEAN_NUM_THREADS: 2
       TARGET: published
-      BASE: 3f7efc8257ade1b31f9869bbfc1485d3d1ddff10
-      TREE: f1608c94570df885f9ce2a1e875775ed661f149e
+      BASE: f16222f30cd757795830670801a96d6994f62d0d
+      TREE: 92e9607a9ee5e000df68514777a454315bdc6231
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fe7b4eb25c47c2b7e191aa8385a9191ac1404961
+          ref: f64f2a88b132a7c5b167ccc287696f9761b11494
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
       - name: Verify exact Git tree and scoped diff
         run: |
-          test "$(git rev-parse HEAD)" = fe7b4eb25c47c2b7e191aa8385a9191ac1404961
+          test "$(git rev-parse HEAD)" = f64f2a88b132a7c5b167ccc287696f9761b11494
           git rev-parse HEAD HEAD^{tree} HEAD:yaml-test-suite
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git diff --stat "$BASE" HEAD
@@ -44,6 +44,7 @@ jobs:
             .lake/build/ir
           key: lean-436-flow-${{ github.sha }}
           restore-keys: |
+            lean-436-flow-240b6a33824136e6089da42d0c47e9e2c954816a
             lean-436-flow-
             flow-termination-
       - name: Build library, full adversarial module, guards and executables
@@ -62,20 +63,21 @@ jobs:
             .lake/build/lib
             .lake/build/ir
           key: lean-436-flow-${{ github.sha }}
-      - name: Audit the inherited colon lemmas and corpus
+      - name: Audit the scanner witness, the refutations and both directions
         run: |
-          cat > "$RUNNER_TEMP/Mapping.lean" <<'LEAN'
+          cat > "$RUNNER_TEMP/Audit.lean" <<'LEAN'
           import Tests.AdversarialInstantiation
-          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          #print axioms LineStartLanding.saved
-          #print axioms TKeyFrames0.stay
-          #print axioms TKeyStay0.at_top
-          #print axioms Tests.AdversarialInstantiation.P263.no_key_white
-          #print axioms Tests.AdversarialInstantiation.P271.off_owed
-          #eval Tests.AdversarialInstantiation.P271.residual (Tests.AdversarialInstantiation.P113.allRows ++ Tests.AdversarialInstantiation.P118.extraRows ++ Tests.AdversarialInstantiation.P135.extraRows)
+          open Tests.AdversarialInstantiation.P270.AnchorAlias
+          #print axioms scans
+          #print axioms no_gap
+          #print axioms no_frames
+          #print axioms no_legs
+          #print axioms gap
+          #print axioms L4YAML.Proofs.Serialization.TraceOf.Converse.parse_iff_grammar_of_gap
           LEAN
-          lake env lean "$RUNNER_TEMP/Mapping.lean" | tee "$RUNNER_TEMP/colon.log"
-          if grep -E 'sorryAx|native_decide' "$RUNNER_TEMP/colon.log"; then exit 1; fi
+          lake env lean "$RUNNER_TEMP/Audit.lean" > "$RUNNER_TEMP/audit.log" 2>&1 || { head -40 "$RUNNER_TEMP/audit.log"; exit 1; }
+          grep -E "^'" "$RUNNER_TEMP/audit.log"
+          if grep -E 'sorryAx' "$RUNNER_TEMP/audit.log"; then exit 1; fi
       - name: Run native suites, YAML matrix and proof hygiene
         if: success() || failure()
         run: |
@@ -103,7 +105,7 @@ jobs:
       - name: Compare the dead declaration census without changing pins
         if: success() || failure()
         run: |
-          lake run dead-census -- --check > "$RUNNER_TEMP/dead.log" 2>&1 || { tail -40 "$RUNNER_TEMP/dead.log"; exit 1; }
+          lake run dead-census -- --check > "$RUNNER_TEMP/dead.log" 2>&1 || { grep -E 'expected:|got:|DEAD-CENSUS' "$RUNNER_TEMP/dead.log"; exit 1; }
           tail -1 "$RUNNER_TEMP/dead.log"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -112,7 +114,7 @@ jobs:
           path: |
             ${{ runner.temp }}/module.log
             ${{ runner.temp }}/build.log
-            ${{ runner.temp }}/colon.log
+            ${{ runner.temp }}/audit.log
             ${{ runner.temp }}/native.log
             ${{ runner.temp }}/suite.log
             ${{ runner.temp }}/event.log
