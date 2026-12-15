@@ -59754,7 +59754,7 @@ One build round each (floors); the flip restored its file identically before the
 
 **NEXT — the second `%YAML` outside the language, then cause 3.**  (1) Once item 673 is on the base: `%YAML 1.2⏎%YAML 1.2⏎---` proved outside `ExactSurfaceLanguage` over `P273`'s `%` inversions and `P275.two_yaml_no_run`, and `IffAt` there.  (2) Cause 3 of the owner's five: at most one `%TAG` per handle on the trace grammar, read against the scanner's declared-handle set as this item reads `seenYamlDirective`.  (3) Causes 4 and 5 (tab, second byte order mark) as declared deviations.  (4) Item 672's NEXT stands as written for the frames lane.
 
-### Item 676 (2026-12-16)
+### Item 676 (2026-12-15)
 
 **Inherited block colons — two sides of `ColonOwed` removed and the frames side narrowed (BUILT), the remaining conditions PRICED (`P276`).**  Item 674 remains reserved for #536.
 

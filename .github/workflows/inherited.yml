@@ -9,12 +9,12 @@ jobs:
     env:
       LEAN_NUM_THREADS: 3
       BASE: 3a193c478342c373454aa1398d805731e4c54773
-      TARGET: 7847a6453d715573a08996e0c25d998f3ca28647
-      TREE: 1c5033cad1e8f44a1404f15e3e16261af91e4b73
+      TARGET: fd1ae65170fe8ca9d9f924e1cfb00dedbbe355d0
+      TREE: 10ef6462cfad5fe9e5f7dd850171c42610e2a9e7
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7847a6453d715573a08996e0c25d998f3ca28647
+          ref: fd1ae65170fe8ca9d9f924e1cfb00dedbbe355d0
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake/build/lib
-          key: lean-436-flow-7847a6453d715573a08996e0c25d998f3ca28647
+          key: lean-436-flow-fd1ae65170fe8ca9d9f924e1cfb00dedbbe355d0
           restore-keys: |
             lean-436-flow-c16b8f1bed4e33743a5b1fca801d395cabd4fd69
             lean-436-flow-
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/cache/save@v4
         with:
           path: .lake/build/lib
-          key: lean-436-flow-7847a6453d715573a08996e0c25d998f3ca28647
+          key: lean-436-flow-fd1ae65170fe8ca9d9f924e1cfb00dedbbe355d0
       - name: Axioms and corpus
         shell: bash
         run: |
@@ -125,7 +125,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: inherited-7847a6453d715573a08996e0c25d998f3ca28647
+          name: inherited-fd1ae65170fe8ca9d9f924e1cfb00dedbbe355d0
           path: |
             ${{ runner.temp }}/*.log
             docs/reports/stats.json
