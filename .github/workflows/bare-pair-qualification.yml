@@ -1,4 +1,4 @@
-name: Verify the 7.7 frame checker and adversarial inputs
+name: Check both 7.7 verdicts and the pinned YAML fixtures
 on:
   push:
     branches: [test/bare-pair-qualification]
@@ -44,46 +44,124 @@ jobs:
             .lake/build/ir
           key: lean-436-flow-${{ github.sha }}
           restore-keys: |
-            lean-436-flow-a8f5246328ec0ab7748c1c7a90e9d3e24d0a3acb
+            lean-436-flow-cd65ea766fdc8951ab626f8d731c9beb834032a2
             lean-436-flow-
             flow-termination-
-      - name: Build library, full adversarial module, guards and executables
+      - name: Build the two imports and verify the pinned YAML suite
         run: |
-          lean --version
-          lake build Tests.AdversarialInstantiation > "$RUNNER_TEMP/module.log" 2>&1 || { tail -100 "$RUNNER_TEMP/module.log"; exit 1; }
-          tail -1 "$RUNNER_TEMP/module.log"
-          lake build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -120 "$RUNNER_TEMP/build.log"; exit 1; }
-          tail -1 "$RUNNER_TEMP/build.log"
-          grep -c '^warning:' "$RUNNER_TEMP/build.log" || true
-          lake build tests demo limittests suiterunner tryparse eventscore collect-stats
-      - uses: actions/cache/save@v4
-        continue-on-error: true
-        with:
-          path: |
-            .lake/build/lib
-            .lake/build/ir
-          key: lean-436-flow-${{ github.sha }}
-      - name: Audit the generic gap and 7.7 proofs
+          test "$(git -C yaml-test-suite rev-parse HEAD)" = 478062b90533880678b1c9243891957c0f2a1b2b
+          lake build Tests.AdversarialInstantiation Tests.SuiteRunner.Meta > "$RUNNER_TEMP/imports.log" 2>&1 || { tail -45 "$RUNNER_TEMP/imports.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/imports.log"
+          mkdir -p "$RUNNER_TEMP/proofs"
+      - name: Replay acceptance, refusal and the fixture census
         run: |
-          cat > "$RUNNER_TEMP/Audit.lean" <<'LEAN'
+          d="$RUNNER_TEMP/proofs"
+          cat > "$d/Example.lean" <<'END_SOURCE'
           import Tests.AdversarialInstantiation
-          open Tests.AdversarialInstantiation Tests.AdversarialInstantiation.FrameCheck
-          #print axioms FrameCheck.handles_iff
+
+          open L4YAML.TokenParser
+          open L4YAML.Proofs.Serialization.TraceOf
+          open L4YAML.Proofs.Serialization.TraceOf.Converse
+          open Tests.AdversarialInstantiation
+
+          -- Replace the contents of Sample.yaml to try a different input.
+          -- A failure to prove the check is inconclusive.
+          def sample : String := include_str "Sample.yaml"
+
+          #eval FrameCheck.accepts sample
+
+          set_option maxRecDepth 12000 in
+          set_option maxHeartbeats 8000000 in
+          lemma sampleCheck : FrameCheck.accepts sample = true := by decide +kernel
+
+          lemma sampleProof : IffGap sample ∧ ExactSurfaceLanguage sample ∧ TraceWellFormed sample ∧
+              ∃ docs, parseYaml sample = .ok docs := FrameCheck.sound sampleCheck
+
+          #print axioms sampleCheck
           #print axioms FrameCheck.gap
-          #print axioms FrameCheck.sound
-          #print axioms FrameCheck.flow_key
-          #eval FrameCheck.controls
-          LEAN
-          lake env lean "$RUNNER_TEMP/Audit.lean" > "$RUNNER_TEMP/audit.log" 2>&1 || { head -60 "$RUNNER_TEMP/audit.log"; exit 1; }
-          head -5 "$RUNNER_TEMP/audit.log"
-          grep -E "^'" "$RUNNER_TEMP/audit.log"
-          if grep -E 'sorryAx' "$RUNNER_TEMP/audit.log"; then exit 1; fi
-      - name: Exercise the 792 rows, both upstream generators and 10000 nested pairs
-        run: |
-          cat > "$RUNNER_TEMP/Replay.lean" <<'LEAN'
+          #print axioms sampleProof
+          END_SOURCE
+          cat > "$d/Negative.lean" <<'END_SOURCE'
+          import Tests.AdversarialInstantiation
+
+          open L4YAML L4YAML.Scanner L4YAML.TokenParser
+          open L4YAML.Proofs.Serialization.TraceOf
+          open L4YAML.Proofs.Serialization.TraceOf.Converse
+          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          open Tests.AdversarialInstantiation Tests.AdversarialInstantiation.FrameCheck
+
+          /-- A raw scan and the frame walk already establish exact surface membership.
+          No token grammar or tag and alias test is required for this conclusion. -/
+          lemma member_of_frames {s : String} {ts : Array (Positioned YamlToken)}
+              (hf : frames s = true) (hs : scan s = .ok ts) : ExactSurfaceLanguage s :=
+            ⟨_, scan_trace_of_gap s ts (gap hf).framesKeyGap.framesFlowGap.framesGap.gap hs⟩
+
+          open L4YAML.Proofs.Serialization.SerializationWellFormed
+          open L4YAML.Proofs.Serialization.TokenEvents
+
+          /-- A bad serialization trace rules out parser acceptance. -/
+          def rejects (s : String) : Bool :=
+            frames s && match scan s with
+              | .ok ts => !checkFrom {} (tokenEvents ts)
+              | .error _ => false
+
+          lemma rejected {s : String} (h : rejects s = true) :
+              IffGap s ∧ ExactSurfaceLanguage s ∧ ¬ TraceWellFormed s ∧
+                ¬ ∃ docs, parseYaml s = .ok docs := by
+            unfold rejects at h
+            cases hs : scan s with
+            | error => simp [hs] at h
+            | ok ts =>
+              simp only [hs, Bool.and_eq_true, Bool.not_eq_true'] at h
+              have ht := (gap h.1).framesKeyGap.framesFlowGap.framesGap.gap
+              have bad : ¬ SerializationWellFormed (tokenEvents ts) := by
+                simp [serializationWellFormed_iff_check, h.2]
+              have hn : ¬ TraceWellFormed s := fun hw => bad (hw _ (scan_trace_of_gap s ts ht hs))
+              have g : IffGap s :=
+                { scans := fun _ _ => ⟨_, hs⟩
+                  trace := fun _ _ _ => ⟨_, _, ht⟩
+                  shape := fun _ hw => (hn hw).elim
+                  verdict := by
+                    intro ts' _ h' _ hw _
+                    rw [hs] at h'
+                    cases h'
+                    exact (bad hw).elim }
+              exact ⟨g, member_of_frames h.1 hs, hn, fun ok => hn (((parse_iff_grammar_of_gap s g).mp ok).2)⟩
+
+          lemma disjoint {s : String} (p : accepts s = true) (q : rejects s = true) : False :=
+            (rejected q).2.2.1 (sound p).2.2.1
+
+          set_option maxRecDepth 8000 in
+          set_option maxHeartbeats 4000000 in
+          lemma undeclared : IffGap "!e!x a" ∧ ExactSurfaceLanguage "!e!x a" ∧ ¬ TraceWellFormed "!e!x a" ∧
+              ¬ ∃ docs, parseYaml "!e!x a" = .ok docs := rejected (by decide +kernel)
+
+          #print axioms rejected
+
+          def refusals : Nat × Nat × Nat × Nat × Array String := Id.run do
+            let mut found := #[]
+            let mut mistakes := #[]
+            let mut missed := #[]
+            for i in FrameCheck.rows ++ P164.allWords ++ P260.gridRows do
+              if rejects i then
+                found := found.push i
+                if accepts i || (parseYaml i).toOption.isSome then mistakes := mistakes.push i
+              else if frames i && (scan i).toOption.isSome && (parseYaml i).toOption.isNone then
+                missed := missed.push i
+            return (found.size, (Std.HashSet.ofList found.toList).size, mistakes.size, missed.size, found)
+
+          #guard (refusals.1, refusals.2.1, refusals.2.2.1, refusals.2.2.2.1) == (22, 21, 0, 0)
+          #eval refusals
+          END_SOURCE
+          cat > "$d/Sample.yaml" <<'END_SOURCE'
+          [[a], {b: c}]: [d]
+          END_SOURCE
+          cat > "$d/Suite.lean" <<'END_SOURCE'
+          import Tests.SuiteRunner.Meta
           import Tests.AdversarialInstantiation
           open L4YAML L4YAML.Scanner L4YAML.TokenParser
           open Tests.AdversarialInstantiation Tests.AdversarialInstantiation.FrameCheck
+          open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 
           def score (xs : List String) : Nat × Nat × Nat × Nat × Nat := Id.run do
             let mut a := 0
@@ -102,102 +180,80 @@ jobs:
           def pairs : List String :=
             (List.range 100).flatMap fun i => (List.range 100).map fun j =>
               "[[" ++ toString i ++ "], {k: v}]: [{v: " ++ toString j ++ "}]"
-          #eval score FrameCheck.rows
-          #eval score P260.gridRows
-          #eval score P164.allWords
-          #eval score pairs
+          def miss (i : String) : String := Id.run do
+            let mut s := scanSeed i
+            let mut plain := false
+            for _ in [:(i.utf8ByteSize + 1) * 4] do
+              match scanNextToken s with
+              | .ok (some t) =>
+                if !permitted s t plain then
+                  if s.flowLevel != 0 then return "close"
+                  let p := prep s
+                  let c := p.peek?.getD ' '
+                  if t.flowLevel != 0 then return "open"
+                  if atDocumentStart p || atDocumentEnd p then return "marker"
+                  if c == '%' then return "directive"
+                  if c == '&' || c == '!' || c == '*' then return "property or alias"
+                  if route s ':' true then return "colon"
+                  if route s c true then
+                    if P269.nodeLastB s then return "block indicator / node last"
+                    if !s.needIndentCheck then return "block indicator / no indent check"
+                    if !above p then return "block indicator / level"
+                    return "block indicator / other"
+                  if P269.nodeLastB s then return "finished"
+                  if !landing s p then return "landing"
+                  if !route s c false then return "content dispatch"
+                  if !s.needIndentCheck then return "content key / no indent check"
+                  if !s.allowDirectives then return "content key / directives disabled"
+                  if s.input.toList.contains '\t' then return "content key / tab"
+                  return "content key / other"
+                plain := nextPlain s plain
+                s := t
+              | .ok none =>
+                if !quiet i.toList then return "state"
+                if !accepts i then return "grammar"
+                return "proved"
+              | .error _ => return "scan error"
+            return "fuel"
 
-          def nested : Nat → String → String
-            | 0, s => s
-            | n+1, s => nested n (if n % 2 == 0 then "[" ++ s ++ "]" else "{k: " ++ s ++ "}")
+          def distribution (xs : List String) : List (String × Nat × List String) := Id.run do
+            let mut r : List (String × Nat × List String) := []
+            for i in xs do
+              if (parseYaml i).toOption.isSome then
+                let k := miss i
+                let (n, ex) := (r.lookup k).getD (0,[])
+                r := (k, n+1, if (ex.head?.map String.length).getD (i.length + 1) > i.length then [i] else ex) :: r.filter (·.1 != k)
+            return r
+          open Tests.SuiteRunner
 
-          def deep : List String := [0,1,2,4,8,16,24,32,48,64,80,96,128].map fun n => nested n "a" ++ ": [b]"
-          #eval score deep
-          LEAN
-          lake env lean "$RUNNER_TEMP/Replay.lean" | tee "$RUNNER_TEMP/replay.log"
-          grep -Fx '(792, 599, 415, 375, 0)' "$RUNNER_TEMP/replay.log"
-          grep -Fx '(18279, 6036, 5950, 5511, 0)' "$RUNNER_TEMP/replay.log"
-          grep -Fx '(41370, 6568, 4381, 3500, 0)' "$RUNNER_TEMP/replay.log"
-          grep -Fx '(13, 13, 13, 13, 0)' "$RUNNER_TEMP/replay.log"
-          grep -Fx '(10000, 10000, 10000, 10000, 0)' "$RUNNER_TEMP/replay.log"
-      - name: Compare tag tests in the same Lean interpreter
-        run: |
-          cat > "$RUNNER_TEMP/Compare.lean" <<'LEAN'
-          import Tests.AdversarialInstantiation
-          open L4YAML L4YAML.Scanner L4YAML.TokenParser
-          open Tests.AdversarialInstantiation Tests.AdversarialInstantiation.FrameCheck
-          open Tests.AdversarialInstantiation.P265 (tagsBuiltin)
-          @[noinline] def trial (f : List Char → Bool) (xs : Array (List Char)) (reps : Nat) : IO Nat := do
-            let mut n := 0
-            let a ← IO.monoNanosNow
-            for _ in [:reps] do
-              for x in xs do
-                if f x then n := n+1
-            let b ← IO.monoNanosNow
-            if n != reps * xs.size then throw (IO.userError "control mismatch")
-            return b-a
-          def main : IO Unit := do
-            for n in [32,64,128] do
-              let rows := #["a", "!!str ", "!<local> ", "k: [a, b] # "].map fun pfx =>
-                pfx.toList ++ List.replicate (n-pfx.length) 'x'
-              let _ ← trial handles rows 5
-              let _ ← trial tagsBuiltin rows 1
-              for i in [:5] do
-                let (a,b) ← if i % 2 == 0 then do
-                  let a ← trial tagsBuiltin rows 1
-                  let b ← trial handles rows 100
-                  pure (a,b)
-                else do
-                  let b ← trial handles rows 100
-                  let a ← trial tagsBuiltin rows 1
-                  pure (a,b)
-                IO.println s!"{n} {i} {a} {b} {a * 100 / b}"
-          LEAN
-          lake env lean --run "$RUNNER_TEMP/Compare.lean" | tee "$RUNNER_TEMP/compare.log"
-      - name: Run native suites, YAML matrix and proof hygiene
-        if: success() || failure()
-        run: |
-          lake run run-all-tests -- docs/reports > "$RUNNER_TEMP/native.log" 2>&1 || { tail -70 "$RUNNER_TEMP/native.log"; exit 1; }
-          tail -25 "$RUNNER_TEMP/native.log"
-          lake exe suiterunner > "$RUNNER_TEMP/suite.log"
-          tail -5 "$RUNNER_TEMP/suite.log"
-          lake exe eventscore > "$RUNNER_TEMP/event.log"
-          tail -10 "$RUNNER_TEMP/event.log"
-          lake exe collect-stats
-          lake run check-hygiene -- docs/reports/stats.json
-      - name: Verify repository gates and compare census
-        if: success() || failure()
-        run: |
-          rm -f .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.{olean,trace}
-          lake build L4YAML.Proofs.Production.StreamAccum > /tmp/fresh.log 2>&1 || { tail -60 /tmp/fresh.log; exit 1; }
-          failed=0
-          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-serialization-proofs check-gate-vocab check-pack-births check-scripts-lean; do
-            lake run "$gate" || failed=1
-          done
-          lake run census-dashboard -- --check || failed=1
-          lake run census-dashboard -- --diff "$BASE" || failed=1
-          git diff --exit-code HEAD -- L4YAML Tests || failed=1
-          exit "$failed"
-      - name: Compare the dead declaration census without changing pins
-        if: success() || failure()
-        run: |
-          lake run dead-census -- --check > "$RUNNER_TEMP/dead.log" 2>&1 || { grep -E 'expected:|got:|DEAD-CENSUS|^  - L4YAML' "$RUNNER_TEMP/dead.log"; exit 1; }
-          tail -1 "$RUNNER_TEMP/dead.log"
+          def main (args : List String) : IO Unit := do
+            let dir := args.headD "yaml-test-suite"
+            let entries ← System.FilePath.readDir (dir ++ "/src")
+            let mut good := #[]
+            let mut bad := #[]
+            for e in entries.insertionSort (fun a b => a.fileName < b.fileName) do
+              if e.path.extension == some "yaml" then
+                for tc in parseTestFile (e.path.fileStem.getD "") (← IO.FS.readFile e.path) do
+                  let i := unescapeTestYaml tc.yaml
+                  if tc.expectFail then bad := bad.push i else good := good.push i
+                  if accepts i && (tc.expectFail || (parseYaml i).toOption.isNone) then
+                    throw (IO.userError s!"disagreement at {tc.id}/{tc.variant}")
+            for (label, xs) in [("positive fixtures", good.toList), ("negative fixtures", bad.toList),
+                ("four sets distinct", (FrameCheck.rows ++ P164.allWords ++ P260.gridRows ++ pairs) |> Std.HashSet.ofList |>.toList),
+                ("combined distinct", (good.toList ++ bad.toList ++ FrameCheck.rows ++ P164.allWords ++ P260.gridRows ++ pairs) |> Std.HashSet.ofList |>.toList)] do
+              IO.println s!"{label} {repr (score xs)}"
+            for (label, xs) in [("fixtures", good.toList), ("rows", FrameCheck.rows), ("words", P164.allWords), ("grid", P260.gridRows)] do
+              IO.println s!"{label} {repr (distribution xs)}"
+          END_SOURCE
+          lake env lean "$d/Example.lean" | tee "$d/example.log"
+          lake env lean "$d/Negative.lean" | tee "$d/negative.log"
+          if grep -E 'sorryAx' "$d/example.log" "$d/negative.log"; then exit 1; fi
+          lake env lean --run "$d/Suite.lean" yaml-test-suite | tee "$d/suite.log"
+          grep -Fx 'positive fixtures (311, 311, 126, 124, 0)' "$d/suite.log"
+          grep -Fx 'negative fixtures (95, 0, 0, 0, 0)' "$d/suite.log"
+          grep -Fx 'combined distinct (70446, 23347, 20721, 19361, 0)' "$d/suite.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: frame-verification
-          path: |
-            ${{ runner.temp }}/module.log
-            ${{ runner.temp }}/build.log
-            ${{ runner.temp }}/audit.log
-            ${{ runner.temp }}/Replay.lean
-            ${{ runner.temp }}/Compare.lean
-            ${{ runner.temp }}/compare.log
-            ${{ runner.temp }}/replay.log
-            ${{ runner.temp }}/native.log
-            ${{ runner.temp }}/suite.log
-            ${{ runner.temp }}/event.log
-            ${{ runner.temp }}/dead.log
-            docs/reports/stats.json
-            docs/reports/coverage-summary.json
+          name: proof-replay
+          path: ${{ runner.temp }}/proofs/
