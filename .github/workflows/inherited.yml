@@ -7,14 +7,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 100
     env:
-      LEAN_NUM_THREADS: 2
-      BASE: 2608aa3b3c97fc64b5bf0d75554bd0ba9a113569
-      TARGET: c16b8f1bed4e33743a5b1fca801d395cabd4fd69
-      TREE: 1213f47668c62ed358e9b56ad8f5b7a9d7c10e28
+      LEAN_NUM_THREADS: 3
+      BASE: 3a193c478342c373454aa1398d805731e4c54773
+      TARGET: 7847a6453d715573a08996e0c25d998f3ca28647
+      TREE: 1c5033cad1e8f44a1404f15e3e16261af91e4b73
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c16b8f1bed4e33743a5b1fca801d395cabd4fd69
+          ref: 7847a6453d715573a08996e0c25d998f3ca28647
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -34,9 +34,9 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake/build/lib
-          key: lean-436-flow-c16b8f1bed4e33743a5b1fca801d395cabd4fd69
+          key: lean-436-flow-7847a6453d715573a08996e0c25d998f3ca28647
           restore-keys: |
-            lean-436-flow-f212aa0598543cd6c032f040ea1b4bda61407e9f
+            lean-436-flow-c16b8f1bed4e33743a5b1fca801d395cabd4fd69
             lean-436-flow-
       - name: Full build and guard readings
         run: |
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/cache/save@v4
         with:
           path: .lake/build/lib
-          key: lean-436-flow-c16b8f1bed4e33743a5b1fca801d395cabd4fd69
+          key: lean-436-flow-7847a6453d715573a08996e0c25d998f3ca28647
       - name: Axioms and corpus
         shell: bash
         run: |
@@ -69,6 +69,30 @@ jobs:
           #print axioms P276.g1
           #eval P271.corpus
           #eval P276.residual (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+          open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TraceOf
+          open L4YAML.Proofs.IndentStackCover (FrameLevel)
+          def selfRoutes (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+            let mut r := (0, 0, 0, 0, 0, 0)
+            for s in rows do
+              match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+              | some sts =>
+                for (pre, post) in sts do
+                  if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
+                    match scanNextToken_preprocess pre with
+                    | .ok (some (p, _)) =>
+                      if p.simpleKey.pos.offset == p.offset then
+                        let b (x : Bool) : Nat := if x then 1 else 0
+                        let (n, stay, miss, q, push, free) := r
+                        let low := decide ((p.col : Int) ≤ p.currentIndent)
+                        let top := decide ((levelsOf p).head? = some (FrameLevel.map p.col))
+                        let pending := p.explicitKeyLine.any (· != p.line)
+                        r := (n+1, stay + b (low && top), miss + b (low && !top),
+                          q + b (!low && pending), push + b (!low && !pending), free + b (P269.free pre))
+                    | _ => pure ()
+              | none => pure ()
+            return r
+          #eval selfRoutes (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+          #eval selfRoutes ["? a\n: b", "a: b", ": b"]
           LEAN
           lake env lean "$RUNNER_TEMP/Mapping.lean" | tee "$RUNNER_TEMP/colon.log"
       - name: Native tests and hygiene
@@ -101,7 +125,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: inherited-c16b8f1bed4e33743a5b1fca801d395cabd4fd69
+          name: inherited-7847a6453d715573a08996e0c25d998f3ca28647
           path: |
             ${{ runner.temp }}/*.log
             docs/reports/stats.json
