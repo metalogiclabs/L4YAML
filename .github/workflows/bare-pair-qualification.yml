@@ -1,4 +1,4 @@
-name: Verify inherited colon routes on item 671
+name: Verify the 7.7 frame checker and adversarial inputs
 on:
   push:
     branches: [test/bare-pair-qualification]
@@ -12,21 +12,21 @@ jobs:
     env:
       LEAN_NUM_THREADS: 2
       TARGET: published
-      BASE: 3f7efc8257ade1b31f9869bbfc1485d3d1ddff10
-      TREE: de40d08c4347922c34af257c8648b9f15ea87554
+      BASE: 67926cf67967649afa9a27b1f7a1cd2754bb8f46
+      TREE: 4d5fa03794889840d1a3e7f286b041f7677eb511
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8bb2756a9e306947534f2e2c71176bbc23e86880
+          ref: 70fc2e9c8505b42469c15aa18ab6f75a72d52606
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
       - name: Verify exact Git tree and scoped diff
         run: |
-          test "$(git rev-parse HEAD)" = 8bb2756a9e306947534f2e2c71176bbc23e86880
+          test "$(git rev-parse HEAD)" = 70fc2e9c8505b42469c15aa18ab6f75a72d52606
           git rev-parse HEAD HEAD^{tree} HEAD:yaml-test-suite
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git diff --stat "$BASE" HEAD
@@ -44,7 +44,7 @@ jobs:
             .lake/build/ir
           key: lean-436-flow-${{ github.sha }}
           restore-keys: |
-            lean-436-flow-c1b4131b8510cedb2fb47227f46ee6fac47b6b1a
+            lean-436-flow-ab0793972763be94cbaa6c74e64412422d5b67e3
             lean-436-flow-
             flow-termination-
       - name: Build library, full adversarial module, guards and executables
@@ -63,20 +63,55 @@ jobs:
             .lake/build/lib
             .lake/build/ir
           key: lean-436-flow-${{ github.sha }}
-      - name: Audit the inherited colon lemmas and corpus
+      - name: Audit the generic gap and 7.7 proofs
         run: |
-          cat > "$RUNNER_TEMP/Mapping.lean" <<'LEAN'
+          cat > "$RUNNER_TEMP/Audit.lean" <<'LEAN'
           import Tests.AdversarialInstantiation
-          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          #print axioms LineStartLanding.saved
-          #print axioms TKeyFrames0.stay
-          #print axioms TKeyStay0.at_top
-          #print axioms Tests.AdversarialInstantiation.P263.no_key_white
-          #print axioms Tests.AdversarialInstantiation.P271.off_owed
-          #eval Tests.AdversarialInstantiation.P271.residual (Tests.AdversarialInstantiation.P113.allRows ++ Tests.AdversarialInstantiation.P118.extraRows ++ Tests.AdversarialInstantiation.P135.extraRows)
+          open Tests.AdversarialInstantiation Tests.AdversarialInstantiation.FrameCheck
+          #print axioms FrameCheck.handles_iff
+          #print axioms FrameCheck.gap
+          #print axioms FrameCheck.sound
+          #print axioms FrameCheck.flow_key
+          #eval FrameCheck.controls
           LEAN
-          lake env lean "$RUNNER_TEMP/Mapping.lean" | tee "$RUNNER_TEMP/colon.log"
-          if grep -E 'sorryAx|native_decide' "$RUNNER_TEMP/colon.log"; then exit 1; fi
+          lake env lean "$RUNNER_TEMP/Audit.lean" > "$RUNNER_TEMP/audit.log" 2>&1 || { head -60 "$RUNNER_TEMP/audit.log"; exit 1; }
+          head -5 "$RUNNER_TEMP/audit.log"
+          grep -E "^'" "$RUNNER_TEMP/audit.log"
+          if grep -E 'sorryAx' "$RUNNER_TEMP/audit.log"; then exit 1; fi
+      - name: Exercise the 792 rows, both upstream generators and 10000 nested pairs
+        run: |
+          cat > "$RUNNER_TEMP/Replay.lean" <<'LEAN'
+          import Tests.AdversarialInstantiation
+          open L4YAML L4YAML.Scanner L4YAML.TokenParser
+          open Tests.AdversarialInstantiation Tests.AdversarialInstantiation.FrameCheck
+
+          def score (xs : List String) : Nat × Nat × Nat × Nat × Nat := Id.run do
+            let mut a := 0
+            let mut b := 0
+            let mut c := 0
+            let mut d := 0
+            for s in xs do
+              let parsed := (parseYaml s).toOption.isSome
+              if parsed then a := a + 1
+              if frames s && (scan s).toOption.isSome then b := b + 1
+              if accepts s then
+                c := c + 1
+                if !parsed then d := d + 1
+            return (xs.length, a, b, c, d)
+
+          def pairs : List String :=
+            (List.range 100).flatMap fun i => (List.range 100).map fun j =>
+              "[[" ++ toString i ++ "], {k: v}]: [{v: " ++ toString j ++ "}]"
+          #eval score FrameCheck.rows
+          #eval score P260.gridRows
+          #eval score P164.allWords
+          #eval score pairs
+          LEAN
+          lake env lean "$RUNNER_TEMP/Replay.lean" | tee "$RUNNER_TEMP/replay.log"
+          grep -Fx '(792, 599, 297, 276, 0)' "$RUNNER_TEMP/replay.log"
+          grep -Fx '(18279, 6036, 5268, 4900, 0)' "$RUNNER_TEMP/replay.log"
+          grep -Fx '(41370, 6568, 3471, 2710, 0)' "$RUNNER_TEMP/replay.log"
+          grep -Fx '(10000, 10000, 10000, 10000, 0)' "$RUNNER_TEMP/replay.log"
       - name: Run native suites, YAML matrix and proof hygiene
         if: success() || failure()
         run: |
@@ -104,7 +139,7 @@ jobs:
       - name: Compare the dead declaration census without changing pins
         if: success() || failure()
         run: |
-          lake run dead-census -- --check > "$RUNNER_TEMP/dead.log" 2>&1 || { tail -40 "$RUNNER_TEMP/dead.log"; exit 1; }
+          lake run dead-census -- --check > "$RUNNER_TEMP/dead.log" 2>&1 || { grep -E 'expected:|got:|DEAD-CENSUS|^  - L4YAML' "$RUNNER_TEMP/dead.log"; exit 1; }
           tail -1 "$RUNNER_TEMP/dead.log"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -113,7 +148,9 @@ jobs:
           path: |
             ${{ runner.temp }}/module.log
             ${{ runner.temp }}/build.log
-            ${{ runner.temp }}/colon.log
+            ${{ runner.temp }}/audit.log
+            ${{ runner.temp }}/Replay.lean
+            ${{ runner.temp }}/replay.log
             ${{ runner.temp }}/native.log
             ${{ runner.temp }}/suite.log
             ${{ runner.temp }}/event.log
