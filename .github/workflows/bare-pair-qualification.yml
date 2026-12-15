@@ -13,20 +13,20 @@ jobs:
       LEAN_NUM_THREADS: 2
       TARGET: published
       BASE: 0930547d3a04d1b74e733e8c8881b4ff25463924
-      TREE: 1d13f344b2f8fb91acff0590ae428e6412519ced
+      TREE: 3ce390a17d5764ff13854cc59a510df12475cb99
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: af1b7b2c5561c38d6ebafb296a1de474cf7b0690
+          ref: cb1f6bdb4965bc9f049b6904abb18082738fadbb
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
       - name: Verify exact Git tree and scoped diff
         run: |
-          test "$(git rev-parse HEAD)" = af1b7b2c5561c38d6ebafb296a1de474cf7b0690
+          test "$(git rev-parse HEAD)" = cb1f6bdb4965bc9f049b6904abb18082738fadbb
           git rev-parse HEAD HEAD^{tree} HEAD:yaml-test-suite
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git diff --stat "$BASE" HEAD
