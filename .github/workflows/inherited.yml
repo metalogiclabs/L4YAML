@@ -69,6 +69,30 @@ jobs:
           #print axioms P276.g1
           #eval P271.corpus
           #eval P276.residual (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+          open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TraceOf
+          open L4YAML.Proofs.IndentStackCover (FrameLevel)
+          def selfRoutes (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+            let mut r := (0, 0, 0, 0, 0, 0)
+            for s in rows do
+              match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+              | some sts =>
+                for (pre, post) in sts do
+                  if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
+                    match scanNextToken_preprocess pre with
+                    | .ok (some (p, _)) =>
+                      if p.simpleKey.pos.offset == p.offset then
+                        let b (x : Bool) : Nat := if x then 1 else 0
+                        let (n, stay, miss, q, push, free) := r
+                        let low := decide ((p.col : Int) ≤ p.currentIndent)
+                        let top := decide ((levelsOf p).head? = some (FrameLevel.map p.col))
+                        let pending := p.explicitKeyLine.any (· != p.line)
+                        r := (n+1, stay + b (low && top), miss + b (low && !top),
+                          q + b (!low && pending), push + b (!low && !pending), free + b (P269.free pre))
+                    | _ => pure ()
+              | none => pure ()
+            return r
+          #eval selfRoutes (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+          #eval selfRoutes ["? a\n: b", "a: b", ": b"]
           LEAN
           lake env lean "$RUNNER_TEMP/Mapping.lean" | tee "$RUNNER_TEMP/colon.log"
       - name: Native tests and hygiene
