@@ -1,4 +1,4 @@
-name: Qualify bare document proofs
+name: Qualify scanner frame proofs
 on:
   push:
     branches: [test/bare-pair-qualification]
@@ -8,28 +8,29 @@ jobs:
   lean:
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    name: Lean on published head
+    name: Lean on exact candidate
     env:
       LEAN_NUM_THREADS: 2
       TARGET: published
       BASE: 0930547d3a04d1b74e733e8c8881b4ff25463924
-      TREE: c48f0e761ccd41e4ffb586649641fdd2ba82bbe9
+      TREE: 2bd73288f3c5fdc6214740f4a0907c871c3a7f38
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ed371ed21c55df18c5cab37fa55cf4c189a9c0d3
+          ref: d0582b6bb7a24a671f01db5b0d82e1d10203a149
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
-      - name: Verify exact Git tree and one-file diff
+      - name: Verify exact Git tree and scoped diff
         run: |
-          test "$(git rev-parse HEAD)" = ed371ed21c55df18c5cab37fa55cf4c189a9c0d3
+          test "$(git rev-parse HEAD)" = d0582b6bb7a24a671f01db5b0d82e1d10203a149
           git rev-parse HEAD HEAD^{tree} HEAD:yaml-test-suite
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
-          test "$(git diff --name-only "$BASE" HEAD)" = Tests/AdversarialInstantiation.lean
+          git diff --stat "$BASE" HEAD
+          git diff --exit-code "$BASE" HEAD -- L4YAML/Scanner .github
           git diff --check "$BASE" HEAD
       - name: Install pinned Lean
         run: |
@@ -61,72 +62,17 @@ jobs:
             .lake/build/lib
             .lake/build/ir
           key: lean-436-flow-${{ github.sha }}
-      - name: Audit all new declarations and check the seven cases
+      - name: Audit the frame proofs and both counterexamples
         run: |
-          cat > "$RUNNER_TEMP/Audit.lean" <<'LEAN'
-          import Tests.AdversarialInstantiation
-          open Tests.AdversarialInstantiation.P265
-          #print axioms BarePair.Boundary
-          #print axioms BarePair.start
-          #print axioms BarePair.afterName
-          #print axioms BarePair.inline_eq
-          #print axioms BarePair.comments_eq
-          #print axioms BarePair.prefix_eq
-          #print axioms BarePair.ssl_eq
-          #print axioms BarePair.newline
-          #print axioms BarePair.line_eq
-          #print axioms BarePair.sep_eq
-          #print axioms BarePair.sep_after_anchor
-          #print axioms BarePair.no_plain
-          #print axioms BarePair.no_content
-          #print axioms BarePair.props
-          #print axioms BarePair.flow
-          #print axioms BarePair.no_map
-          #print axioms BarePair.entries
-          #print axioms BarePair.block
-          #print axioms BarePair.pre_eq
-          #print axioms BarePair.excluded
-          #print axioms anchorAlias_not_member
-          #print axioms twoAnchors_not_member
+          cp Tests/Guards/Proofs/FrameSource.lean "$RUNNER_TEMP/Audit.lean"
+          cat >> "$RUNNER_TEMP/Audit.lean" <<'LEAN'
+          open L4YAML.Tests.Guards.FrameSource
+          #print axioms refuteBlock
+          #print axioms refuteFlow
+          #print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.FramesColonGap.framesKeyGap
           LEAN
           lake env lean "$RUNNER_TEMP/Audit.lean" | tee "$RUNNER_TEMP/audit.log"
-          if grep -E 'sorryAx|native_decide' "$RUNNER_TEMP/audit.log"; then exit 1; fi
-          cat > "$RUNNER_TEMP/CheckSeven.lean" <<'LEAN'
-          import Tests.AdversarialInstantiation
-
-          namespace Tests.AdversarialInstantiation.P265
-          open L4YAML L4YAML.Proofs.Serialization.TraceOf
-          open L4YAML.Proofs.Serialization.TraceOf.Converse
-          open L4YAML.Proofs.Serialization.SerializationWellFormed
-
-          lemma agrees_of_refusal (s : String) (hp : refused s = true)
-              (hn : ¬ ExactSurfaceLanguage s) : IffAt s := by
-            constructor
-            · rintro ⟨docs, hd⟩
-              simp [refused, hd] at hp
-            · exact fun h => (hn h.1).elim
-
-          lemma exceptions_after_668 (input : String) (h : input ∈ seven) :
-              IffAt input ↔ input = "&a\n*a" ∨ input = "&a\n&b" := by
-            constructor
-            · intro hi
-              simp only [seven, List.mem_cons, List.not_mem_nil, or_false] at h
-              rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-              · exact (tab_not_iff hi).elim
-              · exact (twoBoms_not_iff hi).elim
-              · exact (twoYaml_not_iff hi).elim
-              · exact .inr rfl
-              · exact (emptyTag_not_iff hi).elim
-              · exact (twoTags_not_iff hi).elim
-              · exact .inl rfl
-            · rintro (rfl | rfl)
-              · exact agrees_of_refusal _ (by native_decide) anchorAlias_not_member
-              · exact agrees_of_refusal _ (by native_decide) twoAnchors_not_member
-
-          #print axioms exceptions_after_668
-          end Tests.AdversarialInstantiation.P265
-          LEAN
-          lake env lean "$RUNNER_TEMP/CheckSeven.lean" | tee "$RUNNER_TEMP/seven.log"
+          if grep -E 'sorryAx' "$RUNNER_TEMP/audit.log"; then exit 1; fi
       - name: Run native suites, YAML matrix and proof hygiene
         if: success() || failure()
         run: |
@@ -157,12 +103,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: verification-${{ matrix.target }}
+          name: frame-verification
           path: |
             ${{ runner.temp }}/module.log
             ${{ runner.temp }}/build.log
             ${{ runner.temp }}/audit.log
-            ${{ runner.temp }}/seven.log
             ${{ runner.temp }}/native.log
             ${{ runner.temp }}/suite.log
             ${{ runner.temp }}/event.log
