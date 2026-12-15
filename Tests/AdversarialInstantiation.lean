@@ -34294,6 +34294,23 @@ example {sp : SurfPos} {sc s_prep s'' : ScannerState} (h : ColonKey sp sc)
   · rw [h2] at h; cases h
   · rw [h3] at hl; cases hl
 
+/-- The empty scanner has a single reachable state. The frames and
+key alone admit steps from an unrelated input (see FrameSource). -/
+lemma emptyPrefix {sc : ScannerState} (path : ScanPrefix "" sc) : sc = StreamBridge.scanSeed "" := by
+  induction path with
+  | seed => rfl
+  | step _ h ih => rw [ih, P148.seedEmpty_none] at h; cases h
+
+lemma framesColonGapEmpty : FramesColonGap (fun _ => False) (fun _ => False) "" where
+  block := fun _ _ h _ _ _ _ _ path => by rw [emptyPrefix path, P148.seedEmpty_none] at h; cases h
+  flowOpen := fun _ _ h _ _ _ _ _ path => by rw [emptyPrefix path, P148.seedEmpty_none] at h; cases h
+  flowStep := fun _ _ _ _ _ h => h.elim
+  flowClose := fun _ _ _ _ _ _ h => h.elim
+
+example (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
+    TraceOf "" (tokenEvents tokens) :=
+  scan_trace_of_gap "" tokens framesColonGapEmpty.framesKeyGap.framesFlowGap.framesGap.gap h
+
 /-- The four adapters composed: a `FramesColonGap` is a `ScanTraceGap`, so a scan's events are a trace. -/
 example {KR KS : ScannerState → Prop} {input : String} (g : FramesColonGap KR KS input)
     (tokens : Array (Positioned YamlToken)) (h : scan input = .ok tokens) :
@@ -36107,6 +36124,227 @@ def g3 : Bool :=
   residual ["a: b", "a: b\nc: d", "? a\n: b", "[a]: b"] == (4, 0, 0, 1, 3, 0, 1)
 #guard g3
 end P271
+namespace Mapping
+/-! A nonempty instance of the repaired frame gap. Follow the actual
+scanner on `a: b`. The three steps exercise the key, the opening colon
+and the value. No flow step is reachable. -/
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.CouplingBridge
+open L4YAML.Proofs.Serialization.TokenEvents
+set_option maxRecDepth 8000
+set_option maxHeartbeats 4000000
+
+def step (s : ScannerState) := (scanNextToken s).toOption.join.getD s
+def prep (s : ScannerState) := ((scanNextToken_preprocess s).toOption.join.getD (s,'?')).1
+def start := scanSeed "a: b"
+def key := step start
+def colon := step key
+def value := step colon
+
+lemma moved {s t : ScannerState} (h : scanNextToken s = .ok (some t)) : t = step s := by
+  unfold step
+  rw [h]
+  rfl
+
+lemma doneScan : scanNextToken value = .ok none := by
+  have h : (match scanNextToken value with | .ok none => true | _ => false) = true := by decide +kernel
+  revert h
+  cases scanNextToken value with
+  | error => simp
+  | ok o => cases o <;> simp
+
+lemma pathCases {s : ScannerState} (path : ScanPrefix "a: b" s) :
+    s = start ∨ s = key ∨ s = colon ∨ s = value := by
+  induction path with
+  | seed => exact .inl rfl
+  | step _ h ih =>
+    rcases ih with rfl | rfl | rfl | rfl
+    · exact .inr (.inl (moved h))
+    · exact .inr (.inr (.inl (moved h)))
+    · exact .inr (.inr (.inr (moved h)))
+    · rw [doneScan] at h; cases h
+
+def falls (r : Except ScanError (Option ScannerState)) : Bool :=
+  match r with | .ok none => true | _ => false
+
+lemma fall {r : Except ScanError (Option ScannerState)} (h : falls r = true) : r = .ok none := by
+  cases r with
+  | error => cases h
+  | ok o => cases o <;> first | rfl | cases h
+
+def ad (s : ScannerState) :=
+  if s.allowDirectives then { s with allowDirectives := false, documentEverStarted := true } else s
+
+def route (s : ScannerState) (c : Char) (block : Bool) : Bool :=
+  match scanNextToken_preprocess s with
+  | .ok (some (p, d)) =>
+    d == c && !p.directivesPresent && (p.col != 0 || !atDocumentBoundary p) &&
+    falls (scanNextToken_dispatchStructural p c) && falls (scanNextToken_dispatchFlowIndicators (ad p) c) &&
+    match scanNextToken_dispatchBlockIndicators (ad p) c with
+    | .ok o => o.isSome == block
+    | _ => false
+  | _ => false
+
+lemma dispatch {s t : ScannerState} {c : Char} {block : Bool}
+    (h : scanNextToken s = .ok (some t)) (hr : route s c block = true) :
+    scanNextToken_preprocess s = .ok (some (prep s, c)) ∧
+      (if block then IndicatorStep (prep s) t c else ContentStep (prep s) t c) := by
+  unfold route at hr
+  split at hr
+  · rename_i p d hp
+    simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true', Bool.or_eq_true, bne_iff_ne] at hr
+    obtain ⟨⟨⟨⟨⟨rfl, hd⟩, hn⟩, hs⟩, hf⟩, hb⟩ := hr
+    have he : prep s = p := by unfold prep; rw [hp]; rfl
+    rw [he]
+    refine ⟨hp, ?_⟩
+    have hnb : (ad p).col = 0 → atDocumentBoundary (ad p) = false := by
+      have eq : atDocumentBoundary (ad p) = atDocumentBoundary p := by unfold ad; split <;> rfl
+      have ec : (ad p).col = p.col := by unfold ad; split <;> rfl
+      rw [eq, ec]
+      intro hz
+      exact hn.resolve_left (fun he => he hz)
+    unfold scanNextToken at h
+    simp only [hp, fall hs, bind, Except.bind, pure, Except.pure] at h
+    split at h <;> (try (simp at h; done))
+    split at h <;> (try (simp at h; done))
+    split at h <;> (try (simp at h; done))
+    split at h <;> (try (simp at h; done))
+    have hfl := fall hf
+    unfold ad at hfl hb
+    simp only [hfl] at h
+    cases hi : scanNextToken_dispatchBlockIndicators (ad p) d with
+    | error => unfold ad at hi; rw [hi] at hb; cases hb
+    | ok o =>
+      unfold ad at hi
+      rw [hi] at hb h
+      cases o with
+      | some x =>
+        simp at hb h
+        subst block; subst t
+        exact ⟨hd, hi⟩
+      | none =>
+        simp at hb
+        subst block
+        refine ⟨hd, hnb, ?_⟩
+        dsimp only at h
+        split at h <;> (try (simp at h; done))
+        split at h <;> (try (simp at h; done))
+        simp at h
+        subst t
+        assumption
+  · cases hr
+
+lemma noFinished {sp : SurfPos} {s : ScannerState} (h : P269.nodeLastB s = false) :
+    ¬ OpenFinished sp s := by
+  rintro ⟨_, _, _, _, _, _, t, he, hn⟩
+  unfold P269.nodeLastB at h
+  rw [he] at h
+  cases hv : t.val <;> simp [hv, YamlToken.isNodeBody] at h hn
+
+lemma firstContent {sp : SurfPos} : ¬ ContentResidue sp start (prep start) 'a' := by
+  rintro (h | ⟨m, _, _, _, _, _, _, hf, _, _, _, _, _, j, _, hj, _⟩ | ⟨h, -⟩)
+  · exact noFinished (by decide +kernel : P269.nodeLastB start = false) h
+  · have hz : L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf start = 0 := by decide +kernel
+    have := hf.2
+    omega
+  · simp at h
+
+lemma firstKey {sp : SurfPos} : ¬ KeyResidue sp start (prep start) := by
+  rintro (h | ⟨_, _, _, h⟩ | h | ⟨h, -⟩)
+  · exact noFinished (by decide +kernel : P269.nodeLastB start = false) h
+  · exact absurd h (by decide +kernel)
+  · obtain ⟨s, _, _, hs, -⟩ := id h
+    obtain ⟨pre, he, -⟩ := hs.input_prefix
+    have hn : '\t' ∉ start.input.toList := by decide +kernel
+    rw [he] at hn
+    exact P263.no_key_white hs (hs.col_eq.trans (by decide +kernel : start.col = 0))
+      (fun h => hn (List.mem_append_right _ h)) h
+  · exact absurd h (by decide +kernel)
+
+lemma lastContent {sp : SurfPos} : ¬ ContentResidue sp colon (prep colon) 'b' := by
+  rintro (h | ⟨m, s, p, mid, _, _, _, hf, _, hc, hp, hssl, hz, j, x, hj, hi, hw, he⟩ | ⟨h, -⟩)
+  · exact noFinished (by decide +kernel : P269.nodeLastB colon = false) h
+  · have h1 : L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf colon = 1 := by decide +kernel
+    have h2 := hf.2
+    have h3 := L4YAML.Proofs.StreamAccum.SIndent_col hi
+    have h4 := hp.col_eq.trans (by decide +kernel : (prep colon).col = 3)
+    rcases he with rfl | htab
+    · omega
+    · have hs : '\t' ∉ colon.input.toList := by decide +kernel
+      obtain ⟨pre, hpre, -⟩ := hc.input_prefix
+      rw [hpre] at hs
+      apply hs
+      apply List.mem_append_right
+      apply (L4YAML.Proofs.SurfaceSpan.sslComments_suffix hssl).subset
+      apply (L4YAML.Proofs.SurfaceSpan.sIndent_suffix hi).subset
+      exact List.mem_of_mem_head? htab
+  · simp at h
+
+/-- Three actual block transitions. The key and value are content steps
+off the residue. The colon inherits its key and opens a mapping. -/
+lemma gap : FramesColonGap (fun _ => False) (fun _ => False) "a: b" where
+  block := fun s t h _ _ _ _ _ path => by
+    rcases pathCases path with rfl | rfl | rfl | rfl
+    · obtain ⟨hp, hc⟩ := dispatch h (by decide +kernel : route start 'a' false = true)
+      have ht := moved h
+      subst t
+      constructor
+      · intro _ ask _ _
+        rcases ask _ _ hp hc with hr | hl
+        · exact (firstContent hr).elim
+        · exact absurd hl (by decide +kernel)
+      · intro ask _
+        rcases ask _ _ hp hc with h | h | h | h | h | h | h | ⟨h, -⟩
+        · cases h
+        · cases h
+        · cases h
+        · exact (h (by decide +kernel)).elim
+        · exact (firstContent h).elim
+        · exact (firstKey h).elim
+        · rcases h with hf | ⟨_, _, _, _, _, _, _, _, hf, _⟩
+          · exact (noFinished (by decide +kernel : P269.nodeLastB start = false) hf).elim
+          · exact absurd hf.1 (by decide +kernel)
+        · exact absurd h (by decide +kernel)
+    · obtain ⟨hp, hc⟩ := dispatch h (by decide +kernel : route key ':' true = true)
+      have ht := moved h
+      subst t
+      constructor
+      · intro _ _ _ ask
+        exact (P271.off_owed (by decide +kernel) (by decide +kernel) (by decide +kernel)
+          (fun l he => by
+            have hn : (prep key).explicitKeyLine = none := by decide +kernel
+            rw [hn] at he; cases he) (.inl (by decide +kernel)) (ask _ hp hc)).elim
+      · intro _ ha
+        exact absurd ha (by decide +kernel)
+    · obtain ⟨hp, hc⟩ := dispatch h (by decide +kernel : route colon 'b' false = true)
+      have ht := moved h
+      subst t
+      constructor
+      · intro _ ask _ _
+        rcases ask _ _ hp hc with hr | hl
+        · exact (lastContent hr).elim
+        · exact absurd hl (by decide +kernel)
+      · intro _ _ p _ he
+        rw [show scanNextToken_preprocess (step colon) = .ok none from
+          preprocess_none_of_scan_none doneScan] at he
+        cases he
+    · rw [doneScan] at h; cases h
+  flowOpen := fun _ _ h _ h1 _ _ _ path => by
+    have hz : ∀ s, ScanPrefix "a: b" s → s.flowLevel = 0 := by
+      intro s hs
+      rcases pathCases hs with rfl | rfl | rfl | rfl <;> decide +kernel
+    have := hz _ (path.step h)
+    omega
+  flowStep := fun _ _ _ _ _ h => h.elim
+  flowClose := fun _ _ _ _ _ _ h => h.elim
+
+example (ts : Array (Positioned YamlToken)) (h : scan "a: b" = .ok ts) :
+    TraceOf "a: b" (tokenEvents ts) :=
+  scan_trace_of_gap _ _ gap.framesKeyGap.framesFlowGap.framesGap.gap h
+
+end Mapping
+
 namespace P271Test
 def testColonGuard (state : IO.Ref TestCollector) : IO Unit := do
   check state "P271 G1 the 171 block `:` steps: the `IndicatorResidue` side's guard is up before 49, `OpenFinished` free under it before 0" P271.g1
