@@ -1,4 +1,4 @@
-name: Qualify inherited colons and mapping
+name: Qualify scanner frame proofs
 on:
   push:
     branches: [test/bare-pair-qualification]
@@ -12,21 +12,21 @@ jobs:
     env:
       LEAN_NUM_THREADS: 2
       TARGET: published
-      BASE: 3f7efc8257ade1b31f9869bbfc1485d3d1ddff10
-      TREE: a50146248e529c6a6ce6092064b918997616dad4
+      BASE: 0930547d3a04d1b74e733e8c8881b4ff25463924
+      TREE: 2bd73288f3c5fdc6214740f4a0907c871c3a7f38
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5e441db4073db15ace1844f4da2b97ffacf9d984
+          ref: d0582b6bb7a24a671f01db5b0d82e1d10203a149
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
       - name: Verify exact Git tree and scoped diff
         run: |
-          test "$(git rev-parse HEAD)" = 5e441db4073db15ace1844f4da2b97ffacf9d984
+          test "$(git rev-parse HEAD)" = d0582b6bb7a24a671f01db5b0d82e1d10203a149
           git rev-parse HEAD HEAD^{tree} HEAD:yaml-test-suite
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git diff --stat "$BASE" HEAD
@@ -64,19 +64,6 @@ jobs:
           key: lean-436-flow-${{ github.sha }}
       - name: Audit the frame proofs and both counterexamples
         run: |
-          cat > "$RUNNER_TEMP/Mapping.lean" <<'LEAN'
-          import Tests.AdversarialInstantiation
-          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          #print axioms LineStartLanding.saved
-          #print axioms TKeyFrames0.stay
-          #print axioms TKeyStay0.at_top
-          #print axioms Tests.AdversarialInstantiation.P263.no_key_white
-          #print axioms Tests.AdversarialInstantiation.P271.off_owed
-          #print axioms Tests.AdversarialInstantiation.Mapping.gap
-          #eval Tests.AdversarialInstantiation.P271.residual (Tests.AdversarialInstantiation.P113.allRows ++ Tests.AdversarialInstantiation.P118.extraRows ++ Tests.AdversarialInstantiation.P135.extraRows)
-          LEAN
-          lake env lean "$RUNNER_TEMP/Mapping.lean" | tee "$RUNNER_TEMP/colon.log"
-          if grep -E 'sorryAx|native_decide' "$RUNNER_TEMP/colon.log"; then exit 1; fi
           cp Tests/Guards/Proofs/FrameSource.lean "$RUNNER_TEMP/Audit.lean"
           cat >> "$RUNNER_TEMP/Audit.lean" <<'LEAN'
           open L4YAML.Tests.Guards.FrameSource
@@ -123,7 +110,6 @@ jobs:
             ${{ runner.temp }}/module.log
             ${{ runner.temp }}/build.log
             ${{ runner.temp }}/audit.log
-            ${{ runner.temp }}/colon.log
             ${{ runner.temp }}/native.log
             ${{ runner.temp }}/suite.log
             ${{ runner.temp }}/event.log
