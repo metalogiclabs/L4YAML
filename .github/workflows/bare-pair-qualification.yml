@@ -181,7 +181,7 @@ jobs:
             (List.range 100).flatMap fun i => (List.range 100).map fun j =>
               "[[" ++ toString i ++ "], {k: v}]: [{v: " ++ toString j ++ "}]"
           def miss (i : String) : String := Id.run do
-            let mut s := scanSeed i
+            let mut s := L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanSeed i
             let mut plain := false
             for _ in [:(i.utf8ByteSize + 1) * 4] do
               match scanNextToken s with
