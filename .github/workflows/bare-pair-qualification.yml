@@ -13,20 +13,20 @@ jobs:
       LEAN_NUM_THREADS: 2
       TARGET: published
       BASE: 1d085e2fcb3e7467991233f0ecbfbfbcef199d72
-      TREE: da709aa4928df6cbfb7d2c7ef9acb4ed916e8fba
+      TREE: e534af9b30b3a2acb5c3e2f357b6652572832b83
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 71a8dd15865b1014b73871daa91be9977e04eff6
+          ref: beb59f5c251708d9b61d90707265d2227d1a85a4
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
       - name: Verify exact Git tree and scoped diff
         run: |
-          test "$(git rev-parse HEAD)" = 71a8dd15865b1014b73871daa91be9977e04eff6
+          test "$(git rev-parse HEAD)" = beb59f5c251708d9b61d90707265d2227d1a85a4
           git rev-parse HEAD HEAD^{tree} HEAD:yaml-test-suite
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git diff --stat "$BASE" HEAD
@@ -44,7 +44,7 @@ jobs:
             .lake/build/ir
           key: lean-436-flow-${{ github.sha }}
           restore-keys: |
-            lean-436-flow-cd65ea766fdc8951ab626f8d731c9beb834032a2
+            lean-436-flow-9ae4b1f46119fc2177fd9a7f343666c61a2adabe
             lean-436-flow-
             flow-termination-
       - name: Build library, full adversarial module, guards and executables
@@ -71,6 +71,8 @@ jobs:
           #print axioms FrameCheck.handles_iff
           #print axioms FrameCheck.gap
           #print axioms FrameCheck.key_landing
+          #print axioms FrameCheck.stay_frames
+          #print axioms FrameCheck.no_under
           #print axioms FrameCheck.token_sound
           #print axioms FrameCheck.sound
           #print axioms FrameCheck.flow_key
@@ -80,9 +82,17 @@ jobs:
           head -5 "$RUNNER_TEMP/audit.log"
           grep -E "^'" "$RUNNER_TEMP/audit.log"
           if grep -E 'sorryAx' "$RUNNER_TEMP/audit.log"; then exit 1; fi
-          for thm in key_landing gap token_sound; do
+          for thm in key_landing no_under token_sound; do
             grep -F "FrameCheck.$thm' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/audit.log"
           done
+          python3 - "$RUNNER_TEMP/audit.log" <<'PY'
+          import hashlib,re,sys
+          a=open(sys.argv[1]).read()
+          r=set(re.findall(r'L4YAML[^\s,\]]+native_decide[^\s,\]]+',a))
+          d=hashlib.sha256('\n'.join(sorted(r)).encode()).hexdigest()
+          print(len(r), d)
+          assert len(r)==73 and d=='44a5631f052fa9fd6abd05c264bacd265e24f5d20e7185e3f50d9576c528f52b'
+          PY
       - name: Verify pinned suite including every mapping-key residual
         run: |
           test "$(git rev-parse HEAD:yaml-test-suite)" = 478062b90533880678b1c9243891957c0f2a1b2b
@@ -113,7 +123,7 @@ jobs:
           assert len(rows)==406 and len(set((r[0],r[1]) for r in rows))==406
           assert sum(n for s,n in counts.items() if s[0]=='1')==311
           assert all(s[:3] in ('111','000') and (s[-1]=='0' or s=='111111') for s in counts)
-          assert counts['111111']==132
+          assert counts=={'111111':242, '000010':90, '111010':42, '111000':15, '111100':12, '000110':2, '000000':2, '000100':1}
           PY
       - name: Exercise the 792 rows, both upstream generators and 10000 nested pairs
         run: |
@@ -152,9 +162,9 @@ jobs:
           #eval score deep
           LEAN
           lake env lean "$RUNNER_TEMP/Replay.lean" | tee "$RUNNER_TEMP/replay.log"
-          grep -Fx '(792, 599, 423, 383, 0)' "$RUNNER_TEMP/replay.log"
-          grep -Fx '(18279, 6036, 5950, 5511, 0)' "$RUNNER_TEMP/replay.log"
-          grep -Fx '(41370, 6568, 4387, 3504, 0)' "$RUNNER_TEMP/replay.log"
+          grep -Fx '(792, 599, 566, 487, 0)' "$RUNNER_TEMP/replay.log"
+          grep -Fx '(18279, 6036, 6027, 5588, 0)' "$RUNNER_TEMP/replay.log"
+          grep -Fx '(41370, 6568, 5425, 4329, 0)' "$RUNNER_TEMP/replay.log"
           grep -Fx '(13, 13, 13, 13, 0)' "$RUNNER_TEMP/replay.log"
           grep -Fx '(10000, 10000, 10000, 10000, 0)' "$RUNNER_TEMP/replay.log"
       - name: Compare tag tests in the same Lean interpreter

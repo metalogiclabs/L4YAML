@@ -295,11 +295,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Re-pinned at item 672: `KeyWhiteRun` in (population +1, def +1, unreached +1, A-campaign +1); A-orphan
 -- 93 → 92 (shrink-only, down): `LineStartLanding.offset_le` left the orphan list, `P272.keyWhiteRun_offsets`
 -- being its first named caller.
+-- Item 672 already accounts for LineStartLanding.offset_le. Four more orphans now have callers.
 -- ScanPrefix and its constructors plus four colon lemmas add seven campaign declarations.
 -- The frame and empty-input tests use the adapters. TKeyStay0.at_top uses
 -- ScannerSurfCorr.currentIndent_nonneg, moving it from the roster to test-only.
 def expectedDeadCensus : String :=
-  "population=14638 thm=10624 def=2611 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6289 thm=4494 A-campaign=1489 A-orphan=89 C-api=1244 D-test-only=482 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14638 thm=10624 def=2611 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6289 thm=4494 A-campaign=1489 A-orphan=88 C-api=1244 D-test-only=482 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
