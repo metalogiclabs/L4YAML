@@ -293,8 +293,9 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- +3, unreached +3, A-campaign +3; called by the content steps and `flow_fold_step`, themselves unreached).
 -- No directed move against item 663's pin.
 -- KeyWhite, the two save lemmas and the two mapping lemmas add five campaign declarations.
+-- TKeyStay0.at_top consumes ScannerSurfCorr.currentIndent_nonneg, removing one cluster root.
 def expectedDeadCensus : String :=
-  "population=14635 thm=10624 def=2611 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6286 thm=4494 A-campaign=1486 A-orphan=93 C-api=1244 D-test-only=481 B-roster=3075 thm=2815 cluster-roots=1452"
+  "population=14635 thm=10624 def=2611 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6286 thm=4494 A-campaign=1486 A-orphan=93 C-api=1244 D-test-only=481 B-roster=3075 thm=2815 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
