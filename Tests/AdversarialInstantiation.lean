@@ -36886,15 +36886,22 @@ def block (s t : ScannerState) : Bool :=
   let skip := t.simpleKeyAllowed || clear t
   (route s ':' true && inherited s p && skip) ||
   (route s c true && (c == '-' || c == '?') && !P269.nodeLastB s && s.needIndentCheck && above p && skip) ||
-  (route s c false && landing s p && c != '&' && c != '!' && c != '*' &&
+  (route s c false && landing s p && (s.col == 0 || (c != '&' && c != '!')) && c != '*' &&
     (skip || (rootKey s p && c != '|' && c != '>' && t.line == p.line)))
 
 def opening (s : ScannerState) : Bool :=
   !s.directivesPresent && (goOut s.tokens.toList []).2.isEmpty && landing s (prep s)
 
+def marker (s : ScannerState) : Bool :=
+  match scanNextToken_preprocess s with
+  | .ok (some (p, _)) =>
+    !s.directivesPresent && p.col == 0 && (atDocumentStart p || atDocumentEnd p)
+  | _ => false
+
 def permitted (s t : ScannerState) (plain : Bool) : Bool :=
   if s.flowLevel = 0 then
-    if t.flowLevel = 0 then block s t else opening s
+    if t.flowLevel = 0 then block s t || (marker s && (t.simpleKeyAllowed || clear t))
+    else opening s
   else if t.flowLevel = 0 then t.col != 0 && (!plain || clear t)
   else true
 
@@ -37012,7 +37019,8 @@ def controls : Bool :=
   ([0, 1, 2, 3, 4, 5, 6].map fun n => walk n (scanSeed "[a]: b") false) ==
     [false, false, false, false, false, false, true] &&
   ["", "a", "a: b", "[]", "{}", "[a]", "[a]: b", "{a: b}: [c]", "[[a], {b: c}]: [d]",
-   "[a]:", "[a]: []", "[a]: {b: c}", "a: [b]", "- a", "- [a]", "?"].all accepts &&
+   "[a]:", "[a]: []", "[a]: {b: c}", "a: [b]", "- a", "- [a]", "?",
+   "---", "...", "--- a", "&x a", "!!str a", "!t a", "a\n..."].all accepts &&
   ["[", "[a", "[a]: ["].all (fun i => frames i && !accepts i) &&
   ["]", "k:\n[a]", "&a\n*a", "&a\n&b", "a: b: c", "\ta"].all (fun i => !accepts i) &&
   !accepts "a: b\nc: d" && (parseYaml "a: b\nc: d").toOption.isSome
@@ -37027,7 +37035,8 @@ def census (xs : List String) : Nat × Nat :=
   let yes := xs.filter accepts
   (yes.length, (yes.filter fun i => (parseYaml i).toOption.isNone).length)
 
-#guard census rows == (276, 0)
+#guard census rows == (375, 0)
+
 /-- A successful transition inherits the rest of the check. -/
 lemma advance {n : Nat} {s t : ScannerState} {b : Bool}
     (ok : walk n s b = true) (h : scanNextToken s = .ok (some t)) :
@@ -37111,6 +37120,45 @@ lemma no_colon {sp : SurfPos} {s p : ScannerState}
   apply P271.off_owed ho hk (above_lt hr) _ he
   intro l hl
   simpa [hl] using hq
+open L4YAML.Proofs.CouplingBridge (gstar_gchar_col_le)
+open L4YAML.Proofs.StreamAccum (gplus_gchar_col_lt)
+
+/-- Even if separation crossed a line, the last property consumed a
+nonempty run on that line. It cannot have left the cursor at column zero. -/
+lemma properties_col {n : Nat} {a b : SurfPos} {ev : List Event}
+    (h : TCNsProperties n .flowOut a b ev) : 0 < b.col := by
+  have anchor {x y : SurfPos} (ha : SCNsAnchorProperty x y) : 0 < y.col := by
+    cases ha with
+    | mk _ _ _ hp _ => exact Nat.lt_of_le_of_lt (Nat.zero_le _) (gplus_gchar_col_lt hp)
+  have tag {x y : SurfPos} (ht : SCNsTagProperty x y) : 0 < y.col := by
+    cases ht with
+    | verbatim _ _ _ _ _ _ _ hl _ => cases hl; exact Nat.succ_pos _
+    | secondary _ _ _ hg _ _ => exact Nat.lt_of_lt_of_le (Nat.succ_pos _) (gstar_gchar_col_le hg)
+    | named _ _ _ _ _ _ hl hg _ _ =>
+      cases hl
+      exact Nat.lt_of_lt_of_le (Nat.succ_pos _) (gstar_gchar_col_le hg)
+    | nonSpecific => exact Nat.succ_pos _
+    | primary _ _ _ hp _ _ => exact Nat.lt_of_le_of_lt (Nat.zero_le _) (gplus_gchar_col_lt hp)
+  cases h with
+  | tagFirst _ _ _ _ _ ht ho =>
+    cases ho with
+    | none => exact tag ht.1
+    | some _ _ _ hs => cases hs with | mk _ _ _ _ _ _ ha => exact anchor ha.1
+  | anchorFirst _ _ _ _ _ ha ho =>
+    cases ho with
+    | none => exact anchor ha.1
+    | some _ _ _ hs => cases hs with | mk _ _ _ _ _ _ ht => exact tag ht.1
+
+lemma no_content {sp : SurfPos} {s p : ScannerState} {c : Char} (hl : landing s p = true)
+    (hz : s.col = 0 ∨ (c ≠ '&' ∧ c ≠ '!')) (ha : c ≠ '*') : ¬ ContentResidue sp s p c := by
+  rintro (hf | hu | ⟨hc, _, _, _, _, hcor, hp⟩)
+  · simp only [landing, Bool.and_eq_true, Bool.not_eq_true'] at hl
+    exact noFinished hl.1.1 hf
+  · exact no_under hl hu
+  · rcases hz with hz | ⟨h1, h2⟩
+    · exact (Nat.ne_of_gt (properties_col hp)) (hcor.col_eq.trans hz)
+    · exact hc.elim h1 (fun h => h.elim h2 ha)
+
 
 lemma block_ok {sp : SurfPos} {s t : ScannerState} (ok : block s t = true)
     (h : scanNextToken s = .ok (some t)) :
@@ -37120,7 +37168,7 @@ lemma block_ok {sp : SurfPos} {s t : ScannerState} (ok : block s t = true)
     (∃ p c, scanNextToken_preprocess s = .ok (some (p, c)) ∧ ContentStep p t c ∧
       ¬ ContentResidue sp s p c ∧ p.currentIndent < (p.col : Int)) := by
   simp only [block, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true', bne_iff_ne] at ok
-  rcases ok with (⟨⟨hr, hk⟩, -⟩ | ⟨⟨⟨⟨⟨hr, hc⟩, hn⟩, hi⟩, ha⟩, -⟩) | ⟨⟨⟨⟨⟨hr, hl⟩, h1⟩, h2⟩, h3⟩, -⟩
+  rcases ok with (⟨⟨hr, hk⟩, -⟩ | ⟨⟨⟨⟨⟨hr, hc⟩, hn⟩, hi⟩, ha⟩, -⟩) | ⟨⟨⟨⟨hr, hl⟩, hz⟩, h3⟩, -⟩
   · obtain ⟨hp, hd⟩ := dispatch h hr
     exact .inl ⟨_, hp, hd, no_colon hk⟩
   · obtain ⟨hp, hd⟩ := dispatch h hr
@@ -37128,11 +37176,7 @@ lemma block_ok {sp : SurfPos} {s t : ScannerState} (ok : block s t = true)
   · obtain ⟨hp, hd⟩ := dispatch h hr
     have hl' := hl
     simp only [landing, Bool.and_eq_true, Bool.not_eq_true'] at hl'
-    refine .inr (.inr ⟨_, _, hp, hd, ?_, above_lt hl'.1.2⟩)
-    rintro (hf | hu | ⟨hc, -⟩)
-    · exact noFinished hl'.1.1 hf
-    · exact no_under hl hu
-    · exact hc.elim h1 (fun h => h.elim h2 h3)
+    exact .inr (.inr ⟨_, _, hp, hd, no_content hl hz h3, above_lt hl'.1.2⟩)
 
 lemma block_key {sp : SurfPos} {s t : ScannerState} (ok : block s t = true)
     (h : scanNextToken s = .ok (some t))
@@ -37142,7 +37186,7 @@ lemma block_key {sp : SurfPos} {s t : ScannerState} (ok : block s t = true)
   · exact clear_key hclear
   simp only [block, ha, show clear t = false by simpa using hclear, Bool.or_false, Bool.and_false,
     Bool.false_or, Bool.and_eq_true, beq_iff_eq, bne_iff_ne] at ok
-  obtain ⟨⟨⟨⟨⟨hr, hl⟩, h1⟩, h2⟩, h3⟩, ⟨⟨hk, h4⟩, h5⟩, he⟩ := ok
+  obtain ⟨⟨⟨⟨hr, hl⟩, hz⟩, h3⟩, ⟨⟨hk, h4⟩, h5⟩, he⟩ := ok
   obtain ⟨hp, hd⟩ := dispatch h hr
   obtain ⟨hkey, hind, hlt⟩ := root_key (sp := sp) (c := (prep s).peek?.getD ' ') hk
   exfalso
@@ -37151,13 +37195,46 @@ lemma block_key {sp : SurfPos} {s t : ScannerState} (ok : block s t = true)
   · exact h4 h
   · exact h5 h
   · exact h he
-  · rcases h with hf | hu | ⟨hc, -⟩
-    · exact noFinished (by simp only [landing, Bool.and_eq_true, Bool.not_eq_true'] at hl; exact hl.1.1) hf
-    · exact no_under hl hu
-    · exact hc.elim h1 (fun h => h.elim h2 h3)
+  · exact no_content hl (by simpa only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, bne_iff_ne] using hz) h3 h
   · exact hkey h
   · exact hind h
   · omega
+lemma marker_step {s t : ScannerState} (h : scanNextToken s = .ok (some t)) (hm : marker s = true) :
+    ∃ p c, scanNextToken_preprocess s = .ok (some (p, c)) ∧ MarkerStep p t ∧ s.directivesPresent = false := by
+  unfold marker at hm
+  split at hm
+  · rename_i p c hp
+    simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, Bool.not_eq_true'] at hm
+    obtain ⟨⟨hd, hz⟩, hm⟩ := hm
+    refine ⟨p, c, hp, ?_, hd⟩
+    unfold scanNextToken at h
+    simp only [hp, bind, Except.bind, pure, Except.pure] at h
+    split at h <;> (try contradiction)
+    split at h <;> (try contradiction)
+    cases hs : scanNextToken_dispatchStructural p c with
+    | error => simp [hs] at h
+    | ok u =>
+      have hu : ∃ x, u = some x ∧ MarkerStep p x := by
+        unfold scanNextToken_dispatchStructural at hs
+        simp only [bind, Except.bind, pure, Except.pure, hz, beq_self_eq_true, Bool.true_and] at hs
+        split at hs <;> (try contradiction)
+        split at hs <;> (try contradiction)
+        split at hs
+        · rename_i ha
+          exact ⟨_, (Except.ok.inj hs).symm, .inl ⟨ha, rfl⟩⟩
+        · rename_i ha
+          have he := hm.resolve_left ha
+          simp only [he, ite_true] at hs
+          cases hd' : scanDocumentEnd p with
+          | error => simp [hd'] at hs
+          | ok x =>
+            simp only [hd', Except.ok.injEq] at hs
+            exact ⟨x, hs.symm, .inr ⟨he, hd'⟩⟩
+      obtain ⟨x, rfl, hx⟩ := hu
+      simp only [hs, Except.ok.injEq, Option.some.injEq] at h
+      exact h ▸ hx
+  · contradiction
+
 
 /-- The block and flow witnesses come from checks on scanner states.
 No bound on collection nesting occurs in the statement. -/
@@ -37166,15 +37243,21 @@ lemma gap {input : String} (ok : frames input = true) :
   block := fun s t h h0 ht _ _ _ path => by
     obtain ⟨_, _, hw⟩ := reached ok path
     have hb := (advance hw h).1
-    simp only [permitted, h0, ht, ite_true] at hb
-    refine ⟨?_, block_key hb h⟩
-    intro _ content indicator colon
-    exfalso
-    rcases block_ok (sp := ⟨input.toList, 0⟩) hb h with
-      ⟨_, hp, hi, hn⟩ | ⟨_, _, hp, hi, hc, hn, hl⟩ | ⟨_, _, hp, hi, hn, hl⟩
-    · exact hn (colon _ hp hi)
-    · exact (Int.not_le.mpr hl) ((indicator _ _ hp hi hc).resolve_left hn)
-    · exact (Int.not_le.mpr hl) ((content _ _ hp hi).resolve_left hn)
+    simp only [permitted, h0, ht, ite_true, Bool.or_eq_true, Bool.and_eq_true] at hb
+    rcases hb with hb | ⟨hm, skip⟩
+    · refine ⟨?_, block_key hb h⟩
+      intro _ content indicator colon
+      exfalso
+      rcases block_ok (sp := ⟨input.toList, 0⟩) hb h with
+        ⟨_, hp, hi, hn⟩ | ⟨_, _, hp, hi, hc, hn, hl⟩ | ⟨_, _, hp, hi, hn, hl⟩
+      · exact hn (colon _ hp hi)
+      · exact (Int.not_le.mpr hl) ((indicator _ _ hp hi hc).resolve_left hn)
+      · exact (Int.not_le.mpr hl) ((content _ _ hp hi).resolve_left hn)
+    · obtain ⟨p, c, hp, hi, hd⟩ := marker_step h hm
+      refine ⟨?_, fun _ ht => clear_key (skip.resolve_left (by simp [ht]))⟩
+      intro pending _ _ _
+      have := pending p c hp hi
+      simp [hd] at this
   flowOpen := fun s t h h0 ht _ _ _ path => by
     obtain ⟨_, _, hw⟩ := reached ok path
     obtain ⟨ha, hb⟩ := advance hw h

@@ -13,20 +13,20 @@ jobs:
       LEAN_NUM_THREADS: 2
       TARGET: published
       BASE: 67926cf67967649afa9a27b1f7a1cd2754bb8f46
-      TREE: 4d5fa03794889840d1a3e7f286b041f7677eb511
+      TREE: 615c607174cc25fbf5e5d7139df7c203d2a2197a
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 70fc2e9c8505b42469c15aa18ab6f75a72d52606
+          ref: 619cc20c5ecb79d2b122b45852cb4fca7c644bb5
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
       - name: Verify exact Git tree and scoped diff
         run: |
-          test "$(git rev-parse HEAD)" = 70fc2e9c8505b42469c15aa18ab6f75a72d52606
+          test "$(git rev-parse HEAD)" = 619cc20c5ecb79d2b122b45852cb4fca7c644bb5
           git rev-parse HEAD HEAD^{tree} HEAD:yaml-test-suite
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git diff --stat "$BASE" HEAD
@@ -44,7 +44,7 @@ jobs:
             .lake/build/ir
           key: lean-436-flow-${{ github.sha }}
           restore-keys: |
-            lean-436-flow-ab0793972763be94cbaa6c74e64412422d5b67e3
+            lean-436-flow-a8f5246328ec0ab7748c1c7a90e9d3e24d0a3acb
             lean-436-flow-
             flow-termination-
       - name: Build library, full adversarial module, guards and executables
@@ -106,12 +106,54 @@ jobs:
           #eval score P260.gridRows
           #eval score P164.allWords
           #eval score pairs
+
+          def nested : Nat → String → String
+            | 0, s => s
+            | n+1, s => nested n (if n % 2 == 0 then "[" ++ s ++ "]" else "{k: " ++ s ++ "}")
+
+          def deep : List String := [0,1,2,4,8,16,24,32,48,64,80,96,128].map fun n => nested n "a" ++ ": [b]"
+          #eval score deep
           LEAN
           lake env lean "$RUNNER_TEMP/Replay.lean" | tee "$RUNNER_TEMP/replay.log"
-          grep -Fx '(792, 599, 297, 276, 0)' "$RUNNER_TEMP/replay.log"
-          grep -Fx '(18279, 6036, 5268, 4900, 0)' "$RUNNER_TEMP/replay.log"
-          grep -Fx '(41370, 6568, 3471, 2710, 0)' "$RUNNER_TEMP/replay.log"
+          grep -Fx '(792, 599, 415, 375, 0)' "$RUNNER_TEMP/replay.log"
+          grep -Fx '(18279, 6036, 5950, 5511, 0)' "$RUNNER_TEMP/replay.log"
+          grep -Fx '(41370, 6568, 4381, 3500, 0)' "$RUNNER_TEMP/replay.log"
+          grep -Fx '(13, 13, 13, 13, 0)' "$RUNNER_TEMP/replay.log"
           grep -Fx '(10000, 10000, 10000, 10000, 0)' "$RUNNER_TEMP/replay.log"
+      - name: Compare tag tests in the same Lean interpreter
+        run: |
+          cat > "$RUNNER_TEMP/Compare.lean" <<'LEAN'
+          import Tests.AdversarialInstantiation
+          open L4YAML L4YAML.Scanner L4YAML.TokenParser
+          open Tests.AdversarialInstantiation Tests.AdversarialInstantiation.FrameCheck
+          open Tests.AdversarialInstantiation.P265 (tagsBuiltin)
+          @[noinline] def trial (f : List Char → Bool) (xs : Array (List Char)) (reps : Nat) : IO Nat := do
+            let mut n := 0
+            let a ← IO.monoNanosNow
+            for _ in [:reps] do
+              for x in xs do
+                if f x then n := n+1
+            let b ← IO.monoNanosNow
+            if n != reps * xs.size then throw (IO.userError "control mismatch")
+            return b-a
+          def main : IO Unit := do
+            for n in [32,64,128] do
+              let rows := #["a", "!!str ", "!<local> ", "k: [a, b] # "].map fun pfx =>
+                pfx.toList ++ List.replicate (n-pfx.length) 'x'
+              let _ ← trial handles rows 5
+              let _ ← trial tagsBuiltin rows 1
+              for i in [:5] do
+                let (a,b) ← if i % 2 == 0 then do
+                  let a ← trial tagsBuiltin rows 1
+                  let b ← trial handles rows 100
+                  pure (a,b)
+                else do
+                  let b ← trial handles rows 100
+                  let a ← trial tagsBuiltin rows 1
+                  pure (a,b)
+                IO.println s!"{n} {i} {a} {b} {a * 100 / b}"
+          LEAN
+          lake env lean --run "$RUNNER_TEMP/Compare.lean" | tee "$RUNNER_TEMP/compare.log"
       - name: Run native suites, YAML matrix and proof hygiene
         if: success() || failure()
         run: |
@@ -150,6 +192,8 @@ jobs:
             ${{ runner.temp }}/build.log
             ${{ runner.temp }}/audit.log
             ${{ runner.temp }}/Replay.lean
+            ${{ runner.temp }}/Compare.lean
+            ${{ runner.temp }}/compare.log
             ${{ runner.temp }}/replay.log
             ${{ runner.temp }}/native.log
             ${{ runner.temp }}/suite.log
