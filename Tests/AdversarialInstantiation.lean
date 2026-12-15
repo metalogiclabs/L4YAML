@@ -30047,9 +30047,7 @@ lemma aB_open {p1 t1 p2 s2 : ScannerState}
     TFrames0 ⟨aB.toList, 0⟩ s2 ∨
       (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p2 sp_prep ∧ sp_prep.col = p2.col ∧
         ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
-      ∃ sp_prep sp_l, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p1 sp_prep ∧ GStar SSWhite sp_l sp_prep ∧
-        (sp_l.col ≠ 0 ∨ ∃ sa sb, GStar SSWhite sp_l sa ∧ SSWhite sa sb ∧ sa.chars.head? = some '\t' ∧
-          GStar SSWhite sb sp_prep) := by
+      KeyWhite (scanSeed aB) p1 := by
   have he1 := P205.prepS_eq h_pre1
   have ht1 : t1 = s1 := by
     have h := h_c1.2.2
@@ -34588,11 +34586,26 @@ def g1 : Bool := corpus.1 == 171 && corpus.2.1 + corpus.2.2.1 == 171 && corpus.2
 -- control: a `:` at a line's start is not refuted by offsets, one on its key's line is
 def g2 : Bool := sides ["? a\n: b"] == (1, 0, 1, 1, 1) && sides ["a: b"] == (1, 1, 0, 0, 0)
 
-/-- Not fixed here: `KeyResidue`'s white-run side holds at every landing off column 0, on the empty
-run from the landing itself. -/
-lemma keyResidue_vacuous {sp : SurfPos} {sc s_prep : ScannerState} {sp_prep : SurfPos}
-    (h : ScannerSurfCorr s_prep sp_prep) (hc : s_prep.col ≠ 0) : KeyResidue sp sc s_prep :=
-  .inr (.inr (.inl ⟨sp_prep, sp_prep, h, .nil _, .inl (by rw [h.col_eq]; exact hc)⟩))
+/-- The former white-run side could always use the landing itself. -/
+lemma old_key_white_vacuous {s_prep : ScannerState} {sp_prep : SurfPos}
+    (h : ScannerSurfCorr s_prep sp_prep) (hc : s_prep.col ≠ 0) :
+    ∃ p l, ScannerSurfCorr s_prep p ∧ GStar SSWhite l p ∧ l.col ≠ 0 :=
+  ⟨sp_prep, sp_prep, h, .nil _, by rw [h.col_eq]; exact hc⟩
+
+/-- A park at column zero cannot supply the same-line side. If its suffix
+has no tab, the indentation side is impossible too. -/
+lemma no_key_white {sc p : ScannerState} {s : SurfPos}
+    (hs : ScannerSurfCorr sc s) (hz : s.col = 0) (ht : '\t' ∉ s.chars) :
+    ¬ KeyWhite sc p := by
+  rintro ⟨a, b, l, ha, -, -, h⟩
+  obtain rfl := ScannerSurfCorr_unique ha hs
+  rcases h with ⟨rfl, hn⟩ | ⟨hsub, x, y, hx, -, head, -⟩
+  · exact hn hz
+  · obtain ⟨ws, he, -⟩ := whites_chars_col hx
+    apply ht
+    apply hsub.subset
+    rw [he]
+    exact List.mem_append_right _ (List.mem_of_mem_head? head)
 end P263
 namespace P263Test
 def testColonSide (state : IO.Ref TestCollector) : IO Unit := do
@@ -35891,7 +35904,7 @@ def vac (sc : ScannerState) : Bool :=
     | none => false
 
 /-- Per arm of the block steps: (steps; park state where `openFinished_vacuous` applies; of those, on a
-non-empty white run; landing off column 0, where `keyResidue_vacuous` applies). -/
+non-empty white run; landing off column 0, where the former whitespace side was free). -/
 def tally (rows : List String) : List (String × Nat × Nat × Nat × Nat) := Id.run do
   let mut m : List (String × Nat × Nat × Nat × Nat) := []
   for s in rows do
@@ -35912,7 +35925,7 @@ def tally (rows : List String) : List (String × Nat × Nat × Nat × Nat) := Id
   return m
 def corpus := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- the 1260 block steps: `OpenFinished` holds outright before 477 (337 content, 125 `:`, 13 `-`, 2 `?`),
--- 355 of them across a white run; 529 landings are off column 0 (`P263.keyResidue_vacuous`)
+-- 355 of them across a white run; 529 landings are off column 0 (`P263.old_key_white_vacuous`)
 #guard corpus == [("content", 666, 337, 337, 368), ("colon", 171, 125, 3, 127), ("docStart", 115, 0, 0, 0),
   ("docEnd", 97, 0, 0, 0), ("dash", 118, 13, 13, 31), ("question", 29, 2, 2, 3), ("directive", 64, 0, 0, 0)]
 #guard tally ["a: b", "a: # c\n  b", "a:\tb", "- a\n- b", "a:  b"] ==
@@ -36003,22 +36016,31 @@ example {sp_start : SurfPos} {sc s_prep : ScannerState}
   · exact h1 h
   · rw [h2] at h; cases h
   · omega
-/-- `ColonOwed` there is one of its four key sides: no `IndicatorResidue`, no landing left. -/
-example {sp_start : SurfPos} {sc s_prep : ScannerState}
-    (h1 : s_prep.simpleKey.pos.offset ≠ s_prep.offset) (h2 : s_prep.simpleKey.possible = true)
-    (h3 : s_prep.currentIndent < (s_prep.col : Int)) (h : ColonOwed sp_start sc s_prep) :
-    (∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) ∨
-      (∃ pr, TKeyFrames0 pr sp_start sc) ∨ (∃ pr, TKeyStay0 pr sp_start sc) ∨
-      LineStartLanding sc s_prep := by
-  rcases h with ⟨-, h | h | h⟩ | ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩ | h
-  · exact absurd h h1
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+
+/-- An inherited key opens a level or continues the top mapping. Either
+route rules out every remaining side unless a different line owns a question. -/
+lemma off_owed {sp : SurfPos} {sc p : ScannerState}
+    (h1 : p.simpleKey.pos.offset ≠ p.offset) (h2 : p.simpleKey.possible = true)
+    (h3 : p.currentIndent < (p.col : Int))
+    (hq : ∀ l, p.explicitKeyLine = some l → l = p.line)
+    (hk : p.currentIndent < (p.simpleKey.pos.col : Int) ∨
+      (levelsOf sc).head? = some (FrameLevel.map sc.simpleKey.pos.col)) :
+    ¬ ColonOwed sp sc p := by
+  rintro (⟨-, h | h | h⟩ | ⟨h, -⟩ | ⟨-, l, hl, hn⟩ | ⟨-, hn, ht⟩)
+  · exact h1 h
   · rw [h2] at h; cases h
   · omega
   · omega
-  · exact .inl h
-  · exact .inr (.inl h)
-  · exact .inr (.inr (.inl h))
-  · exact .inr (.inr (.inr h))
+  · exact hn (hq l hl)
+  · apply ht
+    have he := hk.resolve_left hn
+    cases h : levelsOf sc with
+    | nil => rw [h] at he; cases he
+    | cons v vs =>
+      rw [h] at he
+      exact ⟨vs, by rw [show v = _ from Option.some.inj he]⟩
+
 /-- The side's guard, read at the landing. -/
 def guardB (prep : ScannerState) : Bool :=
   prep.simpleKey.pos.offset == prep.offset || !prep.simpleKey.possible ||
@@ -36056,11 +36078,40 @@ def g1 : Bool := corpus == (171, 49, 0, 24, 49, 0, 122)
 def g2 : Bool := tally ["a: b"] == (1, 0, 0, 0, 0, 0, 1) && tally ["? a\n: b"] == (1, 1, 0, 1, 1, 0, 0) &&
   tally ["[a]: b"] == (1, 0, 0, 0, 0, 0, 1)
 #guard g1 && g2
+/-- The inherited block colons, pending questions on other lines, keys
+left of / at / right of the top, candidates for a line start by offset,
+and non-opening keys with a matching top mapping frame. -/
+def residual (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut r := (0, 0, 0, 0, 0, 0, 0)
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
+          match scanNextToken_preprocess pre with
+          | .ok (some (p, _)) =>
+            if !guardB p then
+              let b (x : Bool) : Nat := if x then 1 else 0
+              let (n, q, left, equal, right, line, stay) := r
+              let k := (p.simpleKey.pos.col : Int)
+              r := (n + 1, q + b (p.explicitKeyLine.any (· != p.line)),
+                left + b (k < p.currentIndent), equal + b (k == p.currentIndent),
+                right + b (k > p.currentIndent), line + b (pre.offset + p.col ≤ p.offset),
+                stay + b (decide (k ≤ p.currentIndent) &&
+                  decide ((levelsOf pre).head? = some (FrameLevel.map pre.simpleKey.pos.col))))
+          | _ => pure ()
+    | none => pure ()
+  return r
+def g3 : Bool :=
+  residual (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (122, 0, 0, 13, 109, 0, 13) &&
+  residual ["a: b", "a: b\nc: d", "? a\n: b", "[a]: b"] == (4, 0, 0, 1, 3, 0, 1)
+#guard g3
 end P271
 namespace P271Test
 def testColonGuard (state : IO.Ref TestCollector) : IO Unit := do
   check state "P271 G1 the 171 block `:` steps: the `IndicatorResidue` side's guard is up before 49, `OpenFinished` free under it before 0" P271.g1
   check state "P271 G2 controls: `a: b` and `[a]: b` have the guard down, `? a⏎: b` up" P271.g2
+  check state "P271 G3 all 122 inherited colons clear the guards, 109 opens and 13 stays" P271.g3
 end P271Test
 namespace P269Test
 def testNodeLast (state : IO.Ref TestCollector) : IO Unit := do
