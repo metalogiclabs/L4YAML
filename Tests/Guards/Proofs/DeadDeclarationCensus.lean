@@ -294,8 +294,9 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- No directed move against item 663's pin.
 -- ScanPrefix, seed and step add three campaign declarations. No orphan or roster change.
 -- KeyWhite, the two save lemmas and the two mapping lemmas add five campaign declarations.
+-- P270.AnchorAlias.no_frames uses all four frame adapters by name. A-orphan 93 → 89.
 def expectedDeadCensus : String :=
-  "population=14638 thm=10624 def=2611 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6289 thm=4494 A-campaign=1489 A-orphan=93 C-api=1244 D-test-only=481 B-roster=3075 thm=2815 cluster-roots=1452"
+  "population=14638 thm=10624 def=2611 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6289 thm=4494 A-campaign=1489 A-orphan=89 C-api=1244 D-test-only=481 B-roster=3075 thm=2815 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
