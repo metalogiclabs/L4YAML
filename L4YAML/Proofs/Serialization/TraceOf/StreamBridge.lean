@@ -9,6 +9,7 @@ public import L4YAML.Proofs.Serialization.TraceOf.ContentBridge
 public import L4YAML.Proofs.Serialization.TraceOf.FlowBridge
 public import L4YAML.Proofs.Foundation.SurfaceSpan
 public import L4YAML.Proofs.Scanner.DirectiveRuns
+public import L4YAML.Proofs.Scanner.StaleCursorFloor
 
 /-!
 # The depth-0 pending node, T side (item 527, β PR 1)
@@ -192,6 +193,112 @@ lemma nodeLast_of_flowClose {s s' : ScannerState} {c : Char}
                 have hs := Option.some.inj (Except.ok.inj h); subst hs
                 rw [L4YAML.Proofs.ScannerCorrectness.scanFlowEntry_preserves_flowLevel _ _ hfe] at h0; omega
           · simp at h
+
+/-- Close provenance for the first `FramesColonGap.flowClose` conjunct, feeding
+`FramesColonGap.framesKeyGap` and ultimately `IffGap.trace`. No reachable-state
+or matching-peek assumption is needed to classify the dispatch. -/
+lemma flow_dispatch_close_provenance {s s' : ScannerState} {c : Char}
+    (h : scanNextToken_dispatchFlowIndicators s c = .ok (some s'))
+    (h_in : 0 < s.flowLevel) (h0 : s'.flowLevel = 0) :
+    (c = ']' ∧ s' = scanFlowSequenceEnd s) ∨
+      (c = '}' ∧ s' = scanFlowMappingEnd s) := by
+  replace h := L4YAML.Proofs.FlowAdjacency.peel_flowAdj h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  split at h
+  · have hs := Option.some.inj (Except.ok.inj h); subst hs
+    rw [L4YAML.Proofs.ScannerContracts.scanFlowSequenceStart_flowLevel] at h0; omega
+  · split at h
+    · split at h
+      · simp at h
+      · split at h
+        · simp at h
+        · split at h
+          · simp at h
+          · have hs := Option.some.inj (Except.ok.inj h); subst hs
+            exact .inl ⟨by simpa using ‹(c == ']') = true›, rfl⟩
+    · split at h
+      · have hs := Option.some.inj (Except.ok.inj h); subst hs
+        rw [L4YAML.Proofs.ScannerContracts.scanFlowMappingStart_flowLevel] at h0; omega
+      · split at h
+        · split at h
+          · simp at h
+          · split at h
+            · simp at h
+            · split at h
+              · simp at h
+              · have hs := Option.some.inj (Except.ok.inj h); subst hs
+                exact .inr ⟨by simpa using ‹(c == '}') = true›, rfl⟩
+        · split at h
+          · split at h
+            · simp at h
+            · split at h
+              · simp at h
+              · rename_i s_fe hfe
+                have hs := Option.some.inj (Except.ok.inj h); subst hs
+                rw [L4YAML.Proofs.ScannerCorrectness.scanFlowEntry_preserves_flowLevel _ _ hfe] at h0
+                omega
+          · simp at h
+
+/-- Successful depth decrease to zero recovers the actual matching cursor.
+The directive-field update preserves both the depth and the peek. -/
+lemma scanNextToken_close_provenance {sc s' : ScannerState}
+    (h_ok : scanNextToken sc = .ok (some s'))
+    (h1 : 1 ≤ sc.flowLevel) (h0 : s'.flowLevel = 0) :
+    ∃ s : ScannerState,
+      (s.peek? = some ']' ∧ s' = scanFlowSequenceEnd s) ∨
+      (s.peek? = some '}' ∧ s' = scanFlowMappingEnd s) := by
+  unfold scanNextToken at h_ok
+  simp only [bind, Except.bind, pure, Except.pure] at h_ok
+  split at h_ok <;> (try (simp at h_ok; done))
+  split at h_ok <;> (try (simp at h_ok; done))
+  rename_i s c h_pre
+  have h_fl := L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ h_pre
+  have h_pk := L4YAML.Proofs.ScannerCorrectness.preprocess_peek_eq _ _ _ h_pre
+  split at h_ok <;> (try (simp at h_ok; done))
+  split at h_ok <;> (try (simp at h_ok; done))
+  split at h_ok <;> (try (simp at h_ok; done))
+  rename_i o h_struct
+  split at h_ok
+  · simp only [Except.ok.injEq, Option.some.injEq] at h_ok
+    have := L4YAML.Proofs.ScannerCorrectness.dispatchStructural_preserves_flowLevel _ _ _ h_struct
+    subst h_ok; omega
+  split at h_ok <;> (try (simp at h_ok; done))
+  split at h_ok <;> (try (simp at h_ok; done))
+  have h_ad_fl : (if s.allowDirectives = true then
+      { s with allowDirectives := false, documentEverStarted := true } else s).flowLevel = s.flowLevel := by
+    split <;> rfl
+  have h_ad_pk : (if s.allowDirectives = true then
+      { s with allowDirectives := false, documentEverStarted := true } else s).peek? = some c := by
+    split <;> exact h_pk
+  split at h_ok <;> (try (simp at h_ok; done))
+  rename_i o2 h_flow
+  split at h_ok
+  · simp only [Except.ok.injEq, Option.some.injEq] at h_ok
+    subst h_ok
+    rcases flow_dispatch_close_provenance h_flow (by omega) h0 with ⟨hc, hs⟩ | ⟨hc, hs⟩
+    · exact ⟨_, .inl ⟨hc ▸ h_ad_pk, hs⟩⟩
+    · exact ⟨_, .inr ⟨hc ▸ h_ad_pk, hs⟩⟩
+  split at h_ok <;> (try (simp at h_ok; done))
+  rename_i o3 h_blk
+  split at h_ok
+  · simp only [Except.ok.injEq, Option.some.injEq] at h_ok
+    have := L4YAML.Proofs.ScannerCorrectness.dispatchBlockIndicators_preserves_flowLevel _ _ _ h_blk
+    subst h_ok; omega
+  split at h_ok <;> (try (simp at h_ok; done))
+  split at h_ok <;> (try (simp at h_ok; done))
+  rename_i s'' h_cont
+  simp only [Except.ok.injEq, Option.some.injEq] at h_ok
+  have := L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ h_cont
+  subst h_ok; omega
+
+lemma scanNextToken_close_col_ne_zero {sc s' : ScannerState}
+    (h_ok : scanNextToken sc = .ok (some s'))
+    (h1 : 1 ≤ sc.flowLevel) (h0 : s'.flowLevel = 0) : s'.col ≠ 0 := by
+  obtain ⟨s, h | h⟩ := scanNextToken_close_provenance h_ok h1 h0
+  · rw [h.2, (L4YAML.Proofs.StaleCursorFloor.scanFlowSequenceEnd_cursor h.1).2]
+    omega
+  · rw [h.2, (L4YAML.Proofs.StaleCursorFloor.scanFlowMappingEnd_cursor h.1).2]
+    omega
 
 /-- The scanner sits behind a `---` it has just scanned: the marker's token is the last one, the
 marker is on the cursor's line, the indent stack is unwound to its base, and the cursor is past the marker
@@ -7843,6 +7950,15 @@ structure FramesColonGap (KR KS : ScannerState → Prop) (input : String) : Prop
     Depth0 ⟨input.toList, 0⟩ s' → KR sc →
     (s'.col = 0 ∧ s'.simpleKeyAllowed = false → TFrames0 ⟨input.toList, 0⟩ s') ∧
     (KS sc → PropColonKey ⟨input.toList, 0⟩ s')
+
+/-- The first close conjunct under weaker premises than the original field.
+`Depth0`, `KR`, and the false simple-key flag are not needed for the contradiction. -/
+lemma framesColonGap_flowClose_first {input : String} {sc s' : ScannerState}
+    (h_ok : scanNextToken sc = .ok (some s'))
+    (h1 : 1 ≤ sc.flowLevel) (h0 : s'.flowLevel = 0) :
+    s'.col = 0 ∧ s'.simpleKeyAllowed = false → TFrames0 ⟨input.toList, 0⟩ s' := by
+  intro h
+  exact False.elim (scanNextToken_close_col_ne_zero h_ok h1 h0 h.1)
 
 /-- **The key gap at `K := PropColonKey`** (items 658, 681): the implicit key's `:` is
 `keyColon_of_colonKey`'s, the key's state behind a content step `propColonKey_of_content`'s, behind a
