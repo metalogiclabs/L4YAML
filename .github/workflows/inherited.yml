@@ -8,13 +8,13 @@ jobs:
     timeout-minutes: 100
     env:
       LEAN_NUM_THREADS: 4
-      BASE: 8385cf34e3b1b0597a004507820562247b27deb0
-      TARGET: 138bf7bf274a146119c3be7eaa6485fb8b5974fe
-      TREE: b56f189861ba03ed1a96646176d9aa658b6dca68
+      BASE: 2a4682fec16849bbf50a5286fb99228a654fca41
+      TARGET: eaef449bf4ece4c10e9c5ba5ab3dccda93b6e915
+      TREE: 48cbb51f466320116d7aa64080fdcb3b28ee4d9f
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 138bf7bf274a146119c3be7eaa6485fb8b5974fe
+          ref: eaef449bf4ece4c10e9c5ba5ab3dccda93b6e915
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -34,240 +34,99 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake/build/lib
-          key: lean-436-flow-138bf7bf274a146119c3be7eaa6485fb8b5974fe
+          key: lean-436-flow-eaef449bf4ece4c10e9c5ba5ab3dccda93b6e915
           restore-keys: |
             lean-436-flow-cb1134fd59b901c2cf8972c227007f6340b26fc5
             lean-436-flow-
       - name: Full build and guard readings
         run: |
           lean --version
-          cat > "$RUNNER_TEMP/Test.lean" <<'LEAN'
+          lake build Tests.AdversarialInstantiation > "$RUNNER_TEMP/module.log" 2>&1 || { tail -90 "$RUNNER_TEMP/module.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/module.log"
+          lake build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -120 "$RUNNER_TEMP/build.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/build.log"
+          grep -c '^warning:' "$RUNNER_TEMP/build.log" || true
+          grep -E 'DispatchPrice prodTyped|ParkGapWidth pop=' "$RUNNER_TEMP/build.log" || true
+          lake build tests demo limittests suiterunner tryparse eventscore collect-stats
+      - uses: actions/cache/save@v4
+        with:
+          path: .lake/build/lib
+          key: lean-436-flow-eaef449bf4ece4c10e9c5ba5ab3dccda93b6e915
+      - name: Axioms and corpus
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/Mapping.lean" <<'LEAN'
           import Tests.AdversarialInstantiation
-          namespace Tests.AdversarialInstantiation
-          open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf
-          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.Serialization.SerializationWellFormed
-          namespace P677
-          open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
-          open L4YAML.Proofs.Serialization.SerializationWellFormed
-          open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
-          open L4YAML.Proofs.Serialization.TraceOf.Converse
-          open P265 P265.BarePair
-          
-          /-! Item 677: `%YAML 1.2⏎%YAML 1.2⏎---` is outside `ExactSurfaceLanguage` on the trace grammar of
-          item 675 (`TLDirectiveRun`), and 7.7 holds there. -/
-          
-          /-- The text behind a first `%YAML 1.2` line that starts a second one. -/
-          def two : List Char := P260.dY ++ P260.end3
-          
-          /-- `s-l-comments` from the break that ends `%YAML 1.2` stops at the next line's `%`. -/
-          lemma line_end {cs : List Char} {t : SurfPos} (h : SSLComments ⟨'\n' :: '%' :: cs, 9⟩ t) :
-              t = ⟨'%' :: cs, 0⟩ := by
-            cases h with
-            | withComment _ _ _ hb hc =>
-              cases hb with
-              | withSep _ _ _ hi _ _ => cases hi; cases ‹GPlus _ _ _›; cases ‹SSWhite _ _›
-              | noSep _ he => cases he; cases ‹SBBreak _ _›; exact comments_eq (.percent _) hc
-          
-          /-- **Where the first `%YAML 1.2` ends**: every directive read at `%YAML 1.2⏎%…` ends at that `%`. -/
-          lemma yaml_end {cs : List Char} {b : SurfPos}
-              (h : SLDirective ⟨P260.dY ++ '%' :: cs, 0⟩ b) : b = ⟨'%' :: cs, 0⟩ := by
-            cases h with
-            | yaml _ _ s₁ s₂ s₃ s₄ _ _ hw hd₁ hdot hd₂ hc =>
-              have h1 : s₁ = ⟨'1' :: '.' :: '2' :: '\n' :: '%' :: cs, 6⟩ := by
-                cases hw with
-                | nil => obtain ⟨_, _, hg, _⟩ := hd₁; cases hg; exact absurd ‹isNsDecDigit ' '› (by unfold isNsDecDigit; decide)
-                | cons _ _ _ h1 hw =>
-                  cases h1
-                  cases hw with
-                  | nil => rfl
-                  | cons _ _ _ h1 _ => cases h1
-              subst h1
-              obtain ⟨_, _, hg, hs⟩ := hd₁
-              cases hg
-              cases hs with
-              | cons _ _ _ h1 _ => cases h1; exact absurd ‹isNsDecDigit '.'› (by unfold isNsDecDigit; decide)
-              | nil =>
-                cases hdot
-                obtain ⟨_, _, hg, hs⟩ := hd₂
-                cases hg
-                cases hs with
-                | cons _ _ _ h1 _ => cases h1; exact absurd ‹isNsDecDigit '\n'› (by unfold isNsDecDigit; decide)
-                | nil => exact line_end hc
-            | reserved _ _ s₀ _ _ hg hn hY _ =>
-              cases hg with
-              | nil => exact (hn _ (GChar.mk 'Y' _ _ (by unfold isNsChar; decide))).elim
-              | cons _ _ _ h1 hg =>
-                cases h1; cases hg with
-                | nil => exact (hn _ (GChar.mk 'A' _ _ (by unfold isNsChar; decide))).elim
-                | cons _ _ _ h1 hg =>
-                  cases h1; cases hg with
-                  | nil => exact (hn _ (GChar.mk 'M' _ _ (by unfold isNsChar; decide))).elim
-                  | cons _ _ _ h1 hg =>
-                    cases h1; cases hg with
-                    | nil => exact (hn _ (GChar.mk 'L' _ _ (by unfold isNsChar; decide))).elim
-                    | cons _ _ _ h1 hg =>
-                      cases h1; cases hg with
-                      | nil => exact (hY rfl).elim
-                      | cons _ _ _ h1 _ =>
-                        cases h1; exact absurd ‹isNsChar ' '› (by unfold isNsChar; decide)
-          
-          /-- No directive document reads the two `%YAML` lines: the run would hold both. -/
-          lemma no_run {s' : SurfPos} {ev : List Event}
-              (h : TLDirectiveRun ⟨P260.dY ++ two, 0⟩ s' ev) : s' = ⟨two, 0⟩ := by
-            obtain ⟨b, _, _, h₂, h₃⟩ := P275.run_yaml_first h (P275.yamlHead_dY _)
-            have hb : b = ⟨two, 0⟩ := yaml_end (cs := 'Y' :: 'A' :: 'M' :: 'L' :: ' ' :: '1' :: '.' :: '2' :: '\n' :: P260.end3) h₂.1.1
-            subst hb
-            cases h₃ with
-            | nil => rfl
-            | cons _ _ _ _ _ h _ => exact absurd (P275.yamlHead_dY P260.end3) h.2
-          
-          lemma no_doc {t : SurfPos} {ev : List Event} (h : TOpt TLAnyDocument ⟨P260.dY ++ two, 0⟩ t ev) :
-              t = ⟨P260.dY ++ two, 0⟩ := by
-            cases h with
-            | none => rfl
-            | some =>
-              cases ‹TLAnyDocument _ _ _› with
-              | bare => cases ‹TLBareDocument _ _ _›; exact P273.block (by decide) ‹TBlockNode _ _ _ _ _›
-              | explicit => cases ‹TLExplicitDocument _ _ _›; cases ‹SCDirectivesEnd _ _›
-              | directive =>
-                cases ‹TLDirectiveDocument _ _ _›
-                cases no_run ‹TLDirectiveRun _ _ _›
-                cases ‹SCDirectivesEnd _ _›
-          
-          lemma no_suffix {cs : List Char} {b : SurfPos} {ev : List Event}
-              (h : TStar TLDocumentSuffix (P273.pct cs) b ev) : b = P273.pct cs := by
-            cases h with
-            | nil => rfl
-            | cons _ _ _ _ _ h1 _ => cases h1; cases ‹SCDocumentEnd _ _›
-          
-          /-- Every stream derivation from the two `%YAML` lines ends where it starts. -/
-          lemma stuck {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = ⟨P260.dY ++ two, 0⟩) :
-              b = ⟨P260.dY ++ two, 0⟩ := by
-            induction h with
-            | single s s₁ s₂ s' e₁ e₂ hp hdoc hs =>
-              subst ha
-              cases prefix_eq (.percent _) hp
-              cases no_doc hdoc
-              exact no_suffix hs
-            | suffixContinue s s₁ _ _ _ _ _ _ _ _ h0 hs1 _ _ _ ih =>
-              cases ih ha
-              cases hs1 with
-              | mk _ _ _ _ _ h1 _ => cases h1; cases ‹SCDocumentEnd _ _›
-            | implicitContinue s s₁ s₂ s₃ s' e₀ e₁ e₂ h0 hp hdoc hs ih =>
-              cases ih ha
-              cases prefix_eq (.percent _) hp
-              cases hdoc with
-              | some _ _ _ h => cases h; cases ‹SCDirectivesEnd _ _›
-              | none => exact no_suffix hs
-          
-          lemma twoYaml_not_member : ¬ ExactSurfaceLanguage "%YAML 1.2\n%YAML 1.2\n---" := by
-            rintro ⟨_, _, h⟩
-            cases stuck (.ofStream h) rfl
-          
-          /-- 7.7 at `%YAML 1.2⏎%YAML 1.2⏎---`: refused, and not a member. -/
-          lemma iffAt : IffAt "%YAML 1.2\n%YAML 1.2\n---" :=
-            P270.iffAt_of_refused _ (by native_decide) twoYaml_not_member
-          
-          end P677
-          namespace NoUnconditional
-          def skipped (r : Except ScanError (Option ScannerState)) : Bool :=
-            match r with | .ok none => true | _ => false
-          
-          lemma skip_eq {r : Except ScanError (Option ScannerState)} (h : skipped r = true) :
-              r = .ok none := by
-            rcases r with _ | (_ | _) <;> first | rfl | cases h
-          
-          lemma arms {s p t : ScannerState} {c : Char} (h : scanNextToken s = .ok (some t))
-              (hp : scanNextToken_preprocess s = .ok (some (p,c))) (hd : p.directivesPresent = false)
-              (hb : atDocumentBoundary (P146.ad p) = false)
-              (hs : scanNextToken_dispatchStructural p c = .ok none)
-              (hf : scanNextToken_dispatchFlowIndicators (P146.ad p) c = .ok none) :
-              IndicatorStep p t c ∨ (scanNextToken_dispatchBlockIndicators (P146.ad p) c = .ok none ∧ ContentStep p t c) := by
-            unfold scanNextToken at h
-            unfold P146.ad at hf
-            simp only [hp, hs, hf, bind, Except.bind, pure, Except.pure] at h
-            repeat' first | contradiction | split at h
-            all_goals simp only [Except.ok.injEq, Option.some.injEq] at h
-            all_goals subst t
-            · exact .inl ⟨hd, by assumption⟩
-            · exact .inr ⟨by assumption,hd,fun _ => hb,by assumption⟩
-          
-          
-          def bad := "%YAML 1.2\n%YAML 1.2\n---"
-          def before (stay : Bool) : ScannerState :=
-            let s := P182.afterSeedStep "a:"
-            { s with simpleKeyAllowed := true, simpleKey := {},
-              indents := if stay then s.indents.push {column := 1, isSequence := false} else s.indents }
-          abbrev prep (b : Bool) := P205.prepS (before b)
-          abbrev afterS (b : Bool) := P239.stepS (before b)
-          
-          lemma frames (b : Bool) : TFrames0 ⟨bad.toList, 0⟩ (before b) := by
-            refine ⟨false, ⟨bad.toList, 0⟩, ⟨[':'], 1⟩, [], [], [],
-              ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by cases b <;> native_decide⟩,
-              .pendingContent _ _ ⟨[':'], 1⟩ _ _ (fun _ hs => ?_) (.nil _) (fun _ _ h => ?_)
-                (by cases b <;> native_decide) (by cases b <;> native_decide)
-                (P269.nodeLast_of (by cases b <;> native_decide)),
-              ⟨.cons _ (by cases b <;> native_decide) ':' _ (by cases b <;> native_decide)
-                 (.at_end _ (by cases b <;> native_decide)), by cases b <;> native_decide, by cases b <;> native_decide,
-                 ⟨['a'], by cases b <;> native_decide⟩, by cases b <;> native_decide,
-                 lineCol_of ['a'] (by cases b <;> native_decide) (by cases b <;> native_decide)⟩,
-              nofun, (fun h => ?_), P191.sentinel_of (by cases b <;> native_decide),
-              P191.mono_of (by cases b <;> native_decide), fun _ => by cases b <;> native_decide⟩
-            · exact (L4YAML.Proofs.StreamAccum.sslComments_refutes_inline_residue hs (Or.inr (Or.inl rfl))
-                ⟨by decide, _, .nil _, rfl⟩).elim
-            · exact (show (before b).peek? ≠ some '#' by cases b <;> native_decide) h.2
-            · exact ((show (before b).allowDirectives ≠ true by cases b <;> native_decide) h).elim
-          
-          def preB (s : ScannerState) : Bool :=
-            match scanNextToken_preprocess s with
-            | .ok (some (_, c)) => c == ':'
-            | _ => false
-          
-          lemma pre (b : Bool) : scanNextToken_preprocess (before b) = .ok (some (prep b, ':')) := by
-            have h : preB (before b) = true := by cases b <;> native_decide
-            unfold preB at h
-            unfold prep P205.prepS
-            rcases hh : scanNextToken_preprocess (before b) with e | (_ | ⟨p,c⟩) <;> rw [hh] at h <;> simp at h
-            subst h; rfl
-          
-          lemma step (b : Bool) : scanNextToken (before b) = .ok (some (afterS b)) := by
-            have h : (scanNextToken (before b)).toOption.join.isSome = true := by cases b <;> native_decide
-            unfold afterS P239.stepS
-            rcases hh : scanNextToken (before b) with e | (_ | t) <;> rw [hh] at h <;> first | rfl | cases h
-          
-          lemma indicator (b : Bool) : IndicatorStep (prep b) (afterS b) ':' := by
-            apply (arms (step b) (pre b) (by cases b <;> native_decide) (by cases b <;> native_decide)
-              (skip_eq (by cases b <;> native_decide)) (skip_eq (by cases b <;> native_decide))).resolve_right
-            rintro ⟨h,-⟩
-            have hh : skipped (scanNextToken_dispatchBlockIndicators (P146.ad (prep b)) ':') = false := by
-              cases b <;> native_decide
-            rw [h] at hh
-            cases hh
-          
-          lemma no_frames (b : Bool) : ¬ TFrames0 ⟨bad.toList, 0⟩ (afterS b) := by
-            intro h
-            have hn : scanNextToken (afterS b) = .ok none := by
-              have hh : skipped (scanNextToken (afterS b)) = true := by cases b <;> native_decide
-              exact skip_eq hh
-            exact P677.twoYaml_not_member ⟨_, finish_of_frames0 h hn (by cases b <;> native_decide)⟩
-          
+          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          open Tests.AdversarialInstantiation
+          #print axioms saved_offset_of_allowed
+          #print axioms LineStartLanding.saved
+          #print axioms TKeyFrames0.stay
+          #print axioms TKeyStay0.at_top
+          #print axioms ColonOwed
+          #print axioms keyColon_of_colonKey
+          #print axioms P276.off_owed
+          #print axioms P276.residual
+          #print axioms P276.g1
+          #eval P271.corpus
+          #eval P276.residual (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+          open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TraceOf
           open L4YAML.Proofs.IndentStackCover (FrameLevel)
-          lemma both (b : Bool) :
-              TFrames0 ⟨bad.toList, 0⟩ (before b) ∧ (before b).flowLevel = 0 ∧
-              L4YAML.Proofs.ScannerPlainScalarValid.AllKeysPlaceholderInv (before b) ∧
-              scanNextToken_preprocess (before b) = .ok (some (prep b, ':')) ∧
-              IndicatorStep (prep b) (afterS b) ':' ∧ scanNextToken (before b) = .ok (some (afterS b)) ∧
-              (afterS b).flowLevel = 0 ∧ (prep b).simpleKey.possible = true ∧
-              (prep b).simpleKey.pos.offset = (prep b).offset ∧ (prep b).explicitKeyLine = none ∧
-              (if b then (prep b).currentIndent = ((prep b).col : Int) ∧ levelsOf (prep b) = [FrameLevel.map (prep b).col]
-               else (prep b).currentIndent < ((prep b).col : Int)) ∧
-              ¬ TFrames0At ⟨bad.toList, 0⟩ (before b) (afterS b) := by
-            refine ⟨frames b, ?_, P203.akpi_of ?_, pre b, indicator b, step b, ?_, ?_, ?_, ?_, ?_,
-              fun h => no_frames b (h.back_step (frames b) (step b) (pre b) ((indicator b).not_boundary (pre b)))⟩
-            all_goals cases b <;> native_decide
-          #print axioms both
-          end NoUnconditional
-          end Tests.AdversarialInstantiation
+          def selfRoutes (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+            let mut r := (0, 0, 0, 0, 0, 0)
+            for s in rows do
+              match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+              | some sts =>
+                for (pre, post) in sts do
+                  if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
+                    match scanNextToken_preprocess pre with
+                    | .ok (some (p, _)) =>
+                      if p.simpleKey.pos.offset == p.offset then
+                        let b (x : Bool) : Nat := if x then 1 else 0
+                        let (n, stay, miss, q, push, free) := r
+                        let low := decide ((p.col : Int) ≤ p.currentIndent)
+                        let top := decide ((levelsOf p).head? = some (FrameLevel.map p.col))
+                        let pending := p.explicitKeyLine.any (· != p.line)
+                        r := (n+1, stay + b (low && top), miss + b (low && !top),
+                          q + b (!low && pending), push + b (!low && !pending), free + b (P269.free pre))
+                    | _ => pure ()
+              | none => pure ()
+            return r
+          #eval selfRoutes (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+          #eval selfRoutes ["? a\n: b", "a: b", ": b"]
           LEAN
-          test -s .lake/build/lib/lean/Tests/AdversarialInstantiation.olean
-          lake env lean "$RUNNER_TEMP/Test.lean"
+          lake env lean "$RUNNER_TEMP/Mapping.lean" | tee "$RUNNER_TEMP/colon.log"
+      - name: Native tests and hygiene
+        run: |
+          lake exe adversarialinstantiation > "$RUNNER_TEMP/adversarial.log" 2>&1 || { tail -30 "$RUNNER_TEMP/adversarial.log"; exit 1; }
+          tail -5 "$RUNNER_TEMP/adversarial.log"
+          mkdir -p docs/reports
+          lake run run-all-tests -- docs/reports > "$RUNNER_TEMP/native.log" 2>&1 || { tail -70 "$RUNNER_TEMP/native.log"; exit 1; }
+          grep -i 'Adversarial Instantiation' "$RUNNER_TEMP/native.log" | tail -4 || true
+          tail -25 "$RUNNER_TEMP/native.log"
+          lake exe suiterunner > "$RUNNER_TEMP/suite.log"
+          tail -5 "$RUNNER_TEMP/suite.log"
+          lake exe eventscore > "$RUNNER_TEMP/event.log"
+          tail -10 "$RUNNER_TEMP/event.log"
+          lake exe collect-stats
+          lake run check-hygiene -- docs/reports/stats.json
+      - name: Repository gates
+        run: |
+          rm -f .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.{olean,trace}
+          lake build L4YAML.Proofs.Production.StreamAccum > /tmp/fresh.log 2>&1 || { tail -60 /tmp/fresh.log; exit 1; }
+          failed=0
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-serialization-proofs check-gate-vocab check-pack-births check-scripts-lean; do
+            lake run "$gate" || failed=1
+          done
+          lake run census-dashboard -- --check || failed=1
+          lake run census-dashboard -- --diff "$BASE" || failed=1
+          lake run dead-census -- --check || failed=1
+          git diff --exit-code HEAD -- L4YAML Tests || failed=1
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: inherited-eaef449bf4ece4c10e9c5ba5ab3dccda93b6e915
+          path: |
+            ${{ runner.temp }}/*.log
+            docs/reports/stats.json
