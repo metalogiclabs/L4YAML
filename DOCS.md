@@ -59787,6 +59787,7 @@ One build round each (floors); the flip restored its file identically before the
 
 **NEXT — the second `%YAML` outside the language, then cause 3.**  (1) Once item 673 is on the base: `%YAML 1.2⏎%YAML 1.2⏎---` proved outside `ExactSurfaceLanguage` over `P273`'s `%` inversions and `P275.two_yaml_no_run`, and `IffAt` there.  (2) Cause 3 of the owner's five: at most one `%TAG` per handle on the trace grammar, read against the scanner's declared-handle set as this item reads `seenYamlDirective`.  (3) Causes 4 and 5 (tab, second byte order mark) as declared deviations.  (4) Item 672's NEXT stands as written for the frames lane.
 
+
 ### Item 676 (2026-12-15)
 
 **Inherited block colons — two sides of `ColonOwed` removed and the frames side narrowed (BUILT), the remaining conditions PRICED (`P276`).**
@@ -59808,3 +59809,42 @@ One build round each (floors); the flip restored its file identically before the
 **Gates.**  [Rebased build](https://github.com/metalogiclabs/L4YAML/actions/runs/49664599824) on `f212aa05`, before #538, #536 and the P276 placement edit. The table uses the item 675 baseline, with the repeat build linked in #534. `lake build` 2671 jobs, 20 lines starting with `warning:`. The four lemmas, `ColonOwed` and `P276.off_owed`, `residual`, `g1` use the standard three axioms. `keyColon_of_colonKey` also uses inherited `native_decide` sites. Adversarial instantiation 65527/65527, `suiterunner` 869 passed, 0 failed, 151 skipped, `eventscore` 347/358. Native suites, serialization proofs, hygiene (0 sorries, 0 unvalidated axioms), dead census, dashboard, closure log, gate vocabulary, theorem keyword, import closure, reflection index, doc graphs, pack births and scripts ledger green.
 
 **NEXT — the remaining block colons.**  Discharge `IndicatorResidue` on the opening and continuing routes of the 49 self-saves. The universal supply of the inherited premises and item 674's NEXT (1) remain open.
+### Item 678 (2026-12-15)
+
+**`KeyOwed` refuted off the states at the key's step BUILT (`not_keyOwed`, `KeyWhiteRun.offsets`, `KeyWhiteRun.tab`, `OpenUnderRun.landing`, `LandingBehindTab`); `KeyOwed`'s `IndicatorResidue` side guarded by the route that leaves it; the 116 keys behind a content step PRICED (`P278`): the lemma's premises hold before 95.**  `not_keyOwed` takes nine premises on the three states of a content step and concludes `¬ KeyOwed`; with `colonKey_of_content` the step leaves `ColonKey` with no residue premise (`P278.colonKey_of_clear`).  `KeyOwed` keeps `IndicatorResidue` only at a landing at or left of the top level with a mapping at its column.  Full build green, 2671 jobs.  Items 676 and 677 are other lanes' (declared gaps).
+
+**The mandate.**  Item 674's NEXT (item 675's is the directive lane's): "**NEXT — the key's step owes the key's state.**  (1) `KeyOwed` read at `a: b`'s key: `KeyResidue` and `ContentResidue` refuted there by a library lemma over their sides (the `P274` conditions as premises), `KeyOwed`'s `IndicatorResidue` side guarded by the route that leaves it (`keyStay_of_frames0`), so `colonKey_of_content` concludes the key's state at the 97.  (2) Item 672's NEXT (2): the sides `ColonOwed` keeps before an inherited key's `:` counted on the 122, and `LineStartLanding` refuted there by a library lemma.  (3) Item 663's NEXT (3) and (4) stand as written."  This item answers (1).  (2) is left to the open pull request #534, which works at the `:` step.
+
+**Predictions** (written before any edit, `/home/ubuntu/scratch/item678_predictions.md`).  P1: the guard on `KeyOwed` breaks exactly 1 library proof (`colonKey_of_content`) and at most 2 test sites.  P2: of the 116 keys, every side of `KeyOwed` fails a necessary condition before 70–90.  P3: the guard is up before 10–20 of the 116.  P4: `OpenUnderRun`'s necessary condition holds before 0–10 of the 116.  P5: dead census population +5, A-orphan unchanged.  P6: `a: b`: `ColonKey` behind the key's step proved in the test file with no residue premise, from `TFrames0` of the seed.  P7: no pin other than the dead census moves.
+
+**The edit** (`StreamBridge.lean`).  (a) `KeyOwed`: the sides `IndicatorResidue sp_start sc c` and `(col ≤ currentIndent ∧ ¬ top)` become one, `col ≤ currentIndent ∧ (top → IndicatorResidue sp_start sc c)`, `top` the mapping level at the landing's column.  `colonKey_of_content` is the one producer: it reaches `IndicatorResidue` only through `keyStay_of_frames0`, called under both.  (b) `LandingBehindTab s`: a tab among the `s.col` characters before `s.offset` in `s.input`.  (c) `KeyWhiteRun.offsets`, `KeyWhiteRun.tab` and `whites_bytes`: item 672's test lemmas, moved to the library; `tab` now concludes `LandingBehindTab`.  (d) `OpenUnderRun.landing`: on `OpenUnderRun` the landing's column is below `minContentIndentOf sc`, or `LandingBehindTab` (over `sindent_chars`, `sslComments_suffix` and the two cursors' prefixes).  (e) `not_keyOwed`: no `*`, `|`, `>`, `&`, `!`; the node on one line; the park at offset 0 or behind no node's last token; off column 0 or directives allowed; off the park's line by the offsets; `¬ LandingBehindTab`; the landing right of the top level; the landing at or right of the park's floor.  Each side of `KeyOwed`, `ContentResidue` and `KeyResidue` is refuted by one of them.
+
+**The reading** (`P278`, the 116 keys of item 674).  `P278.owed`, by the sides whose necessary condition holds on the states:
+
+| sides possible | keys |
+|---|---:|
+| none | 95 |
+| `KeyWhiteRun` (the park's line) | 8 |
+| `OpenFinished`, `OpenUnderRun`, the guard up | 10 |
+| those three and the closed line start | 1 |
+| `OpenUnderRun`, the guard up | 2 |
+
+`P278.clearB` decides `not_keyOwed`'s premises (`noTabB` for the tab, sound by `noTab_sound`; `P269.not_nodeLast_of`), and `clear_sound` proves `¬ KeyOwed` from it: `clear` counts 95 of the 116, the same 95.  The 13 with the guard up are the keys of a later entry at their mapping's column (`a: b⏎c: d`'s second key): there `IndicatorResidue`, `OpenFinished` and `OpenUnderRun` are the readings the producers give and stay sides to consume.  Controls: `a: b` 1 of 1 clear; `a: b⏎c: d` 1 of 2; `a:⏎  b: c` 2 of 2; `- a: b` 0 of 1.  Against item 674's 97: two keys off every side of `KeyResidue` land at or left of an open level.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 1 library proof, ≤ 2 test sites | HELD — `colonKey_of_content` (two lines); no test site |
+| P2 | no side possible before 70–90 | REFUTED — 95; only the later entries and the compact keys remain |
+| P3 | guard up before 10–20 | HELD — 13 |
+| P4 | `OpenUnderRun` possible before 0–10 | REFUTED — 13, every key with the guard up: a later entry lands at its open level's column |
+| P5 | population +5, A-orphan unchanged | REFUTED on the count — +7 (`sindent_chars` and the definition `LandingBehindTab` not foreseen); A-orphan unchanged |
+| P6 | `a: b` proved with no residue premise | HELD in part — `colonKey_of_clear` and its instance at the seed take `clearB` as a premise; that `clearB` holds at `a: b`'s key is a `#guard` on the computed states (`g2`), not a term |
+| P7 | no other pin moves | REFUTED — `DispatchPrice` and `ParkGapWidth` count `not_keyOwed` as a holder of the preprocess step |
+
+**Not done.**  The 21 keys off `clearB` (8 on the park's line, 13 later entries) are not paid; at the 13 the sides are true readings and need a consumer, not a refutation.  The 6 keys behind a flow close and the content steps that are not keys are not read.  `clearB` at a key is read by `#guard`, not threaded through a scan as a term.  No instance of `FramesColonGap` is built.  Item 672's NEXT (2) is untouched (pull request #534).
+
+**Gates.**  `lake build` exit 0, 2671 jobs; 35 lines of the log mention a warning (a grep count).  Pins: `DeadDeclarationCensus.expectedDeadCensus` population 14669 → 14676, thm +6, def +1, unreached +7, A-campaign +7, A-orphan 92 (the seven declarations of the edit; callers `not_keyOwed` and `P278.clear_sound`); `DispatchPrice.expectedSteps` stepHolders 2321 → 2322 and its per-function reading `scanNextToken_preprocess` decls 350 → 351; `ParkGapWidth`'s ladder `scanNextToken_preprocess` holders 350 → 351 (`not_keyOwed` takes the preprocess step).  No directed move (`census-dashboard -- --diff`: directed 0, population 6).  Axioms: `whites_bytes` `[propext, Quot.sound]`; `sindent_chars` `[propext]`; `LandingBehindTab`, `KeyWhiteRun.offsets`, `KeyWhiteRun.tab`, `OpenUnderRun.landing`, `not_keyOwed`, `KeyOwed` the standard three; `colonKey_of_content`, `FramesColonGap.framesKeyGap`, `P278.colonKey_of_clear` the standard three and the inherited `native_decide` sites; `P269.not_nodeLast_of` `[propext]`; `P278.owed`, `corpus`, `noTabB`, `noTab_sound`, `clearB`, `clear_sound`, `clear`, `g1`, `g2`, `P278Test.testKeyOwed` the standard three.  `adversarialinstantiation` 65533/65533; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0; `check-hygiene` 0 sorries, 0 unvalidated axioms; theorem keyword, import closure, reflection index, doc graphs, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census green.  `Scripts/Docs/ClosureLog.lean`: 676 and 677 declared gaps.
+
+**NEXT — the later entry's key, then the compact key.**  (1) The 13 keys at their mapping's column: `keyStay_of_frames0`'s residues (`IndicatorResidue`, `KeyResidue`) read there, and the finished node before the key consumed (`OpenFinished` as a producer of the key's state, as `keyStay_of_finished` does for the frames).  (2) The 8 keys on the park's line: `KeyWhiteRun` read against `keyEntry_of_compact` behind `-` / `?` and against the property's saved key.  (3) Item 672's NEXT (2) with pull request #534.  (4) Item 663's NEXT (3) and (4) stand as written.

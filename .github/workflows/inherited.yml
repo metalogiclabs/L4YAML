@@ -8,13 +8,13 @@ jobs:
     timeout-minutes: 100
     env:
       LEAN_NUM_THREADS: 4
-      BASE: 5daabd7b43dce34064fa0eefa2582e3820e3ed49
-      TARGET: cb1134fd59b901c2cf8972c227007f6340b26fc5
-      TREE: b7331eae265ba2894f1e8f625a45608de720d746
+      BASE: 8385cf34e3b1b0597a004507820562247b27deb0
+      TARGET: 138bf7bf274a146119c3be7eaa6485fb8b5974fe
+      TREE: b56f189861ba03ed1a96646176d9aa658b6dca68
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: cb1134fd59b901c2cf8972c227007f6340b26fc5
+          ref: 138bf7bf274a146119c3be7eaa6485fb8b5974fe
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -34,9 +34,9 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake/build/lib
-          key: lean-436-flow-cb1134fd59b901c2cf8972c227007f6340b26fc5
+          key: lean-436-flow-138bf7bf274a146119c3be7eaa6485fb8b5974fe
           restore-keys: |
-            lean-436-flow-c16b8f1bed4e33743a5b1fca801d395cabd4fd69
+            lean-436-flow-cb1134fd59b901c2cf8972c227007f6340b26fc5
             lean-436-flow-
       - name: Full build and guard readings
         run: |
@@ -51,7 +51,7 @@ jobs:
       - uses: actions/cache/save@v4
         with:
           path: .lake/build/lib
-          key: lean-436-flow-cb1134fd59b901c2cf8972c227007f6340b26fc5
+          key: lean-436-flow-138bf7bf274a146119c3be7eaa6485fb8b5974fe
       - name: Axioms and corpus
         shell: bash
         run: |
@@ -92,8 +92,21 @@ jobs:
                     | _ => pure ()
               | none => pure ()
             return r
+          #eval P278.clear (P113.allRows ++ P118.extraRows ++ P135.extraRows)
           #eval selfRoutes (P113.allRows ++ P118.extraRows ++ P135.extraRows)
           #eval selfRoutes ["? a\n: b", "a: b", ": b"]
+          def probes (rows : List String) : List (String × Nat × Nat × Bool × Bool × Bool × Bool × Bool) := Id.run do
+            let mut r := []
+            for s in rows do
+              if (scan s).toOption.isSome then
+                for (pre, post) in (P107.stepsOf s).getD [] do
+                  if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
+                    let p := P205.prepS pre
+                    if p.simpleKey.pos.offset == p.offset then
+                      r := (s, pre.offset, p.offset, decide (p.currentIndent < (p.col : Int)), P269.nodeLastB pre,
+                        pre.needIndentCheck, pre.allowDirectives, pre.simpleKeyAllowed) :: r
+            return r
+          #eval (probes (P113.allRows ++ P118.extraRows ++ P135.extraRows)).map reprStr
           LEAN
           lake env lean "$RUNNER_TEMP/Mapping.lean" | tee "$RUNNER_TEMP/colon.log"
       - name: Native tests and hygiene
@@ -126,7 +139,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: inherited-cb1134fd59b901c2cf8972c227007f6340b26fc5
+          name: inherited-138bf7bf274a146119c3be7eaa6485fb8b5974fe
           path: |
             ${{ runner.temp }}/*.log
             docs/reports/stats.json
