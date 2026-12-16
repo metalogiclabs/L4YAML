@@ -698,10 +698,10 @@ index 335d434..abc6391 100644
      · intro s_prep s'' hp his
 diff --git a/Replay.lean b/Replay.lean
 new file mode 100644
-index 0000000..5ce9d96
+index 0000000..de322c4
 --- /dev/null
 +++ b/Replay.lean
-@@ -0,0 +1,474 @@
+@@ -0,0 +1,350 @@
 +import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 +namespace BlockReplay
 +open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.TokenParser
@@ -758,6 +758,58 @@ index 0000000..5ce9d96
 +      rw [h] at he
 +      exact ⟨vs, by rw [show v = _ from Option.some.inj he]⟩
 +end P276
++namespace P278
++open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.IndentStackCover
++/-- `¬ LandingBehindTab`, decided: no prefix of the input ending at the landing's offset has a tab among
++its last `col` characters. -/
++def noTabB (s : ScannerState) : Bool :=
++  (List.range (s.input.toList.length + 1)).all fun k =>
++    L4YAML.Proofs.CouplingBridge.listByteSize (s.input.toList.take k) != s.offset ||
++      !((s.input.toList.take k).drop (k - s.col)).contains '\t'
++lemma noTab_sound {s : ScannerState} (h : noTabB s = true) : ¬ LandingBehindTab s := by
++  rintro ⟨pre, ws, rest, hi, hb, hl, ht⟩
++  have hk := List.all_eq_true.mp h (pre ++ ws).length
++    (List.mem_range.mpr (by rw [hi]; simp only [List.length_append]; omega))
++  have htk : s.input.toList.take (pre ++ ws).length = pre ++ ws := by
++    rw [hi]; exact List.take_left' rfl
++  have hd : (pre ++ ws).drop ((pre ++ ws).length - s.col) = ws := by
++    rw [← hl]; simp
++  rw [htk, hd, hb] at hk
++  simp at hk
++  exact hk ht
++/-- A mapping level at the landing's column, decided. -/
++def topB (s : ScannerState) : Bool :=
++  match levelsOf s with
++  | l :: _ => !l.isSeq && l.width == s.col
++  | [] => false
++lemma top_of {s : ScannerState} (h : topB s = true) :
++    ∃ ks, levelsOf s = FrameLevel.map s.col :: ks := by
++  unfold topB at h
++  cases hl : levelsOf s with
++  | nil => simp [hl] at h
++  | cons l ks =>
++    rw [hl] at h
++    obtain ⟨w, q⟩ := l
++    simp only [Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at h
++    exact ⟨ks, by rw [← h.2, h.1]⟩
++/-- `not_keyOwed`'s premises, decided on the three states of a content step. -/
++def clearB (sc s_prep s' : ScannerState) (c : Char) : Bool :=
++  c != '*' && c != '|' && c != '>' && c != '&' && c != '!' && s'.line == s_prep.line &&
++    (sc.col == 0 || s_prep.col + sc.offset != sc.col + s_prep.offset) && noTabB s_prep &&
++    (topB s_prep ||
++      ((sc.offset == 0 || !P269.nodeLastB sc) && (sc.col != 0 || sc.allowDirectives) &&
++        decide (s_prep.currentIndent < (s_prep.col : Int)) &&
++        decide (L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ≤ s_prep.col)))
++/-- **`KeyOwed` refuted off the states**: on `clearB`, the key's step owes nothing. -/
++lemma clear_sound {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
++    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
++    (h : clearB sc s_prep s' c = true) : ¬ KeyOwed sp sc s_prep s' c := by
++  simp only [clearB, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
++    Bool.not_eq_true', decide_eq_true_eq] at h
++  obtain ⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, hl⟩, hw⟩, ht⟩, hr⟩ := h
++  exact not_keyOwed h_pre ⟨h1, h2, h3, h4, h5⟩ hl hw (noTab_sound ht)
++    (hr.imp top_of fun ⟨⟨⟨hf, hs⟩, hr⟩, hm⟩ => ⟨hf.imp id P269.not_nodeLast_of, hs, hr, hm⟩)
++end P278
 +def prep (s : ScannerState) := ((scanNextToken_preprocess s).toOption.join.getD (s,'?')).1
 +def falls (r : Except ScanError (Option ScannerState)) : Bool :=
 +  match r with | .ok none => true | _ => false
@@ -842,140 +894,18 @@ index 0000000..5ce9d96
 +  | _ => true
 +
 +def above (p : ScannerState) : Bool := decide (p.currentIndent < (p.col : Int))
-+
-+/-- The scanner offset counts bytes and the column counts characters. -/
-+def beforeBytes : List Char → Nat → List Char
-+  | [], _ => []
-+  | c :: cs, n => if n = 0 then [] else c :: beforeBytes cs (n - c.utf8Size)
-+
-+def linePrefix (p : ScannerState) : List Char :=
-+  let xs := beforeBytes p.input.toList p.offset
-+  xs.drop (xs.length - p.col)
-+
-+def landing (s p : ScannerState) : Bool :=
-+  !P269.nodeLastB s && above p &&
-+    (s.needIndentCheck || (decide (minContentIndentOf s ≤ p.col) && p.input == s.input &&
-+      decide ('\t' ∉ (linePrefix p).take (minContentIndentOf s))))
-+
-+
-+def keyLanding (s p : ScannerState) : Bool :=
-+  !P269.nodeLastB s && above p && (s.allowDirectives || s.col != 0) &&
-+    (s.col == 0 || p.col + s.offset != s.col + p.offset) && p.input == s.input &&
-+    decide ('\t' ∉ linePrefix p) && (s.simpleKeyAllowed || (p.peek? != some '&' && p.peek? != some '!'))
-+
-+def rootKey (s p : ScannerState) : Bool := keyLanding s p && s.needIndentCheck
-+
 +def inherited (s p : ScannerState) : Bool :=
 +  p.simpleKey.pos.offset != p.offset && p.simpleKey.possible && above p &&
 +    !p.explicitKeyLine.any (· != p.line) &&
 +    (decide (p.currentIndent < (p.simpleKey.pos.col : Int)) ||
 +      decide ((levelsOf s).head? = some (FrameLevel.map s.simpleKey.pos.col)))
 +
-+def block (s t : ScannerState) : Bool :=
-+  let p := prep s
-+  let c := p.peek?.getD ' '
-+  let skip := t.simpleKeyAllowed || clear t
-+  (route s ':' true && inherited s p && skip) ||
-+  (route s c true && (c == '-' || c == '?') && !P269.nodeLastB s && s.needIndentCheck && above p && skip) ||
-+  (route s c false && landing s p && (s.col == 0 || s.simpleKeyAllowed || (c != '&' && c != '!' && c != '*')) &&
-+    (skip || (c != '*' && keyLanding s p && c != '|' && c != '>' && t.line == p.line)))
-+
 +lemma clear_key {sp : SurfPos} {s : ScannerState} (ok : clear s = true) : ColonKey sp s := by
 +  intro p t hp _
 +  simp only [clear, hp, Bool.or_eq_true, beq_iff_eq, Bool.not_eq_true'] at ok
 +  exact Or.inr (Or.inr (ok.imp_right Or.inl))
-+
-+lemma prep_eq {s p : ScannerState} {c : Char}
-+    (h : scanNextToken_preprocess s = .ok (some (p, c))) : prep s = p := by
-+  unfold prep
-+  rw [h]
-+  rfl
-+
 +lemma above_lt {p : ScannerState} (ok : above p = true) : p.currentIndent < (p.col : Int) :=
 +  of_decide_eq_true ok
-+
-+open L4YAML.Proofs.CouplingBridge (listByteSize)
-+
-+lemma before_append (pre rest : List Char) :
-+    beforeBytes (pre ++ rest) (listByteSize pre) = pre := by
-+  induction pre with
-+  | nil => cases rest <;> simp [beforeBytes, listByteSize]
-+  | cons c cs ih =>
-+    have := c.utf8Size_pos
-+    simp only [List.cons_append, listByteSize, beforeBytes]
-+    split
-+    · omega
-+    · congr 1
-+      rw [show c.utf8Size + listByteSize cs - c.utf8Size = listByteSize cs by omega]
-+      exact ih
-+
-+lemma linePrefix_eq {p : ScannerState} {pre ws rest : List Char}
-+    (he : p.input.toList = pre ++ ws ++ rest) (hb : listByteSize (pre ++ ws) = p.offset)
-+    (hl : ws.length = p.col) : linePrefix p = ws := by
-+  simp only [linePrefix, he, ← hb, before_append, ← hl]
-+  simp
-+
-+lemma no_under {sp : SurfPos} {s p : ScannerState} {c : Char}
-+    (ok : landing s p = true) : ¬ OpenUnderRun sp s p c := by
-+  simp only [landing, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true',
-+    decide_eq_true_eq, beq_iff_eq] at ok
-+  rintro ⟨m, a, b, mid, _, _, _, hf, _, hc, hp, hssl, hz, j, sx, hj, hi, hw, he⟩
-+  obtain ⟨⟨hmin, hin⟩, hs⟩ := ok.2.resolve_left (by simp [hf.1])
-+  have hcol := L4YAML.Proofs.StreamAccum.SIndent_col hi
-+  have hpc := hp.col_eq
-+  have hm := hf.2
-+  rcases he with rfl | htab
-+  · omega
-+  obtain ⟨xs, hxs, hcols, -⟩ := whites_bytes hw
-+  cases xs with
-+  | nil => simp at hcols; omega
-+  | cons x xs =>
-+    have hx : x = '\t' := by simpa [hxs] using htab
-+    subst x
-+    obtain ⟨u, hu⟩ := L4YAML.Proofs.SurfaceSpan.sslComments_suffix hssl
-+    obtain ⟨pre, hpre, -⟩ := hc.input_prefix
-+    obtain ⟨pre', hpre', hb'⟩ := hp.input_prefix
-+    have hmid := L4YAML.Proofs.LandingTab.sindent_chars hi
-+    have h : pre' = (pre ++ u) ++ (List.replicate j ' ' ++ '\t' :: xs) := by
-+      apply List.append_cancel_right (bs := b.chars)
-+      rw [← hpre', hin, hpre, ← hu, hmid, hxs]
-+      simp
-+    rw [h] at hpre' hb'
-+    have hl : (List.replicate j ' ' ++ '\t' :: xs).length = p.col := by
-+      simp only [List.length_append, List.length_replicate]; omega
-+    rw [linePrefix_eq hpre' hb' hl] at hs
-+    apply hs
-+    apply List.mem_of_getElem? (i := j)
-+    rw [List.getElem?_take, ite_eq_left (by omega), List.getElem?_append_right (by simp)]
-+    simp
-+
-+
-+lemma no_indicator {sp : SurfPos} {s : ScannerState} {c : Char}
-+    (hn : P269.nodeLastB s = false) (hi : s.needIndentCheck = true) :
-+    ¬ IndicatorResidue sp s c := by
-+  rintro (hf | ⟨_, _, _, _, _, _, _, _, hf, _⟩)
-+  · exact noFinished hn hf
-+  · exact Bool.noConfusion (hi.symm.trans hf.1)
-+
-+/-- On the park's line a white run advances bytes and columns equally. In the
-+remaining case item 672 requires a tab before the key on its line. -/
-+lemma key_landing {sp : SurfPos} {s p : ScannerState}
-+    (ok : keyLanding s p = true) :
-+    ¬ KeyResidue sp s p ∧ p.currentIndent < (p.col : Int) := by
-+  simp only [keyLanding, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', beq_iff_eq,
-+    bne_iff_ne, decide_eq_true_eq] at ok
-+  obtain ⟨⟨⟨⟨⟨⟨hn, hr⟩, ha⟩, ho⟩, hi⟩, ht⟩, hk⟩ := ok
-+  refine ⟨?_, above_lt hr⟩
-+  rintro (h | ⟨_, hc, hz, hd⟩ | h | ⟨h, _, _, _, _, _, _, hs⟩)
-+  · exact noFinished hn h
-+  · exact ha.elim (fun x => by simp [hd] at x) (fun x => x (hc.col_eq.symm.trans hz))
-+  · obtain ⟨pre, ws, rest, he, hb, hl, hm⟩ := h.tab ho hi
-+    rw [linePrefix_eq he hb hl] at ht
-+    exact ht hm
-+  · rcases hk with hk | ⟨h1,h2⟩
-+    · simp [hs] at hk
-+    · exact h.elim h1 h2
-+
 +lemma no_colon {sp : SurfPos} {s p : ScannerState}
 +    (ok : inherited s p = true) : ¬ ColonOwed sp s p := by
 +  simp only [inherited, Bool.and_eq_true, bne_iff_ne, Bool.not_eq_true', Bool.or_eq_true,
@@ -984,86 +914,6 @@ index 0000000..5ce9d96
 +  apply P276.off_owed ho hk (above_lt hr) _ he
 +  intro l hl
 +  simpa [hl] using hq
-+open L4YAML.Proofs.CouplingBridge (gstar_gchar_col_le)
-+open L4YAML.Proofs.StreamAccum (gplus_gchar_col_lt)
-+
-+/-- Even if separation crossed a line, the last property consumed a
-+nonempty run on that line. It cannot have left the cursor at column zero. -/
-+lemma properties_col {n : Nat} {a b : SurfPos} {ev : List Event}
-+    (h : TCNsProperties n .flowOut a b ev) : 0 < b.col := by
-+  have anchor {x y : SurfPos} (ha : SCNsAnchorProperty x y) : 0 < y.col := by
-+    cases ha with
-+    | mk _ _ _ hp _ => exact Nat.lt_of_le_of_lt (Nat.zero_le _) (gplus_gchar_col_lt hp)
-+  have tag {x y : SurfPos} (ht : SCNsTagProperty x y) : 0 < y.col := by
-+    cases ht with
-+    | verbatim _ _ _ _ _ _ _ hl _ => cases hl; exact Nat.succ_pos _
-+    | secondary _ _ _ hg _ _ => exact Nat.lt_of_lt_of_le (Nat.succ_pos _) (gstar_gchar_col_le hg)
-+    | named _ _ _ _ _ _ hl hg _ _ =>
-+      cases hl
-+      exact Nat.lt_of_lt_of_le (Nat.succ_pos _) (gstar_gchar_col_le hg)
-+    | nonSpecific => exact Nat.succ_pos _
-+    | primary _ _ _ hp _ _ => exact Nat.lt_of_le_of_lt (Nat.zero_le _) (gplus_gchar_col_lt hp)
-+  cases h with
-+  | tagFirst _ _ _ _ _ ht ho =>
-+    cases ho with
-+    | none => exact tag ht.1
-+    | some _ _ _ hs => cases hs with | mk _ _ _ _ _ _ ha => exact anchor ha.1
-+  | anchorFirst _ _ _ _ _ ha ho =>
-+    cases ho with
-+    | none => exact anchor ha.1
-+    | some _ _ _ hs => cases hs with | mk _ _ _ _ _ _ ht => exact tag ht.1
-+
-+lemma no_content {sp : SurfPos} {s p : ScannerState} {c : Char} (hl : landing s p = true)
-+    (hz : (s.col = 0 ∨ s.simpleKeyAllowed = true) ∨ ((c ≠ '&' ∧ c ≠ '!') ∧ c ≠ '*')) : ¬ ContentResidue sp s p c := by
-+  rintro (hf | hu | ⟨hc, _, _, _, _, hcor, hp, hsk, _⟩)
-+  · simp only [landing, Bool.and_eq_true, Bool.not_eq_true'] at hl
-+    exact noFinished hl.1.1 hf
-+  · exact no_under hl hu
-+  · rcases hz with (hz | hk) | ⟨⟨h1, h2⟩, ha⟩
-+    · exact (Nat.ne_of_gt (properties_col hp)) (hcor.col_eq.trans hz)
-+    · simp [hk] at hsk
-+    · exact hc.elim h1 (fun h => h.elim h2 ha)
-+
-+
-+lemma block_ok {sp : SurfPos} {s t : ScannerState} (ok : block s t = true)
-+    (h : scanNextToken s = .ok (some t)) :
-+    (∃ p, scanNextToken_preprocess s = .ok (some (p, ':')) ∧ IndicatorStep p t ':' ∧ ¬ ColonOwed sp s p) ∨
-+    (∃ p c, scanNextToken_preprocess s = .ok (some (p, c)) ∧ IndicatorStep p t c ∧
-+      (c = '-' ∨ c = '?') ∧ ¬ IndicatorResidue sp s c ∧ p.currentIndent < (p.col : Int)) ∨
-+    (∃ p c, scanNextToken_preprocess s = .ok (some (p, c)) ∧ ContentStep p t c ∧
-+      ¬ ContentResidue sp s p c ∧ p.currentIndent < (p.col : Int)) := by
-+  simp only [block, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true', bne_iff_ne] at ok
-+  rcases ok with (⟨⟨hr, hk⟩, -⟩ | ⟨⟨⟨⟨⟨hr, hc⟩, hn⟩, hi⟩, ha⟩, -⟩) | ⟨⟨⟨hr, hl⟩, hz⟩, -⟩
-+  · obtain ⟨hp, hd⟩ := dispatch h hr
-+    exact .inl ⟨_, hp, hd, no_colon hk⟩
-+  · obtain ⟨hp, hd⟩ := dispatch h hr
-+    exact .inr (.inl ⟨_, _, hp, hd, hc, no_indicator hn hi, above_lt ha⟩)
-+  · obtain ⟨hp, hd⟩ := dispatch h hr
-+    have hl' := hl
-+    simp only [landing, Bool.and_eq_true, Bool.not_eq_true'] at hl'
-+    exact .inr (.inr ⟨_, _, hp, hd, no_content hl hz, above_lt hl'.1.2⟩)
-+
-+lemma block_key {sp : SurfPos} {s t : ScannerState} (ok : block s t = true)
-+    (h : scanNextToken s = .ok (some t))
-+    (ask : ∀ p c, scanNextToken_preprocess s = .ok (some (p,c)) → ContentStep p t c → KeyOwed sp s p t c)
-+    (ha : t.simpleKeyAllowed = false) : ColonKey sp t := by
-+  by_cases hclear : clear t = true
-+  · exact clear_key hclear
-+  simp only [block, ha, show clear t = false by simpa using hclear, Bool.or_false, Bool.and_false,
-+    Bool.false_or, Bool.and_eq_true, beq_iff_eq, bne_iff_ne] at ok
-+  obtain ⟨⟨⟨hr, hl⟩, hz⟩, ⟨⟨⟨h3, hk⟩, h4⟩, h5⟩, he⟩ := ok
-+  obtain ⟨hp, hd⟩ := dispatch h hr
-+  obtain ⟨hkey, hlt⟩ := key_landing (sp := sp) hk
-+  exfalso
-+  rcases ask _ _ hp hd with h | h | h | h | ⟨-, h⟩ | ⟨-, h | h | h⟩
-+  · exact h3 h
-+  · exact h4 h
-+  · exact h5 h
-+  · exact h he
-+  · exact hkey h.keyResidue
-+  · exact no_content hl (by simpa only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, bne_iff_ne] using hz) h
-+  · exact hkey h
-+  · omega
 +namespace P280
 +open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 +open L4YAML.Proofs.IndentStackCover (FrameLevel)
@@ -1115,8 +965,13 @@ index 0000000..5ce9d96
 +end P280
 +
 +def permitted (s t : ScannerState) : Bool :=
-+  t.flowLevel == 0 && (block s t ||
-+    (route s ':' true && P280.clear s (prep s) && (t.simpleKeyAllowed || clear t)))
++  let p := prep s
++  let c := p.peek?.getD ' '
++  t.flowLevel == 0 &&
++    ((route s ':' true && (inherited s p || P280.clear s p) && (t.simpleKeyAllowed || clear t)) ||
++    (route s c false && !P269.nodeLastB s && above p && decide (minContentIndentOf s ≤ p.col) &&
++      P278.noTabB p && c != '&' && c != '!' && c != '*' &&
++      (t.simpleKeyAllowed || clear t || P278.clearB s p t c)))
 +
 +def walk : Nat → ScannerState → Bool
 +  | 0, _ => false
@@ -1150,28 +1005,49 @@ index 0000000..5ce9d96
 +    obtain ⟨_, hw⟩ := reached ok path
 +    have hb := (advance hw h).1
 +    simp only [permitted, Bool.and_eq_true, Bool.or_eq_true] at hb
-+    rcases hb.2 with hb | ⟨⟨hr, hc⟩, skip⟩
-+    · refine ⟨?_, block_key hb h⟩
-+      intro _ content indicator colon
-+      exfalso
-+      rcases block_ok (sp := ⟨input.toList, 0⟩) hb h with
-+        ⟨_, hp, hi, hn⟩ | ⟨_, _, hp, hi, hc, hn, hl⟩ | ⟨_, _, hp, hi, hn, hl⟩
-+      · exact hn (colon _ hp hi)
-+      · exact (Int.not_le.mpr hl) ((indicator _ _ hp hi hc).resolve_left hn)
-+      · exact (Int.not_le.mpr hl) ((content _ _ hp hi).resolve_left hn)
-+    · obtain ⟨hp, hi⟩ := dispatch h hr
-+      exact ⟨fun _ _ _ _ => P280.frames hf h0 hd.2.2.akpi hp hi h hc,
++    rcases hb.2 with ⟨⟨hr, hi | hc⟩, skip⟩ | ⟨⟨⟨⟨⟨⟨⟨⟨hr, hn⟩, hl⟩, hm⟩, ht'⟩, h1⟩, h2⟩, h3⟩, skip⟩
++    · obtain ⟨hp, his⟩ := dispatch h hr
++      exact ⟨fun _ _ _ colon => (no_colon hi (colon _ hp his)).elim,
 +        fun _ ha => clear_key (skip.resolve_left (by simp [ha]))⟩
++    · obtain ⟨hp, his⟩ := dispatch h hr
++      exact ⟨fun _ _ _ _ => P280.frames hf h0 hd.2.2.akpi hp his h hc,
++        fun _ ha => clear_key (skip.resolve_left (by simp [ha]))⟩
++    · obtain ⟨hp, his⟩ := dispatch h hr
++      refine ⟨?_, ?_⟩
++      · intro _ content _ _
++        exfalso
++        rcases (content _ _ hp his).resolve_right (Int.not_le.mpr (above_lt hl)) with
++          hf' | hu | ⟨hc, _⟩
++        · exact noFinished (by simpa using hn) hf'
++        · exact (hu.landing (L4YAML.Proofs.TabIndentBridge.preprocess_input hp)).elim
++            (Nat.not_lt.mpr (of_decide_eq_true hm)) (P278.noTab_sound ht')
++        · simp only [bne_iff_ne] at h1 h2 h3
++          exact hc.elim h1 (fun h' => h'.elim h2 h3)
++      · intro ask ha
++        rcases skip with (hh | hh) | hk
++        · simp [ha] at hh
++        · exact clear_key hh
++        · exact (P278.clear_sound hp hk (ask _ _ hp his)).elim
 +  flowOpen := fun s t h _ ht _ _ _ path => by
 +    obtain ⟨_, hw⟩ := reached ok path
-+    have hz := beq_iff_eq.mp (Bool.and_eq_true.mp (advance hw h).1).1
++    have hz := (advance hw h).1
++    simp only [permitted, Bool.and_eq_true, beq_iff_eq] at hz
++    have hzero := hz.1
 +    omega
 +  flowStep := fun _ _ _ _ _ h => h.elim
 +  flowClose := fun _ _ _ _ _ _ h => h.elim
 +
++set_option maxRecDepth 8000 in
++set_option maxHeartbeats 4000000 in
 +lemma mapping : FramesColonGap (fun _ => False) (fun _ => False) "a: b" :=
 +  gap (by decide +kernel)
 +
++open L4YAML.Proofs.Serialization.TokenEvents
++lemma trace {input : String} (ok : checked input = true) (tokens : Array (Positioned YamlToken))
++    (h : scan input = .ok tokens) : TraceOf input (tokenEvents tokens) :=
++  scan_trace_of_gap input tokens (gap ok).framesKeyGap.framesFlowGap.framesGap.gap h
++
++#print axioms trace
 +#print axioms mapping
 +#print axioms gap
 +#print axioms P280.frames
