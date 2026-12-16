@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 4
       BASE: 0a7ab1a4378c323b77fcabd8e63ece79fe71e88c
-      TARGET: d8dafd0cd1fc6638c0c45e61a7a165547c7ed024
-      TREE: 850fcb6bca1b08393cd56ac439444db119ea7adc
+      TARGET: 241d0d37f9a30f49136294e4e2dce087b87c6810
+      TREE: 76d5ecb2cc7e8802f29931efe95d5203e6172096
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - name: Verify exact candidate
         run: |
-          echo "c7d8708c1ab3aa0221850809fbb33a89032efa561cbc5142f05d3121f322da7d  later.bundle" | sha256sum -c -
+          echo "3cb2800560b4490864c9e8437e3b64e45aa89db9ea1a781d2200727b11edf3ec  later.bundle" | sha256sum -c -
           git bundle verify later.bundle
           git fetch --no-recurse-submodules ./later.bundle HEAD
           git checkout --detach "$TARGET"
@@ -38,22 +38,20 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
       - uses: actions/cache/restore@v4
-        with:
-          path: .lake/build/lib
-          key: lean-436-flow-d8dafd0cd1fc6638c0c45e61a7a165547c7ed024
-          restore-keys: |
-            lean-436-frames-406d79afd16d7b5a942570b1152307663b816410
-            lean-436-flow-
-      - name: Build the original test module with both integration changes
-        shell: bash
-        run: |
-          test -z "$(git diff "$BASE" HEAD -- L4YAML/Proofs/Serialization/TraceOf/Converse.lean)"
-          lake build Tests.AdversarialInstantiation Tests.SuiteRunner.Meta > "$RUNNER_TEMP/module.log" 2>&1 || { grep -A6 "^error:" "$RUNNER_TEMP/module.log" | head -150; tail -20 "$RUNNER_TEMP/module.log"; exit 1; }
-          tail -1 "$RUNNER_TEMP/module.log"
-      - uses: actions/cache/save@v4
+        id: pinned
         with:
           path: .lake/build/lib
           key: lean-436-frames-d8dafd0cd1fc6638c0c45e61a7a165547c7ed024
+      - name: Verify identical library and test modules
+        shell: bash
+        run: |
+          git diff --exit-code d8dafd0cd1fc6638c0c45e61a7a165547c7ed024 HEAD -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json
+          test -z "$(git diff "$BASE" HEAD -- L4YAML/Proofs/Serialization/TraceOf/Converse.lean)"
+          if [ "${{ steps.pinned.outputs.cache-hit }}" != true ]; then
+            lake build Tests.AdversarialInstantiation Tests.SuiteRunner.Meta > "$RUNNER_TEMP/module.log" 2>&1 || { tail -100 "$RUNNER_TEMP/module.log"; exit 1; }
+          fi
+          test -s .lake/build/lib/lean/Tests/AdversarialInstantiation.olean
+          test -s .lake/build/lib/lean/Tests/SuiteRunner/Meta.olean
       - name: Check frame preservation and all-trace proofs
         shell: bash
         run: |
@@ -61,7 +59,7 @@ jobs:
           for f in Frame Directive Strong Named Binding; do
             lean -j1 -DautoImplicit=false -o "$f.olean" "$f.lean" | tee "$RUNNER_TEMP/$f.log"
           done
-          lean -j1 AuditKeys.lean | tee "$RUNNER_TEMP/keys.log"
+
       - name: Reconcile all 406 fixture rows and identify open steps
         shell: bash
         run: |
@@ -71,10 +69,15 @@ jobs:
           grep "^\[\"6PBE" "$RUNNER_TEMP/replay.jsonl"
           lean -j1 --run OpenFrames.lean | tee "$RUNNER_TEMP/misses.log"
           echo "dc3c28d61ae941c8d91026aa2dda851929480cfe1d9dca1bd360798e0c734bdb  $RUNNER_TEMP/replay.jsonl" | sha256sum -c -
+      - name: Audit key steps and axiom profiles
+        shell: bash
+        run: |
+          export LEAN_PATH="$PWD/.lake/build/lib/lean:$PWD"
+          lean -j1 AuditKeys.lean | tee "$RUNNER_TEMP/keys.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: frame-replay-d8dafd0cd1fc6638c0c45e61a7a165547c7ed024
+          name: frame-replay-241d0d37f9a30f49136294e4e2dce087b87c6810
           path: |
             ${{ runner.temp }}/*.log
             ${{ runner.temp }}/replay.jsonl
