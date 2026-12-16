@@ -46,6 +46,10 @@ jobs:
           namespace Tests.AdversarialInstantiation
           open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf
           open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.Serialization.SerializationWellFormed
+          /- The two frame implications fail even when the source and cursor agree.
+             Neither state is reachable from the seed. The pending content continuation is
+             vacuous immediately before an inline colon. Frames after the step would close
+             the document at EOF, contradicting the duplicate-directive exclusion. -/
           namespace P677
           open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
           open L4YAML.Proofs.Serialization.SerializationWellFormed
@@ -169,13 +173,62 @@ jobs:
             P270.iffAt_of_refused _ (by native_decide) twoYaml_not_member
           
           end P677
-          /- Two countermodels for the frame-only implications. These states are constructed,
-          not reachable scans of the claimed document. The premises do not tie the scanner input
-          to the start of the grammar. A completed node's continuation is vacuous immediately
-          before an inline colon. Closing frames after the colon would certify the excluded
-          two-directive document of #539. The opening uses an already positioned save and the
-          continuation enables a fresh save. Neither result refutes a reachable-state invariant. -/
+          
           namespace NoUnconditional
+          open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+          open L4YAML.Proofs.Serialization.SerializationWellFormed
+          open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+          open L4YAML.Proofs.Serialization.TraceOf.Converse
+          open P265 P265.BarePair
+          
+          /-- Item 677 with an inline colon in the suffix instead of a marker. -/
+          def two : List Char := P260.dY ++ ['a', ':']
+          lemma no_run {s' : SurfPos} {ev : List Event}
+              (h : TLDirectiveRun ⟨P260.dY ++ two, 0⟩ s' ev) : s' = ⟨two, 0⟩ := by
+            obtain ⟨b, _, _, h₂, h₃⟩ := P275.run_yaml_first h (P275.yamlHead_dY _)
+            have hb : b = ⟨two, 0⟩ := P677.yaml_end (cs := 'Y' :: 'A' :: 'M' :: 'L' :: ' ' :: '1' :: '.' :: '2' :: '\n' :: ['a', ':']) h₂.1.1
+            subst hb
+            cases h₃ with
+            | nil => rfl
+            | cons _ _ _ _ _ h _ => exact absurd (P275.yamlHead_dY ['a', ':']) h.2
+          
+          lemma no_doc {t : SurfPos} {ev : List Event} (h : TOpt TLAnyDocument ⟨P260.dY ++ two, 0⟩ t ev) :
+              t = ⟨P260.dY ++ two, 0⟩ := by
+            cases h with
+            | none => rfl
+            | some =>
+              cases ‹TLAnyDocument _ _ _› with
+              | bare => cases ‹TLBareDocument _ _ _›; exact P273.block (by decide) ‹TBlockNode _ _ _ _ _›
+              | explicit => cases ‹TLExplicitDocument _ _ _›; cases ‹SCDirectivesEnd _ _›
+              | directive =>
+                cases ‹TLDirectiveDocument _ _ _›
+                cases no_run ‹TLDirectiveRun _ _ _›
+                cases ‹SCDirectivesEnd _ _›
+          
+          /-- Every stream derivation from the two `%YAML` lines ends where it starts. -/
+          lemma stuck {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = ⟨P260.dY ++ two, 0⟩) :
+              b = ⟨P260.dY ++ two, 0⟩ := by
+            induction h with
+            | single s s₁ s₂ s' e₁ e₂ hp hdoc hs =>
+              subst ha
+              cases prefix_eq (.percent _) hp
+              cases no_doc hdoc
+              exact P677.no_suffix hs
+            | suffixContinue s s₁ _ _ _ _ _ _ _ _ h0 hs1 _ _ _ ih =>
+              cases ih ha
+              cases hs1 with
+              | mk _ _ _ _ _ h1 _ => cases h1; cases ‹SCDocumentEnd _ _›
+            | implicitContinue s s₁ s₂ s₃ s' e₀ e₁ e₂ h0 hp hdoc hs ih =>
+              cases ih ha
+              cases prefix_eq (.percent _) hp
+              cases hdoc with
+              | some _ _ _ h => cases h; cases ‹SCDirectivesEnd _ _›
+              | none => exact P677.no_suffix hs
+          
+          lemma twoYaml_not_member : ¬ ExactSurfaceLanguage "%YAML 1.2\n%YAML 1.2\na:" := by
+            rintro ⟨_, _, h⟩
+            cases stuck (.ofStream h) rfl
+          
           def skipped (r : Except ScanError (Option ScannerState)) : Bool :=
             match r with | .ok none => true | _ => false
           
@@ -199,9 +252,9 @@ jobs:
             · exact .inr ⟨by assumption,hd,fun _ => hb,by assumption⟩
           
           
-          def bad := "%YAML 1.2\n%YAML 1.2\n---"
+          def bad := "%YAML 1.2\n%YAML 1.2\na:"
           def before (stay : Bool) : ScannerState :=
-            let s := P182.afterSeedStep "a:"
+            let s := { P182.afterSeedStep "a:" with input := bad, inputEnd := bad.utf8ByteSize, offset := 21, line := 2 }
             { s with
               simpleKeyAllowed := stay
               simpleKey := { s.simpleKey with pos := s.currentPos }
@@ -217,8 +270,8 @@ jobs:
                 (P269.nodeLast_of (by cases b <;> native_decide)),
               ⟨.cons _ (by cases b <;> native_decide) ':' _ (by cases b <;> native_decide)
                  (.at_end _ (by cases b <;> native_decide)), by cases b <;> native_decide, by cases b <;> native_decide,
-                 ⟨['a'], by cases b <;> native_decide⟩, by cases b <;> native_decide,
-                 lineCol_of ['a'] (by cases b <;> native_decide) (by cases b <;> native_decide) (by cases b <;> native_decide) (by cases b <;> native_decide)⟩,
+                 ⟨P260.dY ++ P260.dY ++ ['a'], by cases b <;> native_decide⟩, by cases b <;> native_decide,
+                 lineCol_of (P260.dY ++ P260.dY ++ ['a']) (by cases b <;> native_decide) (by cases b <;> native_decide) (by cases b <;> native_decide) (by cases b <;> native_decide)⟩,
               nofun, (fun h => ?_), P191.sentinel_of (by cases b <;> native_decide),
               P191.mono_of (by cases b <;> native_decide), by cases b <;> native_decide⟩
             · exact (L4YAML.Proofs.StreamAccum.sslComments_refutes_inline_residue hs (Or.inr (Or.inl rfl))
@@ -257,11 +310,11 @@ jobs:
             have hn : scanNextToken (afterS b) = .ok none := by
               have hh : skipped (scanNextToken (afterS b)) = true := by cases b <;> native_decide
               exact skip_eq hh
-            exact P677.twoYaml_not_member ⟨_, finish_of_frames0 h hn (by cases b <;> native_decide)⟩
+            exact twoYaml_not_member ⟨_, finish_of_frames0 h hn (by cases b <;> native_decide)⟩
           
           open L4YAML.Proofs.IndentStackCover (FrameLevel)
           lemma both (b : Bool) :
-              TFrames0 ⟨bad.toList, 0⟩ (before b) ∧ (before b).flowLevel = 0 ∧
+              (before b).input = bad ∧ TFrames0 ⟨bad.toList, 0⟩ (before b) ∧ (before b).flowLevel = 0 ∧
               L4YAML.Proofs.ScannerPlainScalarValid.AllKeysPlaceholderInv (before b) ∧
               scanNextToken_preprocess (before b) = .ok (some (prep b, ':')) ∧
               IndicatorStep (prep b) (afterS b) ':' ∧ scanNextToken (before b) = .ok (some (afterS b)) ∧
@@ -272,7 +325,7 @@ jobs:
               ColonKey ⟨bad.toList, 0⟩ (before b) ∧
               ¬ TFrames0 ⟨bad.toList, 0⟩ (afterS b) ∧
               ¬ TFrames0At ⟨bad.toList, 0⟩ (before b) (afterS b) := by
-            refine ⟨frames b, ?_, P203.akpi_of ?_, pre b, indicator b, step b, ?_, ?_, ?_, ?_, ?_,
+            refine ⟨rfl, frames b, ?_, P203.akpi_of ?_, pre b, indicator b, step b, ?_, ?_, ?_, ?_, ?_,
               (fun p _ hp _ => .inr (.inr (.inl (by
                 rw [P205.prepS_eq hp]
                 cases b <;> native_decide)))), no_frames b,
