@@ -36868,28 +36868,23 @@ namespace P279
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.Serialization.TraceOf
 /-! **Priority 279 (item 679): the later entry's key.**  `keyStay_of_frames0` leaves `KeyStayResidue`
 only; at a mapping level's column `KeyOwed` is that residue. -/
-/-- The later entry's key through `keyStay_of_frames0`: off the park's line and behind no tab, at a
-plain character, the key's state. -/
+/-- The later entry's key through `keyStay_of_frames0`: off the park's line and behind no tab, including
+a leading anchor or tag, retain the property bit in the key state. -/
 example {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char} {ks : List L4YAML.Proofs.IndentStackCover.FrameLevel}
     (hT : TFrames0 sp sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_back : ∀ e, ForbiddenFree.DocFree s' e → ForbiddenFree.DocFree sc e)
-    (h_c : ContentStep s_prep s' c) (h_plain : c ≠ '*' ∧ c ≠ '|' ∧ c ≠ '>') (h_pr : c ≠ '&' ∧ c ≠ '!')
+    (h_c : ContentStep s_prep s' c) (h_plain : c ≠ '*' ∧ c ≠ '|' ∧ c ≠ '>')
     (h_line : s'.line = s_prep.line)
     (h_top : levelsOf s_prep = .map s_prep.col :: ks)
     (h_same : sc.col = 0 ∨ s_prep.col + sc.offset ≠ sc.col + s_prep.offset)
-    (h_tab : ¬ LandingBehindTab s_prep) : TKeyStay0 false sp s' := by
+    (h_tab : ¬ LandingBehindTab s_prep) : TKeyStay0 (c == '&' || c == '!') sp s' := by
   have h_in := L4YAML.Proofs.TabIndentBridge.preprocess_input h_pre
-  have hb : (c == '&' || c == '!') = false := by simp [h_pr.1, h_pr.2]
-  rcases keyStay_of_frames0 hT h0 h_pre h_back h_c h_plain h_line h_top with h | h | ⟨h, -⟩
-  · rw [hb] at h; exact h
-  · rcases h.offsets h_in with ⟨h1, h2⟩ | -
+  rcases keyStay_of_frames0 hT h0 h_pre h_back h_c h_plain h_line h_top with h | h
+  · exact h
+  · rcases KeyWhiteRun.offsets h h_in with ⟨h1, h2⟩ | -
     · exact (h_same.elim h1 (fun h3 => h3 h2)).elim
-    · exact (h_tab (h.tab h_same h_in)).elim
-  · rw [L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre] at h
-    rcases h with h | h
-    · exact (h_pr.1 (by simpa using h)).elim
-    · exact (h_pr.2 (by simpa using h)).elim
+    · exact (h_tab (KeyWhiteRun.tab h h_same h_in)).elim
 /-- Per key of an inherited key's `:` behind a content step: (at a mapping level's column; of those,
 `P278.clearB`; off a mapping level's column and off `clearB`). -/
 def stay (rows : List String) : Nat × Nat × Nat := Id.run do
