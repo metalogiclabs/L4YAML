@@ -192,13 +192,53 @@ jobs:
             | nil => rfl
             | cons _ _ _ _ _ h _ => exact absurd (P275.yamlHead_dY ['a', ':']) h.2
           
+          variable {cs : List Char}
+          open P273 (pct)
+          lemma keyFlow {t : SurfPos} {ev : List Event} (h : TFlowNode 0 .blockKey (pct cs) t ev) : False := by
+            cases h with
+            | alias => obtain ⟨ha, _⟩ := ‹TCNsAliasNode _ _ _›; cases ha
+            | content => exact no_content (.percent _) ‹TFlowContent _ _ _ _ _›
+            | propsEmpty | propsContent => exact P273.props ‹TCNsProperties _ _ _ _ _›
+          
+          lemma noMap {n : Nat} {t : SurfPos} {ev : List Event}
+              (h : TBlockMapEntries n (pct cs) t ev) : False := by
+            suffices ∀ u e, TBlockMapEntry 0 (pct cs) u e → False by
+              cases h <;> cases ‹SIndent _ _ _› <;> exact this _ _ ‹TBlockMapEntry _ _ _ _›
+            intro u e he
+            cases he with
+            | implicitKeyNode | implicitKeyEmpty =>
+              cases ‹TImplicitKey _ _ _› <;> first
+                | exact no_plain (.percent _) ‹SNsPlain 0 .blockKey _ _›
+                | exact keyFlow ‹TFlowNode _ _ _ _ _›
+            | _ => cases ‹GLit _ _ _›
+          
+          lemma block {t : SurfPos} {ev : List Event}
+              (h : TBlockNode 0 .blockIn (pct cs) t ev) : t = pct cs := by
+            cases h with
+            | emptyNode => exact ssl_eq (.percent _) ‹SSLComments _ _›
+            | flowInBlock =>
+              cases sep_eq (.percent _) ‹SSeparate 0 .flowOut _ _›
+              exact (P273.flow ‹TFlowNode _ _ _ _ _›).elim
+            | blockMap =>
+              cases P273.entries ‹TOpt _ _ _ _› ‹SSLComments _ _›
+              exact (noMap ‹TBlockMapEntries _ _ _ _›).elim
+            | blockSeq =>
+              cases P273.entries ‹TOpt _ _ _ _› ‹SSLComments _ _›
+              generalize seqSpaces 0 .blockIn + _ = n at *
+              cases ‹TBlockSeqEntries _ _ _ _› <;> cases ‹SIndent _ _ _› <;> cases ‹GLit '-' _ _›
+            | blockLiteral | blockFolded =>
+              cases sep_eq (.percent _) ‹SSeparate 0 .blockIn _ _›
+              cases ‹TOpt _ _ _ _› with
+              | none => first | cases ‹SCLLiteral _ _ _› | cases ‹SCLFolded _ _ _›
+              | some => cases ‹TSeq _ _ _ _ _›; exact (P273.props ‹TCNsProperties _ _ _ _ _›).elim
+          
           lemma no_doc {t : SurfPos} {ev : List Event} (h : TOpt TLAnyDocument ⟨P260.dY ++ two, 0⟩ t ev) :
               t = ⟨P260.dY ++ two, 0⟩ := by
             cases h with
             | none => rfl
             | some =>
               cases ‹TLAnyDocument _ _ _› with
-              | bare => cases ‹TLBareDocument _ _ _›; exact P273.block (by decide) ‹TBlockNode _ _ _ _ _›
+              | bare => cases ‹TLBareDocument _ _ _›; exact block ‹TBlockNode _ _ _ _ _›
               | explicit => cases ‹TLExplicitDocument _ _ _›; cases ‹SCDirectivesEnd _ _›
               | directive =>
                 cases ‹TLDirectiveDocument _ _ _›
