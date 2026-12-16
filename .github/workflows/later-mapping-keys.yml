@@ -1,0 +1,79 @@
+name: Verify frame certificates
+on:
+  push:
+    branches: [test/replay-key-frames]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      LEAN_NUM_THREADS: 4
+      BASE: 0a7ab1a4378c323b77fcabd8e63ece79fe71e88c
+      TARGET: 406d79afd16d7b5a942570b1152307663b816410
+      TREE: 5a30c6abdd33fba80e3b052b778710086543a4f1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify exact candidate
+        run: |
+          echo "a5148436fcfcf5b137855e8cf52e54c07594e9eaa0995069972eb66bf7193d82  later.bundle" | sha256sum -c -
+          git bundle verify later.bundle
+          git fetch --no-recurse-submodules ./later.bundle HEAD
+          git checkout --detach "$TARGET"
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          git merge-base --is-ancestor "$BASE" HEAD
+          test "$(git rev-parse HEAD^{tree})" = "$TREE"
+          git show -s --format='%H %T %P'
+          git diff --check "$BASE" HEAD
+          git diff --stat "$BASE" HEAD
+      - name: Install pinned Lean
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: .lake/build/lib
+          key: lean-436-flow-406d79afd16d7b5a942570b1152307663b816410
+          restore-keys: |
+            lean-436-flow-c16b8f1bed4e33743a5b1fca801d395cabd4fd69
+            lean-436-flow-
+      - name: Build the original test module with both integration changes
+        shell: bash
+        run: |
+          test -z "$(git diff "$BASE" HEAD -- L4YAML/Proofs/Serialization/TraceOf/Converse.lean)"
+          lake build Tests.AdversarialInstantiation Tests.SuiteRunner.Meta > "$RUNNER_TEMP/module.log" 2>&1 || { grep -A6 "^error:" "$RUNNER_TEMP/module.log" | head -150; tail -20 "$RUNNER_TEMP/module.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/module.log"
+      - uses: actions/cache/save@v4
+        with:
+          path: .lake/build/lib
+          key: lean-436-frames-406d79afd16d7b5a942570b1152307663b816410
+      - name: Check frame preservation and all-trace proofs
+        shell: bash
+        run: |
+          export LEAN_PATH="$PWD:$PWD/.lake/build/lib/lean"
+          for f in Frame Directive Strong Named Binding; do
+            lean -j1 -DautoImplicit=false -o "$f.olean" "$f.lean" | tee "$RUNNER_TEMP/$f.log"
+          done
+          lean -j1 AuditKeys.lean | tee "$RUNNER_TEMP/keys.log"
+      - name: Reconcile all 406 fixture rows and identify open steps
+        shell: bash
+        run: |
+          export LEAN_PATH="$PWD:$PWD/.lake/build/lib/lean"
+          lean -j1 --run Measure.lean > "$RUNNER_TEMP/replay.jsonl"
+          wc -l "$RUNNER_TEMP/replay.jsonl"
+          lean -j1 --run OpenFrames.lean | tee "$RUNNER_TEMP/misses.log"
+          echo "9debd57e17ce2eeb9f598dd0afdd51bb39a632188883a9d53eb144c13e45076d  $RUNNER_TEMP/replay.jsonl" | sha256sum -c -
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frame-replay-406d79afd16d7b5a942570b1152307663b816410
+          path: |
+            ${{ runner.temp }}/*.log
+            ${{ runner.temp }}/replay.jsonl
