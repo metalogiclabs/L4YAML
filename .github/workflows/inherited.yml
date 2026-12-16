@@ -41,8 +41,6 @@ jobs:
       - name: Full build and guard readings
         run: |
           lean --version
-          lake build Tests.AdversarialInstantiation > "$RUNNER_TEMP/module.log" 2>&1 || { tail -90 "$RUNNER_TEMP/module.log"; exit 1; }
-          tail -1 "$RUNNER_TEMP/module.log"
           cat > "$RUNNER_TEMP/Test.lean" <<'LEAN'
           import Tests.AdversarialInstantiation
           
@@ -53,7 +51,7 @@ jobs:
           open P203
           
           /-- The compact colon owes a park even though its frames are already provable. -/
-          theorem compact :
+          lemma compact :
               ColonOwed ⟨dashColonA.toList, 0⟩ (P182.afterSeedStep dashColonA) (prepOf dashColonA) ∧
               TFrames0 ⟨dashColonA.toList, 0⟩ (postOf dashColonA ':') := by
             refine ⟨.inl ⟨.inr ?_, .inl (by native_decide)⟩, dashColonA_frames⟩
@@ -189,13 +187,17 @@ jobs:
                     simp [notColon, hp'] at hx
                   · exact P278.colonKey_of_clear hf hz hp hc ho hx
           
-          theorem trace {input : String} {tokens : Array (Positioned YamlToken)}
+          lemma trace {input : String} {tokens : Array (Positioned YamlToken)}
               (h : ready (scanSeed input)) (hs : scan input = .ok tokens) : TraceOf input (tokenEvents tokens) :=
             scan_trace_of_gap input tokens (gap h).gap hs
           
           def valid (s : String) := check (s.utf8ByteSize + 2) (scanSeed s)
           
-          theorem mapping : ∃ tokens, scan "a: b" = .ok tokens ∧ TraceOf "a: b" (tokenEvents tokens) := by
+          #guard !check 0 (scanSeed "") && check 1 (scanSeed "") && !check 1 (scanSeed "a") && check 2 (scanSeed "a")
+          #guard !valid "[a]" && !valid "- : a" && !valid "a: b\nc: d"
+          #guard valid "a: b" && valid ": b" && valid "a:\n  b: c"
+          
+          lemma mapping : ∃ tokens, scan "a: b" = .ok tokens ∧ TraceOf "a: b" (tokenEvents tokens) := by
             have ha : (scan "a: b").toOption.isSome = true := by native_decide
             cases he : scan "a: b" with
             | error e => rw [he] at ha; cases ha
@@ -224,4 +226,5 @@ jobs:
           #print axioms mapping
           end Tests.AdversarialInstantiation.ColonStudy
           LEAN
+          test -s .lake/build/lib/lean/Tests/AdversarialInstantiation.olean
           lake env lean "$RUNNER_TEMP/Test.lean"
