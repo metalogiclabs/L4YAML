@@ -24657,7 +24657,9 @@ example (s : ScannerState) (h : P158.stateAt "k: [a]" 2 = some s) (ev_o : List E
         GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 2⟩ ∧ 0 < s.offset ∧ NodeLast s) := by
   obtain ⟨hf, hn, hmax⟩ := floor_of_at h (by native_decide : floorAt "k: [a]" 2 1 = true)
   exact park_side (.pendingMapValue ⟨"k: [a]".toList, 0⟩ _ 0 [] ev_o h_close hf hn
-    (nodir_of_at h (by native_decide : nodirAt "k: [a]" 2 = true))) (by decide) h_ev hmax
+    (nodir_of_at h (by native_decide : nodirAt "k: [a]" 2 = true))
+    (by have hb : (P158.stateAt "k: [a]" 2).map (fun s => s.tokens.back?.map (·.val) == some .value) = some true := by native_decide
+        rw [h] at hb; simpa using hb)) (by decide) h_ev hmax
 
 /-- `&x [a]`, the state behind the anchor: `pendingProps 0`, level 0. -/
 example (s : ScannerState) (h : P158.stateAt "&x [a]" 1 = some s) (sp_node sp_p : SurfPos) (ev_p : List Event)
@@ -24673,7 +24675,9 @@ example (s : ScannerState) (h : P158.stateAt "&x [a]" 1 = some s) (sp_node sp_p 
         GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 2⟩ ∧ 0 < s.offset ∧ NodeLast s) := by
   obtain ⟨hf, hn, hmax⟩ := floor_of_at h (by native_decide : floorAt "&x [a]" 1 0 = true)
   exact park_side (.pendingProps ⟨"&x [a]".toList, 0⟩ _ sp_node sp_p 0 [] [.beginDocument] ev_p h_sep h_props
-    h_route hf hn (nodir_of_at h (by native_decide : nodirAt "&x [a]" 1 = true))) (by decide) (by simp) hmax
+    h_route hf hn (nodir_of_at h (by native_decide : nodirAt "&x [a]" 1 = true))
+    (by have hb : (P158.stateAt "&x [a]" 1).map (fun s => s.tokens.back?.any (·.val.isNodeProperty)) = some true := by native_decide
+        rw [h] at hb; simpa using hb)) (by decide) (by simp) hmax
 
 /-- `--- [a]`, the state behind `---`, with the route built (no premise but the state): level 0. -/
 example (s : ScannerState) (h : P158.stateAt "--- [a]" 1 = some s) :
@@ -28883,7 +28887,7 @@ lemma colonA_open {s_prep s' : ScannerState}
   rcases colonOpen_of_frames0 colonA_seed (by native_decide)
     (L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv colonA _ rfl).2.2 h_pre h_c with h | h | h | ⟨l, h, hne⟩
   · exact .inl h
-  · exact .inr h
+  · exact .inr h.1
   · subst he; exact absurd h (by native_decide)
   · subst he
     have : (prepS (scanSeed colonA)).explicitKeyLine = none := by native_decide
@@ -28916,7 +28920,7 @@ lemma endColonA_open {s_prep s' : ScannerState}
   rcases colonOpen_of_frames0 endColonA_frames (by native_decide) (P203.akpi_of (by native_decide))
     h_pre h_c with h | h | h | ⟨l, h, hne⟩
   · exact .inl h
-  · exact .inr h
+  · exact .inr h.1
   · subst he; exact absurd h (by native_decide)
   · subst he
     have : (prepS (P182.afterSeedStep endColonA)).explicitKeyLine = none := by native_decide
@@ -29888,7 +29892,7 @@ lemma qAColonB_stay {p1 t2 p2 s3 : ScannerState}
       h_pre2 h_c2
       (by subst he2; subst ht2; native_decide) (by subst he2; subst ht2; native_decide) with h | h
     · exact .inl (h.back (by docfree_nd))
-    · exact .inr (.inl h)
+    · exact .inr (.inl h.1)
   · exact .inr (.inr hr)
   · exfalso; subst he1; revert hl; native_decide
 end P218
@@ -36797,6 +36801,79 @@ def testKeyLanding (state : IO.Ref TestCollector) : IO Unit := do
   check state "P274 G2 controls: `a: b`, `a: b⏎c: d`, `a:⏎  b: c` off the side; `- a: b`, `&x a: b` on the park's line" P274.g2
   check state "P274 G3 of the 108 keys off `KeyWhiteRun`, no other side of `KeyResidue` can hold before 97 (`a: b`, the first key of `a: b⏎c: d`); `OpenFinished`'s state conjuncts hold before 11 (the second key of `a: b⏎c: d`)" P274.g3
 end P274Test
+namespace P279
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+
+/-- Scanner readings for the two frame producers. -/
+def clear (s p : ScannerState) : Bool :=
+  if (p.col : Int) ≤ p.currentIndent then
+    decide ((levelsOf p).head? = some (FrameLevel.map p.col)) && (s.col == 0 || decide (p.col < s.col))
+  else
+    !p.explicitKeyLine.any (· != p.line) &&
+    (s.allowDirectives || (!P269.nodeLastB s && ((!s.tokens.back?.any (·.val.isNodeProperty) &&
+      !(s.tokens.back?.map (·.val) == some .value)) ||
+      s.line != p.line)))
+
+/-- Every step with these readings has frames, without a key route or a residue premise. -/
+lemma frames {sp : SurfPos} {s p t : ScannerState} (hf : TFrames0 sp s) (hz : s.flowLevel = 0)
+    (ha : L4YAML.Proofs.ScannerPlainScalarValid.AllKeysPlaceholderInv s)
+    (hp : scanNextToken_preprocess s = .ok (some (p, ':'))) (hi : IndicatorStep p t ':')
+    (ho : scanNextToken s = .ok (some t)) (h : clear s p = true) : TFrames0 sp t := by
+  apply TFrames0At.back_step hf ho hp (hi.not_boundary hp)
+  unfold clear at h
+  split at h
+  · rename_i hle
+    simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+    obtain ⟨ht, hc⟩ := h
+    cases he : levelsOf p with
+    | nil => rw [he] at ht; cases ht
+    | cons e ks =>
+      rw [he] at ht
+      have htop : levelsOf p = FrameLevel.map p.col :: ks := by rw [he, show e = _ from Option.some.inj ht]
+      exact (colonStay_of_frames0 hf hz ha hp hi hle htop).resolve_right
+        (fun ⟨_, hn, hl⟩ => hc.elim hn (by omega))
+  · rename_i hgt
+    simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', decide_eq_true_eq,
+      bne_iff_ne, beq_eq_false_iff_ne] at h
+    obtain ⟨hq, h⟩ := h
+    apply (colonOpen_of_frames0 hf hz ha hp hi).resolve_right
+    rintro (⟨_, hd, hu⟩ | he | ⟨l, he, hn⟩)
+    · rcases h with h | ⟨hl, hh⟩
+      · rw [hd] at h; cases h
+      rcases hu with hu | ⟨ht, he⟩
+      · exact P269.not_nodeLast_of hl hu
+      rcases hh with ⟨hn, hv⟩ | hne
+      · exact ht.elim (by rw [hn]; simp) hv
+      · exact hne he.symm
+    · exact hgt he
+    · simp [he, hn] at hq
+
+def tally (rows : List String) : Nat × Nat × Nat := Id.run do
+  let mut stay := 0
+  let mut push := 0
+  let mut misses := 0
+  for input in rows do
+    if (scan input).toOption.isSome then
+      for (s,t) in (P107.stepsOf input).getD [] do
+        if s.flowLevel == 0 && t.flowLevel == 0 && P180.armOf s t == "colon" then
+          let p := P205.prepS s
+          if p.simpleKey.pos.offset == p.offset then
+            if !clear s p then misses := misses + 1
+            else if (p.col : Int) ≤ p.currentIndent then stay := stay + 1
+            else push := push + 1
+  return (stay, push, misses)
+
+def g1 := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (24, 25, 0)
+def g2 := tally ["", "a", "a: b", "[a]", "? a\n: b", "- : a", "---\n: a", "a:\n  : b\n  : c", "&x\n: y"] ==
+    (2, 4, 0) && tally ["? a\n: : z"] == (1, 0, 1)
+#guard g1 && g2
+end P279
+namespace P279Test
+def testSelfFrames (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P279 G1 self-saves with a frame route, 24 continuing and 25 opening" P279.g1
+  check state "P279 G2 nested, compact and marker routes, with a same-line explicit value left open" P279.g2
+end P279Test
 namespace P271Test
 def testColonGuard (state : IO.Ref TestCollector) : IO Unit := do
   check state "P271 G1 the 171 block `:` steps: the `IndicatorResidue` side's guard is up before 49, `OpenFinished` free under it before 0" P271.g1
@@ -37491,6 +37568,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P265Test.testExceptionsByCause state
   P267Test.testOpenFinished state
   P269Test.testNodeLast state
+  P279Test.testSelfFrames state
   P271Test.testColonGuard state
   P272Test.testKeyWhiteRun state
   P274Test.testKeyLanding state

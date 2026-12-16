@@ -59786,3 +59786,13 @@ One build round each (floors); the flip restored its file identically before the
 **Gates.**  `lake build` exit 0, 2671 jobs.  Pins, each a population count moved by the new declarations: `expectedNoopTally` (`NarrowingWorthCensus.lean`) theorems 7021 → 7043; `ProducerDerivation.lean` corrHyp 760 → 761 (`scanDirective_yamlFlag` takes a `ScannerSurfCorr`); `DispatchPrice.lean` stepHolders 2313 → 2321 and `scanNextToken_preprocess` decls 349 → 350, `ParkGapWidth.lean` its holders 349 → 350 (`preprocess_some_seenYamlDirective`).  `expectedDeadCensus`: population 14634 → 14669, thm 10622 → 10650, def 2612 → 2616, unreached 6281 → 6316, A-campaign 1480 → 1493, D-test-only 482 → 505 (read on item 673's base after the merge), B-roster 3075 → 3074 (`closeStaleExplicitKey_seenYamlDirective` reached), A-orphan 92 → 92 (it read 93 with `TPlus_TLDirective_snoc` still present; deleted).  Axioms: the standard three at most on the 15 declarations read (`scanDirective_seenYamlDirective`, `preprocess_some_seenYamlDirective`, `TDirAcc.one` / `.snoc` / `.run`, `maxRun_unique`, `scanDirective_yamlFlag`, `TLYamlStream.directiveRoute`, the four restated steps, three `P275` lemmas).
 
 **NEXT — the second `%YAML` outside the language, then cause 3.**  (1) Once item 673 is on the base: `%YAML 1.2⏎%YAML 1.2⏎---` proved outside `ExactSurfaceLanguage` over `P273`'s `%` inversions and `P275.two_yaml_no_run`, and `IffAt` there.  (2) Cause 3 of the owner's five: at most one `%TAG` per handle on the trace grammar, read against the scanner's declared-handle set as this item reads `seenYamlDirective`.  (3) Causes 4 and 5 (tab, second byte order mark) as declared deviations.  (4) Item 672's NEXT stands as written for the frames lane.
+
+### Item 679 (2026-12-16)
+
+**Self-saved block colons.** Item 659's 24 continuing and 25 opening cases, through the two frame producers feeding `keyColon_of_colonKey` and the 7.7 scan-to-trace direction. Items 676–678 are on #534, #539 and #540.
+
+**Predictions.** P1 both routes cover the 49 corpus self-saves. P2 the same readings suffice for nested landings. P3 the opening after a same-line explicit value is outside them.
+
+**The edit.** Close the park at a continuation using its empty node or properties, then pop to the mapping. At an opening use the park's mapping entries at the landing, or the compact route at a dash or question mark. Keep the last token at property and value parks. A compact colon can satisfy `IndicatorResidue` even with valid frames (`- : a`), so the proof consumes the park.
+
+**NEXT — explicit values.** Preserve the explicit entry's value route through the first colon of `? a⏎: : z`.
