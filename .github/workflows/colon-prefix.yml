@@ -85,37 +85,14 @@ jobs:
           lake run run-all-tests -- docs/reports > "$RUNNER_TEMP/native.log" 2>&1 || { tail -70 "$RUNNER_TEMP/native.log"; exit 1; }
           tail -25 "$RUNNER_TEMP/native.log"
           grep -E '^=== Results: ([1-9][0-9]*)/\1 passed ===' "$RUNNER_TEMP/adversarial.log" || { grep '✗' "$RUNNER_TEMP/adversarial.log" | cut -c1-240; exit 1; }
-          grep -E 'verified suite: Adversarial Instantiation Tests .* ([1-9][0-9]*)/\1
-          lake exe suiterunner | tail -8
-          lake exe eventscore | tail -10
-          lake exe collect-stats
-          lake run check-hygiene -- docs/reports/stats.json
-      - name: Gates
-        if: always()
-        run: |
-          failed=0
-          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-serialization-proofs check-gate-vocab check-pack-births check-scripts-lean; do
-            lake run "$gate" || failed=1
-          done
-          lake run census-dashboard -- --check || failed=1
-          lake run census-dashboard -- --diff "$BASE" || failed=1
-          lake run dead-census -- --check || failed=1
-          git diff --exit-code HEAD -- L4YAML Tests || failed=1
-          exit "$failed"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: colon-679-7077b61dbd8f09a9147156b0c9dada18801956f8
-          path: |
-            ${{ runner.temp }}/*.log
-            docs/reports/*.json
- "$RUNNER_TEMP/native.log"
+          grep -E 'verified suite: Adversarial Instantiation Tests .* ([1-9][0-9]*)/\1$' "$RUNNER_TEMP/native.log"
           set -o pipefail
           lake exe suiterunner | tail -8
           lake exe eventscore | tail -10
           lake exe collect-stats
           lake run check-hygiene -- docs/reports/stats.json
       - name: Gates
+        if: always()
         run: |
           failed=0
           for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-serialization-proofs check-gate-vocab check-pack-births check-scripts-lean; do
