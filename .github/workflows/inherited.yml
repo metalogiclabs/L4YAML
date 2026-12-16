@@ -9,12 +9,12 @@ jobs:
     env:
       LEAN_NUM_THREADS: 4
       BASE: 138bf7bf274a146119c3be7eaa6485fb8b5974fe
-      TARGET: 5427f30a5cb30e7f6c977d2470edc193577f4f7a
-      TREE: d140fda242d14111e05e78103877d17ab8a927ce
+      TARGET: 375d9d70fd9ff26fe4e5edfde6a37b27ef10551c
+      TREE: b82ddc858ba2f89c983c083228cb31e42e1670a3
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5427f30a5cb30e7f6c977d2470edc193577f4f7a
+          ref: 375d9d70fd9ff26fe4e5edfde6a37b27ef10551c
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake/build/lib
-          key: lean-436-flow-5427f30a5cb30e7f6c977d2470edc193577f4f7a
+          key: lean-436-flow-375d9d70fd9ff26fe4e5edfde6a37b27ef10551c
           restore-keys: |
             lean-436-flow-138bf7bf274a146119c3be7eaa6485fb8b5974fe
             lean-436-flow-
