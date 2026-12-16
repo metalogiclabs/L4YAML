@@ -10,11 +10,11 @@ jobs:
     timeout-minutes: 100
     env:
       LEAN_NUM_THREADS: 4
-      BASE: fcd1e37dcbd539103e9bc2a95255859bb1ad4666
+      BASE: 5c6cae0ef151d60ec220309b22192ff082df015f
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7077b61dbd8f09a9147156b0c9dada18801956f8
+          ref: 0a036d7c9f1a2c7f1a84cedbfa09e3675f188696
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -26,17 +26,17 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake/build/lib
-          key: colon-679-7077b61dbd8f09a9147156b0c9dada18801956f8
+          key: colon-679-0a036d7c9f1a2c7f1a84cedbfa09e3675f188696
           restore-keys: |
-            colon-679-full-6e7c6340
+            colon-679-full-7077b61d
             colon-679-full-
             colon-679-6e7c6340
             colon-679-
             lean-436-flow-
       - name: Verify revision and build changed modules
         run: |
-          test "$(git rev-parse HEAD)" = 7077b61dbd8f09a9147156b0c9dada18801956f8
-          test "$(git rev-parse HEAD^{tree})" = fed563db594f7acfe78be4b5b15d6f0628961551
+          test "$(git rev-parse HEAD)" = 0a036d7c9f1a2c7f1a84cedbfa09e3675f188696
+          test "$(git rev-parse HEAD^{tree})" = f68cdd439b43cbabb093ffeb6974003a8b38146f
           git diff --check "$BASE" HEAD
           git diff --stat "$BASE" HEAD
           lake build Tests.AdversarialInstantiation Tests.Guards.Proofs.FrameSource Tests.Guards.Proofs.FrameCoverage > "$RUNNER_TEMP/modules.log" 2>&1 || { grep -A10 '^error:' "$RUNNER_TEMP/modules.log" | head -180; tail -12 "$RUNNER_TEMP/modules.log"; exit 1; }
@@ -45,7 +45,7 @@ jobs:
         if: always()
         with:
           path: .lake/build/lib
-          key: colon-679-7077b61dbd8f09a9147156b0c9dada18801956f8
+          key: colon-679-0a036d7c9f1a2c7f1a84cedbfa09e3675f188696
       - name: Trace and colon evidence
         run: |
           cat > "$RUNNER_TEMP/Evidence.lean" <<'LEAN'
@@ -76,7 +76,7 @@ jobs:
         if: always()
         with:
           path: .lake/build/lib
-          key: colon-679-full-7077b61dbd8f09a9147156b0c9dada18801956f8
+          key: colon-679-full-0a036d7c9f1a2c7f1a84cedbfa09e3675f188696
       - name: Native verification
         run: |
           mkdir -p docs/reports
@@ -106,7 +106,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: colon-679-7077b61dbd8f09a9147156b0c9dada18801956f8
+          name: colon-679-0a036d7c9f1a2c7f1a84cedbfa09e3675f188696
           path: |
             ${{ runner.temp }}/*.log
             docs/reports/*.json
