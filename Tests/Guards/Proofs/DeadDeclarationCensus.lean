@@ -309,8 +309,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Re-pinned at item 680: `checkFrom_declare_nodup`, `dirLoop_pending`, the definition `TagHandleDeclared` and its
 -- `Decidable` instance in, four `DocBridge` lemmas left without a caller out (population unchanged, thm −2,
 -- def +2, unreached −6, A-campaign −6); A-orphan unchanged.
+-- Re-pinned at item 681: `PropKey`, `PropColonKey`, `PropOwed` (def +3) and `PropColonKey.colonKey`,
+-- `colonKey_of_propKey`, `keyAt_of_content`, `propColonKey_of_content` (thm +4) in (population +7, unreached +7,
+-- A-campaign +7), called by `FramesColonGap.framesKeyGap`; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=14687 thm=10660 def=2621 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6328 thm=4525 A-campaign=1505 A-orphan=88 C-api=1244 D-test-only=506 B-roster=3073 thm=2813 cluster-roots=1450"
+  "population=14698 thm=10666 def=2626 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6335 thm=4529 A-campaign=1512 A-orphan=88 C-api=1244 D-test-only=506 B-roster=3073 thm=2813 cluster-roots=1450"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

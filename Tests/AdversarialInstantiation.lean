@@ -7463,7 +7463,7 @@ def testParseOkCheckFrom (state : IO.Ref TestCollector) : IO Unit := do
         (s5TagUsesShaped ts && s5DirectivesClosed ts && s5StreamEndLast ts)
         s!"tokens = {repr (ts.map (·.val)).toList}"
   let gap : List (String × Array (Positioned YamlToken)) :=
-    [ ("A: `%TAG !h` handle without its closing `!` (both register the token handle)",
+    [ ("A: `%TAG !h` handle without its closing `!` (parser registers it; since item 680 tokenEvents declares every handle)",
         #[s5Tok .streamStart, s5Tok (.tagDirective "!h" "p"), s5Tok .documentStart, s5Tok (.tag "!h" "x"), s5Tok .streamEnd]),
       ("B1: no-progress exit at a bare `key` before a tag use", #[s5Tok .streamStart, s5Tok .key, s5Tok (.tag "!t!" "x"), s5Tok .streamEnd]),
       ("B2: no-progress exit at a bare `key` before an undeclared alias",
@@ -7473,7 +7473,7 @@ def testParseOkCheckFrom (state : IO.Ref TestCollector) : IO Unit := do
   for (label, ts) in gap do
     let got := s5TokVerdict ts
     -- the B rows (no-progress exit) are refused since (γ2α): the parser no longer accepts them
-    let exp := if label.startsWith "B" then (false, false) else (true, label.startsWith "A")
+    let exp := if label.startsWith "B" then (false, false) else if label.startsWith "A" then (true, true) else (true, false)
     checkM state s!"S5 token-level gap pinned {label}" (got == exp)
       s!"(parser ok, checkFrom) = {repr got}; expected {repr exp} — the premises of parseStream_ok_checkFrom exist for this gap"
     checkM state s!"S5 token-level gap is outside the premises {label}"
@@ -7738,7 +7738,7 @@ def testTokenStateOkRestatement (state : IO.Ref TestCollector) : IO Unit := do
     match Scanner.scanFiltered src with
     | .error e => checkM state s!"P53 scanner row scans {repr src}" false s!"scan error {repr e}"
     | .ok ts =>
-      checkM state s!"P53 {repr src}: parser={ep} new={ev}" (pOk ts == ep && newV ts == ev)
+      checkM state s!"P53 {repr src}: parser={ep} old=new={ev}" (pOk ts == ep && newV ts == ev)
         s!"got parser={pOk ts} new={newV ts}"
       -- scanner output IS in the grammar wherever the parser accepts it (StreamCompleteness's converse)
       checkM state s!"P53 {repr src}: parser ok → TokenGrammar" (!(pOk ts) || tg ts) s!"parser ok but TG={tg ts}"
@@ -15002,25 +15002,26 @@ def allRows : List String := (P100.allRows ++ own).eraseDups
 /-- Pending-handle states every split starts from: none, one, two (most recent first). -/
 def startPendings : List (List String) := [[], ["!a!"], ["!b!", "!a!"]]
 
-def directiveHandles (l : List (Positioned YamlToken)) : List String :=
+/-- Every `%TAG` handle of the tokens (since item 680 each declares; the name is historical). -/
+def namedHandles (l : List (Positioned YamlToken)) : List String :=
   l.filterMap fun t => match t.val with
     | .tagDirective h _ => some h
     | _ => none
 
-/-- The lexer's handles of a row: `declaredHandle` on every column-0 `%` line. -/
+/-- The lexer's named handles of a row: `declaredHandle` on every column-0 `%` line. -/
 def lexerHandles (s : String) : List String :=
   (s.splitOn "\n").filterMap fun ln =>
     match ln.toList with
     | '%' :: _ => L4YAML.Proofs.Serialization.EventsOf.declaredHandle (ln.toList.takeWhile (· != '\r'))
     | _ => none
 
-/-- Scanned rows where the lexer's `declaredHandle` and the scanner's `%TAG` tokens disagree. -/
+/-- Scanned rows where the lexer's `declaredHandle` and the scanner's named `%TAG` tokens disagree. -/
 def lexerDisagree (rows : List String) : List String := Id.run do
   let mut out := []
   for s in rows do
     match scanFiltered s with
     | .error _ => pure ()
-    | .ok ts => if lexerHandles s != directiveHandles ts.toList then out := s :: out
+    | .ok ts => if lexerHandles s != namedHandles ts.toList then out := s :: out
   return out.reverse
 
 structure Tally where
@@ -15064,7 +15065,7 @@ def tally (rows : List String) : Tally := Id.run do
       if evs != go l [] then t := { t with splitBad := s!"{repr s} tokenEvents" :: t.splitBad }
       let whole := goOut l []
       if !whole.2.isEmpty then t := { t with pendingAtEnd := t.pendingAtEnd + 1 }
-      -- (B) every documentStart flushes the handles since the previous one, in order
+      -- (B) every documentStart flushes the named handles since the previous one, in order
       let mut i := 0
       let mut prev := 0
       for tk in l do
@@ -15072,7 +15073,7 @@ def tally (rows : List String) : Tally := Id.run do
         | .documentStart =>
           t := { t with starts := t.starts + 1 }
           let r := goOut (l.take i) []
-          let named := directiveHandles ((l.take i).drop prev)
+          let named := namedHandles ((l.take i).drop prev)
           let tail := go (l.drop i) r.2
           if r.2.reverse != named || !(tail.take (named.length + 1) == .beginDocument :: named.map .declareTag) then
             t := { t with startBad := s!"{repr s} i={i}" :: t.startBad }
@@ -15081,7 +15082,7 @@ def tally (rows : List String) : Tally := Id.run do
         | .tagDirective h _ =>
           t := { t with dirs := t.dirs + 1 }
           if isNamedHandle h then t := { t with namedDirs := t.namedDirs + 1 }
-          -- the TLDirective payload: the lexer's declaredHandle on the directive line = the handle
+          -- the TLDirective payload: the lexer's declaredHandle on the directive line = the named handle
           let dh := L4YAML.Proofs.Serialization.EventsOf.declaredHandle (lineAt s tk.pos.offset)
           if dh != some h then
             t := { t with dirBad := s!"{repr s}@{tk.pos.offset}: {repr dh} vs {repr h}" :: t.dirBad }
@@ -15163,11 +15164,11 @@ def testDocBridge (state : IO.Ref TestCollector) : IO Unit := do
   checkM state s!"P101(i) {t.rows} rows, {t.scanned} scanned, {t.refused} refused" (t.scanned ≥ 400 && t.refused ≥ 8) ""
   checkM state s!"P101(ii) go (l₁ ++ l₂) p = (goOut l₁ p).1 ++ go l₂ (goOut l₁ p).2 at every split from pending [] / [!a!] / [!b!, !a!]: {t.splits} splits, {t.splitBad.length} bad; whole-stream flush of the pending handles holds; {t.pendingAtEnd} rows end with pending handles"
     (t.splitBad.isEmpty && t.splits ≥ 6000) s!"{repr (t.splitBad.take 6)}"
-  checkM state s!"P101(iii) every documentStart ({t.starts}) flushes exactly the handles since the previous one, in order, after beginDocument: {t.startBad.length} bad"
+  checkM state s!"P101(iii) every documentStart ({t.starts}) flushes exactly the named handles since the previous one, in order, after beginDocument: {t.startBad.length} bad"
     (t.startBad.isEmpty && t.starts ≥ 60) s!"{repr (t.startBad.take 6)}"
   checkM state s!"P101(iv) documentStart tokens {t.starts} = beginDocument events {t.beginEv}; documentEnd tokens {t.ends} = endDocument events {t.endEv}"
     (t.starts == t.beginEv && t.ends == t.endEv && t.ends ≥ 15) ""
-  checkM state s!"P101(v) TLDirective payload: declaredHandle (directive line) = the handle on every %TAG ({t.dirs} directives, {t.namedDirs} named): {t.dirBad.length} bad"
+  checkM state s!"P101(v) TLDirective payload: declaredHandle (directive line) = the named handle on every %TAG ({t.dirs} directives, {t.namedDirs} named): {t.dirBad.length} bad"
     (t.dirBad.isEmpty && t.namedDirs ≥ 10 && t.dirs > t.namedDirs) s!"{repr (t.dirBad.take 6)}"
   let (ds, de, dd) := P101.directRuns P101.allRows
   checkM state s!"P101(vi) scanDocumentStart direct: {ds.runs} runs, {ds.ok} with the token / '---' span / col+3 / resets, {ds.bad.length} bad"
@@ -15185,15 +15186,15 @@ def testDocBridge (state : IO.Ref TestCollector) : IO Unit := do
   -- handle the scanner (and `ScannedDirective.tag`'s separation premise) does not declare, because
   -- `namedTagDeclarationAt` accepted zero separation after `%TAG`.  Ruling (α): the lexer now requires
   -- `[88]`'s `s-separate-in-line`; the BOM row alone remains.
-  checkM state s!"P101(x) lexer declaredHandle vs scanner %TAG per row: exactly the BOM row disagrees ({dis.length}): {repr dis}"
+  checkM state s!"P101(x) lexer declaredHandle vs scanner named %TAG per row: exactly the BOM row disagrees ({dis.length}): {repr dis}"
     (dis == ["\uFEFF%TAG !e! tag:x:\n---\na"]) ""
   checkM state "P101(x) %TAG!e! (no separation) declares nothing to the lexer, as to the scanner"
     (L4YAML.Proofs.Serialization.EventsOf.declaredHandle "%TAG!e! tag:x:".toList == none &&
-     P101.directiveHandles ((scanFiltered "%TAG!e! tag:x:\n---\n!e!a b").toOption.getD #[]).toList == []) ""
+     P101.namedHandles ((scanFiltered "%TAG!e! tag:x:\n---\n!e!a b").toOption.getD #[]).toList == []) ""
   -- (ix) term-level instances of the algebra
   checkM state "P101(ix) goOut [documentStart] [\"!e!\"] = ([beginDocument, declareTag !e!], [])"
     (L4YAML.Proofs.Serialization.TokenEvents.goOut [tok .documentStart] ["!e!"] == ([.beginDocument, .declareTag "!e!"], [])) ""
-  checkM state "P101(ix) goOut [%TAG !e!, %TAG !, %TAG !!] [] leaves pending [!!, !, !e!]"
+  checkM state "P101(ix) goOut [%TAG !e!, %TAG !, %TAG !!] [] leaves pending [!!, !, !e!] (item 680: every handle, it read [!e!])"
     ((L4YAML.Proofs.Serialization.TokenEvents.goOut [tok (.tagDirective "!e!" "x"), tok (.tagDirective "!" "y"), tok (.tagDirective "!!" "z")] []) == ([], ["!!", "!", "!e!"])) ""
   checkM state "P101(ix) go [documentEnd] p = [endDocument] ++ flush p"
     (go [tok .documentEnd] ["!a!"] == [.endDocument, .declareTag "!a!"]) ""
@@ -19010,17 +19011,17 @@ the S invariant's depth-0 stream half is the closed stream at the last document 
 coupling of the scanner's tokens to it through `goOut`: the tokens' events so far are the closed
 trace followed by the open document's, and the pending `%TAG` handles are exactly the named
 handles scanned since the last `---`.  Before stating it: on every token prefix of every corpus
-row, (a) `goOut`'s pending state equals the handles since the last `---` (newest first);
+row, (a) `goOut`'s pending state equals the named handles since the last `---` (newest first);
 (b) a `---` step pushes `blockEnd* ++ [documentStart]`, emits `beginDocument :: declareTag*` and
 clears the handles; (c) a `...` step pushes `blockEnd* ++ [documentEnd]`, emits `[endDocument]`
 and keeps the handles; (d) a `%` step pushes directives only, emits nothing and grows the handles
-by the declared one; (e) an accepted row ends with no handle pending.
+by the named one; (e) an accepted row ends with no handle pending.
 Predictions (filed before the run): P1 (a) at every prefix; P2 ≈ 60 prefixes with a live handle;
 P3 ≈ 110 `---` steps, all shaped, ≈ 15 flushing a declaration; P4 ≈ 40 `...` steps, all shaped;
 P5 ≈ 30 `%` steps, all shaped, ≈ 15 named; P6 (e) on every accepted row — `%TAG !a! x⏎...` is
 refused; P7 `---⏎%TAG !a! x` is refused (directive after content). -/
 open L4YAML L4YAML.Scanner P107 P111 P113
-open L4YAML.Proofs.Serialization.TokenEvents (goOut)
+open L4YAML.Proofs.Serialization.TokenEvents (goOut isNamedHandle)
 open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
 
 structure Tally where
@@ -19035,12 +19036,12 @@ structure Tally where
   docEndShaped : Nat := 0
   directive : Nat := 0
   directiveShaped : Nat := 0
-  directiveTags : Nat := 0
+  directiveNamed : Nat := 0
   endClean : Nat := 0
   endStale : List String := []
   deriving Repr
 
-/-- The `%TAG` handles since the last `---`, newest first — the spec of `goOut`'s state. -/
+/-- The named `%TAG` handles since the last `---`, newest first — the spec of `goOut`'s state. -/
 def pendingOf (toks : List (L4YAML.Positioned L4YAML.YamlToken)) : List String :=
   toks.foldl (fun p tk => match tk.val with
     | .documentStart => []
@@ -19097,7 +19098,7 @@ def tally (rows : List String) : Tally := Id.run do
             | _ => none
           let shaped := pushed.all (fun tk => isDirective tk.val || P119.isPlaceholder tk.val) && stepEv.isEmpty && pPost == named.reverse ++ pPre
           t := { t with directive := t.directive + 1, directiveShaped := t.directiveShaped + (if shaped then 1 else 0),
-                        directiveTags := t.directiveTags + named.length }
+                        directiveNamed := t.directiveNamed + named.length }
       if (goOut lastToks []).2.isEmpty then t := { t with endClean := t.endClean + 1 }
       else t := { t with endStale := t.endStale ++ [s] }
     | _, _ => pure ()
@@ -19174,14 +19175,14 @@ def splitDocs : List Event → List (List Event)
     go [] ev []
 
 /-- Per document (one that opens with `beginDocument`): the declarations follow it at once, in the textual
-order of the `%TAG`s scanned since the previous marker. -/
+order of the named `%TAG`s scanned since the previous marker. -/
 def routeShapes (rows : List String) : RouteTally := Id.run do
   let mut t : RouteTally := {}
   for s in rows do
     match scanFiltered s with
     | .ok toks =>
       let ev := L4YAML.Proofs.Serialization.TokenEvents.tokenEvents toks
-      -- the handles before each `---`, textual order, by marker index
+      -- the named handles before each `---`, textual order, by marker index
       let mut decls : List (List String) := []
       let mut cur : List String := []
       for tk in toks.toList do
@@ -24262,6 +24263,7 @@ def testConverseSkeleton (state : IO.Ref TestCollector) : IO Unit := do
   IO.println s!"P163 filter {repr (P163.filterAgrees rows)}"
   let duplicateTag := "%TAG !! tag:x\n%TAG !! tag:y\n--- a"
   check state "P163 corpus retains the exact parser, grammar and state verdicts after duplicate TAG rejection"
+    -- item 680: the state check refuses the duplicate too (the last two cells read 2, 0)
     (t == (165, [599, 0, 0, 0, 0, 26, 1, 1]) &&
       P163.verdict duplicateTag == some (false, false, false))
   check state "P163 the placeholder filter moves no token event on any of the 627 scanned rows"
@@ -32245,7 +32247,7 @@ lemma amp_open {p1 t1 p2 t2 p3 s3 : ScannerState}
           rw [this] at h; cases h) with h | h
       · exact .inl (h.back (by docfree_nd))
       · exact .inr (.inl (P263Old.old_of h))
-    · exact .inr (.inr (.inl hr))
+    · exact .inr (.inr (.inl (by obtain ⟨a, b, _, h1, h2, h3, -⟩ := hr; exact ⟨a, b, h1, h2, h3⟩)))
     · exact .inr (.inr (.inr (.inl hr)))
   · exact .inr (.inr (.inr (.inr (.inl hr))))
   · exact .inr (.inr (.inr (.inr (.inr hr))))
@@ -32338,7 +32340,7 @@ lemma tag_open {p1 t1 p2 t2 p3 s3 : ScannerState}
           rw [this] at h; cases h) with h | h
       · exact .inl (h.back (by docfree_nd))
       · exact .inr (.inl (P263Old.old_of h))
-    · exact .inr (.inr (.inl hr))
+    · exact .inr (.inr (.inl (by obtain ⟨a, b, _, h1, h2, h3, -⟩ := hr; exact ⟨a, b, h1, h2, h3⟩)))
     · exact .inr (.inr (.inr (.inl hr)))
   · exact .inr (.inr (.inr (.inr (.inl hr))))
   · exact .inr (.inr (.inr (.inr (.inr hr))))
@@ -34989,6 +34991,7 @@ def parserProbes : List String := [
 #guard checkFrom {} [Event.defineAnchor "a", Event.useAlias "a"]
 -- the empty input and the one-token inputs are paid
 #guard cells ["", "a", "[", "---"] == [(47, 3, 3, 0, 0)]
+-- since item 680 the state check refuses the `duplicateTagDirective` rows (index 11: last cell)
 def g1 : Bool := parserProbes.length == 63 &&
   cells parserProbes == [(11, 1, 0, 0, 1), (36, 1, 0, 1, 0), (39, 6, 6, 0, 0), (47, 17, 17, 0, 0)]
 def g2 : Bool :=
@@ -35001,7 +35004,7 @@ namespace P264Test
 def testShapePerRefusal (state : IO.Ref TestCollector) : IO Unit := do
   check state "P264 G1 the 63 parser-site probes: 25 scanned; refused as `duplicateTagDirective` 1, `invalidBareDocument` 1 (both owed), `undeclaredTagHandle` 6 (paid); 17 accepted, all paid" P264.g1
   check state "P264 G2 the probes and the corpus: the parser refuses scanned rows with three constructors; every accepted row is paid" P264.g2
-  check state "P264 G3 the words: 26 duplicate declarations fail state, 9 property-alias rows pass state, 6568 accepted, all paid" P264.g3
+  check state "P264 G3 the words: 26 + 9 owed rows, 6568 accepted, all paid" P264.g3
   check state "P264 G4 the grid: 2 refusals, both paid; 6036 accepted, all paid" P264.g4
 end P264Test
 namespace P265
@@ -35015,7 +35018,8 @@ settled, nothing chosen.**  `TraceWellFormed` quantifies over every trace of the
 by an invariant of the annotated grammar and not by a built trace: every event of every trace has a
 source in the text (`Src`: an alias use at a `*`, a tag use at a prefix of a suffix, a document start
 at a `-`, a document end at a `.`).  An input with no `*` whose every such prefix reads a built-in
-handle has only well-formed traces (`traceWellFormed_of_quiet`): six of the seven.  The seventh
+handle has only well-formed traces (`traceWellFormed_of_quiet`): six of the seven at item 665; three since item 680, when every
+`%TAG` came to declare an event and the premise had to refuse every `%`.  The seventh
 (`&a⏎*a`) is reduced to the order of its two events (`wf_anchorAlias_of_order`).  The explicit-only
 narrowing of `[211]` is stated here as a test-side relation (`StreamX`), not in the library. -/
 
@@ -35947,7 +35951,8 @@ lemma twoAnchors_not_member : ¬ ExactSurfaceLanguage "&a\n&b" := by
 def seven : List String :=
   ["\ta", "\uFEFF\uFEFFa", "%YAML 1.2\n%YAML 1.2\n---", "&a\n&b", "%TAG\n---", "%TAG ! a\n%TAG ! a\n---", "&a\n*a"]
 
-/-- G1: the premise of `traceWellFormed_of_quiet` holds at three of seven, excluding % and *. -/
+/-- G1: the premise of `traceWellFormed_of_quiet` holds at three of the seven; since item 680 it
+refuses every `%` (a `%TAG` declares), so the three directive inputs leave it, with `&a⏎*a`. -/
 def g1 : Bool := seven.map (fun i => quiet i.toList) == [true, true, false, true, false, false, false]
 /-- G2: the premise is not vacuous — it fails at an alias, at a named handle, at a declared named
 handle (it does not read declarations), and holds at the built-in handles. -/
@@ -35977,7 +35982,7 @@ def g8 : Bool := ["&a\n--- &b", "&a\n...\n&b", "&a\n--- *a"].map refused == [fal
 end P265
 namespace P265Test
 def testExceptionsByCause (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P265 G1 the quiet premise holds at three of seven inputs, excluding directives and the alias" P265.g1
+  check state "P265 G1 the quiet premise holds at three of the seven exception inputs (no `%`, no `*`)" P265.g1
   check state "P265 G2 the quiet premise fails at an alias and at a named handle, holds at built-in handles" P265.g2
   check state "P265 G3 the parser refuses all seven" P265.g3
   check state "P265 G4 no `-` and no `.`: the two bare-document inputs, ⇥a and the doubled byte order mark" P265.g4
@@ -36977,6 +36982,89 @@ def testKeyStay (state : IO.Ref TestCollector) : IO Unit := do
   check state "P279 G1 the 116 keys behind a content step: 13 at a mapping level's column, `KeyOwed` refuted off the states before all 13; 108 of the 116 clear; the 8 left on the park's line" P279.g1
   check state "P279 G2 controls: the second key of `a: b⏎c: d` and the dedented key of `a:⏎  b: c⏎d: e` at a level's column and clear; the key of `- a: b` off it and not clear" P279.g2
 end P279Test
+namespace P281
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+/-! **Priority 281 (item 681): the key behind a property run.**  `K` is `PropColonKey`: the property's
+step leaves `PropKey`, the scalar's step turns it into `ColonKey` off `PropOwed`, sides of the states. -/
+/-- `PropOwed`'s sides, decided on the three states of a content step. -/
+def propClearB (sc s_prep s' : ScannerState) (c : Char) : Bool :=
+  c != '&' && c != '*' && c != '!' && c != '|' && c != '>' && s'.line == s_prep.line &&
+    decide (s_prep.line ≤ sc.line) && sc.col != 0 && s_prep.offset != sc.offset
+/-- **`PropOwed` refuted off the states.** -/
+lemma propClear_sound {sc s_prep s' : ScannerState} {c : Char}
+    (h : propClearB sc s_prep s' c = true) : ¬ PropOwed sc s_prep s' c := by
+  simp only [propClearB, Bool.and_eq_true, bne_iff_ne, ne_eq, beq_iff_eq, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, hl⟩, hc⟩, hz⟩, ho⟩ := h
+  rintro (h | h | h | h | h | h | h | h | h)
+  · exact h1 h
+  · exact h2 h
+  · exact h3 h
+  · exact h4 h
+  · exact h5 h
+  · exact h hl
+  · omega
+  · exact hz h
+  · exact ho h
+/-- The scalar behind a property run, through the adapter: `PropColonKey` with no residue premise. -/
+lemma propColonKey_of_clear {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (hT : TFrames0 sp sc) (hK : PropKey sp sc) (h0 : sc.flowLevel = 0)
+    (hp : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (hc : ContentStep s_prep s' c)
+    (h_ok : scanNextToken sc = .ok (some s')) (h : propClearB sc s_prep s' c = true) :
+    PropColonKey sp s' :=
+  (propColonKey_of_content hT h0 hp hc h_ok).elim id fun h' =>
+    h'.elim (fun h' => absurd h'.2 (propClear_sound h)) (fun h' => absurd hK h'.1)
+/-- The property's own step leaves `PropKey` where `KeyOwed` is off. -/
+example {sp : SurfPos} {sc s_prep s' : ScannerState}
+    (hT : TFrames0 sp sc) (h0 : sc.flowLevel = 0)
+    (hp : scanNextToken_preprocess sc = .ok (some (s_prep, '&'))) (hc : ContentStep s_prep s' '&')
+    (h_ok : scanNextToken sc = .ok (some s')) (hn : ¬ KeyOwed sp sc s_prep s' '&') : PropKey sp s' :=
+  (keyAt_of_content hT h0 hp hc h_ok).resolve_right hn
+/-- `PropColonKey` is read at the `:` as `ColonKey`. -/
+example {sp : SurfPos} {sc : ScannerState} (h : PropColonKey sp sc) : ColonKey sp sc := h.colonKey
+def propLastB (sc : ScannerState) : Bool :=
+  match sc.tokens.back? with
+  | some t => (match t.val with | .anchor _ | .tag _ _ => true | _ => false)
+  | none => false
+/-- Per key of an inherited key's `:` behind a content step that is off `P278.clearB`: (behind a
+property token; of those, `propClearB`; behind another token). -/
+def props (rows : List String) : Nat × Nat × Nat := Id.run do
+  let mut t := 0
+  let mut k := 0
+  let mut o := 0
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      let mut prev : Option (ScannerState × ScannerState) := none
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
+          match scanNextToken_preprocess pre, prev with
+          | .ok (some (prep, _)), some (p, q) =>
+            let inh := prep.simpleKey.pos.offset != prep.offset && prep.simpleKey.possible &&
+              !(match prep.explicitKeyLine with | some l => l != prep.line | none => false)
+            if inh && p.flowLevel == 0 && q.flowLevel == 0 && P180.armOf p q == "content" then
+              match scanNextToken_preprocess p with
+              | .ok (some (pp, c)) =>
+                if !P278.clearB p pp q c then
+                  if propLastB p then
+                    t := t + 1
+                    if propClearB p pp q c then k := k + 1
+                  else o := o + 1
+              | _ => pure ()
+          | _, _ => pure ()
+        prev := some (pre, post)
+    | none => pure ()
+  return (t, k, o)
+-- the 8 keys off `clearB`: 4 behind a property token, `PropOwed` off before all 4; 4 behind `-` / `?`
+def g1 : Bool := props (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (4, 4, 4)
+def g2 : Bool := props ["&x a: b"] == (1, 1, 0) && props ["!t a: b"] == (1, 1, 0) &&
+  props ["- a: b"] == (0, 0, 1) && props ["a: b"] == (0, 0, 0) && props ["a:\n  &x b: *x"] == (1, 1, 0)
+#guard g1 && g2
+end P281
+namespace P281Test
+def testPropKey (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P281 G1 the 8 keys off `clearB`: 4 behind a property token, `PropOwed` refuted off the states before all 4 (`propClear_sound`); 4 behind `-` / `?`" P281.g1
+  check state "P281 G2 controls: `&x a: b`, `!t a: b`, `a:⏎  &x b: *x` behind a property and clear; `- a: b` behind `-`" P281.g2
+end P281Test
 namespace P278Test
 def testKeyOwed (state : IO.Ref TestCollector) : IO Unit := do
   check state "P278 G1 the 116 keys behind a content step: `not_keyOwed`'s premises hold on the states before 108 (`clear_sound`; 95 at item 678, the 13 at a mapping level's column since item 679); `KeyWhiteRun` possible before 8" P278.g1
@@ -37113,7 +37201,7 @@ lemma iffAt : IffAt "%YAML 1.2\n%YAML 1.2\n---" :=
 
 end P677
 
-namespace P281
+namespace P284
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.IndentStackCover (FrameLevel)
 
@@ -37180,16 +37268,16 @@ def g1 := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (24, 25, 0
 def g2 := tally ["", "a", "a: b", "[a]", "? a\n: b", "- : a", "---\n: a", "a:\n  : b\n  : c", "&x\n: y"] ==
     (2, 4, 0) && tally ["? a\n: : z"] == (1, 0, 1)
 #guard g1 && g2
-end P281
+end P284
 
-namespace P282
+namespace P285
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.TokenParser
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.PreprocessIndentStable L4YAML.Proofs.IndentStackCover
 
-/-! Item 682. For a checked block scan the flow predicates can both be False.
+/-! Item 685. For a checked block scan the flow predicates can both be False.
 The two step obligations use P278 at keys, P276 at inherited colons and
-P281 at a colon that saves its own key. -/
+P284 at a colon that saves its own key. -/
 
 def prep (s : ScannerState) := ((scanNextToken_preprocess s).toOption.join.getD (s,'?')).1
 def falls (r : Except ScanError (Option ScannerState)) : Bool :=
@@ -37347,7 +37435,7 @@ def permitted (s t : ScannerState) : Bool :=
   let p := prep s
   let c := p.peek?.getD ' '
   t.flowLevel == 0 &&
-    (later s t || (route s ':' true && (inherited s p || P281.clear s p) && (t.simpleKeyAllowed || clear t)) ||
+    (later s t || (route s ':' true && (inherited s p || P284.clear s p) && (t.simpleKeyAllowed || clear t)) ||
     (route s c false && !P269.nodeLastB s && above p && decide (minContentIndentOf s ≤ p.col) &&
       P278.noTabB p && c != '&' && c != '!' && c != '*' &&
       (t.simpleKeyAllowed || clear t || P278.clearB s p t c)))
@@ -37387,7 +37475,7 @@ def selfStep (s _t : ScannerState) : Bool :=
   match scanNextToken_preprocess s with
   | .ok (some (p, ':')) =>
     match scanNextToken_dispatchBlockIndicators (ad p) ':' with
-    | .ok (some _) => s.flowLevel != 0 || p.simpleKey.pos.offset != p.offset || P281.clear s p
+    | .ok (some _) => s.flowLevel != 0 || p.simpleKey.pos.offset != p.offset || P284.clear s p
     | _ => true
   | _ => true
 
@@ -37406,7 +37494,7 @@ lemma self_saved {input : String} (ok : checkedBy selfStep input = true)
     induction pre with
     | seed => exact (scanSeed_depth0 input).2.2.2
     | step _ hs ih => exact ScanBundle.step hs ih
-  apply P281.frames hf hz (bundle path).akpi hp hi h
+  apply P284.frames hf hz (bundle path).akpi hp hi h
   simpa [selfStep, hp, hb, hz, he] using hc
 
 def corpus := P113.allRows ++ P118.extraRows ++ P135.extraRows
@@ -37428,7 +37516,7 @@ def inputs : List String :=
   ["a:\n  ? b\n: c", "a:\n  b\n: c", "[a]: b\n: c", "a:\n  - b\n: c"] ++
   ["? - a\n  - b\n: c", "? a: b\n: c", "? |\n  *x\n: b", "? &x a\n: *x"] ++
   ["? &a\n: *a", "? [a]\n: {b: c}", "? \"a\"\n: 'b'", "? a\n b\n: c"]
-#guard (corpus.filter fun input => P281.tally [input] != (0, 0, 0)) == inputs
+#guard (corpus.filter fun input => P284.tally [input] != (0, 0, 0)) == inputs
 
 lemma gap {input : String} (ok : checked input = true) :
     FramesColonGap (fun _ => False) (fun _ => False) input where
@@ -37438,13 +37526,13 @@ lemma gap {input : String} (ok : checked input = true) :
     simp only [permitted, Bool.and_eq_true, Bool.or_eq_true] at hb
     rcases hb.2 with (hLater | ⟨⟨hr, hi | hc⟩, skip⟩) | ⟨⟨⟨⟨⟨⟨⟨⟨hr, hn⟩, hl⟩, hm⟩, ht'⟩, h1⟩, h2⟩, h3⟩, skip⟩
     · obtain ⟨fr, key⟩ := later_frames h h0 hf hLater
-      exact ⟨fun _ _ _ _ => fr, fun _ _ => key⟩
+      exact ⟨fun _ _ _ _ => fr, fun _ _ => .inr key⟩
     · obtain ⟨hp, his⟩ := dispatch h hr
       exact ⟨fun _ _ _ colon => (no_colon hi (colon _ hp his)).elim,
-        fun _ ha => clear_key (skip.resolve_left (by simp [ha]))⟩
+        fun _ ha => .inr (clear_key (skip.resolve_left (by simp [ha])))⟩
     · obtain ⟨hp, his⟩ := dispatch h hr
-      exact ⟨fun _ _ _ _ => P281.frames hf h0 hd.2.2.akpi hp his h hc,
-        fun _ ha => clear_key (skip.resolve_left (by simp [ha]))⟩
+      exact ⟨fun _ _ _ _ => P284.frames hf h0 hd.2.2.akpi hp his h hc,
+        fun _ ha => .inr (clear_key (skip.resolve_left (by simp [ha])))⟩
     · obtain ⟨hp, his⟩ := dispatch h hr
       refine ⟨?_, ?_⟩
       · intro _ content _ _
@@ -37456,11 +37544,11 @@ lemma gap {input : String} (ok : checked input = true) :
             (Nat.not_lt.mpr (of_decide_eq_true hm)) (P278.noTab_sound ht')
         · simp only [bne_iff_ne] at h1 h2 h3
           exact hc.elim h1 (fun h' => h'.elim h2 h3)
-      · intro ask ha
+      · intro _ ha
         rcases skip with (hh | hh) | hk
         · simp [ha] at hh
-        · exact clear_key hh
-        · exact (P278.clear_sound hp hk (ask _ _ hp his)).elim
+        · exact .inr (clear_key hh)
+        · exact .inr ((colonKey_of_content hf h0 hp his h).resolve_right (P278.clear_sound hp hk))
   flowOpen := fun s t h _ ht _ _ _ path => by
     obtain ⟨_, hw⟩ := reached (accept := permitted) ok path
     have hz := (advance hw h).1
@@ -37490,13 +37578,13 @@ lemma trace {input : String} (ok : checked input = true) (tokens : Array (Positi
     (h : scan input = .ok tokens) : TraceOf input (tokenEvents tokens) :=
   scan_trace_of_gap input tokens (gap ok).framesKeyGap.framesFlowGap.framesGap.gap h
 
-end P282
+end P285
 
-namespace P281Test
+namespace P284Test
 def testSelfFrames (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P281 G1 self-saves with a frame route, 24 continuing and 25 opening" P281.g1
-  check state "P281 G2 nested, compact and marker routes, with a same-line explicit value left open" P281.g2
-end P281Test
+  check state "P284 G1 self-saves with a frame route, 24 continuing and 25 opening" P284.g1
+  check state "P284 G2 nested, compact and marker routes, with a same-line explicit value left open" P284.g2
+end P284Test
 
 namespace P680
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface
@@ -37571,6 +37659,80 @@ namespace P680Test
 def testTagOnce (state : IO.Ref TestCollector) : IO Unit := do
   check state "P680 G1 the checker refuses no parsed input and every refused input with a handle declared twice in one document (corpus and 25 directive rows)" P680.g1
 end P680Test
+namespace P682
+open L4YAML L4YAML.Scanner L4YAML.Proofs.LandingTab
+
+/-! Item 685: §6.1's gate at the stream level.  A landing line of `skipToContent` whose spaces are
+followed by a tab, with no block open, outside flow and the indent check armed (or a break
+crossed), goes on to the end of input, a comment, or one of `streamTabNext`'s characters
+(`StreamTabAt`, carried by `LandingTabFacts`). -/
+
+-- the statement's character class on its boundary cases
+example : ['{', '[', '}', ']', '"', '\'', '!', '&', '*'].all streamTabNext = true := by decide
+example : ['a', '-', '?', ':', '|', '>', '#', '%', '@', '`', ',', ' ', '\t', '\n'].any streamTabNext = false := by decide
+
+/-- Tab rows: a tab opening a line before each kind of content, at the stream level, behind
+properties, markers, comments, a byte order mark, and inside blocks and flow. -/
+def rows : List String := ["\ta", "\t\"a\"", "\t[a]", "\t- a", "\t&x a", "\t!t a", "\t'a'", "\t{a: b}", " \ta", "a\n\tb",
+  "k:\n \tv", "k: \tv", "- \ta", "---\ta", "---\n\ta", "---\n\t\"a\"", "--- \ta", "\t# c\na", "\t\na", "\t", "[\n\ta]",
+  "&x\n\ta", "&x\n\t\"a\"", "&x \ta", "# c\n\ta", "\n\ta", "&x\n\t[a]", "a\n...\n\t\"b\"", "\ufeff\t\"a\"", "k: v\n\t# c",
+  "- a\n\t\n- b", "\t&x\n", "\t!t\n", "[a,\n\tb]", "\"a\n\tb\"", "k:\n  - a\n \t# c", "\t\t \"a\"", " \t 'a'", "!t\n \t\"a\"",
+  "a\n...\n\tb", "\ufeff\ta", "a\n---\n\tb", "%YAML 1.2\n---\n\ta", "a\n...\n\t\"b\"\n...\n\tc", "\"a\"\n\t\"b\"", "[a]\n\t\"b\"",
+  "*a\n\t\"b\"", "|\n a\n\t\"b\"", "--- |\n a\n\t\"b\"", "a\n... \n\tb", "a\n...\t\n\t'b'", "---\n...\n\t'b'", "--- a\n\t'b'",
+  "- a\n\t'b'", "k: v\n\t'b'", "!t\n\t'b'", "&x\n\t'b'", "\t*a", "\t}", "\t]", "\t|\n a", "\t>\n a", "\t? a", "\t%a", "k:\n\t\"v\"",
+  "-\n\t[a]", "\t\n", "  \t  # c", "\t...", "\t---"]
+
+/-- The landing line of a consumed run is its spaces followed by a tab. -/
+def tabHeaded (w : List Char) : Bool :=
+  (((w.reverse.takeWhile (· != '\n')).reverse.dropWhile (· == ' ')).head? == some '\t')
+
+def nextOk (pk : Option Char) : Bool :=
+  match pk with
+  | none => true
+  | some c => c == '#' || streamTabNext c
+
+/-- Over the `skipToContent` runs of `rs`'s scan states: (runs, at the stream level outside flow
+with the check armed or a break crossed, of those tab-headed, of those not `nextOk`; the other
+tab-headed runs, of those not `nextOk`; stream-level entries outside flow at column 0, of those
+with the check down). -/
+def walk (rs : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut top := 0; let mut led := 0; let mut bad := 0; let mut oled := 0; let mut obad := 0
+  let mut c0 := 0; let mut down := 0
+  for i in rs do
+    let l := i.toList
+    for sc in P166.statesOf i do
+      if sc.currentIndent < 0 && !sc.inFlow && sc.col == 0 then
+        c0 := c0 + 1
+        if !sc.needIndentCheck then down := down + 1
+      match skipToContent sc, P176.charIdx? i sc.offset with
+      | .ok s', some k =>
+        match P176.charIdx? i s'.offset with
+        | none => bad := bad + 1000000
+        | some k' =>
+          n := n + 1
+          let w := (l.drop k).take (k' - k)
+          if sc.currentIndent < 0 && !sc.inFlow && (sc.needIndentCheck || w.contains '\n') then
+            top := top + 1
+            if tabHeaded w then
+              led := led + 1
+              if !nextOk s'.peek? then bad := bad + 1
+          else if tabHeaded w then
+            oled := oled + 1
+            if !nextOk s'.peek? then obad := obad + 1
+      | _, _ => pure ()
+  return (n, top, led, bad, oled, obad, c0, down)
+
+def corpusWalk : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := walk (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+def rowsWalk : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := walk rows
+/-- G1: no tab-headed stream-level landing outside flow goes on to anything but the end of input,
+a comment or a `streamTabNext` character; the tab-headed landings elsewhere do (the control). -/
+def g1 : Bool := corpusWalk == (3733, 1113, 0, 0, 3, 2, 798, 0) && rowsWalk == (155, 81, 28, 0, 10, 8, 70, 0)
+example : g1 = true := by native_decide
+end P682
+namespace P682Test
+def testStreamTab (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P682 G1 the tab-headed stream-level landings outside flow (0 corpus, 28 of 70 tab rows) go on to end of input, a comment or a flow / quote / property character before 0; elsewhere 2 of 3 and 8 of 10 do not" P682.g1
+end P682Test
 namespace P271Test
 def testColonGuard (state : IO.Ref TestCollector) : IO Unit := do
   check state "P271 G1 the 171 block `:` steps: the `IndicatorResidue` side's guard is up before 49, `OpenFinished` free under it before 0" P271.g1
@@ -37907,25 +38069,26 @@ def testStreamPrefix (state : IO.Ref TestCollector) : IO Unit := do
   let t := P135.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
   IO.println s!"P135 {repr t}"
   IO.println s!"P135 refused: {repr (P135.extraRows.filter fun s => (scanFiltered s).toOption.isNone)}"
-  check state "P135 pending = handles since the last ---, at every prefix" (t.pendingOk == t.prefixes)
+  check state "P135 pending = named handles since the last ---, at every prefix" (t.pendingOk == t.prefixes)
   check state "P135 --- steps all shaped" (t.docStartShaped == t.docStart)
   check state "P135 ... steps all shaped" (t.docEndShaped == t.docEnd)
   check state "P135 % steps all shaped" (t.directiveShaped == t.directive)
   check state "P135 every accepted row ends with no pending handle" (t.endStale.isEmpty)
-  -- Scored: P1 HELD (2,688 / 2,688 prefixes); P2 REFUTED (52 live, not ≈ 60); P3 `---` 115 HELD, flushing
-  -- 47 not ≈ 15 REFUTED; P4 `...` 97 not ≈ 40 REFUTED; P5 `%` 60 not ≈ 30 REFUTED, 50 TAG not ≈ 15
+  -- Scored: P1 HELD (2,688 / 2,688 prefixes); P2 REFUTED (42 live, not ≈ 60); P3 `---` 115 HELD, flushing
+  -- 38 not ≈ 15 REFUTED; P4 `...` 97 not ≈ 40 REFUTED; P5 `%` 60 not ≈ 30 REFUTED, 40 named not ≈ 15
   -- REFUTED; P6 / P7 HELD (the three rows refused).  P8, unpredicted: every step pushes two silent
   -- `.placeholder` slots before its dispatch, so a step's shape is read after them (not `blockEnd*` alone).
+  -- Item 680: every `%TAG` handle is pending (`!` and `!!` too), so 42 → 52 live, 38 → 47 flushing, 40 → 50 handles.
   check state "P135 rows 627 / prefixes 2,688 / live handles 52" (t.rows == 627 && t.prefixes == 2688 && t.pendingLive == 52)
-  check state "P135 --- 115 (47 flush a declaration), ... 97, % 60 (50 TAG)"
-    (t.docStart == 115 && t.docStartDecls == 47 && t.docEnd == 97 && t.directive == 60 && t.directiveTags == 50)
+  check state "P135 --- 115 (47 flush a declaration), ... 97, % 60 (50 %TAG handles)"
+    (t.docStart == 115 && t.docStartDecls == 47 && t.docEnd == 97 && t.directive == 60 && t.directiveNamed == 50)
   let r := P135.routeShapes (P113.allRows ++ P118.extraRows ++ P135.extraRows)
   IO.println s!"P135 routes {repr r}"
   check state "P135 routes: every document's declarations follow its beginDocument in directive order"
     (r.docsShaped == r.docs)
   -- Scored: P9 REFUTED on the document count — 115, not ≈ 700 (the guess was the row count; the shape is read on
-  -- the `---`-opened documents, P3's 115) — HELD on the rest: 47 with declarations, 97 `endDocument`s, 115 / 115 shaped.
-  check state "P135 routes: 115 documents, 47 carry declarations, 97 endDocuments"
+  -- the `---`-opened documents, P3's 115) — HELD on the rest: 38 with declarations, 97 `endDocument`s, 115 / 115 shaped.
+  check state "P135 routes: 115 documents, 47 carry declarations (38 before item 680), 97 endDocuments"
     (r.docs == 115 && r.withDecls == 47 && r.endDocs == 97)
   let d := P135.dirReady (P113.allRows ++ P118.extraRows ++ P135.extraRows ++ P135.readyRows ++ P135.unreadyRows)
   IO.println s!"P135 ready {repr d}"
@@ -38265,15 +38428,17 @@ def collectTests : IO VerifiedSuiteResult := do
   P265Test.testExceptionsByCause state
   P267Test.testOpenFinished state
   P269Test.testNodeLast state
-  P281Test.testSelfFrames state
   P271Test.testColonGuard state
-  P276Test.testInheritedColon state
   P272Test.testKeyWhiteRun state
   P274Test.testKeyLanding state
   P275Test.testYamlOnce state
   P278Test.testKeyOwed state
   P279Test.testKeyStay state
   P680Test.testTagOnce state
+  P281Test.testPropKey state
+  P682Test.testStreamTab state
+  P284Test.testSelfFrames state
+  P276Test.testInheritedColon state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

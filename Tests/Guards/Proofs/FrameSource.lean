@@ -705,7 +705,7 @@ def FlowProducer (input : String) (R : ScannerState → Prop) : Prop :=
 
 example {KR KS : ScannerState → Prop} {input : String} (g : FramesColonGap KR KS input) :
     FlowProducer input (ScanPrefix input) :=
-  fun sc next h z pos d t k path f => (g.flowOpen sc next h z pos d t k path).2.1 (.inr (.inl f))
+  fun sc next h z pos d t k path f => (g.flowOpen sc next h z pos d t (.inr k) path).2.1 (.inr (.inl f))
 
 lemma refuteFlow (input : String) : ¬ FlowProducer input (fun _ => True) := by
   intro claim
@@ -726,7 +726,7 @@ def BlockProducer (input : String) (R : ScannerState → Prop) : Prop :=
 example {KR KS : ScannerState → Prop} {input : String} (g : FramesColonGap KR KS input) :
     BlockProducer input (ScanPrefix input) := by
   intro sc next h z z' d t k path f nm quote
-  refine (g.block sc next h z z' d t k path).1
+  refine (g.block sc next h z z' d t (.inr k) path).1
     (fun p c hp hm => (nm p c hp hm).elim) (fun _ _ _ _ => .inl (.inl f)) ?_ ?_
   · intro p c hp _ hc
     rw [quote p c hp] at hc

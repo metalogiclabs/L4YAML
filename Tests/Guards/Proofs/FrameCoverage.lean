@@ -8,7 +8,7 @@ import Tests.AdversarialInstantiation
 This guard reads implementation bodies, like the other body-reading guards.
 The input selection and general step lemma live with the corpus. -/
 
-namespace Tests.AdversarialInstantiation.P282
+namespace Tests.AdversarialInstantiation.P285
 open L4YAML L4YAML.Scanner
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 
@@ -30,4 +30,4 @@ lemma self_saved_of_mem {input : String} (mem : input ∈ inputs)
     TFrames0 ⟨input.toList, 0⟩ t :=
   self_saved (List.all_eq_true.mp covers input mem) path hf hz h hp hi he
 
-end Tests.AdversarialInstantiation.P282
+end Tests.AdversarialInstantiation.P285

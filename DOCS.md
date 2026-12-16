@@ -59932,20 +59932,117 @@ One build round each (floors); the flip restored its file identically before the
 
 **NEXT — causes 4 and 5.**  (1) Tab before a top-level scalar and the second byte order mark, as declared deviations on the language side, with the empty `[93]` prefix of item 673 beside them, each priced and tested before the edit.  (2) Item 678's NEXT stands as written for the key lane.
 
-### Item 681 (2026-12-16)
+### Item 681 (2026-12-15)
 
-**Frames after a self-saved colon.** Group 7.7 uses `keyColon_of_colonKey` in the scan-to-trace fold. At a continuing colon, close the previous entry at the landing and reuse the mapping level. At an opening, use the pending node's entry route or the compact mapping after a dash or question mark. A pending value or property now records the last token. This distinguishes a compact key from a same-line value with the same indentation.
+**`K` for the key's `:` carries the property run BUILT (`PropColonKey`, `PropKey`, `PropOwed`, `colonKey_of_propKey`, `keyAt_of_content`, `propColonKey_of_content`); `FramesColonGap` restated on it; the 8 keys off `clearB` PRICED (`P281`): 4 behind a property token, `PropOwed` refuted off the states before all 4.**  The property's step leaves `PropKey`; the scalar's step behind it leaves `ColonKey` off three facts of the states.  Full build green, 2671 jobs.
 
-**Predictions.** P281 checks for 24 continuations and 25 openings with zero misses on the accepted corpus. The control `? a⏎: : z` should miss the second colon. The condition in `P281.frames` is sufficient for arbitrary states with the stated step premises. A corpus count alone cannot discharge it on every input.
+**The mandate.**  Item 679's NEXT: "**NEXT — the compact key, then the gap's instance.**  (1) The 8 keys on the park's line: `KeyWhiteRun` read against `keyEntry_of_compact` behind `-` / `?` (4) and against the property's saved key (4); the side guarded by the park that leaves it or consumed.  (2) The 6 keys behind a flow close read against `FlowKeyOn`.  (3) `FramesColonGap` at `a: b`: `KR` / `KS` chosen and the block field proved for the input's steps over `clear_sound`, the `:` step with pull request #534's lemmas.  (4) Item 663's NEXT (3) and (4) stand as written."  This item answers the property half of (1).  The compact half is read and left: of the 337 content landings on the park's own line, 95 stand behind `-` / `?`, 113 behind `:`, 36 behind `---`, 93 behind a property (a scratch reading, not pinned); `simpleKeyAllowed` does not separate the first 95, the park's last token does, so the side's guard needs that token on three parks.
 
-**NEXT — supply the step premises from the input.** Carry the scanner prefix into the block and flow producers.
+**Predictions** (written before any edit, `/home/ubuntu/scratch/item681_predictions.md`).  P1: `keyContentOn_of_props` gains `levelsOf s' = levelsOf sc` with ≤ 5 changed lines; its 2 test callers break.  P2: of the 4 keys behind a property, `PropOwed`'s state conditions are all off before 4.  P3: of the 116, clear (`clearB` or the property's) before 112; the 4 left are the compact keys.  P4: `FramesColonGap.framesKeyGap` needs `K → ColonKey` at the `:` only; ≤ 3 library proofs change besides the new lemmas.  P5: dead census population +3..+5; no other pin moves.  P6: test sites changed ≤ 6.
+
+**The reading.**  At `&x a: b` the property's content step leaves `TKeyFrames0 true` (`keyContent_of_frames0`), and `keyContentOn_of_props` turns it into the key's state behind the scalar.  `ColonKey` could not carry it: it says what a `:` next would stand on, and the scalar's step is next, where `colonKey_of_content` starts again from the frames and finds the scalar on the park's line (`KeyWhiteRun`, true there).  So `K` has to hold the property's state for one step.
+
+**The edit** (`StreamBridge.lean`).  `keyContentOn_of_props`: also `levelsOf s' = levelsOf sc` (the landing's no-break stack), and its crossed-line residue names the landing's cursor.  `PropKey sp sc`: `TKeyFrames0 true ∨ TKeyStay0 true`.  `PropColonKey`: `PropKey ∨ ColonKey`; `PropColonKey.colonKey` reads it at the `:`.  `PropOwed sc s_prep s' c`: `&`, `*`, `!`, `|`, `>`, a node over a line break, `sc.line < s_prep.line`, `sc.col = 0`, `s_prep.offset = sc.offset`.  `colonKey_of_propKey`: off `PropKey`, `ColonKey s' ∨ PropOwed`; the crossed line by `sslComments_inline_or_breakOrEnd` and `not_breakBetween_of_line`, the glued scalar by the two cursors' prefixes.  `keyAt_of_content`: `colonKey_of_content`'s proof with the key's state itself concluded (`TKeyFrames0 pr ∨ TKeyStay0 pr`, `pr` the node being a property); `colonKey_of_content` is its reading at the `:`.  `propColonKey_of_content`: `PropColonKey s'`, or `PropKey ∧ PropOwed`, or `¬ PropKey ∧ KeyOwed`.  `FramesColonGap`: takes and owes `PropColonKey`; behind a content step it is owed on those two sides.  No index: `PropKey` is `TKeyFramesOn` over the scanner's levels.
+
+**The corpus** (`P281.props`, the 8 keys off `P278.clearB`).  4 behind a property token (`&x a: b`, `!t a: b`, `&x a:⏎  b`, `a:⏎  &x b: *x`), `propClearB` before all 4 (`propClear_sound : ¬ PropOwed`); 4 behind `-` / `?`.  `propColonKey_of_clear`: off `PropKey` and `propClearB`, `PropColonKey s'` through the adapter's lemma.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | ≤ 5 changed lines; 2 test callers break | REFUTED on the lines — 9 (the residue restated too); HELD on the callers, by the residue, not the new conjunct |
+| P2 | `PropOwed` off before 4 of 4 | HELD |
+| P3 | 112 clear, 4 compact left | HELD as a sum of two `#guard`s (108 by `clearB`, 4 by `propClearB`); that the park before those 4 scalars holds `PropKey` is not read, only its last token |
+| P4 | ≤ 3 library proofs change | HELD — `colonKey_of_content`, `FramesColonGap.framesKeyGap`, `keyContentOn_of_props` |
+| P5 | population +3..+5; no other pin | REFUTED — +7; `DispatchPrice` and `ParkGapWidth` count the three new holders of the preprocess step |
+| P6 | ≤ 6 test sites | HELD — 2 |
+
+**Not done.**  The 4 compact keys (the last-token payload on `pendingMapValue` / `pendingDocStart` / `pendingProps`).  The 6 keys behind a flow close.  `PropKey` at the park before a scalar is not threaded through a scan; `&x a: b` is not proved end to end through `FramesColonGap`.  A second property behind the first (`&x !t a: b`) is `PropOwed`'s first side, not paid.  No instance of `FramesColonGap`; `KR` / `KS` not chosen.  `ColonOwed` untouched (pull request #534).
+
+**Gates.**  `lake build` exit 0, 2671 jobs; 35 lines of the log mention a warning (a grep count).  Pins: `DeadDeclarationCensus.expectedDeadCensus` population 14679 → 14686, thm +4, def +3, unreached +7, A-campaign +7, A-orphan 92; `DispatchPrice.expectedSteps` stepHolders 2322 → 2325 and `scanNextToken_preprocess` decls 351 → 354; `ParkGapWidth`'s ladder holders 351 → 354 (`keyAt_of_content`, `colonKey_of_propKey`, `propColonKey_of_content` take the preprocess step).  No directed move.  Over item 680's pin (population 14679, A-campaign 1497) the dead census reads population 14686, thm 10660, def 2623, unreached 6327, A-campaign 1504.  Axioms: `PropKey`, `PropColonKey`, `PropColonKey.colonKey`, `PropOwed`, `FramesColonGap` the standard three or fewer; `keyContentOn_of_props`, `colonKey_of_propKey`, `keyAt_of_content`, `colonKey_of_content`, `propColonKey_of_content`, `FramesColonGap.framesKeyGap`, `P281.propColonKey_of_clear` the standard three and the inherited `native_decide` sites; `P281.propClear_sound` `[propext, Quot.sound]`; `P281.propClearB`, `propLastB`, `props`, `g1`, `g2`, `P281Test.testPropKey` the standard three or fewer.  `adversarialinstantiation` 65537/65537; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0; `check-hygiene` 0 sorries, 0 unvalidated axioms; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, scripts ledger, dashboard and dead census green, on the final tree but for this paragraph.  Over item 680 (merged in afterwards): `lake build` exit 0, 2671 jobs; `adversarialinstantiation` 65514/65538, the 24 failed checks all `%TAG` readings (`S5`, `P53`, `P55`, `P101`, `P135`, `P136`, `P163`, `P264`, `P265`) and the same 24 on the base alone (65512/65536 there); closure log, gate vocabulary, theorem keyword, scripts ledger, dashboard, dead census and pack births green; the other suites not repeated.  Pack births first refused on a file date (`StreamAccum.olean` older than its unchanged source after a branch switch); green once the object file was touched.
+
+**NEXT — the gap's instance, then the compact key.**  (1) `FramesColonGap` at `a: b`: `KR` / `KS` chosen and the block field proved for the input's steps over `clear_sound`; what the `:` step still owes there names the lemmas pull request #534 holds.  (2) The 4 compact keys: the park's last token on `pendingMapValue`, `pendingDocStart`, `pendingProps`, and `KeyResidue`'s white-run side guarded by it.  (3) The 6 keys behind a flow close read against `FlowKeyOn`.  (4) Item 663's NEXT (3) and (4) stand as written.
+
 
 ### Item 682 (2026-12-16)
 
-**Source of the frames.** Item 679's NEXT (3) asks for a concrete gap. A pending node can promise closure from an unrelated stream when its comment premise cannot fire. The two pairs in `FrameSource` test this independently for the block and flow producers. `ScanPrefix` starts at the actual seed and follows successful scanner steps. The adapter carries it as a conjunct of the existing key and flow predicates. The conclusion of `scan_trace_of_gap` is unchanged.
+**§6.1's gate at the stream level, PAID on the scanner side and INSTANTIATED: with no block open and outside flow, a landing line whose spaces are followed by a tab goes on to the end of input, a comment, or one of `{ [ } ] " ' ! & *` (`skipToContentWs_tab_stream_level`, `StreamTabAt`); `LandingTabFacts` carries it beside item 64's `NoLandingTabAt` out of the preprocessing loop.  `P682`: 0 exceptions on 28 such landings.  No grammar, scanner or `StreamBridge.lean` edit; 7.7 is still false as stated at `⇥a`; standard axioms only.**
 
-**Block scans.** `P282.mapping` supplies the instance at `a: b`. The general construction chooses both flow predicates false because `permitted` checks the result of each step for flow depth zero. It uses `P278.clear_sound` at a content key, `P276.off_owed` at an inherited colon, and `P281.frames` for the other colon route. `P282.trace` composes the four adapters. The same gap also holds at `a: b⏎c: d` and `a:⏎  b: c`. A separate walk checks only the self-saved colon steps, including in documents containing flow collections.
+**The mandate.**  Item 680's NEXT (1): "Tab before a top-level scalar … as declared deviations on the language side, … priced and tested before the edit."  **Answered in part, and split.**  The pricing by flip (not retained) put a premise "a tab-led separation at the document's top node is followed by one of the nine characters" on `TBlockNode.flowInBlock`: 39 sites in 10 declarations of `StreamBridge.lean`, and at least 19 more in 5 declarations of `FlowWalk.lean` / `UniqueFlow.lean` for the sibling constructors.  Paying that premise needs three things, taken as three items: this scanner fact; an invariant of the trace bridge that a document-level route has no block open and the indent check armed at column 0; the premise on the trace grammar's constructors (with a generator option, `TraceOf/Node.lean` being generated).  This item is the first.  The tab is not one site: the scanner also refuses a tab right after `?` and after an explicit `:`, which are separate items; `⇥- a`, `⇥a: b`, `k:⏎⇥v`, `-⇥- a` are refused and are not YAML.
 
-**Boundary.** The 49 self-saved steps occur on 48 inputs. `? a⏎: b⏎: c` contributes two. The selection guard compares the list with the corpus, and `P282.covers` checks each selected scan by kernel reduction in groups of four. `P282.self_saved_of_mem` quantifies over every reachable self-saved block colon on those inputs. It derives the scanner bundle by induction on the prefix. Its remaining frame premise is the induction hypothesis before the step. The proof that the checker accepts the list uses the standard three axioms. The frame producers inherit native decisions from the scanner proofs.
+**Predictions** (written before the proof).  P1: 0 exceptions to the statement on the tab-headed stream-level landings.  P2: the statement must stay stream-level — tab-headed landings elsewhere break it.  P3: no edit to `StreamBridge.lean` or to either grammar.  P4 (for the next item, read here): no stream-level entry outside flow at column 0 has the indent check down.  Not predicted: the pins.
+
+**The reading.**  *The statement.*  `skipToContentWs`' tab branch runs when `needIndentCheck` is up and the column is at most `currentIndent`, or `currentIndent < 0` outside flow.  Item 64 read the first disjunct (`skipToContentWs_tab_under_indent`); this item reads the second: after `skipWhitespace` the scanner is at the end of input, a `#`, a break, or a character passing the branch's own test, which is `streamTabNext`.  `StreamTabAt ci fl pk sp_mid` says it of the landing line (`ci < 0`, `fl = false`, an `SIndent` run then a tab); a break is excluded as before, the loop not stopping on one.  *The carrier.*  `LandingTabFacts` takes the scanner's `inFlow` and concludes `NoLandingTabAt ∧ StreamTabAt` under its one premise (the check armed, or a break crossed); `.transport` takes the flow level's preservation, which the loop's steps have (`consumeNewline`, `skipToContentComment`, `skipToContentWs` do not write `flowLevel`).  No new index: `inFlow` is a projection of the scanner state, as `currentIndent` and `needIndentCheck` are.  *The sites.*  The two loop lemmas of `PreprocessProduction.lean` (final iteration and end of input, both conjuncts), seven statements of `StreamAccum.lean` (the argument), its three spenders read `.1`.  Nothing spends `.2` yet.
+
+*The tests.*  `P682`: `streamTabNext` on its nine characters and fourteen others; `walk` over every `skipToContent` run of the scan states.  Corpus (792 inputs): 3733 runs, 1113 at the stream level outside flow with the premise, **0 tab-headed** — the corpus does not exercise the statement.  Tab rows (70): 155 runs, 81 at the stream level, 28 tab-headed, 0 exceptions.  Control: of the tab-headed landings elsewhere, 2 of 3 (corpus) and 8 of 10 (rows) go on to another character.  P4's reading: 798 and 70 stream-level entries at column 0, 0 with the check down.
+
+*Limits.*  The 28 landings are my rows, not corpus inputs.  P4 is a reading over scan states, not a lemma.  The statement is about the scanner; no trace of `⇥a` is refused by it yet.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 0 exceptions | HELD — 0 of 28 (and 0 of 0 on the corpus) |
+| P2 | stream-level only | HELD — 2 of 3 and 8 of 10 elsewhere break it |
+| P3 | no `StreamBridge.lean` or grammar edit | HELD |
+| P4 | 0 entries with the check down | HELD on the reading — 0 of 798 and 0 of 70 |
+
+**Gates.**  See the PR body for the build and gate readings on this tree.  Pins, all population: `DispatchPrice` stepHolders 2322 → 2323 (`skipToContentWs_tab_stream_level` holds a `skipToContentWs` `.ok`); `HypothesisReaderCensus` RELAY 3122 → 3124, RETURN 68 → 66 and `PremiseNecessityCensus` RELAY 2900 → 2902, RETURN 197 → 195 (`StreamAccum.lean`'s module tallies; two binders among the spenders of `LandingTabFacts`, which now project `.1`; which two was not read off the census); `CloseStackCover`, `PuntCoverInputs` and `PaidLeafDelta` nodes 150082 → 150152 and `ValueLineOrigins` liteNodes 751469 → 751699 (the walked terms carry the wider `LandingTabFacts`); `NarrowingWorthCensus` theorems 7043 → 7045 (`skipSpaces_inFlow`, `skipToContentWs_tab_stream_level`); `DeadDeclarationCensus` population 14679 → 14683 (thm 10656 → 10658, def 2620 → 2622: the two lemmas, `streamTabNext`, `StreamTabAt`; unreached 6320 and A-orphan 92 unchanged).  681 is declared as a gap (the key lane's item, on its own branch).  Axioms: the standard three on the touched library lemmas; the `example` on `P682.g1` its own `native_decide`.
+
+**NEXT — the stream-level route.**  (1) State on the trace bridge's accumulation invariant, as a projection of the scanner state, that a document-level route has `currentIndent < 0`, is outside flow, and has the indent check armed at column 0 (P4), instantiated before the proof; then the premise on `TBlockNode.flowInBlock` and its three siblings, paid from `StreamTabAt`.  (2) The tab after `?` and after an explicit `:`, each traced before it counts as a refutation.  (3) The second byte order mark.  (4) Item 678's NEXT stands as written for the key lane.
+
+### Item 683 (2026-12-16)
+
+**Item 680's runtime fallout REPAIRED: 24 failed checks of `lake exe adversarialinstantiation` re-read (all stale expectations, no disagreement between parser and checker), and every suite runner now exits 1 on a failed check.  No library edit.**
+
+**The mandate.**  Item 680's NEXT asks for causes 4 and 5.  This item departs from it: the base after item 680 ran `adversarialinstantiation` at 65512 / 65536 with 24 `✗`, and the executable exited 0, so `run-all-tests` and CI were green and item 680's "tests pass" was read off the exit code, not the output.  Found by the key lane.  The repair goes first.
+
+**Predictions.**  P1: every one of the 24 is an expectation written for "only a named handle `!x!` declares", none a row where the parser accepts and the checker refuses.  P2: no other suite has a `✗` hidden behind exit 0.
+
+**The reading.**  Item 680 made every `%TAG` handle declare an event (`!` and `!!` too) and made the checker refuse a second declaration in one document.  The 24, by cause:
+
+| Checks | Was | Is | Cause |
+|---|---|---|---|
+| `S5` gap A; `P55` / `P53` rows A (`%TAG !h`) and E (`%TAG !a_b!`) on hand-built tokens | checker false | checker true, with the parser | the handle is now declared (item 680's *Limits* said so; the rows were not moved) |
+| `P55` / `P53` scanned row, `!t!` declared twice | checker true, parser false | both false | the checker refuses the second declaration |
+| `P101` (iii) (v) (viii) (x), `P135` pending / `%` steps / routes, `P136` pair state and total | compared against the *named* handles | compared against every `%TAG` handle | the tests' own model (`namedHandles`, `pendingOf`, the route and pair folds) filtered by `isNamedHandle` |
+| `P101` (ix) | pending `[!e!]` | pending `[!!, !, !e!]` | same |
+| `P135` counts | 42 live prefixes, 38 flushing `---`, 40 handles, 38 documents with declarations | 52, 47, 50, 47 | the 10 `%TAG !` / `%TAG !!` directives of the rows |
+| `P163` | cells `… 2, 0`, duplicate verdict `(false, false, true)` | `… 1, 1`, `(false, false, false)` | the duplicate `%TAG !!` row fails the state check too |
+| `P264` G1–G3 | `duplicateTagDirective` rows owed with the state check passing (1, 1, 1, 26) | owed with it failing | same |
+| `P265` G1 | `quiet` at six of the seven | at three (`⇥a`, the two byte order marks, `&a⏎&b`) | item 680 made `quiet` refuse every `%`; the three directive inputs leave it |
+
+No row has the parser accept and the checker refuse.  The run is 65534 / 65534: two checks fewer than the base because `P55`'s "parser follows the retired reading" fires only where the old and new verdicts differ, and rows A and E no longer differ.
+
+*The exit code.*  `Tests.reportSuite` prints the suite and exits 1 on any failed check; the sixteen runners that printed and returned 0 use it (`productioncoverage` exits after writing its report).  The other fifteen suites have 0 `✗` on this tree, read off their output.
+
+*Limits.*  `P265`'s docstring recorded "six of the seven"; it now says three since item 680.  `TraceWellFormed` at the three directive inputs is not claimed by `quiet` any more: two are outside the language (items 673, 677) and the third is not well formed (item 680).
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 24 stale expectations, 0 parser-ok / checker-false rows | HELD |
+| P2 | no other suite hides a `✗` | HELD — 0 in each of the other fifteen |
+
+**Gates.**  See the PR body for the build and gate readings on this tree.  No pin moved; no proof changed.  Item 682 is declared as a gap until its PR lands.
+
+**NEXT — item 682's NEXT stands** (the bridge invariant for the stream-level tab, then the grammar premise), with causes 4 and 5 of item 680's NEXT behind it.  From here an item's test line quotes the count of `✗`, not the exit code.
+
+### Item 684 (2026-12-16)
+
+**Frames after a self-saved colon (BUILT).** Group 7.7 uses `keyColon_of_colonKey` in the scan-to-trace fold. At a continuing colon, close the previous entry at the landing and reuse the mapping level. At an opening, use the pending node's entry route or the compact mapping after a dash or question mark. A pending value or property now records the last token. This distinguishes a compact key from a same-line value with the same indentation.
+
+**Predictions.** P284 checks for 24 continuations and 25 openings with zero misses on the accepted corpus. The control `? a⏎: : z` should miss the second colon. The condition in `P284.frames` is sufficient for arbitrary states with the stated step premises. A corpus count alone cannot discharge it on every input.
+
+**NEXT — supply the step premises from the input.** Carry the scanner prefix into the block and flow producers.
+
+### Item 685 (2026-12-16)
+
+**Source of the frames (BUILT).** Item 679's NEXT (3) asks for a concrete gap. A pending node can promise closure from an unrelated stream when its comment premise cannot fire. The two pairs in `FrameSource` test this independently for the block and flow producers. `ScanPrefix` starts at the actual seed and follows successful scanner steps. The adapter keeps item 681’s `PropColonKey` and carries the prefix as a conjunct of the existing key and flow predicates. The conclusion of `scan_trace_of_gap` is unchanged.
+
+**Block scans.** `P285.mapping` supplies the instance at `a: b`. The general construction chooses both flow predicates false because `permitted` checks the result of each step for flow depth zero. It uses `P278.clear_sound` at a content key, `P276.off_owed` at an inherited colon, and `P284.frames` for the other colon route. `P285.trace` composes the four adapters. The same gap also holds at `a: b⏎c: d` and `a:⏎  b: c`. A separate walk checks only the self-saved colon steps, including in documents containing flow collections.
+
+**Boundary.** The 49 self-saved steps occur on 48 inputs. `? a⏎: b⏎: c` contributes two. The selection guard compares the list with the corpus, and `P285.covers` checks each selected scan by kernel reduction in groups of four. `P285.self_saved_of_mem` quantifies over every reachable self-saved block colon on those inputs. It derives the scanner bundle by induction on the prefix. Its remaining frame premise is the induction hypothesis before the step. The proof that the checker accepts the list uses the standard three axioms. The frame producers inherit native decisions from the scanner proofs.
 
 **NEXT — same-line values.** The walk need not succeed for an arbitrary input. Preserve the explicit entry's value route through the first colon of `? a⏎: : z`. The compact keys and flow closes from item 679 remain separate obligations.
