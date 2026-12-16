@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c2c6de4c9ef9ec2643ba5488a8642c6a9c5d1f5f
+          ref: 6e7c6340618a6ce9f5743f420541c974067b2eaf
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -26,14 +26,14 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake/build/lib
-          key: colon-679-c2c6de4c9ef9ec2643ba5488a8642c6a9c5d1f5f
+          key: colon-679-6e7c6340618a6ce9f5743f420541c974067b2eaf
           restore-keys: |
             colon-679-
             lean-436-flow-
       - name: Verify revision and build changed modules
         run: |
-          test "$(git rev-parse HEAD)" = c2c6de4c9ef9ec2643ba5488a8642c6a9c5d1f5f
-          test "$(git rev-parse HEAD^{tree})" = 1190f1168e55ea839c7b57b9d812aa3799b21d1f
+          test "$(git rev-parse HEAD)" = 6e7c6340618a6ce9f5743f420541c974067b2eaf
+          test "$(git rev-parse HEAD^{tree})" = b187c5d0e40f3984e637048f6e7c4e87d9962285
           git diff --check "$BASE" HEAD
           git diff --stat "$BASE" HEAD
           lake build Tests.AdversarialInstantiation Tests.Guards.Proofs.FrameSource > "$RUNNER_TEMP/modules.log" 2>&1 || { grep -A10 '^error:' "$RUNNER_TEMP/modules.log" | head -180; tail -12 "$RUNNER_TEMP/modules.log"; exit 1; }
@@ -42,20 +42,22 @@ jobs:
         if: always()
         with:
           path: .lake/build/lib
-          key: colon-679-c2c6de4c9ef9ec2643ba5488a8642c6a9c5d1f5f
+          key: colon-679-6e7c6340618a6ce9f5743f420541c974067b2eaf
       - name: Trace and colon evidence
         run: |
           cat > "$RUNNER_TEMP/Evidence.lean" <<'LEAN'
           import Tests.AdversarialInstantiation
           open Tests.AdversarialInstantiation L4YAML L4YAML.Scanner
-          #eval P276.residual P281.corpus
-          #eval P280.tally P281.corpus
-          #eval ["", "a", "a: b", "a: b\nc: d", "a:\n  b: c", ": a", ": a\n: b", "- : a", "? a\n: : z", "[x]"].map P281.checked
-          #print axioms P281.mapping
-          #print axioms P281.gap
-          #print axioms P281.trace
-          #print axioms P281.self_saved
-          #print axioms P280.frames
+          #eval P276.residual P282.corpus
+          #eval P281.tally P282.corpus
+          #eval ["", "a", "a: b", "a: b\nc: d", "a:\n  b: c", ": a", ": a\n: b", "- : a", "? a\n: : z", "[x]"].map P282.checked
+          #print axioms P282.continuing
+          #print axioms P282.nested
+          #print axioms P282.mapping
+          #print axioms P282.gap
+          #print axioms P282.trace
+          #print axioms P282.self_saved
+          #print axioms P281.frames
           #print axioms P276.off_owed
           LEAN
           lake env lean "$RUNNER_TEMP/Evidence.lean"
@@ -72,6 +74,7 @@ jobs:
           tail -5 "$RUNNER_TEMP/adversarial.log"
           lake run run-all-tests -- docs/reports > "$RUNNER_TEMP/native.log" 2>&1 || { tail -70 "$RUNNER_TEMP/native.log"; exit 1; }
           tail -25 "$RUNNER_TEMP/native.log"
+          set -o pipefail
           lake exe suiterunner | tail -8
           lake exe eventscore | tail -10
           lake exe collect-stats
@@ -90,7 +93,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: colon-679-c2c6de4c9ef9ec2643ba5488a8642c6a9c5d1f5f
+          name: colon-679-6e7c6340618a6ce9f5743f420541c974067b2eaf
           path: |
             ${{ runner.temp }}/*.log
             docs/reports/*.json
