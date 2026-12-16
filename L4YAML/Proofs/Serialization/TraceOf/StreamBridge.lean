@@ -6494,16 +6494,14 @@ a line or a tab (`CompactGuard`, item 685).  Sides to consume. -/
       ScannerSurfCorr sc sp_scan ∧ TCNsProperties n .flowOut sp_p sp_scan ev_p)
 
 /-- **What the frames' state does not give a later entry's key** (item 679): the scalar on the park's
-own line or behind a tab, or a property before it. -/
+own line or behind a tab. A preceding property can close on its own before the later entry. -/
 @[expose] def KeyStayResidue (sc s_prep : ScannerState) : Prop :=
-  KeyWhiteRun sc s_prep ∨
-    ((s_prep.peek? = some '&' ∨ s_prep.peek? = some '!') ∧ ∃ n sp_p sp_scan ev_p,
-      ScannerSurfCorr sc sp_scan ∧ TCNsProperties n .flowOut sp_p sp_scan ev_p)
+  KeyWhiteRun sc s_prep
 
 lemma KeyStayResidue.keyResidue {sp_start : SurfPos} {sc s_prep : ScannerState}
     (h : KeyStayResidue sc s_prep) (h_top : ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) :
     KeyResidue sp_start sc s_prep :=
-  h.elim (fun h => .inr (.inr (.inl ⟨h, fun _ _ hn => absurd h_top hn⟩))) (fun h => .inr (.inr (.inr h)))
+  .inr (.inr (.inl ⟨h, fun _ _ hn => absurd h_top hn⟩))
 
 /-- **The key of a later entry off the frames' depth-0 state** (item 625): a one-line plain scalar at
 the top mapping level's column, behind a finished node or an open park, is `TKeyStay0`; the rest is
@@ -6513,7 +6511,7 @@ lemma keyEntryStay_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c
     (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (hnb : s_prep.col = 0 → atDocumentBoundary s_prep = false)
-    (h_dp : sc.directivesPresent = false) (h_star : c ≠ '*')
+    (h_dp : sc.directivesPresent = false)
     (h_top : levelsOf s_prep = FrameLevel.map s_prep.col :: ks) :
     KeyEntry sp_start sc s_prep ks ∨ KeyStayResidue sc s_prep := by
   obtain ⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, h_bdp, h_e, h_base, h_mono, h_ls⟩ := hT
@@ -6541,7 +6539,7 @@ lemma keyEntryStay_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c
       TSLYamlStream sp_start sc sp_blockT ev_c ev [] →
       KeyEntry sp_start sc s_prep ks ∨ KeyStayResidue sc s_prep :=
     fun {sp_gram} h_closable h_run h_gate hS =>
-      (keyEntry_of_finished hS h_corr h0 h_key h_pre hnb h_top h_closable h_run h_gate).imp id .inl
+      keyEntry_of_finished hS h_corr h0 h_key h_pre hnb h_top h_closable h_run h_gate
   have opn : ∀ {m : Nat},
       L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m → L4YAML.Proofs.StreamAccum.NextIsSep sc →
       (∀ sp_mid, SSLComments sp_scan sp_mid →
@@ -6549,8 +6547,8 @@ lemma keyEntryStay_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c
       TSLYamlStream sp_start sc sp_blockT ev_c ev [] →
       KeyEntry sp_start sc s_prep ks ∨ KeyStayResidue sc s_prep :=
     fun {m} _ h_next h_closable hS =>
-      (keyEntry_of_finished hS h_corr h0 h_key h_pre hnb h_top h_closable
-        (GStar.nil _) (fun _ _ => h_next.gate)).imp id .inl
+      keyEntry_of_finished hS h_corr h0 h_key h_pre hnb h_top h_closable
+        (GStar.nil _) (fun _ _ => h_next.gate)
   cases bT with
   | true => rw [h_bdp rfl] at h_dp; cases h_dp
   | false =>
@@ -6561,9 +6559,7 @@ lemma keyEntryStay_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c
     exact absurd (levelsOf_nil_of_top h_base h_mono h_mark.2.2.1) h_open
   | pendingContent _ _ sp_gram _ _ h_closable h_run h_gate h_off _ h_last => exact fin h_closable h_run h_gate hS
   | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next =>
-    by_cases h_pr : c = '&' ∨ c = '!'
-    · exact .inr (.inr ⟨by
-        rw [preprocess_some_peek h_pre]; rcases h_pr with rfl | rfl <;> simp, n, sp_p, _, ev_p, h_corr, h_props⟩)
+    -- The comments close the property run before the next entry, whatever starts its key.
     exact opn h_floor h_next
       (fun sp_mid h_ssl => by
         simpa using h_route sp_mid ev_p (TBlockNode.flowInBlock n .blockIn _ _ _ _ ev_p h_sep
@@ -6596,7 +6592,7 @@ lemma keyStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c :
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, h_base, h_mono, -⟩ := id hT
   have h_dp : sc.directivesPresent = false := by
     rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ h_pre]; exact h_c.1
-  rcases keyEntryStay_of_frames0 hT h0 h_pre h_c.not_boundary h_dp h_plain.1 h_top with hE | hr
+  rcases keyEntryStay_of_frames0 hT h0 h_pre h_c.not_boundary h_dp h_top with hE | hr
   · obtain ⟨hK, h_kc⟩ := keyContentOn_of_keyEntry hE h0 h_base h_mono h_pre h_c h_plain h_line h_back
     refine .inl ⟨ks, hK, ?_⟩
     have h2 := L4YAML.Proofs.IndentStackBase.dispatchContent_preserves_indents h_c.2.2
@@ -6749,7 +6745,7 @@ lemma flowKeyStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} 
   have hp : p = [] := by cases hP <;> rfl
   subst hp
   by_cases h_c : c = '[' ∨ c = '{'
-  · rcases keyEntryStay_of_frames0 hT h0 h_pre (fun _ => not_boundary_of_bracket (preprocess_some_peek h_pre) h_c) h_dp (by rcases h_c with rfl | rfl <;> decide) h_top with hE | hr
+  · rcases keyEntryStay_of_frames0 hT h0 h_pre (fun _ => not_boundary_of_bracket (preprocess_some_peek h_pre) h_c) h_dp h_top with hE | hr
     · exact (flowKeyOpen_of_keyEntry hS hSD hB h_ok h0 h1 h_pre fun _ => hE).elim .inl (fun h => .inr (.inl h))
     · exact .inr (.inr hr)
   · exact (flowKeyOpen_of_keyEntry hS hSD hB h_ok h0 h1 h_pre fun h => absurd h h_c).elim .inl
@@ -7719,7 +7715,7 @@ lemma not_keyOwed {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     rcases h with h | h
     · exact h_c.2.2.2.1 (by simpa using h)
     · exact h_c.2.2.2.2 (by simpa using h)
-  rintro (h | h | h | h | ⟨h_t, h | ⟨h, -⟩⟩ | ⟨h_nt, h⟩)
+  rintro (h | h | h | h | ⟨h_t, h⟩ | ⟨h_nt, h⟩)
   · exact h_c.1 h
   · exact h_c.2.1 h
   · exact h_c.2.2.1 h
@@ -7727,7 +7723,6 @@ lemma not_keyOwed {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
   · rcases h_same with h_same | ⟨-, -, -, -, h5⟩
     · exact h_white h_same h
     · exact h5 h_t
-  · exact h_prop h
   · rcases h_route with h_top | ⟨h_fin, h_ls, h_right, h_floor⟩
     · exact h_nt h_top
     have h_of : ¬ OpenFinished sp_start sc := fun ⟨_, _, _, _, _, h_off, h_last⟩ => by
