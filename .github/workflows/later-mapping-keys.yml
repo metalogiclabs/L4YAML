@@ -10,9 +10,9 @@ jobs:
     timeout-minutes: 100
     env:
       LEAN_NUM_THREADS: 4
-      BASE: 5c6cae0ef151d60ec220309b22192ff082df015f
-      TARGET: 51ed595a5ab12cbf250ec660bd773e62eeb702f5
-      TREE: 0727bae9098b638520bd2c371d205f74047f6c7b
+      BASE: c97ad22c0795ebda59ac9d03b42a0a2585defed3
+      TARGET: 008c33261caafdee6d978dcf70a2a8d8706b6712
+      TREE: a77f353c92da328826f26b0e60f78438602a6f1d
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,16 +22,17 @@ jobs:
           persist-credentials: false
       - name: Verify exact candidate
         run: |
-          echo "211649759cc215dd86145becda901c40a0574e8bf922f4cfe0cad53fbc15b5a1  later.bundle" | sha256sum -c -
+          echo "d3b54cf1e8beef3ef7f0c6367ecbf34c4760d7a659b04b07a78c9aff1b8de1b4  later.bundle" | sha256sum -c -
           git bundle verify later.bundle
           git fetch --no-recurse-submodules ./later.bundle HEAD
           git checkout --detach "$TARGET"
           test "$(git rev-parse HEAD)" = "$TARGET"
           git merge-base --is-ancestor "$BASE" HEAD
+          git merge-base --is-ancestor 5c58b5191e4f73d6f2167060f5184cc6e6740360 HEAD
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
           git merge-base --is-ancestor 39bcdf1b7c938af14807063a25d33d1e37d1db5a HEAD
           git merge-base --is-ancestor 270c62d45e7842c81f73cbbe5d8fc32c2b175072 HEAD
-          git diff --exit-code 20ed9f4209d3fbe3d8e4fa67d88ea925379b1582 HEAD -- L4YAML Tests/AdversarialInstantiation.lean
+          git diff --exit-code f1935306240825bfe2c579b43640c76265acb8d0 HEAD -- L4YAML Tests/AdversarialInstantiation.lean
           git show -s --format='%H %T %P'
           git diff --check "$BASE" HEAD
           git diff --stat "$BASE" HEAD
@@ -44,12 +45,12 @@ jobs:
         id: pinned
         with:
           path: .lake/build/lib
-          key: lean-436-frames-module-20ed9f42
+          key: lean-436-frames-module-f1935306
       - name: Confirm unchanged library, test suite and scripts
         shell: bash
         run: |
-          git diff --exit-code 20ed9f4209d3fbe3d8e4fa67d88ea925379b1582 HEAD -- L4YAML Tests Scripts scripts .github DOCS.md lean-toolchain lakefile.lean lake-manifest.json
-          git diff --stat 20ed9f4209d3fbe3d8e4fa67d88ea925379b1582 HEAD
+          git diff --exit-code f1935306240825bfe2c579b43640c76265acb8d0 HEAD -- L4YAML Tests Scripts scripts .github DOCS.md lean-toolchain lakefile.lean lake-manifest.json
+          git diff --stat f1935306240825bfe2c579b43640c76265acb8d0 HEAD
           if [ -e .lake/build/lib/lean/Tests/AdversarialInstantiation.olean ]; then
             lake build Tests.SuiteRunner.Meta > "$RUNNER_TEMP/module.log" 2>&1 || { tail -80 "$RUNNER_TEMP/module.log"; exit 1; }
           else
@@ -72,7 +73,7 @@ jobs:
           wc -l "$RUNNER_TEMP/replay.jsonl"
           grep -E "^\[\"(A2M4|5WE3|KK5P|V9D5|7ZZ5)" "$RUNNER_TEMP/replay.jsonl"
           lean -j1 --run OpenFrames.lean | tee "$RUNNER_TEMP/misses.log"
-          echo "56157ca3afed5336372c7e80f7ef0400acb6078852b7eb5d95995209dae53293  $RUNNER_TEMP/replay.jsonl" | sha256sum -c -
+          echo "23c53c9d4d8a11c33e796c54465a1dedc8b4d282e6b285fed7b75d6acdc660a9  $RUNNER_TEMP/replay.jsonl" | sha256sum -c -
       - name: Audit key steps and axiom profiles
         shell: bash
         run: |
@@ -96,7 +97,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: frame-replay-51ed595a5ab12cbf250ec660bd773e62eeb702f5
+          name: frame-replay-008c33261caafdee6d978dcf70a2a8d8706b6712
           path: |
             ${{ runner.temp }}/*.log
             ${{ runner.temp }}/replay.jsonl
