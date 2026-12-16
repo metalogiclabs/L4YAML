@@ -1,4 +1,4 @@
-name: Verify inherited block colon routes
+name: Verify self-saved block colon routes
 on: push
 permissions:
   contents: read
@@ -36,18 +36,76 @@ jobs:
           path: .lake/build/lib
           key: lean-436-flow-d9c39e6bfa655f844af3b1fad494c1e2bdb5478a
           restore-keys: |
-            lean-436-flow-138bf7bf274a146119c3be7eaa6485fb8b5974fe
+            lean-436-flow-cb1134fd59b901c2cf8972c227007f6340b26fc5
             lean-436-flow-
-      - name: Check proof against qualified parent
+      - name: Full build and guard readings
         run: |
           lean --version
-          set -o pipefail
-          f=L4YAML/Proofs/Serialization/TraceOf/StreamBridge
-          lake env lean -o ".lake/build/lib/lean/$f.olean" "$f.lean" > /tmp/proof.log 2>&1 || { grep -A7 'error' /tmp/proof.log | head -160; exit 1; }
-          tail -10 /tmp/proof.log
+          lake build Tests.AdversarialInstantiation > "$RUNNER_TEMP/module.log" 2>&1 || { tail -90 "$RUNNER_TEMP/module.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/module.log"
+          lake build > "$RUNNER_TEMP/build.log" 2>&1 || { grep -A6 '^error:' "$RUNNER_TEMP/build.log" | head -150; tail -20 "$RUNNER_TEMP/build.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/build.log"
+          grep -c '^warning:' "$RUNNER_TEMP/build.log" || true
+          grep -E 'DispatchPrice prodTyped|ParkGapWidth pop=' "$RUNNER_TEMP/build.log" || true
+          lake build tests demo limittests suiterunner tryparse eventscore collect-stats
+      - uses: actions/cache/save@v4
+        with:
+          path: .lake/build/lib
+          key: lean-436-flow-d9c39e6bfa655f844af3b1fad494c1e2bdb5478a
+      - name: Axioms and corpus
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/Mapping.lean" <<'LEAN'
+          import Tests.AdversarialInstantiation
+          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          open Tests.AdversarialInstantiation
+          #print axioms colonOpen_of_landing
+          #print axioms rootColon_of_landing
+          #print axioms colonOpen_of_frames0
+          #print axioms colonStay_of_finished
+          #print axioms colonStay_of_frames0
+          #print axioms ColonOpenSide
+          #print axioms ColonOwed
+          #print axioms keyColon_of_colonKey
+          #print axioms P279.frames
+          #print axioms P279.clear
+          #print axioms P279.tally
+          #eval P279.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+          #eval P279.tally ["? a\n: : z","? a\n:  : z"]
+          #eval P279.tally ["a:\n  : x","-\n  : x", "? : x", "?\n: x", "a: b\n: c","a:\n  b: c\n  : d", "a: b", "a:\n  : b\n  : c", "&x\n: y", "---\n: x", "a:\n  b:\n    : c"]
+          LEAN
+          lake env lean "$RUNNER_TEMP/Mapping.lean" | tee "$RUNNER_TEMP/colon.log"
+      - name: Native tests and hygiene
+        run: |
+          lake exe adversarialinstantiation > "$RUNNER_TEMP/adversarial.log" 2>&1 || { tail -30 "$RUNNER_TEMP/adversarial.log"; exit 1; }
+          tail -5 "$RUNNER_TEMP/adversarial.log"
+          mkdir -p docs/reports
+          lake run run-all-tests -- docs/reports > "$RUNNER_TEMP/native.log" 2>&1 || { tail -70 "$RUNNER_TEMP/native.log"; exit 1; }
+          grep -i 'Adversarial Instantiation' "$RUNNER_TEMP/native.log" | tail -4 || true
+          tail -25 "$RUNNER_TEMP/native.log"
+          lake exe suiterunner > "$RUNNER_TEMP/suite.log"
+          tail -5 "$RUNNER_TEMP/suite.log"
+          lake exe eventscore > "$RUNNER_TEMP/event.log"
+          tail -10 "$RUNNER_TEMP/event.log"
+          lake exe collect-stats
+          lake run check-hygiene -- docs/reports/stats.json
+      - name: Repository gates
+        run: |
+          rm -f .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.{olean,trace}
+          lake build L4YAML.Proofs.Production.StreamAccum > /tmp/fresh.log 2>&1 || { tail -60 /tmp/fresh.log; exit 1; }
           failed=0
-          for guard in ProducerDerivation ParkGapWidth DispatchPrice; do
-            lake env lean Tests/Guards/Proofs/$guard.lean > "/tmp/$guard" 2>&1 || { grep -A5 'error' "/tmp/$guard" | head -50; failed=1; }
-            tail -4 "/tmp/$guard"
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-serialization-proofs check-gate-vocab check-pack-births check-scripts-lean; do
+            lake run "$gate" || failed=1
           done
+          lake run census-dashboard -- --check || failed=1
+          lake run census-dashboard -- --diff "$BASE" || failed=1
+          lake run dead-census -- --check || failed=1
+          git diff --exit-code HEAD -- L4YAML Tests || failed=1
           exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: self-d9c39e6bfa655f844af3b1fad494c1e2bdb5478a
+          path: |
+            ${{ runner.temp }}/*.log
+            docs/reports/stats.json
