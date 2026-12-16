@@ -1,13 +1,13 @@
-name: Check reachable colon frames
+name: Replay scoped trace on the full corpus
 on:
   push:
-    branches: [test/colon-prefix-679]
+    branches: [test/scoped-688]
 permissions:
   contents: read
 jobs:
   qualify:
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 50
     env:
       LEAN_NUM_THREADS: 4
       BASE: 0924f159b470133124b4b2c3c0d9ddbefac459dd
@@ -28,7 +28,7 @@ jobs:
           path: .lake/build/lib
           key: colon-679-ed334697ca243ccb828b9ff4ff391f264528443a
           restore-keys: |
-            colon-679-full-0924f159
+            colon-679-full-ed334697
             colon-679-full-
             colon-679-6e7c6340
             colon-679-
@@ -41,84 +41,450 @@ jobs:
           git diff --stat "$BASE" HEAD
           lake build Tests.AdversarialInstantiation Tests.Guards.Proofs.FrameSource Tests.Guards.Proofs.FrameCoverage > "$RUNNER_TEMP/modules.log" 2>&1 || { grep -A10 '^error:' "$RUNNER_TEMP/modules.log" | head -180; tail -12 "$RUNNER_TEMP/modules.log"; exit 1; }
           tail -1 "$RUNNER_TEMP/modules.log"
-      - uses: actions/cache/save@v4
-        if: always()
-        with:
-          path: .lake/build/lib
-          key: colon-679-ed334697ca243ccb828b9ff4ff391f264528443a
-      - name: Trace and colon evidence
+      - name: Check the scoped trace field on all 792 inputs
         run: |
-          cat > "$RUNNER_TEMP/Evidence.lean" <<'LEAN'
+          cat > "$RUNNER_TEMP/Scoped.lean" <<'LEAN'
           import Tests.Guards.Proofs.FrameCoverage
-          open Tests.AdversarialInstantiation L4YAML L4YAML.Scanner
-          #eval P276.residual P287.corpus
-          #eval P286.tally P287.corpus
-          #eval ["", "a", "a: b", "a: b\nc: d", "a:\n  b: c", ": a", ": a\n: b", "- : a", "? a\n: : z", "[x]"].map P287.checked
-          #print axioms P287.continuing
-          #print axioms P287.nested
-          #print axioms P287.mapping
-          #print axioms P287.gap
-          #print axioms P287.trace
-          #print axioms P287.covers
-          #print axioms P287.self_saved_of_mem
-          #eval P287.inputs.length
-          #print axioms P287.colon_frames
-          #print axioms P287.colon_of_mem
-          #print axioms P287.flow_gap
-          #print axioms P287.gap_of_steps
-          #print axioms P287.Covered.gap
-          #print axioms P287.property_scans
-          #print axioms P287.dash_scans
-          #print axioms P287.pair_scan
-          #print axioms P287.gap_of_mem
-          #print axioms P287.trace_of_mem
-          #eval P258.colons P287.corpus
-          #eval (P287.inputs ++ P287.otherInputs).length
-          #eval ((P287.inputs ++ P287.otherInputs).filter P287.checked).length
-          #print axioms P286.frames
-          #print axioms P276.off_owed
+          namespace Tests.AdversarialInstantiation.P287
+          open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
+          open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TokenEvents
+          open L4YAML.Proofs.IndentStackCover L4YAML.Proofs.CouplingBridge
+          open L4YAML.Proofs.PreprocessIndentStable
+          open L4YAML.Proofs.Serialization.TraceOf.DocBridge
+          def docB (s t : ScannerState) : Bool :=
+            s.flowLevel == 0 && t.flowLevel == 0 && (t.col != 0 || t.simpleKeyAllowed) &&
+              (levelsOf t).isEmpty && clear t &&
+              match scanNextToken_preprocess s with
+              | .ok (some (p,c)) => p.col == 0 && (atDocumentStart p || atDocumentEnd p || c == '%')
+              | _ => false
+          
+          def extended := checkedBy fun s t => permitted s t || docB s t
+          lemma dirs {input : String} {s : ScannerState} (path : ScanPrefix input s) :
+              L4YAML.Proofs.ScannerCorrectness.AllKeysValid s ∧ L4YAML.Proofs.DirectiveRuns.DirInv s := by
+            induction path with
+            | seed => exact scanSeed_dirInv input
+            | step _ h ih => exact ⟨L4YAML.Proofs.ScannerCorrectness.scanNextToken_preserves_AllKeysValid _ _ ih.1 h,
+                L4YAML.Proofs.DirectiveRuns.DirInv_scanNextToken _ _ ih.1 ih.2 h⟩
+          
+          lemma doc_paid {input : String} {s t : ScannerState} (path : ScanPrefix input s)
+              (h : scanNextToken s = .ok (some t)) (ok : docB s t = true) : Paid input s t := by
+            simp only [docB, Bool.and_eq_true, beq_iff_eq, Bool.or_eq_true, List.isEmpty_iff] at ok
+            obtain ⟨⟨⟨⟨⟨hz, ht⟩, hsa⟩, hl⟩, hcl⟩, ok⟩ := ok
+            refine .inr ⟨hz, ht, fun hd _ => ⟨?_, .inr (clear_key hcl)⟩⟩
+            have bun := ScanBundle.step h hd.2.2
+            refine TFrames0.of_depth0 ?_ hl bun.base bun.mono (fun z => hsa.resolve_left (by simp [z]))
+            split at ok
+            · rename_i p c hp
+              simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at ok
+              obtain ⟨hc, hm⟩ := ok
+              have hn : p.inFlow = false := by
+                unfold ScannerState.inFlow
+                rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hp, hz]
+                rfl
+              unfold scanNextToken at h
+              simp only [hp, bind, Except.bind, pure, Except.pure] at h
+              split at h <;> (try (simp at h; done))
+              split at h <;> (try (simp at h; done))
+              by_cases hs : atDocumentStart p = true
+              · simp [scanNextToken_dispatchStructural, hc, hn, hs, pure, Except.pure] at h
+                exact marker_of_depth0 hd (dirs path).2 hz hp (.inl ⟨hs, h.symm⟩)
+              by_cases he : atDocumentEnd p = true
+              · cases hm' : scanDocumentEnd p with
+                | error => simp [scanNextToken_dispatchStructural, hc, hn, hs, he, hm', bind, Except.bind] at h
+                | ok x =>
+                  simp [scanNextToken_dispatchStructural, hc, hn, hs, he, hm', bind, Except.bind, pure, Except.pure] at h
+                  exact marker_of_depth0 hd (dirs path).2 hz hp (.inr ⟨he, h ▸ hm'⟩)
+              have : c = '%' := hm.resolve_left (by simp [hs, he])
+              subst c
+              cases hh : scanDirective p with
+              | error => simp [scanNextToken_dispatchStructural, hc, hn, hs, he, hh, bind, Except.bind] at h
+              | ok x =>
+                simp [scanNextToken_dispatchStructural, hc, hn, hs, he, hh, bind, Except.bind, pure, Except.pure] at h
+                exact directive_of_depth0 hd hz hp hc (h ▸ hh)
+            · cases ok
+          
+          lemma extended_gap {input : String} (ok : extended input = true) :
+              FramesColonGap (ScanPrefix input) ValueSide input := by
+            apply gap_of_steps
+            intro s t path h
+            obtain ⟨_, hw⟩ := reached (accept := fun s t => permitted s t || docB s t) ok path
+            exact (Bool.or_eq_true_iff.mp (advance hw h).1).elim Or.inl (doc_paid path h)
+          
+          /-- Any finite run of completed entries can be extended at the same column. -/
+          lemma append_entry {n : Nat} {c d e : SurfPos} {ev : List Event} :
+              ∀ {a b : SurfPos} {prev : List Event}, TCompactSeqTail n a b prev → SIndent n b c →
+                GLit '-' c d → GNot SNsChar d → TBlockIndented n .blockIn d e ev → TBlockSeqEntries n a e (prev ++ ev)
+            | _, _, _, .nil _ _, ind, dash, non, node => .single _ _ _ _ e _ _ ind dash non node
+            | _, _, _, .cons _ _ _ _ _ _ xs ys hi hd hn he tail, ind, dash, non, node => by
+              rw [List.append_assoc]
+              exact .cons _ _ _ _ _ _ xs (ys ++ ev) hi hd hn he (append_entry tail ind dash non node)
+          
+          /-- A mapping value at column n may resume a sequence at n. Keep exactly the
+          mapping's continuation and every event already emitted by earlier entries. -/
+          lemma same_column {n : Nat} {P : SurfPos → List Event → Prop}
+              {v first b c d : SurfPos} {prev ev₀ : List Event}
+              (close : ∀ e ev, TBlockNode (n+1) .blockOut v e ev → P e (ev₀ ++ ev))
+              (sep : SSLComments v first) (prior : TCompactSeqTail n first b prev)
+              (ind : SIndent n b c) (dash : GLit '-' c d) (non : GNot SNsChar d) :
+              ∀ e ev, TBlockIndented n .blockIn d e ev → P e (ev₀ ++ prev ++ ev) := by
+            intro e ev node
+            rw [List.append_assoc]
+            exact close e (prev ++ ev) (.blockSeq (n+1) .blockOut 0 _ _ _ _ [] (prev ++ ev)
+              (.none _) sep (append_entry prior ind dash non node))
+          
+          /-- The same frame list works after any number of entries. -/
+          lemma same_column_frames {n : Nat} {start block v first b c d : SurfPos}
+              {s : ScannerState} {closed opened prev : List Event}
+              (close : ∀ e ev, TBlockNode (n+1) .blockOut v e ev →
+                TResumeFrames (TDocStream start s) (levelsOf s) e (closed ++ opened ++ ev))
+              (sep : SSLComments v first) (prior : TCompactSeqTail n first b prev)
+              (ind : SIndent n b c) (dash : GLit '-' c d) (non : GNot SNsChar d)
+              (stream : TSLYamlStream start s block closed (opened ++ prev) [])
+              (corr : ScannerSurfCorr s d) (bundle : ScanBundle s)
+              (floor : IndentFloor s (n+1)) (next : L4YAML.Proofs.StreamAccum.NextIsSep s)
+              (nd : s.allowDirectives = false) (col : d.col = n+1) (sk : s.simpleKeyAllowed = true) :
+              TFrames0 start s := by
+            refine ⟨false, block, d, closed, opened ++ prev, [], stream,
+              .pendingBlock _ _ n _ _ ?_ floor next nd col sk, corr, nofun,
+              by simp [nd], bundle.base, bundle.mono, fun _ => sk⟩
+            rw [← List.append_assoc]
+            exact same_column close sep prior ind dash non
+          lemma Covered.flat {input : String} {s : ScannerState} (c : Char)
+              (ok : let t := after s
+                (moves s && s.flowLevel == 0 && t.flowLevel == 0 && clear t && route s c false &&
+                  !P269.nodeLastB s && above (prep s) && minContentIndentOf s == 0 &&
+                  c != '&' && c != '!' && c != '*') = true)
+              (tail : Covered input (after s)) : Covered input s := by
+            simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne, Bool.not_eq_true'] at ok
+            obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨m, hz⟩, ht⟩, cl⟩, hr⟩, hn⟩, ha⟩, hz0⟩, h1⟩, h2⟩, h3⟩ := ok
+            have h := move m
+            refine .cons h (.inr ⟨hz, ht, fun _ hf => ⟨?_, .inr (clear_key cl)⟩⟩) tail
+            obtain ⟨hp, hi⟩ := dispatch h hr
+            refine ((content_of_frames0 hf hz hp hi).resolve_right ?_).back_step hf h hp (ContentStep.not_boundary hi)
+            rintro ((fin | hu | ⟨hc, _⟩) | le)
+            · exact noFinished hn fin
+            · obtain ⟨n, _, _, _, _, _, _, hf, _, _, _, _, _, j, _, hj, _⟩ := hu
+              have := hf.2
+              omega
+            · exact hc.elim h1 (fun x => x.elim h2 h3)
+            · exact Int.not_le.mpr (above_lt ha) le
+          
+          set_option maxRecDepth 12000 in
+          lemma tab_scan : Covered "&a\tb" (scanSeed "&a\tb") :=
+            .skip (by decide +kernel) (.flat 'b' (by decide +kernel) (.rest (n := 2) (by decide +kernel)))
+          
+          lemma Covered.place (lvls : List FrameLevel) {input : String} {s : ScannerState} (pos : SurfPos) (ev : List Event)
+              (ok : let t := after s
+                (moves s && s.flowLevel == 0 && t.flowLevel == 0 && clear t && !t.allowDirectives &&
+                  t.col == pos.col && t.col != 0 && decide (levelsOf t = lvls) &&
+                  decide (goOut t.tokens.toList [] = (ev, []))) = true)
+              (cs : CharsFromOffset (after s).input (after s).offset pos.chars)
+              (park : TPendingNodeF (TResumeFrames (TDocStream ⟨input.toList, 0⟩ (after s)) lvls)
+                ⟨input.toList, 0⟩ (after s) false ⟨input.toList, 0⟩ pos [] ev [])
+              (tail : Covered input (after s)) : Covered input s := by
+            simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne, Bool.not_eq_true', decide_eq_true_eq] at ok
+            obtain ⟨⟨⟨⟨⟨⟨⟨⟨m, hz⟩, ht⟩, key⟩, nd⟩, col⟩, nz⟩, lv⟩, hev⟩ := ok
+            have step := move m
+            refine .cons step (.inr ⟨hz, ht, ?_⟩) tail
+            intro hd _
+            have b := ScanBundle.step step hd.2.2
+            obtain ⟨_, _, _, _, q, _, _, _, _, corr, _⟩ := SDepth0.step step hz ht hd.2.2 hd.2.1
+            have eq : q = pos := by
+              cases q; cases pos
+              rw [SurfPos.mk.injEq]
+              exact ⟨CharsFromOffset_unique corr.chars_from cs, corr.col_eq.trans col⟩
+            subst q
+            refine ⟨⟨false, ⟨input.toList, 0⟩, pos, [], ev, [],
+              ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), hev⟩, by rw [lv]; exact park,
+              corr, nofun, by simp [nd], b.base, b.mono, fun h => absurd h nz⟩, .inr (clear_key key)⟩
+          
+          lemma home {i : String} {s : ScannerState} (free : noTriple i.toList = true)
+              (e : SurfPos) (ev : List Event) (node : TBlockNode 0 .blockIn ⟨i.toList, 0⟩ e ev) :
+              TResumeFrames (TDocStream ⟨i.toList, 0⟩ s) [] e ev :=
+            .bottom _ _ fun _ => TLYamlStream.bareRoute (.nil _) e ev node (free_of_noTriple free)
+          
+          lemma two {i : String} {s : ScannerState} {p : SurfPos} {ev : List Event}
+              (props : TCNsProperties 0 .flowOut ⟨i.toList, 0⟩ p ev)
+              (info : (!s.needIndentCheck && !s.allowDirectives && s.tokens.back?.any (·.val.isNodeProperty) &&
+                decide (s.currentIndent < 0) && noTriple i.toList) = true)
+              (sep : L4YAML.Proofs.StreamAccum.NextIsSep s) (entry : ¬ EntryLast s) :
+              TPendingNodeF (TResumeFrames (TDocStream ⟨i.toList, 0⟩ s) [])
+                ⟨i.toList, 0⟩ s false ⟨i.toList, 0⟩ p [] ev [] := by
+            simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at info
+            obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := info
+            exact .pendingProps _ _ _ _ 0 [] [] ev (.inline _ _ _ (.startOfLine _)) props
+              (home h5) (.zero h1) sep h2 h3 entry (fun _ => h4)
+          
+          def pairs : List String := ["&x !t a", "!t &x a", "&a\n!t b", "!t &a b", "&a !t b", "!t\n&a b", "&a\n!t\nb", "&a: !t b", "- !t\n  &x a"]
+          
+          set_option maxRecDepth 18000 in
+          set_option maxHeartbeats 10000000 in
+          lemma sample0 : Covered "&x !t a" (scanSeed "&x !t a") := by
+            have ph : TCNsProperties 0 .flowOut ⟨"&x !t a".toList, 0⟩ ⟨" a".toList, 5⟩ [.defineAnchor "x", .useTag "!"] := by
+              refine .anchorFirst _ ⟨" !t a".toList, 2⟩ _ [.defineAnchor "x"] [.useTag "!"] ⟨?_, rfl⟩
+                (.some _ _ _ (.mk _ ⟨"!t a".toList, 3⟩ _ [] _ ⟨?_, rfl⟩ ⟨?_, rfl⟩))
+              · exact .mk _ 0 _ (.mk _ _ _ (.mk 'x' _ 1 (by unfold isNsAnchorChar isNsChar; decide)) (.nil _))
+                  (by intro q h; cases h with | mk _ _ _ h => exact absurd h (by unfold isNsAnchorChar isNsChar; decide))
+              · exact .inline _ _ _ (.whites _ _ (.mk _ _ _ (.space _ _) (.nil _)))
+              · exact .primary _ 3 _ (.mk _ _ _ (.mk 't' _ 4 (by decide)) (.nil _))
+                  (by intro q h; cases h with | mk _ _ _ h => exact absurd h (by decide)) ⟨['t'], rfl, by decide⟩
+            refine .skip (by decide +kernel) (.place [] ⟨" a".toList, 5⟩ [.defineAnchor "x", .useTag "!"]
+              (by decide +kernel) ?_ ?_ (.rest (n := 5) (by decide +kernel)))
+            · change CharsFromOffset _ _ [' ', 'a']
+              repeat' first | apply CharsFromOffset.at_end | apply CharsFromOffset.cons | decide +kernel
+            · refine two ph (by decide +kernel) ?_ (P165.not_entryLast_of_B (by decide +kernel))
+              · have hp : (after (after (scanSeed "&x !t a"))).peek? = some ' ' := by decide +kernel
+                simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool] <;> decide
+          
+          set_option maxRecDepth 18000 in
+          set_option maxHeartbeats 10000000 in
+          lemma sample1 : Covered "!t &x a" (scanSeed "!t &x a") := by
+            have ph : TCNsProperties 0 .flowOut ⟨"!t &x a".toList, 0⟩ ⟨" a".toList, 5⟩ [.useTag "!", .defineAnchor "x"] := by
+              refine .tagFirst _ ⟨" &x a".toList, 2⟩ _ [.useTag "!"] [.defineAnchor "x"] ⟨?_, rfl⟩
+                (.some _ _ _ (.mk _ ⟨"&x a".toList, 3⟩ _ [] _ ⟨?_, rfl⟩ ⟨?_, rfl⟩))
+              · exact .primary _ 0 _ (.mk _ _ _ (.mk 't' _ 1 (by decide)) (.nil _))
+                  (by intro q h; cases h with | mk _ _ _ h => exact absurd h (by decide)) ⟨['t'], rfl, by decide⟩
+              · exact .inline _ _ _ (.whites _ _ (.mk _ _ _ (.space _ _) (.nil _)))
+              · exact .mk _ 3 _ (.mk _ _ _ (.mk 'x' _ 4 (by unfold isNsAnchorChar isNsChar; decide)) (.nil _))
+                  (by intro q h; cases h with | mk _ _ _ h => exact absurd h (by unfold isNsAnchorChar isNsChar; decide))
+            refine .skip (by decide +kernel) (.place [] ⟨" a".toList, 5⟩ [.useTag "!", .defineAnchor "x"]
+              (by decide +kernel) ?_ ?_ (.rest (n := 5) (by decide +kernel)))
+            · change CharsFromOffset _ _ [' ', 'a']
+              repeat' first | apply CharsFromOffset.at_end | apply CharsFromOffset.cons | decide +kernel
+            · refine two ph (by decide +kernel) ?_ (P165.not_entryLast_of_B (by decide +kernel))
+              · have hp : (after (after (scanSeed "!t &x a"))).peek? = some ' ' := by decide +kernel
+                simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool] <;> decide
+          
+          set_option maxRecDepth 18000 in
+          set_option maxHeartbeats 10000000 in
+          lemma sample2 : Covered "&a\n!t b" (scanSeed "&a\n!t b") := by
+            have ph : TCNsProperties 0 .flowOut ⟨"&a\n!t b".toList, 0⟩ ⟨" b".toList, 2⟩ [.defineAnchor "a", .useTag "!"] := by
+              refine .anchorFirst _ ⟨"\n!t b".toList, 2⟩ _ [.defineAnchor "a"] [.useTag "!"] ⟨?_, rfl⟩
+                (.some _ _ _ (.mk _ ⟨"!t b".toList, 0⟩ _ [] _ ⟨?_, rfl⟩ ⟨?_, rfl⟩))
+              · exact .mk _ 0 _ (.mk _ _ _ (.mk 'a' _ 1 (by unfold isNsAnchorChar isNsChar; decide)) (.nil _))
+                  (by intro q h; cases h with | mk _ _ _ h => exact absurd h (by unfold isNsAnchorChar isNsChar; decide))
+              · exact .commented 0 _ _ _ (sslBreakAt _ _) (.mk _ _ _ _ (.zero _) (.none _))
+              · exact .primary _ 0 _ (.mk _ _ _ (.mk 't' _ 1 (by decide)) (.nil _))
+                  (by intro q h; cases h with | mk _ _ _ h => exact absurd h (by decide)) ⟨['t'], rfl, by decide⟩
+            refine .skip (by decide +kernel) (.place [] ⟨" b".toList, 2⟩ [.defineAnchor "a", .useTag "!"]
+              (by decide +kernel) ?_ ?_ (.rest (n := 5) (by decide +kernel)))
+            · change CharsFromOffset _ _ [' ', 'b']
+              repeat' first | apply CharsFromOffset.at_end | apply CharsFromOffset.cons | decide +kernel
+            · refine two ph (by decide +kernel) ?_ (P165.not_entryLast_of_B (by decide +kernel))
+              · have hp : (after (after (scanSeed "&a\n!t b"))).peek? = some ' ' := by decide +kernel
+                simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool] <;> decide
+          
+          set_option maxRecDepth 18000 in
+          set_option maxHeartbeats 10000000 in
+          lemma sample3 : Covered "!t &a b" (scanSeed "!t &a b") := by
+            have ph : TCNsProperties 0 .flowOut ⟨"!t &a b".toList, 0⟩ ⟨" b".toList, 5⟩ [.useTag "!", .defineAnchor "a"] := by
+              refine .tagFirst _ ⟨" &a b".toList, 2⟩ _ [.useTag "!"] [.defineAnchor "a"] ⟨?_, rfl⟩
+                (.some _ _ _ (.mk _ ⟨"&a b".toList, 3⟩ _ [] _ ⟨?_, rfl⟩ ⟨?_, rfl⟩))
+              · exact .primary _ 0 _ (.mk _ _ _ (.mk 't' _ 1 (by decide)) (.nil _))
+                  (by intro q h; cases h with | mk _ _ _ h => exact absurd h (by decide)) ⟨['t'], rfl, by decide⟩
+              · exact .inline _ _ _ (.whites _ _ (.mk _ _ _ (.space _ _) (.nil _)))
+              · exact .mk _ 3 _ (.mk _ _ _ (.mk 'a' _ 4 (by unfold isNsAnchorChar isNsChar; decide)) (.nil _))
+                  (by intro q h; cases h with | mk _ _ _ h => exact absurd h (by unfold isNsAnchorChar isNsChar; decide))
+            refine .skip (by decide +kernel) (.place [] ⟨" b".toList, 5⟩ [.useTag "!", .defineAnchor "a"]
+              (by decide +kernel) ?_ ?_ (.rest (n := 5) (by decide +kernel)))
+            · change CharsFromOffset _ _ [' ', 'b']
+              repeat' first | apply CharsFromOffset.at_end | apply CharsFromOffset.cons | decide +kernel
+            · refine two ph (by decide +kernel) ?_ (P165.not_entryLast_of_B (by decide +kernel))
+              · have hp : (after (after (scanSeed "!t &a b"))).peek? = some ' ' := by decide +kernel
+                simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool] <;> decide
+          
+          set_option maxRecDepth 18000 in
+          set_option maxHeartbeats 10000000 in
+          lemma sample4 : Covered "&a !t b" (scanSeed "&a !t b") := by
+            have ph : TCNsProperties 0 .flowOut ⟨"&a !t b".toList, 0⟩ ⟨" b".toList, 5⟩ [.defineAnchor "a", .useTag "!"] := by
+              refine .anchorFirst _ ⟨" !t b".toList, 2⟩ _ [.defineAnchor "a"] [.useTag "!"] ⟨?_, rfl⟩
+                (.some _ _ _ (.mk _ ⟨"!t b".toList, 3⟩ _ [] _ ⟨?_, rfl⟩ ⟨?_, rfl⟩))
+              · exact .mk _ 0 _ (.mk _ _ _ (.mk 'a' _ 1 (by unfold isNsAnchorChar isNsChar; decide)) (.nil _))
+                  (by intro q h; cases h with | mk _ _ _ h => exact absurd h (by unfold isNsAnchorChar isNsChar; decide))
+              · exact .inline _ _ _ (.whites _ _ (.mk _ _ _ (.space _ _) (.nil _)))
+              · exact .primary _ 3 _ (.mk _ _ _ (.mk 't' _ 4 (by decide)) (.nil _))
+                  (by intro q h; cases h with | mk _ _ _ h => exact absurd h (by decide)) ⟨['t'], rfl, by decide⟩
+            refine .skip (by decide +kernel) (.place [] ⟨" b".toList, 5⟩ [.defineAnchor "a", .useTag "!"]
+              (by decide +kernel) ?_ ?_ (.rest (n := 5) (by decide +kernel)))
+            · change CharsFromOffset _ _ [' ', 'b']
+              repeat' first | apply CharsFromOffset.at_end | apply CharsFromOffset.cons | decide +kernel
+            · refine two ph (by decide +kernel) ?_ (P165.not_entryLast_of_B (by decide +kernel))
+              · have hp : (after (after (scanSeed "&a !t b"))).peek? = some ' ' := by decide +kernel
+                simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool] <;> decide
+          
+          set_option maxRecDepth 18000 in
+          set_option maxHeartbeats 10000000 in
+          lemma sample5 : Covered "!t\n&a b" (scanSeed "!t\n&a b") := by
+            have ph : TCNsProperties 0 .flowOut ⟨"!t\n&a b".toList, 0⟩ ⟨" b".toList, 2⟩ [.useTag "!", .defineAnchor "a"] := by
+              refine .tagFirst _ ⟨"\n&a b".toList, 2⟩ _ [.useTag "!"] [.defineAnchor "a"] ⟨?_, rfl⟩
+                (.some _ _ _ (.mk _ ⟨"&a b".toList, 0⟩ _ [] _ ⟨?_, rfl⟩ ⟨?_, rfl⟩))
+              · exact .primary _ 0 _ (.mk _ _ _ (.mk 't' _ 1 (by decide)) (.nil _))
+                  (by intro q h; cases h with | mk _ _ _ h => exact absurd h (by decide)) ⟨['t'], rfl, by decide⟩
+              · exact .commented 0 _ _ _ (sslBreakAt _ _) (.mk _ _ _ _ (.zero _) (.none _))
+              · exact .mk _ 0 _ (.mk _ _ _ (.mk 'a' _ 1 (by unfold isNsAnchorChar isNsChar; decide)) (.nil _))
+                  (by intro q h; cases h with | mk _ _ _ h => exact absurd h (by unfold isNsAnchorChar isNsChar; decide))
+            refine .skip (by decide +kernel) (.place [] ⟨" b".toList, 2⟩ [.useTag "!", .defineAnchor "a"]
+              (by decide +kernel) ?_ ?_ (.rest (n := 5) (by decide +kernel)))
+            · change CharsFromOffset _ _ [' ', 'b']
+              repeat' first | apply CharsFromOffset.at_end | apply CharsFromOffset.cons | decide +kernel
+            · refine two ph (by decide +kernel) ?_ (P165.not_entryLast_of_B (by decide +kernel))
+              · have hp : (after (after (scanSeed "!t\n&a b"))).peek? = some ' ' := by decide +kernel
+                simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool] <;> decide
+          
+          set_option maxRecDepth 18000 in
+          set_option maxHeartbeats 10000000 in
+          lemma sample6 : Covered "&a\n!t\nb" (scanSeed "&a\n!t\nb") := by
+            have ph : TCNsProperties 0 .flowOut ⟨"&a\n!t\nb".toList, 0⟩ ⟨"\nb".toList, 2⟩ [.defineAnchor "a", .useTag "!"] := by
+              refine .anchorFirst _ ⟨"\n!t\nb".toList, 2⟩ _ [.defineAnchor "a"] [.useTag "!"] ⟨?_, rfl⟩
+                (.some _ _ _ (.mk _ ⟨"!t\nb".toList, 0⟩ _ [] _ ⟨?_, rfl⟩ ⟨?_, rfl⟩))
+              · exact .mk _ 0 _ (.mk _ _ _ (.mk 'a' _ 1 (by unfold isNsAnchorChar isNsChar; decide)) (.nil _))
+                  (by intro q h; cases h with | mk _ _ _ h => exact absurd h (by unfold isNsAnchorChar isNsChar; decide))
+              · exact .commented 0 _ _ _ (sslBreakAt _ _) (.mk _ _ _ _ (.zero _) (.none _))
+              · exact .primary _ 0 _ (.mk _ _ _ (.mk 't' _ 1 (by decide)) (.nil _))
+                  (by intro q h; cases h with | mk _ _ _ h => exact absurd h (by decide)) ⟨['t'], rfl, by decide⟩
+            refine .skip (by decide +kernel) (.place [] ⟨"\nb".toList, 2⟩ [.defineAnchor "a", .useTag "!"]
+              (by decide +kernel) ?_ ?_ (.rest (n := 5) (by decide +kernel)))
+            · change CharsFromOffset _ _ ['\n', 'b']
+              repeat' first | apply CharsFromOffset.at_end | apply CharsFromOffset.cons | decide +kernel
+            · refine two ph (by decide +kernel) ?_ (P165.not_entryLast_of_B (by decide +kernel))
+              · have hp : (after (after (scanSeed "&a\n!t\nb"))).peek? = some '\n' := by decide +kernel
+                simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool] <;> decide
+          
+          set_option maxRecDepth 18000 in
+          set_option maxHeartbeats 10000000 in
+          lemma sample7 : Covered "&a: !t b" (scanSeed "&a: !t b") := by
+            have ph : TCNsProperties 0 .flowOut ⟨"&a: !t b".toList, 0⟩ ⟨" b".toList, 6⟩ [.defineAnchor "a:", .useTag "!"] := by
+              refine .anchorFirst _ ⟨" !t b".toList, 3⟩ _ [.defineAnchor "a:"] [.useTag "!"] ⟨?_, rfl⟩
+                (.some _ _ _ (.mk _ ⟨"!t b".toList, 4⟩ _ [] _ ⟨?_, rfl⟩ ⟨?_, rfl⟩))
+              · exact .mk _ 0 _ (.mk _ _ _ (.mk 'a' _ 1 (by unfold isNsAnchorChar isNsChar; decide)) (.cons _ _ _ (.mk ':' _ 2 (by unfold isNsAnchorChar isNsChar; decide)) (.nil _)))
+                  (by intro q h; cases h with | mk _ _ _ h => exact absurd h (by unfold isNsAnchorChar isNsChar; decide))
+              · exact .inline _ _ _ (.whites _ _ (.mk _ _ _ (.space _ _) (.nil _)))
+              · exact .primary _ 4 _ (.mk _ _ _ (.mk 't' _ 5 (by decide)) (.nil _))
+                  (by intro q h; cases h with | mk _ _ _ h => exact absurd h (by decide)) ⟨['t'], rfl, by decide⟩
+            refine .skip (by decide +kernel) (.place [] ⟨" b".toList, 6⟩ [.defineAnchor "a:", .useTag "!"]
+              (by decide +kernel) ?_ ?_ (.rest (n := 5) (by decide +kernel)))
+            · change CharsFromOffset _ _ [' ', 'b']
+              repeat' first | apply CharsFromOffset.at_end | apply CharsFromOffset.cons | decide +kernel
+            · refine two ph (by decide +kernel) ?_ (P165.not_entryLast_of_B (by decide +kernel))
+              · have hp : (after (after (scanSeed "&a: !t b"))).peek? = some ' ' := by decide +kernel
+                simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool] <;> decide
+          
+          set_option maxRecDepth 18000 in
+          set_option maxHeartbeats 10000000 in
+          lemma sample8 : Covered "- !t\n  &x a" (scanSeed "- !t\n  &x a") := by
+            have ph : TCNsProperties 1 .flowOut ⟨"!t\n  &x a".toList, 2⟩ ⟨" a".toList, 4⟩ [.useTag "!", .defineAnchor "x"] := by
+              refine .tagFirst _ ⟨"\n  &x a".toList, 4⟩ _ [.useTag "!"] [.defineAnchor "x"] ⟨?_, rfl⟩
+                (.some _ _ _ (.mk _ ⟨"&x a".toList, 2⟩ _ [] _ ⟨?_, rfl⟩ ⟨?_, rfl⟩))
+              · exact .primary _ 2 _ (.mk _ _ _ (.mk 't' _ 3 (by decide)) (.nil _))
+                  (by intro q h; cases h with | mk _ _ _ h => exact absurd h (by decide)) ⟨['t'], rfl, by decide⟩
+              · exact .commented 1 _ _ _ (sslBreakAt _ _) (.mk _ _ _ _ (.succ _ _ _ _ (.zero _)) (.some _ _ (.whites _ _ (.mk _ _ _ (.space _ _) (.nil _)))))
+              · exact .mk _ 2 _ (.mk _ _ _ (.mk 'x' _ 3 (by unfold isNsAnchorChar isNsChar; decide)) (.nil _))
+                  (by intro q h; cases h with | mk _ _ _ h => exact absurd h (by unfold isNsAnchorChar isNsChar; decide))
+            refine .skip (by decide +kernel) (.skip (by decide +kernel) (.place [FrameLevel.seq 0] ⟨" a".toList, 4⟩ [.useTag "!", .defineAnchor "x"]
+              (by decide +kernel) ?_ ?_ (.rest (n := 5) (by decide +kernel))))
+            · change CharsFromOffset _ _ [' ', 'a']
+              repeat' first | apply CharsFromOffset.at_end | apply CharsFromOffset.cons | decide +kernel
+            · refine .pendingProps _ _ ⟨" !t\n  &x a".toList, 1⟩ _ 1 [] [] _ (.inline _ _ _ (.whites _ _ (.mk _ _ _ (.space _ _) (.nil _)))) ph ?_
+                ⟨by decide +kernel, by decide +kernel⟩ ?_ (by decide +kernel) (by decide +kernel)
+                (P165.not_entryLast_of_B (by decide +kernel)) (by decide)
+              · intro endp ev node
+                refine TResumeFrames.imp (Q := TDocStream ⟨"- !t\n  &x a".toList, 0⟩ (after (after (after (scanSeed "- !t\n  &x a"))))) (P := TFreeStream ⟨"- !t\n  &x a".toList, 0⟩ ⟨"- !t\n  &x a".toList, 0⟩)
+                  (fun _ _ f _ => f (free_of_noTriple (by decide))) ?_
+                simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk " !t\n  &x a".toList 0)
+                  (gnotSpace _ _) (.node _ _ _ _ _ node)
+              · have hp : (after (after (after (scanSeed "- !t\n  &x a")))).peek? = some ' ' := by decide +kernel
+                simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool] <;> decide
+          lemma pairs_covered (i : String) (h : i ∈ pairs) : Covered i (scanSeed i) := by
+            simp only [pairs, List.mem_cons, List.not_mem_nil, or_false] at h
+            rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+            · exact sample0
+            · exact sample1
+            · exact sample2
+            · exact sample3
+            · exact sample4
+            · exact sample5
+            · exact sample6
+            · exact sample7
+            · exact sample8
+          def supports (s : String) := residual.contains s || pairs.contains s || s == "&a\tb" || extended s
+          lemma supports_gap {i : String} (h : supports i = true) :
+              FramesColonGap (ScanPrefix i) ValueSide i := by
+            simp only [supports, Bool.or_eq_true, List.contains_iff_mem, beq_iff_eq] at h
+            rcases h with ((hr | hp) | rfl) | h
+            · exact (residual_covered i hr).gap
+            · exact (pairs_covered i hp).gap
+            · exact tab_scan.gap
+            · exact extended_gap h
+          
+          open L4YAML.TokenParser L4YAML.Proofs.Serialization.TraceOf.Converse
+          set_option maxRecDepth 16000 in
+          set_option maxHeartbeats 6000000 in
+          lemma tab2 : Covered "!a!\tb" (scanSeed "!a!\tb") :=
+            .skip (by decide +kernel) (.flat 'b' (by decide +kernel) (.rest (n := 2) (by decide +kernel)))
+          
+          def scopeB (i : String) :=
+            extended i || i == "&a\n*a" || i == "!a!\tb" || !(scan i).toOption.isSome
+          
+          def Scope (i : String) := ∀ ts, scan i = .ok ts →
+              ((∃ ds, parseYaml i = .ok ds) ∨ (ExactSurfaceLanguage i ∧ TraceWellFormed i)) →
+              ∃ B BF, ScanTraceGap B BF i
+          
+          lemma scope_gap {i : String} (h : scopeB i = true) : Scope i := by
+            intro ts hs premise
+            simp only [scopeB, Bool.or_eq_true, beq_iff_eq] at h
+            rcases h with ((hx | rfl) | rfl) | no
+            · exact ⟨_, _, (extended_gap hx).framesKeyGap.framesFlowGap.framesGap.gap⟩
+            · exact P270.AnchorAlias.gap.trace ts hs premise
+            · exact ⟨_, _, tab2.gap.framesKeyGap.framesFlowGap.framesGap.gap⟩
+            · simp [hs, Except.toOption] at no
+          def AcceptRows := corpus.filter fun i => (parseYaml i).toOption.isSome
+          def RefuseRows := corpus.filter fun i => !(parseYaml i).toOption.isSome
+          lemma Accept_all : AcceptRows.all supports = true := by native_decide
+          lemma Refuse_all : RefuseRows.all scopeB = true := by native_decide
+          lemma gap_selected {i : String} (h : i ∈ AcceptRows) : FramesColonGap (ScanPrefix i) ValueSide i :=
+            supports_gap (List.all_eq_true.mp Accept_all i h)
+          lemma trace_selected {i : String} (h : i ∈ AcceptRows) (tokens : Array (Positioned YamlToken))
+              (hs : scan i = .ok tokens) : TraceOf i (tokenEvents tokens) :=
+            scan_trace_of_gap i tokens (gap_selected h).framesKeyGap.framesFlowGap.framesGap.gap hs
+          lemma scoped_trace {i : String} (h : i ∈ AcceptRows ++ RefuseRows) : Scope i := by
+            rcases List.mem_append.mp h with h | h
+            · exact fun _ _ _ => ⟨_, _, (gap_selected h).framesKeyGap.framesFlowGap.framesGap.gap⟩
+            · exact scope_gap (List.all_eq_true.mp Refuse_all i h)
+          #print axioms Accept_all
+          #print axioms Refuse_all
+          #print axioms scoped_trace
+          #print axioms trace_selected
+          #eval (AcceptRows.length, RefuseRows.length, (AcceptRows ++ RefuseRows).eraseDups.length, (AcceptRows.filter extended).length)
+          
+          lemma scan_except_alias {i : String} (h : i ∈ AcceptRows ++ RefuseRows) (ne : i ≠ "&a\n*a")
+              {tokens : Array (Positioned YamlToken)} (hs : scan i = .ok tokens) :
+              FramesColonGap (ScanPrefix i) ValueSide i := by
+            rcases List.mem_append.mp h with h | h
+            · exact gap_selected h
+            have hb := List.all_eq_true.mp Refuse_all i h
+            simp only [scopeB, Bool.or_eq_true, beq_iff_eq] at hb
+            rcases hb with ((hx | he) | rfl) | no
+            · exact extended_gap hx
+            · exact (ne he).elim
+            · exact tab2.gap
+            · simp [hs, Except.toOption] at no
+          #print axioms scan_except_alias
+          
+          lemma splitRows {i : String} (h : i ∈ corpus) : i ∈ AcceptRows ++ RefuseRows := by
+            simp only [AcceptRows, RefuseRows, List.mem_append, List.mem_filter, h, true_and]
+            cases (parseYaml i).toOption.isSome <;> decide
+          lemma scoped_on_corpus {i : String} (h : i ∈ corpus) : Scope i :=
+            scoped_trace (splitRows h)
+          #print axioms scoped_on_corpus
+          #eval (corpus.length, corpus.eraseDups.length, (corpus.filter fun i => (scan i).toOption.isSome).length, (corpus.filter extended).length)
+          #print axioms same_column_frames
+          #print axioms extended_gap
+          #guard corpus.length == 792 && corpus.eraseDups.length == 792
+          #guard (corpus.filter fun i => (scan i).toOption.isSome).length == 627
+          #guard AcceptRows.length == 599 && RefuseRows.length == 193
+          #guard corpus.contains "&a\n*a"
+          end Tests.AdversarialInstantiation.P287
           LEAN
-          lake env lean "$RUNNER_TEMP/Evidence.lean"
-      - name: Build and census
-        run: |
-          lake build > "$RUNNER_TEMP/build.log" 2>&1 || { grep -A6 '^error:' "$RUNNER_TEMP/build.log" | head -140; tail -16 "$RUNNER_TEMP/build.log"; exit 1; }
-          tail -1 "$RUNNER_TEMP/build.log"
-          grep -c warning "$RUNNER_TEMP/build.log" || true
-          lake build tests demo limittests suiterunner tryparse eventscore collect-stats
-      - uses: actions/cache/save@v4
-        if: always()
-        with:
-          path: .lake/build/lib
-          key: colon-679-full-ed334697ca243ccb828b9ff4ff391f264528443a
-      - name: Native verification
-        run: |
-          mkdir -p docs/reports
-          lake exe adversarialinstantiation > "$RUNNER_TEMP/adversarial.log" 2>&1 || { tail -30 "$RUNNER_TEMP/adversarial.log"; exit 1; }
-          tail -5 "$RUNNER_TEMP/adversarial.log"
-          lake run run-all-tests -- docs/reports > "$RUNNER_TEMP/native.log" 2>&1 || { tail -70 "$RUNNER_TEMP/native.log"; exit 1; }
-          tail -25 "$RUNNER_TEMP/native.log"
-          grep -E '^=== Results: ([1-9][0-9]*)/\1 passed ===' "$RUNNER_TEMP/adversarial.log" || { grep '✗' "$RUNNER_TEMP/adversarial.log" | cut -c1-240; exit 1; }
-          grep -E 'verified suite: Adversarial Instantiation Tests .* ([1-9][0-9]*)/\1$' "$RUNNER_TEMP/native.log"
-          set -o pipefail
-          lake exe suiterunner | tail -8
-          lake exe eventscore | tail -10
-          lake exe collect-stats
-          lake run check-hygiene -- docs/reports/stats.json
-      - name: Gates
-        run: |
-          failed=0
-          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-serialization-proofs check-gate-vocab check-pack-births check-scripts-lean; do
-            lake run "$gate" || failed=1
-          done
-          lake run census-dashboard -- --check || failed=1
-          lake run census-dashboard -- --diff "$BASE" || failed=1
-          lake run dead-census -- --check || failed=1
-          git diff --exit-code HEAD -- L4YAML Tests || failed=1
-          exit "$failed"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: colon-679-ed334697ca243ccb828b9ff4ff391f264528443a
-          path: |
-            ${{ runner.temp }}/*.log
-            docs/reports/*.json
+          sha256sum "$RUNNER_TEMP/Scoped.lean"
+          lake env lean -j2 "$RUNNER_TEMP/Scoped.lean"
