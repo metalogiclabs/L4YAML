@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 31db4af2d8148f3d8e2b318a6695fb2e3fa7a5c0
+          ref: e0442b531af814c6c18ba737c3eb162ebb5c91a8
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -26,27 +26,29 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake/build/lib
-          key: colon-679-31db4af2d8148f3d8e2b318a6695fb2e3fa7a5c0
+          key: colon-679-e0442b531af814c6c18ba737c3eb162ebb5c91a8
           restore-keys: |
+            colon-679-full-
+            colon-679-6e7c6340
             colon-679-
             lean-436-flow-
       - name: Verify revision and build changed modules
         run: |
-          test "$(git rev-parse HEAD)" = 31db4af2d8148f3d8e2b318a6695fb2e3fa7a5c0
-          test "$(git rev-parse HEAD^{tree})" = fecb0343c40f1c18585911addda209f8733a5de3
+          test "$(git rev-parse HEAD)" = e0442b531af814c6c18ba737c3eb162ebb5c91a8
+          test "$(git rev-parse HEAD^{tree})" = 0eff2ad067e65068bc18ca4e9e944ea01f6cf9f8
           git diff --check "$BASE" HEAD
           git diff --stat "$BASE" HEAD
-          lake build Tests.AdversarialInstantiation Tests.Guards.Proofs.FrameSource > "$RUNNER_TEMP/modules.log" 2>&1 || { grep -A10 '^error:' "$RUNNER_TEMP/modules.log" | head -180; tail -12 "$RUNNER_TEMP/modules.log"; exit 1; }
+          lake build Tests.AdversarialInstantiation Tests.Guards.Proofs.FrameSource Tests.Guards.Proofs.FrameCoverage > "$RUNNER_TEMP/modules.log" 2>&1 || { grep -A10 '^error:' "$RUNNER_TEMP/modules.log" | head -180; tail -12 "$RUNNER_TEMP/modules.log"; exit 1; }
           tail -1 "$RUNNER_TEMP/modules.log"
       - uses: actions/cache/save@v4
         if: always()
         with:
           path: .lake/build/lib
-          key: colon-679-31db4af2d8148f3d8e2b318a6695fb2e3fa7a5c0
+          key: colon-679-e0442b531af814c6c18ba737c3eb162ebb5c91a8
       - name: Trace and colon evidence
         run: |
           cat > "$RUNNER_TEMP/Evidence.lean" <<'LEAN'
-          import Tests.AdversarialInstantiation
+          import Tests.Guards.Proofs.FrameCoverage
           open Tests.AdversarialInstantiation L4YAML L4YAML.Scanner
           #eval P276.residual P282.corpus
           #eval P281.tally P282.corpus
@@ -73,7 +75,7 @@ jobs:
         if: always()
         with:
           path: .lake/build/lib
-          key: colon-679-full-31db4af2d8148f3d8e2b318a6695fb2e3fa7a5c0
+          key: colon-679-full-e0442b531af814c6c18ba737c3eb162ebb5c91a8
       - name: Native verification
         run: |
           mkdir -p docs/reports
@@ -100,7 +102,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: colon-679-31db4af2d8148f3d8e2b318a6695fb2e3fa7a5c0
+          name: colon-679-e0442b531af814c6c18ba737c3eb162ebb5c91a8
           path: |
             ${{ runner.temp }}/*.log
             docs/reports/*.json
