@@ -1,0 +1,76 @@
+name: Frozen flowClose first conjunct
+on:
+  push:
+    branches: [fix/flowclose-checkout-depth]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LEAN_NUM_THREADS: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          submodules: recursive
+          persist-credentials: false
+      - name: Source markers
+        run: |
+          mkdir -p "$RUNNER_TEMP/flowclose"
+          git rev-parse HEAD HEAD^{tree} | tee "$RUNNER_TEMP/flowclose/source.txt"
+          test "$(git rev-parse HEAD^)" = 0434bd7070001b23d245f08d60012245bb202ac9
+          test "$(git rev-parse HEAD^^{tree})" = cbb995f3fe9183390ee23d8059575331099cf04c
+          git diff --check HEAD^ HEAD
+      - name: Install repository-pinned Lean
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: .lake/build/lib
+          key: flowclose-first-${{ github.sha }}
+          restore-keys: |
+            colon-679-full-
+            lean-436-flow-
+      - name: Adversarial grid before universal proof
+        run: |
+          set +e
+          lake env lean --version > "$RUNNER_TEMP/flowclose/toolchain.txt" 2>&1
+          lake build L4YAML.Scanner.Scanner > "$RUNNER_TEMP/flowclose/scanner.log" 2>&1
+          rc=$?
+          printf 'scanner_exit=%s\n' "$rc" | tee "$RUNNER_TEMP/flowclose/scanner-exit.txt"
+          if [ "$rc" != 0 ]; then exit "$rc"; fi
+          lake env lean --run FlowCloseAdversarial.lean > "$RUNNER_TEMP/flowclose/adversarial.log" 2>&1
+          rc=$?
+          printf 'adversarial_exit=%s\n' "$rc" | tee "$RUNNER_TEMP/flowclose/adversarial-exit.txt"
+          exit "$rc"
+      - name: Compile exact target
+        run: |
+          set +e
+          lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge > "$RUNNER_TEMP/flowclose/target.log" 2>&1
+          rc=$?
+          printf 'target_exit=%s\n' "$rc" | tee "$RUNNER_TEMP/flowclose/target-exit.txt"
+          exit "$rc"
+      - name: Original signature and axiom profiles
+        run: |
+          set +e
+          lake env lean FlowCloseEvidence.lean > "$RUNNER_TEMP/flowclose/axioms.log" 2>&1
+          rc=$?
+          printf 'axioms_exit=%s\n' "$rc" | tee "$RUNNER_TEMP/flowclose/axioms-exit.txt"
+          exit "$rc"
+      - name: Exact-source integration build
+        run: |
+          set +e
+          lake build > "$RUNNER_TEMP/flowclose/integration.log" 2>&1
+          rc=$?
+          printf 'integration_exit=%s\n' "$rc" | tee "$RUNNER_TEMP/flowclose/integration-exit.txt"
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flowclose-first-${{ github.sha }}
+          path: ${{ runner.temp }}/flowclose/
+          if-no-files-found: error
