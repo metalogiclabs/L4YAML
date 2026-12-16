@@ -120,21 +120,21 @@ jobs:
               | _ => false
             | _ => false
           
-          def check : Nat → ScannerState → Bool
+          def checkSteps : Nat → ScannerState → Bool
             | 0, _ => false
             | n+1, s =>
               match scanNextToken s with
               | .ok none => true
-              | .ok (some t) => t.flowLevel == 0 && passes s t && check n t
+              | .ok (some t) => t.flowLevel == 0 && passes s t && checkSteps n t
               | _ => false
           
-          def ready (s : ScannerState) := ∃ n, check n s = true
+          def ready (s : ScannerState) := ∃ n, checkSteps n s = true
           
           lemma next {s t : ScannerState} (h : scanNextToken s = .ok (some t)) (hr : ready s) :
               t.flowLevel = 0 ∧ passes s t = true ∧ ready t := by
             obtain ⟨_|n, hn⟩ := hr
             · cases hn
-            simp only [check, h, Bool.and_eq_true, beq_iff_eq] at hn
+            simp only [checkSteps, h, Bool.and_eq_true, beq_iff_eq] at hn
             exact ⟨hn.1.1, hn.1.2, n, hn.2⟩
           
           lemma gap {input : String} (h : ready (scanSeed input)) :
@@ -191,9 +191,9 @@ jobs:
               (h : ready (scanSeed input)) (hs : scan input = .ok tokens) : TraceOf input (tokenEvents tokens) :=
             scan_trace_of_gap input tokens (gap h).gap hs
           
-          def valid (s : String) := check (s.utf8ByteSize + 2) (scanSeed s)
+          def valid (s : String) := checkSteps (s.utf8ByteSize + 2) (scanSeed s)
           
-          #guard !check 0 (scanSeed "") && check 1 (scanSeed "") && !check 1 (scanSeed "a") && check 2 (scanSeed "a")
+          #guard !checkSteps 0 (scanSeed "") && checkSteps 1 (scanSeed "") && !checkSteps 1 (scanSeed "a") && checkSteps 2 (scanSeed "a")
           #guard !valid "[a]" && !valid "- : a" && !valid "a: b\nc: d"
           #guard valid "a: b" && valid ": b" && valid "a:\n  b: c"
           
