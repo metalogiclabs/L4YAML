@@ -1,4 +1,4 @@
-name: Verify TAG replay and later mapping keys
+name: Qualify mapping keys and 406 YAML fixtures
 on:
   push:
     branches: [test/replay-key-frames]
@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 4
       BASE: 5c6cae0ef151d60ec220309b22192ff082df015f
-      TARGET: 19a4d785ff1f0f8efe3b63cf0a4f3609dc1d9dfc
-      TREE: 633cc257c6ca6e89fa25ddc026dee19d4fa227ef
+      TARGET: 20ed9f4209d3fbe3d8e4fa67d88ea925379b1582
+      TREE: fe0a73cdd74d7a401093bd5e1dc38494361ed9b2
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - name: Verify exact candidate
         run: |
-          echo "71804dbc3a88a1bffae9918d8716763fb0a1b9544417b39ae56256caa678fcd7  later.bundle" | sha256sum -c -
+          echo "3c796779f814dca1345506747fe7ffc64a04ddb6de6232bf07d011102d400da8  later.bundle" | sha256sum -c -
           git bundle verify later.bundle
           git fetch --no-recurse-submodules ./later.bundle HEAD
           git checkout --detach "$TARGET"
@@ -63,7 +63,7 @@ jobs:
       - uses: actions/cache/save@v4
         with:
           path: .lake/build/lib
-          key: lean-436-frames-module-19a4d785
+          key: lean-436-frames-module-20ed9f42
       - name: Full build and guard readings
         run: |
           lake build > "$RUNNER_TEMP/build.log" 2>&1 || { grep -A6 "^error:" "$RUNNER_TEMP/build.log" | head -100; tail -12 "$RUNNER_TEMP/build.log"; exit 1; }
@@ -77,11 +77,37 @@ jobs:
       - uses: actions/cache/save@v4
         with:
           path: .lake/build/lib
-          key: lean-436-frames-19a4d785ff1f0f8efe3b63cf0a4f3609dc1d9dfc
+          key: lean-436-frames-20ed9f4209d3fbe3d8e4fa67d88ea925379b1582
+      - name: Check frame preservation and all-trace proofs
+        shell: bash
+        run: |
+          export LEAN_PATH="$PWD/.lake/build/lib/lean:$PWD"
+          for f in Frame Directive Strong Named Two Binding; do
+            lean -j1 -DautoImplicit=false -o "$f.olean" "$f.lean" | tee "$RUNNER_TEMP/$f.log"
+          done
+
+      - name: Reconcile all 406 fixture rows and identify open steps
+        shell: bash
+        run: |
+          export LEAN_PATH="$PWD/.lake/build/lib/lean:$PWD"
+          lean -j1 --run Measure.lean > "$RUNNER_TEMP/replay.jsonl"
+          wc -l "$RUNNER_TEMP/replay.jsonl"
+          grep -E "^\[\"(A2M4|5WE3|KK5P|V9D5|7ZZ5)" "$RUNNER_TEMP/replay.jsonl"
+          lean -j1 --run OpenFrames.lean | tee "$RUNNER_TEMP/misses.log"
+          echo "303c6f0f1b712480606605542be7d24afb4e2c02a979888a4513a46dc3d6e5ac  $RUNNER_TEMP/replay.jsonl" | sha256sum -c -
+      - name: Audit key steps and axiom profiles
+        shell: bash
+        run: |
+          export LEAN_PATH="$PWD/.lake/build/lib/lean:$PWD"
+          lean -j1 AuditKeys.lean | tee "$RUNNER_TEMP/keys.log"
+          lean -j1 -DautoImplicit=false -o LaterPair.olean LaterPair.lean > "$RUNNER_TEMP/LaterPair.log"
+          lean -j1 --run PairProbe.lean | tee "$RUNNER_TEMP/pair.log"
+          test "$(grep -c 'pair=true' "$RUNNER_TEMP/pair.log")" = 4
       - name: Native tests and hygiene
         run: |
           lake exe adversarialinstantiation > "$RUNNER_TEMP/adversarial.log" 2>&1 || { tail -30 "$RUNNER_TEMP/adversarial.log"; exit 1; }
           tail -5 "$RUNNER_TEMP/adversarial.log"
+          grep -F "65537/65537 passed" "$RUNNER_TEMP/adversarial.log"
           grep -Ex '=== Results: ([1-9][0-9]*)/\1 passed ===' "$RUNNER_TEMP/adversarial.log"
           mkdir -p docs/reports
           lake run run-all-tests -- docs/reports > "$RUNNER_TEMP/native.log" 2>&1 || { tail -70 "$RUNNER_TEMP/native.log"; exit 1; }
@@ -108,9 +134,23 @@ jobs:
           lake run dead-census -- --check || failed=1
           git diff --exit-code HEAD -- L4YAML Tests || failed=1
           exit "$failed"
+      - name: Check the colon lists with the Lean kernel and reproduce the compact value probe
+        if: always() && !cancelled()
+        shell: bash
+        run: |
+          export LEAN_PATH="$PWD/.lake/build/lib/lean:$PWD"
+          lean -j1 -DautoImplicit=false ExplicitValue.lean | tee "$RUNNER_TEMP/explicit.log"
+          lean -j1 -DautoImplicit=false InheritedMapping.lean | tee "$RUNNER_TEMP/inherited.log"
+          lean -j1 --run Frontier.lean | tee "$RUNNER_TEMP/frontier.log"
+          lean -j1 --run CompactProbe.lean | tee "$RUNNER_TEMP/probe.log"
+          test "$(grep -c 'parse=true' "$RUNNER_TEMP/probe.log")" = 40
+          test "$(grep -c 'certified=true' "$RUNNER_TEMP/probe.log")" = 40
+          lean -M 5600 -j1 -s 65536 -DElab.async=false -DautoImplicit=false CompactValue.lean | tee "$RUNNER_TEMP/compact-value.log"
+          lean -M 5600 -j1 -s 65536 -DElab.async=false -DautoImplicit=false Corpus.lean | tee "$RUNNER_TEMP/corpus.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mapping-key-19a4d785ff1f0f8efe3b63cf0a4f3609dc1d9dfc
+          name: frame-replay-20ed9f4209d3fbe3d8e4fa67d88ea925379b1582
           path: |
             ${{ runner.temp }}/*.log
+            ${{ runner.temp }}/replay.jsonl
