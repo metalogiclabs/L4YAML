@@ -1,0 +1,50 @@
+name: Check reachable colon frames
+on:
+  push:
+    branches: [test/colon-prefix-679]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      LEAN_NUM_THREADS: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: .lake/build/lib
+          key: lean-436-colon-prefix-679
+          restore-keys: |
+            lean-436-frames-406d79afd16d7b5a942570b1152307663b816410
+            lean-436-flow-
+      - name: Apply candidate and build bridge
+        run: |
+          git apply --check proof.patch
+          git apply proof.patch
+          git diff --check
+          lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.Foundation.SurfaceSpanSupply
+      - name: Check concrete instance and generalization
+        run: lake env lean -DautoImplicit=false Replay.lean
+      - name: Check counterexamples
+        if: always()
+        run: lake env lean Tests/Guards/Proofs/FrameSource.lean
+      - name: Check corpus and guards
+        if: always()
+        run: lake build Tests.AdversarialInstantiation Tests.Guards
+      - name: Full build and tests
+        run: |
+          lake build
+          lake run run-all-tests
+          lake run check-hygiene
+          lake run census-dashboard
+          lake run dead-census -- --check
