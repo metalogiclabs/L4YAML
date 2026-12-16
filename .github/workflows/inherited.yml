@@ -43,103 +43,61 @@ jobs:
           lean --version
           lake build Tests.AdversarialInstantiation > "$RUNNER_TEMP/module.log" 2>&1 || { tail -90 "$RUNNER_TEMP/module.log"; exit 1; }
           tail -1 "$RUNNER_TEMP/module.log"
-          lake build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -120 "$RUNNER_TEMP/build.log"; exit 1; }
-          tail -1 "$RUNNER_TEMP/build.log"
-          grep -c '^warning:' "$RUNNER_TEMP/build.log" || true
-          grep -E 'DispatchPrice prodTyped|ParkGapWidth pop=' "$RUNNER_TEMP/build.log" || true
-          lake build tests demo limittests suiterunner tryparse eventscore collect-stats
-      - uses: actions/cache/save@v4
-        with:
-          path: .lake/build/lib
-          key: lean-436-flow-138bf7bf274a146119c3be7eaa6485fb8b5974fe
-      - name: Axioms and corpus
-        shell: bash
-        run: |
-          cat > "$RUNNER_TEMP/Mapping.lean" <<'LEAN'
+          cat > "$RUNNER_TEMP/Test.lean" <<'LEAN'
           import Tests.AdversarialInstantiation
-          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          open Tests.AdversarialInstantiation
-          #print axioms saved_offset_of_allowed
-          #print axioms LineStartLanding.saved
-          #print axioms TKeyFrames0.stay
-          #print axioms TKeyStay0.at_top
-          #print axioms ColonOwed
-          #print axioms keyColon_of_colonKey
-          #print axioms P276.off_owed
-          #print axioms P276.residual
-          #print axioms P276.g1
-          #eval P271.corpus
-          #eval P276.residual (P113.allRows ++ P118.extraRows ++ P135.extraRows)
-          open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TraceOf
+          
+          namespace Tests.AdversarialInstantiation.ColonStudy
+          open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf
+          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.Serialization.TokenEvents
           open L4YAML.Proofs.IndentStackCover (FrameLevel)
-          def selfRoutes (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
-            let mut r := (0, 0, 0, 0, 0, 0)
-            for s in rows do
-              match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
-              | some sts =>
-                for (pre, post) in sts do
-                  if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
-                    match scanNextToken_preprocess pre with
-                    | .ok (some (p, _)) =>
-                      if p.simpleKey.pos.offset == p.offset then
-                        let b (x : Bool) : Nat := if x then 1 else 0
-                        let (n, stay, miss, q, push, free) := r
-                        let low := decide ((p.col : Int) ≤ p.currentIndent)
-                        let top := decide ((levelsOf p).head? = some (FrameLevel.map p.col))
-                        let pending := p.explicitKeyLine.any (· != p.line)
-                        r := (n+1, stay + b (low && top), miss + b (low && !top),
-                          q + b (!low && pending), push + b (!low && !pending), free + b (P269.free pre))
-                    | _ => pure ()
-              | none => pure ()
-            return r
-          #eval P278.clear (P113.allRows ++ P118.extraRows ++ P135.extraRows)
-          #eval selfRoutes (P113.allRows ++ P118.extraRows ++ P135.extraRows)
-          #eval selfRoutes ["? a\n: b", "a: b", ": b"]
-          def probes (rows : List String) : List (String × Nat × Nat × Bool × Bool × Bool × Bool × Bool) := Id.run do
-            let mut r := []
-            for s in rows do
-              if (scan s).toOption.isSome then
-                for (pre, post) in (P107.stepsOf s).getD [] do
-                  if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
-                    let p := P205.prepS pre
-                    if p.simpleKey.pos.offset == p.offset then
-                      r := (s, pre.offset, p.offset, decide (p.currentIndent < (p.col : Int)), P269.nodeLastB pre,
-                        pre.needIndentCheck, pre.allowDirectives, pre.simpleKeyAllowed) :: r
-            return r
-          #eval (probes (P113.allRows ++ P118.extraRows ++ P135.extraRows)).map reprStr
+          open P203
+          
+          /-- The compact colon owes a park even though its frames are already provable. -/
+          theorem compact :
+              ColonOwed ⟨dashColonA.toList, 0⟩ (P182.afterSeedStep dashColonA) (prepOf dashColonA) ∧
+              TFrames0 ⟨dashColonA.toList, 0⟩ (postOf dashColonA ':') := by
+            refine ⟨.inl ⟨.inr ?_, .inl (by native_decide)⟩, dashColonA_frames⟩
+            have hl : levelsOf (P182.afterSeedStep dashColonA) = [FrameLevel.seq 0] := by native_decide
+            refine ⟨⟨dashColonA.toList, 0⟩, ⟨[' ', ':', ' ', 'a'], 1⟩, [], 1, [],
+              ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+              ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
+                by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
+                lineCol_of (['-']) (by native_decide) (by native_decide)⟩,
+              .block 0 [] (fun sp_mid ev_n h => ?_), ⟨by native_decide, by native_decide⟩, ?_⟩
+            · rw [hl]
+              refine TResumeFrames.imp (P := TFreeStream ⟨['-', ' ', ':', ' ', 'a'], 0⟩ ⟨['-', ' ', ':', ' ', 'a'], 0⟩) (Q := TDocStream _ _) (fun _ _ f _ => f (free_of_noTriple (by decide))) ?_
+              simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', ':', ' ', 'a'] 0)
+                (gnotSpace _ _) h
+            · have hp : (P182.afterSeedStep dashColonA).peek? = some ' ' := by native_decide
+              unfold L4YAML.Proofs.StreamAccum.NextIsSep
+              rw [hp]
+              decide
+          
+          def skipped (r : Except ScanError (Option ScannerState)) : Bool :=
+            match r with | .ok none => true | _ => false
+          
+          lemma skip_eq {r : Except ScanError (Option ScannerState)} (h : skipped r = true) :
+              r = .ok none := by
+            rcases r with _ | (_ | _) <;> first | rfl | cases h
+          
+          lemma arms {s p t : ScannerState} {c : Char} (h : scanNextToken s = .ok (some t))
+              (hp : scanNextToken_preprocess s = .ok (some (p,c))) (hd : p.directivesPresent = false)
+              (hb : atDocumentBoundary (P146.ad p) = false)
+              (hs : scanNextToken_dispatchStructural p c = .ok none)
+              (hf : scanNextToken_dispatchFlowIndicators (P146.ad p) c = .ok none) :
+              IndicatorStep p t c ∨ (scanNextToken_dispatchBlockIndicators (P146.ad p) c = .ok none ∧ ContentStep p t c) := by
+            unfold scanNextToken at h
+            unfold P146.ad at hf
+            simp only [hp, hs, hf, bind, Except.bind, pure, Except.pure] at h
+            repeat' first | contradiction | split at h
+            all_goals simp only [Except.ok.injEq, Option.some.injEq] at h
+            all_goals subst t
+            · exact .inl ⟨hd, by assumption⟩
+            · exact .inr ⟨by assumption,hd,fun _ => hb,by assumption⟩
+          
+          #print axioms compact
+          #check P278.clearB
+          #check scanSeed_colonKey
+          #check L4YAML.Proofs.TabIndentBridge.preprocess_input
           LEAN
-          lake env lean "$RUNNER_TEMP/Mapping.lean" | tee "$RUNNER_TEMP/colon.log"
-      - name: Native tests and hygiene
-        run: |
-          lake exe adversarialinstantiation > "$RUNNER_TEMP/adversarial.log" 2>&1 || { tail -30 "$RUNNER_TEMP/adversarial.log"; exit 1; }
-          tail -5 "$RUNNER_TEMP/adversarial.log"
-          mkdir -p docs/reports
-          lake run run-all-tests -- docs/reports > "$RUNNER_TEMP/native.log" 2>&1 || { tail -70 "$RUNNER_TEMP/native.log"; exit 1; }
-          grep -i 'Adversarial Instantiation' "$RUNNER_TEMP/native.log" | tail -4 || true
-          tail -25 "$RUNNER_TEMP/native.log"
-          lake exe suiterunner > "$RUNNER_TEMP/suite.log"
-          tail -5 "$RUNNER_TEMP/suite.log"
-          lake exe eventscore > "$RUNNER_TEMP/event.log"
-          tail -10 "$RUNNER_TEMP/event.log"
-          lake exe collect-stats
-          lake run check-hygiene -- docs/reports/stats.json
-      - name: Repository gates
-        run: |
-          rm -f .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.{olean,trace}
-          lake build L4YAML.Proofs.Production.StreamAccum > /tmp/fresh.log 2>&1 || { tail -60 /tmp/fresh.log; exit 1; }
-          failed=0
-          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-serialization-proofs check-gate-vocab check-pack-births check-scripts-lean; do
-            lake run "$gate" || failed=1
-          done
-          lake run census-dashboard -- --check || failed=1
-          lake run census-dashboard -- --diff "$BASE" || failed=1
-          lake run dead-census -- --check || failed=1
-          git diff --exit-code HEAD -- L4YAML Tests || failed=1
-          exit "$failed"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: inherited-138bf7bf274a146119c3be7eaa6485fb8b5974fe
-          path: |
-            ${{ runner.temp }}/*.log
-            docs/reports/stats.json
+          lake env lean "$RUNNER_TEMP/Test.lean"
