@@ -683,21 +683,21 @@ run_cmd Lean.Elab.Command.liftTermElabM do
       if (getYamlSpecRefs env n).any (fun r => r.rule.isSome) then prodSpec := prodSpec.insert n
   for n in sorted imported do
     let some ci := env.find? n | throwError "missing imported constant {n}"
-    let scoped := Tests.Guards.DropDependents.inScope env n
+    let «scoped» := Tests.Guards.DropDependents.inScope env n
     let body := ci.value? (allowOpaque := true)
-    let axioms ← if scoped then Lean.collectAxioms n else pure #[]
+    let axioms ← if «scoped» then Lean.collectAxioms n else pure #[]
     emit [("record", toJson "declaration"), ("name", toJson n.toString),
       ("module", toJson (modOf env n).toString), ("kind", toJson (kind ci)),
-      ("scoped", toJson scoped),
-      ("authored", toJson (scoped && Tests.Guards.DropDependents.isAuthored env n)),
+      ("scoped", toJson «scoped»),
+      ("authored", toJson («scoped» && Tests.Guards.DropDependents.isAuthored env n)),
       ("levelParams", toJson (ci.levelParams.map Name.toString)),
       ("axioms", namesJson axioms), ("unsafe", toJson ci.isUnsafe),
-      ("type", if scoped then toJson (reprStr ci.type) else Json.null),
+      ("type", if «scoped» then toJson (reprStr ci.type) else Json.null),
       ("typeDeps", namesJson ci.type.getUsedConstants),
       ("valueDeps", namesJson (body.map Expr.getUsedConstants |>.getD #[])),
       ("hasValue", toJson body.isSome),
       ("valueStructuralHash64", toJson (body.map fun e => toString (hash e))),
-      ("definitionValue", if scoped && kind ci == "definition" then
+      ("definitionValue", if «scoped» && kind ci == "definition" then
         toJson (body.map reprStr) else Json.null)]
   for (tag, prods) in [("TYPED", prodTyped), ("SURF", prodSurf), ("SPEC", prodSpec)] do
     let mut stepHolders : Array Name := #[]

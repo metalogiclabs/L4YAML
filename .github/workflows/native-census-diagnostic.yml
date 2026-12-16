@@ -1,7 +1,7 @@
 name: Native census diagnostic only
 on:
   push:
-    branches: [test/native-census-diagnostic]
+    branches: [test/native-census-diagnostic-repair]
 permissions:
   contents: read
 jobs:

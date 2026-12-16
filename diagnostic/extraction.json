@@ -21,8 +21,8 @@
   ],
   "prefix_sha256": "a04b747807183ec2fb582d6a967b4cc226bb2f85b785a6db429929a52d518803",
   "helpers_sha256": "fe378602150394af346b49cd474a765fc770c92385fca2580677700c73675f2a",
-  "harness_sha256": "1b08b47ba680cebb2fb6f22a27e5ac188f6eb57db91dc9c95f1312d265b1da01",
-  "suffix_sha256": "0b1a20915805be8eb4e93753f2ba1a53ea157cadb71aa182489fbd2667d3dcca",
+  "harness_sha256": "656c658720abb527e975d1c2193c538921a669bd951b25690dc24e7d864bfce2",
+  "suffix_sha256": "3316368c62efb6ca6371815e7f73e484520871b6ef2c3b25f80d3de58890ee4e",
   "unchanged_sources_sha256": {
     "Tests/Guards/Proofs/DispatchPrice.lean": "9ddbe68808d4149c4f8e3e122a31f94e3d49e23a5ecc13dbcb0bd21260ebb5be",
     "Tests/Guards/Proofs/DropDependents.lean": "f70fe55c18b17aea6c7cffbc2ea1a9de05d0c3c6c34a0b5e067ca51927496304",
