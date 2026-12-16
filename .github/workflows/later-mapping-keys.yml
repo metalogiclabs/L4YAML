@@ -1,4 +1,4 @@
-name: Verify later mapping keys
+name: Verify TAG replay and later mapping keys
 on:
   push:
     branches: [test/replay-key-frames]
@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 4
       BASE: 5c6cae0ef151d60ec220309b22192ff082df015f
-      TARGET: 59ac975d5edc29718a5a56a0e2619e9fac1008e6
-      TREE: 1f6f6be5d16be70c33e7d911c35c16813e835d6b
+      TARGET: 19a4d785ff1f0f8efe3b63cf0a4f3609dc1d9dfc
+      TREE: 633cc257c6ca6e89fa25ddc026dee19d4fa227ef
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - name: Verify exact candidate
         run: |
-          echo "d80a216a0106fc0c32d325add88904bd93b09848e4edf287b44595659049e0c6  later.bundle" | sha256sum -c -
+          echo "71804dbc3a88a1bffae9918d8716763fb0a1b9544417b39ae56256caa678fcd7  later.bundle" | sha256sum -c -
           git bundle verify later.bundle
           git fetch --no-recurse-submodules ./later.bundle HEAD
           git checkout --detach "$TARGET"
@@ -63,7 +63,7 @@ jobs:
       - uses: actions/cache/save@v4
         with:
           path: .lake/build/lib
-          key: lean-436-frames-module-59ac975d
+          key: lean-436-frames-module-19a4d785
       - name: Full build and guard readings
         run: |
           lake build > "$RUNNER_TEMP/build.log" 2>&1 || { grep -A6 "^error:" "$RUNNER_TEMP/build.log" | head -100; tail -12 "$RUNNER_TEMP/build.log"; exit 1; }
@@ -77,15 +77,17 @@ jobs:
       - uses: actions/cache/save@v4
         with:
           path: .lake/build/lib
-          key: lean-436-frames-59ac975d5edc29718a5a56a0e2619e9fac1008e6
+          key: lean-436-frames-19a4d785ff1f0f8efe3b63cf0a4f3609dc1d9dfc
       - name: Native tests and hygiene
         run: |
           lake exe adversarialinstantiation > "$RUNNER_TEMP/adversarial.log" 2>&1 || { tail -30 "$RUNNER_TEMP/adversarial.log"; exit 1; }
           tail -5 "$RUNNER_TEMP/adversarial.log"
+          grep -Ex '=== Results: ([1-9][0-9]*)/\1 passed ===' "$RUNNER_TEMP/adversarial.log"
           mkdir -p docs/reports
           lake run run-all-tests -- docs/reports > "$RUNNER_TEMP/native.log" 2>&1 || { tail -70 "$RUNNER_TEMP/native.log"; exit 1; }
           grep -i 'Adversarial Instantiation' "$RUNNER_TEMP/native.log" | tail -4 || true
           tail -25 "$RUNNER_TEMP/native.log"
+          if grep -q '✗' "$RUNNER_TEMP/native.log"; then exit 1; fi
           lake exe suiterunner > "$RUNNER_TEMP/suite.log"
           tail -5 "$RUNNER_TEMP/suite.log"
           lake exe eventscore > "$RUNNER_TEMP/event.log"
@@ -109,6 +111,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mapping-key-59ac975d5edc29718a5a56a0e2619e9fac1008e6
+          name: mapping-key-19a4d785ff1f0f8efe3b63cf0a4f3609dc1d9dfc
           path: |
             ${{ runner.temp }}/*.log
