@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "baseline": "0434bd7070001b23d245f08d60012245bb202ac9",
+  "candidate": "4904a82f8801efa10095bdc99c6c55cc2b3df814",
+  "expected_trees": {
+    "0434bd7070001b23d245f08d60012245bb202ac9": "cbb995f3fe9183390ee23d8059575331099cf04c",
+    "4904a82f8801efa10095bdc99c6c55cc2b3df814": "e7ce228720e977936383f869d43dbdd0afbb0677"
+  },
+  "source_file": "Tests/Guards/Proofs/DispatchPrice.lean",
+  "prefix_range_inclusive": [
+    1,
+    632
+  ],
+  "helper_range_inclusive": [
+    123,
+    212
+  ],
+  "original_guard_range_inclusive": [
+    633,
+    725
+  ],
+  "prefix_sha256": "a04b747807183ec2fb582d6a967b4cc226bb2f85b785a6db429929a52d518803",
+  "helpers_sha256": "fe378602150394af346b49cd474a765fc770c92385fca2580677700c73675f2a",
+  "harness_sha256": "1b08b47ba680cebb2fb6f22a27e5ac188f6eb57db91dc9c95f1312d265b1da01",
+  "suffix_sha256": "0b1a20915805be8eb4e93753f2ba1a53ea157cadb71aa182489fbd2667d3dcca",
+  "unchanged_sources_sha256": {
+    "Tests/Guards/Proofs/DispatchPrice.lean": "9ddbe68808d4149c4f8e3e122a31f94e3d49e23a5ecc13dbcb0bd21260ebb5be",
+    "Tests/Guards/Proofs/DropDependents.lean": "f70fe55c18b17aea6c7cffbc2ea1a9de05d0c3c6c34a0b5e067ca51927496304",
+    "Tests/Guards/Proofs/ProducerDerivation.lean": "ea6df2588c53e87848bdf42d7afa6f67961db440267def0ea143df8bb649185e",
+    "Tests/Guards/Proofs/RepairChoice.lean": "370a684a5d7ddf699617b1a5744c360ad0dc8847e78bbfd273daef3c8792a472",
+    "Tests/Guards/Proofs/DropFalsity.lean": "79467a5571883348080b0cc48d424d9110719d3e508d49fab402d98835da1367",
+    "lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "lake-manifest.json": "46b88cd0d84a93a7f2bf897a1dbceb727e53597b3e85c9108244497f046b68ef",
+    "lakefile.lean": "21aeb31236e302de0d46817375a31c7ac5d8eb79ba89efcadae5ca0455dc77fd"
+  },
+  "lean_source_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9"
+}

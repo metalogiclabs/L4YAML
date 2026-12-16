@@ -1,0 +1,122 @@
+name: Native census diagnostic only
+on:
+  push:
+    branches: [test/native-census-diagnostic]
+permissions:
+  contents: read
+jobs:
+  enumerate:
+    if: github.repository == 'metalogiclabs/L4YAML'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: baseline
+            source: 0434bd7070001b23d245f08d60012245bb202ac9
+            tree: cbb995f3fe9183390ee23d8059575331099cf04c
+          - label: candidate
+            source: 4904a82f8801efa10095bdc99c6c55cc2b3df814
+            tree: e7ce228720e977936383f869d43dbdd0afbb0677
+    env:
+      LEAN_NUM_THREADS: 4
+      SOURCE: ${{ matrix.source }}
+      TREE: ${{ matrix.tree }}
+      LABEL: ${{ matrix.label }}
+    steps:
+      - name: Initialize evidence even if checkout fails
+        run: |
+          mkdir -p "$RUNNER_TEMP/census"
+          printf '%s\n' '${{ github.sha }}' > "$RUNNER_TEMP/census/dispatcher.txt"
+          printf '%s\n' "$SOURCE" "$TREE" "$LABEL" > "$RUNNER_TEMP/census/expected.txt"
+          printf '%s\n' NOT_RUN > "$RUNNER_TEMP/census/build.exit"
+          printf '%s\n' NOT_RUN > "$RUNNER_TEMP/census/instrument.exit"
+          printf '%s\n' NOT_RUN > "$RUNNER_TEMP/census/setup.exit"
+          printf '%s\n' NOT_RUN > "$RUNNER_TEMP/census/integrity.exit"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: dispatcher
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.source }}
+          path: source
+          persist-credentials: false
+      - name: Exact identities and clean native dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/census"
+          trap 'rc=$?; printf "%s\n" "$rc" > "$E/setup.exit"' EXIT
+          exec > >(tee "$E/setup.log") 2>&1
+          test "$(git -C dispatcher rev-parse HEAD)" = '${{ github.sha }}'
+          cd dispatcher
+          sha256sum -c diagnostic/harness.sha256
+          cp -r diagnostic "$E/dispatcher-diagnostic"
+          cd ../source
+          git rev-parse HEAD HEAD^{tree} > "$E/source.txt"
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$TREE"
+          sha256sum -c ../dispatcher/diagnostic/source.sha256
+          git rev-parse HEAD:L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean > "$E/proof-blob.txt"
+          test "$(<lean-toolchain)" = leanprover/lean4:v4.36.0
+          test ! -e .lake/build
+          cp ../dispatcher/diagnostic/DiagnosticHarness.lean CensusDiagnostic.lean
+          sha256sum CensusDiagnostic.lean lean-toolchain lake-manifest.json > "$E/input-hashes.txt"
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          printf '%s\n' "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
+      - name: Build only original pre-guard import closure and enumerate once
+        shell: bash
+        working-directory: source
+        run: |
+          set +e
+          E="$RUNNER_TEMP/census"
+          lake env lean --version > "$E/toolchain.txt" 2>&1
+          lake build Tests.Guards.Proofs.ProducerDerivation > "$E/build.log" 2>&1
+          rc=$?
+          printf '%s\n' "$rc" > "$E/build.exit"
+          if [ "$rc" != 0 ]; then exit "$rc"; fi
+          lake env lean CensusDiagnostic.lean > "$E/stdout.log" 2> "$E/stderr.log"
+          rc=$?
+          printf '%s\n' "$rc" > "$E/instrument.exit"
+          exit "$rc"
+      - name: Always preserve exact source and final integrity
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/census"
+          trap 'rc=$?; printf "%s\n" "$rc" > "$E/integrity.exit"' EXIT
+          exec > >(tee "$E/integrity.log") 2>&1
+          printf '%s\n' NO_COMPILER_ERROR_CAPTURED > "$E/first-error.txt"
+          if [ "$(<"$E/build.exit")" != 0 ] || [ "$(<"$E/instrument.exit")" != 0 ]; then
+            for log in "$E/build.log" "$E/stdout.log" "$E/stderr.log"; do
+              if [ ! -f "$log" ]; then continue; fi
+              while IFS= read -r line; do
+                case "$line" in
+                  *error:*|*error\[*|*Error:*) printf '%s: %s\n' "$log" "$line" > "$E/first-error.txt"; break 2 ;;
+                esac
+              done < "$log"
+            done
+          fi
+          cd source
+          git diff --exit-code
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$TREE"
+          sha256sum -c ../dispatcher/diagnostic/source.sha256
+          git status --short > "$E/final-status.txt"
+          git ls-files -s > "$E/source-index.txt"
+          cp Tests/Guards/Proofs/DispatchPrice.lean "$E/original-DispatchPrice.lean"
+          cp Tests/Guards/Proofs/DropDependents.lean "$E/original-DropDependents.lean"
+          cp CensusDiagnostic.lean "$E/diagnostic-harness.lean"
+          sha256sum "$E/"*.log > "$E/log-hashes.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: census-${{ matrix.label }}-${{ github.sha }}
+          path: ${{ runner.temp }}/census/
+          if-no-files-found: error
+          retention-days: 14
