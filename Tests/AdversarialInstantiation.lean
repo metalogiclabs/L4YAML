@@ -37662,7 +37662,7 @@ end P680Test
 namespace P682
 open L4YAML L4YAML.Scanner L4YAML.Proofs.LandingTab
 
-/-! Item 685: §6.1's gate at the stream level.  A landing line of `skipToContent` whose spaces are
+/-! Item 682: §6.1's gate at the stream level.  A landing line of `skipToContent` whose spaces are
 followed by a tab, with no block open, outside flow and the indent check armed (or a break
 crossed), goes on to the end of input, a comment, or one of `streamTabNext`'s characters
 (`StreamTabAt`, carried by `LandingTabFacts`). -/

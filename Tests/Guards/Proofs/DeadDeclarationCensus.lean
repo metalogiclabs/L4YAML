@@ -312,6 +312,8 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Re-pinned at item 681: `PropKey`, `PropColonKey`, `PropOwed` (def +3) and `PropColonKey.colonKey`,
 -- `colonKey_of_propKey`, `keyAt_of_content`, `propColonKey_of_content` (thm +4) in (population +7, unreached +7,
 -- A-campaign +7), called by `FramesColonGap.framesKeyGap`; A-orphan unchanged.
+-- Re-pinned at item 682: `skipSpaces_inFlow`, `skipToContentWs_tab_stream_level` (thm +2), `streamTabNext`,
+-- `StreamTabAt` (def +2) in, all reached (population +4); unreached and A-orphan unchanged.
 def expectedDeadCensus : String :=
   "population=14698 thm=10666 def=2626 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6335 thm=4529 A-campaign=1512 A-orphan=88 C-api=1244 D-test-only=506 B-roster=3073 thm=2813 cluster-roots=1450"
 
