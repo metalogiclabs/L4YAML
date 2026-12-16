@@ -10,15 +10,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - revision: 7e5df230cb885f7077359c06b87325e3e091c4bd
-            tree: 25642aa53d70225ae73e8fab2493f902d7c38220
+          - revision: 38a8e06628c267c98e551097bf8a117f90e7db41
+            tree: f85c077c44abe06f070373a38bd747819c8d9c13
+            label: pr534
+            baseline: 0434bd7070001b23d245f08d60012245bb202ac9
+          - revision: 908d69d3980e721a4b22871191eef9e3db4c9b3a
+            tree: a42dc6a9d858e57bdf0822a2569bed4e1f613911
             label: combined
+            baseline: 5b0c016fbd307f0a7176968812a56cd833398d6a
     name: Check ${{ matrix.label }}
     runs-on: ubuntu-latest
     timeout-minutes: 100
     env:
       LEAN_NUM_THREADS: 4
-      BASE: 5b0c016fbd307f0a7176968812a56cd833398d6a
+      BASE: ${{ matrix.baseline }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,7 +41,7 @@ jobs:
           path: .lake/build/lib
           key: colon-679-${{ matrix.revision }}
           restore-keys: |
-            colon-679-full-2b5169d3
+            colon-679-full-e9ddb879
             colon-679-full-
             colon-679-6e7c6340
             colon-679-
@@ -68,10 +73,10 @@ jobs:
           #print axioms LineStartLanding.saved
           #print axioms TKeyFrames0.stay
           #print axioms TKeyStay0.at_top
-          #print axioms P270.AnchorAlias.no_gap
           #print axioms P276.off_owed
           #eval P276.residual (P113.allRows ++ P118.extraRows ++ P135.extraRows)
           LEAN
+          if [[ '${{ matrix.label }}' == combined ]]; then echo '#print axioms P270.AnchorAlias.no_gap' >> "$RUNNER_TEMP/Evidence.lean"; fi
           lake env lean "$RUNNER_TEMP/Evidence.lean"
           cp Tests/Guards/Proofs/FrameSource.lean "$RUNNER_TEMP/Source.lean"
           echo "#print axioms L4YAML.Tests.Guards.FrameSource.refuteBlock" >> "$RUNNER_TEMP/Source.lean"
