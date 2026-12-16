@@ -59810,3 +59810,17 @@ One build round each (floors); the flip restored its file identically before the
 **Gates.**  See the PR body for the build and gate readings on this tree.  Axioms: `twoYaml_not_member` the standard three; `iffAt` those and its own `native_decide`.
 
 **NEXT — cause 3.**  (1) At most one `%TAG` per handle on the trace grammar, read against the scanner's declared-handle set as item 675 reads `seenYamlDirective`, priced and tested before the edit.  (2) Causes 4 and 5 (tab, second byte order mark) as declared deviations, with the empty `[93]` prefix of item 673 beside them.  (3) Item 672's NEXT stands as written for the frames lane.
+
+### Item 679 (2026-12-16)
+
+**Self-saved block colons.** Item 659's 24 continuing and 25 opening cases, through the two frame producers feeding `keyColon_of_colonKey` and the 7.7 scan-to-trace direction. Item 677 merged in #539. Items 676 and 678 are on #534 and #540.
+
+**Predictions.** P1 both routes cover the 49 corpus self-saves. P2 the same readings suffice for nested landings. P3 the opening after a same-line explicit value is outside them.
+
+**The edit.** Close the park at a continuation using its empty node or properties, then pop to the mapping. At an opening use the park's mapping entries at the landing, or the compact route at a dash or question mark. Keep the last token at property and value parks. A compact colon can satisfy `IndicatorResidue` even with valid frames (`- : a`), so the proof consumes the park.
+
+**Predictions, scored.** P1 held, `P279.frames` proves the state readings sufficient at any such step and `P279.g1` checks the split (24, 25, 0 misses). P2 held on the nested controls. P3 held, the second colon of `? a⏎: : z` misses. The corpus supplies no invariant for arbitrary states.
+
+**Censuses.** The extra root wrapper added one preprocess edge. Generalizing the existing landing lemma to `colonOpen_of_landing` lets the root and nested cases share the same dispatch. `ColonOpenSide` adds one definition to the unreached serialization campaign. No scanner change.
+
+**NEXT — explicit values.** Preserve the explicit entry's value route through the first colon of `? a⏎: : z`.

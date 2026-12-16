@@ -300,7 +300,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `collectTagHandleDirectiveLoop_chars` moved from `DocBridge.lean` to `StructureProduction.lean`, where
 -- `scanTagDirective_prod` now calls them; which declarations make the −1 / −2 / +1 was not read off the list).
 def expectedDeadCensus : String :=
-  "population=14669 thm=10650 def=2616 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6316 thm=4517 A-campaign=1493 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14670 thm=10650 def=2617 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6317 thm=4517 A-campaign=1494 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
