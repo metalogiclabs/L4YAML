@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 4
       BASE: 5c6cae0ef151d60ec220309b22192ff082df015f
-      TARGET: 2259965d957f53b6db6f4595821558c95200730e
-      TREE: c805e5fff7447a621f6faa231d245a5a224b97bb
+      TARGET: ab726bcffd6aa5b6a3f48e04343fb5f95132788f
+      TREE: da90a3045370145da21f0c19f5e9b8b8cbf77141
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - name: Verify exact candidate
         run: |
-          echo "469278b768cec7d2a1efdb76982452fc58b4fbd2c2914c1fe901f8eea3aeddcb  later.bundle" | sha256sum -c -
+          echo "a4ca86b2c269f4a7ed654637c944e430d56496c715aa9a72a22d9b603adb4168  later.bundle" | sha256sum -c -
           git bundle verify later.bundle
           git fetch --no-recurse-submodules ./later.bundle HEAD
           git checkout --detach "$TARGET"
@@ -72,7 +72,7 @@ jobs:
           wc -l "$RUNNER_TEMP/replay.jsonl"
           grep -E "^\[\"(A2M4|5WE3|KK5P|V9D5|7ZZ5)" "$RUNNER_TEMP/replay.jsonl"
           lean -j1 --run OpenFrames.lean | tee "$RUNNER_TEMP/misses.log"
-          echo "7b3e0615ec0d21d56c85cee57e8da493c4c0935092f3a85a7004610f19a2ec45  $RUNNER_TEMP/replay.jsonl" | sha256sum -c -
+          echo "45b6c982f664ca76ede058bfa89238ec089622df8fcf7d3bd528606f3d272ff8  $RUNNER_TEMP/replay.jsonl" | sha256sum -c -
       - name: Audit key steps and axiom profiles
         shell: bash
         run: |
@@ -96,7 +96,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: frame-replay-2259965d957f53b6db6f4595821558c95200730e
+          name: frame-replay-ab726bcffd6aa5b6a3f48e04343fb5f95132788f
           path: |
             ${{ runner.temp }}/*.log
             ${{ runner.temp }}/replay.jsonl
