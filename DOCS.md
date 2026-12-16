@@ -59904,18 +59904,46 @@ One build round each (floors); the flip restored its file identically before the
 
 **NEXT — the compact key, then the gap's instance.**  (1) The 8 keys on the park's line: `KeyWhiteRun` read against `keyEntry_of_compact` behind `-` / `?` (4) and against the property's saved key (4); the side guarded by the park that leaves it or consumed.  (2) The 6 keys behind a flow close read against `FlowKeyOn`.  (3) `FramesColonGap` at `a: b`: `KR` / `KS` chosen and the block field proved for the input's steps over `clear_sound`, the `:` step with pull request #534's lemmas.  (4) Item 663's NEXT (3) and (4) stand as written.
 
-### Item 680 (2026-12-16)
+### Item 680 (2026-12-15)
 
-**Frames after a self-saved colon.** Group 7.7 uses `keyColon_of_colonKey` in the scan-to-trace fold. At a continuing colon, close the previous entry at the landing and reuse the mapping level. At an opening, use the pending node's entry route or the compact mapping after a dash or question mark. A pending value or property now records the last token. This distinguishes a compact key from a same-line value with the same indentation.
+**One `%TAG` per handle in a document is a well-formedness condition, BUILT: every `%TAG` handle declares an event (`!` and `!!` too) and `WellFormedFrom` / `checkFrom` refuse a second `declareTag` of a handle before the next document boundary (`TagHandleDeclared`); `parseStream_ok_checkFrom` re-PAID from the parser's own `TagDirectivesUnique` check, no `sorry`.  `%TAG ! a⏎%TAG ! a⏎---` is a member that is not well formed (`P680.twoTags_not_wellFormed`), so 7.7 holds there (`P680.iffAt`); item 665's refutation at that input is deleted.  Trace grammar, scanner and parser unchanged; `StreamBridge.lean` untouched; standard axioms only.**
 
-**Predictions.** P280 checks for 24 continuations and 25 openings with zero misses on the accepted corpus. The control `? a⏎: : z` should miss the second colon. The condition in `P280.frames` is sufficient for arbitrary states with the stated step premises. A corpus count alone cannot discharge it on every input.
+**The mandate.**  Item 677's NEXT (1): "At most one `%TAG` per handle on the trace grammar, read against the scanner's declared-handle set as item 675 reads `seenYamlDirective`, priced and tested before the edit."  **Departed from, by the owner's choice after both sides were priced by build.**  The scanner keeps no declared-handle set: the duplicate check is in the token parser (`prepareDocumentState`, `TagDirectivesUnique`).  On the trace grammar the rule stopped at `marker_of_depth0`, needing "pending handles distinct", which nothing in the scanner state pays, and `IffGap.trace` (which has no parse hypothesis) is false as stated at the duplicate input.  On the well-formedness side the premise is the parser's check, in scope where it is spent.  Item 679 is on an open PR on another branch and declared as a gap.
 
-**NEXT — supply the step premises from the input.** Carry the scanner prefix into the block and flow producers.
+**Predictions** (written at the pricing, before the proof).  P1: the new checker refuses no input the parser accepts (corpus and directive rows).  P2: the two obligations the pricing left open (handles pending at `---` are distinct; none pending at stream end) close with one invariant, "no handle pending outside a directive run", carried through `ParseCheckFrom.lean` only.  P3: `StreamBridge.lean` and the trace grammar's constructors are not edited.  Not predicted: the test-file fallout and the pins.
+
+**The reading.**  *The statement.*  `WellFormedFrom env (.declareTag h :: rest)` is `¬ TagHandleDeclared env h ∧ …`; `checkFrom` mirrors it; `checkFrom_correct` and `checkFrom_envEquivalent` follow.  *The event.*  `tokenEvents`' fold (`go`, `goOut`), `declaredHandle` (`namedTagDeclarationTail`) and `StreamCompleteness`'s projection declare every handle, not only `isNamedHandle` ones: with `%TAG !` silent, a second `%TAG !` would have stayed invisible to the checker.  `DocBridge`'s directive lemmas read `some hd` at the three shapes of `[89]`; four lemmas about `isNamedHandle` there lost their only caller and are deleted.  *The proof.*  `stepTok` at `---` succeeds only if the pending handles pass the checker from the reset environment; `checkFrom_declareTags` and `checkFrom_go_iff` are restated for it (the latter gives the final state and its pending flush).  `Rel` gains "no handle pending"; `dirLoop_pending` shows the pending list behind a directive run is the parser's `TagDirectiveHandles` in order; `checkFrom_declare_nodup` spends `TagDirectivesUnique` at `---`; the document and stream-loop lemmas carry "none pending" to the end of the stream.
+
+*The tests.*  `P680`: the checker on seven event lists (first / second / other handle, across `beginDocument` and `endDocument`, an anchor between); `g1` on the corpus and 25 directive rows.  Corpus: 792 rows, 627 scanned, 599 parsed, 0 parsed with the check failing, 1 refused with a handle declared twice, 0 of those the check passes.  Directive rows: 25 / 20 / 7 / 0 / 11 / 0.
+
+*What moved in the older tests.*  `P164.g1`: the 26 words with a handle declared twice leave the cell "refused, no shape, state passes" for "refused, no shape, state fails" (`[6568, 0, 0, 0, 0, 0, 9, 26]`); `g4`'s fixtures now have the state check agree with the parser.  `P173`: 63 states with a handle pending (53; the 10 more hold only `!` / `!!`).  `P182.g5`: 50 and 5 directive steps declare a handle (40, 3).  `P265`: `Src` asks a `%` in the text for a `declareTag`; `wf_of_quiet` / `wf_of_order` take "no declaration", `quiet` refuses a `%`.  `wf_twoYaml` and `wf_emptyTag` (no caller; both inputs are outside the language since items 673 and 677) and `wf_twoTags` (now false) are deleted, with `P264.twoTags_refutes`, `P265.twoTags_not_shapeAt` and `twoTags_not_iff`.  `TokenEventExtractors`: shapes A and E now pass the checker with the parser; the duplicate-handle row has all three verdicts agree.
+
+*Limits.*  `%TAG !h` (no closing `!`) is refused by the scanner; on hand-built token arrays it now declares `!h`.  The check is per input at `P680.iffAt`; no lemma says every member with a handle declared twice is refused.  `IffGap.verdict` is not discharged by this item.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 0 parsed inputs refused by the checker | HELD — 0 of 599 and 0 of 7 |
+| P2 | one invariant, `ParseCheckFrom.lean` only | HELD — `Rel`'s third conjunct; 2 new lemmas |
+| P3 | `StreamBridge.lean`, trace constructors unedited | HELD |
+
+**Gates.**  See the PR body for the build and gate readings on this tree.  Pins: `DeadDeclarationCensus` population 14676 unchanged (thm 10656 → 10654, def 2617 → 2619: two lemmas and `TagHandleDeclared` with its instance in, four `DocBridge` lemmas out; unreached 6323 → 6317, A-campaign 1500 → 1494, A-orphan 92); `ScannerShapeAxioms`: `go_append_streamEnd` now needs `propext` only.  Axioms: the standard three on the touched library lemmas and `P680.twoTags_not_wellFormed`; `P680.iffAt` those and its own `native_decide`.
+
+**NEXT — causes 4 and 5.**  (1) Tab before a top-level scalar and the second byte order mark, as declared deviations on the language side, with the empty `[93]` prefix of item 673 beside them, each priced and tested before the edit.  (2) Item 678's NEXT stands as written for the key lane.
 
 ### Item 681 (2026-12-16)
 
+**Frames after a self-saved colon.** Group 7.7 uses `keyColon_of_colonKey` in the scan-to-trace fold. At a continuing colon, close the previous entry at the landing and reuse the mapping level. At an opening, use the pending node's entry route or the compact mapping after a dash or question mark. A pending value or property now records the last token. This distinguishes a compact key from a same-line value with the same indentation.
+
+**Predictions.** P281 checks for 24 continuations and 25 openings with zero misses on the accepted corpus. The control `? a⏎: : z` should miss the second colon. The condition in `P281.frames` is sufficient for arbitrary states with the stated step premises. A corpus count alone cannot discharge it on every input.
+
+**NEXT — supply the step premises from the input.** Carry the scanner prefix into the block and flow producers.
+
+### Item 682 (2026-12-16)
+
 **Source of the frames.** Item 679's NEXT (3) asks for a concrete gap. A pending node can promise closure from an unrelated stream when its comment premise cannot fire. The two pairs in `FrameSource` test this independently for the block and flow producers. `ScanPrefix` starts at the actual seed and follows successful scanner steps. The adapter carries it as a conjunct of the existing key and flow predicates. The conclusion of `scan_trace_of_gap` is unchanged.
 
-**Block scans.** `P281.mapping` supplies the instance at `a: b`. The general construction chooses both flow predicates false because `permitted` checks the result of each step for flow depth zero. It uses `P278.clear_sound` at a content key, `P276.off_owed` at an inherited colon, and `P280.frames` for the other colon route. `P281.trace` composes the four adapters. A separate walk checks only the self-saved colon steps, including in documents containing flow collections.
+**Block scans.** `P282.mapping` supplies the instance at `a: b`. The general construction chooses both flow predicates false because `permitted` checks the result of each step for flow depth zero. It uses `P278.clear_sound` at a content key, `P276.off_owed` at an inherited colon, and `P281.frames` for the other colon route. `P282.trace` composes the four adapters. The same gap also holds at `a: b⏎c: d` and `a:⏎  b: c`. A separate walk checks only the self-saved colon steps, including in documents containing flow collections.
 
 **NEXT — same-line values.** The walk need not succeed for an arbitrary input. Preserve the explicit entry's value route through the first colon of `? a⏎: : z`. The compact keys and flow closes from item 679 remain separate obligations.

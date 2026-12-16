@@ -24413,12 +24413,13 @@ def refusals (rows : List String) : List (String × Nat) × Nat := Id.run do
 
 def count (l : List (String × Nat)) (k : String) : Nat := (l.lookup k).getD 0
 
-/-- G1: the words. 41,370 words, 34,767 refused by the scanner, 6,568 parsed, 35 scanned with a
-well-formed event list and no shape (9 a property then an alias, 26 one handle declared twice in
-one document), no other cell; two `%TAG` of distinct handles never land there. -/
+/-- G1: the words. 41,370 words, 34,767 refused by the scanner, 6,568 parsed, 35 scanned with
+no shape: 9 a property then an alias (event list well formed), 26 one handle declared twice in
+one document (event list refused since the checker refuses a second `declareTag` of a handle), no
+other cell; two `%TAG` of distinct handles never land there. -/
 def g1 : Bool :=
   let (n, refused, cells, cls, others) := wordTally allWords
-  n == 41370 && refused == 34767 && cells == [6568, 0, 0, 0, 0, 0, 35, 0] &&
+  n == 41370 && refused == 34767 && cells == [6568, 0, 0, 0, 0, 0, 9, 26] &&
     count cls "propAlias" == 9 && count cls "dupTag" == 26 && cls.length == 2 && others.isEmpty
 
 /-- G2: the corpus's 165 refusals fall under 29 scanner errors; the reference lexer refuses 18 of them. -/
@@ -24433,7 +24434,8 @@ def g3 : Bool :=
   kinds.length == 18 && (kinds.map (·.2)).sum == 34767 && ref == 14012 &&
     count kinds "L4YAML.ScanError.undefinedAlias" == 4945
 
-/-- G4: the `%TAG` class by handle and document: (input, parses and has shape, class); the state holds on all. -/
+/-- G4: the `%TAG` class by handle and document: (input, parses and has shape, class); the state
+check agrees with the parser on all (it refuses the handle declared twice). -/
 def tagFixtures : List (String × Bool × String) :=
   [("%TAG !! t:\n%TAG !! t:\n--- a", false, "dupTag"),
    ("%TAG !! t:\n%TAG !! u:\n--- a", false, "dupTag"),
@@ -24444,7 +24446,7 @@ def tagFixtures : List (String × Bool × String) :=
 
 def g4 : Bool :=
   tagFixtures.all fun (r, shape, cls) =>
-    P163.verdict r == some (shape, shape, true) && classOf r == cls
+    P163.verdict r == some (shape, shape, shape) && classOf r == cls
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
@@ -25442,8 +25444,9 @@ def fixtures : List String :=
 /-- Per fixture: the open tally of `P167.tally`, the flag / handle counts over its states, how it ends. -/
 def fixtureRows : List ((Nat × Nat × Nat × Nat × Nat) × (Nat × Nat × Nat × Nat) × Option Bool) :=
   fixtures.map fun s => (P167.tally [s], (states [s]).2, P167.endOf s)
--- corpus: 3,733 states, 77 with the flag, 53 with a handle pending; none pending with the flag clear or a closed run
-#guard corpus == (3733, 77, 53, 0, 0)
+-- corpus: 3,733 states, 77 with the flag, 63 with a handle pending (53 a named one, 10 only `!` / `!!`); none
+-- pending with the flag clear or a closed run
+#guard corpus == (3733, 77, 63, 0, 0)
 -- fixtures: three directive runs refused before a bracket, five closed by `---`, three closers refused at depth 0
 #guard fixtureRows ==
   [((0, 0, 0, 0, 0), (1, 1, 0, 0), some false), ((0, 0, 0, 0, 0), (1, 0, 0, 0), some false),
@@ -26821,7 +26824,7 @@ def traceReads (rows : List String) : (Nat × Nat × Nat) × List TraceBad := Id
 def corpusTrace : (Nat × Nat × Nat) × List TraceBad :=
   traceReads (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 def fixtureTrace : (Nat × Nat × Nat) × List TraceBad := traceReads fixtures
-def g5 : Bool := corpusTrace == ((64, 64, 40), []) && fixtureTrace == ((13, 13, 3), [])
+def g5 : Bool := corpusTrace == ((64, 64, 50), []) && fixtureTrace == ((13, 13, 5), [])
 -- a refutation fails the build WITH its counterexamples (input, expected, got)
 #eval show IO Unit from do
   unless g5 do
@@ -34922,7 +34925,7 @@ lemma not_shapeAt (input : String) (k : Nat) (h : owedAs input k = true)
 
 def dT : List Char := ['%', 'T', 'A', 'G', ' ', '!', ' ', 'a', '\n']
 
-lemma tagDirective (rest : List Char) : TLDirective ⟨dT ++ rest, 0⟩ ⟨rest, 0⟩ [] := by
+lemma tagDirective (rest : List Char) : TLDirective ⟨dT ++ rest, 0⟩ ⟨rest, 0⟩ [.declareTag "!"] := by
   refine ⟨SLDirective.tag _ 0 ⟨'!' :: ' ' :: 'a' :: '\n' :: rest, 5⟩ ⟨' ' :: 'a' :: '\n' :: rest, 6⟩
       ⟨'a' :: '\n' :: rest, 7⟩ ⟨'\n' :: rest, 8⟩ _
       (fun _ hg => by cases hg with | mk _ _ _ hp => exact absurd hp (by unfold isNsChar; decide))
@@ -34939,7 +34942,8 @@ lemma tagDirective (rest : List Char) : TLDirective ⟨dT ++ rest, 0⟩ ⟨rest,
     simp only [span, h, List.take_left']
   rw [e]; decide
 
-lemma readTwoTags : TLYamlStream ⟨dT ++ (dT ++ end3), 0⟩ ⟨[], 3⟩ [Event.beginDocument] := by
+lemma readTwoTags : TLYamlStream ⟨dT ++ (dT ++ end3), 0⟩ ⟨[], 3⟩
+    [Event.beginDocument, .declareTag "!", .declareTag "!"] := by
   have h := TLYamlStream.single ⟨dT ++ (dT ++ end3), 0⟩ _ ⟨[], 3⟩ ⟨[], 3⟩ _ [] (.nil _)
     (.some _ _ _ (.directive _ _ _
       (TLDirectiveDocument.mk _ ⟨end3, 0⟩ ⟨[], 3⟩ ⟨[], 3⟩ _ _
@@ -34952,11 +34956,6 @@ lemma readTwoTags : TLYamlStream ⟨dT ++ (dT ++ end3), 0⟩ ⟨[], 3⟩ [Event.
   simpa using h
 lemma member_twoTags : ExactSurfaceLanguage "%TAG ! a\n%TAG ! a\n---" := ⟨_, 3, readTwoTags⟩
 
-/-- `duplicateTagDirective` at two `%TAG !` lines: `[209]` is `l-directive+`, and the primary
-handle declares no event. -/
-lemma twoTags_refutes (hw : TraceWellFormed "%TAG ! a\n%TAG ! a\n---") :
-    ¬ ShapeAt ScanError.duplicateTagDirective.ctorIdx :=
-  not_shapeAt _ _ (by native_decide) member_twoTags hw
 
 /-- Per constructor index (47 = the parser accepts): cases, paid, owed with the tokens' state
 check passing, owed with it failing. -/
@@ -35030,6 +35029,7 @@ def Src (cs : List Char) : Event → Prop
   | .useTag t => ∃ suf k, suf <:+ cs ∧ t = handleOf (suf.take k)
   | .beginDocument => '-' ∈ cs
   | .endDocument => '.' ∈ cs
+  | .declareTag _ => '%' ∈ cs
   | _ => True
 
 lemma Src.mono {cs ds : List Char} {e : Event} (h : Src cs e) (hs : cs <:+ ds) : Src ds e := by
@@ -35039,7 +35039,7 @@ lemma Src.mono {cs ds : List Char} {e : Event} (h : Src cs e) (hs : cs <:+ ds) :
   | beginDocument => exact hs.subset h
   | endDocument => exact hs.subset h
   | defineAnchor => trivial
-  | declareTag => trivial
+  | declareTag => exact hs.subset h
 
 def Use (cs : List Char) (ev : List Event) : Prop := ∀ e ∈ ev, Src cs e
 
@@ -35413,7 +35413,14 @@ lemma invDirective {a b : SurfPos} {ev : List Event} (h : TLDirective a b ev) : 
   refine ⟨slDirective_suffix h.1, fun e he => ?_⟩
   rw [h.2] at he
   cases hd : declaredHandle (span a b) <;> simp [hd] at he
-  subst he; trivial
+  subst he
+  have key : ∀ d, '%' ∉ d → L4YAML.Proofs.Serialization.SourceEvents.namedTagDeclarationAt d = none := by
+    intro d hd
+    unfold L4YAML.Proofs.Serialization.SourceEvents.namedTagDeclarationAt
+    split <;> simp_all
+  have hp : '%' ∈ span a b :=
+    Classical.byContradiction fun hn => by simp [declaredHandle, key _ hn] at hd
+  exact List.mem_of_mem_take hp
 
 lemma invBare {a b : SurfPos} {ev : List Event} (h : TLBareDocument a b ev) : Inv a b ev := by
   cases h with | mk _ _ _ h => exact invTBlockNode h
@@ -35467,19 +35474,22 @@ lemma invStream {a b : SurfPos} {ev : List Event} (h : TLYamlStream a b ev) : In
     exact Inv.cast (Inv.seq ih (Inv.seq (invPrefix hp)
       (Inv.seq (Inv.topt (fun _ _ _ h => invAny (.explicit _ _ _ h)) hd) (Inv.tstar (fun _ _ _ h => invSuffix h) hs)))) (by simp)
 
-/-- Events with no alias use and only built-in tag handles are well formed from every environment. -/
+/-- Events with no alias use, no handle declaration and only built-in tag handles are well formed
+from every environment. -/
 lemma wf_of_quiet (ev : List Event) (h1 : ∀ n, Event.useAlias n ∉ ev)
-    (h2 : ∀ t, Event.useTag t ∈ ev → BuiltinTagHandle t) : ∀ env, WellFormedFrom env ev := by
+    (h2 : ∀ t, Event.useTag t ∈ ev → BuiltinTagHandle t) (h3 : ∀ h, Event.declareTag h ∉ ev) :
+    ∀ env, WellFormedFrom env ev := by
   induction ev with
   | nil => intro env; simp [WellFormedFrom]
   | cons e ev ih =>
     intro env
     have ih' := ih (fun n hn => h1 n (List.mem_cons_of_mem _ hn)) (fun t ht => h2 t (List.mem_cons_of_mem _ ht))
+      (fun h hh => h3 h (List.mem_cons_of_mem _ hh))
     cases e with
     | beginDocument => exact ih' _
     | endDocument => exact ih' _
     | defineAnchor => exact ih' _
-    | declareTag => exact ih' _
+    | declareTag h => exact absurd List.mem_cons_self (h3 h)
     | useAlias n => exact absurd List.mem_cons_self (h1 n)
     | useTag t => exact ⟨Or.inl (h2 t List.mem_cons_self), ih' _⟩
 
@@ -35499,26 +35509,26 @@ lemma builtin_of_src {cs : List Char} (h : tagsBuiltin cs = true) {t : String} (
   rw [← hd] at this
   rwa [List.take_eq_take_min]
 
-/-- The executable premise: no `*`, and only built-in handles. -/
-def quiet (cs : List Char) : Bool := !cs.contains '*' && tagsBuiltin cs
+/-- The executable premise: no `*`, no `%` (no handle declared), and only built-in handles. -/
+def quiet (cs : List Char) : Bool := !cs.contains '*' && !cs.contains '%' && tagsBuiltin cs
 
 /-- `TraceWellFormed` of a quiet input: every trace, not one built trace. -/
 lemma traceWellFormed_of_quiet (input : String) (h : quiet input.toList = true) : TraceWellFormed input := by
   rintro ev ⟨col, ht⟩
   have hi := (invStream ht).2
   simp only [quiet, Bool.and_eq_true, Bool.not_eq_true'] at h
-  refine wf_of_quiet ev (fun n hn => ?_) (fun t ht' => builtin_of_src h.2 (hi _ ht')) _
-  obtain ⟨suf, k, hs, -, hh, -⟩ := hi _ hn
-  have : '*' ∈ suf := by cases suf <;> simp_all
-  have := hs.subset this
-  simp_all
+  refine wf_of_quiet ev (fun n hn => ?_) (fun t ht' => builtin_of_src h.2 (hi _ ht'))
+    (fun x hx => ?_) _
+  · obtain ⟨suf, k, hs, -, hh, -⟩ := hi _ hn
+    have : '*' ∈ suf := by cases suf <;> simp_all
+    have := hs.subset this
+    simp_all
+  · have : '%' ∈ input.toList := hi _ hx
+    simp_all
 
 lemma wf_tab : TraceWellFormed "\ta" := traceWellFormed_of_quiet _ (by native_decide)
 lemma wf_twoBoms : TraceWellFormed "\uFEFF\uFEFFa" := traceWellFormed_of_quiet _ (by native_decide)
-lemma wf_twoYaml : TraceWellFormed "%YAML 1.2\n%YAML 1.2\n---" := traceWellFormed_of_quiet _ (by native_decide)
 lemma wf_twoAnchors : TraceWellFormed "&a\n&b" := traceWellFormed_of_quiet _ (by native_decide)
-lemma wf_emptyTag : TraceWellFormed "%TAG\n---" := traceWellFormed_of_quiet _ (by native_decide)
-lemma wf_twoTags : TraceWellFormed "%TAG ! a\n%TAG ! a\n---" := traceWellFormed_of_quiet _ (by native_decide)
 
 /-! ### The hypothesis settled: counterexamples to the biconditional itself -/
 
@@ -35550,10 +35560,6 @@ lemma tab_not_iff : ¬ IffAt "\ta" := not_iffAt _ (by native_decide) P260.member
 lemma twoBoms_not_iff : ¬ IffAt "\uFEFF\uFEFFa" := not_iffAt _ (by native_decide) P260.member_twoBoms wf_twoBoms
 lemma tab_not_iffGap : ¬ IffGap "\ta" := not_iffGap _ (by native_decide) P260.member_tab wf_tab
 
-/-- `duplicateTagDirective` at two `%TAG !` lines, with the hypothesis paid. -/
-lemma twoTags_not_shapeAt : ¬ P264.ShapeAt ScanError.duplicateTagDirective.ctorIdx := P264.twoTags_refutes wf_twoTags
-lemma twoTags_not_iff : ¬ IffAt "%TAG ! a\n%TAG ! a\n---" :=
-  not_iffAt _ (by native_decide) P264.member_twoTags wf_twoTags
 
 /-! ### The explicit-only `[211]` narrowing, stated test-side -/
 
@@ -35638,7 +35644,7 @@ lemma streamX_oneDoc {a b : SurfPos} {ev : List Event} (h : StreamX a b ev)
 
 /-- With no document boundary and built-in handles only, the state check is the order of anchors and aliases. -/
 lemma wf_of_order (ev : List Event) (hb : Event.beginDocument ∉ ev) (he : Event.endDocument ∉ ev)
-    (ht : ∀ t, Event.useTag t ∈ ev → BuiltinTagHandle t) :
+    (hd : ∀ h, Event.declareTag h ∉ ev) (ht : ∀ t, Event.useTag t ∈ ev → BuiltinTagHandle t) :
     ∀ env : Env, (∀ pre n post, ev = pre ++ Event.useAlias n :: post →
       Event.defineAnchor n ∈ pre ∨ n ∈ env.anchors) → WellFormedFrom env ev := by
   induction ev with
@@ -35646,7 +35652,7 @@ lemma wf_of_order (ev : List Event) (hb : Event.beginDocument ∉ ev) (he : Even
   | cons e ev ih =>
     intro env ho
     have ih' := ih (fun h => hb (List.mem_cons_of_mem _ h)) (fun h => he (List.mem_cons_of_mem _ h))
-      (fun t h => ht t (List.mem_cons_of_mem _ h))
+      (fun x h => hd x (List.mem_cons_of_mem _ h)) (fun t h => ht t (List.mem_cons_of_mem _ h))
     cases e with
     | beginDocument => exact absurd List.mem_cons_self hb
     | endDocument => exact absurd List.mem_cons_self he
@@ -35657,13 +35663,7 @@ lemma wf_of_order (ev : List Event) (hb : Event.beginDocument ∉ ev) (he : Even
         · cases h; exact Or.inr List.mem_cons_self
         · exact Or.inl h
       · exact Or.inr (List.mem_cons_of_mem _ h)
-    | declareTag x =>
-      refine ih' _ (fun pre n post hev => ?_)
-      rcases ho (Event.declareTag x :: pre) n post (by simp [hev]) with h | h
-      · rcases List.mem_cons.1 h with h | h
-        · cases h
-        · exact Or.inl h
-      · exact Or.inr h
+    | declareTag x => exact absurd List.mem_cons_self (hd x)
     | useAlias x =>
       refine ⟨?_, ih' _ (fun pre n post hev => ?_)⟩
       · rcases ho [] x ev rfl with h | h
@@ -35690,12 +35690,14 @@ lemma wf_anchorAlias_of_order
   intro ev htr
   obtain ⟨col, ht⟩ := htr
   have hi := (invStream ht).2
-  refine wf_of_order ev (fun hb => ?_) (fun he => ?_)
+  refine wf_of_order ev (fun hb => ?_) (fun he => ?_) (fun x hx => ?_)
     (fun t ht' => builtin_of_src (cs := "&a\n*a".toList) (by native_decide) (hi _ ht')) _
     (fun pre n post hev => Or.inl (h ev ⟨col, ht⟩ pre n post hev))
   · have : '-' ∈ "&a\n*a".toList := hi _ hb
     revert this; decide
   · have : '.' ∈ "&a\n*a".toList := hi _ he
+    revert this; decide
+  · have : '%' ∈ "&a\n*a".toList := hi _ hx
     revert this; decide
 
 /-- The narrowed stream at the two inputs: one document at most, in every derivation. -/
@@ -37111,7 +37113,7 @@ lemma iffAt : IffAt "%YAML 1.2\n%YAML 1.2\n---" :=
 
 end P677
 
-namespace P280
+namespace P281
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.IndentStackCover (FrameLevel)
 
@@ -37144,7 +37146,7 @@ lemma frames {sp : SurfPos} {s p t : ScannerState} (hf : TFrames0 sp s) (hz : s.
       exact (colonStay_of_frames0 hf hz ha hp hi hle htop).resolve_right
         (fun ⟨_, hn, hl⟩ => hc.elim hn (by omega))
   · rename_i hgt
-    simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', decide_eq_true_eq,
+    simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true',
       bne_iff_ne, beq_eq_false_iff_ne] at h
     obtain ⟨hq, h⟩ := h
     apply (colonOpen_of_frames0 hf hz ha hp hi).resolve_right
@@ -37178,16 +37180,16 @@ def g1 := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (24, 25, 0
 def g2 := tally ["", "a", "a: b", "[a]", "? a\n: b", "- : a", "---\n: a", "a:\n  : b\n  : c", "&x\n: y"] ==
     (2, 4, 0) && tally ["? a\n: : z"] == (1, 0, 1)
 #guard g1 && g2
-end P280
+end P281
 
-namespace P281
+namespace P282
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.TokenParser
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.PreprocessIndentStable L4YAML.Proofs.IndentStackCover
 
-/-! Item 681. For a checked block scan the flow predicates can both be False.
+/-! Item 682. For a checked block scan the flow predicates can both be False.
 The two step obligations use P278 at keys, P276 at inherited colons and
-P280 at a colon that saves its own key. -/
+P281 at a colon that saves its own key. -/
 
 def prep (s : ScannerState) := ((scanNextToken_preprocess s).toOption.join.getD (s,'?')).1
 def falls (r : Except ScanError (Option ScannerState)) : Bool :=
@@ -37293,11 +37295,59 @@ lemma no_colon {sp : SurfPos} {s p : ScannerState}
   apply P276.off_owed ho hk (above_lt hr) _ he
   intro l hl
   simpa [hl] using hq
+/-- At the same mapping level, the next key leaves a pending node
+and a saved mapping continuation. A colon at its cursor excludes comments. -/
+def later (s t : ScannerState) : Bool :=
+  let p := prep s
+  let c := p.peek?.getD ' '
+  route s c false && P278.topB p && P278.clearB s p t c &&
+    t.peek? == some ':' && t.col != 0 && t.offset != 0
+
+lemma later_frames {sp : SurfPos} {s t : ScannerState} (h : scanNextToken s = .ok (some t))
+    (h0 : s.flowLevel = 0) (hf : TFrames0 sp s) (ok : later s t = true) :
+    TFrames0 sp t ∧ ColonKey sp t := by
+  simp only [later, Bool.and_eq_true, beq_iff_eq, bne_iff_ne] at ok
+  obtain ⟨⟨⟨⟨⟨hr, top⟩, clearB⟩, hp⟩, hz⟩, hoff⟩ := ok
+  obtain ⟨ks, htop⟩ := P278.top_of top
+  obtain ⟨hpre, hstep⟩ := dispatch h hr
+  simp only [P278.clearB, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, beq_iff_eq] at clearB
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨h3, h4⟩, h5⟩, h1⟩, h2⟩, hl⟩, ho⟩, ht⟩, -⟩ := clearB
+  have hd : s.directivesPresent = false := by
+    rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hpre]
+    exact hstep.1
+  rcases keyEntryStay_of_frames0 hf h0 hpre hstep.not_boundary hd h3 htop with
+    hE | hw | ⟨ha | hb, _⟩
+  · obtain ⟨_, _, _, _, _, _, _, _, hcorr, _, _, hbase, hmono, _⟩ := hf
+    obtain ⟨hk, hcol⟩ := keyContentOn_of_keyEntry hE h0 hbase hmono hpre hstep ⟨h3, h4, h5⟩ hl
+      (docFree_back hcorr h hpre hstep.not_boundary)
+    have hlevels : levelsOf t = FrameLevel.map t.simpleKey.pos.col :: ks := by
+      have hi' := L4YAML.Proofs.IndentStackBase.dispatchContent_preserves_indents hstep.2.2
+      rw [hcol, ← htop]
+      unfold levelsOf
+      rw [hi']
+      split <;> rfl
+    refine ⟨?_, fun _ _ _ _ => .inr (.inl ⟨_, ks, hk, hlevels⟩)⟩
+    obtain ⟨_, a, _, _, _, _, _, _, hS, hc, _, _, _, _, _, _, _, hnd, hb, hm, _⟩ := hk
+    refine ⟨false, _, a, _, _, _, hS, .pendingContent _ _ a _ _
+      (fun _ htail => (L4YAML.Proofs.StreamAccum.sslComments_refutes_inline_residue htail
+        (.inr (.inl rfl)) ⟨fun e => hz (hc.col_eq.symm.trans e), _, .nil _,
+          (L4YAML.Proofs.CouplingBridge.peek_eq_head_of_corr hc).symm.trans hp⟩).elim) (.nil _) ?_ (Nat.pos_of_ne_zero hoff)
+      hnd (nodeLast_of_content hstep.2.2 h1 h2), hc, nofun, ?_, hb, hm, fun e => (hz e).elim⟩
+    · intro _ _ hh
+      simp [hp] at hh
+    · simp [hnd]
+  · exact (P278.noTab_sound ht (hw.tab ho (L4YAML.Proofs.TabIndentBridge.preprocess_input hpre))).elim
+  · rw [L4YAML.Proofs.StreamAccum.preprocess_some_peek hpre] at ha
+    exact (h1 (Option.some.inj ha)).elim
+  · rw [L4YAML.Proofs.StreamAccum.preprocess_some_peek hpre] at hb
+    exact (h2 (Option.some.inj hb)).elim
+
+
 def permitted (s t : ScannerState) : Bool :=
   let p := prep s
   let c := p.peek?.getD ' '
   t.flowLevel == 0 &&
-    ((route s ':' true && (inherited s p || P280.clear s p) && (t.simpleKeyAllowed || clear t)) ||
+    (later s t || (route s ':' true && (inherited s p || P281.clear s p) && (t.simpleKeyAllowed || clear t)) ||
     (route s c false && !P269.nodeLastB s && above p && decide (minContentIndentOf s ≤ p.col) &&
       P278.noTabB p && c != '&' && c != '!' && c != '*' &&
       (t.simpleKeyAllowed || clear t || P278.clearB s p t c)))
@@ -37337,7 +37387,7 @@ def selfStep (s _t : ScannerState) : Bool :=
   match scanNextToken_preprocess s with
   | .ok (some (p, ':')) =>
     match scanNextToken_dispatchBlockIndicators (ad p) ':' with
-    | .ok (some _) => s.flowLevel != 0 || p.simpleKey.pos.offset != p.offset || P280.clear s p
+    | .ok (some _) => s.flowLevel != 0 || p.simpleKey.pos.offset != p.offset || P281.clear s p
     | _ => true
   | _ => true
 
@@ -37351,7 +37401,7 @@ lemma self_saved {input : String} (ok : checkedBy selfStep input = true)
   obtain ⟨_, hw⟩ := reached ok path
   have hc := (advance hw h).1
   have hb : scanNextToken_dispatchBlockIndicators (ad p) ':' = .ok (some t) := hi.2
-  apply P280.frames hf hz hd.2.2.akpi hp hi h
+  apply P281.frames hf hz hd.2.2.akpi hp hi h
   simpa [selfStep, hp, hb, hz, he] using hc
 
 def corpus := P113.allRows ++ P118.extraRows ++ P135.extraRows
@@ -37364,12 +37414,14 @@ lemma gap {input : String} (ok : checked input = true) :
     obtain ⟨_, hw⟩ := reached (accept := permitted) ok path
     have hb := (advance hw h).1
     simp only [permitted, Bool.and_eq_true, Bool.or_eq_true] at hb
-    rcases hb.2 with ⟨⟨hr, hi | hc⟩, skip⟩ | ⟨⟨⟨⟨⟨⟨⟨⟨hr, hn⟩, hl⟩, hm⟩, ht'⟩, h1⟩, h2⟩, h3⟩, skip⟩
+    rcases hb.2 with (hLater | ⟨⟨hr, hi | hc⟩, skip⟩) | ⟨⟨⟨⟨⟨⟨⟨⟨hr, hn⟩, hl⟩, hm⟩, ht'⟩, h1⟩, h2⟩, h3⟩, skip⟩
+    · obtain ⟨fr, key⟩ := later_frames h h0 hf hLater
+      exact ⟨fun _ _ _ _ => fr, fun _ _ => key⟩
     · obtain ⟨hp, his⟩ := dispatch h hr
       exact ⟨fun _ _ _ colon => (no_colon hi (colon _ hp his)).elim,
         fun _ ha => clear_key (skip.resolve_left (by simp [ha]))⟩
     · obtain ⟨hp, his⟩ := dispatch h hr
-      exact ⟨fun _ _ _ _ => P280.frames hf h0 hd.2.2.akpi hp his h hc,
+      exact ⟨fun _ _ _ _ => P281.frames hf h0 hd.2.2.akpi hp his h hc,
         fun _ ha => clear_key (skip.resolve_left (by simp [ha]))⟩
     · obtain ⟨hp, his⟩ := dispatch h hr
       refine ⟨?_, ?_⟩
@@ -37401,19 +37453,102 @@ set_option maxHeartbeats 4000000 in
 lemma mapping : FramesColonGap (fun _ => False) (fun _ => False) "a: b" :=
   gap (by decide +kernel)
 
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 8000000 in
+lemma continuing : FramesColonGap (fun _ => False) (fun _ => False) "a: b\nc: d" :=
+  gap (by decide +kernel)
+
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 8000000 in
+lemma nested : FramesColonGap (fun _ => False) (fun _ => False) "a:\n  b: c" :=
+  gap (by decide +kernel)
+
 open L4YAML.Proofs.Serialization.TokenEvents
 lemma trace {input : String} (ok : checked input = true) (tokens : Array (Positioned YamlToken))
     (h : scan input = .ok tokens) : TraceOf input (tokenEvents tokens) :=
   scan_trace_of_gap input tokens (gap ok).framesKeyGap.framesFlowGap.framesGap.gap h
 
-end P281
+end P282
 
-namespace P280Test
+namespace P281Test
 def testSelfFrames (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P280 G1 self-saves with a frame route, 24 continuing and 25 opening" P280.g1
-  check state "P280 G2 nested, compact and marker routes, with a same-line explicit value left open" P280.g2
-end P280Test
+  check state "P281 G1 self-saves with a frame route, 24 continuing and 25 opening" P281.g1
+  check state "P281 G2 nested, compact and marker routes, with a same-line explicit value left open" P281.g2
+end P281Test
 
+namespace P680
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.TraceOf
+
+/-! Item 680: one `%TAG` per handle in a document is a well-formedness condition.  Every `%TAG`
+handle declares an event (`!` and `!!` as well) and the checker refuses the second declaration of
+a handle before the next document boundary. -/
+
+-- the statement on its boundary cases: first / second / other handle, across a boundary
+example : checkFrom {} [.declareTag "!"] = true := by decide
+example : checkFrom {} [.declareTag "!", .declareTag "!"] = false := by decide
+example : checkFrom {} [.declareTag "!", .declareTag "!!", .declareTag "!e!"] = true := by decide
+example : checkFrom {} [.declareTag "!e!", .declareTag "!", .declareTag "!e!"] = false := by decide
+example : checkFrom {} [.declareTag "!", .beginDocument, .declareTag "!"] = true := by decide
+example : checkFrom {} [.declareTag "!", .endDocument, .declareTag "!"] = true := by decide
+example : checkFrom {} [.beginDocument, .declareTag "!", .defineAnchor "a", .declareTag "!"] = false := by decide
+
+/-- The trace of `P264.readTwoTags` declares `!` twice in one document. -/
+lemma twoTags_not_wellFormed : ¬ TraceWellFormed "%TAG ! a\n%TAG ! a\n---" := fun hw =>
+  absurd ((checkFrom_correct _ _).2 (hw _ ⟨3, P264.readTwoTags⟩)) (by decide)
+
+/-- 7.7 at `%TAG ! a⏎%TAG ! a⏎---`: refused, a member, and not well formed. -/
+lemma iffAt : P265.IffAt "%TAG ! a\n%TAG ! a\n---" :=
+  ⟨fun ⟨docs, hd⟩ => by
+      have h : P265.refused "%TAG ! a\n%TAG ! a\n---" = true := by native_decide
+      simp [P265.refused, hd] at h,
+    fun hh => absurd hh.2 twoTags_not_wellFormed⟩
+
+/-- Directive rows: one / two / three handles of each kind, across boundaries, cut short. -/
+def rows : List String := [
+  "%TAG ! a\n---", "%TAG ! a\n%TAG ! a\n---", "%TAG ! a\n%TAG ! b\n---", "%TAG !! a\n%TAG !! a\n---",
+  "%TAG ! a\n%TAG !! a\n---", "%TAG !e! a\n%TAG !e! a\n---", "%TAG !e! a\n%TAG !e! b\n--- !e!x 1",
+  "%TAG !e! a\n%TAG !f! b\n--- !e!x 1", "%TAG ! a\n%YAML 1.2\n%TAG ! a\n---", "%TAG ! a\n%FOO\n%TAG ! a\n---",
+  "%TAG ! a\n---\n...\n%TAG ! a\n---", "%TAG !e! a\n---\n...\n%TAG !e! a\n--- !e!x 1",
+  "%TAG ! a\n--- a\n...\n%TAG ! a\n%TAG ! a\n---", "%TAG ! a\n%TAG ! a\n", "%TAG ! a\n%TAG ! a", "%TAG ! a\n",
+  "%TAG !e! a\n%TAG ! b\n%TAG !e! c\n---", "%TAG ! a\n%TAG !! b\n%TAG !e! c\n--- !e!x 1",
+  "%TAG !e! a\n---\n--- !e!x 1", "%TAG ! a\n---\n%TAG ! a\n---", "%TAG ! a\n--- a\n%TAG ! a\n---",
+  "--- !e!x 1", "%TAG ! a\n%TAG ! a\n--- [", "%TAG !\ta\n%TAG ! a\n---", "%TAG ! a # c\n%TAG ! a\n---"]
+
+/-- Over `rs`: (rows, scanned, parsed, parsed with the state check failing, refused with a handle
+declared twice in one document, those of them the state check passes). -/
+def tally (rs : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut sc := 0; let mut ok := 0; let mut bad := 0; let mut dup := 0; let mut miss := 0
+  for r in rs do
+    n := n + 1
+    match scanFiltered r with
+    | .error _ => pure ()
+    | .ok ts =>
+      sc := sc + 1
+      let w := checkFrom {} (tokenEvents ts)
+      match parseStream ts with
+      | .ok _ =>
+        ok := ok + 1
+        if !w then bad := bad + 1
+      | .error _ =>
+        if P164.classOf r == "dupTag" then
+          dup := dup + 1
+          if w then miss := miss + 1
+  return (n, sc, ok, bad, dup, miss)
+
+def corpusTally : Nat × Nat × Nat × Nat × Nat × Nat := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+def rowsTally : Nat × Nat × Nat × Nat × Nat × Nat := tally rows
+/-- G1: the checker refuses no input the parser accepts, and every refused input with a handle
+declared twice. -/
+def g1 : Bool := corpusTally == (792, 627, 599, 0, 1, 0) && rowsTally == (25, 20, 7, 0, 11, 0)
+example : g1 = true := by native_decide
+
+end P680
+namespace P680Test
+def testTagOnce (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P680 G1 the checker refuses no parsed input and every refused input with a handle declared twice in one document (corpus and 25 directive rows)" P680.g1
+end P680Test
 namespace P271Test
 def testColonGuard (state : IO.Ref TestCollector) : IO Unit := do
   check state "P271 G1 the 171 block `:` steps: the `IndicatorResidue` side's guard is up before 49, `OpenFinished` free under it before 0" P271.g1
@@ -38108,7 +38243,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P265Test.testExceptionsByCause state
   P267Test.testOpenFinished state
   P269Test.testNodeLast state
-  P280Test.testSelfFrames state
+  P281Test.testSelfFrames state
   P271Test.testColonGuard state
   P276Test.testInheritedColon state
   P272Test.testKeyWhiteRun state
@@ -38116,6 +38251,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P275Test.testYamlOnce state
   P278Test.testKeyOwed state
   P279Test.testKeyStay state
+  P680Test.testTagOnce state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
