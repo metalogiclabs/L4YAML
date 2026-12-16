@@ -37,8 +37,7 @@ def declaredGaps : List (Nat × String) :=
    -- 442: the slot two concurrent lanes both took on 2026-11-06 — Row 19's entry became 443 and
    -- Row 12's (the (ω-negative) item) became 444; nothing was written as 442.
    (442, "item-445-2026-11-06"),
-   -- 676, 677: held by pull request #534 and the directive lane; drop a row when its entry lands.
-   (676, "item-678-2026-12-15"),
+   -- 677 is reserved for #539.
    (677, "item-678-2026-12-15")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
