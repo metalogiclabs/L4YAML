@@ -306,6 +306,9 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Re-pinned at item 679: `levelsOf_nil_of_top`, `KeyStayResidue.keyResidue` and the definition `KeyStayResidue` in
 -- (population +3, thm +2, def +1, unreached +3, A-campaign +3), called by `keyEntryStay_of_frames0` and
 -- `flowKeyOn_open`; A-orphan unchanged.
+-- Re-pinned at item 680: `checkFrom_declare_nodup`, `dirLoop_pending`, the definition `TagHandleDeclared` and its
+-- `Decidable` instance in, four `DocBridge` lemmas left without a caller out (population unchanged, thm −2,
+-- def +2, unreached −6, A-campaign −6); A-orphan unchanged.
 def expectedDeadCensus : String :=
   "population=14687 thm=10660 def=2621 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6328 thm=4525 A-campaign=1505 A-orphan=88 C-api=1244 D-test-only=506 B-roster=3073 thm=2813 cluster-roots=1450"
 
