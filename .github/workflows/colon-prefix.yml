@@ -10,9 +10,12 @@ jobs:
     timeout-minutes: 100
     env:
       LEAN_NUM_THREADS: 4
+      BASE: fcd1e37dcbd539103e9bc2a95255859bb1ad4666
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: c2c6de4c9ef9ec2643ba5488a8642c6a9c5d1f5f
+          fetch-depth: 0
           submodules: recursive
           persist-credentials: false
       - name: Install pinned Lean
@@ -23,28 +26,71 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake/build/lib
-          key: lean-436-colon-prefix-679
+          key: colon-679-c2c6de4c9ef9ec2643ba5488a8642c6a9c5d1f5f
           restore-keys: |
-            lean-436-frames-406d79afd16d7b5a942570b1152307663b816410
+            colon-679-
             lean-436-flow-
-      - name: Apply candidate and build bridge
+      - name: Verify revision and build changed modules
         run: |
-          git apply --check proof.patch
-          git apply proof.patch
-          git diff --check
-          lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.Foundation.SurfaceSpanSupply
-      - name: Check concrete instance and generalization
-        run: lake env lean -DautoImplicit=false Replay.lean
-      - name: Check counterexamples
+          test "$(git rev-parse HEAD)" = c2c6de4c9ef9ec2643ba5488a8642c6a9c5d1f5f
+          test "$(git rev-parse HEAD^{tree})" = 1190f1168e55ea839c7b57b9d812aa3799b21d1f
+          git diff --check "$BASE" HEAD
+          git diff --stat "$BASE" HEAD
+          lake build Tests.AdversarialInstantiation Tests.Guards.Proofs.FrameSource > "$RUNNER_TEMP/modules.log" 2>&1 || { grep -A10 '^error:' "$RUNNER_TEMP/modules.log" | head -180; tail -12 "$RUNNER_TEMP/modules.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/modules.log"
+      - uses: actions/cache/save@v4
         if: always()
-        run: lake env lean Tests/Guards/Proofs/FrameSource.lean
-      - name: Check corpus and guards
-        if: always()
-        run: lake build Tests.AdversarialInstantiation Tests.Guards
-      - name: Full build and tests
+        with:
+          path: .lake/build/lib
+          key: colon-679-c2c6de4c9ef9ec2643ba5488a8642c6a9c5d1f5f
+      - name: Trace and colon evidence
         run: |
-          lake build
-          lake run run-all-tests
-          lake run check-hygiene
-          lake run census-dashboard
-          lake run dead-census -- --check
+          cat > "$RUNNER_TEMP/Evidence.lean" <<'LEAN'
+          import Tests.AdversarialInstantiation
+          open Tests.AdversarialInstantiation L4YAML L4YAML.Scanner
+          #eval P276.residual P281.corpus
+          #eval P280.tally P281.corpus
+          #eval ["", "a", "a: b", "a: b\nc: d", "a:\n  b: c", ": a", ": a\n: b", "- : a", "? a\n: : z", "[x]"].map P281.checked
+          #print axioms P281.mapping
+          #print axioms P281.gap
+          #print axioms P281.trace
+          #print axioms P281.self_saved
+          #print axioms P280.frames
+          #print axioms P276.off_owed
+          LEAN
+          lake env lean "$RUNNER_TEMP/Evidence.lean"
+      - name: Build and census
+        if: always()
+        run: |
+          lake build > "$RUNNER_TEMP/build.log" 2>&1 || { grep -A6 '^error:' "$RUNNER_TEMP/build.log" | head -140; tail -16 "$RUNNER_TEMP/build.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/build.log"
+          lake build tests demo limittests suiterunner tryparse eventscore collect-stats
+      - name: Native verification
+        run: |
+          mkdir -p docs/reports
+          lake exe adversarialinstantiation > "$RUNNER_TEMP/adversarial.log" 2>&1 || { tail -30 "$RUNNER_TEMP/adversarial.log"; exit 1; }
+          tail -5 "$RUNNER_TEMP/adversarial.log"
+          lake run run-all-tests -- docs/reports > "$RUNNER_TEMP/native.log" 2>&1 || { tail -70 "$RUNNER_TEMP/native.log"; exit 1; }
+          tail -25 "$RUNNER_TEMP/native.log"
+          lake exe suiterunner | tail -8
+          lake exe eventscore | tail -10
+          lake exe collect-stats
+          lake run check-hygiene -- docs/reports/stats.json
+      - name: Gates
+        run: |
+          failed=0
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-serialization-proofs check-gate-vocab check-pack-births check-scripts-lean; do
+            lake run "$gate" || failed=1
+          done
+          lake run census-dashboard -- --check || failed=1
+          lake run census-dashboard -- --diff "$BASE" || failed=1
+          lake run dead-census -- --check || failed=1
+          git diff --exit-code HEAD -- L4YAML Tests || failed=1
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: colon-679-c2c6de4c9ef9ec2643ba5488a8642c6a9c5d1f5f
+          path: |
+            ${{ runner.temp }}/*.log
+            docs/reports/*.json
