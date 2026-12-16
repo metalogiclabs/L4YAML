@@ -307,7 +307,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- (population +3, thm +2, def +1, unreached +3, A-campaign +3), called by `keyEntryStay_of_frames0` and
 -- `flowKeyOn_open`; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=14679 thm=10658 def=2618 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6326 thm=4525 A-campaign=1503 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14687 thm=10662 def=2619 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6334 thm=4529 A-campaign=1511 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1450"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

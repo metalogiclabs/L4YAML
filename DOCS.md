@@ -59786,6 +59786,28 @@ One build round each (floors); the flip restored its file identically before the
 **Gates.**  `lake build` exit 0, 2671 jobs.  Pins, each a population count moved by the new declarations: `expectedNoopTally` (`NarrowingWorthCensus.lean`) theorems 7021 → 7043; `ProducerDerivation.lean` corrHyp 760 → 761 (`scanDirective_yamlFlag` takes a `ScannerSurfCorr`); `DispatchPrice.lean` stepHolders 2313 → 2321 and `scanNextToken_preprocess` decls 349 → 350, `ParkGapWidth.lean` its holders 349 → 350 (`preprocess_some_seenYamlDirective`).  `expectedDeadCensus`: population 14634 → 14669, thm 10622 → 10650, def 2612 → 2616, unreached 6281 → 6316, A-campaign 1480 → 1493, D-test-only 482 → 505 (read on item 673's base after the merge), B-roster 3075 → 3074 (`closeStaleExplicitKey_seenYamlDirective` reached), A-orphan 92 → 92 (it read 93 with `TPlus_TLDirective_snoc` still present; deleted).  Axioms: the standard three at most on the 15 declarations read (`scanDirective_seenYamlDirective`, `preprocess_some_seenYamlDirective`, `TDirAcc.one` / `.snoc` / `.run`, `maxRun_unique`, `scanDirective_yamlFlag`, `TLYamlStream.directiveRoute`, the four restated steps, three `P275` lemmas).
 
 **NEXT — the second `%YAML` outside the language, then cause 3.**  (1) Once item 673 is on the base: `%YAML 1.2⏎%YAML 1.2⏎---` proved outside `ExactSurfaceLanguage` over `P273`'s `%` inversions and `P275.two_yaml_no_run`, and `IffAt` there.  (2) Cause 3 of the owner's five: at most one `%TAG` per handle on the trace grammar, read against the scanner's declared-handle set as this item reads `seenYamlDirective`.  (3) Causes 4 and 5 (tab, second byte order mark) as declared deviations.  (4) Item 672's NEXT stands as written for the frames lane.
+### Item 676 (2026-12-15)
+
+**Inherited block colons — two sides of `ColonOwed` removed and the frames side narrowed (BUILT), the remaining conditions PRICED (`P276`).**
+
+**The mandate.**  Items 674 and 675 retain item 672's NEXT (2). This takes that part, “the sides `ColonOwed` keeps before an inherited key's `:` counted on the 122, and `LineStartLanding` refuted there by a library lemma”. The park's line remains separate. Item 672 supplies `KeyWhiteRun` unchanged.
+
+**Predictions before the rebased build** (from #534 on item 671). P1: 109 opens and 13 continuations, no other-line question. P2: three more preprocess holders, unchanged edges and chains. P3: four more unreached campaign lemmas, one fewer cluster root, no directed move.
+
+**The reading.**  In `keyColon_of_colonKey`, `LineStartLanding.saved` uses `saved_offset_of_allowed` to contradict an inherited offset under the park's save invariant. `TKeyFrames0.stay` closes a duplicate mapping frame and `TKeyStay0.at_top` identifies the saved column. This feeds `FramesColonGap.framesKeyGap` on the way to 7.7. `P276.off_owed` excludes the residual given the inherited guard, question and mapping premises. The corpus checks those premises on observed steps only.
+
+**Predictions, scored.**
+
+| Prediction | Reading | Verdict |
+|---|---|---|
+| P1 | Of 171 block colons, 122 have the guard down. 109 keys lie right of the top, 13 at it, all 13 with the matching mapping frame. No pending question on another line or possible line start by offset. | HELD |
+| P2 | `DispatchPrice` step holders 2321 → 2324. Preprocess holders 350 → 353 there and in `ParkGapWidth`, edge 30 and chain 9 unchanged. The two save lemmas and `TKeyStay0.at_top` take the preprocess equation. | HELD |
+| P3 | `DeadDeclarationCensus` population 14669 → 14673, thm 10650 → 10654, unreached 6316 → 6320 (thm 4517 → 4521), A-campaign 1493 → 1497 for the four lemmas. Cluster roots 1451 → 1450 as `TKeyStay0.at_top` calls `ScannerSurfCorr.currentIndent_nonneg`. No directed move. | HELD |
+
+**Gates.**  [Rebased build](https://github.com/metalogiclabs/L4YAML/actions/runs/49664599824) on `f212aa05`, before #538, #536 and the P276 placement edit. The table uses the item 675 baseline, with the repeat build linked in #534. `lake build` 2671 jobs, 20 lines starting with `warning:`. The four lemmas, `ColonOwed` and `P276.off_owed`, `residual`, `g1` use the standard three axioms. `keyColon_of_colonKey` also uses inherited `native_decide` sites. Adversarial instantiation 65527/65527, `suiterunner` 869 passed, 0 failed, 151 skipped, `eventscore` 347/358. Native suites, serialization proofs, hygiene (0 sorries, 0 unvalidated axioms), dead census, dashboard, closure log, gate vocabulary, theorem keyword, import closure, reflection index, doc graphs, pack births and scripts ledger green.
+
+**NEXT — the remaining block colons.**  Discharge `IndicatorResidue` on the opening and continuing routes of the 49 self-saves. The universal supply of the inherited premises and item 674's NEXT (1) remain open.
+
 ### Item 677 (2026-12-15)
 
 **`%YAML 1.2⏎%YAML 1.2⏎---` PROVED outside `ExactSurfaceLanguage` on the trace grammar of item 675 (`P677.twoYaml_not_member`), and 7.7 holds there (`P677.iffAt`): refused, and not a member.  Test file only; no library edit, no pin on a library count moved.**
@@ -59881,3 +59903,19 @@ One build round each (floors); the flip restored its file identically before the
 **Gates.**  `lake build` exit 0, 2671 jobs; 35 lines of the log mention a warning (a grep count).  Pins: `DeadDeclarationCensus.expectedDeadCensus` population 14676 → 14679, thm +2, def +1, unreached +3, A-campaign +3, A-orphan 92; no other pin.  Axioms: `levelsOf_nil_of_top` `[propext, Quot.sound]`; `keyEntry_of_finished`, `KeyStayResidue`, `KeyStayResidue.keyResidue`, `keyEntryStay_of_frames0`, `KeyOwed`, `not_keyOwed`, `FramesKeyGap`, `FramesColonGap` the standard three; `keyStay_of_frames0`, `flowKeyStay_of_frames0`, `flowKeyOn_open`, `colonKey_of_content`, `FramesKeyGap.framesFlowGap`, `FramesColonGap.framesKeyGap`, `P278.colonKey_of_clear` the standard three and the inherited `native_decide` sites; `P278.top_of` `[propext, Quot.sound]`; `P278.topB`, `clearB`, `clear_sound`, `g1`, `g2`, `P279.stay`, `g1`, `g2`, `P279Test.testKeyStay` the standard three or fewer.  `adversarialinstantiation` 65535/65535; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0; `check-hygiene` 0 sorries, 0 unvalidated axioms; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census green, all on the final tree but for this paragraph.
 
 **NEXT — the compact key, then the gap's instance.**  (1) The 8 keys on the park's line: `KeyWhiteRun` read against `keyEntry_of_compact` behind `-` / `?` (4) and against the property's saved key (4); the side guarded by the park that leaves it or consumed.  (2) The 6 keys behind a flow close read against `FlowKeyOn`.  (3) `FramesColonGap` at `a: b`: `KR` / `KS` chosen and the block field proved for the input's steps over `clear_sound`, the `:` step with pull request #534's lemmas.  (4) Item 663's NEXT (3) and (4) stand as written.
+
+### Item 680 (2026-12-16)
+
+**Frames after a self-saved colon.** Group 7.7 uses `keyColon_of_colonKey` in the scan-to-trace fold. At a continuing colon, close the previous entry at the landing and reuse the mapping level. At an opening, use the pending node's entry route or the compact mapping after a dash or question mark. A pending value or property now records the last token. This distinguishes a compact key from a same-line value with the same indentation.
+
+**Predictions.** P280 checks for 24 continuations and 25 openings with zero misses on the accepted corpus. The control `? a⏎: : z` should miss the second colon. The condition in `P280.frames` is sufficient for arbitrary states with the stated step premises. A corpus count alone cannot discharge it on every input.
+
+**NEXT — supply the step premises from the input.** Carry the scanner prefix into the block and flow producers.
+
+### Item 681 (2026-12-16)
+
+**Source of the frames.** Item 679's NEXT (3) asks for a concrete gap. A pending node can promise closure from an unrelated stream when its comment premise cannot fire. The two pairs in `FrameSource` test this independently for the block and flow producers. `ScanPrefix` starts at the actual seed and follows successful scanner steps. The adapter carries it as a conjunct of the existing key and flow predicates. The conclusion of `scan_trace_of_gap` is unchanged.
+
+**Block scans.** `P281.mapping` supplies the instance at `a: b`. The general construction chooses both flow predicates false because `permitted` checks the result of each step for flow depth zero. It uses `P278.clear_sound` at a content key, `P276.off_owed` at an inherited colon, and `P280.frames` for the other colon route. `P281.trace` composes the four adapters. A separate walk checks only the self-saved colon steps, including in documents containing flow collections.
+
+**NEXT — same-line values.** The walk need not succeed for an arbitrary input. Preserve the explicit entry's value route through the first colon of `? a⏎: : z`. The compact keys and flow closes from item 679 remain separate obligations.
