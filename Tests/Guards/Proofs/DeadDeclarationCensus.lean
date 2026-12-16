@@ -299,13 +299,8 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- thm +2, def +1), all reached; unreached −1, A-campaign −2, D-test-only +1 (`shaped_cases` and
 -- `collectTagHandleDirectiveLoop_chars` moved from `DocBridge.lean` to `StructureProduction.lean`, where
 -- `scanTagDirective_prod` now calls them; which declarations make the −1 / −2 / +1 was not read off the list).
--- Re-pinned at item 678: `whites_bytes`, `KeyWhiteRun.offsets`, `KeyWhiteRun.tab`, `sindent_chars`,
--- `OpenUnderRun.landing`, `not_keyOwed` and the definition `LandingBehindTab` in (population +7, thm +6, def +1,
--- unreached +7, A-campaign +7); the first three moved from the test file's `P272`.  Their callers are
--- `not_keyOwed` and `P278.clear_sound`; A-orphan unchanged.
--- Item 676: four unreached campaign lemmas, TKeyStay0.at_top consumes ScannerSurfCorr.currentIndent_nonneg.
 def expectedDeadCensus : String :=
-  "population=14680 thm=10660 def=2617 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6327 thm=4527 A-campaign=1504 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1450"
+  "population=14671 thm=10651 def=2617 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6318 thm=4518 A-campaign=1495 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

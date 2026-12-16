@@ -37,8 +37,8 @@ def declaredGaps : List (Nat × String) :=
    -- 442: the slot two concurrent lanes both took on 2026-11-06 — Row 19's entry became 443 and
    -- Row 12's (the (ω-negative) item) became 444; nothing was written as 442.
    (442, "item-445-2026-11-06"),
-   -- 677 is reserved for #539.
-   (677, "item-678-2026-12-15")]
+   -- Items 676–678 belong to the open PRs #534, #539 and #540.
+   (676, "item-679-2026-12-16"), (677, "item-679-2026-12-16"), (678, "item-679-2026-12-16")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where

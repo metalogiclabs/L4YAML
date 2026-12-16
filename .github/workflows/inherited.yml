@@ -8,13 +8,13 @@ jobs:
     timeout-minutes: 100
     env:
       LEAN_NUM_THREADS: 4
-      BASE: 138bf7bf274a146119c3be7eaa6485fb8b5974fe
-      TARGET: 54639d9485f2288670e047a2ebfbd91854fd2edc
-      TREE: cd28a28c61eff6dcda9fb12fc6f020fca4931d90
+      BASE: 5daabd7b43dce34064fa0eefa2582e3820e3ed49
+      TARGET: d9c39e6bfa655f844af3b1fad494c1e2bdb5478a
+      TREE: 34a41b94a677a4a3723282333bc59961633981fe
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 54639d9485f2288670e047a2ebfbd91854fd2edc
+          ref: d9c39e6bfa655f844af3b1fad494c1e2bdb5478a
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake/build/lib
-          key: lean-436-flow-54639d9485f2288670e047a2ebfbd91854fd2edc
+          key: lean-436-flow-d9c39e6bfa655f844af3b1fad494c1e2bdb5478a
           restore-keys: |
             lean-436-flow-138bf7bf274a146119c3be7eaa6485fb8b5974fe
             lean-436-flow-
@@ -45,5 +45,9 @@ jobs:
           f=L4YAML/Proofs/Serialization/TraceOf/StreamBridge
           lake env lean -o ".lake/build/lib/lean/$f.olean" "$f.lean" > /tmp/proof.log 2>&1 || { grep -A7 'error' /tmp/proof.log | head -160; exit 1; }
           tail -10 /tmp/proof.log
-          lake env lean Tests/AdversarialInstantiation.lean > /tmp/test.log 2>&1 || { grep -A8 'error' /tmp/test.log | head -160; exit 1; }
-          tail -6 /tmp/test.log
+          failed=0
+          for guard in ProducerDerivation ParkGapWidth DispatchPrice; do
+            lake env lean Tests/Guards/Proofs/$guard.lean > "/tmp/$guard" 2>&1 || { grep -A5 'error' "/tmp/$guard" | head -50; failed=1; }
+            tail -4 "/tmp/$guard"
+          done
+          exit "$failed"
