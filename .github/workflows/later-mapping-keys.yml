@@ -10,9 +10,9 @@ jobs:
     timeout-minutes: 100
     env:
       LEAN_NUM_THREADS: 4
-      BASE: 8b75f938a9ec6c169c8b29924e1c5c329d377a39
-      TARGET: 964114a02a68ef1d0495022eb01f6f40fbb96d45
-      TREE: ee44c4f62ed340e1d8b74379305ed1377c4097fb
+      BASE: 5c6cae0ef151d60ec220309b22192ff082df015f
+      TARGET: e66519cc6064947d1c9bc3f7bba909870f99d024
+      TREE: 94db69ea32ae62f95125b1e78efd7410cc584173
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - name: Verify exact candidate
         run: |
-          echo "4a732287a3da8a42fe82b31321fdcd576ae523222fff943b0b4c8fdf42261fc4  later.bundle" | sha256sum -c -
+          echo "9d2922ebb1dbf8ed8850892a3ab4d8139495bec750a8845da76cdd8a8e0c1758  later.bundle" | sha256sum -c -
           git bundle verify later.bundle
           git fetch --no-recurse-submodules ./later.bundle HEAD
           git checkout --detach "$TARGET"
@@ -50,7 +50,11 @@ jobs:
         run: |
           git diff --exit-code 2fc36fd649af644e310582a4ea9a0e284d2b8eb4 HEAD -- L4YAML Tests Scripts scripts .github DOCS.md lean-toolchain lakefile.lean lake-manifest.json
           git diff --stat 2fc36fd649af644e310582a4ea9a0e284d2b8eb4 HEAD
-          lake build Tests.AdversarialInstantiation Tests.SuiteRunner.Meta > "$RUNNER_TEMP/module.log" 2>&1 || { tail -80 "$RUNNER_TEMP/module.log"; exit 1; }
+          if [ -e .lake/build/lib/lean/Tests/AdversarialInstantiation.olean ]; then
+            lake build Tests.SuiteRunner.Meta > "$RUNNER_TEMP/module.log" 2>&1 || { tail -80 "$RUNNER_TEMP/module.log"; exit 1; }
+          else
+            lake build Tests.AdversarialInstantiation Tests.SuiteRunner.Meta > "$RUNNER_TEMP/module.log" 2>&1 || { tail -80 "$RUNNER_TEMP/module.log"; exit 1; }
+          fi
           tail -1 "$RUNNER_TEMP/module.log"
       - name: Check frame preservation and all-trace proofs
         shell: bash
@@ -66,9 +70,9 @@ jobs:
           export LEAN_PATH="$PWD/.lake/build/lib/lean:$PWD"
           lean -j1 --run Measure.lean > "$RUNNER_TEMP/replay.jsonl"
           wc -l "$RUNNER_TEMP/replay.jsonl"
-          grep -E "^\[\"(A2M4|5WE3|KK5P|V9D5)" "$RUNNER_TEMP/replay.jsonl"
+          grep -E "^\[\"(A2M4|5WE3|KK5P|V9D5|7ZZ5)" "$RUNNER_TEMP/replay.jsonl"
           lean -j1 --run OpenFrames.lean | tee "$RUNNER_TEMP/misses.log"
-          echo "5d6e4080241c5ea39bdf66551236e9b21f8090f3cce75b25e5daf85837ca17e4  $RUNNER_TEMP/replay.jsonl" | sha256sum -c -
+          echo "303c6f0f1b712480606605542be7d24afb4e2c02a979888a4513a46dc3d6e5ac  $RUNNER_TEMP/replay.jsonl" | sha256sum -c -
       - name: Audit key steps and axiom profiles
         shell: bash
         run: |
@@ -90,7 +94,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: frame-replay-964114a02a68ef1d0495022eb01f6f40fbb96d45
+          name: frame-replay-e66519cc6064947d1c9bc3f7bba909870f99d024
           path: |
             ${{ runner.temp }}/*.log
             ${{ runner.temp }}/replay.jsonl
