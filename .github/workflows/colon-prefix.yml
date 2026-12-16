@@ -10,9 +10,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - revision: 5b0c016fbd307f0a7176968812a56cd833398d6a
-            tree: 88f65f0078f36d02a239537d9b88c2da0627c556
-            label: pr533
+          - revision: e9ddb879f4a83ff3ff16ec7dcccb3cf900b6ce4e
+            tree: 5b59b54090f56eb4cddf33110b47e2bb4f7e8a58
+            label: pr534
     name: Check ${{ matrix.label }}
     runs-on: ubuntu-latest
     timeout-minutes: 100
@@ -62,7 +62,15 @@ jobs:
           open Tests.AdversarialInstantiation
           #print axioms P258.framesColonGapEmpty
           LEAN
-          if [[ '${{ matrix.label }}' == pr533 ]]; then echo '#print axioms P270.AnchorAlias.no_gap' >> "$RUNNER_TEMP/Evidence.lean"; fi
+          cat >> "$RUNNER_TEMP/Evidence.lean" <<'LEAN'
+          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          #print axioms saved_offset_of_allowed
+          #print axioms LineStartLanding.saved
+          #print axioms TKeyFrames0.stay
+          #print axioms TKeyStay0.at_top
+          #print axioms P276.off_owed
+          #eval P276.residual (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+          LEAN
           lake env lean "$RUNNER_TEMP/Evidence.lean"
           cp Tests/Guards/Proofs/FrameSource.lean "$RUNNER_TEMP/Source.lean"
           echo "#print axioms L4YAML.Tests.Guards.FrameSource.refuteBlock" >> "$RUNNER_TEMP/Source.lean"
