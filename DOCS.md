@@ -59795,4 +59795,8 @@ One build round each (floors); the flip restored its file identically before the
 
 **The edit.** Close the park at a continuation using its empty node or properties, then pop to the mapping. At an opening use the park's mapping entries at the landing, or the compact route at a dash or question mark. Keep the last token at property and value parks. A compact colon can satisfy `IndicatorResidue` even with valid frames (`- : a`), so the proof consumes the park.
 
+**Predictions, scored.** P1 held, `P279.frames` proves the state readings sufficient at any such step and `P279.g1` checks the split (24, 25, 0 misses). P2 held on the nested controls. P3 held, the second colon of `? a⏎: : z` misses. The corpus supplies no invariant for arbitrary states.
+
+**Censuses.** The extra root wrapper added one preprocess edge. Generalizing the existing landing lemma to `colonOpen_of_landing` lets the root and nested cases share the same dispatch. `ColonOpenSide` adds one definition to the unreached serialization campaign. No scanner change.
+
 **NEXT — explicit values.** Preserve the explicit entry's value route through the first colon of `? a⏎: : z`.

@@ -9,12 +9,12 @@ jobs:
     env:
       LEAN_NUM_THREADS: 4
       BASE: 5daabd7b43dce34064fa0eefa2582e3820e3ed49
-      TARGET: d9c39e6bfa655f844af3b1fad494c1e2bdb5478a
-      TREE: 34a41b94a677a4a3723282333bc59961633981fe
+      TARGET: 03d9851ca60f7d91518b02ebd631e8d392cbacb2
+      TREE: 4a6f13784982e065468308eb15e7455de16600a4
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d9c39e6bfa655f844af3b1fad494c1e2bdb5478a
+          ref: 03d9851ca60f7d91518b02ebd631e8d392cbacb2
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake/build/lib
-          key: lean-436-flow-d9c39e6bfa655f844af3b1fad494c1e2bdb5478a
+          key: lean-436-flow-03d9851ca60f7d91518b02ebd631e8d392cbacb2
           restore-keys: |
             lean-436-flow-cb1134fd59b901c2cf8972c227007f6340b26fc5
             lean-436-flow-
@@ -51,7 +51,7 @@ jobs:
       - uses: actions/cache/save@v4
         with:
           path: .lake/build/lib
-          key: lean-436-flow-d9c39e6bfa655f844af3b1fad494c1e2bdb5478a
+          key: lean-436-flow-03d9851ca60f7d91518b02ebd631e8d392cbacb2
       - name: Axioms and corpus
         shell: bash
         run: |
@@ -60,7 +60,6 @@ jobs:
           open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
           open Tests.AdversarialInstantiation
           #print axioms colonOpen_of_landing
-          #print axioms rootColon_of_landing
           #print axioms colonOpen_of_frames0
           #print axioms colonStay_of_finished
           #print axioms colonStay_of_frames0
@@ -105,7 +104,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: self-d9c39e6bfa655f844af3b1fad494c1e2bdb5478a
+          name: self-03d9851ca60f7d91518b02ebd631e8d392cbacb2
           path: |
             ${{ runner.temp }}/*.log
             docs/reports/stats.json

@@ -4393,33 +4393,6 @@ lemma colonOpen_of_landing {sp_start sp_block sp_scan sp_mid sp_prep : SurfPos}
   exact ⟨false, _, sp', _, _, _, hS', by rw [h_lv]; exact hP', hcorr', nofun,
     (fun hd => by rw [h_nd'] at hd; cases hd), h_base', h_mono', lineStart_of_indicator h_pre h_c⟩
 
-/-- **The root `:` at a landing**: a `:` on a fresh key at a line's indentation, right of the top
-level and with no `?` pending on another line, opens a mapping level at its column `k` on an empty key
-(`[195]`'s `e-node`) and parks behind the indicator; the level's frame is `mapOpen` over the park's
-node route at the landing.  The saved key's slots are the scanner's `AllKeysPlaceholderInv`. -/
-lemma rootColon_of_landing {sp_start sp_block sp_scan sp_node sp_mid sp_prep : SurfPos}
-    {sc s_prep s' : ScannerState} {ev_c ev : List Event}
-    (hS : TSLYamlStream sp_start sc sp_block ev_c ev [])
-    (h_corr : ScannerSurfCorr sc sp_scan) (h0 : sc.flowLevel = 0)
-    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
-    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
-    (h_akpi : L4YAML.Proofs.ScannerPlainScalarValid.AllKeysPlaceholderInv sc)
-    (h_poss : s_prep.simpleKey.possible = true) (h_pcol : s_prep.simpleKey.pos.col = s_prep.col)
-    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
-    (h_c : IndicatorStep s_prep s' ':')
-    (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
-    (h_ssl : SSLComments sp_node sp_mid) (h_col : sp_mid.col = 0)
-    (h_ws : GStar SSWhite sp_mid sp_prep) (h_suf : sp_mid.chars <:+ sp_scan.chars)
-    (h_right : s_prep.currentIndent < (s_prep.col : Int))
-    (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line)
-    (h_node : ∀ sp_m ev_n, TBlockNode 0 .blockIn sp_node sp_m ev_n →
-      TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_m (ev_c ++ ev ++ ev_n)) :
-    TFrames0At sp_start sc s' := by
-  exact colonOpen_of_landing hS h_corr h0 h_base h_mono h_akpi h_poss h_pcol h_pre h_c
-    hcorr_prep h_col h_ws h_suf h_right h_nek (fun sp_end ev' h => h_node _ _ (by
-      simpa using TBlockNode.blockMap 0 .blockIn s_prep.col _ _ _ _ [] ev' (.none _) h_ssl
-        (by simpa using h)))
-
 /-- Only a finished node or a same-line property or value can still owe an opening. -/
 @[expose] def ColonOpenSide (sc p : ScannerState) : Prop :=
   sc.allowDirectives = false ∧ (NodeLast sc ∨
@@ -4459,6 +4432,10 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
   cases bT with
   | true => rw [h_bdp rfl] at h_dpsc; cases h_dpsc
   | false =>
+  have root {a b e : SurfPos} {es : List Event} (hs : SSLComments a b)
+      (hm : TBlockMapEntries s_prep.col b e es) : TBlockNode 0 .blockIn a e es := by
+    simpa using TBlockNode.blockMap 0 .blockIn s_prep.col _ _ _ _ [] es (.none _) hs
+      (by simpa using hm)
   have real (h : sc.tokens.back?.any (·.val.isNodeProperty) = true ∨
       sc.tokens.back?.map (·.val) = some .value) : L4YAML.Proofs.FlowAdjacency.LastTokenReal sc.tokens := by
     cases hb : sc.tokens.back? with
@@ -4507,12 +4484,12 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     obtain rfl := ScannerSurfCorr_unique hcorr_prep h_corr_p
     obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [h_pk]; simp)
     rcases h_disj with ⟨h_ssl, h_col', -⟩ | ⟨-, h, -⟩
-    · exact .inl (rootColon_of_landing hS h_corr h0 h_base h_mono h_akpi (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).1
+    · exact .inl (colonOpen_of_landing hS h_corr h0 h_base h_mono h_akpi (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).1
         (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).2 h_pre h_c
-        hcorr_prep h_ssl h_col' h_ws h_suf h_right h_nek
+        hcorr_prep h_col' h_ws h_suf h_right h_nek
         (fun sp_m ev_n h => by
           rw [h_lv0]; exact .bottom _ _ (fun hd => by
-          simpa using TLYamlStream.bareRoute h_nodoc sp_m ev_n h (hd _ h_corr))))
+          simpa using TLYamlStream.bareRoute h_nodoc sp_m ev_n (root h_ssl h) (hd _ h_corr))))
     · exact absurd h_col h
   | pendingDocEnd _ _ _ h_marker h_line h_next hd hk =>
     have h_lv0 := h_e hd
@@ -4522,14 +4499,15 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     obtain rfl := ScannerSurfCorr_unique hcorr_prep h_corr_p
     obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [h_pk]; simp)
     rcases h_disj with ⟨h_ssl, h_col', -⟩ | ⟨rfl, -⟩
-    · exact .inl (rootColon_of_landing hS h_corr h0 h_base h_mono h_akpi (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).1
+    · exact .inl (colonOpen_of_landing hS h_corr h0 h_base h_mono h_akpi (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).1
         (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).2 h_pre h_c
-        hcorr_prep (L4YAML.Proofs.StreamAccum.sslComments_refl_of_col0 h_col') h_col' h_ws
+        hcorr_prep h_col' h_ws
         (List.suffix_refl _ |>.trans h_suf) h_right h_nek
         (fun sp_m ev_n h => by
           rw [h_lv0]
           exact .bottom _ _ (fun hd => by
-            simpa using TLYamlStream.suffixRoute hS.stream h_marker h_ssl sp_m ev_n h
+            simpa using TLYamlStream.suffixRoute hS.stream h_marker h_ssl sp_m ev_n
+              (root (L4YAML.Proofs.StreamAccum.sslComments_refl_of_col0 h_col') h)
               (docFree_read h_corr hcorr_prep hnb (sslComments_suffix h_ssl) (whites_shape h_ws) hd))))
     · exact (L4YAML.Proofs.LineOpenGuard.LineTailSuffix.no_content_across_whites h_line h_ws
         (L4YAML.Proofs.LineOpenGuard.head_of_peek hcorr_prep h_pk) (by decide) (by decide) (by decide)).elim
@@ -4541,10 +4519,10 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [h_pk]; simp)
     rcases h_disj with ⟨h_ssl, h_col', h_save⟩ | ⟨-, -, h_pay, -⟩
     · have h_sv := h_save (by rw [h_corr.col_eq]; exact h_mark.2.2.2) h_noflow
-      exact .inl (rootColon_of_landing hS h_corr h0 h_base h_mono h_akpi h_sv.1 h_sv.2.1 h_pre h_c hcorr_prep
-        h_ssl h_col' h_ws h_suf h_right h_nek
+      exact .inl (colonOpen_of_landing hS h_corr h0 h_base h_mono h_akpi h_sv.1 h_sv.2.1 h_pre h_c hcorr_prep
+        h_col' h_ws h_suf h_right h_nek
         (fun sp_m ev_n h => by
-          simpa using h_doc sp_m ev_n (TAlt.left _ _ _ h)))
+          simpa using h_doc sp_m ev_n (TAlt.left _ _ _ (root h_ssl h))))
     · exact (L4YAML.Proofs.StreamAccum.dispatch_refutes_sameLine h_floor.1 h_mark.1 (Or.inr (Or.inl h_mark.2.1))
         (L4YAML.Proofs.StreamAccum.preprocess_preserves_implicitValueLine sc s_prep ':' h_pre)
         (L4YAML.Proofs.StreamAccum.preprocess_preserves_docStartLine sc s_prep ':' h_pre)
