@@ -6,6 +6,17 @@ permissions:
   contents: read
 jobs:
   qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - revision: 7fddd188e4812393d69a12dd5ccfde30178520e4
+            tree: cbb995f3fe9183390ee23d8059575331099cf04c
+            label: pr523
+          - revision: 53757181e767d4bd418760b6d90192877579dcd0
+            tree: 88f65f0078f36d02a239537d9b88c2da0627c556
+            label: pr533
+    name: Check ${{ matrix.label }}
     runs-on: ubuntu-latest
     timeout-minutes: 100
     env:
@@ -14,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0924f159b470133124b4b2c3c0d9ddbefac459dd
+          ref: ${{ matrix.revision }}
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -26,52 +37,40 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake/build/lib
-          key: colon-679-0924f159b470133124b4b2c3c0d9ddbefac459dd
+          key: colon-679-${{ matrix.revision }}
           restore-keys: |
-            colon-679-full-adac9555
+            colon-679-full-2b5169d3
             colon-679-full-
             colon-679-6e7c6340
             colon-679-
             lean-436-flow-
       - name: Verify revision and build changed modules
         run: |
-          test "$(git rev-parse HEAD)" = 0924f159b470133124b4b2c3c0d9ddbefac459dd
-          test "$(git rev-parse HEAD^{tree})" = 66728b523cb7f910de571f2641baff851b46b96a
+          test "$(git rev-parse HEAD)" = ${{ matrix.revision }}
+          test "$(git rev-parse HEAD^{tree})" = ${{ matrix.tree }}
           git diff --check "$BASE" HEAD
           git diff --stat "$BASE" HEAD
-          lake build Tests.AdversarialInstantiation Tests.Guards.Proofs.FrameSource Tests.Guards.Proofs.FrameCoverage > "$RUNNER_TEMP/modules.log" 2>&1 || { grep -A10 '^error:' "$RUNNER_TEMP/modules.log" | head -180; tail -12 "$RUNNER_TEMP/modules.log"; exit 1; }
+          lake build Tests.AdversarialInstantiation Tests.Guards.Proofs.FrameSource > "$RUNNER_TEMP/modules.log" 2>&1 || { grep -A10 '^error:' "$RUNNER_TEMP/modules.log" | head -180; tail -12 "$RUNNER_TEMP/modules.log"; exit 1; }
           tail -1 "$RUNNER_TEMP/modules.log"
       - uses: actions/cache/save@v4
         if: always()
         with:
           path: .lake/build/lib
-          key: colon-679-0924f159b470133124b4b2c3c0d9ddbefac459dd
+          key: colon-679-${{ matrix.revision }}
       - name: Trace and colon evidence
         run: |
           cat > "$RUNNER_TEMP/Evidence.lean" <<'LEAN'
-          import Tests.Guards.Proofs.FrameCoverage
-          open Tests.AdversarialInstantiation L4YAML L4YAML.Scanner
-          #eval P276.residual P287.corpus
-          #eval P286.tally P287.corpus
-          #eval ["", "a", "a: b", "a: b\nc: d", "a:\n  b: c", ": a", ": a\n: b", "- : a", "? a\n: : z", "[x]"].map P287.checked
-          #print axioms P287.continuing
-          #print axioms P287.nested
-          #print axioms P287.mapping
-          #print axioms P287.gap
-          #print axioms P287.trace
-          #print axioms P287.covers
-          #print axioms P287.self_saved_of_mem
-          #eval P287.inputs.length
-          #print axioms P287.colon_frames
-          #print axioms P287.colon_of_mem
-          #print axioms P287.flow_checks
-          #print axioms P287.flow_gap
-          #eval P287.flowInputs.map P287.checked
-          #eval P258.colons P287.corpus
-          #print axioms P286.frames
-          #print axioms P276.off_owed
+          import Tests.Guards.Proofs.FrameSource
+          import Tests.AdversarialInstantiation
+          open Tests.AdversarialInstantiation
+          #print axioms P258.framesColonGapEmpty
           LEAN
+          if [[ '${{ matrix.label }}' == pr533 ]]; then echo '#print axioms P270.AnchorAlias.no_gap' >> "$RUNNER_TEMP/Evidence.lean"; fi
           lake env lean "$RUNNER_TEMP/Evidence.lean"
+          cp Tests/Guards/Proofs/FrameSource.lean "$RUNNER_TEMP/Source.lean"
+          echo "#print axioms L4YAML.Tests.Guards.FrameSource.refuteBlock" >> "$RUNNER_TEMP/Source.lean"
+          echo "#print axioms L4YAML.Tests.Guards.FrameSource.refuteFlow" >> "$RUNNER_TEMP/Source.lean"
+          lake env lean "$RUNNER_TEMP/Source.lean"
       - name: Build and census
         run: |
           lake build > "$RUNNER_TEMP/build.log" 2>&1 || { grep -A6 '^error:' "$RUNNER_TEMP/build.log" | head -140; tail -16 "$RUNNER_TEMP/build.log"; exit 1; }
@@ -81,7 +80,7 @@ jobs:
         if: always()
         with:
           path: .lake/build/lib
-          key: colon-679-full-0924f159b470133124b4b2c3c0d9ddbefac459dd
+          key: colon-679-full-${{ matrix.revision }}
       - name: Native verification
         run: |
           mkdir -p docs/reports
@@ -111,7 +110,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: colon-679-0924f159b470133124b4b2c3c0d9ddbefac459dd
+          name: colon-679-${{ matrix.revision }}
           path: |
             ${{ runner.temp }}/*.log
             docs/reports/*.json
