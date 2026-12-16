@@ -306,8 +306,9 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Re-pinned at item 679: `levelsOf_nil_of_top`, `KeyStayResidue.keyResidue` and the definition `KeyStayResidue` in
 -- (population +3, thm +2, def +1, unreached +3, A-campaign +3), called by `keyEntryStay_of_frames0` and
 -- `flowKeyOn_open`; A-orphan unchanged.
+-- Item 680: ColonOpenSide adds one serialization definition. The generalized landing replaces the root lemma.
 def expectedDeadCensus : String :=
-  "population=14679 thm=10658 def=2618 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6326 thm=4525 A-campaign=1503 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14680 thm=10658 def=2619 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6327 thm=4525 A-campaign=1504 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

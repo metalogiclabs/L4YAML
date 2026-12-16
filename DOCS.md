@@ -59881,3 +59881,17 @@ One build round each (floors); the flip restored its file identically before the
 **Gates.**  `lake build` exit 0, 2671 jobs; 35 lines of the log mention a warning (a grep count).  Pins: `DeadDeclarationCensus.expectedDeadCensus` population 14676 → 14679, thm +2, def +1, unreached +3, A-campaign +3, A-orphan 92; no other pin.  Axioms: `levelsOf_nil_of_top` `[propext, Quot.sound]`; `keyEntry_of_finished`, `KeyStayResidue`, `KeyStayResidue.keyResidue`, `keyEntryStay_of_frames0`, `KeyOwed`, `not_keyOwed`, `FramesKeyGap`, `FramesColonGap` the standard three; `keyStay_of_frames0`, `flowKeyStay_of_frames0`, `flowKeyOn_open`, `colonKey_of_content`, `FramesKeyGap.framesFlowGap`, `FramesColonGap.framesKeyGap`, `P278.colonKey_of_clear` the standard three and the inherited `native_decide` sites; `P278.top_of` `[propext, Quot.sound]`; `P278.topB`, `clearB`, `clear_sound`, `g1`, `g2`, `P279.stay`, `g1`, `g2`, `P279Test.testKeyStay` the standard three or fewer.  `adversarialinstantiation` 65535/65535; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0; `check-hygiene` 0 sorries, 0 unvalidated axioms; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census green, all on the final tree but for this paragraph.
 
 **NEXT — the compact key, then the gap's instance.**  (1) The 8 keys on the park's line: `KeyWhiteRun` read against `keyEntry_of_compact` behind `-` / `?` (4) and against the property's saved key (4); the side guarded by the park that leaves it or consumed.  (2) The 6 keys behind a flow close read against `FlowKeyOn`.  (3) `FramesColonGap` at `a: b`: `KR` / `KS` chosen and the block field proved for the input's steps over `clear_sound`, the `:` step with pull request #534's lemmas.  (4) Item 663's NEXT (3) and (4) stand as written.
+
+### Item 680 (2026-12-16)
+
+**Self-saved block colons.** Item 659's 24 continuing and 25 opening cases, through the two frame producers feeding `keyColon_of_colonKey` and the 7.7 scan-to-trace direction. Items 676 and 679 belong to #534 and #541.
+
+**Predictions.** P1 both routes cover the 49 corpus self-saves. P2 the same readings suffice for nested landings. P3 the opening after a same-line explicit value is outside them.
+
+**The edit.** Close the park at a continuation using its empty node or properties, then pop to the mapping. At an opening use the park's mapping entries at the landing, or the compact route at a dash or question mark. Keep the last token at property and value parks. A compact colon can satisfy `IndicatorResidue` even with valid frames (`- : a`), so the proof consumes the park.
+
+**Predictions, scored.** P1 held, `P280.frames` proves the state readings sufficient at any such step and `P280.g1` checks the split (24, 25, 0 misses). P2 held on the nested controls. P3 held, the second colon of `? a⏎: : z` misses. The corpus supplies no invariant for arbitrary states.
+
+**Censuses.** The extra root wrapper added one preprocess edge. Generalizing the existing landing lemma to `colonOpen_of_landing` lets the root and nested cases share the same dispatch. `ColonOpenSide` adds one definition to the unreached serialization campaign. No scanner change.
+
+**NEXT — explicit values.** Preserve the explicit entry's value route through the first colon of `? a⏎: : z`.
