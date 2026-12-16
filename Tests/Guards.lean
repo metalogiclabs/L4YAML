@@ -10,6 +10,7 @@ import Tests.Guards.Proofs.DocStartLiveAxioms
 import Tests.Guards.Proofs.DocStartLiveInvAxioms
 import Tests.Guards.Proofs.FlowSyncAxioms
 import Tests.Guards.Proofs.FrameSource
+import Tests.Guards.Proofs.FrameCoverage
 import Tests.Guards.Proofs.MarkedSlotsEnclosing
 import Tests.Guards.Proofs.MarkedColsDomain
 import Tests.Guards.Proofs.ScannerShapeAxioms

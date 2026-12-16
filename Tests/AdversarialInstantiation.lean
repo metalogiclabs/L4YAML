@@ -37430,25 +37430,6 @@ def inputs : List String :=
   ["? &a\n: *a", "? [a]\n: {b: c}", "? \"a\"\n: 'b'", "? a\n b\n: c"]
 #guard (corpus.filter fun input => P281.tally [input] != (0, 0, 0)) == inputs
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 32000 in
-lemma covers : inputs.all (checkedBy selfStep) = true := by
-  simp only [inputs, List.all_append, Bool.and_eq_true]
-  repeat' apply And.intro
-  all_goals as_aux_lemma => decide +kernel
-
-/-- For any reachable step on these inputs, the scan supplies the route.
-No caller has to assume a successful guard at the colon. -/
-lemma self_saved_of_mem {input : String} (mem : input ∈ inputs)
-    {s p t : ScannerState} (path : ScanPrefix input s)
-    (hf : TFrames0 ⟨input.toList, 0⟩ s)
-    (hz : s.flowLevel = 0) (h : scanNextToken s = .ok (some t))
-    (hp : scanNextToken_preprocess s = .ok (some (p, ':')))
-    (hi : IndicatorStep p t ':') (he : p.simpleKey.pos.offset = p.offset) :
-    TFrames0 ⟨input.toList, 0⟩ t :=
-  self_saved (List.all_eq_true.mp covers input mem) path hf hz h hp hi he
-
-
 lemma gap {input : String} (ok : checked input = true) :
     FramesColonGap (fun _ => False) (fun _ => False) input where
   block := fun s t h h0 ht hd hf _ path => by
