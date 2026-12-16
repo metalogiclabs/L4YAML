@@ -10,11 +10,11 @@ jobs:
     timeout-minutes: 100
     env:
       LEAN_NUM_THREADS: 4
-      BASE: 5c6cae0ef151d60ec220309b22192ff082df015f
+      BASE: c97ad22c0795ebda59ac9d03b42a0a2585defed3
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0a036d7c9f1a2c7f1a84cedbfa09e3675f188696
+          ref: adac9555723ecc4bd10ec41ade7fcda419c3e419
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -26,17 +26,17 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake/build/lib
-          key: colon-679-0a036d7c9f1a2c7f1a84cedbfa09e3675f188696
+          key: colon-679-adac9555723ecc4bd10ec41ade7fcda419c3e419
           restore-keys: |
-            colon-679-full-7077b61d
+            colon-679-full-
             colon-679-full-
             colon-679-6e7c6340
             colon-679-
             lean-436-flow-
       - name: Verify revision and build changed modules
         run: |
-          test "$(git rev-parse HEAD)" = 0a036d7c9f1a2c7f1a84cedbfa09e3675f188696
-          test "$(git rev-parse HEAD^{tree})" = f68cdd439b43cbabb093ffeb6974003a8b38146f
+          test "$(git rev-parse HEAD)" = adac9555723ecc4bd10ec41ade7fcda419c3e419
+          test "$(git rev-parse HEAD^{tree})" = a23a247190feb0ca1767af49b8c028d6404d1d20
           git diff --check "$BASE" HEAD
           git diff --stat "$BASE" HEAD
           lake build Tests.AdversarialInstantiation Tests.Guards.Proofs.FrameSource Tests.Guards.Proofs.FrameCoverage > "$RUNNER_TEMP/modules.log" 2>&1 || { grep -A10 '^error:' "$RUNNER_TEMP/modules.log" | head -180; tail -12 "$RUNNER_TEMP/modules.log"; exit 1; }
@@ -45,25 +45,25 @@ jobs:
         if: always()
         with:
           path: .lake/build/lib
-          key: colon-679-0a036d7c9f1a2c7f1a84cedbfa09e3675f188696
+          key: colon-679-adac9555723ecc4bd10ec41ade7fcda419c3e419
       - name: Trace and colon evidence
         run: |
           cat > "$RUNNER_TEMP/Evidence.lean" <<'LEAN'
           import Tests.Guards.Proofs.FrameCoverage
           open Tests.AdversarialInstantiation L4YAML L4YAML.Scanner
-          #eval P276.residual P282.corpus
-          #eval P281.tally P282.corpus
-          #eval ["", "a", "a: b", "a: b\nc: d", "a:\n  b: c", ": a", ": a\n: b", "- : a", "? a\n: : z", "[x]"].map P282.checked
-          #print axioms P282.continuing
-          #print axioms P282.nested
-          #print axioms P282.mapping
-          #print axioms P282.gap
-          #print axioms P282.trace
-          #print axioms P282.covers
-          #print axioms P282.self_saved_of_mem
-          #eval P282.inputs.length
-          #print axioms P282.self_saved
-          #print axioms P281.frames
+          #eval P276.residual P285.corpus
+          #eval P284.tally P285.corpus
+          #eval ["", "a", "a: b", "a: b\nc: d", "a:\n  b: c", ": a", ": a\n: b", "- : a", "? a\n: : z", "[x]"].map P285.checked
+          #print axioms P285.continuing
+          #print axioms P285.nested
+          #print axioms P285.mapping
+          #print axioms P285.gap
+          #print axioms P285.trace
+          #print axioms P285.covers
+          #print axioms P285.self_saved_of_mem
+          #eval P285.inputs.length
+          #print axioms P285.self_saved
+          #print axioms P284.frames
           #print axioms P276.off_owed
           LEAN
           lake env lean "$RUNNER_TEMP/Evidence.lean"
@@ -76,7 +76,7 @@ jobs:
         if: always()
         with:
           path: .lake/build/lib
-          key: colon-679-full-0a036d7c9f1a2c7f1a84cedbfa09e3675f188696
+          key: colon-679-full-adac9555723ecc4bd10ec41ade7fcda419c3e419
       - name: Native verification
         run: |
           mkdir -p docs/reports
@@ -106,7 +106,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: colon-679-0a036d7c9f1a2c7f1a84cedbfa09e3675f188696
+          name: colon-679-adac9555723ecc4bd10ec41ade7fcda419c3e419
           path: |
             ${{ runner.temp }}/*.log
             docs/reports/*.json
