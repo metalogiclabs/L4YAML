@@ -1,0 +1,151 @@
+name: Verify later mapping keys
+on:
+  push:
+    branches: [test/qualify-later-mapping-keys]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      LEAN_NUM_THREADS: 4
+      BASE: 3ef3cd8fd1c281b64eaf28fec5703f02b3c431db
+      TARGET: cc00063c88aaebacfd239a65d8a8b1f8aaed9d72
+      TREE: abdc3dfa34cfb6636d4f46193bd457e72d53fc6d
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify exact candidate
+        run: |
+          echo "f61ac31c62242321e4b81eea434c80d8a8947139492b8b8b5b70c75a1408ac78  later.bundle" | sha256sum -c -
+          git bundle verify later.bundle
+          git fetch --no-recurse-submodules ./later.bundle HEAD
+          git checkout --detach "$TARGET"
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          git merge-base --is-ancestor "$BASE" HEAD
+          test "$(git rev-parse HEAD^{tree})" = "$TREE"
+          git show -s --format='%H %T %P'
+          git diff --check "$BASE" HEAD
+          git diff --stat "$BASE" HEAD
+      - name: Install pinned Lean
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: .lake/build/lib
+          key: lean-436-flow-cc00063c88aaebacfd239a65d8a8b1f8aaed9d72
+          restore-keys: |
+            lean-436-flow-c16b8f1bed4e33743a5b1fca801d395cabd4fd69
+            lean-436-flow-
+      - name: Full build and guard readings
+        run: |
+          lean --version
+          lake build Tests.AdversarialInstantiation > "$RUNNER_TEMP/module.log" 2>&1 || { grep -A6 "^error:" "$RUNNER_TEMP/module.log" | head -140; tail -20 "$RUNNER_TEMP/module.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/module.log"
+          lake build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -120 "$RUNNER_TEMP/build.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/build.log"
+          grep -c '^warning:' "$RUNNER_TEMP/build.log" || true
+          grep -E 'DispatchPrice prodTyped|ParkGapWidth pop=' "$RUNNER_TEMP/build.log" || true
+          lake build tests demo limittests suiterunner tryparse eventscore collect-stats
+      - uses: actions/cache/save@v4
+        with:
+          path: .lake/build/lib
+          key: lean-436-flow-cc00063c88aaebacfd239a65d8a8b1f8aaed9d72
+      - name: Axioms and corpus
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/Mapping.lean" <<'LEAN'
+          import Tests.AdversarialInstantiation
+          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          open Tests.AdversarialInstantiation
+          #print axioms saved_offset_of_allowed
+          #print axioms LineStartLanding.saved
+          #print axioms TKeyFrames0.stay
+          #print axioms TKeyStay0.at_top
+          #print axioms ColonOwed
+          #print axioms keyColon_of_colonKey
+          #print axioms P276.off_owed
+          #print axioms P276.residual
+          #print axioms P276.g1
+          #print axioms keyEntry_of_finished
+          #print axioms keyEntryStay_of_frames0
+          #print axioms keyStay_of_frames0
+          #print axioms flowKeyStay_of_frames0
+          #print axioms KeyOwed
+          #print axioms not_keyOwed
+          #print axioms colonKey_of_content
+          #print axioms FramesColonGap.framesKeyGap
+          #print axioms P279.later_sound
+          #print axioms P279.colonKey_of_checked
+          #eval P279.later (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+          #eval P279.g1
+          #eval P279.g2
+          #eval P271.corpus
+          #eval P276.residual (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+          open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TraceOf
+          open L4YAML.Proofs.IndentStackCover (FrameLevel)
+          def selfRoutes (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+            let mut r := (0, 0, 0, 0, 0, 0)
+            for s in rows do
+              match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+              | some sts =>
+                for (pre, post) in sts do
+                  if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
+                    match scanNextToken_preprocess pre with
+                    | .ok (some (p, _)) =>
+                      if p.simpleKey.pos.offset == p.offset then
+                        let b (x : Bool) : Nat := if x then 1 else 0
+                        let (n, stay, miss, q, push, free) := r
+                        let low := decide ((p.col : Int) ≤ p.currentIndent)
+                        let top := decide ((levelsOf p).head? = some (FrameLevel.map p.col))
+                        let pending := p.explicitKeyLine.any (· != p.line)
+                        r := (n+1, stay + b (low && top), miss + b (low && !top),
+                          q + b (!low && pending), push + b (!low && !pending), free + b (P269.free pre))
+                    | _ => pure ()
+              | none => pure ()
+            return r
+          #eval selfRoutes (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+          #eval selfRoutes ["? a\n: b", "a: b", ": b"]
+          LEAN
+          lake env lean "$RUNNER_TEMP/Mapping.lean" | tee "$RUNNER_TEMP/colon.log"
+      - name: Native tests and hygiene
+        run: |
+          lake exe adversarialinstantiation > "$RUNNER_TEMP/adversarial.log" 2>&1 || { tail -30 "$RUNNER_TEMP/adversarial.log"; exit 1; }
+          tail -5 "$RUNNER_TEMP/adversarial.log"
+          mkdir -p docs/reports
+          lake run run-all-tests -- docs/reports > "$RUNNER_TEMP/native.log" 2>&1 || { tail -70 "$RUNNER_TEMP/native.log"; exit 1; }
+          grep -i 'Adversarial Instantiation' "$RUNNER_TEMP/native.log" | tail -4 || true
+          tail -25 "$RUNNER_TEMP/native.log"
+          lake exe suiterunner > "$RUNNER_TEMP/suite.log"
+          tail -5 "$RUNNER_TEMP/suite.log"
+          lake exe eventscore > "$RUNNER_TEMP/event.log"
+          tail -10 "$RUNNER_TEMP/event.log"
+          lake exe collect-stats
+          lake run check-hygiene -- docs/reports/stats.json
+      - name: Repository gates
+        run: |
+          rm -f .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.{olean,trace}
+          lake build L4YAML.Proofs.Production.StreamAccum > /tmp/fresh.log 2>&1 || { tail -60 /tmp/fresh.log; exit 1; }
+          failed=0
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-serialization-proofs check-gate-vocab check-pack-births check-scripts-lean; do
+            lake run "$gate" || failed=1
+          done
+          lake run census-dashboard -- --check || failed=1
+          lake run census-dashboard -- --diff "$BASE" || failed=1
+          lake run dead-census -- --check || failed=1
+          git diff --exit-code HEAD -- L4YAML Tests || failed=1
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mapping-keys-cc00063c88aaebacfd239a65d8a8b1f8aaed9d72
+          path: |
+            ${{ runner.temp }}/*.log
+            docs/reports/stats.json
