@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 4
       BASE: 0a7ab1a4378c323b77fcabd8e63ece79fe71e88c
-      TARGET: 1bc4671984bd947d96195059d84c38c231d03bbc
-      TREE: f6951937ea721d17f0f4382a557369742210beee
+      TARGET: e2ebbb9cb22858a0ce3b2618c74d7c66cd9d5c9e
+      TREE: fd8187c0d7c58ed796d6471d1aacbee0db9654ed
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - name: Verify exact candidate
         run: |
-          echo "884581e5a5c56683371c99803d5976babce23e832ecf105f5503cde448420ba3  later.bundle" | sha256sum -c -
+          echo "579e25b6bd541b5459a955add2fcabc19edad0f171a117b6c10abb12a4212522  later.bundle" | sha256sum -c -
           git bundle verify later.bundle
           git fetch --no-recurse-submodules ./later.bundle HEAD
           git checkout --detach "$TARGET"
@@ -55,7 +55,7 @@ jobs:
       - uses: actions/cache/save@v4
         with:
           path: .lake/build/lib
-          key: lean-436-frames-1bc4671984bd947d96195059d84c38c231d03bbc
+          key: lean-436-frames-e2ebbb9cb22858a0ce3b2618c74d7c66cd9d5c9e
       - name: Check frame preservation and all-trace proofs
         shell: bash
         run: |
@@ -108,7 +108,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: frame-replay-1bc4671984bd947d96195059d84c38c231d03bbc
+          name: frame-replay-e2ebbb9cb22858a0ce3b2618c74d7c66cd9d5c9e
           path: |
             ${{ runner.temp }}/*.log
             ${{ runner.temp }}/replay.jsonl
