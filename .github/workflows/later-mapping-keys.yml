@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 4
       BASE: 0a7ab1a4378c323b77fcabd8e63ece79fe71e88c
-      TARGET: 241d0d37f9a30f49136294e4e2dce087b87c6810
-      TREE: 76d5ecb2cc7e8802f29931efe95d5203e6172096
+      TARGET: 1bc4671984bd947d96195059d84c38c231d03bbc
+      TREE: f6951937ea721d17f0f4382a557369742210beee
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - name: Verify exact candidate
         run: |
-          echo "3cb2800560b4490864c9e8437e3b64e45aa89db9ea1a781d2200727b11edf3ec  later.bundle" | sha256sum -c -
+          echo "884581e5a5c56683371c99803d5976babce23e832ecf105f5503cde448420ba3  later.bundle" | sha256sum -c -
           git bundle verify later.bundle
           git fetch --no-recurse-submodules ./later.bundle HEAD
           git checkout --detach "$TARGET"
@@ -42,16 +42,20 @@ jobs:
         with:
           path: .lake/build/lib
           key: lean-436-frames-d8dafd0cd1fc6638c0c45e61a7a165547c7ed024
-      - name: Verify identical library and test modules
-        shell: bash
+      - name: Full build and guard readings
         run: |
-          git diff --exit-code d8dafd0cd1fc6638c0c45e61a7a165547c7ed024 HEAD -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json
-          test -z "$(git diff "$BASE" HEAD -- L4YAML/Proofs/Serialization/TraceOf/Converse.lean)"
-          if [ "${{ steps.pinned.outputs.cache-hit }}" != true ]; then
-            lake build Tests.AdversarialInstantiation Tests.SuiteRunner.Meta > "$RUNNER_TEMP/module.log" 2>&1 || { tail -100 "$RUNNER_TEMP/module.log"; exit 1; }
-          fi
-          test -s .lake/build/lib/lean/Tests/AdversarialInstantiation.olean
-          test -s .lake/build/lib/lean/Tests/SuiteRunner/Meta.olean
+          lean --version
+          lake build Tests.AdversarialInstantiation > "$RUNNER_TEMP/module.log" 2>&1 || { grep -A6 "^error:" "$RUNNER_TEMP/module.log" | head -140; tail -20 "$RUNNER_TEMP/module.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/module.log"
+          lake build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -120 "$RUNNER_TEMP/build.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/build.log"
+          grep -c '^warning:' "$RUNNER_TEMP/build.log" || true
+          grep -E 'DispatchPrice prodTyped|ParkGapWidth pop=' "$RUNNER_TEMP/build.log" || true
+          lake build tests demo limittests suiterunner tryparse eventscore collect-stats
+      - uses: actions/cache/save@v4
+        with:
+          path: .lake/build/lib
+          key: lean-436-frames-1bc4671984bd947d96195059d84c38c231d03bbc
       - name: Check frame preservation and all-trace proofs
         shell: bash
         run: |
@@ -66,18 +70,45 @@ jobs:
           export LEAN_PATH="$PWD/.lake/build/lib/lean:$PWD"
           lean -j1 --run Measure.lean > "$RUNNER_TEMP/replay.jsonl"
           wc -l "$RUNNER_TEMP/replay.jsonl"
-          grep "^\[\"6PBE" "$RUNNER_TEMP/replay.jsonl"
+          grep -E "^\[\"(BU8L|F2C7)" "$RUNNER_TEMP/replay.jsonl"
           lean -j1 --run OpenFrames.lean | tee "$RUNNER_TEMP/misses.log"
-          echo "dc3c28d61ae941c8d91026aa2dda851929480cfe1d9dca1bd360798e0c734bdb  $RUNNER_TEMP/replay.jsonl" | sha256sum -c -
+          echo "030686561aa3cf0f7e55aa4d79c05068c85cca832e33979e05ba2809f8ec9417  $RUNNER_TEMP/replay.jsonl" | sha256sum -c -
       - name: Audit key steps and axiom profiles
         shell: bash
         run: |
           export LEAN_PATH="$PWD/.lake/build/lib/lean:$PWD"
           lean -j1 AuditKeys.lean | tee "$RUNNER_TEMP/keys.log"
+      - name: Native tests and hygiene
+        run: |
+          lake exe adversarialinstantiation > "$RUNNER_TEMP/adversarial.log" 2>&1 || { tail -30 "$RUNNER_TEMP/adversarial.log"; exit 1; }
+          tail -5 "$RUNNER_TEMP/adversarial.log"
+          mkdir -p docs/reports
+          lake run run-all-tests -- docs/reports > "$RUNNER_TEMP/native.log" 2>&1 || { tail -70 "$RUNNER_TEMP/native.log"; exit 1; }
+          grep -i 'Adversarial Instantiation' "$RUNNER_TEMP/native.log" | tail -4 || true
+          tail -25 "$RUNNER_TEMP/native.log"
+          lake exe suiterunner > "$RUNNER_TEMP/suite.log"
+          tail -5 "$RUNNER_TEMP/suite.log"
+          lake exe eventscore > "$RUNNER_TEMP/event.log"
+          tail -10 "$RUNNER_TEMP/event.log"
+          lake exe collect-stats
+          lake run check-hygiene -- docs/reports/stats.json
+      - name: Repository gates
+        run: |
+          rm -f .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.{olean,trace}
+          lake build L4YAML.Proofs.Production.StreamAccum > /tmp/fresh.log 2>&1 || { tail -60 /tmp/fresh.log; exit 1; }
+          failed=0
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-serialization-proofs check-gate-vocab check-pack-births check-scripts-lean; do
+            lake run "$gate" || failed=1
+          done
+          lake run census-dashboard -- --check || failed=1
+          lake run census-dashboard -- --diff "$BASE" || failed=1
+          lake run dead-census -- --check || failed=1
+          git diff --exit-code HEAD -- L4YAML Tests || failed=1
+          exit "$failed"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: frame-replay-241d0d37f9a30f49136294e4e2dce087b87c6810
+          name: frame-replay-1bc4671984bd947d96195059d84c38c231d03bbc
           path: |
             ${{ runner.temp }}/*.log
             ${{ runner.temp }}/replay.jsonl
