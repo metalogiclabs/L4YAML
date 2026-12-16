@@ -10,9 +10,9 @@ jobs:
     timeout-minutes: 100
     env:
       LEAN_NUM_THREADS: 4
-      BASE: e41ed2564a671a753bf141782fb0c5b82e77537c
-      TARGET: 58e5596e37d37708218fa4d1c7b526c3d776b56b
-      TREE: 7c2a67a512f4f4b3e52e88cd01ec8a71c56a212f
+      BASE: 1ce314d6a1e901163923c53e1ab9201c02c2306a
+      TARGET: f3700b8766fbf123e5e3ca5b3ce5843cec9362e4
+      TREE: 4e98c0808d8456e892aa2254c86a6390f279b904
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,18 +22,15 @@ jobs:
           persist-credentials: false
       - name: Verify exact candidate
         run: |
-          echo "ecafd99de1671d4732bcbcf30e9806a9e68602ac7280309e4e5c9ad08d5d551e  later.bundle" | sha256sum -c -
+          echo "1e6e83b78bc4aeadf06c1a9e2f1e76fcd2e57a1c4034993b02392368b370bdf1  later.bundle" | sha256sum -c -
           git bundle verify later.bundle
           git fetch --no-recurse-submodules ./later.bundle HEAD
           git checkout --detach "$TARGET"
           test "$(git rev-parse HEAD)" = "$TARGET"
           git merge-base --is-ancestor "$BASE" HEAD
           test "$(git rev-parse HEAD^{tree})" = "$TREE"
-          test "$(git rev-parse HEAD^1)" = "f85f444186175e5ef4ea0a704fedbd358183b49c"
-          test "$(git rev-parse HEAD^2)" = "5c58b5191e4f73d6f2167060f5184cc6e6740360"
-          git diff --exit-code HEAD^1 HEAD -- L4YAML
-          git diff "$BASE" HEAD^1 | git patch-id --stable | grep ^0016aee3a572cd50e87174958428e932ee8a2b4a
-          git diff HEAD^1 HEAD -- Tests | git patch-id --stable | grep ^3f2369cc649195a8f4009a58d34c77c78ecb4455
+          test "$(git rev-parse HEAD^1)" = "$BASE"
+          git diff "$BASE" HEAD | git patch-id --stable | grep ^9bdbc5fcfd6d3d15288eb330d7ebbdb721768b64
           git show -s --format='%H %T %P'
           git diff --check "$BASE" HEAD
           git diff --stat "$BASE" HEAD
@@ -46,14 +43,8 @@ jobs:
         id: pinned
         with:
           path: .lake/build/lib
-          key: lean-436-frames-f1935306240825bfe2c579b43640c76265acb8d0
-      - name: Compile the proposed proof and P279 on item 682
-        run: |
-          git checkout --detach f85f444186175e5ef4ea0a704fedbd358183b49c
-          lake build Tests.AdversarialInstantiation > "$RUNNER_TEMP/proposal.log" 2>&1 || { tail -30 "$RUNNER_TEMP/proposal.log"; exit 1; }
-          tail -1 "$RUNNER_TEMP/proposal.log"
-          git checkout --detach "$TARGET"
-      - name: Build adversarial tests after applying item 683
+          key: lean-436-frames-2fe6df144252718b39275d32cafdeadc46f49c97
+      - name: Compile the proposed proof and P279 on item 685
         run: |
           lean --version
           lake build Tests.AdversarialInstantiation > "$RUNNER_TEMP/module.log" 2>&1 || { grep -A6 "^error:" "$RUNNER_TEMP/module.log" | head -140; tail -20 "$RUNNER_TEMP/module.log"; exit 1; }
@@ -75,7 +66,7 @@ jobs:
       - uses: actions/cache/save@v4
         with:
           path: .lake/build/lib
-          key: lean-436-frames-module-58e5596e
+          key: lean-436-frames-module-f3700b87
       - name: Full build and guard readings
         run: |
           lake build > "$RUNNER_TEMP/build.log" 2>&1 || { grep -A6 "^error:" "$RUNNER_TEMP/build.log" | head -100; tail -12 "$RUNNER_TEMP/build.log"; exit 1; }
@@ -89,12 +80,12 @@ jobs:
       - uses: actions/cache/save@v4
         with:
           path: .lake/build/lib
-          key: lean-436-frames-58e5596e37d37708218fa4d1c7b526c3d776b56b
+          key: lean-436-frames-f3700b8766fbf123e5e3ca5b3ce5843cec9362e4
       - name: Native tests and hygiene
         run: |
           lake exe adversarialinstantiation > "$RUNNER_TEMP/adversarial.log" 2>&1 || { tail -30 "$RUNNER_TEMP/adversarial.log"; exit 1; }
           tail -5 "$RUNNER_TEMP/adversarial.log"
-          grep -Fx "=== Results: 65537/65537 passed ===" "$RUNNER_TEMP/adversarial.log"
+          grep -Fx "=== Results: 65539/65539 passed ===" "$RUNNER_TEMP/adversarial.log"
           mkdir -p docs/reports
           lake run run-all-tests -- docs/reports > "$RUNNER_TEMP/native.log" 2>&1 || { tail -70 "$RUNNER_TEMP/native.log"; exit 1; }
           grep -i 'Adversarial Instantiation' "$RUNNER_TEMP/native.log" | tail -4 || true
@@ -123,6 +114,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mapping-key-58e5596e37d37708218fa4d1c7b526c3d776b56b
+          name: mapping-key-f3700b8766fbf123e5e3ca5b3ce5843cec9362e4
           path: |
             ${{ runner.temp }}/*.log
