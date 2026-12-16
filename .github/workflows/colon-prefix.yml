@@ -6,26 +6,15 @@ permissions:
   contents: read
 jobs:
   qualify:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - revision: 7fddd188e4812393d69a12dd5ccfde30178520e4
-            tree: cbb995f3fe9183390ee23d8059575331099cf04c
-            label: pr523
-          - revision: 53757181e767d4bd418760b6d90192877579dcd0
-            tree: 88f65f0078f36d02a239537d9b88c2da0627c556
-            label: pr533
-    name: Check ${{ matrix.label }}
     runs-on: ubuntu-latest
     timeout-minutes: 100
     env:
       LEAN_NUM_THREADS: 4
-      BASE: 7d43f4be651d12b4ff37b5cc8a7b3ecee8704747
+      BASE: 0924f159b470133124b4b2c3c0d9ddbefac459dd
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.revision }}
+          ref: ed334697ca243ccb828b9ff4ff391f264528443a
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -37,50 +26,70 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake/build/lib
-          key: colon-679-${{ matrix.revision }}
+          key: colon-679-ed334697ca243ccb828b9ff4ff391f264528443a
           restore-keys: |
-            colon-679-full-2b5169d3
+            colon-679-full-0924f159
             colon-679-full-
             colon-679-6e7c6340
             colon-679-
             lean-436-flow-
       - name: Verify revision and build changed modules
         run: |
-          test "$(git rev-parse HEAD)" = ${{ matrix.revision }}
-          test "$(git rev-parse HEAD^{tree})" = ${{ matrix.tree }}
+          test "$(git rev-parse HEAD)" = ed334697ca243ccb828b9ff4ff391f264528443a
+          test "$(git rev-parse HEAD^{tree})" = a7f9c006bb9141514c757b875cfd4e8a880f5f83
           git diff --check "$BASE" HEAD
           git diff --stat "$BASE" HEAD
-          lake build Tests.AdversarialInstantiation Tests.Guards.Proofs.FrameSource > "$RUNNER_TEMP/modules.log" 2>&1 || { grep -A10 '^error:' "$RUNNER_TEMP/modules.log" | head -180; tail -12 "$RUNNER_TEMP/modules.log"; exit 1; }
+          lake build Tests.AdversarialInstantiation Tests.Guards.Proofs.FrameSource Tests.Guards.Proofs.FrameCoverage > "$RUNNER_TEMP/modules.log" 2>&1 || { grep -A10 '^error:' "$RUNNER_TEMP/modules.log" | head -180; tail -12 "$RUNNER_TEMP/modules.log"; exit 1; }
           tail -1 "$RUNNER_TEMP/modules.log"
       - uses: actions/cache/save@v4
         if: always()
         with:
           path: .lake/build/lib
-          key: colon-679-${{ matrix.revision }}
+          key: colon-679-ed334697ca243ccb828b9ff4ff391f264528443a
       - name: Trace and colon evidence
         run: |
           cat > "$RUNNER_TEMP/Evidence.lean" <<'LEAN'
-          import Tests.Guards.Proofs.FrameSource
-          import Tests.AdversarialInstantiation
-          open Tests.AdversarialInstantiation
-          #print axioms P258.framesColonGapEmpty
+          import Tests.Guards.Proofs.FrameCoverage
+          open Tests.AdversarialInstantiation L4YAML L4YAML.Scanner
+          #eval P276.residual P287.corpus
+          #eval P286.tally P287.corpus
+          #eval ["", "a", "a: b", "a: b\nc: d", "a:\n  b: c", ": a", ": a\n: b", "- : a", "? a\n: : z", "[x]"].map P287.checked
+          #print axioms P287.continuing
+          #print axioms P287.nested
+          #print axioms P287.mapping
+          #print axioms P287.gap
+          #print axioms P287.trace
+          #print axioms P287.covers
+          #print axioms P287.self_saved_of_mem
+          #eval P287.inputs.length
+          #print axioms P287.colon_frames
+          #print axioms P287.colon_of_mem
+          #print axioms P287.flow_gap
+          #print axioms P287.gap_of_steps
+          #print axioms P287.Covered.gap
+          #print axioms P287.property_scans
+          #print axioms P287.dash_scans
+          #print axioms P287.pair_scan
+          #print axioms P287.gap_of_mem
+          #print axioms P287.trace_of_mem
+          #eval P258.colons P287.corpus
+          #eval (P287.inputs ++ P287.otherInputs).length
+          #eval ((P287.inputs ++ P287.otherInputs).filter P287.checked).length
+          #print axioms P286.frames
+          #print axioms P276.off_owed
           LEAN
-          if [[ '${{ matrix.label }}' == pr533 ]]; then echo '#print axioms P270.AnchorAlias.no_gap' >> "$RUNNER_TEMP/Evidence.lean"; fi
           lake env lean "$RUNNER_TEMP/Evidence.lean"
-          cp Tests/Guards/Proofs/FrameSource.lean "$RUNNER_TEMP/Source.lean"
-          echo "#print axioms L4YAML.Tests.Guards.FrameSource.refuteBlock" >> "$RUNNER_TEMP/Source.lean"
-          echo "#print axioms L4YAML.Tests.Guards.FrameSource.refuteFlow" >> "$RUNNER_TEMP/Source.lean"
-          lake env lean "$RUNNER_TEMP/Source.lean"
       - name: Build and census
         run: |
           lake build > "$RUNNER_TEMP/build.log" 2>&1 || { grep -A6 '^error:' "$RUNNER_TEMP/build.log" | head -140; tail -16 "$RUNNER_TEMP/build.log"; exit 1; }
           tail -1 "$RUNNER_TEMP/build.log"
+          grep -c warning "$RUNNER_TEMP/build.log" || true
           lake build tests demo limittests suiterunner tryparse eventscore collect-stats
       - uses: actions/cache/save@v4
         if: always()
         with:
           path: .lake/build/lib
-          key: colon-679-full-${{ matrix.revision }}
+          key: colon-679-full-ed334697ca243ccb828b9ff4ff391f264528443a
       - name: Native verification
         run: |
           mkdir -p docs/reports
@@ -96,7 +105,6 @@ jobs:
           lake exe collect-stats
           lake run check-hygiene -- docs/reports/stats.json
       - name: Gates
-        if: always()
         run: |
           failed=0
           for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-serialization-proofs check-gate-vocab check-pack-births check-scripts-lean; do
@@ -110,7 +118,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: colon-679-${{ matrix.revision }}
+          name: colon-679-ed334697ca243ccb828b9ff4ff391f264528443a
           path: |
             ${{ runner.temp }}/*.log
             docs/reports/*.json
