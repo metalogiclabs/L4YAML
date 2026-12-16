@@ -1,0 +1,144 @@
+name: Scanner frames qualification
+on:
+  push:
+    branches: [test/replay-523-037e5c5]
+permissions:
+  contents: read
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: 2
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 037e5c5e469c398ca7fadd6f20f051562f33a76b
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/build/lib
+            .lake/build/ir
+          key: lean-436-flow-${{ github.sha }}
+          restore-keys: |
+            lean-436-flow-
+            flow-termination-
+      - name: Build the production library and adversarial suite
+        run: |
+          git rev-parse HEAD HEAD:L4YAML HEAD:Tests
+          test "$(git rev-parse HEAD^{tree})" = 75dacbd0f1df034f00b257041152300e1eed15d0
+          lean --version
+          rm -f .lake/build/lib/lean/L4YAML/Proofs/Serialization/TraceOf/StreamBridge.{olean,trace}
+          lake build +L4YAML.Proofs.Serialization.TraceOf.StreamBridge > "$RUNNER_TEMP/lib" 2>&1 || { grep -A8 '^error:' "$RUNNER_TEMP/lib" | head -120; exit 1; }
+          tail -3 "$RUNNER_TEMP/lib"
+          test -s .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.olean
+          lake build Tests.AdversarialInstantiation adversarialinstantiation > "$RUNNER_TEMP/adv" 2>&1 || { grep -A6 '^error:' "$RUNNER_TEMP/adv" | head -120; exit 1; }
+          lake exe adversarialinstantiation > "$RUNNER_TEMP/adversarial.log"
+          tail -10 "$RUNNER_TEMP/adversarial.log"
+      - name: Check EOF profiles, fields and scan-loop use
+        run: |
+          cat > "$RUNNER_TEMP/Fields.lean" <<'LEAN'
+          import Lean
+          import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          open Lean L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+
+          run_cmd do
+            let env ← getEnv
+            let fields := (getStructureFields env ``ScanTraceGap).toList
+            logInfo m!"ScanTraceGap fields: {fields}"
+            unless fields == [`seed, `block, `flowOpen, `flowStep, `flowClose] do
+              throwError "unexpected scanner-trace fields"
+            for n in [``goOut_unwindIndents, ``finish_of_frames0, ``goOut_finish, ``preprocess_none_of_scan_none,
+                ``unwind_streamEnd_events, ``finish_of_tdepth0] do
+              let ax ← Lean.collectAxioms n
+              if ax.contains ``sorryAx then throwError "admission {n}"
+              logInfo m!"{n} uses {ax}"
+              unless ax.all (#[`propext, `Classical.choice, `Quot.sound].contains ·) do
+                throwError "unexpected axiom in {n}"
+            let remaining := (getStructureFields env ``FramesColonGap).toList
+            logInfo m!"FramesColonGap fields: {remaining}"
+            unless remaining == [`block, `flowOpen, `flowStep, `flowClose] do
+              throwError "unexpected frame fields"
+            for n in [``propColonKey_of_content, ``keyColon_of_colonKey, ``FramesColonGap.framesKeyGap] do
+              let ax ← Lean.collectAxioms n
+              if ax.contains ``sorryAx then throwError "admission {n}"
+              unless ax.all (#[`propext, `Classical.choice, `Quot.sound].contains ·) do
+                throwError "unexpected axiom in {n}"
+              logInfo m!"{n} uses {ax}"
+            let some ci := env.find? ``scanLoop_trace_of_gap | throwError "missing scanner fold"
+            let some body := ci.value? (allowOpaque := true) | throwError "missing fold proof"
+            unless body.getUsedConstants.contains ``finish_of_tdepth0 do
+              throwError "fold never calls finish_of_tdepth0"
+            logInfo "The scanner fold consumes finish_of_tdepth0."
+          LEAN
+          lake env lean "$RUNNER_TEMP/Fields.lean"
+      - name: Build all guards on the unmodified candidate
+        run: |
+          lake build > "$RUNNER_TEMP/build" 2>&1 || {
+            grep -A6 '^error:' "$RUNNER_TEMP/build" | head -200 || true
+            exit 1
+          }
+          tail -3 "$RUNNER_TEMP/build"
+      - name: Save measured guard changes for review
+        if: always()
+        run: |
+          git diff --stat -- Tests
+          git diff -- Tests > "$RUNNER_TEMP/guards.patch"
+          gzip -nc "$RUNNER_TEMP/guards.patch" | base64 -w 120
+          git diff --exit-code -- L4YAML
+          git add Tests/Guards
+          git write-tree
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: measured-guards
+          path: |
+            ${{ runner.temp }}/guards.patch
+            ${{ runner.temp }}/adv
+            ${{ runner.temp }}/lib
+            ${{ runner.temp }}/build
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            .lake/build/lib
+            .lake/build/ir
+          key: lean-436-flow-${{ github.sha }}
+      - name: Check the proof and census gates
+        if: success() || failure()
+        run: |
+          failed=0
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-serialization-proofs check-gate-vocab check-pack-births check-scripts-lean; do
+            lake run "$gate" || failed=1
+          done
+          lake run dead-census -- --check || failed=1
+          lake run census-dashboard -- --check || failed=1
+          lake run census-dashboard -- --diff 7d43f4be651d12b4ff37b5cc8a7b3ecee8704747 || failed=1
+          exit "$failed"
+      - name: Run native tests and hygiene
+        if: success() || failure()
+        run: |
+          lake build tests demo limittests
+          lake run run-all-tests -- docs/reports
+          lake exe suiterunner > "$RUNNER_TEMP/suite.log"
+          tail -12 "$RUNNER_TEMP/suite.log"
+          lake exe eventscore
+          lake exe collect-stats
+          lake run check-hygiene -- docs/reports/stats.json
+          git diff --exit-code -- L4YAML Tests
+          git write-tree
+          git rev-parse HEAD HEAD^{tree}
+      - name: Require unchanged candidate guard pins
+        if: success() || failure()
+        run: git diff --exit-code HEAD -- L4YAML Tests
