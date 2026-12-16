@@ -197,8 +197,8 @@ jobs:
           def before (stay : Bool) : ScannerState :=
             let s := P182.afterSeedStep "a:"
             { s with
-              simpleKeyAllowed := true
-              simpleKey := {}
+              simpleKeyAllowed := stay
+              simpleKey := { s.simpleKey with pos := s.currentPos }
               indents := if stay then s.indents.push {column := 1, isSequence := false} else s.indents.push {column := 0, isSequence := false} }
           abbrev prep (b : Bool) := P205.prepS (before b)
           abbrev afterS (b : Bool) := P239.stepS (before b)
@@ -214,7 +214,7 @@ jobs:
                  ⟨['a'], by cases b <;> native_decide⟩, by cases b <;> native_decide,
                  lineCol_of ['a'] (by cases b <;> native_decide) (by cases b <;> native_decide) (by cases b <;> native_decide) (by cases b <;> native_decide)⟩,
               nofun, (fun h => ?_), P191.sentinel_of (by cases b <;> native_decide),
-              P191.mono_of (by cases b <;> native_decide), fun _ => by cases b <;> native_decide⟩
+              P191.mono_of (by cases b <;> native_decide), by cases b <;> native_decide⟩
             · exact (L4YAML.Proofs.StreamAccum.sslComments_refutes_inline_residue hs (Or.inr (Or.inl rfl))
                 ⟨by decide, _, .nil _, rfl⟩).elim
             · exact (show (before b).peek? ≠ some '#' by cases b <;> native_decide) h.2
