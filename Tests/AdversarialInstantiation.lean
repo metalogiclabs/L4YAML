@@ -37393,7 +37393,7 @@ def selfStep (s _t : ScannerState) : Bool :=
 
 lemma self_saved {input : String} (ok : checkedBy selfStep input = true)
     {s p t : ScannerState} (path : ScanPrefix input s)
-    (hd : Depth0 ⟨input.toList, 0⟩ s) (hf : TFrames0 ⟨input.toList, 0⟩ s)
+    (hf : TFrames0 ⟨input.toList, 0⟩ s)
     (hz : s.flowLevel = 0) (h : scanNextToken s = .ok (some t))
     (hp : scanNextToken_preprocess s = .ok (some (p, ':')))
     (hi : IndicatorStep p t ':') (he : p.simpleKey.pos.offset = p.offset) :
@@ -37401,12 +37401,53 @@ lemma self_saved {input : String} (ok : checkedBy selfStep input = true)
   obtain ⟨_, hw⟩ := reached ok path
   have hc := (advance hw h).1
   have hb : scanNextToken_dispatchBlockIndicators (ad p) ':' = .ok (some t) := hi.2
-  apply P281.frames hf hz hd.2.2.akpi hp hi h
+  have bundle : ∀ {u : ScannerState}, ScanPrefix input u → ScanBundle u := by
+    intro u pre
+    induction pre with
+    | seed => exact (scanSeed_depth0 input).2.2.2
+    | step _ hs ih => exact ScanBundle.step hs ih
+  apply P281.frames hf hz (bundle path).akpi hp hi h
   simpa [selfStep, hp, hb, hz, he] using hc
 
 def corpus := P113.allRows ++ P118.extraRows ++ P135.extraRows
 #guard corpus.all fun s => (scan s).toOption.isNone || checkedBy selfStep s
 #guard !checkedBy selfStep "? a\n: : z"
+
+/-- All 49 self-saves in the accepted corpus, on 48 distinct inputs.
+Check the selection separately so a changed corpus cannot silently lose a case. -/
+def inputs : List String :=
+  [": a", "? a\n: b", "...\n: a", "...\n:"] ++
+  ["a\n...\n: b\n...\nc", "---\n: a", "a: b\n: c", "a\n...\n:"] ++
+  ["--- a\n---\n: b", ": ", ":", "- ? a\n  : b"] ++
+  ["- : a", "\uFEFF: a", "# c\n: a", "\n\n: a"] ++
+  ["   : a", "? [a]\n: b", "\uFEFF...\n: a", "# c\n...\n: a"] ++
+  ["...\n\n\n: a", "...\n...\n: a", "... # c\n: a", "?\n: "] ++
+  ["...\n: ", "a: b\n...\n: d", "? a\n...\n: b", "? - a\n: b"] ++
+  ["? !t a\n: !t b", "? a # c\n: b # d", ": b", "? \n: "] ++
+  ["? a\n: b\n: c", "- :", "- a\n- : b", "a:\n  b: c\n: d"] ++
+  ["a:\n  ? b\n: c", "a:\n  b\n: c", "[a]: b\n: c", "a:\n  - b\n: c"] ++
+  ["? - a\n  - b\n: c", "? a: b\n: c", "? |\n  *x\n: b", "? &x a\n: *x"] ++
+  ["? &a\n: *a", "? [a]\n: {b: c}", "? \"a\"\n: 'b'", "? a\n b\n: c"]
+#guard (corpus.filter fun input => P281.tally [input] != (0, 0, 0)) == inputs
+
+set_option maxHeartbeats 20000000 in
+set_option maxRecDepth 32000 in
+lemma covers : inputs.all (checkedBy selfStep) = true := by
+  simp only [inputs, List.all_append, Bool.and_eq_true]
+  repeat' apply And.intro
+  all_goals as_aux_lemma => decide +kernel
+
+/-- For any reachable step on these inputs, the scan supplies the route.
+No caller has to assume a successful guard at the colon. -/
+lemma self_saved_of_mem {input : String} (mem : input ∈ inputs)
+    {s p t : ScannerState} (path : ScanPrefix input s)
+    (hf : TFrames0 ⟨input.toList, 0⟩ s)
+    (hz : s.flowLevel = 0) (h : scanNextToken s = .ok (some t))
+    (hp : scanNextToken_preprocess s = .ok (some (p, ':')))
+    (hi : IndicatorStep p t ':') (he : p.simpleKey.pos.offset = p.offset) :
+    TFrames0 ⟨input.toList, 0⟩ t :=
+  self_saved (List.all_eq_true.mp covers input mem) path hf hz h hp hi he
+
 
 lemma gap {input : String} (ok : checked input = true) :
     FramesColonGap (fun _ => False) (fun _ => False) input where
