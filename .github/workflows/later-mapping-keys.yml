@@ -11,8 +11,8 @@ jobs:
     env:
       LEAN_NUM_THREADS: 4
       BASE: 0a7ab1a4378c323b77fcabd8e63ece79fe71e88c
-      TARGET: e2ebbb9cb22858a0ce3b2618c74d7c66cd9d5c9e
-      TREE: fd8187c0d7c58ed796d6471d1aacbee0db9654ed
+      TARGET: 8065265d13a958fcdcd5e404b78be776ff8e36e4
+      TREE: 70b0423662eaac7c8da005c47f45563306295de7
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - name: Verify exact candidate
         run: |
-          echo "579e25b6bd541b5459a955add2fcabc19edad0f171a117b6c10abb12a4212522  later.bundle" | sha256sum -c -
+          echo "aa033da2378f73b2af50fc2839d395740aa89977c13beaa819530320f53b58d4  later.bundle" | sha256sum -c -
           git bundle verify later.bundle
           git fetch --no-recurse-submodules ./later.bundle HEAD
           git checkout --detach "$TARGET"
@@ -47,7 +47,7 @@ jobs:
           lean --version
           lake build Tests.AdversarialInstantiation > "$RUNNER_TEMP/module.log" 2>&1 || { grep -A6 "^error:" "$RUNNER_TEMP/module.log" | head -140; tail -20 "$RUNNER_TEMP/module.log"; exit 1; }
           tail -1 "$RUNNER_TEMP/module.log"
-          lake build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -120 "$RUNNER_TEMP/build.log"; exit 1; }
+          lake build > "$RUNNER_TEMP/build.log" 2>&1 || { grep -A6 "^error:" "$RUNNER_TEMP/build.log" | head -100; tail -12 "$RUNNER_TEMP/build.log"; exit 1; }
           tail -1 "$RUNNER_TEMP/build.log"
           grep -c '^warning:' "$RUNNER_TEMP/build.log" || true
           grep -E 'DispatchPrice prodTyped|ParkGapWidth pop=' "$RUNNER_TEMP/build.log" || true
@@ -55,12 +55,12 @@ jobs:
       - uses: actions/cache/save@v4
         with:
           path: .lake/build/lib
-          key: lean-436-frames-e2ebbb9cb22858a0ce3b2618c74d7c66cd9d5c9e
+          key: lean-436-frames-8065265d13a958fcdcd5e404b78be776ff8e36e4
       - name: Check frame preservation and all-trace proofs
         shell: bash
         run: |
           export LEAN_PATH="$PWD/.lake/build/lib/lean:$PWD"
-          for f in Frame Directive Strong Named Binding; do
+          for f in Frame Directive Strong Named Two Binding; do
             lean -j1 -DautoImplicit=false -o "$f.olean" "$f.lean" | tee "$RUNNER_TEMP/$f.log"
           done
 
@@ -70,9 +70,9 @@ jobs:
           export LEAN_PATH="$PWD/.lake/build/lib/lean:$PWD"
           lean -j1 --run Measure.lean > "$RUNNER_TEMP/replay.jsonl"
           wc -l "$RUNNER_TEMP/replay.jsonl"
-          grep -E "^\[\"(BU8L|F2C7)" "$RUNNER_TEMP/replay.jsonl"
+          grep -E "^\[\"(BU8L|F2C7|5TYM|7BUB|LE5A|W5VH)" "$RUNNER_TEMP/replay.jsonl"
           lean -j1 --run OpenFrames.lean | tee "$RUNNER_TEMP/misses.log"
-          echo "030686561aa3cf0f7e55aa4d79c05068c85cca832e33979e05ba2809f8ec9417  $RUNNER_TEMP/replay.jsonl" | sha256sum -c -
+          echo "2e8ec4c74b6edff5e935dc747e9c84cdca1c84cdcf6206e81653e97c85514c10  $RUNNER_TEMP/replay.jsonl" | sha256sum -c -
       - name: Audit key steps and axiom profiles
         shell: bash
         run: |
@@ -108,7 +108,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: frame-replay-e2ebbb9cb22858a0ce3b2618c74d7c66cd9d5c9e
+          name: frame-replay-8065265d13a958fcdcd5e404b78be776ff8e36e4
           path: |
             ${{ runner.temp }}/*.log
             ${{ runner.temp }}/replay.jsonl
