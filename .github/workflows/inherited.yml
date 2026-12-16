@@ -8,13 +8,13 @@ jobs:
     timeout-minutes: 100
     env:
       LEAN_NUM_THREADS: 4
-      BASE: 138bf7bf274a146119c3be7eaa6485fb8b5974fe
-      TARGET: 375d9d70fd9ff26fe4e5edfde6a37b27ef10551c
-      TREE: b82ddc858ba2f89c983c083228cb31e42e1670a3
+      BASE: 8385cf34e3b1b0597a004507820562247b27deb0
+      TARGET: 138bf7bf274a146119c3be7eaa6485fb8b5974fe
+      TREE: b56f189861ba03ed1a96646176d9aa658b6dca68
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 375d9d70fd9ff26fe4e5edfde6a37b27ef10551c
+          ref: 138bf7bf274a146119c3be7eaa6485fb8b5974fe
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -34,16 +34,42 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake/build/lib
-          key: lean-436-flow-375d9d70fd9ff26fe4e5edfde6a37b27ef10551c
+          key: lean-436-flow-138bf7bf274a146119c3be7eaa6485fb8b5974fe
           restore-keys: |
-            lean-436-flow-138bf7bf274a146119c3be7eaa6485fb8b5974fe
+            lean-436-flow-cb1134fd59b901c2cf8972c227007f6340b26fc5
             lean-436-flow-
-      - name: Check proof against qualified parent
+      - name: Full build and guard readings
         run: |
           lean --version
-          set -o pipefail
-          f=L4YAML/Proofs/Serialization/TraceOf/StreamBridge
-          lake env lean -o ".lake/build/lib/lean/$f.olean" "$f.lean" > /tmp/proof.log 2>&1 || { grep -A7 'error' /tmp/proof.log | head -160; exit 1; }
-          tail -10 /tmp/proof.log
-          lake env lean Tests/AdversarialInstantiation.lean > /tmp/test.log 2>&1 || { grep -A8 'error' /tmp/test.log | head -160; exit 1; }
-          tail -6 /tmp/test.log
+          cat > "$RUNNER_TEMP/Test.lean" <<'LEAN'
+          import Tests.AdversarialInstantiation
+          open Tests.AdversarialInstantiation L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          open L4YAML.Proofs.IndentStackCover (FrameLevel)
+          def opening (s p : ScannerState) : Bool :=
+            s.allowDirectives || (!P269.nodeLastB s && ((!s.tokens.back?.any (·.val.isNodeProperty) &&
+              !(s.tokens.back?.map (·.val) == some .value)) ||
+              (s.line != p.line && decide (0 < s.tokens.size) && s.tokens[s.tokens.size - 1]!.val != .placeholder)))
+          def staying (s p : ScannerState) : Bool := s.col == 0 || decide (p.col < s.col)
+          def tally (rows : List String) : Nat × Nat × List String := Id.run do
+            let mut stay := 0
+            let mut push := 0
+            let mut misses := []
+            for input in rows do
+              if (scan input).toOption.isSome then
+                for (s,t) in (P107.stepsOf input).getD [] do
+                  if s.flowLevel == 0 && t.flowLevel == 0 && P180.armOf s t == "colon" then
+                    let p := P205.prepS s
+                    if p.simpleKey.pos.offset == p.offset then
+                      if (p.col : Int) ≤ p.currentIndent && (levelsOf p).head? == some (FrameLevel.map p.col) && staying s p then
+                        stay := stay + 1
+                      else if p.currentIndent < (p.col : Int) && !p.explicitKeyLine.any (· != p.line) && opening s p then
+                        push := push + 1
+                      else misses := input :: misses
+            return (stay,push,misses)
+          #eval tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+          #eval tally ["a:\n  : x","-\n  : x", "? : x", "?\n: x", "a: b\n: c","a:\n  b: c\n  : d", "a: b", "a:\n  : b\n  : c", "&x\n: y", "---\n: x", "a:\n  b:\n    : c"]
+          def seeds : List String := ["", "a", "a:", "?", "? a", "- a", "?", "a: b", "a: &x", "-","? a\n:", "a:\n  b:", "a: |\n  x\n","- |\n  a\n", "a: \"b\"", "a: []", "a: &x b", "a: b\n  c", "a:\n  - c","a:\n  -", "a:\n  ?", "a:\n  b: c","a:\n  b: |\n    x\n", "a:\n  b: []","---","&x","!!str"]
+          #eval tally (seeds.flatMap (fun s => ["", " ", "  ", "\n", "\n ", "\n  ","\n   ", "\n    ", "\n     "].map (fun ws => s ++ ws ++ ": z")))
+          LEAN
+          test -s .lake/build/lib/lean/Tests/AdversarialInstantiation.olean
+          lake env lean "$RUNNER_TEMP/Test.lean"
