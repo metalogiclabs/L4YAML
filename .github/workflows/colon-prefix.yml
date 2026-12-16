@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 6e7c6340618a6ce9f5743f420541c974067b2eaf
+          ref: 31db4af2d8148f3d8e2b318a6695fb2e3fa7a5c0
           fetch-depth: 0
           submodules: recursive
           persist-credentials: false
@@ -26,14 +26,14 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake/build/lib
-          key: colon-679-6e7c6340618a6ce9f5743f420541c974067b2eaf
+          key: colon-679-31db4af2d8148f3d8e2b318a6695fb2e3fa7a5c0
           restore-keys: |
             colon-679-
             lean-436-flow-
       - name: Verify revision and build changed modules
         run: |
-          test "$(git rev-parse HEAD)" = 6e7c6340618a6ce9f5743f420541c974067b2eaf
-          test "$(git rev-parse HEAD^{tree})" = b187c5d0e40f3984e637048f6e7c4e87d9962285
+          test "$(git rev-parse HEAD)" = 31db4af2d8148f3d8e2b318a6695fb2e3fa7a5c0
+          test "$(git rev-parse HEAD^{tree})" = fecb0343c40f1c18585911addda209f8733a5de3
           git diff --check "$BASE" HEAD
           git diff --stat "$BASE" HEAD
           lake build Tests.AdversarialInstantiation Tests.Guards.Proofs.FrameSource > "$RUNNER_TEMP/modules.log" 2>&1 || { grep -A10 '^error:' "$RUNNER_TEMP/modules.log" | head -180; tail -12 "$RUNNER_TEMP/modules.log"; exit 1; }
@@ -42,7 +42,7 @@ jobs:
         if: always()
         with:
           path: .lake/build/lib
-          key: colon-679-6e7c6340618a6ce9f5743f420541c974067b2eaf
+          key: colon-679-31db4af2d8148f3d8e2b318a6695fb2e3fa7a5c0
       - name: Trace and colon evidence
         run: |
           cat > "$RUNNER_TEMP/Evidence.lean" <<'LEAN'
@@ -56,17 +56,24 @@ jobs:
           #print axioms P282.mapping
           #print axioms P282.gap
           #print axioms P282.trace
+          #print axioms P282.covers
+          #print axioms P282.self_saved_of_mem
+          #eval P282.inputs.length
           #print axioms P282.self_saved
           #print axioms P281.frames
           #print axioms P276.off_owed
           LEAN
           lake env lean "$RUNNER_TEMP/Evidence.lean"
       - name: Build and census
-        if: always()
         run: |
           lake build > "$RUNNER_TEMP/build.log" 2>&1 || { grep -A6 '^error:' "$RUNNER_TEMP/build.log" | head -140; tail -16 "$RUNNER_TEMP/build.log"; exit 1; }
           tail -1 "$RUNNER_TEMP/build.log"
           lake build tests demo limittests suiterunner tryparse eventscore collect-stats
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .lake/build/lib
+          key: colon-679-full-31db4af2d8148f3d8e2b318a6695fb2e3fa7a5c0
       - name: Native verification
         run: |
           mkdir -p docs/reports
@@ -93,7 +100,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: colon-679-6e7c6340618a6ce9f5743f420541c974067b2eaf
+          name: colon-679-31db4af2d8148f3d8e2b318a6695fb2e3fa7a5c0
           path: |
             ${{ runner.temp }}/*.log
             docs/reports/*.json
