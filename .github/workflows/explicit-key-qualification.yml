@@ -1,0 +1,39 @@
+name: Explicit-key qualification
+on:
+  push:
+    branches: [test/explicit-key-lookahead]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      LEAN_NUM_THREADS: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Install pinned toolchain
+        run: |
+          set -o pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile scanner-to-grammar proof
+        run: lake build +L4YAML.Proofs.Serialization.TraceOf.Converse:olean
+      - name: Compile all adversarial regressions
+        run: lake build Tests.AdversarialInstantiation
+      - name: Check generated grammar and axiom profile
+        run: |
+          lake run gen-traceof -- --check
+          printf '%s\n' 'import Tests.AdversarialInstantiation' '#print axioms BlockQuestionAliasRegression.regression' '#print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode.blockQuestionAt_of_dispatch' > /tmp/explicit-key-audit.lean
+          lake env lean /tmp/explicit-key-audit.lean | tee /tmp/explicit-key-axioms.txt
+          if grep -E 'sorryAx|native_decide' /tmp/explicit-key-axioms.txt; then exit 1; fi
+      - name: Run repository build and test gates
+        run: |
+          lake build
+          lake run run-all-tests
+          lake run check-hygiene -- /tmp/explicit-key-hygiene.json
