@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 jobs:
   qualify:
     runs-on: ubuntu-latest
@@ -22,7 +25,7 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Compile scanner-to-grammar proof
+      - name: Compile scanner-to-grammar proof (exact commit)
         run: lake build +L4YAML.Proofs.Serialization.TraceOf.Converse:olean
       - name: Compile all adversarial regressions
         run: lake build Tests.AdversarialInstantiation
