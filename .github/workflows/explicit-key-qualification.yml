@@ -32,7 +32,7 @@ jobs:
       - name: Check generated grammar and axiom profile
         run: |
           lake run gen-traceof -- --check
-          printf '%s\n' 'import Tests.AdversarialInstantiation' '#print axioms BlockQuestionAliasRegression.regression' '#print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode.blockQuestionAt_of_dispatch' > /tmp/explicit-key-audit.lean
+          printf '%s\n' 'import Tests.AdversarialInstantiation' '#print axioms Tests.AdversarialInstantiation.BlockQuestionAliasRegression.regression' '#print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode.blockQuestionAt_of_dispatch' > /tmp/explicit-key-audit.lean
           lake env lean /tmp/explicit-key-audit.lean | tee /tmp/explicit-key-axioms.txt
           if grep -E 'sorryAx|native_decide' /tmp/explicit-key-axioms.txt; then exit 1; fi
       - name: Run repository build and test gates

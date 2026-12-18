@@ -41990,10 +41990,6 @@ def collectTests : IO VerifiedSuiteResult := do
            sourceFile := "Tests/AdversarialInstantiation.lean",
            tests := results }
 
-end Tests.AdversarialInstantiation
-
-end Blanket
-
 namespace BlockQuestionAliasRegression
 open L4YAML L4YAML.Surface L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.SerializationWellFormed
@@ -42180,3 +42176,7 @@ example : ¬ BlockQuestionAt ⟨['\t', 'a'], 1⟩ := by decide
 example : ¬ BlockQuestionAt ⟨['-', ' ', '*', 'x'], 1⟩ := by decide
 
 end BlockQuestionAliasRegression
+
+end Tests.AdversarialInstantiation
+
+end Blanket
