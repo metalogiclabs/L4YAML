@@ -98,7 +98,7 @@ index 4aa22b3..0697e5e 100644
     ("SBlockMapEntries", "cons", 2, "LaterColonAt n s₂"),
     ("SCompactMapTail", "cons", 1, "LaterColonOk s₁")]
 diff --git a/Tests/AdversarialInstantiation.lean b/Tests/AdversarialInstantiation.lean
-index ac26430..62d5d5c 100644
+index 451c3e5..8bb9de7 100644
 --- a/Tests/AdversarialInstantiation.lean
 +++ b/Tests/AdversarialInstantiation.lean
 @@ -39463,15 +39463,33 @@ example : NoTabAt ⟨['\n', '\t', 'a'], 1⟩ := by decide
@@ -139,7 +139,7 @@ index ac26430..62d5d5c 100644
  def rows : List String := ["?\ta", "?\t\"a\"", "?\t", "?\t\n", "?\t# c", "? \ta", "- ?\ta", "[?\ta]", "{?\ta: b}", "?\t- a", "?\ta: b", "k:\n  ?\ta",
    "? a\n:\tb", ":\tb", ": \tb", "? a\n: \tb", "? a\n:\t", "- :\tb", "- ? a\n  :\tb", "a:\n  :\tb", "k:\n  ? a\n  :\tb", "[? a :\tb]", "? -\ta", "? a", "?", "?\n", "? a\n: b", "? ? a", "- ? a\n  : b", "[? a]", "{? a: b}", "[?\t]", "{?\t}", "[a, ?\tb]", "? [?\ta]", "?\n\ta", "? a\n?\tb", "a: b\n?\tc", "---\n?\ta", "--- ?\ta", "&x ?\ta", "? \t", "?  \ta", "? a\n: b\n?\tc"]
 diff --git a/Tests/Guards/Proofs/DeadDeclarationCensus.lean b/Tests/Guards/Proofs/DeadDeclarationCensus.lean
-index 2b216b8..3799b73 100644
+index 86c67cc..a8860cd 100644
 --- a/Tests/Guards/Proofs/DeadDeclarationCensus.lean
 +++ b/Tests/Guards/Proofs/DeadDeclarationCensus.lean
 @@ -375,8 +375,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
@@ -149,8 +149,8 @@ index 2b216b8..3799b73 100644
 +-- The explicit-value guard, its Decidable instance and the bridge are added.
 +-- The named constructor test spends the bridge; the orphan and roster pins stay fixed.
  def expectedDeadCensus : String :=
--  "population=14856 thm=10784 def=2666 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6493 thm=4647 A-campaign=1652 A-orphan=88 C-api=1244 D-test-only=526 B-roster=3071 thm=2811 cluster-roots=1450"
-+  "population=14859 thm=10785 def=2668 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6496 thm=4648 A-campaign=1655 A-orphan=88 C-api=1244 D-test-only=526 B-roster=3071 thm=2811 cluster-roots=1450"
+-  "population=14856 thm=10784 def=2666 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6493 thm=4647 A-campaign=1652 A-orphan=88 C-api=1244 D-test-only=527 B-roster=3070 thm=2810 cluster-roots=1449"
++  "population=14859 thm=10785 def=2668 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6496 thm=4648 A-campaign=1655 A-orphan=88 C-api=1244 D-test-only=527 B-roster=3070 thm=2810 cluster-roots=1449"
  
  /-- `B-roster=N` out of the summary. -/
  def rosterCount (summary : String) : Option Nat := do
