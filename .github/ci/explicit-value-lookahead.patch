@@ -98,7 +98,7 @@ index 452d4d0..1db317b 100644
     ("SBlockMapEntries", "cons", 2, "LaterColonAt n s₂"),
     ("SCompactMapTail", "cons", 1, "LaterColonOk s₁")]
 diff --git a/Tests/AdversarialInstantiation.lean b/Tests/AdversarialInstantiation.lean
-index 083bcf5..780c52c 100644
+index 083bcf5..200214e 100644
 --- a/Tests/AdversarialInstantiation.lean
 +++ b/Tests/AdversarialInstantiation.lean
 @@ -39309,15 +39309,33 @@ example : NoTabAt ⟨['\n', '\t', 'a'], 1⟩ := by decide
@@ -118,8 +118,9 @@ index 083bcf5..780c52c 100644
  example {n : Nat} {s s₁ s' : SurfPos} {ev : List Event}
      (h1 : GLit '?' s s₁) (ht : BlockQuestionAt s₁) (h2 : TBlockIndented n .blockOut s₁ s' ev) :
      TBlockMapEntry n s s' ev := .explicitEmpty _ _ _ _ _ h1 ht h2
+-example {n : Nat} {s s₁ s₂ s₃ s₄ s' : SurfPos} {e1 e2 : List Event}
 +-- The block-dispatch witness supplies the explicit value constructor's guard.
- example {n : Nat} {s s₁ s₂ s₃ s₄ s' : SurfPos} {e1 e2 : List Event}
++private lemma explicitValue_of_blockDispatch {n : Nat} {s s₁ s₂ s₃ s₄ s' : SurfPos} {e1 e2 : List Event}
 +    {sc sc' : ScannerState}
      (h1 : GLit '?' s s₁) (ht : BlockQuestionAt s₁) (h2 : TBlockIndented n .blockOut s₁ s₂ e1)
 -    (h3 : SIndent n s₂ s₃) (h4 : GLit ':' s₃ s₄) (ht' : NoTabAt s₄)
