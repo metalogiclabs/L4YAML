@@ -32,7 +32,7 @@ jobs:
           GIT_INDEX_FILE="$index" git diff --cached --check "$base"
           candidate=$(GIT_INDEX_FILE="$index" git write-tree)
           printf 'Qualified source tree: %s\n' "$candidate"
-          test "$candidate" = a51bc3b8e9c9e0091c6851f27801094a56f4c28d
+          test "$candidate" = a1aed2ee088ffc52bf3f3c063f9c884daf47113f
       - name: Install pinned Lean and build prerequisites
         run: |
           set -euo pipefail
@@ -72,37 +72,54 @@ jobs:
       - name: Test and audit the compiled environment
         run: |
           set -euo pipefail
-          lake exe adversarialinstantiation 2>&1 | tee qualification/adversarial.log
-          lake run run-all-tests -- docs/reports 2>&1 | tee qualification/native-tests.log
+          failed=0
+          check() {
+            local log="$1"; shift
+            if ! "$@" 2>&1 | tee "qualification/$log.log"; then
+              printf '::error::Qualification check failed: %s\n' "$log"
+              failed=1
+            fi
+          }
+          check adversarial lake exe adversarialinstantiation
+          check native-tests lake run run-all-tests -- docs/reports
           for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births; do
-            lake run "$gate" 2>&1 | tee "qualification/$gate.log"
+            check "$gate" lake run "$gate"
           done
-          lake run check-serialization-proofs 2>&1 | tee qualification/serialization-proofs.log
-          lake run dead-census -- --check 2>&1 | tee qualification/dead-census.log
-          lake run census-dashboard -- --check 2>&1 | tee qualification/census.log
-          lake exe collect-stats --emit-lean 2>&1 | tee qualification/stats.log
-          lake run check-hygiene -- docs/reports/stats.json 2>&1 | tee qualification/hygiene.log
-      - name: Report all dispatch census differences if the strict build failed
+          check serialization-proofs lake run check-serialization-proofs
+          check dead-census lake run dead-census -- --check
+          check census lake run census-dashboard -- --check
+          if lake exe collect-stats --emit-lean 2>&1 | tee qualification/stats.log; then
+            check hygiene lake run check-hygiene -- docs/reports/stats.json
+          else
+            echo '::error::Fresh proof statistics failed; hygiene not accepted'
+            failed=1
+          fi
+          exit "$failed"
+      - name: Report all differences when a strict proof census fails
         if: failure()
         run: |
           set -euo pipefail
-          if ! grep -q '^error: Tests/Guards/Proofs/DispatchPrice.lean:' qualification/build.log; then exit 0; fi
-          export DISPATCH_DIAGNOSTIC="$RUNNER_TEMP/DispatchPriceDiagnostic.lean"
-          python3 - <<'PY'
+          if [ ! -f qualification/build.log ]; then exit 0; fi
+          for name in DispatchPrice ParkGapWidth ProducerDerivation; do
+            if ! grep -Fq "error: Tests/Guards/Proofs/$name.lean:" qualification/build.log; then continue; fi
+            export SOURCE="Tests/Guards/Proofs/$name.lean"
+            export DIAGNOSTIC="$RUNNER_TEMP/${name}Diagnostic.lean"
+            python3 - <<'PY'
           import os
           from pathlib import Path
-          original = Path("Tests/Guards/Proofs/DispatchPrice.lean").read_text()
+          original = Path(os.environ["SOURCE"]).read_text()
           start = original.rindex("run_cmd Lean.Elab.Command.liftTermElabM do")
           check = original[start:]
-          if check.count("throwError") != 8:
-              raise SystemExit("Dispatch census diagnostic: expected eight strict comparisons")
-          Path(os.environ["DISPATCH_DIAGNOSTIC"]).write_text(original[:start] + check.replace("throwError ", "logError m!"))
+          if not 2 <= check.count("throwError ") <= 12:
+              raise SystemExit("Census diagnostic did not find the expected comparisons")
+          Path(os.environ["DIAGNOSTIC"]).write_text(original[:start] + check.replace("throwError ", "logError m!"))
           PY
-          set +e
-          lake env lean "$DISPATCH_DIAGNOSTIC" 2>&1 | tee qualification/dispatch-census-diagnostic.log
-          rc=${PIPESTATUS[0]}
-          set -e
-          printf 'Diagnostic exit: %s (strict build remains failed)\n' "$rc"
+            set +e
+            lake env lean "$DIAGNOSTIC" 2>&1 | tee "qualification/$name-diagnostic.log"
+            rc=${PIPESTATUS[0]}
+            set -e
+            printf '%s diagnostic exit: %s (strict build remains failed)\n' "$name" "$rc"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

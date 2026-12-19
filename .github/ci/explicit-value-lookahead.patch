@@ -169,6 +169,19 @@ index f789286..0397981 100644
     "scanNextToken_dispatchContent decls=221 chain=1",  -- item 727: +1, `levelsOf_dispatchContent`; item 712: +1, `danglingPark_of_dispatch_body`; item 701: +1, `dispatchContent_colon_peekAt`; item 698: +1, `propLast_of_prop`; item 691: +1, `not_nodeLast_of_prop`; item 685: +1, `not_entryLast_of_content` holds the content dispatch; item 669: +1, `nodeLast_of_content` holds the content dispatch; item 655: +3 / +4, `ValueTail.content_walk`, `content_step`, `content_step_back` hold the content dispatch; `preprocess_walk`, `content_step`, `content_step_back`, `dash_open` the preprocess step
     -- 2026-12-02 (item 551): preprocess 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b) holds the preprocess step's `.ok`.
     -- 2026-12-02 (item 552): preprocess 262 → 263 — `key_step_coupled` (StreamBridge) holds the preprocess step's `.ok`.
+diff --git a/Tests/Guards/Proofs/ParkGapWidth.lean b/Tests/Guards/Proofs/ParkGapWidth.lean
+index 122aaef..f22d54e 100644
+--- a/Tests/Guards/Proofs/ParkGapWidth.lean
++++ b/Tests/Guards/Proofs/ParkGapWidth.lean
+@@ -585,7 +585,7 @@ def expectedLadder : List String :=
+    -- Item 597 (2026-12-09): `seqTop_refuted_at_colon_cleared` holds the `:` dispatch (+1 holder).
+    -- Item 604: +2 holders — `IndentStackCover.dispatchBlockIndicators_cover_at` and `resume_cover_of_indicator`.
+    -- `blockQuestionAt_of_dispatch` holds the dispatch and carries a `GLit` between both cursor ties.
+-   "scanNextToken_dispatchBlockIndicators holders=164 edge=2 chain=1",  -- item 702: +1, `not_nodeLast_dispatchBlock`; item 701: +1, `laterColonOk_of_scanValue`; item 655: +1, `ValueTail.dash_open`;   -- item 638: +1, in the whole-step walk of `ForbiddenFree.lean`;
++   "scanNextToken_dispatchBlockIndicators holders=165 edge=3 chain=2",  -- item 702: +1, `not_nodeLast_dispatchBlock`; item 701: +1, `laterColonOk_of_scanValue`; item 655: +1, `ValueTail.dash_open`;   -- item 638: +1, in the whole-step walk of `ForbiddenFree.lean`;
+    -- 2026-11-08 (item 459, review): dispatchContent holders 170 → 173 — `ScannerShape.dispatchContent_{anchor,alias,tag}_trace`.
+    -- 2026-11-08 (item 464, S3 slice (3) first PR): dispatchContent holders 173 → 175 — `ScannerShape.dispatchContent_{doubleQuoted,singleQuoted}_trace`.
+    -- 2026-11-12 (item 486, S3 slice (4) PR 1): dispatchContent holders 175 → 180 — `TraceOf/ContentBridge`'s three twins
 diff --git a/Tests/Guards/Proofs/ProducerDerivation.lean b/Tests/Guards/Proofs/ProducerDerivation.lean
 index e5cc3c1..a9d011e 100644
 --- a/Tests/Guards/Proofs/ProducerDerivation.lean
