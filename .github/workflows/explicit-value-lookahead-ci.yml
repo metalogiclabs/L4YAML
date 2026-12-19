@@ -32,7 +32,7 @@ jobs:
           GIT_INDEX_FILE="$index" git diff --cached --check "$base"
           candidate=$(GIT_INDEX_FILE="$index" git write-tree)
           printf 'Qualified source tree: %s\n' "$candidate"
-          test "$candidate" = c43e91af62e0cab64ded02345d8f866400f88d0f
+          test "$candidate" = c342411f6c7629376b537dda36d7e850d987d379
       - name: Install pinned Lean and build prerequisites
         run: |
           set -euo pipefail
