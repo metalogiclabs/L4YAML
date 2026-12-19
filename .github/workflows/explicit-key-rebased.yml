@@ -1,0 +1,199 @@
+name: Rebased explicit-key qualification
+on:
+  push:
+    branches: [test/explicit-key-rebased]
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      LEAN_NUM_THREADS: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: a4274c7c4982de8ea356bc27add9020217ce6def
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify clean candidate checkout
+        run: test "$(git rev-parse HEAD)" = "a4274c7c4982de8ea356bc27add9020217ce6def"
+      - name: Install pinned toolchain
+        run: |
+          set -o pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile scanner-to-grammar proof (exact commit)
+        run: lake build +L4YAML.Proofs.Serialization.TraceOf.Converse:olean
+      - name: Compile all adversarial regressions
+        run: lake build Tests.AdversarialInstantiation
+      - name: Check generated grammar and axiom profile
+        run: |
+          lake run gen-traceof -- --check
+          printf '%s\n' 'import Tests.AdversarialInstantiation' '#print axioms Tests.AdversarialInstantiation.BlockQuestionAliasRegression.regression' '#print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode.blockQuestionAt_of_dispatch' > /tmp/explicit-key-audit.lean
+          lake env lean /tmp/explicit-key-audit.lean | tee /tmp/explicit-key-axioms.txt
+          if grep -E 'sorryAx|native_decide' /tmp/explicit-key-axioms.txt; then exit 1; fi
+      - name: Run full repository build
+        run: lake build
+      - name: Run all native suites
+        run: |
+          lake build tests demo limittests
+          lake run run-all-tests
+      - name: Run fresh proof hygiene
+        run: |
+          lake exe collect-stats /tmp/explicit-key-hygiene.json
+          lake run check-hygiene -- /tmp/explicit-key-hygiene.json
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LEAN_NUM_THREADS: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 56187bc42d12ff54aaa7b5461fdd228563b93043
+          submodules: recursive
+          persist-credentials: false
+      - name: Install pinned toolchain
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Replay original kernel-checked refutation at the base
+        run: |
+          test "$(git rev-parse HEAD)" = "56187bc42d12ff54aaa7b5461fdd228563b93043"
+          lake build +L4YAML.Proofs.Serialization.TraceOf.Document:olean +L4YAML.Proofs.Parser.StreamCompleteness:olean +L4YAML.Parser.Composition:olean
+          cat > /tmp/AliasWitness.lean <<'LEAN'
+          import L4YAML.Proofs.Serialization.TraceOf.Document
+          import L4YAML.Proofs.Parser.StreamCompleteness
+          import L4YAML.Parser.Composition
+          
+          namespace AliasWitness
+          open L4YAML L4YAML.Surface L4YAML.Scanner L4YAML.TokenParser L4YAML.CharPredicates
+          open L4YAML.Proofs.TokenGrammar
+          open L4YAML.Proofs.Serialization.SerializationWellFormed
+          open L4YAML.Proofs.Serialization.TokenEvents
+          open L4YAML.Proofs.Serialization.TraceOf
+          
+          abbrev input := "?- *x"
+          abbrev s0 : SurfPos := ⟨['?', '-', ' ', '*', 'x'], 0⟩
+          abbrev s1 : SurfPos := ⟨['-', ' ', '*', 'x'], 1⟩
+          abbrev s2 : SurfPos := ⟨[' ', '*', 'x'], 2⟩
+          abbrev s3 : SurfPos := ⟨['*', 'x'], 3⟩
+          abbrev s5 : SurfPos := ⟨[], 5⟩
+          abbrev es := [Event.useAlias "x"]
+          
+          private lemma mem_of_last {b : Char} {pre : List Char} (hb : pre.getLast? = some b) : b ∈ pre := by
+            induction pre with
+            | nil => simp at hb
+            | cons c cs ih =>
+              cases cs with
+              | nil => simpa using hb.symm
+              | cons d ds => exact List.mem_cons_of_mem _ (ih (by simpa using hb))
+          
+          private lemma forbiddenFree : SForbiddenFree s0 s5 := by
+            intro pre post heq _ hstart hf
+            rcases hstart with ⟨rfl, _⟩ | ⟨b, hb, hbreak⟩
+            · simp at heq
+              subst post
+              cases hf
+            · have hm : b ∈ s0.chars := by rw [heq]; exact List.mem_append_left post (mem_of_last hb)
+              change b ∈ ['?', '-', ' ', '*', 'x'] at hm
+              simp at hm
+              rcases hm with rfl | rfl | rfl | rfl | rfl <;> contradiction
+          
+          private lemma aliasLeaf : TCNsAliasNode s3 s5 es := by
+            refine ⟨SCNsAliasNode.mk _ 3 s5 (GPlus.mk _ _ _ (GChar.mk 'x' _ 4 ?_) (.nil _)) ?_, by decide⟩
+            · unfold isNsAnchorChar isNsChar
+              decide
+            · intro _ h
+              cases h
+          
+          private lemma aliasNode : TBlockNode 2 .blockIn s2 s5 es :=
+            .flowInBlock 2 .blockIn s2 s3 s5 s5 es
+              (.inline _ _ _ (.whites _ _ (.mk _ _ _ (.space _ 2) (.nil _))))
+              (fun h => by cases h)
+              (.alias _ _ _ _ _ aliasLeaf)
+              (.withComment _ _ _ (.noSep _ _ (.eof 5)) (.nil _))
+          
+          private lemma compact : TCompactSeq 1 s1 s5 es := by
+            refine .mk 1 s1 s2 s5 s5 es [] (GLit.mk _ 1) ?_
+              (.node _ _ _ _ _ aliasNode) (.nil _ _)
+            intro _ h
+            cases h with | mk _ _ _ hc => exact (by unfold isNsChar; decide : ¬ isNsChar ' ') hc
+          
+          private lemma explicitKey : TBlockMapEntry 0 s0 s5 es :=
+            .explicitEmpty 0 s0 s1 s5 es (GLit.mk _ 0) (by decide)
+              (.compactSeq 0 .blockOut 0 s1 s1 s5 es (.zero _) compact)
+          
+          private lemma grammarNode : TBlockNode 0 .blockIn s0 s5 es :=
+            .blockMap 0 .blockIn 0 s0 s0 s0 s5 [] es
+              (.none _) (.startOfLine _ _ (.nil _)) (.single 0 s0 s0 s5 es (.zero _) explicitKey)
+          
+          lemma grammarTrace : TraceOf input es :=
+            ⟨5, .single s0 s0 s5 s5 es [] (.comments _ _ (.nil _))
+              (.some _ _ _ (.bare _ _ _ (.mk _ _ _ grammarNode forbiddenFree))) (.nil _)⟩
+          
+          lemma grammarRejectsTrace : ¬ SerializationWellFormed es := by
+            simp [SerializationWellFormed, WellFormedFrom, AliasAllowed]
+          
+          def shapeAndState (s : String) : Bool :=
+            match scanFiltered s with
+            | .ok ts => checkTokenGrammar ts && checkFrom {} (tokenEvents ts)
+            | .error _ => false
+          
+          set_option maxRecDepth 4096 in
+          set_option maxHeartbeats 1000000 in
+          lemma accepted : ∃ docs, parseYaml input = .ok docs := by
+            have h : shapeAndState input = true := by decide +kernel
+            cases hs : scanFiltered input with
+            | error e => simp [shapeAndState, hs] at h
+            | ok ts =>
+              have hc : checkTokenGrammar ts = true ∧ checkFrom {} (tokenEvents ts) = true := by
+                simpa [shapeAndState, hs] using h
+              obtain ⟨docs, hd⟩ := parseStream_accepts ts (checkTokenGrammar_sound hc.1)
+                ((serializationWellFormed_iff_check _).2 hc.2)
+              exact ⟨docs.map YamlDocument.compose, by simp [parseYaml, parseYamlRaw, hs, hd]⟩
+          
+          def scannerQuiet (s : String) : Bool :=
+            match scan s with
+            | .ok ts => tokenEvents ts == []
+            | .error _ => false
+          
+          set_option maxRecDepth 4096 in
+          set_option maxHeartbeats 1000000 in
+          lemma scannerWellFormed : ∃ ts, scan input = .ok ts ∧ SerializationWellFormed (tokenEvents ts) := by
+            have h : scannerQuiet input = true := by decide +kernel
+            cases hs : scan input with
+            | error e => simp [scannerQuiet, hs] at h
+            | ok ts =>
+              have hEmpty : tokenEvents ts = [] := by simpa [scannerQuiet, hs] using h
+              exact ⟨ts, rfl, by simp [hEmpty, SerializationWellFormed, WellFormedFrom]⟩
+          
+          lemma verdictRefuted :
+              ¬ (∀ ts ev, scan input = .ok ts → (∃ docs, parseYaml input = .ok docs) →
+                SerializationWellFormed (tokenEvents ts) → TraceOf input ev →
+                SerializationWellFormed ev) := by
+            intro hv
+            obtain ⟨ts, hs, hstate⟩ := scannerWellFormed
+            exact grammarRejectsTrace (hv ts _ hs accepted hstate grammarTrace)
+          
+          lemma biconditionalRefuted :
+              ¬ ((∃ docs, parseYaml input = .ok docs) ↔
+                (∃ ev, TraceOf input ev) ∧ TraceWellFormed input) :=
+            fun h => grammarRejectsTrace ((h.mp accepted).2 _ grammarTrace)
+          
+          end AliasWitness
+          #print axioms AliasWitness.grammarTrace
+          #print axioms AliasWitness.accepted
+          #print axioms AliasWitness.verdictRefuted
+          #print axioms AliasWitness.biconditionalRefuted
+          LEAN
+          lake env lean /tmp/AliasWitness.lean | tee /tmp/alias-witness-axioms.txt
+          grep -F 'AliasWitness.biconditionalRefuted' /tmp/alias-witness-axioms.txt
+          if grep -E 'sorryAx|native_decide' /tmp/alias-witness-axioms.txt; then exit 1; fi
