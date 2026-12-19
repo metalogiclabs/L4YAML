@@ -126,7 +126,7 @@ index 083bcf5..b6a8b9b 100644
      TBlockMapEntry n s s' (e1 ++ e2) := .explicit _ _ _ _ _ _ _ _ _ h1 ht h2 h3 h4 ht' h5
  
 diff --git a/Tests/Guards/Proofs/DispatchPrice.lean b/Tests/Guards/Proofs/DispatchPrice.lean
-index f789286..0cb899a 100644
+index f789286..9f3122e 100644
 --- a/Tests/Guards/Proofs/DispatchPrice.lean
 +++ b/Tests/Guards/Proofs/DispatchPrice.lean
 @@ -459,7 +459,8 @@ def expectedSteps : String :=
@@ -139,6 +139,18 @@ index f789286..0cb899a 100644
  -- 2026-12-06 (item 569): stepHolders 2137 → 2140 — the biconditional's skeleton in `TraceOf/Converse.lean` (`IffGap`,
  -- `IffGap.converse`, `parse_iff_grammar_of_gap` are the module's only new statements; the guard prints the count, not the names).
  -- 2026-12-07 (item 573): stepHolders 2140 → 2143, dispHolders 438 → 439 — `flow_dispatch_bracket` holds the flow dispatch;
+@@ -502,8 +503,9 @@ def expectedLadder : List String :=
+   -- Item 666: TYPED edge 44 → 46, chain 19 → 20, SURF edge 31 → 33, chain 8 → 9 — the `[206]` transports of `StreamBridge.lean` hold a step with both cursor ties (the chain is `flow_route_park`; the two edges were not read off the census).
+   -- Item 723: TYPED edge 47 → 48 — `props_step_props` holds the preprocess step with both cursor ties, as `content_step_floor`.
+   -- `blockQuestionAt_of_dispatch` adds a literal edge and chain in TYPED and SURF.
+-  ["TYPED edge=49 chain=21 fnEdge=4 fnChain=3",  -- item 642: TYPED edge 45 → 43, SURF edge 32 → 30, two key producers now take the entry (`KeyEntry`) instead of the preprocess step with both ties  -- item 625: TYPED edge 44 → 45, SURF edge 31 → 32, one of the six lemmas of item 625  -- item 619: TYPED edge 43 → 44, SURF edge 30 → 31, one of the four `key…` lemmas of item 619
+-   "SURF edge=34 chain=10 fnEdge=3 fnChain=3",  -- item 647: TYPED 43 → 44, SURF 30 → 31, one more step holder reads `SForbiddenFree`, now a Surface relation
++  -- The explicit-value bridge adds one edge and chain in both populations.
++  ["TYPED edge=50 chain=22 fnEdge=4 fnChain=3",  -- item 642: TYPED edge 45 → 43, SURF edge 32 → 30, two key producers now take the entry (`KeyEntry`) instead of the preprocess step with both ties  -- item 625: TYPED edge 44 → 45, SURF edge 31 → 32, one of the six lemmas of item 625  -- item 619: TYPED edge 43 → 44, SURF edge 30 → 31, one of the four `key…` lemmas of item 619
++   "SURF edge=35 chain=11 fnEdge=3 fnChain=3",  -- item 647: TYPED 43 → 44, SURF 30 → 31, one more step holder reads `SForbiddenFree`, now a Surface relation
+    "SPEC edge=4 chain=1 fnEdge=2 fnChain=1"]
+ 
+ /-- The six that carry a Surface path across a scanner step.  Five are
 diff --git a/Tests/Guards/Proofs/ProducerDerivation.lean b/Tests/Guards/Proofs/ProducerDerivation.lean
 index e5cc3c1..a9d011e 100644
 --- a/Tests/Guards/Proofs/ProducerDerivation.lean

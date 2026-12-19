@@ -32,7 +32,7 @@ jobs:
           GIT_INDEX_FILE="$index" git diff --cached --check "$base"
           candidate=$(GIT_INDEX_FILE="$index" git write-tree)
           printf 'Qualified source tree: %s\n' "$candidate"
-          test "$candidate" = 908a9483c20b55fd98a860c9182837da340dcf72
+          test "$candidate" = e26c786402614cb7f31ca4ea9e1c528d44a9b65e
       - name: Install pinned Lean and build prerequisites
         run: |
           set -euo pipefail
@@ -82,6 +82,27 @@ jobs:
           lake run census-dashboard -- --check 2>&1 | tee qualification/census.log
           lake exe collect-stats --emit-lean 2>&1 | tee qualification/stats.log
           lake run check-hygiene -- docs/reports/stats.json 2>&1 | tee qualification/hygiene.log
+      - name: Report all dispatch census differences if the strict build failed
+        if: failure()
+        run: |
+          set -euo pipefail
+          if ! grep -q '^error: Tests/Guards/Proofs/DispatchPrice.lean:' qualification/build.log; then exit 0; fi
+          export DISPATCH_DIAGNOSTIC="$RUNNER_TEMP/DispatchPriceDiagnostic.lean"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          original = Path("Tests/Guards/Proofs/DispatchPrice.lean").read_text()
+          start = original.rindex("run_cmd Lean.Elab.Command.liftTermElabM do")
+          check = original[start:]
+          if check.count("throwError") != 8:
+              raise SystemExit("Dispatch census diagnostic: expected eight strict comparisons")
+          Path(os.environ["DISPATCH_DIAGNOSTIC"]).write_text(original[:start] + check.replace("throwError", "logError"))
+          PY
+          set +e
+          lake env lean "$DISPATCH_DIAGNOSTIC" 2>&1 | tee qualification/dispatch-census-diagnostic.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          printf 'Diagnostic exit: %s (strict build remains failed)\n' "$rc"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
