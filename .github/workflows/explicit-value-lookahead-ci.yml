@@ -20,7 +20,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          base=749ec4078d7f4dfa255dee2131d9a6f749de9658
+          base=97815bb1ce4d59b363b11b670a50ba9b9241c512
           git merge-base --is-ancestor "$base" HEAD
           test -z "$(git diff --name-only "$base" HEAD -- . ':(exclude).github/ci/explicit-value-lookahead.patch' ':(exclude).github/workflows/explicit-value-lookahead-ci.yml')"
           git rev-parse HEAD HEAD^{tree} HEAD:L4YAML
@@ -33,7 +33,7 @@ jobs:
           git diff --quiet
           candidate=$(git write-tree)
           printf 'Qualified source tree: %s\n' "$candidate"
-          test "$candidate" = e2428c00e7c90d43d8612271853e88419359a4b7
+          test "$candidate" = 1538da7e8ec934053905de0231128254941a13ad
       - name: Install pinned Lean and build prerequisites
         run: |
           set -euo pipefail
@@ -144,15 +144,15 @@ jobs:
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = metalogiclabs/L4YAML
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          base=749ec4078d7f4dfa255dee2131d9a6f749de9658
-          branch=fix/block-explicit-value-lookahead-749ec40
+          base=97815bb1ce4d59b363b11b670a50ba9b9241c512
+          branch=fix/block-explicit-value-lookahead-97815bb
           git merge-base --is-ancestor "$base" HEAD
           test -z "$(git diff --name-only "$base" HEAD -- . ':(exclude).github/ci/explicit-value-lookahead.patch' ':(exclude).github/workflows/explicit-value-lookahead-ci.yml')"
           git apply --index .github/ci/explicit-value-lookahead.patch
           git rm --quiet -- .github/ci/explicit-value-lookahead.patch .github/workflows/explicit-value-lookahead-ci.yml
           git diff --cached --check "$base"
           tree=$(git write-tree)
-          test "$tree" = e2428c00e7c90d43d8612271853e88419359a4b7
+          test "$tree" = 1538da7e8ec934053905de0231128254941a13ad
           test -z "$(git ls-remote origin "refs/heads/$branch")"
           commit=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$base" -m 'fix(row 12): require separation after the block explicit-value indicator')
           git push origin "$commit:refs/heads/$branch"
