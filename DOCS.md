@@ -61870,6 +61870,41 @@ Rows of mine: clear behind a `key:` park on a later line, nested (`a:⏎  b:⏎ 
 
 **NEXT — the entry's own line.**  (1) Widen `Mid` (the invariant of the `-`'s line) from "spaces, a word, the line feed" to "a one-line plain scalar, white space, an optional comment, the line feed": state it, write the twin, and test it on `- a # c⏎⏎⇥- b`, `- a b⏎⇥c`, `- a ⏎⇥b` (refused) against `- a #c⏎⇥b` (`#c` is not a comment: read what the scanner does) and `- a: b⏎⇥c` (a mapping, must stay outside), before any proof; the item reprices `mid_head`'s three-way split, which every `Mid` lemma rests on.  (2) Then the scanner's side: `P730.firstB sc` at a reached state gives the widened `At` up to the state's surface position, and with `P728.LandTab` the widened `DashTab`.
 
+### Item 733 (2026-12-19)
+
+**`ColonWalk` PAID at every block `:` off the scanner's bundle (`colonWalk_of_step`; `scanValue_walk`, `scanValue_frames`, `ColonShut`); `ColonWalk` restated on `ColonShut`; `FramesColonGap.block`'s `:` premise is `ColonOwed` alone; the 627 accepted inputs PRICED again (`P287.g1`): 620 clear, unchanged.**
+
+**The mandate.**  Item 731's NEXT (1): "`ColonWalk` at a `:` and `WalkKept` inside a flow collection PAID off `ScanBundle` (`SavedKey.Inv`, `ColFloor`; `ValueTail.saved`), so the three gaps' `flowKept` field and `FramesColonGap.block`'s `¬ ColonWalk` side go: item 733."  This item pays the `:` half; the flow half stays (below).
+
+**Predictions** (written before the library edit).  P1: the restated `ColonWalk` (`WalkShut` also where the `:` stands at or left of the top level) holds at every `:` step of the corpus and of generated strings behind a sequence at its key's column.  P2: 5 to 9 new lemmas.  P3: the corpus stays at 620 clear.  P4: pins: the dead census and at most 3 `DispatchPrice` fields.
+
+**A refutation that shaped the statement.**  Item 731's `ColonWalk` asked `WalkKept` wherever the key was not inherited at the top level's column.  That is false at a `:` standing at the top level's column over an open sequence there (`?⏎- a⏎: b`): its `.value` token answers the walk no.  No corpus input reaches such a step (they stop earlier), so the checker never saw it.  The side is now `WalkShut` there.
+
+**What is built.**
+- `scanValue_walk`: behind a block `:`, the walk at column `c` is `false` where the cursor's column is `≤ c`, `false` where `scanValueClearKey` leaves a key possible at a column `≤ c`, and the walk before elsewhere.  `prepare_walk` is `scanValuePrepare`'s half (the key written into its reserved slot; `walk_false_of_key`, `walkLoop_congr`); the `.value` token is `walk_push`.
+- `ColonShut s` (decidable): the `:` at or left of the top level, or the key `scanValueClearKey` leaves at the top level's column.  `ColonWalk` is `WalkShut` on it and `WalkKept` off it.
+- `scanValue_frames`: both sides of `ColonWalk` at `scanValue`, given the key's slots reserved with no `-` behind them (`SavedKey.Ready`, `SimpleKeyPlaceholderInv`), the stack ordered (`Mono`) with its top at or left of the cursor and of a possible key.  `scanValue_indents_shape` reads the stack it leaves.
+- `colonWalk_of_step`: `ColonWalk s_prep s'` at every block `:` step off `ScanBundle sc` — `SavedKey.Inv.preprocess`, `preprocess_preserves_AllKeysPlaceholderInv`, `preprocess_mono`, `preprocess_colfloor` with `preprocess_nic_false_of_noflow`, `preprocess_LiveKeyTop`; a key off the cursor's line is refused by `scanValueValidate`.
+- The `:` lemmas take `ColonWalk` and each reads its side (`ColonWalk.kept`, `shut_at`, `shut_key`): `levelsOf_open_colon_of_right`, `levelsOf_open_keyColon`, `levelsOf_shut_keyColon`, `levelsOf_stay_colon` (restated on `WalkShut`: the level at the `:`'s column is `map k :: ks` from either reading) and their eleven callers.  `StayColon` is gone.
+- `FramesColonGap.block`'s `:` premise loses `∨ ¬ ColonWalk s_prep s'`; `FramesColonGap.framesKeyGap` pays `ColonWalk` off `Depth0`'s bundle.  The walk (`P287.stepB`) no longer decides it.
+
+**The reading.**  `P733.tally`: the corpus rows, accepted or not, 183 block `:` steps, 37 on `ColonShut`, none off `ColonWalk`; the strings of length ≤ 4 over `a : - ? ␣ ⏎ [ ] ,` behind four heads holding a sequence at its key's column, 21601 steps, 1809 on `ColonShut`, none off.  `P287.g1`: 620 clear, the 7 stops unchanged.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | the restated `ColonWalk` holds at every instantiated `:` step | HELD — 0 of 21784 |
+| P2 | 5 to 9 new lemmas | REFUTED — 11 (the three side readers and `clearKey_possible` were not counted) |
+| P3 | 620 clear | HELD |
+| P4 | the dead census and at most 3 `DispatchPrice` fields | REFUTED in part — 2 `DispatchPrice` fields, and `ParkGapWidth`'s preprocess holders |
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  Pins: `DeadDeclarationCensus` population 14823 → 14834 (thm +11), unreached 6460 → 6471, A-campaign 1634 → 1645, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2364 → 2368, `scanNextToken_preprocess` decls 371 → 372; `ParkGapWidth` preprocess holders 371 → 372 (`colonWalk_of_step`).  Axioms: `scanValue_walk`, `scanValue_frames`, `colonWalk_of_step`, `keyColon_of_colonKey`, `FramesColonGap.framesKeyGap`, `P287.gap_of_walk` depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  `WalkKept` inside a flow collection (the three gaps' `flowKept` field) is still decided per input: it needs the flow tokens' columns right of every open level, which `ColFloor` does not state for a key written back into its slot.  The row shapes of items 729 and 731.  The 7 corpus stops.  No statement over all inputs.
+
+**NEXT — the flow half, then the single stops.**  (1) `WalkKept` at every step inside a flow collection PRICED first (which token kinds a flow step writes, at which columns against the open levels; `P727.corpus` reads 0 failures), then PAID so `flowKept` goes: item 735.  (2) The 7 single corpus stops, by cause.  (3) The statement over all inputs.
+
 ### Item 734 (2026-12-19)
 
 **Item 732's cut PROVED over the entry's own line (`P734.body_end`, `entries_end`, `outside`): behind the `-`, any run of letters, digits, spaces and tabs with an optional comment (`Line`), then item 732's gap lines and barred line.  `- a # c⏎⏎⇥- b` and `- a b⏎⇥c` are covered.  No tab site closes: the scanner's side is not proved.  Test file, `DOCS.md` and one declared gap (733, another branch); no library edit; no pin moved.**
@@ -61941,3 +61976,36 @@ Rows of mine: clear behind a `key:` park on a later line, nested (`a:⏎  b:⏎ 
 **Gates.**  Full `lake build` green (2673 jobs, 9 standing warnings).  No pin moved.  `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (one more declared gap, 735), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene`, `dead-census -- --check` pass; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65580 of 65580 (two new checks); suiterunner 869 / 0 / 151; eventscore 347 / 358.  No proof in the item, so no axiom profile to report; `Bridge` is a `def`.
 
 **NEXT — what the three steps before the state consumed.**  `Bridge` cannot be proved from `∃ sp', ScannerSurfCorr s' sp'`.  (1) State, for the plain scalar's step alone, a correspondence that relates both ends: from `ScannerSurfCorr sc sp` and the step's success, a position `sp'` with `ScannerSurfCorr s' sp'` and `sp.chars = text ++ sp'.chars`, where `text` is tied to the emitted scalar's value when the scalar is on one line; test it by run on the 557 `firstB` states (the twin reads the input between the token's offset and the state's) before any proof, and read `collectPlainScalarLoop_corr`'s proof to price whether its induction already carries the split.  (2) The same for the block entry's step (`-` consumed, column plus one) and for the seed's first step (the document prefix).  (3) Only then `Bridge`.  The three hypotheses this item added are each a grammar-side widening, to be taken after `Bridge`: the carriage return in `P734.Line` / `P732.Tail`, a tab between the `-` and the scalar in `P734.At`, other scalar characters in `Line`.
+
+### Item 738 (2026-12-19)
+
+**Item 736's price CORRECTED (the library does relate both ends of the plain scalar's scan: `scanPlainScalar_prod`); item 736's bridge RESTATED by the refused state's three steps (`P738.Bridge3`) and tested by run on the same 19608 inputs: 0 exceptions.  Nothing proved; no tab site closes.  Test file, `DOCS.md` and one declared gap (737, another branch); no library edit; no pin moved.**
+
+**The mandate.**  Item 736's NEXT: "(1) State, for the plain scalar's step alone, a correspondence that relates both ends [...] test it by run on the 557 `firstB` states [...] and read `collectPlainScalarLoop_corr`'s proof to price whether its induction already carries the split.  (2) The same for the block entry's step [...] and for the seed's first step [...].  (3) Only then `Bridge`."  Departure: (1) is not stated, because it exists.
+
+**The correction.**  Item 736 wrote: "The library's two correspondence lemmas for the plain scalar [...] conclude `∃ sp', ScannerSurfCorr s' sp'` [...] the proof owes a lemma family that does not exist".  That was read off two lemmas of `Coupling/ScalarCoupling.lean` and off a search that found nothing more (§1: such a search proves nothing).  `Production/ScalarProduction.lean` holds `scanPlainScalar_prod`: from `ScannerSurfCorr sc sp`, a block-level state at a character that can start a plain scalar and `scanPlainScalar sc = .ok s'`, positions `sp_gram`, `sp'` with `SNsPlain 0 .blockIn sp sp_gram`, `GStar SSWhite sp_gram sp'` and `ScannerSurfCorr s' sp'` (`P738`'s `example` applies it).  Item 736's statement and its readings stand; its price and its NEXT do not.
+
+**Predictions** (written before any Lean of the item ran).  P1 the three-step hypotheses (without the text ones) hold at exactly the inputs where item 736's hypotheses without `wordB` hold.  P2 with the text hypotheses they hold at 30 generated inputs and 1 roster row; item 734's twin holds at each.  P3 "letters, digits, spaces, tabs between the scalar's start and the state" agrees with `wordB` (on the token's value) wherever the steps hold.  P4 the library holds a lemma relating both ends for the seed's stop at the `-`, the scalar's scan and the landing; not for the block entry's step nor for the preprocess between the `-` and the scalar.  P5 no proof; no pin moves; no library edit.
+
+**The statement.**  `P738.Bridge3 input`: if `steps input = some (s1, p, s2)` (the seed's preprocess stands at a `-` the dispatcher takes as a block entry and the step gives `s1`; `s1`'s preprocess stops at `p`; `s1`'s step gives `s2`, whose last token is a plain scalar starting at `p`'s offset), `s2` is refused at the landing with the tab constructor, and `textB` (the input between `s1` and `p` is spaces; between `p` and `s2` letters, digits, spaces and tabs; no carriage return), then `P734.DashTab input`.  Every index is a scanner state or the input between two states' offsets.  Against item 736's `Bridge`: no `Reach0` and no reading of the token list, so the proof walks forward over three named steps and needs no invariant over every reached state; the text hypothesis is on the input, not on the token's value, so no lemma tying the value to the text is owed.
+
+**The reading.**
+- Rosters: 1 row meets the steps (`- a⏎⇥- b`), item 736's hypotheses, the text and the twin.
+- Generated (19608): the steps hold at 96, item 736's hypotheses (without `wordB`) at 88, all among the 96.  The 8 others hold the scalar on a later line than the `-` (`- ⏎a⏎⇥a`), which `P730.firstB` excludes; the text hypothesis excludes them too (a line feed between the `-` and the scalar).
+- With the text hypotheses: 28; item 734's twin holds at each (0 exceptions).  The twin holds at 30; the 2 outside have a tab behind the `-` (item 736's two).
+- The text read off the input and `wordB` on the token's value agree at all 96.
+- What the proof can call, read off the statements (not measured): the seed's stop at the `-`, `P724.dashSeed_of_pre` (test file); the preprocess between the `-` and the scalar, `preprocess_some_separate_at_anyCol` (`StreamAccum.lean`: `SSeparateLines` or a landing reading from the position before to the one behind); the scalar, `scanPlainScalar_prod`; the landing, `P728.land_of_refused`.  Missing: the block entry's step with both ends (the library has `scanBlockEntry_corr`, existence only, and `scanBlockEntry_line_col`, same line and column plus one), and the unfolding of `scanNextToken` to those sub-steps at the two successful steps.  Then, on the grammar's side: from `SNsPlain 0 .blockIn` and the text hypothesis to `P734.Line`, and from `P728.LandTab` without a carriage return to `P732.Tail`.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | REFUTED | 8 inputs meet the steps and not item 736's shape: the scalar on a later line; none the other way |
+| P2 | REFUTED on the count | 28, not 30: I took the twin's count for the hypotheses'; 0 exceptions held |
+| P3 | HELD | 0 differences at 96 |
+| P4 | HELD in part | the preprocess has a lemma relating both ends; only the block entry's step lacks one |
+| P5 | HELD | |
+
+**Gates.**  No pin moved: the item adds definitions and one `example` to the test file, no library edit.  Full build 2673 jobs, exit 0, 9 warnings (as before).  Green: `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (722 entries, 6 gaps declared; 737 added), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene`, `dead-census -- --check`, `run-all-tests` (0 `✗`); `adversarialinstantiation` 65582 of 65582 (two new checks); suite runner 869 / 0 / 151; event score 347 / 358.  No lemma is proved, so there is no axiom profile to report.
+
+**NEXT — the block entry's step, both ends.**  (1) State, for a block-level state at a `-` the dispatcher takes as a block entry: `ScannerSurfCorr sc sp` and `scanBlockEntry sc = .ok s'` give `sp.chars = '-' :: r` and `ScannerSurfCorr s' ⟨r, sp.col + 1⟩`; instantiate it at the 96 inputs of this item and on the rosters before any proof.  It is a library lemma beside `scanBlockEntry_corr` (`Coupling/StructureCoupling.lean`), its own item and PR.  (2) Then the unfolding of the two successful `scanNextToken` steps of `steps` to `scanBlockEntry` and `scanPlainScalar` behind their preprocess.  (3) Then `Bridge3`, with the two grammar-side readings (`SNsPlain 0 .blockIn` under the text hypothesis to `P734.Line`; `P728.LandTab` without a carriage return to `P732.Tail`), each instantiated first.

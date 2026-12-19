@@ -21185,11 +21185,11 @@ example : ∃ s_ad s' : ScannerState,
 end Statements
 end P146
 
-/-! **Priority 727 helper (item 727): `WalkKept` at a named indicator step**, decided on the state the
-dispatch gives. -/
+/-! **Priority 727 helper (items 727, 733): `ColonWalk` at a named `:` step**, decided on the state the
+dispatch gives (the rows of items 603 to 731 predate `colonWalk_of_step`). -/
 namespace P727h
 open L4YAML L4YAML.Scanner
-open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (WalkKept IndicatorStep)
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (IndicatorStep)
 /-- The state an indicator dispatch gives at `p`. -/
 def indS (p : ScannerState) (c : Char) : ScannerState :=
   match scanNextToken_dispatchBlockIndicators (P146.ad p) c with
@@ -21198,12 +21198,9 @@ def indS (p : ScannerState) (c : Char) : ScannerState :=
 lemma indS_eq {p s' : ScannerState} {c : Char} (h : IndicatorStep p s' c) : s' = indS p c := by
   have h2 := h.2
   unfold indS P146.ad; rw [h2]
-lemma kept_of {p s' : ScannerState} {c : Char} (h : IndicatorStep p s' c)
-    (hk : decide (WalkKept p (indS p c)) = true) : WalkKept p s' := by
-  rw [indS_eq h]; exact of_decide_eq_true hk
-lemma shut_of {p s' : ScannerState} {c : Char} (h : IndicatorStep p s' c)
-    (hk : decide (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.WalkShut p (indS p c)) = true) :
-    L4YAML.Proofs.Serialization.TraceOf.StreamBridge.WalkShut p s' := by
+lemma walk_of {p s' : ScannerState} {c : Char} (h : IndicatorStep p s' c)
+    (hk : decide (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.ColonWalk p (indS p c)) = true) :
+    L4YAML.Proofs.Serialization.TraceOf.StreamBridge.ColonWalk p s' := by
   rw [indS_eq h]; exact of_decide_eq_true hk
 end P727h
 
@@ -29018,7 +29015,7 @@ lemma colonA_open {s_prep s' : ScannerState}
     TFrames0At ⟨colonA.toList, 0⟩ (scanSeed colonA) s' ∨ ColonOpenResidue ⟨colonA.toList, 0⟩ (scanSeed colonA) s_prep := by
   have he := prepS_eq h_pre
   rcases colonOpen_of_frames0 colonA_seed (by native_decide)
-    (L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv colonA _ rfl).2.2 h_pre h_c (P727h.kept_of h_c (by subst he; native_decide)) with h | h | h | ⟨l, h, hne⟩
+    (L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv colonA _ rfl).2.2 h_pre h_c (P727h.walk_of h_c (by subst he; native_decide)) with h | h | h | ⟨l, h, hne⟩
   · exact .inl h
   · exact .inr h
   · subst he; exact absurd h (by native_decide)
@@ -29051,7 +29048,7 @@ lemma endColonA_open {s_prep s' : ScannerState}
       ColonOpenResidue ⟨endColonA.toList, 0⟩ (P182.afterSeedStep endColonA) s_prep := by
   have he := prepS_eq h_pre
   rcases colonOpen_of_frames0 endColonA_frames (by native_decide) (P203.akpi_of (by native_decide))
-    h_pre h_c (P727h.kept_of h_c (by subst he; native_decide)) with h | h | h | ⟨l, h, hne⟩
+    h_pre h_c (P727h.walk_of h_c (by subst he; native_decide)) with h | h | h | ⟨l, h, hne⟩
   · exact .inl h
   · exact .inr h
   · subst he; exact absurd h (by native_decide)
@@ -30027,7 +30024,7 @@ lemma qAColonB_stay {p1 t2 p2 s3 : ScannerState}
   rcases content_of_frames0 qAColonB_frames (by native_decide) h_pre1 h_c1 with hT | hr | hl
   · rcases colonStay_of_frames0 (ks := []) (hT.back (fun e _ => docFree_of_noTriple (by native_decide) e)) (by subst ht2; native_decide)
       (P203.akpi_of (by subst ht2; native_decide))
-      h_pre2 h_c2 (P727h.kept_of h_c2 (by subst he2; subst ht2; native_decide))
+      h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht2; native_decide))
       (by subst he2; subst ht2; native_decide) (by subst he2; subst ht2; native_decide)
       (fun _ => by subst ht2; native_decide) with h | h
     · exact .inl (h.back (by docfree_nd))
@@ -30203,7 +30200,7 @@ lemma aB_open {p1 t1 p2 s2 : ScannerState}
   rcases keyContent_of_root aB_seed (by native_decide) (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with hK | hr
   · rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
-      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.kept_of h_c2 (by subst he2; subst ht1; native_decide))
+      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht1; native_decide))
       (by subst he2; subst ht1; native_decide)
       (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
       (fun l h => by
@@ -30352,7 +30349,7 @@ lemma dashNlAB_open {p1 t1 p2 t2 p3 s3 : ScannerState}
   rcases keyContent_of_frames0 (hF1.back (fun e _ => docFree_of_noTriple (by native_decide) e)) (by subst ht1; native_decide) h_pre2 (fun e _ => docFree_of_noTriple (by subst ht1; native_decide) e) h_c2 (by decide)
     (by subst ht2; subst he2; subst ht1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
   · rcases keyColon_of_keyFrames0 hK (by subst ht2; native_decide)
-      (P203.akpi_of (by subst ht2; native_decide)) h_pre3 h_c3 (P727h.kept_of h_c3 (by subst he3; subst ht2; native_decide))
+      (P203.akpi_of (by subst ht2; native_decide)) h_pre3 h_c3 (P727h.walk_of h_c3 (by subst he3; subst ht2; native_decide))
       (by subst he3; subst ht2; native_decide)
       (by subst he3; subst ht2; native_decide) (by subst he3; subst ht2; native_decide)
       (fun l h => by
@@ -30833,7 +30830,7 @@ lemma aBcD_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
   rcases keyContent_of_frames0 aBcD_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
   · rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
-      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.kept_of h_c2 (by subst he2; subst ht1; native_decide))
+      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht1; native_decide))
       (by subst he2; subst ht1; native_decide)
       (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
       (fun l h => by
@@ -30848,7 +30845,7 @@ lemma aBcD_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
           (fun _ => by subst ht3; native_decide)
                     (fun _ hc => h_c4.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre4)) with hK4 | hr
         · rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
-            (P203.akpi_of (by subst ht4; native_decide)) h_pre5 h_c5 (P727h.shut_of h_c5 (by subst he5; subst ht4; native_decide))
+            (P203.akpi_of (by subst ht4; native_decide)) h_pre5 h_c5 (P727h.walk_of h_c5 (by subst he5; subst ht4; native_decide))
             (by subst he5; subst ht4; native_decide)
             (by subst he5; subst ht4; native_decide) (by subst he5; subst ht4; native_decide)
             (fun l h => by
@@ -30967,7 +30964,7 @@ lemma popStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 t5 p6 t6 p7 t7 : ScannerState}
   rcases keyContent_of_frames0 popStr_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK1⟩ | hr | hr | hl
   · rcases keyColon_of_keyFrames0 hK1 (by subst ht1; native_decide)
-                    (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.kept_of h_c2 (by subst he2; subst ht1; native_decide))
+                    (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht1; native_decide))
                     (by subst he2; subst ht1; native_decide)
                     (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
                     (fun l h => by
@@ -30977,7 +30974,7 @@ lemma popStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 t5 p6 t6 p7 t7 : ScannerState}
     · rcases keyContent_of_frames0 (hF2.back (by docfree_nd)) (by subst ht2; native_decide) h_pre3 (by docfree_nd) h_c3 (by decide)
         (by subst ht3; subst he3; subst ht2; native_decide) with ⟨-, hK3⟩ | hr | hr | hl
       · rcases keyColon_of_keyFrames0 hK3 (by subst ht3; native_decide)
-                    (P203.akpi_of (by subst ht3; native_decide)) h_pre4 h_c4 (P727h.kept_of h_c4 (by subst he4; subst ht3; native_decide))
+                    (P203.akpi_of (by subst ht3; native_decide)) h_pre4 h_c4 (P727h.walk_of h_c4 (by subst he4; subst ht3; native_decide))
                     (by subst he4; subst ht3; native_decide)
                     (by subst he4; subst ht3; native_decide) (by subst he4; subst ht3; native_decide)
                     (fun l h => by
@@ -30992,7 +30989,7 @@ lemma popStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 t5 p6 t6 p7 t7 : ScannerState}
               (fun _ => by subst ht5; native_decide)
                     (fun _ hc => h_c6.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre6)) with hK6 | hr
             · rcases keyColon_of_keyStay0 hK6 (by subst ht6; native_decide)
-                    (P203.akpi_of (by subst ht6; native_decide)) h_pre7 h_c7 (P727h.shut_of h_c7 (by subst he7; subst ht6; native_decide))
+                    (P203.akpi_of (by subst ht6; native_decide)) h_pre7 h_c7 (P727h.walk_of h_c7 (by subst he7; subst ht6; native_decide))
                     (by subst he7; subst ht6; native_decide)
                     (by subst he7; subst ht6; native_decide) (by subst he7; subst ht6; native_decide)
                     (fun l h => by
@@ -31161,7 +31158,7 @@ lemma openStr_keep {p1 t1 p2 t2 p3 t3 p4 s4 : ScannerState}
   rcases keyContent_of_frames0 openStr_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
   · rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
-      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.kept_of h_c2 (by subst he2; subst ht1; native_decide))
+      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht1; native_decide))
       (by subst he2; subst ht1; native_decide)
       (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
       (fun l h => by
@@ -31175,7 +31172,7 @@ lemma openStr_keep {p1 t1 p2 t2 p3 t3 p4 s4 : ScannerState}
         (fun _ => by subst ht2; native_decide)
                     (fun _ hc => h_c3.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre3)) with hK3 | hr
       · rcases keyColon_of_keyStay0 hK3 (by subst ht3; native_decide)
-          (P203.akpi_of (by subst ht3; native_decide)) h_pre4 h_c4 (P727h.shut_of h_c4 (by subst he4; subst ht3; native_decide))
+          (P203.akpi_of (by subst ht3; native_decide)) h_pre4 h_c4 (P727h.walk_of h_c4 (by subst he4; subst ht3; native_decide))
           (by subst he4; subst ht3; native_decide)
           (by subst he4; subst ht3; native_decide) (by subst he4; subst ht3; native_decide)
           (fun l h => by
@@ -31274,7 +31271,7 @@ lemma dashStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
   rcases keyContent_of_frames0 dashStr_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
   · rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
-      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.kept_of h_c2 (by subst he2; subst ht1; native_decide))
+      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht1; native_decide))
       (by subst he2; subst ht1; native_decide)
       (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
       (fun l h => by
@@ -31290,7 +31287,7 @@ lemma dashStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
           (fun _ => by subst ht3; native_decide)
                     (fun _ hc => h_c4.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre4)) with hK4 | hr
         · rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
-            (P203.akpi_of (by subst ht4; native_decide)) h_pre5 h_c5 (P727h.shut_of h_c5 (by subst he5; subst ht4; native_decide))
+            (P203.akpi_of (by subst ht4; native_decide)) h_pre5 h_c5 (P727h.walk_of h_c5 (by subst he5; subst ht4; native_decide))
             (by subst he5; subst ht4; native_decide)
             (by subst he5; subst ht4; native_decide) (by subst he5; subst ht4; native_decide)
             (fun l h => by
@@ -31538,7 +31535,7 @@ lemma blkStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
   rcases keyContent_of_frames0 blkStr_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
   · rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
-      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.kept_of h_c2 (by subst he2; subst ht1; native_decide))
+      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht1; native_decide))
       (by subst he2; subst ht1; native_decide)
       (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
       (fun l h => by
@@ -31553,7 +31550,7 @@ lemma blkStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
           (fun _ => by subst ht3; native_decide)
                     (fun _ hc => h_c4.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre4)) with hK4 | hr
         · rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
-            (P203.akpi_of (by subst ht4; native_decide)) h_pre5 h_c5 (P727h.shut_of h_c5 (by subst he5; subst ht4; native_decide))
+            (P203.akpi_of (by subst ht4; native_decide)) h_pre5 h_c5 (P727h.walk_of h_c5 (by subst he5; subst ht4; native_decide))
             (by subst he5; subst ht4; native_decide)
             (by subst he5; subst ht4; native_decide) (by subst he5; subst ht4; native_decide)
             (fun l h => by
@@ -31713,7 +31710,7 @@ lemma dashAB_open {p1 t1 p2 t2 p3 s3 : ScannerState}
   rcases keyContent_of_frames0 (hF1.back (fun e _ => docFree_of_noTriple (by native_decide) e)) (by subst ht1; native_decide) h_pre2 (fun e _ => docFree_of_noTriple (by subst ht1; native_decide) e) h_c2 (by decide)
     (by subst ht2; subst he2; subst ht1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
   · rcases keyColon_of_keyFrames0 hK (by subst ht2; native_decide)
-      (P203.akpi_of (by subst ht2; native_decide)) h_pre3 h_c3 (P727h.kept_of h_c3 (by subst he3; subst ht2; native_decide))
+      (P203.akpi_of (by subst ht2; native_decide)) h_pre3 h_c3 (P727h.walk_of h_c3 (by subst he3; subst ht2; native_decide))
       (by subst he3; subst ht2; native_decide)
       (by subst he3; subst ht2; native_decide) (by subst he3; subst ht2; native_decide)
       (fun l h => by
@@ -31786,7 +31783,7 @@ lemma qAB_open {p1 t1 p2 t2 p3 s3 : ScannerState}
   rcases keyContent_of_frames0 (hF1.back (fun e _ => docFree_of_noTriple (by native_decide) e)) (by subst ht1; native_decide) h_pre2 (fun e _ => docFree_of_noTriple (by subst ht1; native_decide) e) h_c2 (by decide)
     (by subst ht2; subst he2; subst ht1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
   · rcases keyColon_of_keyFrames0 hK (by subst ht2; native_decide)
-      (P203.akpi_of (by subst ht2; native_decide)) h_pre3 h_c3 (P727h.kept_of h_c3 (by subst he3; subst ht2; native_decide))
+      (P203.akpi_of (by subst ht2; native_decide)) h_pre3 h_c3 (P727h.walk_of h_c3 (by subst he3; subst ht2; native_decide))
       (by subst he3; subst ht2; native_decide)
       (by subst he3; subst ht2; native_decide) (by subst he3; subst ht2; native_decide)
       (fun l h => by
@@ -32019,7 +32016,7 @@ lemma dq_open {p1 t1 p2 s2 : ScannerState}
   rcases keyContent_of_frames0 dq_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
   · rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
-      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.kept_of h_c2 (by subst he2; subst ht1; native_decide))
+      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht1; native_decide))
       (by subst he2; subst ht1; native_decide)
       (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
       (fun l h => by
@@ -32084,7 +32081,7 @@ lemma sq_open {p1 t1 p2 s2 : ScannerState}
   rcases keyContent_of_frames0 sq_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
   · rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
-      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.kept_of h_c2 (by subst he2; subst ht1; native_decide))
+      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht1; native_decide))
       (by subst he2; subst ht1; native_decide)
       (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
       (fun l h => by
@@ -32384,7 +32381,7 @@ lemma amp_open {p1 t1 p2 t2 p3 s3 : ScannerState}
         ⟨by rw [show levelsOf t2 = levelsOf t1 from by subst ht2; subst ht1; native_decide]; exact hK2,
           keyLeft_of (by subst ht2; native_decide)⟩
       rcases keyColon_of_keyFrames0 hK3 (by subst ht2; native_decide)
-        (P203.akpi_of (by subst ht2; native_decide)) h_pre3 h_c3 (P727h.kept_of h_c3 (by subst he3; subst ht2; native_decide))
+        (P203.akpi_of (by subst ht2; native_decide)) h_pre3 h_c3 (P727h.walk_of h_c3 (by subst he3; subst ht2; native_decide))
         (by subst he3; subst ht2; native_decide)
         (by subst he3; subst ht2; native_decide) (by subst he3; subst ht2; native_decide)
         (fun l h => by
@@ -32476,7 +32473,7 @@ lemma tag_open {p1 t1 p2 t2 p3 s3 : ScannerState}
         ⟨by rw [show levelsOf t2 = levelsOf t1 from by subst ht2; subst ht1; native_decide]; exact hK2,
           keyLeft_of (by subst ht2; native_decide)⟩
       rcases keyColon_of_keyFrames0 hK3 (by subst ht2; native_decide)
-        (P203.akpi_of (by subst ht2; native_decide)) h_pre3 h_c3 (P727h.kept_of h_c3 (by subst he3; subst ht2; native_decide))
+        (P203.akpi_of (by subst ht2; native_decide)) h_pre3 h_c3 (P727h.walk_of h_c3 (by subst he3; subst ht2; native_decide))
         (by subst he3; subst ht2; native_decide)
         (by subst he3; subst ht2; native_decide) (by subst he3; subst ht2; native_decide)
         (fun l h => by
@@ -32736,7 +32733,7 @@ lemma only_open {p1 t1 p2 s2 : ScannerState}
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
   · have hK1 : TKeyFrames0 true ⟨onlyStr.toList, 0⟩ t1 := hK
     rcases keyColon_of_keyFrames0 hK1 (by subst ht1; native_decide)
-      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.kept_of h_c2 (by subst he2; subst ht1; native_decide))
+      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht1; native_decide))
       (by subst he2; subst ht1; native_decide)
       (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
       (fun l h => by
@@ -33553,7 +33550,7 @@ lemma fa_open {p1 s1 s2 s3 pc sc' : ScannerState}
         (by subst hs1; native_decide)))
       have hK0 : TKeyFrames0 false fa0 s3 := ⟨by rw [hlv]; exact hK, keyLeft_of (by subst hs3; subst hs2; subst hs1; native_decide)⟩
       rcases keyColon_of_keyFrames0 hK0 (by subst hs3; subst hs2; subst hs1; native_decide)
-        (P203.akpi_of (by subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc (P727h.kept_of h_cc (by subst hec; subst hs3; subst hs2; subst hs1; native_decide))
+        (P203.akpi_of (by subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc (P727h.walk_of h_cc (by subst hec; subst hs3; subst hs2; subst hs1; native_decide))
         (by subst hec; subst hs3; subst hs2; subst hs1; native_decide)
         (by subst hec; subst hs3; subst hs2; subst hs1; native_decide) (by subst hec; subst hs3; subst hs2; subst hs1; native_decide)
         (fun l h => by
@@ -33613,7 +33610,7 @@ lemma fm_open {p1 s1 s2 s3 s4 s5 pc sc' : ScannerState}
         (by subst hs1; native_decide)))))
       have hK0 : TKeyFrames0 false fm0 s5 := ⟨by rw [hlv]; exact hK, keyLeft_of (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)⟩
       rcases keyColon_of_keyFrames0 hK0 (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-        (P203.akpi_of (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc (P727h.kept_of h_cc (by subst hec; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide))
+        (P203.akpi_of (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc (P727h.walk_of h_cc (by subst hec; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide))
         (by subst hec; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
         (by subst hec; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide) (by subst hec; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
         (fun l h => by
@@ -33697,7 +33694,7 @@ lemma fd_open {p0 p1 s1 s2 s3 s4 pc sc' : ScannerState}
         (by subst hs2; subst hs1; native_decide)))
       have hK0 : TKeyFrames0 false fd0 s4 := ⟨by rw [hlv]; exact hK, keyLeft_of (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)⟩
       rcases keyColon_of_keyFrames0 hK0 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-        (P203.akpi_of (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc (P727h.kept_of h_cc (by subst hec; subst hs4; subst hs3; subst hs2; subst hs1; native_decide))
+        (P203.akpi_of (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc (P727h.walk_of h_cc (by subst hec; subst hs4; subst hs3; subst hs2; subst hs1; native_decide))
         (by subst hec; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
         (by subst hec; subst hs4; subst hs3; subst hs2; subst hs1; native_decide) (by subst hec; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
         (fun l h => by
@@ -33786,7 +33783,7 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
   rcases keyContent_of_frames0 fs_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst hs1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
   · rcases keyColon_of_keyFrames0 hK (by subst hs1; native_decide)
-      (P203.akpi_of (by subst hs1; native_decide)) h_pre2 h_c2 (P727h.kept_of h_c2 (by subst he2; subst hs1; native_decide))
+      (P203.akpi_of (by subst hs1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst hs1; native_decide))
       (by subst he2; subst hs1; native_decide)
       (by subst he2; subst hs1; native_decide) (by subst he2; subst hs1; native_decide)
       (fun l h => by
@@ -33808,7 +33805,7 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
               rw [this] at h; cases h)))
           · have hK0 : TKeyStay0 false fs0 s6 := ⟨[], hK6, .inl (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)⟩
             rcases keyColon_of_keyStay0 hK0 (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-              (P203.akpi_of (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc (P727h.shut_of h_cc (by subst hec; subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide))
+              (P203.akpi_of (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc (P727h.walk_of h_cc (by subst hec; subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide))
               (by subst hec; subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
               (by subst hec; subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide) (by subst hec; subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
               (fun l h => by
@@ -37864,7 +37861,7 @@ def BlockObl (input : String) (sc s' : ScannerState) : Prop :=
         c = '-' ∨ c = '?' →
         IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c) →
       (∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, ':')) → IndicatorStep s_prep s' ':' →
-        ColonOwed ⟨input.toList, 0⟩ sc s_prep ∨ ¬ ColonWalk s_prep s') →
+        ColonOwed ⟨input.toList, 0⟩ sc s_prep) →
       TFrames0 ⟨input.toList, 0⟩ s') ∧
     ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
         KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c ∧ (PropLast sc → PropOwed sc s_prep s' c)) →
@@ -37932,7 +37929,7 @@ def stepOkB (s : ScannerState) : Option ScannerState :=
       if contentClearB s p c && keyOkB s p t c && t.flowLevel == 0 then some t else none
     else if c == ':' && indicatorArmB s ':' then
       let t := P222.indS p ':'
-      if colonClearB s p && decide (ColonWalk p t) && (t.simpleKeyAllowed || !keyColonB t) && t.flowLevel == 0
+      if colonClearB s p && (t.simpleKeyAllowed || !keyColonB t) && t.flowLevel == 0
       then some t else none
     else if (c == '-' || c == '?') && indicatorArmB s c then
       let t := P222.indS p c
@@ -37987,10 +37984,9 @@ lemma step_sound {input : String} {s t s' : ScannerState} (h : stepOkB s = some 
         obtain ⟨hp, hi, rfl⟩ := indicatorStep_of harm h_ok
         split at h
         · rename_i hok
-          simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hok
-          obtain ⟨⟨⟨hcl, hwk⟩, hk⟩, hfl⟩ := hok
-          exact ⟨Option.some.inj h, hfl, fun _ _ _ _ hkk =>
-            ((hkk _ hp hi).elim (fun h => absurd h (colonClear_sound hp hcl)) (fun h => absurd hwk h)),
+          simp only [Bool.and_eq_true, beq_iff_eq] at hok
+          obtain ⟨⟨hcl, hk⟩, hfl⟩ := hok
+          exact ⟨Option.some.inj h, hfl, fun _ _ _ _ hkk => absurd (hkk _ hp hi) (colonClear_sound hp hcl),
             fun _ ha => key hk ha⟩
         · cases h
       · split at h
@@ -38725,6 +38721,54 @@ def levelsAlong (r : String) : List (List (Nat × Bool)) :=
 #guard !(scan "a: b\n- c").toOption.isSome &&
   tally rows == { differ := 30, inputs := 7, moved := [("-", 8), (":", 3), ("?", 1)], flowMoved := 0, steps := 55 }
 end P727
+
+/-! **Priority 733 (item 733): `ColonWalk` at every block `:` step.**  `colonWalk_of_step` proves it off
+the scanner's bundle; here it is instantiated first — on every `:` step of the corpus rows, accepted or
+not, and of every string of length ≤ 4 over `a : - ? ␣ ⏎ [ ] ,` behind four heads that hold a sequence
+at its key's column. -/
+namespace P733
+open L4YAML L4YAML.Scanner
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (ColonWalk ColonShut ScanBundle colonWalk_of_step
+  IndicatorStep)
+/-- The steps of `s` up to the scan's end or its refusal. -/
+def stepsAll (s : String) : List (ScannerState × ScannerState) := Id.run do
+  let mut sc := scanSeed s
+  let mut acc : List (ScannerState × ScannerState) := []
+  for _ in [0:(s.utf8ByteSize + 1) * 4] do
+    match scanNextToken sc with
+    | .ok (some s') => acc := (sc, s') :: acc; sc := s'
+    | _ => return acc.reverse
+  return acc.reverse
+def alpha : List Char := ['a', ':', '-', '?', ' ', '\n', '[', ']', ',']
+def gen : Nat → List String
+  | 0 => [""]
+  | n + 1 => (gen n).flatMap fun w => alpha.map fun c => w.push c
+/-- (block `:` steps, those on `ColonShut`, those off `ColonWalk`). -/
+def tally (rows : List String) : Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut sh := 0; let mut bad := 0
+  for s in rows do
+    for (pre, _) in stepsAll s do
+      if pre.flowLevel == 0 then
+        match scanNextToken_preprocess pre with
+        | .ok (some (prep, ':')) =>
+          match scanNextToken_dispatchBlockIndicators (P146.ad prep) ':' with
+          | .ok (some t) =>
+            n := n + 1
+            if decide (ColonShut prep) then sh := sh + 1
+            if !decide (ColonWalk prep t) then bad := bad + 1
+          | _ => pure ()
+        | _ => pure ()
+  return (n, sh, bad)
+def heads : List String := ["a:\n- b\n", "?\n- a\n", "- a:\n  - b\n  ", "a:\n- ["]
+-- the corpus rows: 183 block `:` steps, 37 on `ColonShut`, none off `ColonWalk`; the generated strings:
+-- 21601 steps, 1809 on `ColonShut`, none off `ColonWalk`
+#guard tally (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (183, 37, 0)
+#guard tally ((gen 4).flatMap fun w => heads.map (· ++ w)) == (21601, 1809, 0)
+/-- The lemma at a named state: the bundle is the scanner's own, so no side is checked. -/
+example {sc s_prep s' : ScannerState} (b : ScanBundle sc) (h0 : sc.flowLevel = 0)
+    (hp : scanNextToken_preprocess sc = .ok (some (s_prep, ':'))) (hi : IndicatorStep s_prep s' ':') :
+    ColonWalk s_prep s' := colonWalk_of_step b h0 hp hi
+end P733
 
 namespace P702
 /-- Whether the scanner's state behind step `n` of `s` holds a dangling node. -/
@@ -44689,6 +44733,92 @@ def testBridge (state : IO.Ref TestCollector) : IO Unit := do
   check state "P736 G1 the bridge's hypotheses on the four rosters: one row, no exception" P736.g1
   check state "P736 G2 the bridge on 19608 generated inputs: 38 exceptions as first stated, 0 under the added hypotheses" P736.g2
 end P736Test
+namespace P738
+open L4YAML L4YAML.Scanner L4YAML.CharPredicates
+
+/-! Item 738: item 736's bridge with the refused state named by its three steps (`Bridge3`), STATED
+and tested by run.  Each step but the entry's has a library lemma that relates both of its ends
+(`P724.dashSeed_of_pre`, `preprocess_some_separate_at_anyCol`, `scanPlainScalar_prod`,
+`P728.land_of_refused`).  Not proved. -/
+
+/-- The input's characters from byte offset `a` up to `b`. -/
+def between (sc : ScannerState) (a b : Nat) : List Char := Id.run do
+  let mut n := a
+  let mut out : List Char := []
+  for c in P728.restOf { sc with offset := a } do
+    if n < b then out := c :: out; n := n + c.utf8Size
+  return out.reverse
+/-- The first two steps: the state behind the `-`, its preprocess stop, the state behind a plain
+scalar that starts at that stop. -/
+def steps (i : String) : Option (ScannerState × ScannerState × ScannerState) :=
+  match scanNextToken (P711.seed i) with
+  | .ok (some s1) =>
+    if !P724.preB i then none else
+    match scanNextToken_preprocess s1, scanNextToken s1 with
+    | .ok (some (p, _)), .ok (some s2) =>
+      match s2.tokens.back? with
+      | some w => (match w.val with
+        | .scalar _ .plain => if w.pos.offset == p.offset then some (s1, p, s2) else none
+        | _ => none)
+      | none => none
+    | _, _ => none
+  | _ => none
+def refB (s2 : ScannerState) : Bool :=
+  (match scanNextToken s2 with | .error e => e.ctorIdx == 0 | _ => false) && P711.siteOf s2 == .land
+def stepB (i : String) : Bool := match steps i with | some (_, _, s2) => refB s2 | none => false
+def textB (i : String) : Bool := match steps i with
+  | some (s1, p, s2) => (between s1 s1.offset p.offset).all (· == ' ') &&
+      (between s1 p.offset s2.offset).all (fun c => c.isAlphanum || c == ' ' || c == '\t') && !i.toList.contains '\r'
+  | none => false
+def midB (i : String) : Bool := match steps i with
+  | some (_, p, s2) => (between p p.offset s2.offset).all (fun c => c.isAlphanum || c == ' ' || c == '\t')
+  | none => false
+/-- Item 736's hypotheses without the ones on the text. -/
+def hyp0 (i : String) : Bool := match P711.lastOf i with
+  | some sc => P711.siteOf sc == .land && P730.firstB sc && (P166.statesOf i).all (·.flowLevel == 0) &&
+     (match scanNextToken sc with | .error e => e.ctorIdx == 0 | _ => false)
+  | none => false
+def w0 (i : String) : Bool := match P711.lastOf i with | some sc => P736.wordB sc | none => false
+/-- [stepB, hyp0, stepB&!hyp0, hyp0&!stepB, step&text, step&text&!twin, step&(mid≠word), twin, twin&!(step&text)] -/
+def tally (rows : List String) : List Nat := Id.run do
+  let mut r := [0,0,0,0,0,0,0,0,0].toArray
+  for i in rows do
+    let s := stepB i; let h := hyp0 i; let t := P734.dashTabB i.toList; let x := s && textB i
+    let f := [s, h, s && !h, h && !s, x, x && !t, s && (midB i != w0 i), t, t && !x]
+    r := (r.zip f.toArray).map fun (n, b) => if b then n + 1 else n
+  return r.toList
+
+/-- **The bridge by steps, stated, not proved.** -/
+def Bridge3 (input : String) : Prop :=
+  ∀ s1 p s2 e, steps input = some (s1, p, s2) → scanNextToken s2 = .error e → e.ctorIdx = 0 →
+    P711.siteOf s2 = .land → textB input = true → P734.DashTab input
+
+/-- The scalar's reading between both ends of its scan is in the library. -/
+example (sc : ScannerState) (sp : L4YAML.Surface.SurfPos) (s' : ScannerState) (c : Char)
+    (hcorr : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp) (hpeek : sc.peek? = some c)
+    (hstart : canStartPlainScalarBool c (sc.peekAt? 1) false = true) (hflow : sc.inFlow = false)
+    (hd : sc.col = 0 → atDocumentBoundary sc = false) (hok : scanPlainScalar sc = .ok s') :
+    ∃ g sp', L4YAML.Surface.SNsPlain 0 .blockIn sp g ∧ L4YAML.Surface.GStar L4YAML.Surface.SSWhite g sp' ∧
+      L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp' := by
+  obtain ⟨g, sp', h1, h2, -, h3⟩ :=
+    L4YAML.Proofs.ScalarProduction.scanPlainScalar_prod sc sp hcorr hpeek hstart hflow hd hok
+  exact ⟨g, sp', h1, h2, h3⟩
+
+/-- G1: the rosters: one row meets the steps, item 736's hypotheses, the text and the twin. -/
+def g1 : Bool := [P260.probes, P260.gridRows, P260.corpus, P164.allWords].map tally ==
+  [[1, 1, 0, 0, 1, 0, 0, 1, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [0, 0, 0, 0, 0, 0, 0, 0, 0]]
+
+/-- G2: item 736's 19608 inputs: the steps hold at 96, item 736's hypotheses at 88 of them (the 8
+others hold the scalar on a later line); with the text 28, the twin at each; the text read off
+the input agrees with the token's value; the twin holds at 30, 2 outside (a tab behind the `-`). -/
+def g2 : Bool := tally P736.inputs == [96, 88, 8, 0, 28, 0, 0, 30, 2]
+end P738
+namespace P738Test
+def testSteps (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P738 G1 the bridge by steps on the four rosters: one row, no exception" P738.g1
+  check state "P738 G2 the bridge by steps on 19608 generated inputs: 28 with the text hypotheses, 0 exceptions" P738.g2
+end P738Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -45433,6 +45563,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P732Test.testGap state
   P734Test.testLine state
   P736Test.testBridge state
+  P738Test.testSteps state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
