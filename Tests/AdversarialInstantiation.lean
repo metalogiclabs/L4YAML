@@ -41198,7 +41198,7 @@ lemma no_map {n : Nat} {ev : List Event} (hd : Dead input q) (hI : In input q s)
     cases he with
     | explicit | explicitEmpty =>
       refine qm ‹GLit '?' x _› ?_
-      assumption
+      exact (‹BlockQuestionAt _›).1
     | emptyKeyNode | emptyKeyEmpty =>
       have hl := ‹GLit ':' x _›
       have hb := stop (by cases hl; simp [SepStop])
