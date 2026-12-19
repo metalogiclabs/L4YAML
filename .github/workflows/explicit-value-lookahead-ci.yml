@@ -13,21 +13,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
           submodules: recursive
           persist-credentials: false
       - name: Bind the candidate to its exact base
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "1c34cb80c3e2018f95944d8923e632e2cac692e1"
+          base=1c34cb80c3e2018f95944d8923e632e2cac692e1
+          git merge-base --is-ancestor "$base" HEAD
+          test -z "$(git diff --name-only "$base" HEAD -- . ':(exclude).github/ci/explicit-value-lookahead.patch' ':(exclude).github/workflows/explicit-value-lookahead-ci.yml')"
           git rev-parse HEAD HEAD^{tree} HEAD:L4YAML
-          git diff --check HEAD^ HEAD
           git submodule status
           git apply --index .github/ci/explicit-value-lookahead.patch
           index="$RUNNER_TEMP/colon-candidate-index"
           cp "$(git rev-parse --git-path index)" "$index"
           GIT_INDEX_FILE="$index" git rm --cached --quiet -- .github/ci/explicit-value-lookahead.patch .github/workflows/explicit-value-lookahead-ci.yml
+          GIT_INDEX_FILE="$index" git diff --cached --check "$base"
           candidate=$(GIT_INDEX_FILE="$index" git write-tree)
           printf 'Qualified source tree: %s\n' "$candidate"
           test "$candidate" = c43e91af62e0cab64ded02345d8f866400f88d0f
