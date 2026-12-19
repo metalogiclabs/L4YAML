@@ -53,7 +53,17 @@ jobs:
           #print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.blockExplicitValueAt_of_dispatch
           LEAN
           lake env lean "${RUNNER_TEMP}/ColonAudit.lean" 2>&1 | tee qualification/colon-axioms.log
-          grep -F 'depends on axioms: [propext, Classical.choice, Quot.sound]' qualification/colon-axioms.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          log = Path("qualification/colon-axioms.log").read_text()
+          name = "L4YAML.Proofs.Serialization.TraceOf.StreamBridge.blockExplicitValueAt_of_dispatch"
+          profiles = re.findall(r"'" + re.escape(name) + r"' depends on axioms: \[([^\]]*)\]", log)
+          expected = ["propext", "Classical.choice", "Quot.sound"]
+          if len(profiles) != 1 or sorted(x.strip() for x in profiles[0].split(",")) != sorted(expected):
+              raise SystemExit(f"Unexpected colon proof axiom profile: {profiles!r}")
+          print("Colon proof: standard axioms only")
+          PY
       - name: Build and qualify all repository targets
         run: |
           set -euo pipefail
