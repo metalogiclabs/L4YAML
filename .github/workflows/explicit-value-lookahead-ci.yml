@@ -6,7 +6,8 @@ permissions:
   contents: read
 jobs:
   publish:
-    if: github.event.head_commit.message == 'ci: publish the qualified explicit-value PR branch'
+    if: >-
+      github.event.head_commit.message == 'ci: publish the qualified explicit-value PR branch'
     runs-on: ubuntu-latest
     permissions:
       contents: write
