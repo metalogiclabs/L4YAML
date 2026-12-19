@@ -20,7 +20,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          base=09e555b95dd71b120de5c8cb28a538d1a8d967f7
+          base=b11e2c285cb7c3e4c1f39ae47fbd32444915423d
           git merge-base --is-ancestor "$base" HEAD
           test -z "$(git diff --name-only "$base" HEAD -- . ':(exclude).github/ci/explicit-value-lookahead.patch' ':(exclude).github/workflows/explicit-value-lookahead-ci.yml')"
           git rev-parse HEAD HEAD^{tree} HEAD:L4YAML
@@ -33,7 +33,7 @@ jobs:
           git diff --quiet
           candidate=$(git write-tree)
           printf 'Qualified source tree: %s\n' "$candidate"
-          test "$candidate" = 0f5e0760618802ec564b084e80257c5e069c4683
+          test "$candidate" = f4c26eed919e42d7ede0a66495df1a45977cb23e
       - name: Install pinned Lean and build prerequisites
         run: |
           set -euo pipefail
@@ -143,7 +143,7 @@ jobs:
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = metalogiclabs/L4YAML
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          base=09e555b95dd71b120de5c8cb28a538d1a8d967f7
+          base=b11e2c285cb7c3e4c1f39ae47fbd32444915423d
           branch=fix/block-explicit-value-lookahead-09e555b
           git merge-base --is-ancestor "$base" HEAD
           test -z "$(git diff --name-only "$base" HEAD -- . ':(exclude).github/ci/explicit-value-lookahead.patch' ':(exclude).github/workflows/explicit-value-lookahead-ci.yml')"
@@ -151,8 +151,10 @@ jobs:
           git rm --quiet -- .github/ci/explicit-value-lookahead.patch .github/workflows/explicit-value-lookahead-ci.yml
           git diff --cached --check "$base"
           tree=$(git write-tree)
-          test "$tree" = 0f5e0760618802ec564b084e80257c5e069c4683
-          test -z "$(git ls-remote origin "refs/heads/$branch")"
-          commit=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$base" -m 'fix(row 12): require separation after the block explicit-value indicator')
+          test "$tree" = f4c26eed919e42d7ede0a66495df1a45977cb23e
+          previous=73a3298a508fc1d3de7f439c1dea8295f511e5bb
+          git fetch origin "refs/heads/$branch"
+          test "$(git rev-parse FETCH_HEAD)" = "$previous"
+          commit=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$previous" -p "$base" -m 'fix(row 12): require separation after the block explicit-value indicator')
           git push origin "$commit:refs/heads/$branch"
           printf 'Published head %s (tree %s, base %s)\n' "$commit" "$tree" "$base"
