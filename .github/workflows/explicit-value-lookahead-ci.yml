@@ -33,7 +33,7 @@ jobs:
           git diff --quiet
           candidate=$(git write-tree)
           printf 'Qualified source tree: %s\n' "$candidate"
-          test "$candidate" = a1aed2ee088ffc52bf3f3c063f9c884daf47113f
+          test "$candidate" = d02e96372617e886b0fdff44be8fc66e92bfe7ee
       - name: Install pinned Lean and build prerequisites
         run: |
           set -euo pipefail

@@ -98,10 +98,10 @@ index 452d4d0..1db317b 100644
     ("SBlockMapEntries", "cons", 2, "LaterColonAt n s₂"),
     ("SCompactMapTail", "cons", 1, "LaterColonOk s₁")]
 diff --git a/Tests/AdversarialInstantiation.lean b/Tests/AdversarialInstantiation.lean
-index 083bcf5..b6a8b9b 100644
+index 083bcf5..780c52c 100644
 --- a/Tests/AdversarialInstantiation.lean
 +++ b/Tests/AdversarialInstantiation.lean
-@@ -39309,13 +39309,22 @@ example : NoTabAt ⟨['\n', '\t', 'a'], 1⟩ := by decide
+@@ -39309,15 +39309,33 @@ example : NoTabAt ⟨['\n', '\t', 'a'], 1⟩ := by decide
  example : NoTabAt ⟨[' ', 'a'], 1⟩ := by decide
  example : NoTabAt ⟨[], 1⟩ := by decide
  
@@ -118,13 +118,41 @@ index 083bcf5..b6a8b9b 100644
  example {n : Nat} {s s₁ s' : SurfPos} {ev : List Event}
      (h1 : GLit '?' s s₁) (ht : BlockQuestionAt s₁) (h2 : TBlockIndented n .blockOut s₁ s' ev) :
      TBlockMapEntry n s s' ev := .explicitEmpty _ _ _ _ _ h1 ht h2
++-- The block-dispatch witness supplies the explicit value constructor's guard.
  example {n : Nat} {s s₁ s₂ s₃ s₄ s' : SurfPos} {e1 e2 : List Event}
++    {sc sc' : ScannerState}
      (h1 : GLit '?' s s₁) (ht : BlockQuestionAt s₁) (h2 : TBlockIndented n .blockOut s₁ s₂ e1)
 -    (h3 : SIndent n s₂ s₃) (h4 : GLit ':' s₃ s₄) (ht' : NoTabAt s₄)
-+    (h3 : SIndent n s₂ s₃) (h4 : GLit ':' s₃ s₄) (ht' : BlockExplicitValueAt s₄)
++    (h3 : SIndent n s₂ s₃) (h4 : GLit ':' s₃ s₄)
++    (hnf : sc.inFlow = false) (hlevel : (sc.col : Int) ≤ sc.currentIndent)
++    (hd : scanNextToken_dispatchBlockIndicators sc ':' = .ok (some sc'))
++    (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc s₃)
++    (hc' : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc' s₄)
      (h5 : TBlockIndented n .blockOut s₄ s' e2) :
-     TBlockMapEntry n s s' (e1 ++ e2) := .explicit _ _ _ _ _ _ _ _ _ h1 ht h2 h3 h4 ht' h5
+-    TBlockMapEntry n s s' (e1 ++ e2) := .explicit _ _ _ _ _ _ _ _ _ h1 ht h2 h3 h4 ht' h5
++    TBlockMapEntry n s s' (e1 ++ e2) :=
++  .explicit _ _ _ _ _ _ _ _ _ h1 ht h2 h3 h4
++    (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.blockExplicitValueAt_of_dispatch
++      hnf hlevel hd hc h4 hc') h5
  
+ def rows : List String := ["?\ta", "?\t\"a\"", "?\t", "?\t\n", "?\t# c", "? \ta", "- ?\ta", "[?\ta]", "{?\ta: b}", "?\t- a", "?\ta: b", "k:\n  ?\ta",
+   "? a\n:\tb", ":\tb", ": \tb", "? a\n: \tb", "? a\n:\t", "- :\tb", "- ? a\n  :\tb", "a:\n  :\tb", "k:\n  ? a\n  :\tb", "[? a :\tb]", "? -\ta", "? a", "?", "?\n", "? a\n: b", "? ? a", "- ? a\n  : b", "[? a]", "{? a: b}", "[?\t]", "{?\t}", "[a, ?\tb]", "? [?\ta]", "?\n\ta", "? a\n?\tb", "a: b\n?\tc", "---\n?\ta", "--- ?\ta", "&x ?\ta", "? \t", "?  \ta", "? a\n: b\n?\tc"]
+diff --git a/Tests/Guards/Proofs/DeadDeclarationCensus.lean b/Tests/Guards/Proofs/DeadDeclarationCensus.lean
+index 373dfaf..b7bbca6 100644
+--- a/Tests/Guards/Proofs/DeadDeclarationCensus.lean
++++ b/Tests/Guards/Proofs/DeadDeclarationCensus.lean
+@@ -359,8 +359,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
+ -- 2026-12-19 (item 727): `levelsOf` reads the scanner's walk: `frameOf`, `WalkKept` and its `Decidable`
+ -- instance (def +3), the walk and frame lemmas under them and `P727h`'s two (thm +21) come in
+ -- (unreached +24, A-campaign +24).
++-- The explicit block key and value lookaheads add two guard/Decidable pairs and two
++-- dispatch bridges; their constructor fixtures spend both bridges.
+ def expectedDeadCensus : String :=
+-  "population=14805 thm=10744 def=2655 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6442 thm=4607 A-campaign=1616 A-orphan=88 C-api=1244 D-test-only=511 B-roster=3071 thm=2811 cluster-roots=1450"
++  "population=14811 thm=10746 def=2659 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6448 thm=4609 A-campaign=1622 A-orphan=88 C-api=1244 D-test-only=511 B-roster=3071 thm=2811 cluster-roots=1450"
+ 
+ /-- `B-roster=N` out of the summary. -/
+ def rosterCount (summary : String) : Option Nat := do
 diff --git a/Tests/Guards/Proofs/DispatchPrice.lean b/Tests/Guards/Proofs/DispatchPrice.lean
 index f789286..0397981 100644
 --- a/Tests/Guards/Proofs/DispatchPrice.lean
