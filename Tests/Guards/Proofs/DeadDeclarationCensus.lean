@@ -366,8 +366,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `ColonWalk` and their `Decidable` instances, `SeqTop` (def +7); `frameOf_cases`, `mono_gt_sentinel`,
 -- `levelsOf_shut`, `keyStayAt_of_frames0`, `P727h.shut_of` come in, `levelsOf_shut_keyColon` replaces
 -- `levelsOf_keep_keyColon` (thm +4; unreached +11, A-campaign +11).
+-- The explicit-value guard, its Decidable instance and the dispatch bridge; the
+-- named constructor test spends the bridge. The orphan and roster pins stay fixed.
 def expectedDeadCensus : String :=
-  "population=14823 thm=10753 def=2664 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6460 thm=4616 A-campaign=1634 A-orphan=88 C-api=1244 D-test-only=511 B-roster=3071 thm=2811 cluster-roots=1450"
+  "population=14826 thm=10754 def=2666 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6463 thm=4617 A-campaign=1637 A-orphan=88 C-api=1244 D-test-only=511 B-roster=3071 thm=2811 cluster-roots=1450"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
