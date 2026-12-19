@@ -25,10 +25,19 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Print strict guard's complete observed census (diagnostic only)
+      - name: Compile scanner-to-grammar proof (exact commit)
+        run: lake build +L4YAML.Proofs.Serialization.TraceOf.Converse:olean
+      - name: Compile all adversarial regressions
+        run: lake build Tests.AdversarialInstantiation
+      - name: Check generated grammar and axiom profile
         run: |
-          guard=Tests/Guards/Proofs/DispatchPrice.lean
-          cp "$guard" /tmp/DispatchPrice.original.lean
-          trap 'cp /tmp/DispatchPrice.original.lean "$guard"' EXIT
-          sed -i 's/^    throwError "/    logWarning m!"/' "$guard"
-          lake build +Tests.Guards.Proofs.DispatchPrice:olean
+          lake run gen-traceof -- --check
+          printf '%s\n' 'import Tests.AdversarialInstantiation' '#print axioms Tests.AdversarialInstantiation.BlockQuestionAliasRegression.regression' '#print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode.blockQuestionAt_of_dispatch' > /tmp/explicit-key-audit.lean
+          lake env lean /tmp/explicit-key-audit.lean | tee /tmp/explicit-key-axioms.txt
+          if grep -E 'sorryAx|native_decide' /tmp/explicit-key-axioms.txt; then exit 1; fi
+      - name: Run repository build and test gates
+        run: |
+          lake build
+          lake run run-all-tests
+          lake exe collect-stats /tmp/explicit-key-hygiene.json
+          lake run check-hygiene -- /tmp/explicit-key-hygiene.json
