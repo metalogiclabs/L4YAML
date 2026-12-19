@@ -17,11 +17,11 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: bf06bcc6d11e5f6b1faf088d4ea4aa95b69ab788
+          ref: 1abe2bd9f813664ad820f162a7ed6df1a9d9a63d
           submodules: recursive
           persist-credentials: false
       - name: Verify clean candidate checkout
-        run: test "$(git rev-parse HEAD)" = "bf06bcc6d11e5f6b1faf088d4ea4aa95b69ab788"
+        run: test "$(git rev-parse HEAD)" = "1abe2bd9f813664ad820f162a7ed6df1a9d9a63d"
       - name: Install pinned toolchain
         run: |
           set -o pipefail
@@ -56,7 +56,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 56187bc42d12ff54aaa7b5461fdd228563b93043
+          ref: f6ec06c22fbf9e29e2c55a04a571493cb482dd38
           submodules: recursive
           persist-credentials: false
       - name: Install pinned toolchain
@@ -66,7 +66,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Replay original kernel-checked refutation at the base
         run: |
-          test "$(git rev-parse HEAD)" = "56187bc42d12ff54aaa7b5461fdd228563b93043"
+          test "$(git rev-parse HEAD)" = "f6ec06c22fbf9e29e2c55a04a571493cb482dd38"
           lake build +L4YAML.Proofs.Serialization.TraceOf.Document:olean +L4YAML.Proofs.Parser.StreamCompleteness:olean +L4YAML.Parser.Composition:olean
           cat > /tmp/AliasWitness.lean <<'LEAN'
           import L4YAML.Proofs.Serialization.TraceOf.Document
