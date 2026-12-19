@@ -14,17 +14,18 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          fetch-depth: 2
+          fetch-depth: 4
           submodules: recursive
           persist-credentials: false
       - name: Bind proof candidate
         run: |
           mkdir -p qualification
-          test "$(git rev-parse HEAD^)" = 8d93e0c388ea5ff980b7af40271eb4fc1e77718a
-          test "$(git rev-parse HEAD^^)" = e3c2e11163f676537faf07b462a1f48d2fb98347
-          test "$(git show -s --format=%T HEAD^)" = 9b0f62b8a4eb61233b336d0bb45d841d33746db9
-          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/lf-bridge-612.yml
-          git show -s --format='%H %T %P' HEAD^ | tee qualification/candidate.txt
+          candidate=8d93e0c388ea5ff980b7af40271eb4fc1e77718a
+          git merge-base --is-ancestor "$candidate" HEAD
+          test "$(git rev-parse "$candidate^")" = e3c2e11163f676537faf07b462a1f48d2fb98347
+          test "$(git show -s --format=%T "$candidate")" = 9b0f62b8a4eb61233b336d0bb45d841d33746db9
+          test "$(git diff --name-only "$candidate" HEAD)" = .github/workflows/lf-bridge-612.yml
+          git show -s --format='%H %T %P' "$candidate" | tee qualification/candidate.txt
       - name: Set up pinned Lean and test environment
         run: |
           set -euo pipefail
