@@ -17,11 +17,11 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: a4274c7c4982de8ea356bc27add9020217ce6def
+          ref: bf06bcc6d11e5f6b1faf088d4ea4aa95b69ab788
           submodules: recursive
           persist-credentials: false
       - name: Verify clean candidate checkout
-        run: test "$(git rev-parse HEAD)" = "a4274c7c4982de8ea356bc27add9020217ce6def"
+        run: test "$(git rev-parse HEAD)" = "bf06bcc6d11e5f6b1faf088d4ea4aa95b69ab788"
       - name: Install pinned toolchain
         run: |
           set -o pipefail
