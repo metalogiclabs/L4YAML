@@ -126,7 +126,7 @@ index 083bcf5..b6a8b9b 100644
      TBlockMapEntry n s s' (e1 ++ e2) := .explicit _ _ _ _ _ _ _ _ _ h1 ht h2 h3 h4 ht' h5
  
 diff --git a/Tests/Guards/Proofs/DispatchPrice.lean b/Tests/Guards/Proofs/DispatchPrice.lean
-index f789286..9f3122e 100644
+index f789286..0397981 100644
 --- a/Tests/Guards/Proofs/DispatchPrice.lean
 +++ b/Tests/Guards/Proofs/DispatchPrice.lean
 @@ -459,7 +459,8 @@ def expectedSteps : String :=
@@ -151,6 +151,24 @@ index f789286..9f3122e 100644
     "SPEC edge=4 chain=1 fnEdge=2 fnChain=1"]
  
  /-- The six that carry a Surface path across a scanner step.  Five are
+@@ -517,6 +519,7 @@ def expectedChainSurf : List Name :=
+   -- item 568: `docEnd_landing` carries the landing behind `...` across the preprocess.
+   [`L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode.blockQuestionAt_of_dispatch,
+    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode.content_sep_of_preprocess,
++   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.blockExplicitValueAt_of_dispatch,
+    -- item 603: `compactColon_of_block`, the same for the `:` behind a `-`.
+    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.compactColon_of_block,
+    -- item 600: `compactOpen_of_block` carries the `-` park's whitespace run across the preprocess (its `SIndent`).
+@@ -609,7 +612,8 @@ def expectedPerFn : List String :=
+   -- 2026-12-07 (item 586): dispatchContent 201 → 203, preprocess 268 → 271 (chain 5 → 6) — `docEnd_landing_content`, `content_step_floor`
+   -- hold both; `content_of_depth0` holds the preprocess step.
+   -- 2026-12-13 (item 633): dispatchContent 204 → 205 — `dispatchContent_quoted_possible` holds the content dispatch.
+-  ["scanNextToken_dispatchBlockIndicators decls=164 chain=1",
++  -- The explicit-value bridge holds the block-dispatch equation and spans both cursor ties.
++  ["scanNextToken_dispatchBlockIndicators decls=165 chain=2",
+    "scanNextToken_dispatchContent decls=221 chain=1",  -- item 727: +1, `levelsOf_dispatchContent`; item 712: +1, `danglingPark_of_dispatch_body`; item 701: +1, `dispatchContent_colon_peekAt`; item 698: +1, `propLast_of_prop`; item 691: +1, `not_nodeLast_of_prop`; item 685: +1, `not_entryLast_of_content` holds the content dispatch; item 669: +1, `nodeLast_of_content` holds the content dispatch; item 655: +3 / +4, `ValueTail.content_walk`, `content_step`, `content_step_back` hold the content dispatch; `preprocess_walk`, `content_step`, `content_step_back`, `dash_open` the preprocess step
+    -- 2026-12-02 (item 551): preprocess 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b) holds the preprocess step's `.ok`.
+    -- 2026-12-02 (item 552): preprocess 262 → 263 — `key_step_coupled` (StreamBridge) holds the preprocess step's `.ok`.
 diff --git a/Tests/Guards/Proofs/ProducerDerivation.lean b/Tests/Guards/Proofs/ProducerDerivation.lean
 index e5cc3c1..a9d011e 100644
 --- a/Tests/Guards/Proofs/ProducerDerivation.lean

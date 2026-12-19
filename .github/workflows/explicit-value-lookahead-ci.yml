@@ -32,7 +32,7 @@ jobs:
           GIT_INDEX_FILE="$index" git diff --cached --check "$base"
           candidate=$(GIT_INDEX_FILE="$index" git write-tree)
           printf 'Qualified source tree: %s\n' "$candidate"
-          test "$candidate" = e26c786402614cb7f31ca4ea9e1c528d44a9b65e
+          test "$candidate" = a51bc3b8e9c9e0091c6851f27801094a56f4c28d
       - name: Install pinned Lean and build prerequisites
         run: |
           set -euo pipefail
@@ -96,7 +96,7 @@ jobs:
           check = original[start:]
           if check.count("throwError") != 8:
               raise SystemExit("Dispatch census diagnostic: expected eight strict comparisons")
-          Path(os.environ["DISPATCH_DIAGNOSTIC"]).write_text(original[:start] + check.replace("throwError", "logError"))
+          Path(os.environ["DISPATCH_DIAGNOSTIC"]).write_text(original[:start] + check.replace("throwError ", "logError m!"))
           PY
           set +e
           lake env lean "$DISPATCH_DIAGNOSTIC" 2>&1 | tee qualification/dispatch-census-diagnostic.log
