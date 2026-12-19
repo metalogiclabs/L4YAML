@@ -20,7 +20,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          base=1c34cb80c3e2018f95944d8923e632e2cac692e1
+          base=8dbdeb7afdc4be8f039d653348685c40a61dedc4
           git merge-base --is-ancestor "$base" HEAD
           test -z "$(git diff --name-only "$base" HEAD -- . ':(exclude).github/ci/explicit-value-lookahead.patch' ':(exclude).github/workflows/explicit-value-lookahead-ci.yml')"
           git rev-parse HEAD HEAD^{tree} HEAD:L4YAML
@@ -33,7 +33,7 @@ jobs:
           git diff --quiet
           candidate=$(git write-tree)
           printf 'Qualified source tree: %s\n' "$candidate"
-          test "$candidate" = e25b124ae6bebcd9d2869af5d900888af3d91142
+          test "$candidate" = bb93a2cbc80820f06af3c9347216d5a5391eb15f
       - name: Install pinned Lean and build prerequisites
         run: |
           set -euo pipefail
