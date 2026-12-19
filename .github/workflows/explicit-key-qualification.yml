@@ -35,9 +35,13 @@ jobs:
           printf '%s\n' 'import Tests.AdversarialInstantiation' '#print axioms Tests.AdversarialInstantiation.BlockQuestionAliasRegression.regression' '#print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode.blockQuestionAt_of_dispatch' > /tmp/explicit-key-audit.lean
           lake env lean /tmp/explicit-key-audit.lean | tee /tmp/explicit-key-axioms.txt
           if grep -E 'sorryAx|native_decide' /tmp/explicit-key-axioms.txt; then exit 1; fi
-      - name: Run repository build and test gates
+      - name: Run full repository build
+        run: lake build
+      - name: Run all native suites
         run: |
-          lake build
+          lake build tests demo limittests
           lake run run-all-tests
+      - name: Run fresh proof hygiene
+        run: |
           lake exe collect-stats /tmp/explicit-key-hygiene.json
           lake run check-hygiene -- /tmp/explicit-key-hygiene.json
