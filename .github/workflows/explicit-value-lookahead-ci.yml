@@ -32,7 +32,7 @@ jobs:
           GIT_INDEX_FILE="$index" git diff --cached --check "$base"
           candidate=$(GIT_INDEX_FILE="$index" git write-tree)
           printf 'Qualified source tree: %s\n' "$candidate"
-          test "$candidate" = c342411f6c7629376b537dda36d7e850d987d379
+          test "$candidate" = 908a9483c20b55fd98a860c9182837da340dcf72
       - name: Install pinned Lean and build prerequisites
         run: |
           set -euo pipefail
@@ -72,6 +72,7 @@ jobs:
       - name: Test and audit the compiled environment
         run: |
           set -euo pipefail
+          lake exe adversarialinstantiation 2>&1 | tee qualification/adversarial.log
           lake run run-all-tests -- docs/reports 2>&1 | tee qualification/native-tests.log
           for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births; do
             lake run "$gate" 2>&1 | tee "qualification/$gate.log"
