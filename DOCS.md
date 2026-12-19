@@ -61637,3 +61637,168 @@ The one left is `&a⏎*a`: the scanner takes the alias behind the property acros
 **Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  Axioms of `P726.outside`, `probe_outside`, `entries_end`: `propext`, `Classical.choice`, `Quot.sound`; of `body_end`: `propext`, `Quot.sound`; no `native_decide` in a proof.  Item 724's `seed` is now a corollary of `seed_at` (same statement).  Gates green: theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, census dashboard, scripts ledger, hygiene (0 sorries), dead census; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65569/65569; suite runner 869 / 0 / 151; event score 347/358.
 
 **NEXT — the scanner's side of `DashTab`.**  (1) State what a `P711.Reach` state refused with the tab constructor at the landing with a block sequence open gives on the surface, for the reach of three steps that `- a⏎⇥- b` takes (entry, scalar, landing), and test whether it is `DashTab` on the 2 roster landings with a block open and on item 726's six refused inputs, before any proof; `- a⏎⇥b` is refused inside the scalar's scan, not at the landing, and is read separately.  (2) Then widen `At`'s line from one word to what `mid_plain` already carries (any one-line plain scalar), stated and tested on `- a b⏎⇥c` first.
+
+### Item 727 (2026-12-19)
+
+**`levelsOf` reads the scanner's walk BUILT (`frameOf`, `WalkKept`; `levelsOf_stay`, `levelsOf_open_of_right`, `levelsOf_preprocess_suffix`, `levelsOf_flow_open` re-proved on it): above a mapping entry the levels hold the sequence `sameIndentSequenceOpen` reads open at its column; the `:` step and the steps inside a flow collection owe `WalkKept`, decided on their two states; the 627 accepted inputs PRICED again (`P287.g1`): 616 clear, unchanged.**
+
+**The mandate.**  Item 725's NEXT (1): "The `-` at a key's column (4; item 715's option 1)."  This item is option 1's first step: the reading.  The `-` that opens the level and the key that closes it are the next two.
+
+**The reading before the edit** (a flip, reverted).  `levelsOf` redefined in place and the library rebuilt: 19 proofs in 15 lemmas of `StreamBridge.lean` broke, none outside it.  The scanner refuses flow content at or left of the top level (`underIndentedFlowContent`: `a:⏎- [⏎b: c]` is refused), so a key written inside a flow collection stands right of every level.
+
+**Predictions** (written before the test side was built).  P1: 616 clear, unchanged.  P2: over the corpus `WalkKept` fails at 4 steps, each a `-`; at no `:`; at no step inside a flow collection.  P3: the two readings differ at 8 or more states of exactly 4 inputs.  P4: no lemma outside `StreamBridge.lean` changes.  P5: 8 to 14 new declarations.
+
+**What is built.**
+- `frameOf toks e`: `[seq e.column, e]` where `e` is a mapping entry and `sameIndentSequenceOpen toks e.column`, else `[e]`.  `levelsOf sc` is the entries above the sentinel, innermost first, through `frameOf sc.tokens`.  A projection of scanner state (Rule 8): the scanner's own test (`scanBlockEntryValidate`), on its own token array.
+- The walk under a push (`walk_push`) and `frameOf` under it (`frameOf_push_right`, `_plain`, `_key`, `_dash`); `levelsOf_head`, `levelsOf_eq_nil_iff`, `mono_lt_or_back`.
+- Proved on the new reading, with the statements they had: the content step (`levelsOf_content_of_right`, `levelsOf_dispatchContent`, off `ValueTail.content_walk`), the preprocess (`levelsOf_preprocess_suffix`, off `ValueTail.preprocess_walk`; `levelsOf_pop`, `levelsOf_unwindLoop_suffix` carry the walk), the `-` / `?` push (`levelsOf_open_of_right`, now with `Mono`), the marker and the directive, the base `[` / `{` (`levelsOf_flow_open`, `dispatchFlow_open_walk`).
+- `levelsOf_stay` (the `-` / `?` at its level's column) takes the level it resumes (`h_top`): a `-` at a mapping entry's column whose sequence is open keeps it; a `?` at a mapping entry with no sequence open keeps it bare.
+- `WalkKept s t`: every entry `t` keeps reads as in `s`, a new entry stands bare.  Decidable.  The four `:` levels lemmas (`levelsOf_open_colon_of_right`, `levelsOf_stay_colon`, `levelsOf_keep_keyColon`, `levelsOf_open_keyColon`) and `levelsOf_flow_step` take it; so do their nine and two callers (`h_kept`, behind `h_c` / `h1`).
+- The gaps: `FramesColonGap.block`'s `:` premise is `ColonOwed ∨ ¬ WalkKept s_prep s'`; `FramesFlowGap`, `FramesKeyGap`, `FramesColonGap` gain `flowKept` (`WalkKept sc s'` inside a flow collection, off `KF` / `KR`).
+- The walk: `stepOkB` decides `WalkKept` at a `:`, `stepB` at a step inside a flow collection; `StepObl` gains the flow side.  `P191.lv` keeps reading the stack's entries (the instruments of items 591 to 715 pin the stack); `P191.lvx` is `levelsOf`.  `P727h.kept_of` pays `h_kept` at the 30 named `:` sites; `P727`: the two readings over the corpus and 8 rows of mine.
+
+**The debt, stated.**  `WalkKept` at a `:` and inside a flow collection is checked per input, not proved.  Both are scanner facts with no grammar in them: at a `:` the saved key's slot holds no `-` behind it (`SavedKey.Inv`, in `ScanBundle`; `ValueTail.saved`, `ValueTail.indicator` already read the walk at the key's column); inside a flow collection every key and value stands right of the top level (`ColFloor`).  `WalkKept` does not hold at the first `-` of a sequence at its key's column nor at the `:` / `?` that ends one: those two are the next items' steps, not debts.
+
+**The reading after** (`P727`, `P287.g1`).
+
+| | corpus (627 accepted) | 8 rows of mine |
+|---|---:|---:|
+| states where the readings differ / inputs holding one | 11 / 4 | 30 / 7 |
+| steps off `WalkKept`: at a `-` / a `:` / a `?` | 4 / 0 / 0 | 8 / 3 / 1 |
+| steps inside a flow collection off `WalkKept` | 0 | 0 |
+
+The level stands from the first `-` at the key's column to the `:` (or `?`) of the mapping's next key, below the levels opened inside it (`a:⏎- b:⏎  - c⏎- d`) and across a flow collection (`a:⏎- [b,⏎  c]⏎- d`).  `P287.g1` is unchanged: 616 clear; the 4 still stop at their first `-` ("no level of its kind at its column").
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 616 clear, unchanged | HELD |
+| P2 | `WalkKept` fails at 4 `-`, no `:`, no flow step | HELD |
+| P3 | readings differ at ≥ 8 states of 4 inputs | HELD — 11 of 4 |
+| P4 | no lemma outside `StreamBridge.lean` | HELD in the library; REFUTED in the guards — `Tests/Guards/Proofs/FrameSource.lean` calls `flowFrames_fold_step` |
+| P5 | 8 to 14 new declarations | REFUTED — 24 (the walk and `frameOf` under a push took a lemma per token kind) |
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  Pins: `DeadDeclarationCensus` population 14781 → 14805 (def +3, thm +21), unreached 6418 → 6442, A-campaign 1592 → 1616, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2356 → 2361, dispHolders 479 → 481, `scanNextToken_dispatchContent` decls 220 → 221; `ParkGapWidth` dispatchContent holders 220 → 221 (the levels lemmas that now read the step's tokens).  Axioms: `levelsOf_stay`, `levelsOf_open_of_right`, `levelsOf_preprocess_suffix`, `levelsOf_kept_push`, `levelsOf_flow_open`, `keyColon_of_colonKey`, `flowFrames_fold_step`, `FramesColonGap.framesKeyGap`, `P287.gap_of_walk` depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  The 4 `-` at a key's column still stop.  `WalkKept` at a `:` and inside a flow collection is not proved.  The 7 other stops.  No statement over all inputs.
+
+**NEXT — the level opened and closed.**  (1) The first `-` at a mapping level's column behind its key's `:` park opens the sequence level (`TResumeFrames.seqOpen` over the park's route at `seq-spaces`; the scanner pushes nothing, the walk turns on): item 729.  (2) The content at that column behind the sequence's last entry closes the level into the mapping's (`TKeyStay0` over the levels below the sequence), and its `:` turns the walk off.  (3) `WalkKept` paid at the `:` and inside a flow collection off `ScanBundle`.
+
+### Item 728 (2026-12-19)
+
+**The scanner's side of the landing PROVED at every state with a surface position (`P728.land_of_refused`), and for every state reached through block-level steps (`P728.landTab_of_reach`): the refused state reads `LandTab`.  `LandTab` is not `DashTab`: what stands before the state is not read, so `P711.ScansAtTab .land` is not closed past the seed.  Item 726's claim that `- a⏎⇥b` is refused inside the scalar's scan is REFUTED by the run.  Test file, `DOCS.md` and one declared gap (727, an open PR); no library edit; no pin moved.**
+
+**The mandate.**  Item 726's NEXT: "(1) State what a `P711.Reach` state refused with the tab constructor at the landing with a block sequence open gives on the surface, for the reach of three steps that `- a⏎⇥- b` takes (entry, scalar, landing), and test whether it is `DashTab` on the 2 roster landings with a block open and on item 726's six refused inputs, before any proof; `- a⏎⇥b` is refused inside the scalar's scan, not at the landing, and is read separately.  (2) Then widen `At`'s line [...]".  Step (1) is done, stated for every state rather than for three steps; its last clause was wrong (below).  Step (2) is not started.
+
+**Predictions** (written before any Lean of the item ran).  P1 `land_of_refused` for every state with a surface position, under 120 lines, on item 713's lemmas, no library edit.  P2 a state reached through block-level steps has a surface position, from `SDepth0.step` and `ScanBundle.step`, under 40 lines; flow collections not covered.  P3 the twin holds at each of the 423 landing refusals of the rosters.  P4 of item 726's six refused inputs, only those with an indicator on the tab line are landings on the third step; the 5 others are refused on the second step at the content site.  P5 `k:⏎⇥- a` reads `LandTab` under `currentIndent` 0 and is not `DashTab`.  P6 `LandTab` does not by itself give `DashTab`; the history is not proved; no pin moves; standard axioms; no `native_decide` in a proof.
+
+**The statement.**  `LineEnd a b`: white space, an optional comment, a break.  `TabStopAt ci sp`: from `sp` spaces up to `sx`, a tab there, with `ci < 0` or `sx.col ≤ ci`; white space; a character that is not white, `#` or a break (and, when `ci < 0`, not one of `streamTabNext`'s).  `LandTab sc sp`: zero or more `LineEnd`s from `sp`, then `TabStopAt sc.currentIndent`.  The indices are surface positions and one projection of the scanner state (`currentIndent`).  It is item 713's `TabStop` with two changes: the start need not be a line start (the state can stand behind a scalar), and the tab's column is bounded by the state's indentation, which `TabStop` dropped.
+
+**The reading.**
+- `land_of_refused`: `ScannerSurfCorr sc sp`, `scanNextToken sc = .error e`, constructor 0, `siteOf sc = .land` give `LandTab sc sp`.  Axioms: `propext`, `Classical.choice`, `Quot.sound`.
+- `Reach0 input sc`: reached from the seed by steps that end at flow level 0.  `reach_corr`: such a state has the library's `SDepth0` and `ScanBundle`, hence a surface position; `landTab_of_reach` combines the two.  Its axioms are the standard three plus the library's `native_decide` sites under `SDepth0.step` (73 lines of them in `#print axioms`; none is in this item's proofs).
+- A state reached through a flow collection has no surface position by these lemmas.  No roster landing refusal is of that kind (`g1`: 423 of 423 are block-level).
+- **Item 726's six refused inputs are all landings.**  `- a⏎⇥b`, ` - a⏎ ⇥b`, `- ab⏎⇥c`, `# c⏎- a⏎⇥b`, ` - a⏎⇥ b` are refused on the third step at the landing, like `- a⏎⇥- b`: the scalar's scan stops at the line's end and the tab is met by the next step under `currentIndent` = the `-`'s column.  Item 726's NEXT said otherwise from memory, without a run.
+- `k:⏎⇥- a` and `- a # c⏎⏎⇥- b` read the twin of `LandTab` and are not `DashTab` (a mapping; a comment and an empty line behind the word).
+
+**What is still missing for `.land`.**  `LandTab sc sp` says what follows the state.  Membership needs what the grammar reads up to `sp` in every derivation: that `sp` is not inside a production whose indentation the tab line continues.  Item 726 proves that for one shape before `sp` (`-`, one word).  No lemma takes a reached state to such a shape: the library's `SDepth0` gives one derivation of the prefix, not all.
+
+**Tests.**  `P728.g1`: 423 landing refusals with the tab constructor in the four rosters (7, 416, 0, 0); the twin `landTabB` holds at each; each is block-level.  `P728.g2`: the six inputs above, `k:⏎⇥- a`, `- a # c⏎⏎⇥- b` (3 states, constructor 0, landing, `currentIndent` 0 or 1, twin); `- a⏎ ⇥b` scans and is not the twin.  A first twin read the rest of the input by character count and missed 13 rows behind a byte order mark; it reads by byte offset now.  The twin is not proved equal to `LandTab`.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | 79 lines |
+| P2 | HELD | 24 lines |
+| P3 | HELD | 423 of 423, after the twin's byte-offset repair |
+| P4 | REFUTED | all six are landings on the third step; none is refused inside the scalar's scan |
+| P5 | HELD | |
+| P6 | HELD in part | `landTab_of_reach` inherits the library's `native_decide` sites; `land_of_refused` is on the standard three |
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  `Scripts/Docs/ClosureLog.lean` declares 727 (an open PR); whichever lands second drops the row.  Gates green: theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, census dashboard, scripts ledger, hygiene (0 sorries), dead census; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65571/65571; suite runner 869 / 0 / 151; event score 347/358.
+
+**NEXT — the shape before the state.**  (1) State, as a predicate on a reached state and its surface position, what item 726's `body_end` needs before a landing: the state stands at the end of a one-line plain scalar that is the whole body so far of a block sequence entry whose `-` is at `currentIndent`.  Test it by run on item 726's six inputs (it must hold) and on `k:⏎⇥- a`, `- a # c⏎⏎⇥- b`, `- a⏎  b⏎⇥c`, `- - a⏎⇥b` (it must not, or item 726's `At` is widened first), before any proof.  (2) Then item 726's `At` restated from the state's position backwards instead of from the stream's prefix forwards, so that `LandTab` supplies its barred line; the one word widened to what `mid_plain` carries.
+
+### Item 730 (2026-12-19)
+
+**The shape before a landing STATED as two projections of the scanner state (`P730.entryWordB`, `firstB`) and tested by run; nothing is proved and no tab site closes.  The mandate's expectation that the shape fails at `- a # c⏎⏎⇥- b` and `- - a⏎⇥b` is REFUTED: it holds at both, so item 726's `At` is narrower than the shape in three directions.  Test file, `DOCS.md` and one declared gap (729, another branch); no library edit; no pin moved.**
+
+**The mandate.**  Item 728's NEXT: "(1) State, as a predicate on a reached state and its surface position, what item 726's `body_end` needs before a landing: the state stands at the end of a one-line plain scalar that is the whole body so far of a block sequence entry whose `-` is at `currentIndent`.  Test it by run on item 726's six inputs (it must hold) and on `k:⏎⇥- a`, `- a # c⏎⏎⇥- b`, `- a⏎  b⏎⇥c`, `- - a⏎⇥b` (it must not, or item 726's `At` is widened first), before any proof.  (2) Then item 726's `At` restated from the state's position backwards [...]".  Step (1) is done; step (2) is not started.
+
+**Predictions** (written before any Lean of the item ran).  P1 `entryWordB` holds at the refused state of item 726's six inputs.  P2 it does not hold at `k:⏎⇥- a` nor at `- a⏎  b⏎⇥c`.  P3 against the mandate, it holds at `- a # c⏎⏎⇥- b` and at `- - a⏎⇥b`.  P4 `firstB` holds at the six and at `- a # c⏎⏎⇥- b`, not at `- - a⏎⇥b`.  P5 of the 423 landing refusals of the rosters, each holds at exactly 1.  P6 at every roster state with `firstB`, the scalar's value is the input between the token and the state, trimmed; 0 exceptions.  P7 no proof; no pin moves; no library edit.
+
+**The statement.**  `toks sc`: the emitted tokens without the reserved key slots (`placeholder`).  `entryWordB sc`: flow level 0; the last two of `toks sc` are a block entry at (line `l`, column `k`) and a plain scalar starting on line `l`; `sc.line = l`; `sc.currentIndent = k`; the top indentation level is a sequence.  `firstB sc`: `entryWordB sc` and `toks sc` is exactly stream start, block sequence start, the entry, the scalar.  Every index is a projection of the scanner state.
+
+**The reading** (`g1`; `entryWordB`, `firstB`, item 726's twin `dashTabB`).
+
+| input | entry word | first | `DashTab` twin | |
+|---|---|---|---|---|
+| item 726's six | yes | yes | yes | |
+| `k:⏎⇥- a` | no | no | no | the last token is the value indicator |
+| `- a⏎  b⏎⇥c` | no | no | no | the state is on a later line than the entry |
+| `- a # c⏎⏎⇥- b` | yes | yes | no | the comment and the empty line are after the state |
+| `- - a⏎⇥b` | yes | no | no | the entry is the inner `-`, `k` = 2 |
+| `- a b⏎⇥c` | yes | yes | no | the scalar has a space |
+| `- a: b⏎⇥c` | no | no | no | a mapping |
+| `- 'a'⏎⇥b` | no | no | no | not a plain scalar |
+
+- The shape separates what the grammar separates (a mapping, a quoted scalar and a continued scalar are other productions), and does not separate what item 726's `At` leaves out for convenience only: line ends between the word and the tab line (they are in `LandTab`'s `GStar LineEnd`, behind the state), an entry that is not the stream's first, and a scalar with spaces.
+- On the rosters (`g2`): 1 of the 423 landing refusals has the shape (`- a⏎⇥- b`); the other 422 are refused with no block sequence entry behind them.
+- On the rosters (`g3`): 557 states have `firstB` (8, 6, 17, 526); at each the scalar's value is the input from the token to the state less trailing white space; 84 of them hold a word of letters and digits (6, 2, 14, 62), which is item 726's line.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | after one repair of the instrument: the first reading compared raw token indices and was false everywhere, the stream holds `placeholder` slots |
+| P2 | HELD | |
+| P3 | HELD | the mandate's "it must not" is refuted at both |
+| P4 | HELD | |
+| P5 | HELD | |
+| P6 | HELD | 557 of 557, the trim being trailing white space |
+| P7 | HELD | |
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  `Scripts/Docs/ClosureLog.lean` declares 729 (another branch); whichever lands second drops the row.  Gates green: theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, census dashboard, scripts ledger, hygiene (0 sorries), dead census; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65574/65574; suite runner 869 / 0 / 151; event score 347/358.  No declaration of the item is a lemma, so there is no axiom profile to report.
+
+**NEXT — item 726's cut restated behind the state.**  (1) Restate item 726's `At` with the three widenings the shape shows, each stated and tested before its proof and each its own item if it does not fit: (a) `GStar LineEnd` then the barred line, in place of one line feed (test `- a # c⏎⏎⇥- b`, and the accepted `- a⏎⏎ ⇥b`); (b) the line a one-line plain scalar as `mid_plain` carries it (test `- a b⏎⇥c`); (c) an entry that is not the stream's first is left out until (a) and (b) hold.  (2) Then the scanner's side: `firstB sc` at a reached state gives the widened `At` up to the state's surface position (the 557 roster states of `g3` are its test), and with `LandTab` the widened `DashTab`.
+
+### Item 732 (2026-12-19)
+
+**Item 726's cut PROVED over gap lines (`P732.body_end`, `entries_end`, `outside`): between the word's line feed and the barred line, any run of empty, white and comment lines (`Tail`).  No tab site closes; a comment or white space on the entry's own line (`- a # c⏎⏎⇥- b`, the mandate's test) is NOT covered.  Test file, `DOCS.md` and one declared gap (731, another branch); no library edit; no pin moved.**
+
+**The mandate.**  Item 730's NEXT: "(1) Restate item 726's `At` with the three widenings the shape shows, each stated and tested before its proof and each its own item if it does not fit: (a) `GStar LineEnd` then the barred line, in place of one line feed (test `- a # c⏎⏎⇥- b`, and the accepted `- a⏎⏎ ⇥b`); (b) [...]; (c) [...].  (2) Then the scanner's side [...]".  This item is a part of (a): the lines after the word's line feed.  The first line end keeps item 726's form (the word, then the line feed), because white space or a comment behind the word changes `Mid`, the invariant of the entry's line; that part is the next item, and `- a # c⏎⏎⇥- b` stays outside the statement.
+
+**Predictions** (written before any Lean of the item ran).  P1 the twin holds at `- a⏎⏎⇥b`, `- a⏎# c⏎⇥- b`, `- a⏎ # c⏎⇥b`, `- a⏎⇥⏎⇥b`, `- a⏎   ⏎⇥b`, each refused with the tab constructor.  P2 the twin does not hold at the accepted `- a⏎⏎ ⇥b`, at item 726's four accepted neighbours, nor at `- a # c⏎⏎⇥- b`.  P3 on the four rosters the twin holds at exactly 1 row, `- a⏎⇥- b`.  P4 no row or named input where the twin holds is accepted.  P5 item 726's `Mid` lemmas that take no `Bar` are reused unchanged; the ones that take `Bar` (11) are restated on `Tail`; under 350 lines; no library edit.  P6 one new kind of position is needed (inside the white lead of a gap line), because a flow line prefix of any indentation can enter a deeply indented comment line; no arm is stuck.  P7 standard axioms; no `native_decide` in a proof; no pin moves.
+
+**The statement.**
+- `Tail j G`: `G` is a barred line `Bar j`, or a gap line (white space, then nothing or a `#` and characters that are not breaks, then a line feed) followed by a `Tail j`.
+- `At j q G`: item 726's `At` with `Tail j G` behind the word's line feed; `DashTab input`: the stream's prefix, then such a stop.  Item 726's `DashTab` is the case with no gap line (`of_726`).
+- `Start j z`: `z` is at column 0 and its rest is a `Tail j`.  `body_end`: a `TBlockIndented n c` body started inside the `-`'s line, `j ≤ n`, ends at a `Start j`.  `entries_end`: the sequence at the `-` has one entry and ends at a `Start j`.  `outside`: no member reads `DashTab`.
+- The indices are surface positions and character lists of the input; `j` is the barred line's count of spaces.
+
+**The reading.**
+- Two kinds of position inside a gap line carry the proof: `Blank` (inside its white lead: the next character is white, a `#` or the line feed) and `InCm` (inside the line: no break before its line feed).  From a `Start`, comment lines and empty lines lead to a `Start`; a flow line prefix of indentation above `j` fails at the barred line and enters a `Blank` at a gap line; nothing but white space, a comment and the break is read from a `Blank` (no plain character, no property, no flow node, no block scalar header, no `-`, no marker).
+- That closes the arm P6 named: a continuation line of the plain scalar, or a separation before a node, can pass a gap line's indentation (`- a⏎   # c⏎⇥b` has a comment line indented past the `-`), and then stands before a `#` or a break, where no content starts.
+- Item 726's lemmas on `Mid` that take no `Bar` are used as they are (`mid_break`, `mid_sil`, `mid_whites`, `mid_oneLine`, `mid_indent`, `mid_ne`); 13 that took `Bar` are restated on `Tail`.
+- Axioms of `outside`, `entries_end`, `probe_outside`: `propext`, `Classical.choice`, `Quot.sound`; of `body_end`: `propext`, `Quot.sound`.
+- `probe_outside`: `- a⏎ # c⏎⏎⇥b` is outside `ExactSurfaceLanguage`.
+
+**Tests** (run before the proof).  `P732.g1`: the twin holds at 1 row of the four rosters (`- a⏎⇥- b`, constructor 0), so the rosters do not exercise the widening.  `P732.g2`: six named inputs with gap lines read the twin and are refused with constructor 0; `- a⏎⏎ ⇥b`, item 726's four accepted neighbours and `- a⏎⏎⏎` are accepted and are not the twin; `- a # c⏎⏎⇥- b` is refused with constructor 0 and is not the twin (not covered); `- a⏎# c⏎ ⇥b` and `- a⏎   # c⏎  ⇥b` are refused with constructor 36 and are not the twin (the barred line's spaces pass the `-`).  The twin is not proved equal to `DashTab`.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | |
+| P2 | HELD | |
+| P3 | HELD | |
+| P4 | HELD | |
+| P5 | REFUTED on size | about 590 lines against 350; 13 lemmas restated, not 11; the `Mid` lemmas were reused unchanged and no library file was edited |
+| P6 | HELD in part | two kinds of position, not one: `InCm` is needed for the comment's text; no arm stuck |
+| P7 | HELD | |
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  `Scripts/Docs/ClosureLog.lean` declares 731 (another branch); whichever lands second drops the row.  Gates green: theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, census dashboard, scripts ledger, hygiene (0 sorries), dead census; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65576/65576; suite runner 869 / 0 / 151; event score 347/358.
+
+**NEXT — the entry's own line.**  (1) Widen `Mid` (the invariant of the `-`'s line) from "spaces, a word, the line feed" to "a one-line plain scalar, white space, an optional comment, the line feed": state it, write the twin, and test it on `- a # c⏎⏎⇥- b`, `- a b⏎⇥c`, `- a ⏎⇥b` (refused) against `- a #c⏎⇥b` (`#c` is not a comment: read what the scanner does) and `- a: b⏎⇥c` (a mapping, must stay outside), before any proof; the item reprices `mid_head`'s three-way split, which every `Mid` lemma rests on.  (2) Then the scanner's side: `P730.firstB sc` at a reached state gives the widened `At` up to the state's surface position, and with `P728.LandTab` the widened `DashTab`.
