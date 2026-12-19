@@ -16,7 +16,7 @@ public import Tests.SchemaDump
 public import Tests.ScannerTests
 public import Tests.ScannerSpecExamples
 public import Tests.AdversarialGrammarTests
-public import Tests.AdversarialInstantiation
+public import Tests.AdversarialInstantiation.LFBridge.Checks
 public import Tests.MutationSuiteTests
 public import Tests.PropertyTests
 public import Tests.ProductionCoverage
@@ -541,7 +541,7 @@ def main (args : List String) : IO UInt32 := do
       Tests.ScannerTests.collectTests,
       Tests.ScannerSpecExamples.collectTests,
       Tests.AdversarialGrammar.collectTests,
-      Tests.AdversarialInstantiation.collectTests,
+      Tests.AdversarialInstantiation.LFBridge.collectTests,
       Tests.MutationSuite.collectTests,
       Tests.PropertyTests.collectTests,
       Tests.ProdCoverage.collectTests,
