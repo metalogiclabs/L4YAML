@@ -1,0 +1,79 @@
+name: Explicit-value colon qualification
+on:
+  push:
+    branches: [ci/block-explicit-value-lookahead]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      LEAN_NUM_THREADS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          submodules: recursive
+          persist-credentials: false
+      - name: Bind the candidate to its exact base
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "1c34cb80c3e2018f95944d8923e632e2cac692e1"
+          git rev-parse HEAD HEAD^{tree} HEAD:L4YAML
+          git diff --check HEAD^ HEAD
+          git submodule status
+          git apply --index .github/ci/explicit-value-lookahead.patch
+          index="$RUNNER_TEMP/colon-candidate-index"
+          cp "$(git rev-parse --git-path index)" "$index"
+          GIT_INDEX_FILE="$index" git rm --cached --quiet -- .github/ci/explicit-value-lookahead.patch .github/workflows/explicit-value-lookahead-ci.yml
+          candidate=$(GIT_INDEX_FILE="$index" git write-tree)
+          printf 'Qualified source tree: %s\n' "$candidate"
+          test "$candidate" = c43e91af62e0cab64ded02345d8f866400f88d0f
+      - name: Install pinned Lean and build prerequisites
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y cmake libclang-dev graphviz
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile guard proof and check generated grammar
+        run: |
+          set -euo pipefail
+          mkdir -p qualification
+          lean --version | tee qualification/toolchain.log
+          lake build +L4YAML.Proofs.Serialization.TraceOf.StreamBridge 2>&1 | tee qualification/bridge.log
+          lake run gen-traceof -- --check 2>&1 | tee qualification/generated.log
+          cat > "${RUNNER_TEMP}/ColonAudit.lean" <<'LEAN'
+          import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          #print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.blockExplicitValueAt_of_dispatch
+          LEAN
+          lake env lean "${RUNNER_TEMP}/ColonAudit.lean" 2>&1 | tee qualification/colon-axioms.log
+          grep -F 'depends on axioms: [propext, Classical.choice, Quot.sound]' qualification/colon-axioms.log
+      - name: Build and qualify all repository targets
+        run: |
+          set -euo pipefail
+          lake build 2>&1 | tee qualification/build.log
+          lake build tests demo limittests 2>&1 | tee qualification/extra-build.log
+      - name: Test and audit the compiled environment
+        run: |
+          set -euo pipefail
+          lake run run-all-tests -- docs/reports 2>&1 | tee qualification/native-tests.log
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births; do
+            lake run "$gate" 2>&1 | tee "qualification/$gate.log"
+          done
+          lake run check-serialization-proofs 2>&1 | tee qualification/serialization-proofs.log
+          lake run dead-census -- --check 2>&1 | tee qualification/dead-census.log
+          lake run census-dashboard -- --check 2>&1 | tee qualification/census.log
+          lake exe collect-stats --emit-lean 2>&1 | tee qualification/stats.log
+          lake run check-hygiene -- docs/reports/stats.json 2>&1 | tee qualification/hygiene.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: explicit-value-colon-qualification
+          path: |
+            qualification/
+            docs/reports/stats.json
+          if-no-files-found: ignore
