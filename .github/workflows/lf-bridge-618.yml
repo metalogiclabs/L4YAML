@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          fetch-depth: 4
+          fetch-depth: 6
           submodules: recursive
           persist-credentials: false
       - name: Bind proof candidate
@@ -39,6 +39,10 @@ jobs:
           echo "$RUNNER_TEMP/lf-venv/bin" >> "$GITHUB_PATH"
           echo "L4YAML_LIB=$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" >> "$GITHUB_ENV"
           echo "LD_LIBRARY_PATH=$GITHUB_WORKSPACE/ffi/out:$("$HOME/.elan/bin/lean" --print-prefix)/lib/lean" >> "$GITHUB_ENV"
+      - name: Check repository workflow rules
+        run: |
+          set -euo pipefail
+          lake run check-scripts-lean 2>&1 | tee qualification/check-scripts-lean.log
       - name: Compile the scanner-byte certificate
         run: |
           set -euo pipefail
@@ -57,27 +61,34 @@ jobs:
           EOF
           lake env lean qualification/Axioms.lean | tee qualification/axioms.log
           awk '/depends on axioms:/ { ++n; sub(/^.*depends on axioms: /,""); print > ("qualification/axioms-" n); next } n > 0 { print > ("qualification/axioms-" n) } END { if (n != 3) exit 1 }' qualification/axioms.log
-          python3 - <<'PY' | tee qualification/axiom-comparison.log
-          import pathlib
-          import re
-          
-          def profile(name):
-              raw = (pathlib.Path("qualification") / name).read_text().strip()
-              if not re.fullmatch(r"\[\s*[\w.]+(?:,\s*[\w.]+)*\s*\]", raw):
-                  raise SystemExit(f"Unrecognized Lean axiom profile: {name}")
-              items = {x.strip() for x in raw[1:-1].split(",")}
-              if "sorryAx" in items:
-                  raise SystemExit(f"Unproved declaration in {name}")
-              return items
-          
-          baseline = profile("axioms-1")
-          for name in ("axioms-2", "axioms-3"):
-              candidate = profile(name)
-              added = sorted(candidate - baseline)
-              if added:
-                  raise SystemExit(f"{name}: new dependencies: {added}")
-              print(f"{name}: {len(candidate)} axioms, no additions; {len(baseline - candidate)} reference dependencies not needed")
-          PY
+          awk '
+            function trim(s) {
+              sub(/^[[:space:]]+/, "", s)
+              sub(/[[:space:]]+$/, "", s)
+              return s
+            }
+            { raw[FILENAME] = raw[FILENAME] " " $0 }
+            END {
+              for (i = 1; i < ARGC; i++) {
+                body = trim(raw[ARGV[i]])
+                if (body !~ /^\[[[:space:]]*[[:alnum:]_.]+([[:space:]]*,[[:space:]]*[[:alnum:]_.]+)*[[:space:]]*\]$/) {
+                  print "Invalid axiom profile: " ARGV[i] > "/dev/stderr"
+                  exit 1
+                }
+                count = split(substr(body, 2, length(body) - 2), names, ",")
+                for (j = 1; j <= count; j++) {
+                  name = trim(names[j])
+                  if (name == "sorryAx" || (i > 1 && !(name in baseline))) {
+                    print ARGV[i] ": unexpected axiom " name > "/dev/stderr"
+                    exit 1
+                  }
+                  if (i == 1) baseline[name] = 1
+                }
+                if (i == 1) baseline_count = count
+                else printf "%s: %d axioms, no additions; %d reference dependencies not needed\n", ARGV[i], count, baseline_count - count
+              }
+            }
+          ' qualification/axioms-1 qualification/axioms-2 qualification/axioms-3 | tee qualification/axiom-comparison.log
       - name: Full build and native suites
         run: |
           set -euo pipefail
@@ -94,7 +105,7 @@ jobs:
         run: |
           set -euo pipefail
           lake run check-serialization-proofs 2>&1 | tee qualification/serialization.log
-          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births; do
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-pack-births; do
             lake run "$gate" 2>&1 | tee "qualification/$gate.log"
           done
           lake run dead-census -- --check 2>&1 | tee qualification/dead-census.log
