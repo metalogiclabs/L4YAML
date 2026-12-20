@@ -26,6 +26,7 @@ jobs:
           test "$(git rev-parse HEAD^{tree})" = e68bf6088ecb34e94004ef80514f6e951cbf2de3
           test "$(git diff --name-only HEAD^ HEAD)" = Tests/AdversarialInstantiation.lean
           git diff --check HEAD^ HEAD
+          sha256sum Tests/AdversarialInstantiation.lean | tee -a source.log
           git submodule status | tee -a source.log
           sudo apt-get update -qq
           sudo apt-get install -y cmake libclang-dev graphviz python3-venv
