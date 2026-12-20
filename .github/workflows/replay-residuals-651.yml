@@ -1,0 +1,84 @@
+name: Reconcile residual branches separately
+on:
+  push:
+    branches: [ci/replay-residuals-651]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Isolate and reapply census deltas
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ports"
+          cat > "$RUNNER_TEMP/resolve.py" <<'PY'
+          import pathlib, subprocess, re, difflib
+          def git(*args):
+              return subprocess.check_output(['git',*args],text=True)
+          def raw(s):
+              return s.split('  --')[0].rstrip()
+          def shape(s):
+              return re.sub(r'\d+','#',raw(s))
+          for f in git('diff','--name-only','--diff-filter=U').splitlines():
+              p=pathlib.Path(f)
+              ours=git('show',':2:'+f)
+              if f=='Scripts/Docs/ClosureLog.lean':
+                  assert ours.count('(676,')==1
+                  p.write_text(''.join(l for l in ours.splitlines(True) if '676 is reserved' not in l and '(676,' not in l))
+                  continue
+              assert f.startswith('Tests/Guards/Proofs/')
+              a=git('show',':1:'+f).splitlines()
+              b=git('show',':3:'+f).splitlines()
+              def reconcile(m):
+                  up,pr=m.groups()
+                  out=up.splitlines()
+                  for line in pr.splitlines():
+                      if line in a or line in out or not line.strip() or line.strip().startswith('--'): continue
+                      orig=[l for l in a if shape(l)==shape(line)]
+                      pos=[j for j,l in enumerate(out) if shape(l)==shape(line)]
+                      if len(orig)!=1 or len(pos)!=1:
+                          raise ValueError((f,line[:120],len(orig),pos))
+                      j=pos[0]
+                      nums=lambda l:list(map(int,re.findall(r'\d+',raw(l))))
+                      dif=[y-x for x,y in zip(nums(orig[0]),nums(line),strict=True)]
+                      if not any(dif): continue
+                      print(f,raw(out[j])[:68],dif)
+                      it=iter(dif)
+                      out[j]=re.sub(r'\d+',lambda m:str(int(m[0])+next(it)),raw(out[j]))+out[j][len(raw(out[j])):]
+                  return '\n'.join(out)+'\n'
+              t=re.sub(r'^<<<<<<< [^\n]*\n(.*?)^=======\n(.*?)^>>>>>>> [^\n]*\n',reconcile,p.read_text(),flags=re.M|re.S)
+              assert '<<<<<<<' not in t
+              p.write_text(t)
+          PY
+          git config user.name 'Local comparison'
+          git config user.email 'local@example.invalid'
+          for pair in 302:bb6357d1940370547f99741732904df4c14a6227 534:3d3d1f29914764be6e9e3baeee457f83fccb4246 392:0048bb44f5edb67fd7d89264a55e016a8b444c74 384:b068ba1115ad87b68ad9f97a1326b02130049ca5; do
+            i=${pair%:*}
+            echo "Porting $i"
+            git worktree add --detach "$RUNNER_TEMP/$i" HEAD^
+            (
+              cd "$RUNNER_TEMP/$i"
+              git merge --no-commit --no-ff "${pair#*:}" >/dev/null || test "$?" = 1
+              if python "$RUNNER_TEMP/resolve.py"; then
+                git add -u
+                git diff --cached --check
+                git diff --cached --binary > "$RUNNER_TEMP/ports/$i.patch"
+                git diff --cached --stat | tail -1
+              else
+                git diff --cc > "$RUNNER_TEMP/ports/$i.unresolved"
+              fi
+            )
+          done
+          cd "$RUNNER_TEMP/ports"
+          sha256sum *.patch > SHA256SUMS
+          test "$(ls *.patch | wc -l)" = 4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: review-only-ports
+          path: ${{ runner.temp }}/ports/
