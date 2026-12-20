@@ -45,7 +45,7 @@ jobs:
           elan show
 
       - name: Build the event scorer
-        run: lake build eventscore
+        run: lake build L4YAML eventscore
       - name: Build C shared library and tryparse_c
         # Build straight into ffi/out — the canonical layout from the
         # ffi/CMakeLists.txt header: suiterunner's c backend runs
