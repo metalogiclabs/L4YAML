@@ -1,0 +1,59 @@
+name: Frozen comparison and historical exact-head proofs
+on:
+  push:
+    branches: [ci/historical-proofs-799]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      LEAN_NUM_THREADS: 2
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - side: before
+            sha: aeacc60258b89fc1c5bb34b6f0ba9a5286801c02
+            tree: f616cb1dc65f5f12df13770efe5462d728638747
+            mod: Tests.Guards.Proofs.TraceOfBlockAmbiguity
+            ns: L4YAML.Tests.Guards.TraceOfBlockAmbiguity
+            declarations: traceOf_alias traceWellFormed_refuted
+          - side: after
+            sha: 26baf55ec8c3023d4903a9444505e1c88a3b5da9
+            tree: 2fbc797d495b89c336aaab90bfbfcf9b008eabf9
+            mod: Tests.Guards.Proofs.TraceOfBlockAmbiguity
+            ns: L4YAML.Tests.Guards.TraceOfBlockAmbiguity
+            declarations: traceOf_only_plain no_alias_trace traceWellFormed_fixed marked_continuation_retained
+          - side: tab
+            sha: 83f858eb49206649ba29d48c67d2ea4de7e7faf4
+            tree: 774f806f9d19d8f99fcbe94dabf1fe7649de6cc5
+            mod: Tests.AdversarialInstantiation
+            ns: Tests.AdversarialInstantiation.P711
+            declarations: blockScalarTrace not_scansAtTab_blockScalar blockScalar_not_iffAt
+          - side: value
+            sha: f03fee9b35a96ce121e70d4e65fe34745a9caa2c
+            tree: 758421cdfdf485384659b90e2376658c26a55247
+            mod: Tests.AdversarialInstantiation
+            ns: L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+            declarations: blockExplicitValueAt_of_dispatch
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          git show -s --format="%H %T"
+          test "$(git rev-parse HEAD)" = "${{ matrix.sha }}"
+          test "$(git rev-parse HEAD^{tree})" = "${{ matrix.tree }}"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          elan toolchain install "$(cat lean-toolchain)"
+          lake build +${{ matrix.mod }} >build.log 2>&1 || { tail -80 build.log; exit 1; }
+          tail -3 build.log
+          echo 'import ${{ matrix.mod }}' > Check.lean
+          for d in ${{ matrix.declarations }}; do echo "#print axioms ${{ matrix.ns }}.$d" >> Check.lean; done
+          lake env lean Check.lean | tee check.log
+          if grep -E 'sorryAx|native_decide' check.log; then exit 1; fi
