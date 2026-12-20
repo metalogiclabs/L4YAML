@@ -409,7 +409,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `.not_parkClear`, `slotHeld_of_flow_step` (StreamBridge): population +7 (thm +6, def +1), unreached +7,
 -- A-campaign +7, A-orphan +2 (`SlotHeld.ofOpen`, `slotHeld_of_flow_step`: no fold state carries the slot yet).
 def expectedDeadCensus : String :=
-  "population=14910 thm=10825 def=2679 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6540 thm=4684 A-campaign=1697 A-orphan=90 C-api=1244 D-test-only=529 B-roster=3070 thm=2810 cluster-roots=1449"
+  "population=14918 thm=10830 def=2682 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6548 thm=4689 A-campaign=1705 A-orphan=90 C-api=1244 D-test-only=597 B-roster=3002 thm=2767 cluster-roots=1447"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
