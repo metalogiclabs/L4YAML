@@ -1,0 +1,24 @@
+name: l4yaml-contribution-audit
+on:
+  push:
+    branches: [verify/l4yaml-contribution-audit]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Inspect overlap with current proof branch
+        run: |
+          set -eu
+          git fetch https://github.com/nasa-jpl/L4YAML.git 68169be7c058945527984afba5e1e4ecdff37bcd
+          for sha in b78bdca6cbc58b8a0114e9d7faea3819c1e352b0 05d5ede136bfeef0daec7208b278303248d9d29c 3d0faef705c7ac0ee6337e3f30da93bf44e83864 1da6e0e6b6808c42de80b698a191835c6518095e; do
+            echo "Checking $sha"
+            git merge-tree --write-tree --name-only 68169be7c058945527984afba5e1e4ecdff37bcd "$sha" || test $? = 1
+            git log --oneline --no-merges --cherry-pick --right-only 68169be7c058945527984afba5e1e4ecdff37bcd..."$sha" | head -15
+          done
