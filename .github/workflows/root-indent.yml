@@ -1,129 +1,85 @@
-name: Block indentation proof check
+name: Block indentation full qualification
 on:
   push:
     branches: [ci/root-block-indentation]
 permissions:
   contents: read
 jobs:
-  check:
+  qualify:
     if: github.repository == 'metalogiclabs/L4YAML'
     runs-on: ubuntu-latest
+    timeout-minutes: 170
     env:
       LEAN_NUM_THREADS: 3
     steps:
       - uses: actions/checkout@v4
         with:
           ref: 60d679cdbec0f3e7c51d290a1083465577a3ee55
-          fetch-depth: 10
-          persist-credentials: false
+          fetch-depth: 2
           submodules: recursive
-      - name: Install Lean
+          persist-credentials: false
+      - name: Bind the checkout and source diff
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD HEAD^ HEAD^{tree} HEAD:Tests/AdversarialInstantiation.lean | tee source.log
+          test "$(git rev-parse HEAD^)" = c1c03be2146166455dd69ceb5a0b1e9cb116f80e
+          test "$(git rev-parse HEAD^{tree})" = 6cafac28e3b23d343dc87f9fe715ed3b15a7cd01
+          git diff --stat HEAD^ HEAD | tee -a source.log
+          git diff --check HEAD^ HEAD
+          sha256sum Tests/AdversarialInstantiation.lean | tee -a source.log
+          git submodule status | tee -a source.log
+          sudo apt-get update -qq
+          sudo apt-get install -y cmake libclang-dev graphviz python3-venv
+      - name: Install Elan (Lean toolchain manager)
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Replay proposed merge on item 767
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Install Lean toolchain
         run: |
-          set -euo pipefail
-          git fetch --depth=10 https://github.com/nasa-jpl/L4YAML.git 09e34d7f528a07a6bb7cdad86e5e612711ee596e
-          git -c user.name=CI -c user.email=ci@example.invalid merge --no-commit --no-ff FETCH_HEAD
-          git rev-parse HEAD FETCH_HEAD | tee source.log
-          git write-tree | tee -a source.log
-          git diff --cached --check FETCH_HEAD
-          git diff --cached --stat FETCH_HEAD | tee -a source.log
-      - name: Compile the integrated adversarial module and check exact axiom profiles
+          if [ -f lean-toolchain ]; then
+            TOOLCHAIN="$(cat lean-toolchain)"
+            echo "Lean toolchain: $TOOLCHAIN"
+            elan toolchain install "$TOOLCHAIN" || true
+          fi
+          elan show
+
+      - name: Build the event scorer
+        run: lake build eventscore
+      - name: Build C shared library and tryparse_c
+        # Build straight into ffi/out — the canonical layout from the
+        # ffi/CMakeLists.txt header: suiterunner's c backend runs
+        # ffi/out/tryparse_c (Tests/SuiteRunner/Main.lean), the Python
+        # steps point L4YAML_LIB at ffi/out/libl4yaml.so, and
+        # tryparse_c's BUILD_RPATH ($ORIGIN) finds libl4yaml.so
+        # in-place. Assert both artifacts here so a broken C build
+        # fails THIS step, not the cross-language comparison later.
         run: |
-          set -euo pipefail
-          lean --version | tee -a source.log
-          lake build adversarialinstantiation > witness-build.log 2>&1 || { tail -80 witness-build.log; exit 1; }
-          cat > "$RUNNER_TEMP/Verify.lean" <<'LEAN'
-          import Tests.AdversarialInstantiation
-          open Tests.AdversarialInstantiation
-          open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
-          open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
-          set_option maxRecDepth 20000
-          set_option maxHeartbeats 10000000
-          lemma oldReading : ∃ col, TLYamlStream ⟨['|','2','\n','\t'],0⟩ ⟨[],col⟩ [] := by
-            have header : SCBBlockHeader ⟨['2','\n','\t'],1⟩ ⟨['\t'],0⟩ :=
-              .mk _ _ _ (.left _ _ (.mk _ _ _ (.digit _ _ (.mk _ _ _ (by decide))) (.empty _)))
-                (.noSep _ _ (.break _ _ (.lf _ _)))
-            have text : SLNbLiteralText 0 ⟨['\t'],0⟩ ⟨[],1⟩ :=
-              .mk _ _ _ _ (.nil _) (.mk _ _ _ (.zero _) (.mk _ _ _
-                (.mk _ _ _ (by unfold isNbChar; decide)) (.nil _)))
-            have body : SLLiteralContent 0 ⟨['\t'],0⟩ ⟨[],1⟩ :=
-              .mk _ _ _ _ _ _ _ (.some _ _ (.mk _ _ _ text (.nil _))) (.none _) (.nil _) (.none _) (.none _)
-            have hb : TBlockNode 0 .blockIn ⟨['|','2','\n','\t'],0⟩ ⟨[],1⟩ [] :=
-              .blockLiteral _ _ _ _ _ _ _ (SSeparateLines.inline _ _ _ (.startOfLine _))
-                (.none _) TopTabOk.of_same (.mk _ 0 _ _ _ _ header body)
-            exact ⟨1, .single _ _ ⟨[],1⟩ _ [] [] (.comments _ _ (.nil _))
-              (.some _ _ _ (.bare _ _ _ (.mk _ _ _ hb (free_of_noTriple (by decide))))) (.nil _)⟩
-          
-          
-          example : ¬ TraceOf "|2\n\t" [] := fun h => P711.blockScalar_outside ⟨[], h⟩
-          #print axioms oldReading
-          #print axioms StreamBridge.rootBlockIndent_of_scan
-          #print axioms P711.rootTab_outside
-          #print axioms P711.blockScalar_outside
-          #print axioms P711.blockScalar_iffAt
-          #print axioms P711.keep
-          #print axioms P711.leastDeletion
-          LEAN
-          lake env lean "$RUNNER_TEMP/Verify.lean" 2>&1 | tee witness.log
-          test "$(tr -d "[:space:]" < witness.log | grep -Fo "dependsonaxioms:[propext,Classical.choice,Quot.sound]" | wc -l)" = 6
-          grep -Fx "'oldReading' depends on axioms: [propext, Quot.sound]" witness.log
-          lake exe adversarialinstantiation > adversarial.log 2>&1
-          tail -10 adversarial.log
-      - name: Discover and test threshold
+          cmake -B ffi/out -S ffi
+          cmake --build ffi/out
+          test -f ffi/out/libl4yaml.so
+          test -x ffi/out/tryparse_c
+
+      - name: Build Rust tryparse binary
+        run: |
+          cd rust/l4yaml
+          cargo build --release --example tryparse
+
+      - name: Check Rust tests and report event conformance
         run: |
           set -eo pipefail
-          cat > Fit.lean <<'LEAN'
-          import L4YAML.Scanner.Scanner
-          import L4YAML.Parser.Composition
-          open L4YAML L4YAML.Scanner L4YAML.TokenParser
-          
-          def spaces (k : Nat) := String.ofList (List.replicate k ' ')
-          
-          def main : IO Unit := do
-            let mut candidates := (List.range 4).flatMap fun a =>
-              (List.range 13).map fun b => (a, Int.ofNat b - 6)
-            let mut obs : Array (Nat × Nat × Bool) := #[]
-            let mut rows := 0
-            let mut train := 0
-            let mut refused := 0
-            for style in ["|",">"] do
-              for d in [1:10] do
-                let digit := toString d
-                for header in [digit, digit ++ "-", "+" ++ digit, "-" ++ digit, digit ++ "+"] do
-                  for nl in ["\n", " # comment\r\n", "\r"] do
-                    for prior in ["","\n",spaces (d-1) ++ "a\n", spaces (d-1) ++ "a\n\n"] do
-                      for k in [:11] do
-                        let t := style ++ header ++ nl ++ prior ++ spaces k ++ "\tq"
-                        let ok := (scan t).toOption.isSome
-                        if style == "|" && header == digit && nl == "\n" && prior == "" && d % 2 == 0 then
-                          train := train+1
-                          candidates := candidates.filter fun (a,b) => decide (Int.ofNat a*d+b ≤ k) == ok
-                        if ok != (parseYaml t).toOption.isSome then throw (IO.userError (reprStr t))
-                        if !ok then refused := refused+1
-                        obs := obs.push (d,k,ok)
-                        rows := rows+1
-            IO.println s!"fit={train} candidates={candidates} total={rows} refused={refused}"
-          
-            for (a,b) in candidates do
-              let misses := obs.filter fun (d,k,ok) => decide (Int.ofNat a*d+b ≤ k) != ok
-              IO.println s!"heldout={rows-train} errors={misses.size}"
-              unless misses.isEmpty do throw (IO.userError "heldout mismatch")
-            unless candidates.length == 1 do throw (IO.userError "not identified")
-          LEAN
-          lake env lean --run Fit.lean 2>&1 | tee fit.log
-      - name: Build all default targets
-        run: |
-          set -eo pipefail
-          lake build > default-build.log 2>&1 || { tail -60 default-build.log; exit 1; }
-      - name: Check measured census 
-        run: |
-          set -eo pipefail
-          lake run dead-census -- --check | tee census.log
+          export LD_LIBRARY_PATH="$(lean --print-prefix)/lib/lean:$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}"
+          test -e "$(lean --print-prefix)/lib/lean/libleanshared.so"
+          cargo test --manifest-path rust/Cargo.toml --workspace --release --locked -- --test-threads=1 2>&1 | tee rust-tests.log
+          lake exe eventscore --suite yaml-test-suite 2>&1 | tee events.log
+          git diff --exit-code -- Tests/AdversarialInstantiation.lean L4YAML
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: merge-evidence
-          path: '*.log'
+          name: root-indent-evidence
+          path: |
+            *.log
+            docs/reports/*.json
+            docs/reports/*.xml
+            docs/reports/*.txt
+          if-no-files-found: error
