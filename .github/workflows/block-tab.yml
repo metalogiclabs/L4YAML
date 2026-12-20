@@ -132,14 +132,13 @@ jobs:
           import Tests.AdversarialInstantiation
           open Tests.AdversarialInstantiation
           open L4YAML.Proofs.Serialization.TraceOf.Converse
-          set_option pp.width 300
           #print axioms P711.blockScalarTrace
           #print axioms P711.not_scansAtTab_blockScalar
           #print axioms P711.blockScalar_not_iffAt
           example : ¬ IffGap "|2\n\t" := fun g => P711.blockScalar_not_iffAt (parse_iff_grammar_of_gap _ g)
           LEAN
           lake env lean "$RUNNER_TEMP/Verify.lean" 2>&1 | tee witness.log
-          test "$(grep -Fc 'depends on axioms: [propext, Classical.choice, Quot.sound]' witness.log)" = 3
+          test "$(tr -d "[:space:]" < witness.log | grep -Fo "dependsonaxioms:[propext,Classical.choice,Quot.sound]" | wc -l)" = 3
           lake exe adversarialinstantiation 2>&1 | tee adversarial.log
       - name: Build all default targets
         run: |
