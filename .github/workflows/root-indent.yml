@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 49cfc29938f65448d3e8dc4e95e164f7a44fe2ee
+          ref: 60d679cdbec0f3e7c51d290a1083465577a3ee55
           fetch-depth: 2
           submodules: recursive
           persist-credentials: false
@@ -22,11 +22,10 @@ jobs:
         run: |
           set -euo pipefail
           git rev-parse HEAD HEAD^ HEAD^{tree} HEAD:Tests/AdversarialInstantiation.lean | tee source.log
-          test "$(git rev-parse HEAD^)" = 182c7c7a20d193eff33681e4d2465a086a2b7ae7
-          test "$(git rev-parse HEAD^{tree})" = c1b7ff0135e3d3c00c8cdf8d77b0ea6330747bf7
-          git diff --stat HEAD^2 HEAD | tee -a source.log
-          test "$(git rev-parse HEAD^2)" = b1965355723f3809ca10b5ad6dff863668b464f0
-          git diff --check HEAD^2 HEAD
+          test "$(git rev-parse HEAD^)" = c1c03be2146166455dd69ceb5a0b1e9cb116f80e
+          test "$(git rev-parse HEAD^{tree})" = 6cafac28e3b23d343dc87f9fe715ed3b15a7cd01
+          git diff --stat HEAD^ HEAD | tee -a source.log
+          git diff --check HEAD^ HEAD
           sha256sum Tests/AdversarialInstantiation.lean | tee -a source.log
           git submodule status | tee -a source.log
           sudo apt-get update -qq
@@ -500,3 +499,62 @@ jobs:
             docs/reports/*.xml
             docs/reports/*.txt
           if-no-files-found: error
+  api:
+    if: github.repository == 'metalogiclabs/L4YAML'
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    env:
+      LEAN_NUM_THREADS: 1
+      MALLOC_ARENA_MAX: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 60d679cdbec0f3e7c51d290a1083465577a3ee55
+          fetch-depth: 2
+          submodules: recursive
+          persist-credentials: false
+      - name: Bind the checkout and source diff
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD HEAD^ HEAD^{tree} HEAD:Tests/AdversarialInstantiation.lean | tee source.log
+          test "$(git rev-parse HEAD^)" = c1c03be2146166455dd69ceb5a0b1e9cb116f80e
+          test "$(git rev-parse HEAD^{tree})" = 6cafac28e3b23d343dc87f9fe715ed3b15a7cd01
+          git diff --stat HEAD^ HEAD | tee -a source.log
+          git diff --check HEAD^ HEAD
+          sha256sum Tests/AdversarialInstantiation.lean | tee -a source.log
+          git submodule status | tee -a source.log
+          sudo apt-get update -qq
+          sudo apt-get install -y cmake libclang-dev graphviz python3-venv
+      - name: Install Elan (Lean toolchain manager)
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Install Lean toolchain
+        run: |
+          if [ -f lean-toolchain ]; then
+            TOOLCHAIN="$(cat lean-toolchain)"
+            echo "Lean toolchain: $TOOLCHAIN"
+            elan toolchain install "$TOOLCHAIN" || true
+          fi
+          elan show
+
+      - name: Generate doc-gen4 API documentation
+        run: |
+          set -eo pipefail
+          if [ "$(df -Pk . | awk 'NR==2 {print $4}')" -gt 15500000 ]; then
+            sudo fallocate -l 6G /swap-l4yaml
+            sudo chmod 600 /swap-l4yaml
+            sudo mkswap /swap-l4yaml
+            sudo swapon /swap-l4yaml || echo "Swap unavailable on runner"
+          fi
+          lake build :docs > api.log 2>&1
+          tail -3 api.log
+          mkdir -p docs
+          cp -r .lake/build/doc docs/api
+          test -s docs/api/index.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-evidence
+          path: '*.log'
