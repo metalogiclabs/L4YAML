@@ -273,7 +273,7 @@ jobs:
                (fun _ => ⟨h_d0, g.seed⟩) (fun h1 => by omega) h'
            
           diff --git a/Tests/AdversarialInstantiation.lean b/Tests/AdversarialInstantiation.lean
-          index 59c310d6..6a76eb9b 100644
+          index 59c310d6..39313821 100644
           --- a/Tests/AdversarialInstantiation.lean
           +++ b/Tests/AdversarialInstantiation.lean
           @@ -23662,7 +23662,7 @@ lemma stream_of_flow {cs : List Char} {k : Nat} {ev : List Event}
@@ -448,7 +448,7 @@ jobs:
              rcases stuck (.ofStream h) rfl with h | h <;> cases h
            
            /-- 7.7 at the doubled mark: refused, and not a member. -/
-          @@ -41268,6 +41268,42 @@ def g1 : Bool := tally P260.probes == [7, 0, 0, 1, 0, 0, 0, 0] && tally P260.cor
+          @@ -41268,6 +41268,66 @@ def g1 : Bool := tally P260.probes == [7, 0, 0, 1, 0, 0, 0, 0] && tally P260.cor
            def g2 : Bool := landSplit (P260.probes ++ P260.gridRows) == (421, 0, 2)
            /-- G3: `colonPost` is reached (items 703 and 704's inputs), and each reached site by a named row. -/
            def g3 : Bool := siteRows.map (fun i => (lastOf i).map siteOf) == siteRowsExpected.map some
@@ -488,10 +488,34 @@ jobs:
           +#guard ["|2\n\t", ">2\n\t", "|-3 # c\r\n \t", ">3+\n  a\n \t"].all
           +  (fun i => (scan i).toOption.isNone)
           +
+          +
+          +open L4YAML.Proofs.Acceptance in
+          +/-- Least deletion, ordered by inclusion of (input, event list) pairs. Any
+          +subgrammar of the old stream which excludes every under-indented explicit
+          +root block tab factors through the repaired trace, preserving the same events. -/
+          +lemma leastDeletion (R : String → List Event → Prop)
+          +    (old : ∀ i ev, R i ev → ∃ col, TLYamlStream ⟨i.toList, 0⟩ ⟨[], col⟩ ev)
+          +    (safe : ∀ i ev, R i ev → ∀ {a b body line tab : SurfPos} {chomp : ChompStyle} {d k : Nat},
+          +      (GLit '|' ⟨i.toList, 0⟩ a ∨ GLit '>' ⟨i.toList, 0⟩ a) →
+          +      HeaderIndicatorsOk chomp (some d) a b → HeaderTailOk b body →
+          +      GStar (BlockLineOk (d - 1)) body line → SIndent k line tab →
+          +      tab.chars.head? = some '\t' → k < d - 1 → False)
+          +    {i : String} {ev : List Event} (h : R i ev) : TraceOf i ev := by
+          +  refine ⟨?_, old i ev h⟩
+          +  intro a b body line tab chomp d k mark hi ht lines hs hp
+          +  have := safe i ev h mark hi ht lines hs hp
+          +  omega
+          +
+          +/-- For each successful scan, every event list has exactly the old readings. -/
+          +lemma keep {i : String} {ts : Array (Positioned YamlToken)} (h : scan i = .ok ts)
+          +    (ev : List Event) :
+          +    TraceOf i ev ↔ ∃ col, TLYamlStream ⟨i.toList, 0⟩ ⟨[], col⟩ ev :=
+          +  ⟨fun t => t.2, fun t => ⟨StreamBridge.rootBlockIndent_of_scan h, t⟩⟩
+          +
            end P711
            namespace P711Test
            def testTabSites (state : IO.Ref TestCollector) : IO Unit := do
-          @@ -41510,7 +41546,7 @@ lemma member_white : ExactSurfaceLanguage "\t " := by
+          @@ -41510,7 +41570,7 @@ lemma member_white : ExactSurfaceLanguage "\t " := by
                  (.mk _ ⟨[], 2⟩ _ _ (.whites _ _ (.mk _ _ _ (.tab _ _) (.cons _ _ _ (.space _ _) (.nil _))))
                    (.none _) (.eof 2)) (.nil _)))
                (.none _) (.nil _)
@@ -500,7 +524,7 @@ jobs:
            
            /-- **The refutation**: item 713's grammar side, as it was stated, is false. -/
            lemma not_outside713 : ¬ ∀ input, SeedTab713 input → ¬ ExactSurfaceLanguage input :=
-          @@ -42025,14 +42061,14 @@ lemma stuck (hseed : ∀ {s₁ : SurfPos}, SLDocumentPrefix ⟨input.toList, 0
+          @@ -42025,14 +42085,14 @@ lemma stuck (hseed : ∀ {s₁ : SurfPos}, SLDocumentPrefix ⟨input.toList, 0
            /-- An input whose every prefix ends at a line start before a stop is not a member. -/
            lemma outside (hseed : ∀ {s₁ : SurfPos}, SLDocumentPrefix ⟨input.toList, 0⟩ s₁ →
                  ∃ q, Dead input q ∧ In input q s₁) : ¬ ExactSurfaceLanguage input := by
@@ -518,7 +542,7 @@ jobs:
            
            
            /-- **`P711.ScansAtTab .land` on the seed**, with no premise left. -/
-          @@ -42748,7 +42784,7 @@ lemma held_or_cut (hseed : DashSeed input) {a b : SurfPos} {ev : List Event} (h
+          @@ -42748,7 +42808,7 @@ lemma held_or_cut (hseed : DashSeed input) {a b : SurfPos} {ev : List Event} (h
            
            /-- **The cut**: every derivation of a `DashSeed` member reads the block sequence at the `-`. -/
            lemma cut (hseed : DashSeed input) (hm : ExactSurfaceLanguage input) : Cut input := by
@@ -527,7 +551,7 @@ jobs:
              rcases held_or_cut hseed (.ofStream h) rfl with ⟨q, hd, hI⟩ | hc
              · have hne : q.chars ≠ [] := by
                  rcases hd with hd | hd
-          @@ -43404,7 +43440,7 @@ lemma inv {q : SurfPos} (hA : At q L)
+          @@ -43404,7 +43464,7 @@ lemma inv {q : SurfPos} (hA : At q L)
            /-- **No member reads `DashTab`.** -/
            lemma outside (h : DashTab input) : ¬ ExactSurfaceLanguage input := by
              obtain ⟨sp, L, hpre, -, hA⟩ := h
@@ -536,7 +560,7 @@ jobs:
              obtain ⟨_, _, j, -, -, -, -, hb⟩ := id hA
              rcases inv hA (P724.seed_at hpre (at_dash hA)) (.ofStream hs) rfl with ⟨q', hd, hI⟩ | hI | he
              · exact P716.nonempty_of_skip hd.2.1 hI.skip rfl
-          @@ -44325,7 +44361,7 @@ lemma inv {q : SurfPos} (hA : At j q G)
+          @@ -44325,7 +44385,7 @@ lemma inv {q : SurfPos} (hA : At j q G)
            /-- **No member reads `DashTab`**, gap lines included. -/
            lemma outside (h : DashTab input) : ¬ ExactSurfaceLanguage input := by
              obtain ⟨sp, j, G, hpre, -, hA⟩ := h
@@ -545,7 +569,7 @@ jobs:
              rcases inv hA (P724.seed_at hpre (at_dash hA)) (.ofStream hs) rfl with ⟨q', hd, hI⟩ | hI | he
              · exact P716.nonempty_of_skip hd.2.1 hI.skip rfl
              · exact P716.nonempty_of_skip (P724.dash_ne (at_dash hA)) hI.skip rfl
-          @@ -44873,7 +44909,7 @@ lemma inv {q : SurfPos} (hd : P724.Dash q)
+          @@ -44873,7 +44933,7 @@ lemma inv {q : SurfPos} (hd : P724.Dash q)
            space with an optional comment. -/
            lemma outside (h : DashTab input) : ¬ ExactSurfaceLanguage input := by
              obtain ⟨sp, j, G, hpre, -, hA⟩ := h
@@ -554,7 +578,7 @@ jobs:
              rcases inv (at_dash hA) (fun hI he => entries_end hA hI he) (P724.seed_at hpre (at_dash hA))
                (.ofStream hs) rfl with ⟨q', hd, hI⟩ | hI | he
              · exact P716.nonempty_of_skip hd.2.1 hI.skip rfl
-          @@ -47217,7 +47253,7 @@ lemma entries_end {q s : SurfPos} {ev : List Event} (hA : At j q G) (hI : In inp
+          @@ -47217,7 +47277,7 @@ lemma entries_end {q s : SurfPos} {ev : List Event} (hA : At j q G) (hI : In inp
            /-- **No member reads `EntryTab`.** -/
            lemma outside (h : EntryTab input) : ¬ ExactSurfaceLanguage input := by
              obtain ⟨sp, j, G, hpre, -, hA⟩ := h
@@ -563,7 +587,7 @@ jobs:
              rcases P734.inv (at_dash hA) (fun hI he => entries_end hA hI he)
                (P724.seed_at hpre (at_dash hA)) (.ofStream hs) rfl with ⟨q', hd, hI⟩ | hI | he
              · exact P716.nonempty_of_skip hd.2.1 hI.skip rfl
-          @@ -47794,7 +47830,7 @@ lemma entries_end {q s t : SurfPos} {ev : List Event} (hA : At j q G) (hI : In i
+          @@ -47794,7 +47854,7 @@ lemma entries_end {q s t : SurfPos} {ev : List Event} (hA : At j q G) (hI : In i
            /-- **No member reads `ColonTab`.** -/
            lemma outside (h : ColonTab input) : ¬ ExactSurfaceLanguage input := by
              obtain ⟨sp, j, G, hpre, -, hA⟩ := h
@@ -572,7 +596,7 @@ jobs:
              rcases inv (at_colon' hA) (fun hI he => entries_end hA hI he)
                (seed_at hpre (at_colon' hA)) (.ofStream hs) rfl with ⟨q', hd, hI⟩ | hI | he
              · exact P716.nonempty_of_skip hd.2.1 hI.skip rfl
-          @@ -48652,7 +48688,7 @@ lemma entries_end {q s t : SurfPos} {ev : List Event} (hd : Key r q) (hl : Line
+          @@ -48652,7 +48712,7 @@ lemma entries_end {q s t : SurfPos} {ev : List Event} (hd : Key r q) (hl : Line
            lemma outside (h : KeyTab input) : ¬ ExactSurfaceLanguage input := by
              obtain ⟨sp, j, G, hpre, -, hA⟩ := h
              obtain ⟨r, hd, hl, hj, hG⟩ := at_key' hA
@@ -628,7 +652,21 @@ jobs:
           git apply "$RUNNER_TEMP/repair.patch"
           git diff --check
           git diff --stat
-          lake build L4YAML.Proofs.Serialization.TraceOf.Converse:olean 2>&1 | tee library.log
+          git add -u
+          git write-tree | tee source.log
+          lake build scripts-repin scripts-dead-census 2>&1 | tee tools.log
+          for n in 1 2 3 4; do
+            if lake build L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections 2>&1 | tee "build$n.log"; then
+              lake run dead-census -- --write | tee census.log
+              git diff > changes.patch
+              exit 0
+            fi
+            before=$(git diff | sha256sum)
+            lake exe scripts-repin "build$n.log" | tee "pins$n.log"
+            git diff > changes.patch
+            test "$before" != "$(sha256sum < changes.patch)"
+          done
+          exit 1
       - name: Discover and test threshold
         if: always()
         run: |
@@ -672,13 +710,10 @@ jobs:
             unless candidates.length == 1 do throw (IO.userError "not identified")
           LEAN
           lake env lean --run Fit.lean 2>&1 | tee fit.log
-      - name: Compile adversarial proofs and count dependencies
-        if: always()
-        run: |
-          set -eo pipefail
-          lake build adversarialinstantiation Tests.Guards.Proofs.DispatchPrice Tests.Guards.Proofs.TraceOfBlockAmbiguity Tests.Guards.Proofs.TraceOfForbiddenAmbiguity 2>&1 | tee guards.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: diagnostic
-          path: '*.log'
+          path: |
+            *.log
+            changes.patch
