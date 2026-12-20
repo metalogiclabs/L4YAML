@@ -1,0 +1,81 @@
+name: four-proof-profiles-756
+on:
+  push:
+    branches: [verify/four-proof-profiles-756]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          git submodule update --init --recursive
+      - name: Audit declarations by exact tree
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/observations"
+          git checkout --detach c2ee38862c033a4f951eb0280510495fd46425a5
+          test "$(git rev-parse HEAD^{tree})" = 77d4cdf99d2019017b9546919e963408ed402c94
+          git diff --check HEAD^ HEAD
+          lake build Tests.AdversarialInstantiation > "$RUNNER_TEMP/471.log" 2>&1 || { tail -100 "$RUNNER_TEMP/471.log"; exit 1; }
+          cat > Audit.lean <<'EOF'
+          import Tests.AdversarialInstantiation
+          #print axioms Tests.AdversarialInstantiation.P217.saved_guard_of_prefix
+          #print axioms Tests.AdversarialInstantiation.P217.clear_slot
+          #print axioms Tests.AdversarialInstantiation.P217.strong_slot
+          EOF
+          lake env lean Audit.lean | tee "$RUNNER_TEMP/observations/471.txt"
+          test "$(grep -c 'depends on axioms' "$RUNNER_TEMP/observations/471.txt")" = 3
+          if grep 'sorryAx' "$RUNNER_TEMP/observations/471.txt"; then exit 1; fi
+          git checkout --detach ac5828de4d200a17d592ef097e680e88c84e03ac
+          test "$(git rev-parse HEAD^{tree})" = f5010e1580d9bc98d8007c1e9061ed6fc031d07d
+          git diff --check HEAD^ HEAD
+          lake build Tests.AdversarialInstantiation > "$RUNNER_TEMP/498.log" 2>&1 || { tail -100 "$RUNNER_TEMP/498.log"; exit 1; }
+          cat > Audit.lean <<'EOF'
+          import Tests.AdversarialInstantiation
+          #print axioms Tests.AdversarialInstantiation.P217.stamp_marked
+          EOF
+          lake env lean Audit.lean | tee "$RUNNER_TEMP/observations/498.txt"
+          test "$(grep -c 'depends on axioms' "$RUNNER_TEMP/observations/498.txt")" = 1
+          if grep 'sorryAx' "$RUNNER_TEMP/observations/498.txt"; then exit 1; fi
+          git checkout --detach 90f476fff89282c0960071f4c8b082d702c30dc1
+          test "$(git rev-parse HEAD^{tree})" = 0e7ced367afad94940e633d4f89947c650803837
+          git diff --check HEAD^ HEAD
+          lake build Tests.AdversarialInstantiation > "$RUNNER_TEMP/499.log" 2>&1 || { tail -100 "$RUNNER_TEMP/499.log"; exit 1; }
+          cat > Audit.lean <<'EOF'
+          import Tests.AdversarialInstantiation
+          #print axioms Tests.AdversarialInstantiation.P239.flowCases_clear
+          #print axioms Tests.AdversarialInstantiation.P239.flowCases_trace
+          EOF
+          lake env lean Audit.lean | tee "$RUNNER_TEMP/observations/499.txt"
+          test "$(grep -c 'depends on axioms' "$RUNNER_TEMP/observations/499.txt")" = 2
+          if grep 'sorryAx' "$RUNNER_TEMP/observations/499.txt"; then exit 1; fi
+          cp Tests/Guards/Proofs/FlowKeyLanding.lean AuditFlow.lean
+          echo '#print axioms Tests.Guards.FlowKeyLanding.flowKey_of_steps' >> AuditFlow.lean
+          lake env lean AuditFlow.lean | tee "$RUNNER_TEMP/observations/flow.txt"
+          grep 'flowKey_of_steps.*depends on axioms' "$RUNNER_TEMP/observations/flow.txt"
+          if grep 'sorryAx' "$RUNNER_TEMP/observations/flow.txt"; then exit 1; fi
+          git checkout --detach 9e0e76fdfa091ed8d81cc41a39e3e78064ec7f9e
+          test "$(git rev-parse HEAD^{tree})" = db9f73205cf4281b98598e9c798f21e3fd13b718
+          git diff --check HEAD^ HEAD
+          lake build L4YAML.Proofs.Production.StreamAccum > "$RUNNER_TEMP/384.log" 2>&1 || { tail -100 "$RUNNER_TEMP/384.log"; exit 1; }
+          cat > Audit.lean <<'EOF'
+          import L4YAML.Proofs.Production.StreamAccum
+          #print axioms L4YAML.Proofs.StreamAccum.marked_col_of_explicit_source
+          EOF
+          lake env lean Audit.lean | tee "$RUNNER_TEMP/observations/384.txt"
+          test "$(grep -c 'depends on axioms' "$RUNNER_TEMP/observations/384.txt")" = 1
+          if grep 'sorryAx' "$RUNNER_TEMP/observations/384.txt"; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: axiom-profiles
+          path: ${{ runner.temp }}/observations/
