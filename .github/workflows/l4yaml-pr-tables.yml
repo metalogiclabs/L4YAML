@@ -1,0 +1,23 @@
+name: l4yaml-pr-tables
+on:
+  push:
+    branches: [verify/l4yaml-pr-tables]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH=$HOME/.elan/bin:$PATH
+          for sha in f03fee9b35a96ce121e70d4e65fe34745a9caa2c 25dd3cc429aaeaee3ffb621d4a6bebf3ea0a4763; do
+            git checkout --detach "$sha"
+            git rev-parse HEAD HEAD^
+            lake run census-dashboard -- --diff HEAD^
+          done
