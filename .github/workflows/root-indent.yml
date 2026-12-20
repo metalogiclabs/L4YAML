@@ -475,14 +475,10 @@ jobs:
           +    (.break_ _ _ _ (.nil _) (.lf _ _)) (.nil _) (.zero _) rfl (by decide)
           +
           +/-- The converse is no longer obstructed here. -/
-          +example : P265.IffAt "|2\n\t" := by
-          +  constructor
-          +  · rintro ⟨docs, h⟩
-          +    have bad : (parseYaml "|2\n\t").toOption.isSome = false := by decide +kernel
-          +    simp [h, Except.toOption] at bad
-          +  · exact fun h => (blockScalar_outside h.1).elim
+          +lemma blockScalar_iffAt : P265.IffAt "|2\n\t" :=
+          +  P270.iffAt_of_refused _ (by decide +kernel) blockScalar_outside
           +
-          +/-- At the boundary the tab is text, in both styles. The +1 cannot be dropped. -/
+          +/- At the boundary the tab is text, in both styles. The +1 cannot be dropped. -/
           +#guard ["|1\n\t", ">1\n\t", "|2\n \t", ">2\n \t", "|-3 # c\r\n  \t", ">3+\n  a\n  \t"].all
           +  (fun i => (parseYaml i).toOption.isSome)
           +#guard ["|2\n\t", ">2\n\t", "|-3 # c\r\n \t", ">3+\n  a\n \t"].all
@@ -503,7 +499,7 @@ jobs:
           +    {i : String} {ev : List Event} (h : R i ev) : TraceOf i ev := by
           +  refine ⟨?_, old i ev h⟩
           +  intro a b body line tab chomp d k mark hi ht lines hs hp
-          +  have := safe i ev h mark hi ht lines hs hp
+          +  have : ¬ k < d - 1 := safe i ev h mark hi ht lines hs hp
           +  omega
           +
           +/-- For each successful scan, every event list has exactly the old readings. -/
@@ -649,14 +645,14 @@ jobs:
            
            end L4YAML.Tests.Guards.TraceOfForbiddenAmbiguity
           PATCH
-          git apply "$RUNNER_TEMP/repair.patch"
+          git apply --recount "$RUNNER_TEMP/repair.patch"
           git diff --check
           git diff --stat
           git add -u
           git write-tree | tee source.log
-          lake build scripts-repin scripts-dead-census 2>&1 | tee tools.log
+          lake build scripts-repin scripts-dead-census > tools.log 2>&1
           for n in 1 2 3 4; do
-            if lake build L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections 2>&1 | tee "build$n.log"; then
+            if lake build L4YAML Tests.Guards Tests.AdversarialInstantiation Tests.Reflections > "build$n.log" 2>&1; then
               lake run dead-census -- --write | tee census.log
               git diff > changes.patch
               exit 0
@@ -710,6 +706,12 @@ jobs:
             unless candidates.length == 1 do throw (IO.userError "not identified")
           LEAN
           lake env lean --run Fit.lean 2>&1 | tee fit.log
+      - name: Report changed census values and errors
+        if: always()
+        run: |
+          grep -h -A8 '^error:' build*.log | cut -c1-280 | tail -120 || true
+          git diff --stat
+          git diff -U0 | cut -c1-400 | head -100
       - uses: actions/upload-artifact@v4
         if: always()
         with:
