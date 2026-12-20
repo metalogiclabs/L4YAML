@@ -1,0 +1,268 @@
+name: replay-471-r1
+on:
+  push:
+    branches: [verify/replay-471-r1]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify pinned source and parent
+        run: |
+          set -euxo pipefail
+          git checkout --detach c2ee38862c033a4f951eb0280510495fd46425a5
+          test "$(git rev-parse HEAD^)" = 50f2d8b0c3788ffe5f9d5d5e71d3e4050d5c9dd8
+          test "$(git rev-parse HEAD^{tree})" = 77d4cdf99d2019017b9546919e963408ed402c94
+          git diff --check HEAD^ HEAD
+          git diff --stat HEAD^ HEAD
+          git submodule update --init --recursive
+          git submodule status
+          df -h .
+      - name: Install Elan (Lean toolchain manager)
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Install Lean toolchain
+        run: |
+          if [ -f lean-toolchain ]; then
+            TOOLCHAIN="$(cat lean-toolchain)"
+            echo "Lean toolchain: $TOOLCHAIN"
+            elan toolchain install "$TOOLCHAIN" || true
+          fi
+          elan show
+
+      - name: Set up hermetic Python venv
+        run: |
+          # The self-hosted runner snapshots its PATH into <runner>/.path
+          # when it is configured/started; that snapshot can carry a
+          # FOREIGN project's venv (one shadowed python3 here — a
+          # mid-upgrade pytest in it failed the FFI tests, and the old
+          # pip-install fallback even wrote weasyprint into it). Build a
+          # per-job venv from an explicit interpreter and prepend it via
+          # GITHUB_PATH so every later `python3` — the pytest steps, the
+          # cross-language heredoc, suiterunner's python backend, the
+          # report and PDF scripts — is hermetic, whatever the runner's
+          # ambient PATH says.
+          PYBASE=/usr/bin/python3.12
+          if [ ! -x "$PYBASE" ]; then PYBASE=/usr/bin/python3; fi
+          "$PYBASE" -m venv "$RUNNER_TEMP/ci-venv" || {
+            echo "::error::venv creation with $PYBASE failed — the runner needs a python with the venv module (Debian/Ubuntu: apt install python3-venv)"
+            exit 1
+          }
+          # A venv does NOT isolate against PYTHONPATH: its entries come
+          # before both the stdlib and the venv's site-packages on
+          # sys.path. On this box, ROS setup scripts export
+          # PYTHONPATH=/opt/ros/... whose packages register pytest
+          # plugins that crash under the venv's interpreter (the origin
+          # of the old `-p no:launch_ros` flags). GITHUB_ENV cannot
+          # unset, and PYTHONPATH="" would put the cwd on sys.path, so
+          # point it at an empty directory; PYTHONNOUSERSITE blocks
+          # ~/.local site-packages the same way. Export locally too:
+          # the GITHUB_ENV write only affects LATER steps, and the
+          # pip/pytest checks below must not load foreign site-packages.
+          mkdir -p "$RUNNER_TEMP/ci-venv/empty-pythonpath"
+          export PYTHONPATH="$RUNNER_TEMP/ci-venv/empty-pythonpath"
+          export PYTHONNOUSERSITE=1
+          echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
+          echo "PYTHONNOUSERSITE=1" >> "$GITHUB_ENV"
+          VPY="$RUNNER_TEMP/ci-venv/bin/python3"
+          "$VPY" -m pip install --quiet --disable-pip-version-check --upgrade pip
+          "$VPY" -m pip install --quiet --disable-pip-version-check pytest
+          "$VPY" --version
+          "$VPY" -m pytest --version
+          echo "$RUNNER_TEMP/ci-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Compile all default targets and guard censuses
+        run: |
+          set -eo pipefail
+          lake run census-dashboard -- --diff HEAD^ | tee "$RUNNER_TEMP/pins.txt"
+          lake build 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Build parser and test tools
+        # One combined build (same target set as before, one job graph) so
+        # the final "Build completed successfully (N jobs)" line yields the
+        # job count for collect-stats (tools/CollectStats.lean reads
+        # BUILD_JOBS_TOTAL/BUILD_JOBS_PASSED; reaching the export means
+        # every job succeeded, so passed == total).
+        run: |
+          set -o pipefail
+          lake build L4YAML \
+            suiterunner tryparse tryroundtrip trydump \
+            tests demo explicitkeytests flowtests \
+            validationtests dumproundtrip rawparsetests \
+            specexamples schemadump derivingconsumer scannertests scannerspecexamples \
+            adversarialtests mutationtests propertytests productioncoverage \
+            limittests \
+            flowregressioncheck errorstagediag scalarstagediag \
+            l4yaml-fmt aligntest \
+            2>&1 | tee "$RUNNER_TEMP/lake-build.log"
+          if JOBS=$(grep -oE '\([0-9]+ jobs\)' "$RUNNER_TEMP/lake-build.log" | tail -1 | grep -oE '[0-9]+'); then
+            echo "BUILD_JOBS_TOTAL=$JOBS" >> "$GITHUB_ENV"
+            echo "BUILD_JOBS_PASSED=$JOBS" >> "$GITHUB_ENV"
+          else
+            echo "::warning::could not parse lake job count — build_jobs will be null in stats.json"
+          fi
+
+      - name: Kernel-check serialization proofs and exact axiom profiles
+        # Fresh #print axioms observations, both placeholder negative-control
+        # signals, and exact headline sets. Runs on every runtime dependency edit.
+        run: lake run check-serialization-proofs
+
+      # -------------------------------------------------------
+      # Phase 2: Run all test suites
+      #
+      # Runs BEFORE the doc build: the suites are independent of the
+      # generated site (they only write docs/reports/), and Phase 3 must
+      # regenerate the stats payload (StatsData.lean) from this run's
+      # results before Phase 4 elaborates the Verso docs.
+      # -------------------------------------------------------
+      - name: Run Lean test suites
+        run: |
+          mkdir -p docs/reports
+          lake run run-all-tests -- docs/reports
+
+      - name: Build C shared library and tryparse_c
+        # Build straight into ffi/out — the canonical layout from the
+        # ffi/CMakeLists.txt header: suiterunner's c backend runs
+        # ffi/out/tryparse_c (Tests/SuiteRunner/Main.lean), the Python
+        # steps point L4YAML_LIB at ffi/out/libl4yaml.so, and
+        # tryparse_c's BUILD_RPATH ($ORIGIN) finds libl4yaml.so
+        # in-place. Assert both artifacts here so a broken C build
+        # fails THIS step, not the cross-language comparison later.
+        run: |
+          cmake -B ffi/out -S ffi
+          cmake --build ffi/out
+          test -f ffi/out/libl4yaml.so
+          test -x ffi/out/tryparse_c
+
+      - name: Build Rust tryparse binary
+        run: |
+          cd rust/l4yaml
+          cargo build --release --example tryparse
+
+      - name: Run Python FFI tests
+        run: |
+          # pipefail: without it the pipeline's status is tee's 0 and a
+          # pytest failure never fails the job.
+          set -o pipefail
+          RESULTS="docs/reports"
+          echo "=== Python FFI Tests ===" | tee "$RESULTS/python-ffi-tests.txt"
+          cd "$GITHUB_WORKSPACE"
+          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
+          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
+          python3 -m pytest Tests/test_python_ffi.py \
+            -v --tb=short --no-header \
+            --junitxml="$RESULTS/python-ffi-junit.xml" \
+            2>&1 | tee -a "$RESULTS/python-ffi-tests.txt"
+
+      - name: Run Python package tests
+        run: |
+          # pipefail: see "Run Python FFI tests".
+          set -o pipefail
+          RESULTS="docs/reports"
+          echo "=== Python Package Tests ===" | tee "$RESULTS/python-package-tests.txt"
+          cd "$GITHUB_WORKSPACE"
+          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
+          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
+          python3 -m pytest python/tests/ \
+            -v --tb=short --no-header \
+            --junitxml="$RESULTS/python-package-junit.xml" \
+            2>&1 | tee -a "$RESULTS/python-package-tests.txt"
+
+      - name: Run cross-language yaml-test-suite comparison
+        run: |
+          # pipefail: the script's exit 1 on a backend mismatch must fail this
+          # step, not be eaten by tee.
+          #
+          # The comparison itself is `suiterunner --compare` (Tests/SuiteRunner/
+          # Reports.lean) so that this step and scripts/generate-all.sh score the
+          # four backends with one implementation rather than two copies of it.
+          set -o pipefail
+          RESULTS="docs/reports"
+          echo "=== Cross-Language yaml-test-suite Comparison ===" | tee "$RESULTS/cross-lang-comparison.txt"
+          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
+          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
+          lake run cross-lang-compare -- "$RESULTS" \
+            | tee -a "$RESULTS/cross-lang-comparison.txt"
+
+      # -------------------------------------------------------
+      # Phase 3: Generate HTML reports from test data
+      # -------------------------------------------------------
+      - name: Generate test result HTML reports
+        run: |
+          lake run test-reports -- docs/reports
+
+      - name: Collect stats (kernel-accurate axiom + sorry counts)
+        # Runs after every other report under docs/reports/ has landed so
+        # the JSON aggregates source-scan, env-scan (via Lean.collectAxioms
+        # on the compiled L4YAML environment), and this run's test-runner
+        # totals. Two outputs:
+        #   * docs/reports/stats.json — published site data (gh-pages).
+        #   * doc/Doc/L4YAML/StatsData.lean — this run's payload embedded
+        #     as a Lean module (workspace-only overwrite of the committed
+        #     placeholder; never committed back). The Phase-4 doc build
+        #     IMPORTS it, so Lake tracks the dependency by content hash.
+        run: |
+          lake exe collect-stats --emit-lean
+          test -f docs/reports/stats.json
+          grep -q 'statsJson? : Option String := some' doc/Doc/L4YAML/StatsData.lean
+
+      - name: Enforce proof-hygiene gates
+        # Five hard gates (Blueprint/06-discipline.md):
+        #   * keyword discipline — the `theorem` keyword is reserved for
+        #     @[capstone] declarations (scripts/capstones.txt whitelist);
+        #     everything else must use `lemma`. The tagged set itself is
+        #     pinned at build time by L4YAML/Capstones.lean.
+        #   * import closure — no orphan library modules; the
+        #     Tests/Reflections index must cover every reflection file.
+        #   * reflection index — the index's narrative half (theme/sub-theme
+        #     headings and their number lists) must match its own bullets:
+        #     every bullet claimed by its sub-theme, every claim backed by a
+        #     bullet, no number claimed twice, blocks ascending. Added
+        #     2026-08-11 after Reflections 630-641 drifted into a sub-theme
+        #     that never listed them and R613's bullet stranded between two
+        #     headings.
+        #   * closure-log order — DOCS.md's β.5 closure log must ascend by
+        #     (item number, letter), must not regress in date, and must
+        #     declare every gap with the anchor documenting it elsewhere.
+        #     Added 2026-09-27 after three commits that did nothing but move
+        #     entries back into sequence (items 139/140, 159/160/161,
+        #     243/244).
+        #   * scripts in Lean (Rule 9) — every scripts/*.py and inline
+        #     python3 invocation is on scripts/scripts-ledger.txt and the
+        #     ledger only shrinks; the gate is itself a Lean exe, built here.
+        #   * sorry/axiom freedom — kernel-accurate (Lean.collectAxioms
+        #     via collect-stats): zero theorems with (transitive) sorry,
+        #     zero unvalidated nonstandard axioms in the compiled environment,
+        #     retaining raw and independently replayed axiom counts.
+        run: |
+          lake run check-theorem-keyword
+          lake run check-import-closure
+          lake run check-reflection-index
+          lake run check-doc-graphs
+          lake run check-closure-log
+          lake build scripts-check-ledger
+          lake run check-scripts-lean
+          lake run check-pack-births
+          lake run dead-census -- --check
+          lake run census-dashboard -- --check --html docs/reports/census-dashboard.html
+          lake run check-hygiene -- docs/reports/stats.json
+
+      # -------------------------------------------------------
+      # Phase 4: Build and generate documentation
+      # -------------------------------------------------------
+      - name: Save native reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-471
+          path: |
+            docs/reports/
+            ${{ runner.temp }}/pins.txt
+            ${{ runner.temp }}/build.log
