@@ -1,0 +1,40 @@
+name: Compare twelve retained heads against integration
+on:
+  push:
+    branches: [ci/integration-review-651]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Preserve branch differences and inspect merges
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          cd evidence
+          base=5ab7ec89b49546f4f52666d91f37e6554e56e7fc
+          test "$(git rev-parse HEAD^)" = "$base"
+          for pair in 627:83f858eb49206649ba29d48c67d2ea4de7e7faf4 605:f03fee9b35a96ce121e70d4e65fe34745a9caa2c 547:66d79641385c7c892e1b02a8425fc1f75df366ae 534:3d3d1f29914764be6e9e3baeee457f83fccb4246 499:90f476fff89282c0960071f4c8b082d702c30dc1 498:ac5828de4d200a17d592ef097e680e88c84e03ac 475:8dfaf565f3e40ce5e7176d2358ca6239fe68ca41 471:cc87d54c797a7c94a75b8b8bff2e2fbfe188eae1 392:0048bb44f5edb67fd7d89264a55e016a8b444c74 384:b068ba1115ad87b68ad9f97a1326b02130049ca5 307:26baf55ec8c3023d4903a9444505e1c88a3b5da9 302:bb6357d1940370547f99741732904df4c14a6227; do
+            i=${pair%:*}
+            head=${pair#*:}
+            b=$base
+            if [ "$i" = 307 ]; then b=aeacc60258b89fc1c5bb34b6f0ba9a5286801c02; fi
+            fork=$(git merge-base "$b" "$head")
+            git diff --binary "$fork" "$head" > "$i.original.patch"
+            git diff --stat "$fork" "$head" > "$i.stat"
+            echo "PR $i $fork $head $b"
+            git merge-tree --write-tree "$b" "$head" > "$i.merge" || test "$?" = 1
+            tree=$(head -1 "$i.merge")
+            git diff --binary "$b" "$tree" > "$i.review-only.patch"
+            grep CONFLICT "$i.merge" || echo CLEAN
+          done | tee heads.txt
+          sha256sum *.patch > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-patches-and-merge-diagnostics
+          path: evidence/
