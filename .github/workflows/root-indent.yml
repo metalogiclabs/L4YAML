@@ -1,0 +1,247 @@
+name: Block indentation proof check
+on:
+  push:
+    branches: [ci/root-block-indentation]
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'metalogiclabs/L4YAML'
+    runs-on: ubuntu-latest
+    env:
+      LEAN_NUM_THREADS: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Install Lean
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        id: cached
+        with:
+          path: .lake
+          key: root-indent-3dd2057d
+      - name: Build production dependencies
+        run: lake build L4YAML.Proofs.Production.Acceptance.BlockScalar:olean L4YAML.Proofs.Serialization.TraceOf.StreamBridge:olean L4YAML.Parser.Composition:olean
+      - uses: actions/cache/save@v4
+        if: steps.cached.outputs.cache-hit != 'true'
+        with:
+          path: .lake
+          key: root-indent-3dd2057d
+      - name: Discover and test threshold
+        run: |
+          set -eo pipefail
+          cat > Fit.lean <<'LEAN'
+          import L4YAML.Scanner.Scanner
+          import L4YAML.Parser.Composition
+          open L4YAML L4YAML.Scanner L4YAML.TokenParser
+          
+          def spaces (k : Nat) := String.ofList (List.replicate k ' ')
+          
+          def main : IO Unit := do
+            let mut candidates := (List.range 4).flatMap fun a =>
+              (List.range 13).map fun b => (a, (b : Int) - 6)
+            let mut obs : Array (Nat × Nat × Bool) := #[]
+            let mut rows := 0
+            let mut train := 0
+            let mut refused := 0
+            for style in ["|",">"] do
+              for d in [1:10] do
+                let digit := toString d
+                for header in [digit, digit ++ "-", "+" ++ digit, "-" ++ digit, digit ++ "+"] do
+                  for nl in ["\n", " # comment\r\n", "\r"] do
+                    for prefix in ["","\n",spaces (d-1) ++ "a\n", spaces (d-1) ++ "a\n\n"] do
+                      for k in [:11] do
+                        let t := style ++ header ++ nl ++ prefix ++ spaces k ++ "\tq"
+                        let ok := (scan t).toOption.isSome
+                        if style == "|" && header == digit && nl == "\n" && prefix == "" && d % 2 == 0 then
+                          train := train+1
+                          candidates := candidates.filter fun (a,b) => decide ((a : Int)*d+b ≤ k) == ok
+                        if ok != (parseYaml t).toOption.isSome then throw (IO.userError (reprStr t))
+                        if !ok then refused := refused+1
+                        obs := obs.push (d,k,ok)
+                        rows := rows+1
+            IO.println s!"fit={train} candidates={candidates} total={rows} refused={refused}"
+          
+            for (a,b) in candidates do
+              let misses := obs.filter fun (d,k,ok) => decide ((a : Int)*d+b ≤ k) != ok
+              IO.println s!"heldout={rows-train} errors={misses.size}"
+              unless misses.isEmpty do throw (IO.userError "heldout mismatch")
+            unless candidates.length == 1 do throw (IO.userError "not identified")
+          LEAN
+          lake env lean --run Fit.lean 2>&1 | tee fit.log
+      - name: Check proof
+        if: always()
+        run: |
+          set -eo pipefail
+          cat > Repair.lean <<'LEAN'
+          module
+          public import L4YAML.Proofs.Production.Acceptance.BlockScalar
+          @[expose] public section
+          namespace L4YAML.Proofs.Serialization.TraceOf.Converse
+          open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Grammar
+          open L4YAML.Proofs.Acceptance L4YAML.Proofs.CouplingBridge
+          open L4YAML.Proofs.ScalarCoupling L4YAML.CharPredicates
+          
+          /-- After any number of complete lines of a root literal or folded block with
+          explicit indicator d, a tab following k spaces is content only if d ≤ k + 1.
+          The root's parent column is -1. Neither the scanner nor its verdict occurs here. -/
+          def RootBlockIndent (input : String) : Prop :=
+            ∀ {a b body line tab : SurfPos} {chomp : ChompStyle} {d k : Nat},
+              (GLit '|' ⟨input.toList, 0⟩ a ∨ GLit '>' ⟨input.toList, 0⟩ a) →
+              HeaderIndicatorsOk chomp (some d) a b → HeaderTailOk b body →
+              GStar (BlockLineOk (d - 1)) body line →
+              SIndent k line tab → tab.chars.head? = some '\t' → d ≤ k + 1
+          
+          private lemma tab_stop {n k : Nat} {line tab : SurfPos}
+              (hind : SIndent k line tab) (ht : tab.chars.head? = some '\t') (hk : k < n)
+              {body : SurfPos} (lines : GStar (BlockLineOk n) body line) :
+              ∀ (sc : ScannerState) (raw : String) (fuel ie : Nat),
+                ScannerSurfCorr sc body → sc.inputEnd = ie → body.chars.length < fuel →
+                blockScalarTabStop (collectBlockScalarLoop sc raw fuel n ie).2 = true := by
+            induction lines with
+            | nil s =>
+              intro sc raw fuel ie hc _ hf
+              cases fuel with
+              | zero => omega
+              | succ f =>
+                obtain ⟨sc', he, hc', _⟩ := consumeExactSpaces_short hind n sc hk hc (by rw [ht]; decide)
+                have hp := (L4YAML.Proofs.LandingTab.skipSpaces_lands_at_tab hc hind ht).1
+                have hpk : sc'.peek? = some '\t' := by
+                  obtain ⟨xs, col⟩ := tab
+                  cases xs <;> simp at ht
+                  subst_vars
+                  exact (peek_of_corr hc').1
+                have hs : blockScalarTabStop sc = true := by simp [blockScalarTabStop, hp]
+                rw [collectBlockScalarLoop]
+                split
+                · exact hs
+                · simp [he, hpk, show isLineBreakBool '\t' = false from rfl, hk, hs]
+            | cons s m t step _ ih =>
+              intro sc raw fuel ie hc hie hf
+              cases fuel with
+              | zero => omega
+              | succ f =>
+                obtain ⟨sc', raw', hc', hk', he⟩ :=
+                  collectBlockScalarLoop_line_step sc step hc raw f ie hie
+                have := step.length_lt
+                rw [he]
+                exact ih hind sc' raw' f ie hc' (hk'.2.1.trans hie) (by omega)
+          
+          private lemma explicit_tab_refusal {sc : ScannerState} {start a b body line tab : SurfPos}
+              {chomp : ChompStyle} {d k : Nat} (hc : ScannerSurfCorr sc start)
+              (root : sc.currentIndent = -1) (mark : GLit '|' start a ∨ GLit '>' start a)
+              (hi : HeaderIndicatorsOk chomp (some d) a b) (ht : HeaderTailOk b body)
+              (lines : GStar (BlockLineOk (d - 1)) body line) (hs : SIndent k line tab)
+              (hp : tab.chars.head? = some '\t') (hk : k < d - 1) :
+              ∃ e, scanBlockScalar sc = .error e := by
+            have ha : ScannerSurfCorr sc.advance a := by
+              rcases mark with h | h <;> cases h <;> exact advance_corr hc (by decide) (by decide)
+            obtain ⟨sc₁, hhd, hc₁, hk₁⟩ := parseBlockHeaderLoop_accepts sc.advance ha hi ht.head
+            obtain ⟨sc₂, hnl, hc₂, hk₂⟩ := blockHeaderTail_accepts sc₁ hc₁ ht
+            have hie : sc₂.inputEnd = sc.inputEnd := by rw [hk₂.2.1, hk₁.2.1, (keeps_advance sc).2.1]
+            have stop := tab_stop hs hp hk lines sc₂ "" (sc.inputEnd - sc₂.offset + 1)
+              sc.inputEnd hc₂ hie (by rw [← hie]; exact fuel_of_corr hc₂)
+            have hd : (max 0 (sc.currentIndent + (d : Int))).toNat = d - 1 := by omega
+            unfold scanBlockScalar
+            simp only [hhd, hnl]
+            unfold scanBlockScalarBody
+            simp only [hd, stop, ite_true]
+            exact ⟨_, rfl⟩
+          
+          
+          private def startState (input : String) := (ScannerState.mk' input).emit .streamStart
+          
+          private def readyState (input : String) : ScannerState :=
+            let s := saveSimpleKey { startState input with needIndentCheck := false }
+            { s with allowDirectives := false, documentEverStarted := true }
+          
+          private lemma root_step {input : String} {c : Char} (mark : c = '|' ∨ c = '>')
+              (hp : (startState input).peek? = some c) (hm : (startState input).offset < (startState input).inputEnd)
+              {e : ScanError} (he : scanBlockScalar (readyState input) = .error e) :
+              scanNextToken (startState input) = .error e := by
+            let s := startState input
+            let q := saveSimpleKey { s with needIndentCheck := false }
+            have hsp : skipSpaces s = s := by
+              unfold skipSpaces
+              cases s.inputEnd - s.offset with
+              | zero => simp [skipSpacesLoop]
+              | succ f => rcases mark with rfl | rfl <;> simp only [skipSpacesLoop, show s.peek? = _ from hp] <;> rfl
+            have hw : skipToContentWs s = .ok s := by
+              unfold skipToContentWs
+              rw [ite_eq_left (show s.needIndentCheck = true from rfl)]
+              simp only [hsp]
+              rcases mark with rfl | rfl <;> rw [show s.peek? = _ from hp] <;> rfl
+            have hskip : skipToContent s = .ok s := by
+              unfold skipToContent
+              rw [skipToContentLoop, hw]
+              have hcom : skipToContentComment s = s := by
+                unfold skipToContentComment
+                rw [show s.peek? = _ from hp]
+                rcases mark with rfl | rfl <;> rfl
+              simp only [hcom, show s.peek? = _ from hp]
+              rcases mark with rfl | rfl <;> rfl
+            have hq : q.peek? = some c := hp
+            have hpre : scanNextToken_preprocess s = .ok (some (q,c)) := by
+              unfold scanNextToken_preprocess
+              rw [hskip]
+              change (if !s.hasMore then _ else _) = _
+              rw [ite_eq_right (by simp [ScannerState.hasMore, show s.offset < s.inputEnd from hm])]
+              have hu : unwindIndents s s.col = s := by
+                unfold unwindIndents; rw [show s.indents.size = 1 from rfl, unwindIndentsLoop]; rfl
+              simp only [show s.inFlow = false from rfl, show s.needIndentCheck = true from rfl, hu, Bool.not_false, Bool.and_self, ite_true]
+              change (match q.peek? with | none => (pure none : Except ScanError (Option (ScannerState × Char))) | some z => pure (some (q,z))) = _
+              rw [hq]
+              rfl
+            have hst : scanNextToken_dispatchStructural q c = .ok none := by
+              have hz : q.peekAt? 0 = some c := hq
+              rcases mark with rfl | rfl <;>
+                simp only [scanNextToken_dispatchStructural, atDocumentStart, atDocumentEnd, hz] <;> rfl
+            have hcontent : scanNextToken_dispatchContent (readyState input) c = .error e := by
+              rcases mark with rfl | rfl <;>
+                simp [scanNextToken_dispatchContent, show (readyState input).inFlow = false from rfl, he]
+            unfold scanNextToken
+            rw [show scanNextToken_preprocess (startState input) = _ from hpre]
+            simp only [bind, Except.bind, hst]
+            have hd : scanNextToken_checkDanglingNode (startState input) q = .ok () := by rfl
+            have hf : scanNextToken_checkFlowValueIndent (startState input) q = .ok () := by rfl
+            have hb : scanNextToken_checkBareDocument q = .ok () := by rfl
+            simp only [hd,hf,hb,show scanNextToken_checkNoPendingDirectives q = .ok () from rfl,show q.allowDirectives = true from rfl,ite_true]
+            rcases mark with rfl | rfl <;> change (match scanNextToken_dispatchContent (readyState input) _ with | .error err => Except.error err | .ok y => .ok (some y)) = _ <;> rw [hcontent]
+          
+          
+          /-- A successful scan preserves every old derivation at this input. -/
+          lemma rootBlockIndent_of_scan {input : String} {tokens : Array (Positioned YamlToken)}
+              (ok : scan input = .ok tokens) : RootBlockIndent input := by
+            intro a b body line tab chomp d k mark hi ht lines hs hp
+            by_contra hk
+            have hc := initial_corr input input.toList (chars_from_zero_toList input)
+            have hr : ScannerSurfCorr (readyState input) ⟨input.toList,0⟩ :=
+              ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩
+            obtain ⟨e, he⟩ := explicit_tab_refusal hr rfl mark hi ht lines hs hp (by omega)
+            obtain ⟨c, hm, hpk, hmore⟩ : ∃ c, (c = '|' ∨ c = '>') ∧
+                (startState input).peek? = some c ∧ (startState input).offset < (startState input).inputEnd := by
+              generalize input.toList = xs at mark hc
+              rcases mark with m | m
+              · cases m; exact ⟨'|', .inl rfl, peek_of_corr hc⟩
+              · cases m; exact ⟨'>', .inr rfl, peek_of_corr hc⟩
+            have step := root_step hm hpk hmore he
+            unfold scan at ok
+            change scanLoop (match (startState input).peek? with
+              | some '\uFEFF' => (startState input).consumeBOM | _ => startState input) _ = _ at ok
+            rw [hpk] at ok
+            rcases hm with rfl | rfl <;>
+              change scanLoop (startState input) _ = _ at ok <;>
+              rw [Nat.add_mul, Nat.one_mul, scanLoop, step] at ok <;> cases ok
+          
+          #print axioms rootBlockIndent_of_scan
+          LEAN
+          lake env lean Repair.lean 2>&1 | tee repair.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostic
+          path: '*.log'
