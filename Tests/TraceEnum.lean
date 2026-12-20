@@ -568,7 +568,7 @@ def tStream : T :=
   tseq (tseq (lift sDocumentPrefix) (tseq (topt tAnyDocument) (tstar tDocumentSuffix)))
     (tstar streamStep)
 
-/-- Every trace of `input`: the mirror of `TraceOf input`. -/
+/-- Candidate events of the raw stream. The search does not apply `RootBlockIndent`. -/
 def traces (input : String) : List (List Event) :=
   (((tStream ⟨input.toList, 0⟩).filter fun (s', _) => s'.chars.isEmpty).map (·.2)).eraseDups
 
