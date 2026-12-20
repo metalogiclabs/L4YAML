@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e8e5c37b99a5b4344d6da612ae155403baae0189
+          ref: 6e1d35753f91fda9ba2007876e9f178b5bbab50a
           fetch-depth: 2
           submodules: recursive
           persist-credentials: false
@@ -22,8 +22,8 @@ jobs:
         run: |
           set -euo pipefail
           git rev-parse HEAD HEAD^2 HEAD^{tree} HEAD:Tests/AdversarialInstantiation.lean | tee source.log
-          test "$(git rev-parse HEAD^2)" = 41c2636f0c139db342ee6fbab306983af7d0bf3d
-          test "$(git rev-parse HEAD^{tree})" = d528a74db38ed9c600c6f614215ae5d3f63ec5cb
+          test "$(git rev-parse HEAD^2)" = f344867fe509d3a5c5a2adca305d2861b253cec9
+          test "$(git rev-parse HEAD^{tree})" = dd604e27a07670dac2d8a7e0a6c28fd7926119b1
           git diff --stat HEAD^2 HEAD | tee -a source.log
           git diff --check HEAD^2 HEAD
           sha256sum Tests/AdversarialInstantiation.lean | tee -a source.log
@@ -511,7 +511,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e8e5c37b99a5b4344d6da612ae155403baae0189
+          ref: 6e1d35753f91fda9ba2007876e9f178b5bbab50a
           fetch-depth: 2
           submodules: recursive
           persist-credentials: false
@@ -519,8 +519,8 @@ jobs:
         run: |
           set -euo pipefail
           git rev-parse HEAD HEAD^2 HEAD^{tree} HEAD:Tests/AdversarialInstantiation.lean | tee source.log
-          test "$(git rev-parse HEAD^2)" = 41c2636f0c139db342ee6fbab306983af7d0bf3d
-          test "$(git rev-parse HEAD^{tree})" = d528a74db38ed9c600c6f614215ae5d3f63ec5cb
+          test "$(git rev-parse HEAD^2)" = f344867fe509d3a5c5a2adca305d2861b253cec9
+          test "$(git rev-parse HEAD^{tree})" = dd604e27a07670dac2d8a7e0a6c28fd7926119b1
           git diff --stat HEAD^2 HEAD | tee -a source.log
           git diff --check HEAD^2 HEAD
           sha256sum Tests/AdversarialInstantiation.lean | tee -a source.log
