@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: dcc0fba5625b9f7c9b95c9e5ff211fa31d9e5bfb
+          ref: 83f858eb49206649ba29d48c67d2ea4de7e7faf4
           fetch-depth: 2
           submodules: recursive
           persist-credentials: false
@@ -22,8 +22,8 @@ jobs:
         run: |
           set -euo pipefail
           git rev-parse HEAD HEAD^ HEAD^{tree} HEAD:Tests/AdversarialInstantiation.lean | tee source.log
-          test "$(git rev-parse HEAD^)" = 50f2d8b0c3788ffe5f9d5d5e71d3e4050d5c9dd8
-          test "$(git rev-parse HEAD^{tree})" = e68bf6088ecb34e94004ef80514f6e951cbf2de3
+          test "$(git rev-parse HEAD^)" = ce4a3cf7465f5ae170cf3503ed224a04236e7156
+          test "$(git rev-parse HEAD^{tree})" = 774f806f9d19d8f99fcbe94dabf1fe7649de6cc5
           test "$(git diff --name-only HEAD^ HEAD)" = Tests/AdversarialInstantiation.lean
           git diff --check HEAD^ HEAD
           sha256sum Tests/AdversarialInstantiation.lean | tee -a source.log
