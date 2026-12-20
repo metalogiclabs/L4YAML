@@ -404,7 +404,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `not_finishedLast_dispatchBlock` (StreamBridge): population +8 (thm +5, def +3), unreached +8,
 -- A-campaign +8.
 def expectedDeadCensus : String :=
-  "population=14901 thm=10819 def=2676 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6531 thm=4678 A-campaign=1688 A-orphan=88 C-api=1244 D-test-only=529 B-roster=3070 thm=2810 cluster-roots=1449"
+  "population=14909 thm=10824 def=2679 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6539 thm=4683 A-campaign=1696 A-orphan=88 C-api=1244 D-test-only=597 B-roster=3002 thm=2767 cluster-roots=1447"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
