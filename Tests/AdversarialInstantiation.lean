@@ -39894,15 +39894,72 @@ example : NoTabAt ⟨['\n', '\t', 'a'], 1⟩ := by decide
 example : NoTabAt ⟨[' ', 'a'], 1⟩ := by decide
 example : NoTabAt ⟨[], 1⟩ := by decide
 
+-- Block explicit-value separator: the two adjacent readings that changed,
+-- plus the previously legal whitespace and end-of-input neighbours.
+example : ¬ BlockExplicitValueAt ⟨['-', ' ', 'b'], 1⟩ := by decide
+example : ¬ BlockExplicitValueAt ⟨['*', 'x', ' ', ':'], 1⟩ := by decide
+example : ¬ BlockExplicitValueAt ⟨['\t', 'b'], 1⟩ := by decide
+example : BlockExplicitValueAt ⟨[' ', '-', ' ', 'b'], 1⟩ := by decide
+example : BlockExplicitValueAt ⟨['\n', 'b'], 1⟩ := by decide
+example : BlockExplicitValueAt ⟨[], 1⟩ := by decide
+
+/-- Among refinements of NoTabAt that require a blank or EOF, this one
+admits every position any such refinement can admit. -/
+lemma explicitValue_weakest (P : SurfPos → Prop)
+    (tab : ∀ s, P s → NoTabAt s)
+    (sep : ∀ s, P s → s.chars.head?.all L4YAML.CharPredicates.isBlankBool = true) :
+    ∀ s, P s → BlockExplicitValueAt s :=
+  fun s h => ⟨tab s h, sep s h⟩
+
+/-- No old explicit-value premise is lost at a separated position. -/
+lemma explicitValue_preserved (s : SurfPos)
+    (sep : s.chars.head?.all L4YAML.CharPredicates.isBlankBool = true) :
+    BlockExplicitValueAt s ↔ NoTabAt s :=
+  ⟨And.left, fun h => ⟨h, sep⟩⟩
+
+/-- The entire adjacent-alias family, independent of the rest of the key. -/
+lemma explicitValue_no_adjacent_alias (xs : List Char) (col : Nat) :
+    ¬ BlockExplicitValueAt ⟨'*' :: xs, col⟩ :=
+  fun h => (by decide : ¬ (some '*').all L4YAML.CharPredicates.isBlankBool = true) h.2
+
+/- The parser accepts a plain key, while the old explicit-value reading
+treated the adjacent star as an alias in a compact map. -/
+#guard (match scan "?\n:*x :", parseYaml "?\n:*x :" with
+     | .ok ts, .ok _ => L4YAML.Proofs.Serialization.SerializationWellFormed.checkFrom {}
+         (L4YAML.Proofs.Serialization.TokenEvents.tokenEvents ts)
+     | _, _ => false)
+
+example : ¬ BlockExplicitValueAt ⟨['*','x',' ',':'], 1⟩ :=
+  explicitValue_no_adjacent_alias _ _
+
 -- the two constructors take the premise; stops compiling if one loses it
 example {n : Nat} {s s₁ s' : SurfPos} {ev : List Event}
     (h1 : GLit '?' s s₁) (ht : BlockQuestionAt s₁) (h2 : TBlockIndented n .blockOut s₁ s' ev) :
     TBlockMapEntry n s s' ev := .explicitEmpty _ _ _ _ _ h1 ht h2
-example {n : Nat} {s s₁ s₂ s₃ s₄ s' : SurfPos} {e1 e2 : List Event}
+/-- A nested alias has a different first character after the colon. -/
+lemma explicitValue_no_adjacent_sequence (xs : List Char) (col : Nat) :
+    ¬ BlockExplicitValueAt ⟨'[' :: xs, col⟩ :=
+  fun h => (by decide : ¬ (some '[').all L4YAML.CharPredicates.isBlankBool = true) h.2
+
+#guard (match scan "?\n:[*x]:", parseYaml "?\n:[*x]:" with
+     | .ok ts, .ok _ => L4YAML.Proofs.Serialization.SerializationWellFormed.checkFrom {}
+         (L4YAML.Proofs.Serialization.TokenEvents.tokenEvents ts)
+     | _, _ => false)
+
+-- The block-dispatch witness supplies the explicit value constructor's guard.
+private lemma explicitValue_of_blockDispatch {n : Nat} {s s₁ s₂ s₃ s₄ s' : SurfPos} {e1 e2 : List Event}
+    {sc sc' : ScannerState}
     (h1 : GLit '?' s s₁) (ht : BlockQuestionAt s₁) (h2 : TBlockIndented n .blockOut s₁ s₂ e1)
-    (h3 : SIndent n s₂ s₃) (h4 : GLit ':' s₃ s₄) (ht' : NoTabAt s₄)
+    (h3 : SIndent n s₂ s₃) (h4 : GLit ':' s₃ s₄)
+    (hnf : sc.inFlow = false) (hlevel : (sc.col : Int) ≤ sc.currentIndent)
+    (hd : scanNextToken_dispatchBlockIndicators sc ':' = .ok (some sc'))
+    (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc s₃)
+    (hc' : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc' s₄)
     (h5 : TBlockIndented n .blockOut s₄ s' e2) :
-    TBlockMapEntry n s s' (e1 ++ e2) := .explicit _ _ _ _ _ _ _ _ _ h1 ht h2 h3 h4 ht' h5
+    TBlockMapEntry n s s' (e1 ++ e2) :=
+  .explicit _ _ _ _ _ _ _ _ _ h1 ht h2 h3 h4
+    (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.blockExplicitValueAt_of_dispatch
+      hnf hlevel hd hc h4 hc') h5
 
 def rows : List String := ["?\ta", "?\t\"a\"", "?\t", "?\t\n", "?\t# c", "? \ta", "- ?\ta", "[?\ta]", "{?\ta: b}", "?\t- a", "?\ta: b", "k:\n  ?\ta",
   "? a\n:\tb", ":\tb", ": \tb", "? a\n: \tb", "? a\n:\t", "- :\tb", "- ? a\n  :\tb", "a:\n  :\tb", "k:\n  ? a\n  :\tb", "[? a :\tb]", "? -\ta", "? a", "?", "?\n", "? a\n: b", "? ? a", "- ? a\n  : b", "[? a]", "{? a: b}", "[?\t]", "{?\t}", "[a, ?\tb]", "? [?\ta]", "?\n\ta", "? a\n?\tb", "a: b\n?\tc", "---\n?\ta", "--- ?\ta", "&x ?\ta", "? \t", "?  \ta", "? a\n: b\n?\tc"]
