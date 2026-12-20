@@ -1,0 +1,113 @@
+name: L4YAML independent qualification on 93915f83
+on:
+  push:
+    branches: [ci/trace-replay-799]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    name: Qualify PR ${{ matrix.pr }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pr: 663
+            sha: ce9e72f0bc70da3e7454a9a80f1d34be247c872f
+            tree: 77df984283136e60727a842a4747d37f1f7f0fc6
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      LEAN_NUM_THREADS: 2
+      PYTHONNOUSERSITE: 1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ matrix.sha }}
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Bind proof candidate
+        run: |
+          mkdir -p qualification
+          test "$(git rev-parse HEAD)" = "${{ matrix.sha }}"
+          test "$(git rev-parse HEAD^{tree})" = "${{ matrix.tree }}"
+          git merge-base --is-ancestor 93915f8380373cd3ee6735ac3f95906069cc2587 HEAD
+          git show -s --format="%H %T %P" HEAD | tee qualification/candidate.txt
+          git diff --check 93915f8380373cd3ee6735ac3f95906069cc2587 HEAD
+      - name: Set up pinned Lean and test environment
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          sudo apt-get update -qq
+          sudo apt-get install -y libclang-dev graphviz
+          python3 -m venv "$RUNNER_TEMP/lf-venv"
+          "$RUNNER_TEMP/lf-venv/bin/python3" -m pip install pytest pyyaml
+          echo "$RUNNER_TEMP/lf-venv/bin" >> "$GITHUB_PATH"
+          echo "L4YAML_LIB=$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$GITHUB_WORKSPACE/ffi/out:$("$HOME/.elan/bin/lean" --print-prefix)/lib/lean" >> "$GITHUB_ENV"
+      - name: Full build and native suites
+        run: |
+          set -euo pipefail
+          lake build > qualification/build.log 2>&1 || { grep -A16 'error:' qualification/build.log | head -200; exit 1; }
+          tail -4 qualification/build.log
+          lake build +Tests.AdversarialInstantiation
+          cat > Profile.lean <<'LEAN'
+          import Tests.Guards.Proofs.IffGapCensus
+          open Tests.TraceEnum.Replay
+          #print axioms sound
+          #print axioms cases663
+          #print axioms six
+          #print axioms scans_0
+          #print axioms scans_30
+          #print axioms scans_35
+          #print axioms scans_36
+          #print axioms scans_40
+          #print axioms scans_42
+          #eval cases663.map fun r => (r.code, r.input, Tests.TraceEnum.traces r.input, replay r)
+          #eval L4YAML.Tests.Guards.IffGapCensus.expectedLeaves
+          LEAN
+          lake env lean Profile.lean | tee qualification/replay.log
+          test "$(grep -c 'depends on axioms: \[propext, Classical.choice, Quot.sound\]' qualification/replay.log)" = 9
+          grep -F 'leaves=97 paid=7 open=90 refuted=6' qualification/replay.log
+          lake exe traceenum > qualification/enum.log
+          tail -6 qualification/enum.log
+          lake run census-dashboard -- --diff 93915f8380373cd3ee6735ac3f95906069cc2587 | tee qualification/pins.md
+      - name: Native suites
+        run: |
+          set -euo pipefail
+          lake build tests demo limittests 2>&1 | tee qualification/extra-build.log
+          lake exe adversarialinstantiation 2>&1 | tee qualification/adversarial.log | tail -8
+          test -s qualification/adversarial.log
+          if grep -F '✗' qualification/adversarial.log; then exit 1; fi
+          lake run run-all-tests -- docs/reports 2>&1 | tee qualification/suites.log | tail -28
+          grep -F 'All Lean test suites complete' qualification/suites.log
+          if grep -F '✗' docs/reports/all-verified-tests.txt; then exit 1; fi
+          lake exe eventscore --suite yaml-test-suite 2>&1 | tee qualification/events.log
+      - name: Repository gates and hygiene
+        run: |
+          set -euo pipefail
+          lake run check-serialization-proofs 2>&1 | tee qualification/serialization.log
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births; do
+            lake run "$gate" 2>&1 | tee "qualification/$gate.log"
+          done
+          lake run dead-census -- --check 2>&1 | tee qualification/dead-census.log
+          lake run census-dashboard -- --check 2>&1 | tee qualification/census-dashboard.log
+          lake exe collect-stats --emit-lean 2>&1 | tee qualification/stats.log
+          lake run check-hygiene -- docs/reports/stats.json 2>&1 | tee qualification/hygiene.log
+      - name: Bindings and cross-language corpus
+        run: |
+          set -euo pipefail
+          cmake -B ffi/out -S ffi
+          cmake --build ffi/out --parallel 2 2>&1 | tee qualification/c-build.log
+          python3 -m pytest Tests/test_python_ffi.py python/tests/ -q 2>&1 | tee qualification/python.log
+          (cd rust/l4yaml && cargo build --release --example tryparse --jobs 2) 2>&1 | tee qualification/rust-build.log
+          cargo test --manifest-path rust/Cargo.toml --workspace --release --locked --jobs 2 -- --test-threads=1 2>&1 | tee qualification/rust.log
+          lake run cross-lang-compare -- docs/reports 2>&1 | tee qualification/cross-lang.log
+          cp docs/reports/cross-lang-results.json qualification/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 93915f83-pr-${{ matrix.pr }}
+          path: qualification/
