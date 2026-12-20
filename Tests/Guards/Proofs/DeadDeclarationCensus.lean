@@ -415,7 +415,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `BlockQuestionAt` and its `Decidable` instance (Leaves), `blockQuestionAt_of_dispatch` (StreamBridge):
 -- population +3 (thm +1, def +2), unreached +3, A-campaign +3.
 def expectedDeadCensus : String :=
-  "population=14922 thm=10831 def=2685 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6552 thm=4690 A-campaign=1709 A-orphan=88 C-api=1244 D-test-only=529 B-roster=3070 thm=2810 cluster-roots=1449"
+  "population=14921 thm=10830 def=2685 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6552 thm=4690 A-campaign=1709 A-orphan=88 C-api=1244 D-test-only=529 B-roster=3070 thm=2810 cluster-roots=1449"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
