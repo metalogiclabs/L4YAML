@@ -37366,6 +37366,17 @@ def check : Nat → ScannerState → Bool × Nat
       (check (4*(s.utf8ByteSize+1)) sc).2 == n
 end CloseLineCases
 
+open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+namespace DirectiveCases
+def positive (text : String) : Bool :=
+  match scanDirective (scanSeed text) with
+  | .ok s => s.col > 0
+  | .error _ => false
+#guard ["%", "%A", "%A a # comment\n", "%YAML 1.2", "%YAML 1.2 # c\r\n",
+        "%TAG ! !", "%TAG !e! tag:example.org,2000:\n"].all positive
+#guard ["%YAML x", "%TAG", "%YAML 1.2x"].all (fun s => !positive s)
+end DirectiveCases
+
 namespace P287
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.IndentStackCover L4YAML.Proofs.Serialization.TraceOf
