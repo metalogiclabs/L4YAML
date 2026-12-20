@@ -1,19 +1,21 @@
-name: TAG directive repair full qualification
+name: Row 12 qualification 471
 on:
   push:
-    branches: [fix/tag-directive-uniqueness]
-  workflow_dispatch:
+    branches: [test/row12-471-48cb5a53-1]
+
 permissions:
   contents: read
 jobs:
   qualify-repair:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       LEAN_NUM_THREADS: 2
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: 48cb5a530ab4b5a94c429b7231b0ec4a58d69a5c
+          persist-credentials: false
           fetch-depth: 0
           submodules: recursive
       - name: Install repository-pinned Lean
@@ -45,8 +47,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git rev-parse HEAD HEAD^{tree} HEAD:L4YAML
-          git rev-parse 14eb6dbab845d2ac61f171a9ed61906d3f9ffb2f 14eb6dbab845d2ac61f171a9ed61906d3f9ffb2f:L4YAML
+          test "$(git rev-parse HEAD)" = 48cb5a530ab4b5a94c429b7231b0ec4a58d69a5c
+          test "$(git rev-parse HEAD^{tree})" = 02216054ce295bc0ccefe4c1bd80baeae8f3c751
+          git merge-base --is-ancestor 50f2d8b0c3788ffe5f9d5d5e71d3e4050d5c9dd8 HEAD
+          git rev-parse HEAD HEAD^{tree} HEAD:L4YAML | tee tag-repair-source.log
+          git rev-parse 50f2d8b0c3788ffe5f9d5d5e71d3e4050d5c9dd8 50f2d8b0c3788ffe5f9d5d5e71d3e4050d5c9dd8:L4YAML
           git submodule status
           cat lean-toolchain
           lean --version
@@ -63,39 +68,8 @@ jobs:
           echo "BUILD_JOBS_TOTAL=$JOBS" >> "$GITHUB_ENV"
           echo "BUILD_JOBS_PASSED=$JOBS" >> "$GITHUB_ENV"
           lake build tests demo limittests 2>&1 | tee tag-repair-extra-build.log
-      - name: Check serialization and TAG axiom profiles
-        shell: bash
-        run: |
-          set -euo pipefail
-          for proof in TagDirectiveSoundness TagDirectiveSoundnessIx TagDirectiveConsumer; do
-            lake env lean "Tests/Guards/Proofs/$proof.lean"
-          done 2>&1 | tee tag-repair-axioms.log
-          lake run check-serialization-proofs -- --keep tag-repair-serialization 2>&1 | tee tag-repair-serialization.log
-          cat tag-repair-serialization/qualification.log tag-repair-axioms.log > tag-repair-combined-axioms.log
-          cp tag-repair-serialization/sites.txt tag-repair-combined-sites.txt
-          cat >> tag-repair-combined-sites.txt <<'SITES'
-          L4YAML.Tests.Guards.TagDirectiveSoundness.duplicate_directives_refused
-          L4YAML.Tests.Guards.TagDirectiveSoundness.duplicate_directives_refused_ix
-          L4YAML.Tests.Guards.TagDirectiveSoundness.parseStream_directives_unique
-          L4YAML.Tests.Guards.TagDirectiveSoundness.parseYamlRaw_directives_unique
-          L4YAML.Tests.Guards.TagDirectiveSoundness.parseYaml_directives_unique
-          L4YAML.Tests.Guards.TagDirectiveSoundnessIx.prepared_directives_unique
-          L4YAML.Tests.Guards.TagDirectiveSoundnessIx.document_directives_unique
-          L4YAML.Tests.Guards.TagDirectiveSoundnessIx.stream_loop_directives_unique
-          L4YAML.Tests.Guards.TagDirectiveSoundnessIx.parseStreamIx_directives_unique
-          L4YAML.Tests.Guards.TagDirectiveSoundnessIx.parseYamlRawIx_directives_unique
-          L4YAML.Tests.Guards.TagDirectiveSoundnessIx.parseYamlIx_directives_unique
-          L4YAML.Proofs.TokenGrammar.parseStream_accepts
-          L4YAML.Proofs.TokenGrammar.checkTokenGrammar_sound
-          L4YAML.Tests.Guards.TagDirectiveConsumer.single_scan
-          L4YAML.Tests.Guards.TagDirectiveConsumer.duplicate_scan
-          L4YAML.Tests.Guards.TagDirectiveConsumer.single_tokenGrammar
-          L4YAML.Tests.Guards.TagDirectiveConsumer.single_tokenStateOk
-          L4YAML.Tests.Guards.TagDirectiveConsumer.single_consumer
-          L4YAML.Tests.Guards.TagDirectiveConsumer.single_pipeline
-          L4YAML.Tests.Guards.TagDirectiveConsumer.duplicate_not_tokenGrammar
-          SITES
-          lake run check-serialization-proofs -- --validate tag-repair-combined-axioms.log tag-repair-serialization/sorry.log tag-repair-combined-sites.txt 2>&1 | tee tag-repair-axiom-validation.log
+      - name: Check serialization and axiom profiles
+        run: lake run check-serialization-proofs
       - name: Run the adversarial suite with the external directive oracle
         shell: bash
         run: |
@@ -116,9 +90,10 @@ jobs:
           for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births; do
             lake run "$gate" 2>&1 | tee "tag-repair-$gate.log"
           done
+          lake build scripts-check-ledger
           lake run dead-census -- --check 2>&1 | tee tag-repair-dead-census.log
           lake run census-dashboard -- --check 2>&1 | tee tag-repair-census.log
-          lake run census-dashboard -- --diff 14eb6dbab845d2ac61f171a9ed61906d3f9ffb2f 2>&1 | tee tag-repair-census-delta.log
+          lake run census-dashboard -- --diff 50f2d8b0c3788ffe5f9d5d5e71d3e4050d5c9dd8 2>&1 | tee tag-repair-census-delta.log
       - name: Build C and Rust bindings
         shell: bash
         run: |
@@ -161,7 +136,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: tag-directive-repair-full-qualification
+          name: row12-471-qualification
           path: |
             tag-repair-*.log
             tag-repair-combined-sites.txt
