@@ -1,0 +1,26 @@
+name: l4yaml-pr-deltas
+on:
+  push:
+    branches: [verify/l4yaml-pr-deltas]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH=$HOME/.elan/bin:$PATH
+          git fetch https://github.com/nasa-jpl/L4YAML.git 68169be7c058945527984afba5e1e4ecdff37bcd
+          for sha in f03fee9b35a96ce121e70d4e65fe34745a9caa2c 25dd3cc429aaeaee3ffb621d4a6bebf3ea0a4763 66d79641385c7c892e1b02a8425fc1f75df366ae 8dfaf565f3e40ce5e7176d2358ca6239fe68ca41 0048bb44f5edb67fd7d89264a55e016a8b444c74 3d3d1f29914764be6e9e3baeee457f83fccb4246 bb6357d1940370547f99741732904df4c14a6227; do
+            git checkout --detach "$sha"
+            base=$(git merge-base HEAD 68169be7c058945527984afba5e1e4ecdff37bcd)
+            echo "$sha vs $base"
+            git diff --stat "$base" HEAD | tail -1
+            lake run census-dashboard -- --diff "$base"
+          done
