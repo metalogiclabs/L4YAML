@@ -1,11 +1,11 @@
-name: Block scalar witness full qualification
+name: Block scalar remaining checks
 on:
   push:
     branches: [ci/block-tab-refutation]
 permissions:
   contents: read
 jobs:
-  qualify:
+  remaining:
     if: github.repository == 'metalogiclabs/L4YAML'
     runs-on: ubuntu-latest
     timeout-minutes: 170
@@ -123,71 +123,11 @@ jobs:
       # -------------------------------------------------------
       # Phase 1: Build everything
       # -------------------------------------------------------
-      - name: Compile the integrated adversarial module and check all three axiom profiles
-        run: |
-          set -euo pipefail
-          lean --version | tee -a source.log
-          lake build adversarialinstantiation 2>&1 | tee witness-build.log
-          cat > "$RUNNER_TEMP/Verify.lean" <<'LEAN'
-          import Tests.AdversarialInstantiation
-          open Tests.AdversarialInstantiation
-          open L4YAML.Proofs.Serialization.TraceOf.Converse
-          #print axioms P711.blockScalarTrace
-          #print axioms P711.not_scansAtTab_blockScalar
-          #print axioms P711.blockScalar_not_iffAt
-          example : ¬ IffGap "|2\n\t" := fun g => P711.blockScalar_not_iffAt (parse_iff_grammar_of_gap _ g)
-          LEAN
-          lake env lean "$RUNNER_TEMP/Verify.lean" 2>&1 | tee witness.log
-          test "$(tr -d "[:space:]" < witness.log | grep -Fo "dependsonaxioms:[propext,Classical.choice,Quot.sound]" | wc -l)" = 3
-          lake exe adversarialinstantiation 2>&1 | tee adversarial.log
-      - name: Build all default targets
+      - name: Build library and event scorer
         run: |
           set -eo pipefail
-          lake build 2>&1 | tee default-build.log
-      - name: Build parser and test tools
-        # One combined build (same target set as before, one job graph) so
-        # the final "Build completed successfully (N jobs)" line yields the
-        # job count for collect-stats (tools/CollectStats.lean reads
-        # BUILD_JOBS_TOTAL/BUILD_JOBS_PASSED; reaching the export means
-        # every job succeeded, so passed == total).
-        run: |
-          set -o pipefail
-          lake build L4YAML \
-            suiterunner tryparse tryroundtrip trydump \
-            tests demo explicitkeytests flowtests \
-            validationtests dumproundtrip rawparsetests \
-            specexamples schemadump derivingconsumer scannertests scannerspecexamples \
-            adversarialtests mutationtests propertytests productioncoverage \
-            limittests \
-            flowregressioncheck errorstagediag scalarstagediag \
-            l4yaml-fmt aligntest \
-            2>&1 | tee "$RUNNER_TEMP/lake-build.log"
-          if JOBS=$(grep -oE '\([0-9]+ jobs\)' "$RUNNER_TEMP/lake-build.log" | tail -1 | grep -oE '[0-9]+'); then
-            echo "BUILD_JOBS_TOTAL=$JOBS" >> "$GITHUB_ENV"
-            echo "BUILD_JOBS_PASSED=$JOBS" >> "$GITHUB_ENV"
-          else
-            echo "::warning::could not parse lake job count — build_jobs will be null in stats.json"
-          fi
-
-      - name: Kernel-check serialization proofs and exact axiom profiles
-        # Fresh #print axioms observations, both placeholder negative-control
-        # signals, and exact headline sets. Runs on every runtime dependency edit.
-        run: lake run check-serialization-proofs
-
-      # -------------------------------------------------------
-      # Phase 2: Run all test suites
-      #
-      # Runs BEFORE the doc build: the suites are independent of the
-      # generated site (they only write docs/reports/), and Phase 3 must
-      # regenerate the stats payload (StatsData.lean) from this run's
-      # results before Phase 4 elaborates the Verso docs.
-      # -------------------------------------------------------
-      - name: Run Lean test suites
-        run: |
-          mkdir -p docs/reports
-          set -o pipefail
-          lake run run-all-tests -- docs/reports 2>&1 | tee suites.log
-
+          lake build L4YAML eventscore 2>&1 | tee library.log
+          echo "LD_LIBRARY_PATH=$GITHUB_WORKSPACE/ffi/out:$(lean --print-prefix)/lib/lean" >> "$GITHUB_ENV"
       - name: Build C shared library and tryparse_c
         # Build straight into ffi/out — the canonical layout from the
         # ffi/CMakeLists.txt header: suiterunner's c backend runs
@@ -202,154 +142,17 @@ jobs:
           test -f ffi/out/libl4yaml.so
           test -x ffi/out/tryparse_c
 
-      - name: Build Rust tryparse binary
+      - name: Check Rust tests and report event conformance
         run: |
-          cd rust/l4yaml
-          cargo build --release --example tryparse
-
-      - name: Run Python FFI tests
+          set -eo pipefail
+          (cd rust/l4yaml && cargo build --release --example tryparse)
+          cargo test --manifest-path rust/Cargo.toml --workspace --release --locked -- --test-threads=1 2>&1 | tee rust-tests.log
+          lake exe eventscore --suite yaml-test-suite 2>&1 | tee events.log
+          git diff --exit-code -- Tests/AdversarialInstantiation.lean L4YAML
+      - name: Render the single-page manual and check PDF
         run: |
-          # pipefail: without it the pipeline's status is tee's 0 and a
-          # pytest failure never fails the job.
-          set -o pipefail
-          RESULTS="docs/reports"
-          echo "=== Python FFI Tests ===" | tee "$RESULTS/python-ffi-tests.txt"
-          cd "$GITHUB_WORKSPACE"
-          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
-          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
-          python3 -m pytest Tests/test_python_ffi.py \
-            -v --tb=short --no-header \
-            --junitxml="$RESULTS/python-ffi-junit.xml" \
-            2>&1 | tee -a "$RESULTS/python-ffi-tests.txt"
-
-      - name: Run Python package tests
-        run: |
-          # pipefail: see "Run Python FFI tests".
-          set -o pipefail
-          RESULTS="docs/reports"
-          echo "=== Python Package Tests ===" | tee "$RESULTS/python-package-tests.txt"
-          cd "$GITHUB_WORKSPACE"
-          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
-          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
-          python3 -m pytest python/tests/ \
-            -v --tb=short --no-header \
-            --junitxml="$RESULTS/python-package-junit.xml" \
-            2>&1 | tee -a "$RESULTS/python-package-tests.txt"
-
-      - name: Run cross-language yaml-test-suite comparison
-        run: |
-          # pipefail: the script's exit 1 on a backend mismatch must fail this
-          # step, not be eaten by tee.
-          #
-          # The comparison itself is `suiterunner --compare` (Tests/SuiteRunner/
-          # Reports.lean) so that this step and scripts/generate-all.sh score the
-          # four backends with one implementation rather than two copies of it.
-          set -o pipefail
-          RESULTS="docs/reports"
-          echo "=== Cross-Language yaml-test-suite Comparison ===" | tee "$RESULTS/cross-lang-comparison.txt"
-          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
-          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
-          lake run cross-lang-compare -- "$RESULTS" \
-            | tee -a "$RESULTS/cross-lang-comparison.txt"
-
-      # -------------------------------------------------------
-      # Phase 3: Generate HTML reports from test data
-      # -------------------------------------------------------
-      - name: Generate test result HTML reports
-        run: |
-          lake run test-reports -- docs/reports
-
-      - name: Collect stats (kernel-accurate axiom + sorry counts)
-        # Runs after every other report under docs/reports/ has landed so
-        # the JSON aggregates source-scan, env-scan (via Lean.collectAxioms
-        # on the compiled L4YAML environment), and this run's test-runner
-        # totals. Two outputs:
-        #   * docs/reports/stats.json — published site data (gh-pages).
-        #   * doc/Doc/L4YAML/StatsData.lean — this run's payload embedded
-        #     as a Lean module (workspace-only overwrite of the committed
-        #     placeholder; never committed back). The Phase-4 doc build
-        #     IMPORTS it, so Lake tracks the dependency by content hash.
-        run: |
-          lake exe collect-stats --emit-lean
-          test -f docs/reports/stats.json
-          grep -q 'statsJson? : Option String := some' doc/Doc/L4YAML/StatsData.lean
-
-      - name: Enforce proof-hygiene gates
-        # Five hard gates (Blueprint/06-discipline.md):
-        #   * keyword discipline — the `theorem` keyword is reserved for
-        #     @[capstone] declarations (scripts/capstones.txt whitelist);
-        #     everything else must use `lemma`. The tagged set itself is
-        #     pinned at build time by L4YAML/Capstones.lean.
-        #   * import closure — no orphan library modules; the
-        #     Tests/Reflections index must cover every reflection file.
-        #   * reflection index — the index's narrative half (theme/sub-theme
-        #     headings and their number lists) must match its own bullets:
-        #     every bullet claimed by its sub-theme, every claim backed by a
-        #     bullet, no number claimed twice, blocks ascending. Added
-        #     2026-08-11 after Reflections 630-641 drifted into a sub-theme
-        #     that never listed them and R613's bullet stranded between two
-        #     headings.
-        #   * closure-log order — DOCS.md's β.5 closure log must ascend by
-        #     (item number, letter), must not regress in date, and must
-        #     declare every gap with the anchor documenting it elsewhere.
-        #     Added 2026-09-27 after three commits that did nothing but move
-        #     entries back into sequence (items 139/140, 159/160/161,
-        #     243/244).
-        #   * scripts in Lean (Rule 9) — every scripts/*.py and inline
-        #     python3 invocation is on scripts/scripts-ledger.txt and the
-        #     ledger only shrinks; the gate is itself a Lean exe, built here.
-        #   * sorry/axiom freedom — kernel-accurate (Lean.collectAxioms
-        #     via collect-stats): zero theorems with (transitive) sorry,
-        #     zero unvalidated nonstandard axioms in the compiled environment,
-        #     retaining raw and independently replayed axiom counts.
-        run: |
-          lake run check-theorem-keyword
-          lake run check-import-closure
-          lake run check-reflection-index
-          lake run check-doc-graphs
-          lake run check-closure-log
-          lake build scripts-check-ledger
-          lake run check-scripts-lean
-          lake run check-pack-births
-          lake run dead-census -- --check
-          lake run census-dashboard -- --check --html docs/reports/census-dashboard.html
-          lake run check-hygiene -- docs/reports/stats.json
-          lake run check-gate-vocab
-
-      # -------------------------------------------------------
-      # Phase 4: Build and generate documentation
-      # -------------------------------------------------------
-      - name: Build documentation (doc/ sub-project)
-        # `:::statsTable` renders from Doc.L4YAML.StatsData — the payload
-        # module "Collect stats" regenerated above — so this step must
-        # follow it for the table to show THIS run's data. The payload is
-        # an import, so Lake tracks it by content hash: correct even if
-        # runner-side .lake caching is ever enabled.
-        run: |
-          cd doc
-          # Build from the committed dependency manifest.
-          lake build l4yaml-doc
-
-      - name: Generate L4YAML import graph
-        # Renders the runtime module-import graph that the Architecture
-        # page embeds at `Architecture/Import-Graph/graphs/import-graph.svg`.
-        # The Proofs subtree is excluded — `L4YAML.Surface.Surface` would
-        # otherwise pull `L4YAML.Proofs.Production.DocumentProduction`,
-        # and merging the full Proofs environment trips a duplicate
-        # equation-lemma error in `lake exe graph`. Surface itself is
-        # represented via `L4YAML.Surface.Document` (its non-Proofs leaf).
-        run: |
-          # graphviz `dot` is needed to render the .dot file to .svg.
-          if ! command -v dot >/dev/null 2>&1; then
-            if sudo -n true 2>/dev/null && command -v dnf >/dev/null 2>&1; then
-              sudo dnf install -y graphviz
-            elif sudo -n true 2>/dev/null && command -v apt-get >/dev/null 2>&1; then
-              sudo apt-get update -qq && sudo apt-get install -y -qq graphviz
-            else
-              echo "::error::graphviz 'dot' not found and no passwordless sudo to install it"
-              exit 1
-            fi
-          fi
+          set -eo pipefail
+          mkdir -p docs
           mkdir -p doc/Doc/L4YAML/graphs
           lake build graph
           lake exe graph \
@@ -359,84 +162,32 @@ jobs:
             -o doc/Doc/L4YAML/graphs/import-graph.svg
           ls -lh doc/Doc/L4YAML/graphs/import-graph.*
 
-      - name: Check the doc's graph references
-        # The theorem dependency graphs (headline + categoryCapstone chain and
-        # bipartite SVGs from L4YAML.FGM's `theoremgraph`) are committed under
-        # doc/Doc/L4YAML/graphs/ and refreshed by PR from L4YAML.FGM; nothing is
-        # downloaded here.  --strict also requires the import graph rendered above.
-        run: lake run check-doc-graphs -- --strict
-
-      - name: Generate Verso documentation
-        run: |
-          cd doc
-          lake exe l4yaml-doc
-          echo "Verso HTML generated in doc/_out/html-multi/"
-
-      - name: Rewrite SVG images as interactive <object> embeds
-        # Multi-page site only: <img> disables SVG-internal navigation, so the
-        # doc-gen4 links on the theorem-graph nodes need <object>. The single
-        # page keeps <img> — it feeds `lake run html-to-pdf`, and WeasyPrint
-        # rasterizes <img src="*.svg"> natively.
-        run: lake run svg-objects -- doc/_out/html-multi
-
-      - name: Copy Verso output to docs/
-        run: |
-          # docs/reports (test reports + stats.json from Phases 2-3) must
-          # survive the site refresh — assemble the new site next to it,
-          # carry the reports over, then swap.
-          rm -rf docs.new
-          cp -r doc/_out/html-multi docs.new
-          if [ -d docs/reports ]; then
-            cp -r docs/reports docs.new/reports
-          fi
-          rm -rf docs
-          mv docs.new docs
-          echo "Verso HTML copied to docs/ (reports preserved)"
-
-      - name: Generate doc-gen4 API documentation
-        run: |
-          lake build :docs
-          cp -r .lake/build/doc docs/api
-          echo "doc-gen4 API docs copied to docs/api/"
-
-      # -------------------------------------------------------
-      # Phase 5: Generate PDF from HTML
-      # -------------------------------------------------------
-      - name: Generate PDF documentation
-        if: steps.weasyprint.outputs.has_weasyprint == 'true'
-        run: |
-          # Render from the self-contained single page (emitted by l4yaml-doc), so the
-          # document and its PDF bookmark outline are in true document order — not the
-          # alphabetical, lossy order a multi-page directory merge produces.
-          # Lean merges the page(s) into one PDF-ready document; the venv's own
-          # weasyprint CLI (the one the probe above started) renders it.
-          WEASYPRINT="$RUNNER_TEMP/ci-venv/bin/weasyprint" \
-            lake run html-to-pdf -- \
-            doc/_out/html-single/index.html \
-            docs/L4YAML.pdf
-          echo "PDF generated: docs/L4YAML.pdf"
-
-      - name: Add PDF download link to documentation
-        if: steps.weasyprint.outputs.has_weasyprint == 'true'
-        run: |
-          if [ -f docs/L4YAML.pdf ]; then
-            # Inject PDF download link into the landing page after the intro paragraph
-            sed -i 's|strategy, security model, and FFI bindings for C, Python, and Rust.</p>|strategy, security model, and FFI bindings for C, Python, and Rust.</p>\n              <p>\n                A PDF version of this manual is available for download:\n<a href="L4YAML.pdf">L4YAML.pdf</a>.</p>|' docs/index.html
-            echo "PDF download link added to docs/index.html"
-          fi
-      - name: Check Rust tests and report event conformance
+          (cd doc && lake build l4yaml-doc && lake exe l4yaml-doc) 2>&1 | tee verso.log
+          WEASYPRINT="$RUNNER_TEMP/ci-venv/bin/weasyprint" lake run html-to-pdf -- doc/_out/html-single/index.html docs/L4YAML.pdf
+          test -s docs/L4YAML.pdf
+          sha256sum docs/L4YAML.pdf >> source.log
+      - name: Generate API documentation with bounded parallelism
+        if: ${{ !cancelled() }}
+        env:
+          LEAN_NUM_THREADS: 1
+          MALLOC_ARENA_MAX: 2
         run: |
           set -eo pipefail
-          cargo test --manifest-path rust/Cargo.toml --workspace --release --locked -- --test-threads=1 2>&1 | tee rust-tests.log
-          lake exe eventscore --suite yaml-test-suite 2>&1 | tee events.log
+          df -h .; free -h
+          if [ "$(df -Pk . | awk 'NR==2 {print $4}')" -gt 15500000 ]; then
+            sudo fallocate -l 6G /swap-l4yaml
+            sudo chmod 600 /swap-l4yaml
+            sudo mkswap /swap-l4yaml
+            sudo swapon /swap-l4yaml || echo "Swap unavailable on runner"
+          fi
+          lake build :docs 2>&1 | tee api.log
+          test -s .lake/build/doc/index.html
+          mkdir -p docs
+          cp -r .lake/build/doc docs/api
+          test -s docs/api/index.html
           git diff --exit-code -- Tests/AdversarialInstantiation.lean L4YAML
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: block-tab-evidence
-          path: |
-            *.log
-            docs/reports/*.json
-            docs/reports/*.xml
-            docs/reports/*.txt
-          if-no-files-found: error
+          name: block-tab-remaining
+          path: '*.log'
