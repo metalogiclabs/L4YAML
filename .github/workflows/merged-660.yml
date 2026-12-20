@@ -1,0 +1,76 @@
+name: Kernel proof of parser acceptance and exact equivalence
+on:
+  push:
+    branches: [ci/merged-660-check]
+permissions:
+  contents: read
+jobs:
+  replay:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - side: before
+            source: f344867fe509d3a5c5a2adca305d2861b253cec9
+            tree: 625ea82bd72664bc83a80f7c8c40a4b4c6cc2c29
+          - side: after
+            source: d33cca98a3d276190c7c7f090074b8128899aa05
+            tree: 0f7d38e1b5eecfa653a362c705a4e278b4276977
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      LEAN_NUM_THREADS: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bind exact source
+        run: |
+          set -euo pipefail
+          cp -r replay alias795 "$RUNNER_TEMP/"
+          git checkout --detach ${{ matrix.source }}
+          test "$(git rev-parse HEAD^{tree})" = ${{ matrix.tree }}
+          git show -s --format='%H %T %P'
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Compile dependencies
+        run: |
+          set -euo pipefail
+          lake build +Tests.Guards.Proofs.IffGapCensus +L4YAML.Parser.IndexedComposition +L4YAML.Proofs.Foundation.SurfaceSpan
+          cp "$RUNNER_TEMP/replay/"*.lean .
+          lake env lean -o Accept.olean Accept.lean | tee acceptance.log
+          if grep -E "sorryAx|native_decide" acceptance.log; then exit 1; fi
+      - name: Prove failure of the original verdict
+        if: matrix.side == 'before'
+        run: |
+          set -euo pipefail
+          lake env bash -c 'export LEAN_PATH="$LEAN_PATH:."; lean -o Flow.olean Flow.lean' | tee flow.log
+          lake env bash -c 'export LEAN_PATH="$LEAN_PATH:."; lean Verdict.lean' | tee verdict.log
+          if grep -E 'sorryAx|native_decide' flow.log verdict.log; then exit 1; fi
+      - name: Prove existence and uniqueness of the repaired trace
+        if: matrix.side == 'after'
+        run: |
+          set -euo pipefail
+          lake env bash -ec '
+            export LEAN_PATH="$LEAN_PATH:."
+            for m in Inv Positive Proof Next; do lean -o "$m.olean" "$m.lean"; done
+            lean Exact.lean
+            lean Disjoint.lean
+            lean Controls.lean
+          ' | tee replay.log
+          grep -F 'generated=2304 bothAcceptedAndChecked=2304 parserDisagreements=0' replay.log
+          if grep -E 'sorryAx|native_decide' replay.log; then exit 1; fi
+          mkdir aliasCheck
+          cp "$RUNNER_TEMP/alias795/"*.lean Inv.lean aliasCheck/
+          lake env bash -ec '
+            export LEAN_PATH="$PWD/aliasCheck:$LEAN_PATH"
+            for m in Accept Inv Positive Proof Next Exact; do lean -o "aliasCheck/$m.olean" "aliasCheck/$m.lean"; done
+          ' | tee alias.log
+          grep -F 'FlowValueReplay.exact_iff' alias.log
+          if grep -E 'sorryAx|native_decide' alias.log; then exit 1; fi
+          if lake env bash -c 'export LEAN_PATH="$LEAN_PATH:."; lean Flow.lean' >reject.log 2>&1; then exit 1; fi
+          cat reject.log
+          grep -F 'BlockExplicitValueAt p3' reject.log
+          test "$(grep -c 'error:' reject.log)" = 1
