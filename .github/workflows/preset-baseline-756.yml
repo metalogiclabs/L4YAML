@@ -1,0 +1,151 @@
+name: preset-baseline-756
+on:
+  push:
+    branches: [verify/preset-baseline-756]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify unchanged upstream source
+        run: |
+          git checkout --detach 50f2d8b0c3788ffe5f9d5d5e71d3e4050d5c9dd8
+          test "$(git rev-parse HEAD)" = 50f2d8b0c3788ffe5f9d5d5e71d3e4050d5c9dd8
+          git submodule update --init --recursive
+          git submodule status
+      - name: Install Elan (Lean toolchain manager)
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Install Lean toolchain
+        run: |
+          if [ -f lean-toolchain ]; then
+            TOOLCHAIN="$(cat lean-toolchain)"
+            echo "Lean toolchain: $TOOLCHAIN"
+            elan toolchain install "$TOOLCHAIN" || true
+          fi
+          elan show
+
+      - name: Set up hermetic Python venv
+        run: |
+          # The self-hosted runner snapshots its PATH into <runner>/.path
+          # when it is configured/started; that snapshot can carry a
+          # FOREIGN project's venv (one shadowed python3 here — a
+          # mid-upgrade pytest in it failed the FFI tests, and the old
+          # pip-install fallback even wrote weasyprint into it). Build a
+          # per-job venv from an explicit interpreter and prepend it via
+          # GITHUB_PATH so every later `python3` — the pytest steps, the
+          # cross-language heredoc, suiterunner's python backend, the
+          # report and PDF scripts — is hermetic, whatever the runner's
+          # ambient PATH says.
+          PYBASE=/usr/bin/python3.12
+          if [ ! -x "$PYBASE" ]; then PYBASE=/usr/bin/python3; fi
+          "$PYBASE" -m venv "$RUNNER_TEMP/ci-venv" || {
+            echo "::error::venv creation with $PYBASE failed — the runner needs a python with the venv module (Debian/Ubuntu: apt install python3-venv)"
+            exit 1
+          }
+          # A venv does NOT isolate against PYTHONPATH: its entries come
+          # before both the stdlib and the venv's site-packages on
+          # sys.path. On this box, ROS setup scripts export
+          # PYTHONPATH=/opt/ros/... whose packages register pytest
+          # plugins that crash under the venv's interpreter (the origin
+          # of the old `-p no:launch_ros` flags). GITHUB_ENV cannot
+          # unset, and PYTHONPATH="" would put the cwd on sys.path, so
+          # point it at an empty directory; PYTHONNOUSERSITE blocks
+          # ~/.local site-packages the same way. Export locally too:
+          # the GITHUB_ENV write only affects LATER steps, and the
+          # pip/pytest checks below must not load foreign site-packages.
+          mkdir -p "$RUNNER_TEMP/ci-venv/empty-pythonpath"
+          export PYTHONPATH="$RUNNER_TEMP/ci-venv/empty-pythonpath"
+          export PYTHONNOUSERSITE=1
+          echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
+          echo "PYTHONNOUSERSITE=1" >> "$GITHUB_ENV"
+          VPY="$RUNNER_TEMP/ci-venv/bin/python3"
+          "$VPY" -m pip install --quiet --disable-pip-version-check --upgrade pip
+          "$VPY" -m pip install --quiet --disable-pip-version-check pytest
+          "$VPY" --version
+          "$VPY" -m pytest --version
+          echo "$RUNNER_TEMP/ci-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Build upstream suite tools
+        run: |
+          mkdir -p docs/reports
+          lake build L4YAML suiterunner tryparse tryroundtrip trydump
+      - name: Build C shared library and tryparse_c
+        # Build straight into ffi/out — the canonical layout from the
+        # ffi/CMakeLists.txt header: suiterunner's c backend runs
+        # ffi/out/tryparse_c (Tests/SuiteRunner/Main.lean), the Python
+        # steps point L4YAML_LIB at ffi/out/libl4yaml.so, and
+        # tryparse_c's BUILD_RPATH ($ORIGIN) finds libl4yaml.so
+        # in-place. Assert both artifacts here so a broken C build
+        # fails THIS step, not the cross-language comparison later.
+        run: |
+          cmake -B ffi/out -S ffi
+          cmake --build ffi/out
+          test -f ffi/out/libl4yaml.so
+          test -x ffi/out/tryparse_c
+
+      - name: Build Rust tryparse binary
+        run: |
+          cd rust/l4yaml
+          cargo build --release --example tryparse
+
+      - name: Run Python FFI tests
+        run: |
+          # pipefail: without it the pipeline's status is tee's 0 and a
+          # pytest failure never fails the job.
+          set -o pipefail
+          RESULTS="docs/reports"
+          echo "=== Python FFI Tests ===" | tee "$RESULTS/python-ffi-tests.txt"
+          cd "$GITHUB_WORKSPACE"
+          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
+          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
+          python3 -m pytest Tests/test_python_ffi.py \
+            -v --tb=short --no-header \
+            --junitxml="$RESULTS/python-ffi-junit.xml" \
+            2>&1 | tee -a "$RESULTS/python-ffi-tests.txt"
+
+      - name: Run Python package tests
+        run: |
+          # pipefail: see "Run Python FFI tests".
+          set -o pipefail
+          RESULTS="docs/reports"
+          echo "=== Python Package Tests ===" | tee "$RESULTS/python-package-tests.txt"
+          cd "$GITHUB_WORKSPACE"
+          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
+          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
+          python3 -m pytest python/tests/ \
+            -v --tb=short --no-header \
+            --junitxml="$RESULTS/python-package-junit.xml" \
+            2>&1 | tee -a "$RESULTS/python-package-tests.txt"
+
+      - name: Run cross-language yaml-test-suite comparison
+        run: |
+          # pipefail: the script's exit 1 on a backend mismatch must fail this
+          # step, not be eaten by tee.
+          #
+          # The comparison itself is `suiterunner --compare` (Tests/SuiteRunner/
+          # Reports.lean) so that this step and scripts/generate-all.sh score the
+          # four backends with one implementation rather than two copies of it.
+          set -o pipefail
+          RESULTS="docs/reports"
+          echo "=== Cross-Language yaml-test-suite Comparison ===" | tee "$RESULTS/cross-lang-comparison.txt"
+          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
+          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
+          lake run cross-lang-compare -- "$RESULTS" \
+            | tee -a "$RESULTS/cross-lang-comparison.txt"
+
+      # -------------------------------------------------------
+      # Phase 3: Generate HTML reports from test data
+      # -------------------------------------------------------
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preset-baseline
+          path: docs/reports/
