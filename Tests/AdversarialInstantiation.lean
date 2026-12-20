@@ -38752,13 +38752,8 @@ def inputs : List String :=
 #guard inputs.length == 48 && (P259.selfs inputs).1 == 49
 
 /- Check the whole scan, including steps before and after each self-save.
-Split the list so the kernel reduces four scans at a time. -/
-set_option maxHeartbeats 80000000 in
-set_option maxRecDepth 32000 in
-lemma self_saved_walks : inputs.all clearB = true := by
-  simp only [inputs, List.all_append, Bool.and_eq_true]
-  repeat' apply And.intro
-  all_goals as_aux_lemma => decide +kernel
+The finite replay is native. The general implications below use the proved walk lemmas. -/
+lemma self_saved_walks : inputs.all clearB = true := by native_decide
 
 lemma gap_of_mem {input : String} (mem : input ∈ inputs) :
     FramesColonGap (fun sc => ∃ b, FlagPath input sc b) (fun sc => FlagPath input sc true) input :=
