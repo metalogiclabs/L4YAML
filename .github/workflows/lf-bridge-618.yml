@@ -1,0 +1,118 @@
+name: LF scanner proof qualification
+on:
+  push:
+    branches: [ci/lf-bridge-618]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      LEAN_NUM_THREADS: 2
+      PYTHONNOUSERSITE: 1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 4
+          submodules: recursive
+          persist-credentials: false
+      - name: Bind proof candidate
+        run: |
+          mkdir -p qualification
+          candidate=6e09264312e2d65cec059bad1941582294b21512
+          git merge-base --is-ancestor "$candidate" HEAD
+          test "$(git rev-parse "$candidate^")" = 68169be7c058945527984afba5e1e4ecdff37bcd
+          test "$(git show -s --format=%T "$candidate")" = 3303231c7f9a62b8b813e81e48afd024202ed3ea
+          test "$(git diff --name-only "$candidate" HEAD)" = .github/workflows/lf-bridge-618.yml
+          git show -s --format='%H %T %P' "$candidate" | tee qualification/candidate.txt
+      - name: Set up pinned Lean and test environment
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          sudo apt-get update -qq
+          sudo apt-get install -y libclang-dev
+          python3 -m venv "$RUNNER_TEMP/lf-venv"
+          "$RUNNER_TEMP/lf-venv/bin/python3" -m pip install pytest pyyaml
+          echo "$RUNNER_TEMP/lf-venv/bin" >> "$GITHUB_PATH"
+          echo "L4YAML_LIB=$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$GITHUB_WORKSPACE/ffi/out:$("$HOME/.elan/bin/lean" --print-prefix)/lib/lean" >> "$GITHUB_ENV"
+      - name: Compile the scanner-byte certificate
+        run: |
+          set -euo pipefail
+          lake build +Tests.AdversarialInstantiation.LFBridge.Checks 2>&1 | tee qualification/focused.log
+      - name: Proof dependency audit
+        run: |
+          set -euo pipefail
+          cat > qualification/Axioms.lean <<'EOF'
+          module
+          public import Tests.AdversarialInstantiation.LFBridge.Certificate
+          @[expose] public section
+          set_option pp.privateNames true
+          #print axioms Tests.AdversarialInstantiation.P744.two
+          #print axioms Tests.AdversarialInstantiation.P744.bridge3B_sound
+          #print axioms Tests.AdversarialInstantiation.P744.bridge3B_excludes
+          EOF
+          lake env lean qualification/Axioms.lean | tee qualification/axioms.log
+          awk '/depends on axioms:/ { ++n; sub(/^.*depends on axioms: /,""); print > ("qualification/axioms-" n); next } n > 0 { print > ("qualification/axioms-" n) } END { if (n != 3) exit 1 }' qualification/axioms.log
+          python3 - <<'PY' | tee qualification/axiom-comparison.log
+          import pathlib
+          import re
+          
+          def profile(name):
+              raw = (pathlib.Path("qualification") / name).read_text().strip()
+              if not re.fullmatch(r"\[\s*[\w.]+(?:,\s*[\w.]+)*\s*\]", raw):
+                  raise SystemExit(f"Unrecognized Lean axiom profile: {name}")
+              items = {x.strip() for x in raw[1:-1].split(",")}
+              if "sorryAx" in items:
+                  raise SystemExit(f"Unproved declaration in {name}")
+              return items
+          
+          baseline = profile("axioms-1")
+          for name in ("axioms-2", "axioms-3"):
+              candidate = profile(name)
+              added = sorted(candidate - baseline)
+              if added:
+                  raise SystemExit(f"{name}: new dependencies: {added}")
+              print(f"{name}: {len(candidate)} axioms, no additions; {len(baseline - candidate)} reference dependencies not needed")
+          PY
+      - name: Full build and native suites
+        run: |
+          set -euo pipefail
+          lake build 2>&1 | tee qualification/build.log
+          lake build tests demo limittests 2>&1 | tee qualification/extra-build.log
+          lake exe adversarialinstantiation 2>&1 | tee qualification/adversarial.log
+          grep -F '✓ generated roster agrees in both directions' qualification/adversarial.log
+          awk '/=== Results:/ { split($3,a,"/"); found=1; if (a[1] != a[2]) bad=1 } END { exit !(found && !bad) }' qualification/adversarial.log
+          lake run run-all-tests -- docs/reports 2>&1 | tee qualification/suites.log
+          grep -F 'verified suite: Adversarial Instantiation Tests' qualification/suites.log
+          awk '/verified suite:/ { split($NF,a,"/"); found=1; if (a[1] != a[2]) bad=1 } END { exit !(found && !bad) }' qualification/suites.log
+          lake exe eventscore --suite yaml-test-suite 2>&1 | tee qualification/events.log
+      - name: Repository gates and hygiene
+        run: |
+          set -euo pipefail
+          lake run check-serialization-proofs 2>&1 | tee qualification/serialization.log
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births; do
+            lake run "$gate" 2>&1 | tee "qualification/$gate.log"
+          done
+          lake run dead-census -- --check 2>&1 | tee qualification/dead-census.log
+          lake run census-dashboard -- --check 2>&1 | tee qualification/census-dashboard.log
+          lake exe collect-stats --emit-lean 2>&1 | tee qualification/stats.log
+          lake run check-hygiene -- docs/reports/stats.json 2>&1 | tee qualification/hygiene.log
+      - name: Bindings and cross-language corpus
+        run: |
+          set -euo pipefail
+          cmake -B ffi/out -S ffi
+          cmake --build ffi/out --parallel 2 2>&1 | tee qualification/c-build.log
+          python3 -m pytest Tests/test_python_ffi.py python/tests/ -q 2>&1 | tee qualification/python.log
+          (cd rust/l4yaml && cargo build --release --example tryparse --jobs 2) 2>&1 | tee qualification/rust-build.log
+          cargo test --manifest-path rust/Cargo.toml --workspace --release --locked --jobs 2 -- --test-threads=1 2>&1 | tee qualification/rust.log
+          lake run cross-lang-compare -- docs/reports 2>&1 | tee qualification/cross-lang.log
+          cp docs/reports/cross-lang-results.json qualification/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: lf-bridge-618-qualification
+          path: qualification/
