@@ -1,0 +1,40 @@
+name: Explicit value witness replay
+on:
+  push:
+    branches: [ci/kernel-witness-652]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      LEAN_NUM_THREADS: 2
+      PYTHONNOUSERSITE: 1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 3
+          submodules: recursive
+          persist-credentials: false
+      - name: Set up pinned Lean and test environment
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          sudo apt-get update -qq
+          sudo apt-get install -y libclang-dev
+          python3 -m venv "$RUNNER_TEMP/lf-venv"
+          "$RUNNER_TEMP/lf-venv/bin/python3" -m pip install pytest pyyaml
+          echo "$RUNNER_TEMP/lf-venv/bin" >> "$GITHUB_PATH"
+          echo "L4YAML_LIB=$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$GITHUB_WORKSPACE/ffi/out:$("$HOME/.elan/bin/lean" --print-prefix)/lib/lean" >> "$GITHUB_ENV"
+      - name: Replay with Lean kernel reduction
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD~2)" = 7cab3d0bb578f4d84d4f08e51d8c4ec6ce20eff6
+          lake build +L4YAML.Proofs.Serialization.TraceOf.Converse > build.log || { tail -80 build.log; exit 1; }
+          lake env lean ColonAudit.lean | tee profile.log
+          grep -F "not_iff' depends on axioms" profile.log
+          if grep -E 'sorryAx|native_decide' profile.log; then exit 1; fi
