@@ -134,6 +134,7 @@ import Tests.Guards.Proofs.ScannerKeyPackPunt
 import Tests.Guards.Proofs.ScannerImplicitValueSameLineKey
 import Tests.Guards.Proofs.ScannerPropsRunSameLineKey
 import Tests.Guards.Proofs.ScannerFlowCloseSameLineKey
+import Tests.Guards.Proofs.FlowKeyLanding
 import Tests.Guards.Proofs.ScannerStaleKeyColon
 import Tests.Guards.Proofs.ScannerCompactExplicitKey
 import Tests.Guards.Proofs.ScannerLandedNestingValueLine
@@ -283,6 +284,7 @@ import Tests.Guards.Proofs.RefLexShape
 import Tests.Guards.Proofs.TokenEventsCensus
 import Tests.Guards.Proofs.IffGapCensus
 import Tests.Guards.Proofs.TraceOfFlowAmbiguity
+import Tests.Guards.Proofs.FrameSource
 import Tests.Guards.Proofs.TraceOfBlockAmbiguity
 import Tests.Guards.Proofs.TraceOfForbiddenAmbiguity
 import Tests.Guards.Proofs.TokenEventExtractors
