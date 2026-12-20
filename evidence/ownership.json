@@ -1,0 +1,81 @@
+{
+  "baseline": 150152,
+  "candidate": 150111,
+  "columns": [
+    "before",
+    "after",
+    "delta"
+  ],
+  "changes": {
+    "L4YAML.Proofs.StreamAccum.PendingNodeF.mono": [
+      16056,
+      16068,
+      12
+    ],
+    "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock": [
+      1078,
+      1081,
+      3
+    ],
+    "L4YAML.Proofs.StreamAccum.accum_block_on_noPending": [
+      338,
+      340,
+      2
+    ],
+    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock": [
+      1143,
+      1146,
+      3
+    ],
+    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent": [
+      894,
+      897,
+      3
+    ],
+    "L4YAML.Proofs.StreamAccum.accum_block_pending": [
+      12406,
+      12333,
+      -73
+    ],
+    "L4YAML.Proofs.StreamAccum.colon_fires_implicit_key": [
+      361,
+      362,
+      1
+    ],
+    "L4YAML.Proofs.StreamAccum.colon_fires_props_key": [
+      317,
+      318,
+      1
+    ],
+    "L4YAML.Proofs.StreamAccum.colon_open_map": [
+      165,
+      166,
+      1
+    ],
+    "L4YAML.Proofs.StreamAccum.colon_open_map_explicit": [
+      124,
+      125,
+      1
+    ],
+    "L4YAML.Proofs.StreamAccum.colon_open_map_implicit": [
+      138,
+      139,
+      1
+    ],
+    "L4YAML.Proofs.StreamAccum.colon_open_map_props": [
+      138,
+      139,
+      1
+    ],
+    "L4YAML.Proofs.StreamAccum.compact_open_map": [
+      143,
+      144,
+      1
+    ],
+    "L4YAML.Proofs.StreamAccum.indicator_open_map": [
+      129,
+      131,
+      2
+    ]
+  }
+}
