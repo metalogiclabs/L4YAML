@@ -14,18 +14,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 741046b26e45370708a700e96baef4e8f3ec49e7
+          ref: 888a2907c746cf642dd48fbb127aaf441511662a
           fetch-depth: 2
           submodules: recursive
           persist-credentials: false
       - name: Bind the checkout and source diff
         run: |
           set -euo pipefail
-          git rev-parse HEAD HEAD^ HEAD^{tree} HEAD:Tests/AdversarialInstantiation.lean | tee source.log
-          test "$(git rev-parse HEAD^)" = 7cab3d0bb578f4d84d4f08e51d8c4ec6ce20eff6
-          test "$(git rev-parse HEAD^{tree})" = 4e77da8b741ffb8e76521a05aed65a12eec80e22
-          git diff --stat HEAD^ HEAD | tee -a source.log
-          git diff --check HEAD^ HEAD
+          git rev-parse HEAD HEAD^2 HEAD^{tree} HEAD:Tests/AdversarialInstantiation.lean | tee source.log
+          test "$(git rev-parse HEAD^2)" = 7fcfa015c5ee81a353534f3687dd9392e84d1492
+          test "$(git rev-parse HEAD^{tree})" = bd764898f0cff70ef093169d7a680ff6b7f04942
+          git diff --stat HEAD^2 HEAD | tee -a source.log
+          git diff --check HEAD^2 HEAD
           sha256sum Tests/AdversarialInstantiation.lean | tee -a source.log
           git submodule status | tee -a source.log
           sudo apt-get update -qq
@@ -141,7 +141,7 @@ jobs:
                 (.noSep _ _ (.break _ _ (.lf _ _)))
             have text : SLNbLiteralText 0 ⟨['\t'],0⟩ ⟨[],1⟩ :=
               .mk _ _ _ _ (.nil _) (.mk _ _ _ (.zero _) (.mk _ _ _
-                (.mk _ _ _ (by unfold isNbChar; decide)) (.nil _)))
+                (.mk _ _ _ (by unfold isNbChar; decide)) (.nil _))) (by intro z hz; cases hz)
             have body : SLLiteralContent 0 ⟨['\t'],0⟩ ⟨[],1⟩ :=
               .mk _ _ _ _ _ _ _ (.some _ _ (.mk _ _ _ text (.nil _))) (.none _) (.nil _) (.none _) (.none _)
             have hb : TBlockNode 0 .blockIn ⟨['|','2','\n','\t'],0⟩ ⟨[],1⟩ [] :=
@@ -511,18 +511,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 741046b26e45370708a700e96baef4e8f3ec49e7
+          ref: 888a2907c746cf642dd48fbb127aaf441511662a
           fetch-depth: 2
           submodules: recursive
           persist-credentials: false
       - name: Bind the checkout and source diff
         run: |
           set -euo pipefail
-          git rev-parse HEAD HEAD^ HEAD^{tree} HEAD:Tests/AdversarialInstantiation.lean | tee source.log
-          test "$(git rev-parse HEAD^)" = 7cab3d0bb578f4d84d4f08e51d8c4ec6ce20eff6
-          test "$(git rev-parse HEAD^{tree})" = 4e77da8b741ffb8e76521a05aed65a12eec80e22
-          git diff --stat HEAD^ HEAD | tee -a source.log
-          git diff --check HEAD^ HEAD
+          git rev-parse HEAD HEAD^2 HEAD^{tree} HEAD:Tests/AdversarialInstantiation.lean | tee source.log
+          test "$(git rev-parse HEAD^2)" = 7fcfa015c5ee81a353534f3687dd9392e84d1492
+          test "$(git rev-parse HEAD^{tree})" = bd764898f0cff70ef093169d7a680ff6b7f04942
+          git diff --stat HEAD^2 HEAD | tee -a source.log
+          git diff --check HEAD^2 HEAD
           sha256sum Tests/AdversarialInstantiation.lean | tee -a source.log
           git submodule status | tee -a source.log
           sudo apt-get update -qq
