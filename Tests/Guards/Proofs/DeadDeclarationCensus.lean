@@ -400,7 +400,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `colonKey_of_seqColumn` (StreamBridge): population +13 (thm +10, def +3), unreached +6,
 -- A-campaign +4, D-test-only +2.
 def expectedDeadCensus : String :=
-  "population=14893 thm=10814 def=2673 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6523 thm=4673 A-campaign=1680 A-orphan=88 C-api=1244 D-test-only=529 B-roster=3070 thm=2810 cluster-roots=1449"
+  "population=14901 thm=10819 def=2676 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6531 thm=4678 A-campaign=1688 A-orphan=88 C-api=1244 D-test-only=597 B-roster=3002 thm=2767 cluster-roots=1447"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
