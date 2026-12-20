@@ -1,0 +1,65 @@
+name: Explicit value before and after
+on:
+  push:
+    branches: [ci/explicit-all-15e0977e]
+permissions:
+  contents: read
+jobs:
+  replay:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - side: before
+            source: 15e0977e037d1b0e7ebe5aeab95ae8c1f961e207
+            tree: 8d02e01a5c62b806f05b5cb296d513145dfc52f9
+          - side: after
+            source: e103cd988439eb1c56d675c165136f6da2bb251a
+            tree: 8ee6a7bbf23c9bfd2e554f5f29c891fc34370ec5
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      LEAN_NUM_THREADS: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bind exact source
+        run: |
+          set -euo pipefail
+          cp -r replay "$RUNNER_TEMP/replay"
+          git checkout --detach ${{ matrix.source }}
+          test "$(git rev-parse HEAD^{tree})" = ${{ matrix.tree }}
+          git show -s --format='%H %T %P'
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Compile dependencies
+        run: |
+          set -euo pipefail
+          lake build +Tests.Guards.Proofs.IffGapCensus +L4YAML.Parser.IndexedComposition +L4YAML.Proofs.Foundation.SurfaceSpan
+          cp "$RUNNER_TEMP/replay/"*.lean .
+      - name: Prove failure of the original verdict
+        if: matrix.side == 'before'
+        run: |
+          set -euo pipefail
+          lake env lean -o Flow.olean Flow.lean
+          lake env bash -c 'export LEAN_PATH="$LEAN_PATH:."; lean Verdict.lean'
+      - name: Prove existence and uniqueness of the repaired trace
+        if: matrix.side == 'after'
+        run: |
+          set -euo pipefail
+          lake env bash -ec '
+            export LEAN_PATH="$LEAN_PATH:."
+            for m in Inv Positive Proof Next; do lean -o "$m.olean" "$m.lean"; done
+            lean Exact.lean
+            lean Disjoint.lean
+            lean Controls.lean
+          ' | tee replay.log
+          grep -F 'generated=2304 bothAcceptedAndChecked=2304 parserDisagreements=0' replay.log
+          if grep -F sorryAx replay.log; then exit 1; fi
+          if lake env lean Flow.lean >reject.log 2>&1; then exit 1; fi
+          cat reject.log
+          grep -F 'BlockExplicitValueAt p3' reject.log
+          test "$(grep -c 'error:' reject.log)" = 1
