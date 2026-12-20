@@ -50,11 +50,39 @@ lemma traceAll_of_sides
 /-- `SideCloseLine` at every input (item 793): the base close lands one column right of its `]` / `}`. -/
 lemma closeLine_all : SideAll SideCloseLine := fun input _ _ _ => sideCloseLine input
 
+open L4YAML L4YAML.Surface L4YAML.Scanner L4YAML.Proofs
+open Serialization.TraceOf.StreamBridge StructureProduction CouplingBridge PreprocessProduction
+lemma tail_col {a b} (ht : DirectiveTail a b) : a.col ≤ b.col := by
+  obtain ⟨m,hw,_,hc⟩ := ht
+  exact Nat.le_trans (gstar_sswhite_col_ge _ _ hw) (gstar_snbchar_col_ge _ _ hc)
+/-- The three directive forms consume at least the percent sign. The trailing
+whitespace and comment stop before the first line break. -/
+lemma landed {a b} (h : ScannedDirective a b) : 0 < b.col := by
+  cases h with
+  | yaml _ _ _ _ _ _ _ _ _ _ _ digits tail =>
+    exact Nat.lt_of_le_of_lt (Nat.zero_le _) (Nat.lt_of_lt_of_le (StreamAccum.gplus_gchar_col_lt digits) (tail_col tail))
+  | tag _ _ _ _ _ _ _ _ hw htag _ _ hw' huri ht _ =>
+    apply Nat.lt_of_lt_of_le _ (tail_col ht)
+    apply Nat.lt_of_lt_of_le _ (gstar_gchar_col_le huri)
+    apply Nat.lt_of_lt_of_le _ (gstar_sswhite_col_ge _ _ hw')
+    apply Nat.lt_of_lt_of_le _ (gstar_gchar_col_le htag)
+    exact Nat.lt_of_lt_of_le (Nat.succ_pos _) (gstar_sswhite_col_ge _ _ hw)
+  | reserved _ _ _ _ hn _ _ _ hc =>
+    apply Nat.lt_of_lt_of_le _ (gstar_snbchar_col_ge _ _ hc)
+    exact Nat.lt_of_lt_of_le (Nat.succ_pos _) (gstar_gchar_col_le hn)
+lemma directive_all : SideAll SideDirective := by
+  intro input tokens _ _ sc s' p B _ pre _ _ hd bad
+  obtain ⟨⟨_,_,sp,_,_,_,_,_,hc,_⟩,_⟩ := B.2.2.2.1
+  obtain ⟨_,_,a,_,_,_,ha,_⟩ := StreamAccum.preprocess_some_ssl_comments_anyCol _ sp _ _ hc pre
+  obtain ⟨b,hb,hcorr,_⟩ := scanDirective_prod p a ha (StreamAccum.preprocess_some_peek pre) s' hd
+  exact (Nat.ne_of_gt (landed hb)) (hcorr.col_eq.trans bad.1)
+
 /-- `(side, the declaration whose type is `SideAll` of the side's statement)`. -/
-def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all)]
+def sidePayers : List (String × Name) :=
+  [("directive", ``directive_all), ("closeLine", ``closeLine_all)]
 
 def expectedSides : String :=
-  "sides=11 paid=1 open=10 [directive,content,indicator,colon,key,keyStay,ahead,flowOpen,closeLine,closeKey,closeAhead]"
+  "sides=11 paid=2 open=9 [directive,content,indicator,colon,key,keyStay,ahead,flowOpen,closeLine,closeKey,closeAhead]"
 
 run_cmd do
   let env ← getEnv
