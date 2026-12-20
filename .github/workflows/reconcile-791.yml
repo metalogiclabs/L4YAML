@@ -1,0 +1,119 @@
+name: L4YAML independent qualification on item 791
+on:
+  push:
+    branches: [ci/reconcile-791]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    name: Qualify PR ${{ matrix.pr }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pr: 302
+            sha: bbfc8a29533d609f2edc900b2cbe1c829565b172
+            tree: 203f7ee894b8713c6c26e1ba5de5dc78a1721030
+          - pr: 384
+            sha: 90445aced4f336619df81ccc8406537192c4beab
+            tree: a3f30ba944a7d66598d370c1871093eabea9ba37
+          - pr: 392
+            sha: fdf6ba754560c8ba05791eefd3a79832bf16c340
+            tree: 382ef25af8ecda4197ab92414ff71f8e7bb37c0c
+          - pr: 471
+            sha: 3d5cd6f4996566886c3bba85381b13211672937d
+            tree: c78102b1254104f22bf6d9697666436ef9e7b615
+          - pr: 475
+            sha: 6ec18ed8b2a73a84f57be0f3738ae6ec9d4d4e09
+            tree: a5e57c69bb17f0591e18355750c3294a47903777
+          - pr: 498
+            sha: d4bbe5adb5fb4be668368f0ada68dae65fe82310
+            tree: dc5727f1c87d5c4c3481c7003fa779ce00258136
+          - pr: 499
+            sha: 817c29804ccef80055ec24dae7d643ec0abbfb4d
+            tree: 86d811047ad90c31434fef5b31302dfbae710fcb
+          - pr: 534
+            sha: 02e16d5ba168f86df9dd4ec98a5d44f3821868f6
+            tree: 579e642c0f6a1294091fdfe9d0c51404c358cbbb
+          - pr: 547
+            sha: 3059a4e8f512783811e4de27d952cef2414ca7e9
+            tree: e08e21107cf29f1fe474ea9a452be09633441dc2
+          - pr: 656
+            sha: e8e5c37b99a5b4344d6da612ae155403baae0189
+            tree: d528a74db38ed9c600c6f614215ae5d3f63ec5cb
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      LEAN_NUM_THREADS: 2
+      PYTHONNOUSERSITE: 1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ matrix.sha }}
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Bind proof candidate
+        run: |
+          mkdir -p qualification
+          test "$(git rev-parse HEAD)" = "${{ matrix.sha }}"
+          test "$(git rev-parse HEAD^{tree})" = "${{ matrix.tree }}"
+          git merge-base --is-ancestor 41c2636f0c139db342ee6fbab306983af7d0bf3d HEAD
+          git show -s --format="%H %T %P" HEAD | tee qualification/candidate.txt
+          git diff --check 41c2636f0c139db342ee6fbab306983af7d0bf3d HEAD
+      - name: Set up pinned Lean and test environment
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          sudo apt-get update -qq
+          sudo apt-get install -y libclang-dev graphviz
+          python3 -m venv "$RUNNER_TEMP/lf-venv"
+          "$RUNNER_TEMP/lf-venv/bin/python3" -m pip install pytest pyyaml
+          echo "$RUNNER_TEMP/lf-venv/bin" >> "$GITHUB_PATH"
+          echo "L4YAML_LIB=$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$GITHUB_WORKSPACE/ffi/out:$("$HOME/.elan/bin/lean" --print-prefix)/lib/lean" >> "$GITHUB_ENV"
+      - name: Full build and native suites
+        run: |
+          set -euo pipefail
+          lake build > qualification/build.log 2>&1 || { grep -A16 'error:' qualification/build.log | head -200; exit 1; }
+          tail -4 qualification/build.log
+          lake build +Tests.AdversarialInstantiation
+      - name: Native suites
+        run: |
+          set -euo pipefail
+          lake build tests demo limittests 2>&1 | tee qualification/extra-build.log
+          lake exe adversarialinstantiation 2>&1 | tee qualification/adversarial.log | tail -8
+          test -s qualification/adversarial.log
+          if grep -F '✗' qualification/adversarial.log; then exit 1; fi
+          lake run run-all-tests -- docs/reports 2>&1 | tee qualification/suites.log | tail -28
+          grep -F 'All Lean test suites complete' qualification/suites.log
+          if grep -F '✗' docs/reports/all-verified-tests.txt; then exit 1; fi
+          lake exe eventscore --suite yaml-test-suite 2>&1 | tee qualification/events.log
+      - name: Repository gates and hygiene
+        run: |
+          set -euo pipefail
+          lake run check-serialization-proofs 2>&1 | tee qualification/serialization.log
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births; do
+            lake run "$gate" 2>&1 | tee "qualification/$gate.log"
+          done
+          lake run dead-census -- --check 2>&1 | tee qualification/dead-census.log
+          lake run census-dashboard -- --check 2>&1 | tee qualification/census-dashboard.log
+          lake exe collect-stats --emit-lean 2>&1 | tee qualification/stats.log
+          lake run check-hygiene -- docs/reports/stats.json 2>&1 | tee qualification/hygiene.log
+      - name: Bindings and cross-language corpus
+        run: |
+          set -euo pipefail
+          cmake -B ffi/out -S ffi
+          cmake --build ffi/out --parallel 2 2>&1 | tee qualification/c-build.log
+          python3 -m pytest Tests/test_python_ffi.py python/tests/ -q 2>&1 | tee qualification/python.log
+          (cd rust/l4yaml && cargo build --release --example tryparse --jobs 2) 2>&1 | tee qualification/rust-build.log
+          cargo test --manifest-path rust/Cargo.toml --workspace --release --locked --jobs 2 -- --test-threads=1 2>&1 | tee qualification/rust.log
+          lake run cross-lang-compare -- docs/reports 2>&1 | tee qualification/cross-lang.log
+          cp docs/reports/cross-lang-results.json qualification/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: item791-pr-${{ matrix.pr }}
+          path: qualification/
