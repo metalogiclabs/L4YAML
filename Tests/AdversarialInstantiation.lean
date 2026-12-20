@@ -37349,6 +37349,23 @@ def testCompactKey (state : IO.Ref TestCollector) : IO Unit := do
   check state "P285 G1 the 116 keys behind a content step: `clearB` 108, behind a property 4, compact 4 (`compactClear_sound`), none left" P285.g1
   check state "P285 G2 controls: `- a: b`, `? a: b⏎: c`, `- - a: b` compact and clear; `a: b` is `clearB`'s; `-⇥a: b` has no such key" P285.g2
 end P285Test
+open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+namespace CloseLineCases
+def check : Nat → ScannerState → Bool × Nat
+  | 0, _ => (true, 0)
+  | fuel+1, s =>
+    match scanNextToken s with
+    | .ok (some t) =>
+      let (ok,n) := check fuel t
+      if 0 < s.flowLevel && t.flowLevel == 0 then (ok && t.col > 0, n+1) else (ok,n)
+    | _ => (true,0)
+#guard [("",0),("]",0),("}",0),("[}",0),("{]",0),("[]",1),("{}",1),("[{}]",1),
+  ("{a: []}",1),("[\n]",1),("{\r\n}",1),("[]: k",1),("- []\n- {}",2)].all fun (s,n) =>
+    let sc := scanSeed s
+    [0,1,2,4*(s.utf8ByteSize+1)].all (fun k => (check k sc).1) &&
+      (check (4*(s.utf8ByteSize+1)) sc).2 == n
+end CloseLineCases
+
 namespace P287
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.IndentStackCover L4YAML.Proofs.Serialization.TraceOf

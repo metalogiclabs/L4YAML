@@ -47,11 +47,66 @@ lemma traceAll_of_sides
       ahead input tokens h hq, flowOpen input tokens h hq, closeLine input tokens h hq,
       closeKey input tokens h hq, closeAhead input tokens h hq⟩
 
+open L4YAML.Proofs.ScannerCorrectness
+namespace CloseLine
+lemma col_after (s : ScannerState) (t : YamlToken) (c : Char)
+    (hp : s.peek? = some c) (hl : c ≠ '\n') (hr : c ≠ '\r') :
+    (s.emit t).advance.col ≠ 0 := by
+  unfold ScannerState.peek? at hp
+  split at hp
+  · rename_i h
+    simp only [Option.some.injEq] at hp
+    simp [ScannerState.advance, ScannerState.emit, h, hp, hl, hr]
+  · contradiction
+lemma flow {s s' : ScannerState} {c : Char}
+    (hp : s.peek? = some c) (hl : 1 ≤ s.flowLevel) (hz : s'.flowLevel = 0)
+    (h : scanNextToken_dispatchFlowIndicators s c = .ok (some s')) : s'.col ≠ 0 := by
+  unfold scanNextToken_dispatchFlowIndicators at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  split at h
+  · cases h
+  · repeat' split at h
+    all_goals first
+      | cases h
+      | (simp only [Except.ok.injEq, Option.some.injEq] at h; subst h)
+      | skip
+    · simp [scanFlowSequenceStart] at hz
+    · have hc : c = ']' := beq_iff_eq.mp (by assumption)
+      subst c; exact col_after s .flowSequenceEnd _ hp (by decide) (by decide)
+    · simp [scanFlowMappingStart] at hz
+    · have hc : c = '}' := beq_iff_eq.mp (by assumption)
+      subst c; exact col_after s .flowMappingEnd _ hp (by decide) (by decide)
+    · have he := scanFlowEntry_preserves_flowLevel s s' (by assumption)
+      omega
+lemma baseClose {sc s' : ScannerState} (h : scanNextToken sc = .ok (some s'))
+    (hl : 1 ≤ sc.flowLevel) (hz : s'.flowLevel = 0) : s'.col ≠ 0 := by
+  obtain ⟨sp,c,pre,_,hd⟩ := L4YAML.Proofs.FlowKeyRight.step_elim h
+  have hfl := L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel sc sp c pre
+  have hp := preprocess_peek_eq sc sp c pre
+  rcases hd with hs | ⟨sa,ha,hd⟩
+  · have := dispatchStructural_preserves_flowLevel sp c s' hs
+    omega
+  have he : sa.flowLevel = sp.flowLevel ∧ sa.peek? = sp.peek? := by
+    rcases ha with rfl | rfl <;> exact ⟨rfl,rfl⟩
+  rcases hd with hflow | hb | hc
+  · exact flow (he.2.trans hp) (by omega) hz hflow
+  · have := dispatchBlockIndicators_preserves_flowLevel sa c s' hb
+    omega
+  · have := dispatchContent_preserves_flowLevel sa c s' hc
+    omega
+end CloseLine
+
+/-- A base close consumes a non-break character, so the column is positive.
+Neither reachability nor a claim about the restored key is needed. -/
+lemma closeLine_all : SideAll SideCloseLine := by
+  intro input tokens _ _ sc s' h bad
+  exact CloseLine.baseClose h.1 h.2.1 h.2.2.1 bad.1
+
 /-- `(side, the declaration whose type is `SideAll` of the side's statement)`. -/
-def sidePayers : List (String × Name) := []
+def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all)]
 
 def expectedSides : String :=
-  "sides=11 paid=0 open=11 [directive,content,indicator,colon,key,keyStay,ahead,flowOpen,closeLine,closeKey,closeAhead]"
+  "sides=11 paid=1 open=10 [directive,content,indicator,colon,key,keyStay,ahead,flowOpen,closeLine,closeKey,closeAhead]"
 
 run_cmd do
   let env ← getEnv
