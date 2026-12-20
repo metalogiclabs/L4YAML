@@ -1,0 +1,40 @@
+name: Five retained proof and regression changes
+on:
+  push:
+    branches: [ci/reconcile-tests-651]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      LEAN_NUM_THREADS: 2
+      PYTHONNOUSERSITE: 1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 7
+          submodules: recursive
+          persist-credentials: false
+      - name: Set up pinned Lean and test environment
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          sudo apt-get update -qq
+          sudo apt-get install -y libclang-dev
+          python3 -m venv "$RUNNER_TEMP/lf-venv"
+          "$RUNNER_TEMP/lf-venv/bin/python3" -m pip install pytest pyyaml
+          echo "$RUNNER_TEMP/lf-venv/bin" >> "$GITHUB_PATH"
+          echo "L4YAML_LIB=$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$GITHUB_WORKSPACE/ffi/out:$("$HOME/.elan/bin/lean" --print-prefix)/lib/lean" >> "$GITHUB_ENV"
+      - name: Check retained contributions
+        run: |
+          set -euo pipefail
+          git log -6 --oneline
+          test "$(git rev-parse HEAD~6)" = 5ab7ec89b49546f4f52666d91f37e6554e56e7fc
+          lake build +Tests.Guards.Proofs.FlowKeyLanding +Tests.AdversarialInstantiation +Tests.Guards.Proofs.DeadDeclarationCensus > batch.log || { grep -A20 'error:' batch.log | head -250; exit 1; }
+          lake run dead-census -- --check
+          lake exe adversarialinstantiation | tail -20
