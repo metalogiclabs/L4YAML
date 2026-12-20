@@ -1,7 +1,7 @@
-name: TAG directive repair full qualification
+name: Explicit-value verdict and full qualification
 on:
   push:
-    branches: [fix/tag-directive-uniqueness]
+    branches: [ci/explicit-verdict-41c2636f]
   workflow_dispatch:
 permissions:
   contents: read
@@ -46,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           git rev-parse HEAD HEAD^{tree} HEAD:L4YAML
-          git rev-parse 14eb6dbab845d2ac61f171a9ed61906d3f9ffb2f 14eb6dbab845d2ac61f171a9ed61906d3f9ffb2f:L4YAML
+          git rev-parse 41c2636f0c139db342ee6fbab306983af7d0bf3d 41c2636f0c139db342ee6fbab306983af7d0bf3d:L4YAML
           git submodule status
           cat lean-toolchain
           lean --version
@@ -54,6 +54,18 @@ jobs:
           cargo --version
           python3 --version
           sha256sum Tests/Guards/Proofs/TagDirectiveRepair.lean Tests/Guards/Proofs/TagDirectiveSoundness.lean Tests/Guards/Proofs/TagDirectiveSoundnessIx.lean Tests/Guards/Proofs/TagDirectiveConsumer.lean
+      - name: Replay the old verdict on the unmodified upstream grammar
+        shell: bash
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/before" 41c2636f0c139db342ee6fbab306983af7d0bf3d
+          cp ExplicitCounter.lean "$RUNNER_TEMP/before/"
+          (
+            cd "$RUNNER_TEMP/before"
+            lake build L4YAML.Proofs.Serialization.TraceOf.Document L4YAML.Parser.Composition L4YAML.Proofs.Serialization.TokenEvents
+            lake env lean ExplicitCounter.lean
+          ) 2>&1 | tee tag-repair-before.log
+          git worktree remove --force "$RUNNER_TEMP/before"
       - name: Build every default target and non-default test executables
         shell: bash
         run: |
@@ -62,6 +74,12 @@ jobs:
           JOBS=$(grep -oE '\([0-9]+ jobs\)' tag-repair-build.log | tail -1 | grep -oE '[0-9]+')
           echo "BUILD_JOBS_TOTAL=$JOBS" >> "$GITHUB_ENV"
           echo "BUILD_JOBS_PASSED=$JOBS" >> "$GITHUB_ENV"
+          echo 'import L4YAML.Proofs.Serialization.TraceOf.StreamBridge' > ProofCheck.lean
+          echo '#print axioms L4YAML.Proofs.Serialization.TraceOf.StreamBridge.blockExplicitValueAt_of_dispatch' >> ProofCheck.lean
+          lake env lean ProofCheck.lean | tee tag-repair-after.log
+          if lake env lean ExplicitCounter.lean > tag-repair-replay.log 2>&1; then exit 1; fi
+          cat tag-repair-replay.log
+          grep -F 'ExplicitCounter.lean:41:' tag-repair-replay.log
           lake build tests demo limittests 2>&1 | tee tag-repair-extra-build.log
       - name: Check serialization and TAG axiom profiles
         shell: bash
@@ -118,7 +136,7 @@ jobs:
           done
           lake run dead-census -- --check 2>&1 | tee tag-repair-dead-census.log
           lake run census-dashboard -- --check 2>&1 | tee tag-repair-census.log
-          lake run census-dashboard -- --diff 14eb6dbab845d2ac61f171a9ed61906d3f9ffb2f 2>&1 | tee tag-repair-census-delta.log
+          lake run census-dashboard -- --diff 41c2636f0c139db342ee6fbab306983af7d0bf3d 2>&1 | tee tag-repair-census-delta.log
       - name: Build C and Rust bindings
         shell: bash
         run: |
