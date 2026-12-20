@@ -2,6 +2,9 @@ name: Block indentation full qualification
 on:
   push:
     branches: [ci/root-block-indentation]
+concurrency:
+  group: l4yaml-pr-656-root-indent
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -14,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5f0fe2fc2405fcd3ec38d5615b596d4d15986a06
+          ref: 1704a5fb6e3ff004107b9e0668848c4d7544745c
           fetch-depth: 2
           submodules: recursive
           persist-credentials: false
@@ -22,8 +25,8 @@ jobs:
         run: |
           set -euo pipefail
           git rev-parse HEAD HEAD^2 HEAD^{tree} HEAD:Tests/AdversarialInstantiation.lean | tee source.log
-          test "$(git rev-parse HEAD^2)" = 2b928dc93a0f4d42eae9dce429ba61deba503c0a
-          test "$(git rev-parse HEAD^{tree})" = 8ec27ca511035ce090a963e06c6ec5d351efbd82
+          test "$(git rev-parse HEAD^2)" = 3077783423c43bc2f955e1650312ea871bde4624
+          test "$(git rev-parse HEAD^{tree})" = f99b27252eb9a3ed17b43abffb35c6b076500e7b
           git diff --stat HEAD^2 HEAD | tee -a source.log
           git diff --check HEAD^2 HEAD
           sha256sum Tests/AdversarialInstantiation.lean | tee -a source.log
@@ -511,7 +514,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5f0fe2fc2405fcd3ec38d5615b596d4d15986a06
+          ref: 1704a5fb6e3ff004107b9e0668848c4d7544745c
           fetch-depth: 2
           submodules: recursive
           persist-credentials: false
@@ -519,8 +522,8 @@ jobs:
         run: |
           set -euo pipefail
           git rev-parse HEAD HEAD^2 HEAD^{tree} HEAD:Tests/AdversarialInstantiation.lean | tee source.log
-          test "$(git rev-parse HEAD^2)" = 2b928dc93a0f4d42eae9dce429ba61deba503c0a
-          test "$(git rev-parse HEAD^{tree})" = 8ec27ca511035ce090a963e06c6ec5d351efbd82
+          test "$(git rev-parse HEAD^2)" = 3077783423c43bc2f955e1650312ea871bde4624
+          test "$(git rev-parse HEAD^{tree})" = f99b27252eb9a3ed17b43abffb35c6b076500e7b
           git diff --stat HEAD^2 HEAD | tee -a source.log
           git diff --check HEAD^2 HEAD
           sha256sum Tests/AdversarialInstantiation.lean | tee -a source.log
