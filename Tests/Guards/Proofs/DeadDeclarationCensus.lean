@@ -396,7 +396,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- (StreamBridge; `MultiLineBody` and its lemma renamed `SavedBody`): population +3 (thm +3),
 -- unreached +3, A-campaign +3.
 def expectedDeadCensus : String :=
-  "population=14880 thm=10804 def=2670 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6517 thm=4667 A-campaign=1676 A-orphan=88 C-api=1244 D-test-only=527 B-roster=3070 thm=2810 cluster-roots=1449"
+  "population=14888 thm=10809 def=2673 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6525 thm=4672 A-campaign=1684 A-orphan=88 C-api=1244 D-test-only=595 B-roster=3002 thm=2767 cluster-roots=1447"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
