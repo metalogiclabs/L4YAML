@@ -1257,7 +1257,9 @@ lemma quotedScalarErrLoopIx_escapeString_none {input : String}
           show (ch == '\n' || ch == '\r') = false
           rw [Bool.or_eq_false_iff]
           exact ⟨beq_eq_false_iff_ne.mpr h_ne_nl, beq_eq_false_iff_ne.mpr h_ne_cr⟩
-        simp only [h_dq, h_es, h_nlb,
+        have h_json : isNbJsonBool ch = true :=
+          escapeChar_output_nbJson ch ch (by rw [escapeChar_passthrough_toList ch h_ef]; simp)
+        simp only [h_dq, h_es, h_nlb, h_json,
           Bool.not_true, Bool.false_and,
           Bool.and_false, Bool.false_eq_true, ite_false]
         have hcorr_c := advance_non_newline_corrIx c ch _ hcorr h_lt_c h_ne_nl h_ne_cr

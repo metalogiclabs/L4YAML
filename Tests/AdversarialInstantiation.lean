@@ -52130,17 +52130,17 @@ def sets := [P780.dashInputs, P780.npInputs, P758.inputs, P776.hashInputs, P778.
   P788.keyInputs, P788.flowInputs, named ++ members ++ old660]
 /-- states, and 0 not tied, 0 scans whose refusal is not the walk's -/
 def g3 : Bool := sets.map (fun r => let t := (tally r).1; (t[0]!, t[1]!, t[3]!)) ==
-  [(109301, 0, 0), (83690, 0, 0), (123176, 0, 0), (100940, 0, 0), (105641, 0, 0), (104789, 0, 0), (141278, 0, 0),
-   (128992, 0, 0), (139, 0, 0)]  -- item 817: +2, +2, +3, +1 states, the scans that now pass a column-0 marker
+  [(109301, 0, 0), (83690, 0, 0), (123176, 0, 0), (100940, 0, 0), (105641, 0, 0), (104789, 0, 0), (141333, 0, 0),
+   (129038, 0, 0), (140, 0, 0)]  -- item 817: +2, +2, +3, +1 states, the scans that now pass a column-0 marker
 /-- the leading mark counted as a column: not tied on the set with it and on the named inputs -/
 def g4 : Bool := sets.map (fun r => (tally r).1[2]!) == [0, 12217, 0, 0, 0, 0, 0, 0, 8]
 /-- refusals at the seed, at a later step, at the end -/
 def g5 : Bool := sets.map (fun r => let t := (tally r).1; (t[4]!, t[5]!, t[6]!)) ==
   [(7443, 4973, 2322), (33141, 18794, 396), (10653, 9591, 2241), (7546, 4147, 1077), (27, 672, 1366),
-   (6706, 4843, 2396), (0, 7485, 4161), (13965, 14713, 8568), (7, 6, 5)]  -- item 817: the later-step refusals at a column-0 marker are gone
+   (6706, 4843, 2396), (0, 7438, 4162), (13965, 14675, 8570), (7, 5, 5)]  -- item 817: the later-step refusals at a column-0 marker are gone
 /-- the constructors refused with on the nine sets -/
 def g6 : Bool := ((sets.flatMap fun r => (tally r).2.map (·.1)).eraseDups.mergeSort) ==
-  [0, 1, 10, 13, 15, 16, 20, 22, 24, 25, 26, 30, 32, 33, 34, 35, 36, 37, 40, 42]
+  [0, 1, 10, 13, 15, 16, 20, 22, 24, 25, 26, 30, 32, 33, 34, 35, 36, 37, 40]
 /-- the first three states of each named input are tied -/
 def g7 : Bool := (named ++ members ++ old660).all fun i => ((walk i).1.take 3).all (tiedB true i)
 end P794
@@ -52868,12 +52868,32 @@ def aheadTally (rows : List String) : Nat × Nat × Nat := Id.run do
   return (n, st, bad)
 def g6 := (P794.named ++ ["&a b: *a", "!!str a: !t b", "%TAG !e! x\n--- !e!y &z w\n--- *z"] : List String) |> aheadTally
 def g7 := P794.sets.map fun r => (aheadTally r).2.2
+def witnessCases : List (String × Bool) :=
+  (["a", "x", "tag:example.org,2002:str", "tag:yaml.org,2002:str"].flatMap fun tag =>
+    ["", " ", " v", "\n", "\tvalue"].map fun tail => ("!<" ++ tag ++ ">:" ++ tail, true)) ++
+  (["\n", "\r", "\r\n"].flatMap fun nl => (List.range 8).flatMap fun n =>
+    ["", " v", " v" ++ nl ++ ": w"].map fun tail =>
+      ("?" ++ nl ++ String.ofList (List.replicate (n+1) ' ') ++ ":" ++ tail, true)) ++
+  ((List.range 32).map fun n => ("\"" ++ String.singleton (Char.ofNat n) ++ "\"", [9,10,13].contains n)) ++
+  [("\"\\UFFFFFFFF\"",false),("\"\\U00110000\"",false),("\"\\U0010FFFF\"",true),
+   ("\"\\uD800\"",false),("\"\\uDFFF\"",false),("\"\\uD7FF\"",true),("\"\\uE000\"",true),
+   ("!<a>:x",false),("? a\n b: c",false),(": ! :",false),(": []:",false),("!<a> :",true)]
+
+def witnessChecks : Bool :=
+  witnessCases.length == 136 && witnessCases.all fun (i, expected) =>
+    let ok {α : Type} (r : Except ScanError α) : Bool := match r with | .ok _ => true | .error _ => false
+    ok (L4YAML.Scanner.scan i) == expected &&
+    ok (L4YAML.Scanner.Indexed.ScannerStateIx.scanIx i) == expected &&
+    ok (L4YAML.TokenParser.parseYaml i) == expected &&
+    ok (L4YAML.TokenParser.Indexed.parseYamlIx i) == expected
+
 end P828
 namespace P828Test
 def testForward (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P828 quoted scalars and empty keys: both scanners and parsers on 136 inputs" P828.witnessChecks
   check state "P828 G1 39 raised constructors, one or more named inputs each, every input refused with its constructor; none for 43" P828.g1
   check state "P828 G2 the twin of `refused_of_scan`: on 49 named inputs and item 794's, the scan's refusal is a step's or the end's" P828.g2
-  check state "P828 G3 fuel: 26 named inputs refused at the seed, 10 after one step, 5 after two, 5 later, 3 at the end" (P828.g3 == [26, 10, 5, 5, 3])
+  check state "P828 G3 fuel: 26 named inputs refused at the seed, 9 after one step, 6 after two, 5 later, 3 at the end" (P828.g3 == [26, 9, 6, 5, 3])
   check state "P828 G4 every state of every named input is on the twin of the position" P828.g4
   check state "P828 G5 historical cases: tag and nested empty key scan, the three refusals emit no events" P828.g5
   check state "P828 G6 the twin of `Fwd.ahead` on 24 named scans: 0 of 109 states whose events do not begin the scan's" (P828.g6 == (24, 109, 0))
@@ -52881,12 +52901,12 @@ def testForward (state : IO.Ref TestCollector) : IO Unit := do
 end P828Test
 namespace P794Test
 def testScanInvariant (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P794 G1 the six members are refused with constructors 0, 30, 35, 36, 40, 42" P794.g1
+  check state "P794 G1 historical examples: the sequence and nested empty key scan" P794.g1
   check state "P794 G2 item 660's four inputs are refused with 1, 10, 36, 37" P794.g2
   check state "P794 G3 nine sets: 0 states off the twin of the position, 0 scans whose refusal is not a step's or the end's" P794.g3
   check state "P794 G4 the leading byte-order mark counted as a column: 12217 states off on its set, 8 on the named inputs" P794.g4
   check state "P794 G5 refusals at the seed, at a later step and at the end, by set" P794.g5
-  check state "P794 G6 20 of the 47 constructors are refused with on the nine sets" P794.g6
+  check state "P794 G6 19 of the 47 constructors are refused with on the nine sets" P794.g6
   check state "P794 G7 the first three states of each named input are on the twin" P794.g7
   check state "P800 G1 the end, a character, spaces then either: stops of the block scalar's loop" P800.g1
   check state "P800 G2 a tab or a break behind the spaces is no stop" P800.g2

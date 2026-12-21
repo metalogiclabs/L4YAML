@@ -1048,6 +1048,8 @@ def quotedScalarErrLoopIx {input : String} (c : IxCursor input)
           quotedScalarErrLoopIx (skipWhitespace
               (skipBlankLinesLoopIx (consumeLineBreak c) 0 input.utf8ByteSize).1)
             isDouble startLine inFlow currentIndent fuel
+      else if !isNbJsonBool ch then
+        some (.invalidControlChar ch (if isDouble then .doubleQuoted else .singleQuoted) c.pos.line c.pos.col)
       else
         quotedScalarErrLoopIx c.advance isDouble startLine inFlow currentIndent fuel
 
