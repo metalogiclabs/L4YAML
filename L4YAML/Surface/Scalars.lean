@@ -40,7 +40,7 @@ open L4YAML.CharPredicates
 
 /-- The decoded scalar must be a Unicode scalar value, including for \u escapes. -/
 abbrev validHexScalar (ds : List Char) : Prop :=
-  (ds.foldl (fun acc c => acc * 16 + if c.isDigit then c.toNat - '0'.toNat
+  (ds.foldl (fun (acc : Nat) (c : Char) => acc * 16 + if c.isDigit then c.toNat - '0'.toNat
     else if c >= 'a' then c.toNat - 'a'.toNat + 10 else c.toNat - 'A'.toNat + 10) 0).isValidChar
 
 /-- [107] nb-double-char: content character inside double-quoted scalar.
