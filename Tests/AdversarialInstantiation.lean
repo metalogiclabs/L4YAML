@@ -9,6 +9,7 @@ public import L4YAML.Parser.IndexedComposition
 public import L4YAML.Proofs.Parser.ParserGrammableBase
 public import L4YAML.Proofs.Parser.TokenGrammar
 public import Tests.Guards.Proofs.TagDirectiveRepair
+public import Tests.Guards.Proofs.RootBlockIndent
 public import L4YAML.Proofs.Serialization.TokenEvents
 public import L4YAML.Proofs.Production.StreamAccum
 public import L4YAML.Proofs.Foundation.SurfaceSpanSupply
@@ -41704,9 +41705,19 @@ def tally (rows : List String) : List Nat := Id.run do
       let k := (Site.all.idxOf (siteOf sc))
       t := t.modify k (· + 1)
   return t.toList
-/-- Rows that reach the sites the four rosters do not (`colonPost`), and one per reached site. -/
-def siteRows : List String := ["\ta", "-\t- a", "-\t?", "?\ta", "-\t:", ": b\n:\tc", "? a\n:\tb", "- a\n\t- b"]
-def siteRowsExpected : List Site := [.land, .dash, .keyPre, .keyPost, .colonPre, .colonPost, .colonPost, .land]
+/-- The old P711 refutation is now a positive instance of the biconditional. -/
+lemma blockScalar_iffAt : P265.IffAt "|2\n\t" :=
+  P270.iffAt_of_refused _ (by decide +kernel) RootTab.witness
+
+/- At the boundary the tab is text, in both styles. The +1 cannot be dropped. -/
+#guard ["|1\n\t", ">1\n\t", "|2\n \t", ">2\n \t", "|-3 # c\r\n  \t", ">3+\n  a\n  \t"].all
+  (fun i => (parseYaml i).toOption.isSome)
+#guard ["|2\n\t", ">2\n\t", "|-3 # c\r\n \t", ">3+\n  a\n \t"].all
+  (fun i => (scan i).toOption.isNone)
+
+/-- Rows that reach the sites the four rosters do not (`colonPost`, `blockScalar`), and one per reached site. -/
+def siteRows : List String := ["\ta", "-\t- a", "-\t?", "?\ta", "-\t:", ": b\n:\tc", "? a\n:\tb", "- a\n\t- b", "|2\n\t"]
+def siteRowsExpected : List Site := [.land, .dash, .keyPre, .keyPost, .colonPre, .colonPost, .colonPost, .land, .blockScalar]
 
 /-- Of the `land` cases of `rows`: (refused on the seed, refused later at the stream level, refused
 with a block open). -/
@@ -41726,14 +41737,14 @@ def g1 : Bool := tally P260.probes == [7, 0, 0, 1, 0, 0, 0, 0] && tally P260.cor
   tally P164.allWords == [0, 0, 0, 0, 0, 0, 0, 0] && tally P260.gridRows == [416, 3, 3, 30, 1, 0, 0, 0]
 /-- G2: of the 423 landing cases, 421 are refused on the seed (the first step); 2 with a block open. -/
 def g2 : Bool := landSplit (P260.probes ++ P260.gridRows) == (421, 0, 2)
-/-- G3: `colonPost` is reached (items 703 and 704's inputs), and each reached site by a named row. -/
+/-- G3: `colonPost` and `blockScalar` are reached, and each reached site by a named row. -/
 def g3 : Bool := siteRows.map (fun i => (lastOf i).map siteOf) == siteRowsExpected.map some
 end P711
 namespace P711Test
 def testTabSites (state : IO.Ref TestCollector) : IO Unit := do
   check state "P711 G1 the 461 tabInIndentation cases by raising site: 423 / 3 / 3 / 31 / 1 / 0 / 0 / 0" P711.g1
   check state "P711 G2 421 of the 423 landing cases are refused on the seed, 2 with a block open" P711.g2
-  check state "P711 G3 the site behind a `:` is reached by items 703 and 704's inputs" P711.g3
+  check state "P711 G3 colonPost and blockScalar are reached outside the four rosters" P711.g3
 end P711Test
 namespace P713
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
