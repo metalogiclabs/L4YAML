@@ -37668,11 +37668,26 @@ lemma stayRun_of {p : ScannerState} (h : stayRunB p = true) : StayRun p := by
     simp only [Bool.and_eq_true] at h
     exact ⟨i, st, pred, hi, h.1, hr, h.2⟩
   · cases h
+/-- `PropDup`, decided off the token array (item 837). -/
+def propDupB (sc p : ScannerState) (c : Char) : Bool :=
+  !sc.allowDirectives && match prevRealIdx? p.tokens p.tokens.size with
+    | some k => (c == '&' && p.tokens[k]!.val.isAnchorProperty) || (c == '!' && p.tokens[k]!.val.isTagProperty)
+    | none => false
+lemma propDup_of {sc p : ScannerState} {c : Char} (h : propDupB sc p c = true) : PropDup sc p c := by
+  simp only [propDupB, Bool.and_eq_true, Bool.not_eq_true'] at h
+  refine ⟨h.1, ?_⟩
+  have h2 := h.2
+  split at h2
+  · rename_i k hk
+    simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at h2
+    exact ⟨k, hk, h2⟩
+  · cases h2
 def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
   if decide (p.currentIndent < (p.col : Int)) then
     -- item 769: a body behind a property run that starts at an open level's column
+    -- item 837: a property behind a property of its own kind
     !(p.col == 0 && atDocumentBoundary p) &&
-    ((stayRunB p && c != '&' && c != '!' && !sc.allowDirectives) ||
+    ((stayRunB p && c != '&' && c != '!' && !sc.allowDirectives) || propDupB sc p c ||
     ((sc.offset == 0 || !P269.finLastB sc) &&
       ((c != '&' && c != '!' && c != '*') || !P281.propLastB sc || propMoreB sc c) &&
       P278.noTabB p))
@@ -37690,11 +37705,12 @@ lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
       Bool.not_eq_true', decide_eq_true_eq] at h hr
     obtain ⟨hnb, h⟩ := h
     have hm := floor_of_right hp (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (fun h0 => by simpa [h0] using hnb)) hr
-    rintro (⟨-, hres, hsb⟩ | ⟨hl, -⟩)
+    rintro (⟨-, hres, hsb, hpd⟩ | ⟨hl, -⟩)
     rotate_left
     · omega
-    rcases h with ⟨⟨⟨hs1, hs2⟩, hs3⟩, hs4⟩ | h
+    rcases h with (⟨⟨⟨hs1, hs2⟩, hs3⟩, hs4⟩ | hd) | h
     · exact hsb ⟨stayRun_of hs1, hs2, hs3, hs4⟩
+    · exact hpd (propDup_of hd)
     obtain ⟨⟨hf, h1⟩, ht⟩ := h
     rcases hres with ⟨_, _, _, _, _, h_off, h_last⟩ | hu | ⟨hc, ⟨t, ht', hv⟩, hm'⟩
     · rcases hf with hf | hf
@@ -39175,7 +39191,9 @@ def rows : List String := [
 -- the first 14 scan and clear; an alias, a repeated kind and a third property behind a break are
 -- taken by the scanner's step and stop on the side (the scan refuses the last three later)
 #guard (rows.take 15).all (fun r => (scan r).toOption.isSome) && (rows.take 14).all P287.clearB &&
-  (rows.drop 14).map P287.stop == List.replicate 4 "content: property or alias" &&
+  -- item 837: the repeated kind is `PropDup`'s, so its stop moves to the body behind it
+  (rows.drop 14).map P287.stop == ["content: property or alias", "content: behind a finished node",
+    "content: behind a finished node", "content: property or alias"] &&
   ["&a &b x", "!t !u x", "&a !t &b x", "&a *b"].all fun r => !(scan r).toOption.isSome
 /-- **`&a⏎!t b`**: its events are a trace, no premise (a two-property run across a break). -/
 lemma traceTwoProps (tokens : Array (Positioned YamlToken)) (h : scan "&a\n!t b" = .ok tokens) :
@@ -39617,7 +39635,8 @@ def tally (al : List Char) : List (String × Nat × Nat) := Id.run do
 #guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == []
 #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == []
 #guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == []
-#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == [("content: property or alias", 0, 24)]
+-- item 837: a property behind a property of its own kind parks as the scanner's dangling node: 0 / 24 → none
+#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == []
 /-- Item 803: the base closes of a key's open (`KeyOpenPath`: the walk's bit), by the open's landing:
 (on an implicit value's line with its key saved there, elsewhere) and, of each, those whose next
 `:` reads an inherited key the walk cannot refute. -/
@@ -39672,8 +39691,13 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
 #guard [true, false].map (closeKeyTally ['a', ':', '-', ' ', '\n', '{', '}', '[', ']', '\t']) ==
   [((60, 0), (254, 0)), ((4, 4), (86, 48))]
 -- one row per later-refusal label, with the step that refuses it: the walk stops before the scanner does
-#guard [("!\n!", "content: property or alias")].all
-    fun (r, l) => !(scan r).toOption.isSome && (stopsAll r).contains l
+-- item 837: `!⏎!` walks through (the scanner refuses it at the end of input); the accepted inputs behind
+-- it stop no more at the property, but on the key's side and at the body behind the run
+#guard !(scan "!\n!").toOption.isSome && (stopsAll "!\n!").isEmpty
+#guard ["!\n! :", "a: !\n  ! :", "- !\n  ! :"].all fun r =>
+  P737.parses r && stopsAll r == ["content: the key's side"]
+#guard ["&a\n&b c: d", "!\n! a: b"].all fun r =>
+  P737.parses r && stopsAll r == ["content: a property no key's state is behind", "content: behind a finished node"]
 -- item 775: the two opens walk through; the scanner refuses them at the end of input
 #guard [":\n[", ": a\n["].all fun r => !(scan r).toOption.isSome && (stopsAll r).isEmpty
 -- item 769: a property at an open level's column behind a real token parks as the scanner's
@@ -51897,7 +51921,7 @@ end P786Test
 
 /-! Item 788: the constructors `scan` does not return.  The proof is `ScanRaised.raised`; this is the
 count it is tested against, and the search for constructor 43 (`sameLineExplicitValue`), which has a
-raise site and is not paid. -/
+raise site and is paid by item 836 (`ScanKeyUp`). -/
 namespace P788
 /-- the six constructors with no raise site, and 43 -/
 def idx : List Nat := [11, 27, 28, 29, 31, 39, 43]
@@ -52900,6 +52924,81 @@ def testForward (state : IO.Ref TestCollector) : IO Unit := do
   check state "P828 G6 the twin of `Fwd.ahead` on 24 named scans: 0 of 109 states whose events do not begin the scan's" (P828.g6 == (24, 109, 0))
   check state "P828 G7 the same on item 794's nine sets: 0 states" (P828.g7.all (· == 0))
 end P828Test
+
+/-! Item 836: `sameLineExplicitValue` (43).  Its guard reads a pending `?` on this line, no saved key,
+outside flow.  The statements of `Tests/Guards/Proofs/ScanKeyUp.lean`, tested here: `KeyUp` between
+steps, `Saved` behind the preprocess, the guard at each `:`; and the two scanners' refusals. -/
+namespace P836
+open L4YAML L4YAML.Scanner
+def bottomB (s : ScannerState) : Bool := (s.simpleKeyStack[0]?.map (·.possible)).getD false
+/-- `KeyUp`: outside flow a key is allowed or saved; inside, the bottom of the stack is a saved key -/
+def keyUpB (s : ScannerState) : Bool :=
+  if s.flowLevel == 0 then s.simpleKeyAllowed || s.simpleKey.possible else bottomB s
+/-- `Saved`: outside flow a key is saved -/
+def savedB (s : ScannerState) : Bool := if s.flowLevel == 0 then s.simpleKey.possible else bottomB s
+/-- the guard of 43 on the state `scanValueValidate` reads at a `:` -/
+def guardB (s : ScannerState) : Bool :=
+  let k := scanValueClearKey s
+  k.explicitKeyLine == some k.line && !k.simpleKey.possible && !k.inFlow
+structure Tally where
+  states : Nat := 0
+  keyUpBad : Nat := 0
+  pre : Nat := 0
+  savedBad : Nat := 0
+  colons : Nat := 0
+  onLine : Nat := 0
+  guard : Nat := 0
+  deriving Repr, BEq
+/-- from the seed, `fuel` steps at most -/
+def run (fuel : Nat) (t0 : Tally) (i : String) : Tally := Id.run do
+  let mut s := P711.seed i; let mut t := t0
+  for n in [0 : fuel + 1] do
+    t := { t with states := t.states + 1 }
+    if !keyUpB s then t := { t with keyUpBad := t.keyUpBad + 1 }
+    if let .ok (some (p, c)) := scanNextToken_preprocess s then
+      t := { t with pre := t.pre + 1 }
+      if !savedB p then t := { t with savedBad := t.savedBad + 1 }
+      if c == ':' then
+        t := { t with colons := t.colons + 1 }
+        if !p.inFlow && p.explicitKeyLine == some p.line then t := { t with onLine := t.onLine + 1 }
+        if guardB p then t := { t with guard := t.guard + 1 }
+    if n == fuel then return t
+    match scanNextToken s with
+    | .ok (some s') => s := s'
+    | _ => return t
+  return t
+def full (rows : List String) : Tally := rows.foldl (fun t i => run (4 * (i.utf8ByteSize + 1)) t i) {}
+def clean (t : Tally) : Bool := t.keyUpBad == 0 && t.savedBad == 0 && t.guard == 0
+def ixIdx (i : String) : Option Nat :=
+  match L4YAML.Scanner.Indexed.ScannerStateIx.scanIx i with
+  | .error e => some e.ctorIdx
+  | .ok _ => none
+def named : List String :=
+  ["", "?", ":", "?:", "? :", "? : x", "? a : b", "? a: b : c", "? - : x", "? - a : b", "? [a] : b", "? {a: b} : c",
+   "?\t: x", "? \t : x", "? :\n: x", "? a\n: b", "?\n: b", "- ? : x", "- - ? : x", "a:\n  ? : x", "[? : x]",
+   "[? a : b]", "{? a : b}", "{? : x}", "[[? : x]]", "[{? a : b}]", "? [\n] : x", "? [a,\nb] : c", "? {\n} : x",
+   "? |\n a\n: b", "? \"a\" : b", "? 'a' : b", "? &a : b", "? !t : b", "? &a b : c", "? *a : b", "---\n? : x",
+   "--- ? : x", "? a\n...\n? : b", "? a\n---\n? : b", "? ? : a", "? ? ? : a", "? : : a", "? : ? : a", "\uFEFF? : x",
+   "? # c\n: x", "? a # c\n: x", "%YAML 1.2\n---\n? : x", "? [? : x] : y", "? [a]: b", "? []:", "? {}:"]
+def sets : List (List String) :=
+  [P780.set ['?', ':', ' ', '\n', 'a', '-'], P780.set ['?', ':', ' ', '\n', '[', ']'],
+   P780.set ['?', ':', ' ', '\t', '\n', 'a'], P780.set ['?', ':', ' ', '{', '}', '\n'],
+   P780.set ['?', ':', ' ', '|', '"', '\n'], P780.set ['?', ':', ' ', '&', '.', '\n']]
+/-- fuel 0, 1, 2 and to the end on the named inputs -/
+def g1 : List Tally := [0, 1, 2].map (fun f => named.foldl (run f) {}) ++ [full named]
+def g2 : List Tally := sets.map full
+def g3 : Bool := (named :: sets).all fun rows => rows.all fun i => P794.scanIdx i != some 43 && ixIdx i != some 43
+end P836
+namespace P836Test
+def testKeyUp (state : IO.Ref TestCollector) : IO Unit := do
+  let g1 := P836.g1
+  check state s!"P836 G1 {P836.named.length} named inputs at fuel 0, 1, 2 and to the end: states {g1.map (·.states)}, `:` on a pending `?`'s line outside flow {g1.map (·.onLine)}; 0 break `KeyUp`, 0 break `Saved`, 0 with the guard of 43"
+    (g1.all P836.clean && (g1.map (·.onLine)).getLast! > 0)
+  let g2 := P836.g2
+  check state s!"P836 G2 six sets to length 6 around `?` and `:` (block, flow, tab, block scalar, quote, anchor, marker): states {g2.map (·.states)}, `:` dispatches {g2.map (·.colons)}, on the `?`'s line {g2.map (·.onLine)}; 0 break `KeyUp`, 0 break `Saved`, 0 with the guard of 43"
+    (g2.all P836.clean && g2.all (·.onLine > 0))
+  check state "P836 G3 the same inputs: 0 refused with 43 by `scan`, 0 by `scanIx`" P836.g3
+end P836Test
 namespace P794Test
 def testScanInvariant (state : IO.Ref TestCollector) : IO Unit := do
   check state "P794 G1 historical examples: the sequence and nested empty key scan" P794.g1
@@ -53691,6 +53790,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P792Test.testScanFuel state
   P794Test.testScanInvariant state
   P828Test.testForward state
+  P836Test.testKeyUp state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state

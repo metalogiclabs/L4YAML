@@ -1148,6 +1148,8 @@ lemma quotedScalarErrLoopIx_escapeString_none {input : String}
         rw [h_ec_list] at hcorr h_fuel
         simp only [List.cons_append, List.nil_append] at hcorr
         simp only [List.length_append, List.length_cons, List.length_nil] at h_fuel
+        have hj1 := escapeChar_output_nbJson ch d1 (by rw [h_ec_list]; simp)
+        have hj2 := escapeChar_output_nbJson ch d2 (by rw [h_ec_list]; simp)
         -- Hex digits are never quotes, escapes, or line breaks.
         have h_d1_hexIx : isHexDigitBool d1 = true := by
           rw [← scannerHexCheck_eq_isHexDigitBool d1 h_d1_lt128]; exact h_d1_hex
@@ -1206,7 +1208,7 @@ lemma quotedScalarErrLoopIx_escapeString_none {input : String}
           | fuel'' + 1, h_f2 =>
             unfold L4YAML.Scanner.Indexed.quotedScalarErrLoopIx
             rw [h_peek_d1]
-            simp only [h_d1_ndq, h_d1_nes, h_d1_nlb,
+            simp only [h_d1_ndq, h_d1_nes, h_d1_nlb, hj1,
               Bool.not_true, Bool.false_and,
               Bool.and_false, Bool.false_eq_true, ite_false]
             have hcorr_d1_raw := advance_non_newline_corrIx c.advance.advance d1 _
@@ -1222,7 +1224,7 @@ lemma quotedScalarErrLoopIx_escapeString_none {input : String}
             | fuel''' + 1, _ =>
               unfold L4YAML.Scanner.Indexed.quotedScalarErrLoopIx
               rw [h_peek_d2]
-              simp only [h_d2_ndq, h_d2_nes, h_d2_nlb,
+              simp only [h_d2_ndq, h_d2_nes, h_d2_nlb, hj2,
                 Bool.not_true, Bool.false_and,
                 Bool.and_false, Bool.false_eq_true, ite_false]
               have hcorr_d2_raw := advance_non_newline_corrIx c.advance.advance.advance
