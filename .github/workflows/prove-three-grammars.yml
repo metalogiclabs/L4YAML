@@ -1,0 +1,47 @@
+name: Verify three historical trace grammars
+on:
+  push:
+    branches: [ci/prove-three-grammars]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      LEAN_NUM_THREADS: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 0623e38c364a136940deb584e60457fa02db76d3
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the input declarations against the frozen Git objects
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^{tree})" = "b5a4cb620498213e96de82282dd93edba0f88cea"
+          test "$(git rev-parse HEAD^^)" = "1635610d85924a5c658969dd933a37f22f268424"
+          for ref in 83f858eb49206649ba29d48c67d2ea4de7e7faf4 a41852435f28b46e4e1f4f378219f56a59ff0d1a; do
+            git cat-file -e "$ref^{commit}" || git fetch --depth=1 https://github.com/nasa-jpl/L4YAML.git "$ref"
+          done
+          python3 Research/RootTab/verify.py
+      - name: Clean Lean build and replay
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          elan toolchain install "$(cat lean-toolchain)"
+          lake build +Tests.Guards.Proofs.RootBlockIndent +L4YAML.Parser.Composition > build.log 2>&1 || { tail -60 build.log; exit 1; }
+          lake env lean Research/RootTab/Comparison.lean | tee comparison.log
+          python3 - <<'PY'
+          import re
+          profiles = re.findall(r"depends on axioms:\s*\[([^\]]*)\]",open("comparison.log").read())
+          assert len(profiles) == 4
+          for profile in profiles:
+              assert set(profile.replace(" ","").replace("\n","").split(",")) == {"propext","Classical.choice","Quot.sound"}
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: historical-inclusion
+          path: '*.log'
