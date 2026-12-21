@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b5f05e576c6977ce9b3f3becbb1d78613058e9bf
+          ref: 2871072984f79121e4c7e3e9af6d5735863e5e0c
           fetch-depth: 2
           submodules: recursive
           persist-credentials: false
@@ -25,8 +25,8 @@ jobs:
         run: |
           set -euo pipefail
           git rev-parse HEAD HEAD^2 HEAD^{tree} HEAD:Tests/AdversarialInstantiation.lean | tee source.log
-          test "$(git rev-parse HEAD^2)" = 1635610d85924a5c658969dd933a37f22f268424
-          test "$(git rev-parse HEAD^{tree})" = 7cb0776a9def62627fbebc3db118183f4c5f513a
+          test "$(git rev-parse HEAD^2)" = cbf9d9a5252645c7c6f42c8d23168d900debbfcb
+          test "$(git rev-parse HEAD^{tree})" = 06027fd4775e2b8a7344e5fa7a20626db89da001
           git diff --stat HEAD^2 HEAD | tee -a source.log
           git diff --check HEAD^2 HEAD
           sha256sum Tests/AdversarialInstantiation.lean | tee -a source.log
@@ -211,6 +211,8 @@ jobs:
         run: |
           set -eo pipefail
           lake build > default-build.log 2>&1 || { tail -60 default-build.log; exit 1; }
+      - name: Verify declaration counts before the cross-language suite
+        run: lake run dead-census -- --check
       - name: Build parser and test tools
         # One combined build (same target set as before, one job graph) so
         # the final "Build completed successfully (N jobs)" line yields the
@@ -511,7 +513,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b5f05e576c6977ce9b3f3becbb1d78613058e9bf
+          ref: 2871072984f79121e4c7e3e9af6d5735863e5e0c
           fetch-depth: 2
           submodules: recursive
           persist-credentials: false
@@ -519,8 +521,8 @@ jobs:
         run: |
           set -euo pipefail
           git rev-parse HEAD HEAD^2 HEAD^{tree} HEAD:Tests/AdversarialInstantiation.lean | tee source.log
-          test "$(git rev-parse HEAD^2)" = 1635610d85924a5c658969dd933a37f22f268424
-          test "$(git rev-parse HEAD^{tree})" = 7cb0776a9def62627fbebc3db118183f4c5f513a
+          test "$(git rev-parse HEAD^2)" = cbf9d9a5252645c7c6f42c8d23168d900debbfcb
+          test "$(git rev-parse HEAD^{tree})" = 06027fd4775e2b8a7344e5fa7a20626db89da001
           git diff --stat HEAD^2 HEAD | tee -a source.log
           git diff --check HEAD^2 HEAD
           sha256sum Tests/AdversarialInstantiation.lean | tee -a source.log
