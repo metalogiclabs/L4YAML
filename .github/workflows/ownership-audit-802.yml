@@ -1,0 +1,109 @@
+name: L4YAML independent qualification on 97ac7000
+on:
+  push:
+    branches: [ci/ownership-audit-802]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    name: Qualify PR ${{ matrix.pr }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pr: 392
+            sha: 784aea2dc1f164983bb427e7c7051846e0299ccc
+            tree: 4b356cd4e532e125a0e48a0e65a9e6b6156cefc1
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      LEAN_NUM_THREADS: 2
+      PYTHONNOUSERSITE: 1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ matrix.sha }}
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Bind proof candidate
+        run: |
+          mkdir -p qualification
+          test "$(git rev-parse HEAD)" = "${{ matrix.sha }}"
+          test "$(git rev-parse HEAD^{tree})" = "${{ matrix.tree }}"
+          git merge-base --is-ancestor 97ac7000ab6423d4a5dceb979510b2d4d1b774c1 HEAD
+          git show -s --format="%H %T %P" HEAD | tee qualification/candidate.txt
+          git diff --check 97ac7000ab6423d4a5dceb979510b2d4d1b774c1 HEAD
+      - name: Set up pinned Lean and test environment
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          sudo apt-get update -qq
+          sudo apt-get install -y libclang-dev graphviz
+          python3 -m venv "$RUNNER_TEMP/lf-venv"
+          "$RUNNER_TEMP/lf-venv/bin/python3" -m pip install pytest pyyaml
+          echo "$RUNNER_TEMP/lf-venv/bin" >> "$GITHUB_PATH"
+          echo "L4YAML_LIB=$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$GITHUB_WORKSPACE/ffi/out:$("$HOME/.elan/bin/lean" --print-prefix)/lib/lean" >> "$GITHUB_ENV"
+      - name: Full build and native suites
+        run: |
+          set -euo pipefail
+
+          lake build > qualification/build.log 2>&1 || { grep -A16 'error:' qualification/build.log | head -200; exit 1; }
+          tail -4 qualification/build.log
+          lake build +Tests.AdversarialInstantiation > qualification/adversarial-build.log 2>&1 || { tail -30 qualification/adversarial-build.log; exit 1; }
+          sed '/^    walkTheorem st cd n$/i\    let start := (← st.get).nodes
+          /^    walkTheorem st cd n$/a\    if (← st.get).nodes != start then logInfo m!"CHARGE {n} {(← st.get).nodes - start}"
+          ' Tests/Guards/Proofs/CloseStackCover.lean > Measure.lean
+          lake env lean Measure.lean > qualification/walk.txt
+          python3 - <<'PY'
+          import pathlib
+          report={"baseline":150152,"candidate":150111,"columns":["before","after","delta"],"changes":{"L4YAML.Proofs.StreamAccum.PendingNodeF.mono":[16056,16068,12],"L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock":[1078,1081,3],"L4YAML.Proofs.StreamAccum.accum_block_on_noPending":[338,340,2],"L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock":[1143,1146,3],"L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent":[894,897,3],"L4YAML.Proofs.StreamAccum.accum_block_pending":[12406,12333,-73],"L4YAML.Proofs.StreamAccum.colon_fires_implicit_key":[361,362,1],"L4YAML.Proofs.StreamAccum.colon_fires_props_key":[317,318,1],"L4YAML.Proofs.StreamAccum.colon_open_map":[165,166,1],"L4YAML.Proofs.StreamAccum.colon_open_map_explicit":[124,125,1],"L4YAML.Proofs.StreamAccum.colon_open_map_implicit":[138,139,1],"L4YAML.Proofs.StreamAccum.colon_open_map_props":[138,139,1],"L4YAML.Proofs.StreamAccum.compact_open_map":[143,144,1],"L4YAML.Proofs.StreamAccum.indicator_open_map":[129,131,2]}}
+          rows=[l.split() for l in pathlib.Path('qualification/walk.txt').read_text().splitlines() if 'CHARGE ' in l]
+          actual={l[-2]:int(l[-1]) for l in rows}
+          assert sum(actual.values())==report['candidate']
+          for k,(a,b,d) in report['changes'].items():
+              assert b-a==d and actual[k]==b
+          assert sum(v[2] for v in report['changes'].values())==report['candidate']-report['baseline']
+          print("Verified candidate walk and all 14 producer counts")
+          PY
+          lake run census-dashboard -- --diff 97ac7000ab6423d4a5dceb979510b2d4d1b774c1 | tee qualification/pins.md
+      - name: Native suites
+        run: |
+          set -euo pipefail
+          lake build tests demo limittests 2>&1 | tee qualification/extra-build.log
+          lake exe adversarialinstantiation 2>&1 | tee qualification/adversarial.log | tail -8
+          test -s qualification/adversarial.log
+          if grep -F '✗' qualification/adversarial.log; then exit 1; fi
+          lake run run-all-tests -- docs/reports 2>&1 | tee qualification/suites.log | tail -28
+          grep -F 'All Lean test suites complete' qualification/suites.log
+          if grep -F '✗' docs/reports/all-verified-tests.txt; then exit 1; fi
+          lake exe eventscore --suite yaml-test-suite 2>&1 | tee qualification/events.log
+      - name: Repository gates and hygiene
+        run: |
+          set -euo pipefail
+          lake run check-serialization-proofs 2>&1 | tee qualification/serialization.log
+          for gate in check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-gate-vocab check-scripts-lean check-pack-births; do
+            lake run "$gate" 2>&1 | tee "qualification/$gate.log"
+          done
+          lake run dead-census -- --check 2>&1 | tee qualification/dead-census.log
+          lake run census-dashboard -- --check 2>&1 | tee qualification/census-dashboard.log
+          lake exe collect-stats --emit-lean 2>&1 | tee qualification/stats.log
+          lake run check-hygiene -- docs/reports/stats.json 2>&1 | tee qualification/hygiene.log
+      - name: Bindings and cross-language corpus
+        run: |
+          set -euo pipefail
+          cmake -B ffi/out -S ffi
+          cmake --build ffi/out --parallel 2 2>&1 | tee qualification/c-build.log
+          python3 -m pytest Tests/test_python_ffi.py python/tests/ -q 2>&1 | tee qualification/python.log
+          (cd rust/l4yaml && cargo build --release --example tryparse --jobs 2) 2>&1 | tee qualification/rust-build.log
+          cargo test --manifest-path rust/Cargo.toml --workspace --release --locked --jobs 2 -- --test-threads=1 2>&1 | tee qualification/rust.log
+          lake run cross-lang-compare -- docs/reports 2>&1 | tee qualification/cross-lang.log
+          cp docs/reports/cross-lang-results.json qualification/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 97ac7000-pr-${{ matrix.pr }}
+          path: qualification/
