@@ -57,25 +57,32 @@ open P794
 set_option maxHeartbeats 80000000
 set_option maxRecDepth 32000
 
-/-- Item 808 retains three of item 794’s members. Check the refusals in the kernel. -/
-def cases808 : List Refutation :=
-  [⟨" -\n---", 30, ⟨[.beginDocument], traceOf_seqDashes⟩, member_seqDashes.2, by decide +kernel⟩,
-   ⟨"[a\n:]", 35, ⟨[], 2, streamOf fNode (by decide)⟩, member_f.2, by decide +kernel⟩,
+/-- #681 changes a refusal into agreement. Check the event list, including the
+    empty second document, against the original, unchanged derivation. -/
+def marker : Reading " -\n---" := ⟨[.beginDocument], traceOf_seqDashes⟩
+
+lemma marker_agrees :
+    (scan " -\n---").toOption.map L4YAML.Proofs.Serialization.TokenEvents.tokenEvents =
+      some marker.val := by decide +kernel
+
+#guard (certified " -\n---" [marker]).isSome && traces " -\n---" == [marker.val]
+
+/-- The two remaining refusals, checked by kernel reduction. -/
+def remaining : List Refutation :=
+  [⟨"[a\n:]", 35, ⟨[], 2, streamOf fNode (by decide)⟩, member_f.2, by decide +kernel⟩,
    ⟨"?\n :", 42, ⟨[], 2, streamOf qNode (by decide)⟩, member_q.2, by decide +kernel⟩]
 
 def survivors : List (String × Nat) :=
-  (P794.members.zip P794.refuted).filter fun p => [30, 35, 42].contains p.2
+  (P794.members.zip P794.refuted).filter fun p => [35, 42].contains p.2
 
 lemma retained {s k} (h : (s,k) ∈ survivors) :
     ¬ P260.ScansAt k ∧ ¬ P265.IffAt s ∧ ¬ IffGap s := by
-  have eq : cases808.map (fun r => (r.input, r.code)) = survivors := rfl
+  have eq : remaining.map (fun r => (r.input, r.code)) = survivors := rfl
   rw [← eq] at h
   obtain ⟨r, _, he⟩ := List.mem_map.mp h
   cases he
   exact r.consequence
 
-lemma scans_30 : ¬ P260.ScansAt 30 :=
-  (retained (s := " -\n---") (k := 30) (by decide)).1
 lemma scans_35 : ¬ P260.ScansAt 35 :=
   (retained (s := "[a\n:]") (k := 35) (by decide)).1
 lemma scans_42 : ¬ P260.ScansAt 42 :=
@@ -106,5 +113,5 @@ def replay (r : Refutation) : Bool :=
 def retired : List String := ["|\n a\n\t", ">\n #\n-", "|\n \nx"]
 #guard retired.all fun s => (traces s).isEmpty
 #guard retired.map P794.scanIdx == [some 0, some 36, some 40]
-#guard cases808.length == 3 && cases808.all replay
+#guard remaining.length == 2 && remaining.all replay
 end Tests.TraceEnum.Replay
