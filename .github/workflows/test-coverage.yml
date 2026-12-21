@@ -35,7 +35,7 @@ jobs:
     if: >-
       github.event_name != 'pull_request'
       || (github.event.action != 'closed' && !github.event.pull_request.draft)
-    runs-on: self-hosted
+    runs-on: ${{ github.repository == 'metalogiclabs/L4YAML' && 'ubuntu-latest' || 'self-hosted' }}
 
     permissions:
       contents: write

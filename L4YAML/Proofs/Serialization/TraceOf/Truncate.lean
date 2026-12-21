@@ -454,8 +454,8 @@ lemma scNsAliasNode_cut : Tr SCNsAliasNode := by
 lemma snbDoubleChar_cut : Tr SNbDoubleChar := by
   intro t s m h ht _
   match h with
-  | .plain c rest col h1 h2 h3 hv =>
-    rw [cut_cons (col' := col + 1) ht]; exact .plain c _ col h1 h2 h3 hv
+  | .plain c rest col h1 h2 h3 =>
+    rw [cut_cons (col' := col + 1) ht]; exact .plain c _ col h1 h2 h3
   | .escape ec rest col hv =>
     show SNbDoubleChar (cut t ⟨['\\', ec] ++ rest, col⟩) _
     rw [cut_append (col' := col + 2) ht]; exact .escape ec _ col hv
@@ -574,7 +574,7 @@ lemma scDoubleQuoted_cut {n : Nat} {c : YamlContext} {t : Nat} {s m : SurfPos}
 lemma snbSingleChar_cut : Tr SNbSingleChar := by
   intro t s m h ht _
   match h with
-  | .plain c rest col h1 h2 hj => rw [cut_cons (col' := col + 1) ht]; exact .plain c _ col h1 h2 hj
+  | .plain c rest col h1 h2 => rw [cut_cons (col' := col + 1) ht]; exact .plain c _ col h1 h2
   | .escapedQuote rest col =>
     show SNbSingleChar (cut t ⟨['\'', '\''] ++ rest, col⟩) _
     rw [cut_append (col' := col + 2) ht]; exact .escapedQuote _ col
