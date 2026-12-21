@@ -21970,9 +21970,6 @@ lemma gapEmpty : ScanTraceGap (· = StreamBridge.scanSeed "") (fun _ => False) "
   flowOpen := fun sc s' h _ _ hb => by rw [hb.2, seedEmpty_none] at h; cases h
   flowStep := fun _ _ _ _ _ h => h.elim
   flowClose := fun _ _ _ _ _ _ h => h.elim
-  finish := fun sc _ _ _ _ _ hb => by
-    rw [hb.2, seedEmpty_events]
-    exact ⟨0, .single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _)⟩
 
 /-- The skeleton, spent unconditionally on the empty input: its scan's events are its trace. -/
 lemma scanTrace_empty (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
@@ -22134,13 +22131,6 @@ lemma gapInd {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toList
     · rw [hd.1] at h; cases h
   flowStep := fun _ _ _ _ _ h => h.elim
   flowClose := fun _ _ _ _ _ _ h => h.elim
-  finish := fun sc h _ _ _ _ hb => by
-    rcases hb.2 with rfl | hd
-    · have hb := hB
-      unfold indB at hb
-      simp only [Bool.and_eq_true] at hb
-      rw [h] at hb; simp at hb
-    · rw [hd.2.1]; exact hd.2.2
 
 lemma dashRoute0 (s' : ScannerState) (hf : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' 1) :
     TPendingNode.IndicatorRoute (TFreeStream ⟨("-" : String).toList, 0⟩ ⟨("-" : String).toList, 0⟩) s' ⟨("-" : String).toList, 0⟩ ([] ++ []) '-' :=
@@ -34822,7 +34812,7 @@ example : ∃ col, TLYamlStream ⟨("" : String).toList, 0⟩ ⟨[], col⟩
     unfold scanLoop_checkFlowValueIndent; rw [h])
 
 /-- Any state at the end of its input, levels open or not: no premise on the park's kind. -/
-example {sp : SurfPos} {sc : ScannerState} (hT : TFrames0 sp sc) (h : scanNextToken sc = .ok none)
+lemma finish_with_open_levels {sp : SurfPos} {sc : ScannerState} (hT : TFrames0 sp sc) (h : scanNextToken sc = .ok none)
     (hd : sc.directivesPresent = false) (h_dng : scanLoop_checkDanglingNode sc = .ok ())
     (h_fv : scanLoop_checkFlowValueIndent sc = .ok ()) :
     ∃ col, TLYamlStream sp ⟨[], col⟩ (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens) :=
@@ -38775,7 +38765,10 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
   refine ⟨fun sc s' p B h0' => (blk B h0').1.1.1 p, fun sc s' p c B h0' hp hg hn hcs _ => (blk B h0').1.1.2.1 p c hp hg hn hcs,
     fun sc s' p c B h0' hp hg hn hcs _ => (blk B h0').1.1.2.1 p c hp hg hn hcs,
     fun sc s' p c B h0' hp hg hin hc _ => (blk B h0').1.1.2.2.1 p c hp hg hin hc,
-    fun sc s' p c B h0' hp hg hin hc _ => (blk B h0').1.1.2.2.1 p c hp hg hin hc, fun sc s' p B h0' => (blk B h0').1.1.2.2.2 p,
+    fun sc s' p c B h0' hp hg hin hc _ => (blk B h0').1.1.2.2.1 p c hp hg hin hc, fun sc s' p B h0' hp hg hin _ _ => (blk B h0').1.1.2.2.2 p hp hg hin,
+    fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
+    fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
+    fun sc s' p B h0' hp hg hin _ h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p c B h0' hp hcs ha hko hpo => (blk B h0').1.2 (fun p' c' hp' _ => ?_) ha,
     fun sc s' B h0' hn ha => (blk B h0').1.2 (fun p c hp hcs => absurd hcs (hn p c hp)) ha,
     fun sc s' B h0' => (blk B h0').2, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1,
@@ -39422,6 +39415,27 @@ def openKinds (r : String) : List (Bool × Bool × Bool) := Id.run do
       s := t
     | _ => fuel := 0
   return out
+-- item 822: right of the top level under a `?` pending on another line, a `:` with no key to read
+-- (saved at the `:`, none possible, or on the `?`'s line) is refused; with a key on its own line it reads it
+-- (`? a⏎ : b` and `?⏎  a⏎ b: c` are refused before the `:`'s own check: §9.2's, and the key's line)
+#guard [("? a\n b: c", "misindentedExplicitValue"), ("? a\n  b : c", "misindentedExplicitValue"),
+  ("- ? a\n   b: c", "misindentedExplicitValue"), ("? a\n : b", "invalidBareDocument"),
+  ("?\n  a\n b: c", "invalidImplicitKey")].all fun (r, e) =>
+    match scan r with | .ok _ => false | .error x => ((toString (repr x)).splitOn e).length == 2
+#guard ["?\n a: b", "?\n- a: b", "? a\n: b", "- ? a\n  : b", "? a: b\nc: d"].all fun r =>
+  P737.parses r && P287.clearB r
+-- item 820: the key's state stands on its side of the key's column at the key's `:`: right of the top
+-- level for the key that opens a mapping (`a: b`, `- a: b`, `a:⏎  b: c`), at it for a later entry's
+-- (`a: b⏎c: d`, `a:⏎- b⏎c: d`, `- a: b⏎  c: d`)
+#guard ["a: b", "- a: b", "a:\n  b: c", "? a: b", "a: b\nc: d", "a:\n- b\nc: d", "- a: b\n  c: d", "\"a\": b",
+  "[a]: b", "&x a: b", "a:\n  b: c\n  d: e\nf: g"].all fun r => P737.parses r && P287.clearB r
+-- item 818: behind a node's last token a `:` with no key before it on its line stands at a mapping
+-- entry's column: elsewhere §9.2's check or §8.2.1's refuses it
+#guard [("a\n: b", "invalidBareDocument"), ("a # c\n: b", "invalidBareDocument"), ("- a\n: b", "trailingContent"),
+  ("a: b\n  : c", "invalidBareDocument"), ("? a\nb\n: c", "invalidBareDocument")].all fun (r, e) =>
+    match scan r with | .ok _ => false | .error x => ((toString (repr x)).splitOn e).length == 2
+#guard ["? a\n: b", "a: b\n: c", "a:\n  b\n: c", "a: |\n b\n: c", ": a\n:", "a:\n- b\n: c"].all fun r =>
+  P737.parses r && P287.clearB r
 -- item 816: behind a node's last token a `-` / `?` stays at the top level: on the node's line it is
 -- refused, a `-` at a mapping entry's column needs the sequence open there, a `?` stands on no
 -- sequence entry
@@ -52185,12 +52199,107 @@ example (ts : Toks) (docs : Array YamlDocument) (hP : L4YAML.Proofs.StreamShape.
     (hE : L4YAML.Proofs.StreamShape.StreamEndLast ts) (h : parseStream ts = .ok docs) : TokenGrammar ts :=
   L4YAML.Proofs.StreamShape.tokenGrammar_of_parseStream hP hD hB hE h
 end P815
+namespace P819
+open L4YAML L4YAML.Scanner
+open L4YAML.Proofs.BlockBalance
+/-- `Good` and depth 0, decided on a token list -/
+def closedB (L : List YamlToken) : Bool :=
+  (List.range (L.length + 1)).all (fun n => decide (0 ≤ dep (L.take n)) &&
+    (match L[n]? with | some t => !bnd t || decide (dep (L.take n) = 0) | none => true)) && decide (dep L = 0)
+def a : YamlToken := .scalar "a" .plain
+/-- the statement refuses: a `.blockEnd` at depth 0, a boundary inside an open collection, an open end -/
+def g1 : Bool :=
+  !closedB [.blockEnd] && !closedB [.blockSequenceStart, .blockEntry, .documentStart, .blockEnd] &&
+  !closedB [.blockMappingStart, .key, a] && !closedB [.blockSequenceStart, .blockEnd, .blockEnd, .blockMappingStart] &&
+  closedB [] && closedB [.streamStart, .streamEnd] &&
+  closedB [.blockSequenceStart, .blockEntry, .blockMappingStart, .key, a, .blockEnd, .blockEnd, .documentStart, a, .streamEnd]
+/-- (depth off the stack, a saved key with a boundary or a block token at or behind it) at every state -/
+def inv (s : ScannerState) : Bool × Bool :=
+  let L := L4YAML.Proofs.DirectiveRuns.vals s
+  let keyBad (k : SimpleKeyState) : Bool := k.possible && !s.directivesPresent &&
+    !(k.tokenIndex + 1 < L.length && (L.drop k.tokenIndex).all (!bnd ·) &&
+      (L.drop k.tokenIndex |>.take 2).all (wt · == 0))
+  (!(closedB (L ++ List.replicate (s.indents.size - 1) .blockEnd) && decide (dep L = (s.indents.size : Int) - 1)),
+   keyBad s.simpleKey || s.simpleKeyStack.any keyBad)
+/-- (inputs, states, states off the depth, states off the key fact, scans whose output is not closed) -/
+def tally (rows : List String) : Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut t : Nat × Nat × Nat × Nat × Nat := (0, 0, 0, 0, 0)
+  for input in rows do
+    let mut s := (ScannerState.mk' input).emit .streamStart
+    if s.peek? == some '\uFEFF' then s := s.consumeBOM
+    let mut st := 1; let mut x := if (inv s).1 then 1 else 0; let mut y := if (inv s).2 then 1 else 0
+    for _ in [0:(input.utf8ByteSize + 1) * 4] do
+      match scanNextToken s with
+      | .ok (some s') =>
+        s := s'; st := st + 1
+        if (inv s).1 then x := x + 1
+        if (inv s).2 then y := y + 1
+      | _ => break
+    let z := match scanFiltered input with
+      | .ok ts => if closedB (ts.toList.map (·.val)) then 0 else 1
+      | .error _ => 0
+    t := (t.1 + 1, t.2.1 + st, t.2.2.1 + x, t.2.2.2.1 + y, t.2.2.2.2 + z)
+  return t
+/-- boundaries: empty, markers, directives, a byte-order mark, nested and dedented collections, flow in block,
+keys saved in front of a marker, an explicit key, refused inputs, a column-0 marker under an indented root -/
+def named : List String := ["", "---", "...", "%YAML 1.2\n---\na", "%TAG ! !a\n", "\uFEFF- a", "- a\n- b", "a: b",
+  "- - - a\n- b", "a:\n  b:\n    c: d\ne: f", "a:\n- b\n---\n- c\n...\n", "? a\n: b", "?\n---", "- [a, {b: c}]\n---\n[",
+  "a: [b\n---", "a\n---\nb: c\n--- d", "- a\n b: c", " - a\n- b", "a: b: c", "- ? - a\n  : b", "&x a: !t b\n...\n%YAML 1.2\n---",
+  " -\n---", " -\n...", " a:\n  - b\n---", " - -\n---\n", " ?\n---"]
+def g2 : Bool := (tally named).2.2 == (0, 0, 0)
+def g3 : Bool := [tally P264.parserProbes, tally P260.probes, tally P260.corpus, tally P260.gridRows].all (·.2.2 == (0, 0, 0))
+/-- the lemma applies to every scan -/
+example (input : String) (ts : Array (Positioned YamlToken)) (h : scanFiltered input = .ok ts) :
+    L4YAML.Proofs.StreamShape.BlocksClosed ts := L4YAML.Proofs.StreamShape.scanFiltered_BlocksClosed input ts h
+end P819
+/-! Item 821: `scanFiltered` puts no two anchors and no two tags next to each other
+(`scanFiltered_PropsShaped`); a repeat across a line break is refused unless a `:` fills the key slot. -/
+namespace P821
+open L4YAML L4YAML.Scanner
+open L4YAML.Proofs.PropsAdjacent
+def a : YamlToken := .scalar "a" .plain
+def an : YamlToken := .anchor "x"
+def tg : YamlToken := .tag "!" "t"
+/-- the list reading refuses a repeat, also across placeholders, and takes mixed runs and a filled slot -/
+def g1 : Bool :=
+  !cl 0 [an, an, a] && !cl 0 [tg, tg, a] && !cl 0 [an, .placeholder, .placeholder, an, a] &&
+  !cl 0 [an, tg, .placeholder, tg] && cl 0 [] && cl 0 [an] && cl 0 [an, tg, a] && cl 0 [tg, an, a] &&
+  cl 0 [an, .key, an, a, .value] && cl 0 [an, a, an, a] && cl 0 (ML (some 1) [an, .placeholder, .placeholder, an, a])
+/-- an adjacent repeat in the scanner's output; refused inputs count as none -/
+def repeats (input : String) : Bool :=
+  match scanFiltered input with
+  | .ok ts => !cl 0 (ts.toList.map (·.val))
+  | .error _ => false
+def accepted (input : String) : Bool := match scanFiltered input with | .ok _ => true | .error _ => false
+/-- repeats on one line and across a break, mixed runs, behind `-`, `?`, a key, in and in front of a flow
+collection, a slot filled by `:`, markers, directives -/
+def named : List (String × Bool) := [("", true), ("&a x", true), ("&a &b x", false), ("!a !b x", false),
+  ("&a !t &b x", false), ("&a !t\n&b x", false), ("&a\n&b x", false), ("!a\n!b x", false), ("&a\n&b x: y", true),
+  ("!a\n!b x: y", true), ("&a !t\n&b !u x: y", true), ("- &a\n  &b x", false), ("- &a\n  &b x: y", true),
+  ("? &a\n  &b x", false), ("k: &a\n  &b x", false), ("k: &a\n  &b x: y", true), ("[&a &b x]", false),
+  ("[&a\n&b x]", false), ("&a\n&b [x]", false), ("&a\n&b [x]: y", true), ("&a [&b x]", true), ("&a\n---\n&b x", true),
+  ("&a\n...\n&b x", true), ("%YAML 1.2\n---\n&a\n&b x: y", true), ("&a x\n&b y", true), ("&a\n&b", false)]
+def g2 : Bool := named.all fun (i, ok) => accepted i == ok && !repeats i
+def g3 : Bool := [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords].all (·.all (!repeats ·))
+/-- the lemma applies to every scan, and the parser's acceptance then gives the token grammar -/
+example (input : String) (ts : Array (Positioned YamlToken)) (h : scanFiltered input = .ok ts) :
+    L4YAML.Proofs.StreamShape.PropsShaped ts := L4YAML.Proofs.StreamShape.scanFiltered_PropsShaped input ts h
+example (input : String) (ts : Array (Positioned YamlToken)) (docs : Array YamlDocument)
+    (h : scanFiltered input = .ok ts) (hp : L4YAML.TokenParser.parseStream ts = .ok docs) :
+    L4YAML.Proofs.TokenGrammar.TokenGrammar ts := L4YAML.Proofs.StreamShape.tokenGrammar_of_scan_accepted h hp
+end P821
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
   check state "P815 G2 11 boundary token arrays with every premise: accepted and paid" P815.g2
   check state "P815 G3 the probes and the corpus: 774 scanned, no premise fails, no accepted row owed" P815.g3
   check state "P815 G4 the words and the grid: 12648 scanned, no premise fails, no accepted row owed" P815.g4
+  check state "P819 G1 the balance statement refuses a block end at depth 0, a boundary in an open collection and an open end" P819.g1
+  check state "P819 G2 26 named inputs: every scanner state has the stack's depth and clean saved keys, every scan is closed" P819.g2
+  check state "P819 G3 the probes, the corpus and the grid: no state off, no scan not closed" P819.g3
+  check state "P821 G1 the list reading refuses a repeat across placeholders and takes mixed runs and a filled slot" P821.g1
+  check state "P821 G2 26 named inputs: accepted or refused as listed, no accepted scan repeats a property" P821.g2
+  check state "P821 G3 the probes, the corpus, the grid and the words: no scan repeats a property" P821.g3
 end P815Test
 
 /-! Item 817: a column-0 `---` / `...` ends the document at any indentation; the dedent check keeps
