@@ -52875,12 +52875,13 @@ def witnessCases : List (String × Bool) :=
     ["", " v", " v" ++ nl ++ ": w"].map fun tail =>
       ("?" ++ nl ++ String.ofList (List.replicate (n+1) ' ') ++ ":" ++ tail, true)) ++
   ((List.range 32).map fun n => ("\"" ++ String.singleton (Char.ofNat n) ++ "\"", [9,10,13].contains n)) ++
+  ((List.range 32).map fun n => ("'" ++ String.singleton (Char.ofNat n) ++ "'", [9,10,13].contains n)) ++
   [("\"\\UFFFFFFFF\"",false),("\"\\U00110000\"",false),("\"\\U0010FFFF\"",true),
    ("\"\\uD800\"",false),("\"\\uDFFF\"",false),("\"\\uD7FF\"",true),("\"\\uE000\"",true),
    ("!<a>:x",false),("? a\n b: c",false),(": ! :",false),(": []:",false),("!<a> :",true)]
 
 def witnessChecks : Bool :=
-  witnessCases.length == 136 && witnessCases.all fun (i, expected) =>
+  witnessCases.length == 168 && witnessCases.all fun (i, expected) =>
     let ok {α : Type} (r : Except ScanError α) : Bool := match r with | .ok _ => true | .error _ => false
     ok (L4YAML.Scanner.scan i) == expected &&
     ok (L4YAML.Scanner.Indexed.ScannerStateIx.scanIx i) == expected &&
@@ -52890,7 +52891,7 @@ def witnessChecks : Bool :=
 end P828
 namespace P828Test
 def testForward (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P828 quoted scalars and empty keys: both scanners and parsers on 136 inputs" P828.witnessChecks
+  check state "P828 quoted scalars and empty keys: both scanners and parsers on 168 inputs" P828.witnessChecks
   check state "P828 G1 39 raised constructors, one or more named inputs each, every input refused with its constructor; none for 43" P828.g1
   check state "P828 G2 the twin of `refused_of_scan`: on 49 named inputs and item 794's, the scan's refusal is a step's or the end's" P828.g2
   check state "P828 G3 fuel: 26 named inputs refused at the seed, 9 after one step, 6 after two, 5 later, 3 at the end" (P828.g3 == [26, 9, 6, 5, 3])

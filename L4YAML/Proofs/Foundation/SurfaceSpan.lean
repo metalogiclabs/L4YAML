@@ -349,7 +349,7 @@ lemma scDoubleQuoted_suffix {n : Nat} {c : YamlContext} {a b : SurfPos}
 lemma snbSingleChar_suffix {a b : SurfPos} (h : SNbSingleChar a b) :
     b.chars <:+ a.chars := by
   match h with
-  | .plain c rest _ _ _ => exact List.suffix_cons c rest
+  | .plain c rest _ _ _ _ => exact List.suffix_cons c rest
   | .escapedQuote rest _ => exact List.suffix_append ['\'', '\''] rest
 
 lemma snbSingleOneLine_suffix {a b : SurfPos} (h : SNbSingleOneLine a b) :

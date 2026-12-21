@@ -791,6 +791,7 @@ lemma collectSingleQuotedLoop_prod (sc : ScannerState) (sp : SurfPos)
           have h_sq_char : SNbSingleChar ⟨c :: rest, sc.col⟩ ⟨rest, sc.col + 1⟩ :=
             SNbSingleChar.plain c rest sc.col
               (not_lineBreak_bool_to_prop hne_lb) hne_sq
+                ((isNbJson_iff c).mp (by simpa using hne_ctrl))
           exact ⟨sp_body, sp_close,
                  SNbSingleMultiLine_prepend _ _ _ h_sq_char h_body,
                  h_glit, h_pb, h_corr⟩
@@ -3533,7 +3534,7 @@ lemma collectSingleQuotedLoop_oneLine_prod (sc : ScannerState) (sp : SurfPos)
               omega
       · split at hok
         · simp at hok
-        · rename_i hne_lb _
+        · rename_i hne_lb hne_ctrl
           have h_not_nl : c ≠ '\n' := not_isLineBreak_not_newline c hne_lb
           have h_not_cr : c ≠ '\r' := not_isLineBreak_not_cr c hne_lb
           have hcorr_adv :=
@@ -3545,6 +3546,7 @@ lemma collectSingleQuotedLoop_oneLine_prod (sc : ScannerState) (sp : SurfPos)
           have h_sq_char : SNbSingleChar ⟨c :: rest, sc.col⟩ ⟨rest, sc.col + 1⟩ :=
             SNbSingleChar.plain c rest sc.col
               (not_lineBreak_bool_to_prop hne_lb) hne_sq
+                ((isNbJson_iff c).mp (by simpa using hne_ctrl))
           exact ⟨sp_body, sp_close,
                  GStar.cons _ ⟨rest, sc.col + 1⟩ sp_body h_sq_char h_body,
                  h_glit, h_corr⟩

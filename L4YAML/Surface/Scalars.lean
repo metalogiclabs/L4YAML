@@ -180,7 +180,7 @@ inductive SCDoubleQuoted : Nat → L4YAML.YamlContext → SurfPos → SurfPos �
 @[yaml_spec "7.3.2" 118 "nb-single-char disjunct (nb-json - c-single-quote)"]
 inductive SNbSingleChar : SurfPos → SurfPos → Prop where
   | plain (c : Char) (rest : List Char) (col : Nat)
-      (hNotBreak : ¬isLineBreakProp c) (hNotSq : c ≠ '\'') :
+      (hNotBreak : ¬isLineBreakProp c) (hNotSq : c ≠ '\'') (hJson : isNbJsonProp c) :
       SNbSingleChar ⟨c :: rest, col⟩ ⟨rest, col + 1⟩
   | escapedQuote (rest : List Char) (col : Nat) :
       SNbSingleChar ⟨'\'' :: '\'' :: rest, col⟩ ⟨rest, col + 2⟩

@@ -663,7 +663,8 @@ lemma collectSingleQuotedLoop_prod_at (n : Nat) (sc0 : ScannerState) (sp0 : Surf
           exact ⟨sp_body, sp_close,
             SNbSingleMultiLine_prepend_at n _ _ _
               (SNbSingleChar.plain c rest sc0.col
-                (not_lineBreak_bool_to_prop hne_lb) hne_sq) h_body,
+                (not_lineBreak_bool_to_prop hne_lb) hne_sq
+                ((isNbJson_iff c).mp (by simpa using hne_ctrl))) h_body,
             h_glit, h_corr⟩
 
 /-! ## §6 The scan-level wrappers -/

@@ -551,7 +551,7 @@ lemma SQCharOk.toSNbSingleChar {s s' : SurfPos} (h : SQCharOk s s') : SNbSingleC
     exact .plain c rest col (fun hb => by
       rcases hb with hb | hb
       · exact isNbJson_ne_lf hJ (by simpa [isLineFeedProp] using hb)
-      · exact isNbJson_ne_cr hJ (by simpa [isCarriageReturnProp] using hb)) hSq
+      · exact isNbJson_ne_cr hJ (by simpa [isCarriageReturnProp] using hb)) hSq hJ
   | escapedQuote rest col => exact .escapedQuote rest col
 
 lemma SQCharOk.length_lt {s s' : SurfPos} (h : SQCharOk s s') : s'.chars.length < s.chars.length := by

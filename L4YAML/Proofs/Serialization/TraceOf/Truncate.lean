@@ -574,7 +574,7 @@ lemma scDoubleQuoted_cut {n : Nat} {c : YamlContext} {t : Nat} {s m : SurfPos}
 lemma snbSingleChar_cut : Tr SNbSingleChar := by
   intro t s m h ht _
   match h with
-  | .plain c rest col h1 h2 => rw [cut_cons (col' := col + 1) ht]; exact .plain c _ col h1 h2
+  | .plain c rest col h1 h2 hj => rw [cut_cons (col' := col + 1) ht]; exact .plain c _ col h1 h2 hj
   | .escapedQuote rest col =>
     show SNbSingleChar (cut t ⟨['\'', '\''] ++ rest, col⟩) _
     rw [cut_append (col' := col + 2) ht]; exact .escapedQuote _ col

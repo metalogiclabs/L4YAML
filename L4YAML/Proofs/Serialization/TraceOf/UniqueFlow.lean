@@ -778,7 +778,7 @@ lemma sqScanP_ws : WsInv sqScanP := by
 
 lemma sqChar_scan {a m : SurfPos} (h : SNbSingleChar a m) : sqScanP a = sqScanP m := by
   cases h with
-  | plain c rest col hb hsq =>
+  | plain c rest col hb hsq _ =>
     have hb' := not_break_iff.mp hb
     simp [sqScanP, sqScan, hsq, hb']
   | escapedQuote rest col => simp [sqScanP, sqScan]
