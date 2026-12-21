@@ -162,7 +162,7 @@ jobs:
           LEAN
           lake env lean "$RUNNER_TEMP/Verify.lean" 2>&1 | tee witness.log
           test "$(tr -d "[:space:]" < witness.log | grep -Fo "dependsonaxioms:[propext,Classical.choice,Quot.sound]" | wc -l)" = 6
-          grep -Fx "'surfaceReading' depends on axioms: [propext, Quot.sound]" witness.log
+          grep -Fx "'surfaceReading' does not depend on any axioms" witness.log
           lake exe adversarialinstantiation > adversarial.log 2>&1
           tail -10 adversarial.log
       - name: Discover and test threshold
