@@ -1,4 +1,5 @@
 import Lean
+import Tests.Guards.Proofs.TraceReplay
 import L4YAML.Proofs.Serialization.TraceOf.Converse
 import Tests.Guards.Proofs.ScanRaised
 
@@ -34,8 +35,9 @@ PAID when `leafPayers` names a declaration whose type is the leaf's statement (c
 `isDefEq`, with no `sorryAx`), and REFUTED when `leafRefuters` names a proof of its negation.  A
 refuted leaf stays open: its statement must change before it can be paid.  Item 787 refuted `verdict`
 at `?- *x` (the parser's one plain scalar, read by the trace grammar as an explicit key holding the
-alias `*x`); PR #649's blank after a block `?` removed that trace and the refuter with it.  No
-refuter today is not a proof: `verdict` is open.
+alias `*x`); PR #649's blank after a block `?` removed that trace and the refuter with it.  `verdict`
+remains open. After item 808, the remaining item 794 witnesses refute three `scans` leaves
+without removing any open obligation.
 -/
 
 namespace L4YAML.Tests.Guards.IffGapCensus
@@ -145,11 +147,13 @@ def leafPayers : List (String × Name) :=
   [("scans.8", ``scansAt_8), ("scans.11", ``scansAt_11), ("scans.27", ``scansAt_27), ("scans.28", ``scansAt_28),
    ("scans.29", ``scansAt_29), ("scans.31", ``scansAt_31), ("scans.39", ``scansAt_39)]
 
+open _root_.Tests.TraceEnum.Replay in
 /-- `(leaf, the declaration that proves its negation)`. -/
-def leafRefuters : List (String × Name) := []
+def leafRefuters : List (String × Name) :=
+  [("scans.30", ``scans_30), ("scans.35", ``scans_35), ("scans.42", ``scans_42)]
 
 def expectedLeaves : String :=
-  "leaves=97 paid=7 open=90 refuted=0 scans=7/47 shape=0/48 trace=0/1 verdict=0/1"
+  "leaves=97 paid=7 open=90 refuted=3 scans=7/47 shape=0/48 trace=0/1 verdict=0/1"
 
 open Meta in
 run_cmd do
