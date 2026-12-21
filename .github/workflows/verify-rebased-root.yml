@@ -1,0 +1,47 @@
+name: Verify rebased 656 against 674
+on:
+  push:
+    branches: [ci/verify-rebased-root]
+permissions:
+  contents: read
+jobs:
+  recheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: d7608f09194e3cadc38cff174deab5b6aa0f08cc
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Match all pinned source versions
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^{tree})" = "e51ad09e0f5231fc5b1e3a747fcf1e5e12777208"
+          test "$(git rev-parse HEAD^^)" = "70b876d97dc116b01987a052d9ce7e4bbfea7fd5"
+          for ref in 83f858eb49206649ba29d48c67d2ea4de7e7faf4 a41852435f28b46e4e1f4f378219f56a59ff0d1a b5f05e576c6977ce9b3f3becbb1d78613058e9bf; do
+            git cat-file -e "$ref^{commit}" || git fetch --depth=1 https://github.com/nasa-jpl/L4YAML.git "$ref"
+          done
+          python3 Research/RootTab/verify.py
+      - name: Replay strict inclusion, guard equivalence and well-formedness
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          elan toolchain install "$(cat lean-toolchain)"
+          lake build +Tests.Guards.Proofs.RootBlockIndent +L4YAML.Parser.Composition > build.log 2>&1 || { tail -60 build.log; exit 1; }
+          for module in Comparison Rebased; do
+            lake env lean Research/RootTab/$module.lean | tee -a profiles.log
+          done
+          python3 - <<'PY'
+          import re
+          profiles = re.findall(r"depends on axioms:\s*\[([^\]]*)\]",open("profiles.log").read())
+          assert len(profiles) == 6
+          for p in profiles:
+              assert {v.strip() for v in p.split(",")} == {"propext","Classical.choice","Quot.sound"}
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: rebased-trace-equality
+          path: '*.log'
