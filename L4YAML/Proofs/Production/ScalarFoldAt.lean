@@ -537,7 +537,8 @@ lemma collectDoubleQuotedLoop_prod_at (n : Nat) (sc0 : ScannerState) (sp0 : Surf
           exact ⟨sp_body, sp_close,
             SNbDoubleMultiLine_prepend_at n _ _ _
               (SNbDoubleChar.plain c rest sc.col
-                (not_lineBreak_bool_to_prop hne_lb) hne_bs hne_dq) h_body,
+                (not_lineBreak_bool_to_prop hne_lb) hne_bs hne_dq
+                ((L4YAML.CharPredicates.isNbJson_iff c).mp (by simpa using hne_ctrl))) h_body,
             h_glit, h_corr⟩
 
 /-! ## §5 The single-quoted body at `n` -/

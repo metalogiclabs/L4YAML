@@ -87,7 +87,7 @@ example : SCDoubleQuoted 2 .flowOut ⟨['"', 'a', '"'], 4⟩ ⟨[], 7⟩ :=
   SCDoubleQuoted.mk 2 .flowOut _ _ _ _ (GLit.mk _ 4)
     (SNbDoubleMultiLine.single 2 _ _
       (GStar.cons _ _ _
-        (SNbDoubleChar.plain 'a' _ 5 (by decide) (by decide) (by decide))
+        (SNbDoubleChar.plain 'a' _ 5 (by decide) (by decide) (by decide) (by decide))
         (GStar.nil _)))
     (GLit.mk _ 6)
 

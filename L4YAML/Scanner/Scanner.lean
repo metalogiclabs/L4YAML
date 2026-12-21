@@ -361,7 +361,10 @@ def propertyFollowerOk (s : ScannerState) : Bool :=
     `if`. -/
 def propertyScanFollowerOk (r : Except ScanError ScannerState) : Bool :=
   match r with
-  | .ok s' => propertyFollowerOk s'
+  | .ok s' => propertyFollowerOk s' ||
+      (s'.peek? == some ':' && match s'.peekAt? 1 with
+        | none => true
+        | some n => isBlankBool n)
   | .error _ => true
 
 /-- §5.6 [39]: the tag a property scan just emitted has no malformed `%` escape

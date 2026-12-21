@@ -258,7 +258,9 @@ def scanValueClearKey (s : ScannerState) : ScannerState :=
     --     implicit key inside the explicit key's content per §8.2.2 [196]:
     --     `? : x` → explicit key is the compact mapping {"":"x"}.
     if s.simpleKey.possible && s.simpleKey.pos.offset == s.offset
-        && s.line != ekLine then
+        && s.line != ekLine
+        -- A deeper empty key starts a nested block mapping inside the explicit key.
+        && (s.inFlow || (s.col : Int) ≤ s.currentIndent) then
       { s with simpleKey := { possible := false } }
     -- (2) Clear cross-line simple key from the `?` line: content on the
     --     `?` line is the explicit key's node, not an implicit key to be

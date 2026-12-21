@@ -269,31 +269,21 @@ lemma noflow_of_fl0 {s : ScannerState} (h : s.flowLevel = 0) : s.inFlow = false 
   unfold ScannerState.inFlow; rw [h]; rfl
 
 /-- What the scanner lets follow a park at an indicator or a property: nothing,
-    a blank, or a flow-entry close.  Never `#`, never `[`/`{`. -/
+    a blank, a flow-entry close, or a delimited value indicator.  Never `#`, never `[`/`{`. -/
 def NextIsSep (s : ScannerState) : Prop :=
   match s.peek? with
   | none => True
-  | some ch => (isBlankBool ch || ch == ',' || ch == ']' || ch == '}') = true
+  | some ch => (isBlankBool ch || ch == ',' || ch == ']' || ch == '}') = true ∨
+      (ch = ':' ∧ (match s.peekAt? 1 with | none => true | some n => isBlankBool n) = true)
 
 lemma NextIsSep.gate {s : ScannerState} (h : NextIsSep s) :
     ¬ (CommentOk s ∧ s.peek? = some '#') := by
-  intro hh; unfold NextIsSep at h; rw [hh.2] at h; exact absurd h (by decide)
+  intro hh; unfold NextIsSep at h; rw [hh.2] at h; simp [isBlankBool, isWhiteSpaceBool, isLineBreakBool, isSpaceBool, isTabBool, isLineFeedBool, isCarriageReturnBool] at h
 
 lemma NextIsSep.not_open {s : ScannerState} {c : Char} (h : NextIsSep s)
     (hpk : s.peek? = some c) (hc : c = '[' ∨ c = '{') : False := by
   unfold NextIsSep at h; rw [hpk] at h
-  rcases hc with rfl | rfl <;> exact absurd h (by decide)
-
-/-- B3: a content char (not blank, break or flow indicator) cannot follow where
-    `NextIsSep` holds. -/
-lemma NextIsSep.not_content {s : ScannerState} {c : Char} (h : NextIsSep s)
-    (hpk : s.peek? = some c)
-    (hc : (isBlankBool c || isLineBreakBool c || isFlowIndicatorBool c) = false) : False := by
-  unfold NextIsSep at h; rw [hpk] at h
-  simp only [isFlowIndicatorBool, Bool.or_eq_false_iff, Bool.or_eq_true, beq_iff_eq,
-    decide_eq_false_iff_not, List.mem_cons, List.mem_nil_iff, or_false, not_or] at hc h
-  obtain ⟨⟨hb, -⟩, hc1, -, hc3, -, hc5⟩ := hc
-  simp [hb, hc1, hc3, hc5] at h
+  rcases hc with rfl | rfl <;> simp [isBlankBool, isWhiteSpaceBool, isLineBreakBool, isSpaceBool, isTabBool, isLineFeedBool, isCarriageReturnBool] at h
 
 /-- N3: skipping to the end of a line parks on a break or at EOF. -/
 lemma nextIsSep_of_skipToEndOfLine (s : ScannerState) : NextIsSep (skipToEndOfLine s) := by
@@ -362,7 +352,20 @@ lemma NextIsSep.eps_col0 {sc t s' : ScannerState} {sp sp_prep : SurfPos} {c : Ch
   subst h_eq
   have hpk := peek_eq_of_corr_same hcorr hcorr_t hpeek
   unfold NextIsSep at hnext; rw [hpk] at hnext
-  exact dispatchContent_not_sep hnext hok
+  rcases hnext with h | ⟨rfl, h⟩
+  · exact dispatchContent_not_sep h hok
+  rw [L4YAML.Proofs.CouplingBridge.peekAt_of_corr hcorr 1,
+      ← L4YAML.Proofs.CouplingBridge.peekAt_of_corr hcorr_t 1] at h
+  have hn : canStartPlainScalarBool ':' (t.peekAt? 1) t.inFlow = false := by
+    cases hp : t.peekAt? 1 with
+    | none => rfl
+    | some n =>
+      rw [hp] at h
+      change isBlankBool n = true at h
+      rcases Bool.or_eq_true_iff.mp h with hw | hb
+      · simp [canStartPlainScalarBool, hw]
+      · simp [canStartPlainScalarBool, hb]
+  simp [scanNextToken_dispatchContent, hn] at hok
 
 /-- A flow open glued to a separator-expecting park is not what the scanner read. -/
 lemma eps_refuted_of_next {sc s_prep : ScannerState} {sp sp_prep : SurfPos} {c : Char}
@@ -397,7 +400,7 @@ lemma nextIsSep_of_propertyFollowerOk {s : ScannerState} (h : propertyFollowerOk
   · trivial
   · rename_i ch hpk
     unfold propertyFollowerOk at h; rw [hpk] at h
-    simpa [isBlankBool] using h
+    left; simpa [isBlankBool] using h
 
 /-- One char consumed past a blank-or-end lookahead: the next char is a separator. -/
 lemma nextIsSep_of_peekAt_one {s t : ScannerState} {c : Char} (hpk : s.peek? = some c)
@@ -34806,9 +34809,10 @@ lemma dispatchContent_anchor_peek {s s' : ScannerState}
 
 lemma dispatchContent_anchor_next {s s' : ScannerState}
     (hok : scanNextToken_dispatchContent s '&' = .ok s') : NextIsSep s' := by
-  have hn := nextIsSep_of_propertyFollowerOk (dispatchContent_anchor_followerOk hok)
-  unfold NextIsSep at hn ⊢
-  rw [dispatchContent_anchor_peek hok]; exact hn
+  apply nextIsSep_of_propertyFollowerOk
+  unfold propertyFollowerOk
+  rw [dispatchContent_anchor_peek hok]
+  exact dispatchContent_anchor_followerOk hok
 
 lemma dispatchContent_tag_next {s s' : ScannerState}
     (hok : scanNextToken_dispatchContent s '!' = .ok s') : NextIsSep s' := by
@@ -34827,10 +34831,14 @@ lemma dispatchContent_tag_next {s s' : ScannerState}
         | error => simp at hok
         | ok s_tag =>
           simp only [Except.ok.injEq] at hok; subst hok
-          apply nextIsSep_of_propertyFollowerOk
-          cases hp : propertyFollowerOk s_tag
-          · exfalso; apply hcond; simp [propertyScanOk, propertyScanFollowerOk, h_tag, hp]
-          · rfl
+          have hf : propertyScanFollowerOk (.ok s_tag) = true := by
+            cases hp : propertyScanFollowerOk (.ok s_tag)
+            · exfalso; apply hcond; simp [propertyScanOk, h_tag, hp]
+            · rfl
+          simp only [propertyScanFollowerOk, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at hf
+          rcases hf with hf | ⟨hp, hb⟩
+          · exact nextIsSep_of_propertyFollowerOk hf
+          · unfold NextIsSep; rw [hp]; exact .inr ⟨rfl, hb⟩
       · rename_i h_neq; exact absurd rfl h_neq
 
 /-- **A content park keeps `flag ∨ live`** (item 293): the dispatch state's key

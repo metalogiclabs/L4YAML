@@ -767,7 +767,9 @@ def scanValueClearKeyIx {input : String} (s : ScannerStateIx input) :
   | some ekLine =>
     if s.simpleKey.possible
         && s.simpleKey.cursor.pos.offset == s.cursor.pos.offset
-        && s.cursor.pos.line != ekLine then
+        && s.cursor.pos.line != ekLine
+        -- A deeper empty key starts a nested block mapping inside the explicit key.
+        && (s.inFlow || (s.cursor.pos.col : Int) ≤ s.currentIndent) then
       { s with simpleKey := { cursor := IxCursor.start input } }
     else if s.simpleKey.possible
         && s.simpleKey.cursor.pos.line == ekLine
@@ -1369,7 +1371,10 @@ def propertyFollowerOkIx {input : String} (c : IxCursor input) : Bool :=
 def propertyScanFollowerOkIx {input : String}
     (r : Except ScanError (ScannerStateIx input)) : Bool :=
   match r with
-  | .ok s' => propertyFollowerOkIx s'.cursor
+  | .ok s' => propertyFollowerOkIx s'.cursor ||
+      (s'.cursor.peek? == some ':' && match s'.peekAt? 1 with
+        | none => true
+        | some n => isBlankBool n)
   | .error _ => true
 
 /-- §5.6 [39]: the tag a property scan just emitted has no malformed `%` escape.

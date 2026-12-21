@@ -12428,6 +12428,33 @@ inductive ScanReach : ScannerState → ScannerState → Prop where
   | refl (a) : ScanReach a a
   | head {a t b} : scanNextToken a = .ok (some t) → ScanReach t b → ScanReach a b
 
+/-- Section 7.7, trace leg. Every visited state of a successful scan has a
+successful continuation producing exactly the original array, including placeholders. -/
+lemma ScanPrefix.continuation {input : String} {s : ScannerState}
+    {tokens : Array (Positioned YamlToken)} (p : ScanPrefix input s)
+    (hs : scan input = .ok tokens) : ∃ fuel, scanLoop s fuel = .ok tokens := by
+  induction p with
+  | seed => exact ⟨(input.utf8ByteSize + 1) * 4, hs⟩
+  | step _ h ih =>
+    obtain ⟨fuel, hf⟩ := ih
+    cases fuel with
+    | zero => simp [scanLoop] at hf
+    | succ n => exact ⟨n, by simpa only [scanLoop, h] using hf⟩
+
+/-- A later forced error rules out an earlier prefix, regardless of how
+many steps separate the two. Used for both content and flow closes. -/
+lemma ScanPrefix.no_later_error {input : String} {s t : ScannerState}
+    {tokens : Array (Positioned YamlToken)} (p : ScanPrefix input s)
+    (hs : scan input = .ok tokens) (r : ScanReach s t) (e : ScanError) :
+    scanNextToken t ≠ .error e := by
+  have pt : ScanPrefix input t := by
+    induction r with
+    | refl => exact p
+    | head h _ ih => exact ih (p.step h)
+  obtain ⟨fuel, hf⟩ := pt.continuation hs
+  intro he
+  cases fuel <;> simp [scanLoop, he] at hf
+
 lemma ScanReach.tail {a b t : ScannerState} (h : ScanReach a b) (h_ok : scanNextToken b = .ok (some t)) :
     ScanReach a t := by
   induction h with
@@ -12980,6 +13007,28 @@ lemma KeyOpenPath.split (P : ScannerState → Prop) {input : String} {sc : Scann
 /-- `PropAheadFree` behind a base close. -/
 @[expose] def SideCloseAhead (input : String) : Prop :=
   ∀ sc s', CloseStep input sc s' → PropAheadFree ⟨input.toList, 0⟩ s'
+
+/-- Either kind of key step can be discharged by a later refusal.
+The two local obligations are to produce the key or exhibit that refusal. -/
+lemma keySides_of_later_error {input : String} {tokens : Array (Positioned YamlToken)}
+    (hs : scan input = .ok tokens)
+    (base : ∀ sc s' s_prep c, BaseStep input sc s' → s'.flowLevel = 0 →
+      scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
+      s'.simpleKeyAllowed = false →
+      KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c → (PropLast sc → PropOwed sc s_prep s' c) →
+      PropColonKey ⟨input.toList, 0⟩ s' ∨ ∃ t e, ScanReach s' t ∧ scanNextToken t = .error e)
+    (close : ∀ sc s', CloseStep input sc s' → KeyOpenPathOn (fun p => ¬ ValueLineOpen p) input sc →
+      PropColonKey ⟨input.toList, 0⟩ s' ∨ ∃ t e, ScanReach s' t ∧ scanNextToken t = .error e) :
+    SideKey input ∧ SideCloseKeyRest input := by
+  constructor
+  · intro sc s' prep c step hz hp hc hk ho hr
+    rcases base sc s' prep c step hz hp hc hk ho hr with h | ⟨t, e, r, he⟩
+    · exact h
+    · exact ((step.2.2.1.step step.1).no_later_error hs r e he).elim
+  · intro sc s' step path
+    rcases close sc s' step path with h | ⟨t, e, r, he⟩
+    · exact h
+    · exact ((step.2.2.2.1.step step.1).no_later_error hs r e he).elim
 
 /-- **The sides of `FramesColonGap`** (item 790): the closed list. -/
 structure TraceSides (input : String) : Prop where

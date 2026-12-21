@@ -280,12 +280,12 @@ lemma DQCharOk.toSNbDoubleChar {s s' : SurfPos} (h : DQCharOk s s') : SNbDoubleC
     exact .plain c rest col (fun hb => by
       rcases hb with hb | hb
       · exact isNbJson_ne_lf hJ (by simpa [isLineFeedProp] using hb)
-      · exact isNbJson_ne_cr hJ (by simpa [isCarriageReturnProp] using hb)) hBs hDq
+      · exact isNbJson_ne_cr hJ (by simpa [isCarriageReturnProp] using hb)) hBs hDq hJ
   | escape ec rest col hV => exact .escape ec rest col hV
   | hexEscape2 rest col h1 h2 x1 x2 _ => exact .hexEscape2 rest col h1 h2 x1 x2
-  | hexEscape4 rest col h1 h2 h3 h4 x1 x2 x3 x4 _ => exact .hexEscape4 rest col h1 h2 h3 h4 x1 x2 x3 x4
-  | hexEscape8 rest col h1 h2 h3 h4 h5 h6 h7 h8 x1 x2 x3 x4 x5 x6 x7 x8 _ =>
-    exact .hexEscape8 rest col h1 h2 h3 h4 h5 h6 h7 h8 x1 x2 x3 x4 x5 x6 x7 x8
+  | hexEscape4 rest col h1 h2 h3 h4 x1 x2 x3 x4 hv => exact .hexEscape4 rest col h1 h2 h3 h4 x1 x2 x3 x4 hv
+  | hexEscape8 rest col h1 h2 h3 h4 h5 h6 h7 h8 x1 x2 x3 x4 x5 x6 x7 x8 hv =>
+    exact .hexEscape8 rest col h1 h2 h3 h4 h5 h6 h7 h8 x1 x2 x3 x4 x5 x6 x7 x8 hv
 
 lemma DQCharOk.length_lt {s s' : SurfPos} (h : DQCharOk s s') : s'.chars.length < s.chars.length := by
   cases h <;> simp only [List.length_cons] <;> omega
