@@ -34,3 +34,14 @@ for n, ref in refs.items():
         assert chunk in old, (n, chunk[:65])
     assert node[node.index("  inductive TImplicitKey"):] == Path(d+"Node.lean").read_text().split("  /-- Event-annotated `SImplicitKey`. -/\n")[1]
     print(n, ref, "declarations match")
+
+current = "b5f05e576c6977ce9b3f3becbb1d78613058e9bf"
+base = "1635610d85924a5c658969dd933a37f22f268424"
+snapshot = Path(__file__).with_name("Rebased.lean").read_text()
+cur = show(current, d + "Document.lean")
+assert cur == show(refs["656"], d + "Document.lean")
+assert section(cur, "def TraceOf (input", "\n\n").replace("def TraceOf ", "def Trace656 ") in snapshot
+changed = subprocess.check_output(["git", "diff", "--name-only", base, current, "--", "L4YAML"],text=True)
+assert set(changed.splitlines()) == {d+x+".lean" for x in ["Document", "StreamBridge", "UniqueStream"]}
+assert section(cur, "def TLDirective :", "\n\nopen L4YAML.Scanner") in show(base, d + "Document.lean")
+print("656 rebased", current, "identical stream constructors and explicit guard")
