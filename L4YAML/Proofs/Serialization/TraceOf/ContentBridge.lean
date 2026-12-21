@@ -679,7 +679,6 @@ lemma contentLead_of_interior {sc s_prep s_ad s' : ScannerState} {c : Char} {d :
   have h_peek : sp_prep = sp_scan → sc.peek? = some c := fun heq =>
     L4YAML.Proofs.StreamAccum.peek_of_corr_pair h_corr hcorr_prep heq hpeek_prep
   have h_glue := L4YAML.Proofs.StreamAccum.content_not_glue h_dispatch
-  have hgpos := L4YAML.Proofs.StreamAccum.InteriorGap.col_pos h_gap
   cases h_gap with
   | white h_ws h_sync h_colon h_col0 h_gate h_free h_q h_sepk =>
     have h_tail : ∀ kj, tailOf sc.tokens ≠ .value kj := by
@@ -719,8 +718,7 @@ lemma contentLead_of_interior {sc s_prep s_ad s' : ScannerState} {c : Char} {d :
     rcases (h_lead_at m).resolve_right (fun h => h hm) with h | ⟨h1, -⟩
     · exact h
     · have hp := L4YAML.Proofs.StreamAccum.peek_eq_of_corr_same hcorr_ad hcorr_prep hpeek_prep
-      have hz := L4YAML.Proofs.StreamAccum.NextIsSep.eps_col0 h_next h_corr hcorr_ad hp h_dispatch h1.symm
-      exact absurd hz (Nat.ne_of_gt hgpos)
+      exact (h_next.not_content h_corr hcorr_ad hp h_dispatch h1.symm).elim
 
 /-! ## §6 The K caller — the content step on the T flow stack (item 487)
 

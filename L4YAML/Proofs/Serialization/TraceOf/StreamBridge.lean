@@ -11357,11 +11357,11 @@ before the `:`, and the key's state on the wrong side of the key's column. -/
         ¬ (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent))
 
 /-- `ColonOwed`'s side on a pending `?` (item 822): right of the top level, a `?` pending on another
-line, and no key the `:` can read (saved at the `:`, none possible, or saved on the `?`'s line). -/
+line, and no key the `:` can read (none possible, or saved on the `?`'s line). -/
 @[expose] def ColonExplicitSide (s_prep : ScannerState) : Prop :=
   s_prep.currentIndent < (s_prep.col : Int) ∧
     ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line ∧
-      (s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
+      (s_prep.simpleKey.possible = false ∨
         s_prep.simpleKey.pos.line = l)
 
 /-- `ColonOwed`'s side on a line start (item 827): right of the top level, the key not saved at the
@@ -11376,12 +11376,13 @@ possible. -/
   s_prep.currentIndent < (s_prep.col : Int) ∧ ColonOpenResidue sp_start sc s_prep ∧
     s_prep.simpleKey.possible = false
 
-/-- `ColonOwed`'s other sides (items 820, 822, 827, 829). -/
+/-- `ColonOwed`'s other sides including a fresh nested mapping under a pending `?`. -/
 @[expose] def ColonOwedRest (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
   ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
       (StayResidue sp_start sc s_prep ':' ∨ ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks ∨
         levelsOf s_prep = FrameLevel.seq s_prep.col :: FrameLevel.map s_prep.col :: ks)) ∨
-    (s_prep.currentIndent < (s_prep.col : Int) ∧ ColonOpenResidue sp_start sc s_prep ∧
+    (s_prep.currentIndent < (s_prep.col : Int) ∧
+      (ColonOpenResidue sp_start sc s_prep ∨ ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) ∧
       s_prep.simpleKey.pos.offset = s_prep.offset)
 
 lemma ColonOwed.split {sp_start : SurfPos} {sc s_prep : ScannerState} (h : ColonOwed sp_start sc s_prep) :
@@ -11389,9 +11390,11 @@ lemma ColonOwed.split {sp_start : SurfPos} {sc s_prep : ScannerState} (h : Colon
       ColonNoKeySide sp_start sc s_prep ∨ ColonOwedRest sp_start sc s_prep := by
   rcases h with h | ⟨hr, ⟨h, h' | h'⟩ | h | h | h | h⟩
   · exact .inr (.inr (.inr (.inr (.inl h))))
-  · exact .inr (.inr (.inr (.inr (.inr ⟨hr, h, h'⟩))))
+  · exact .inr (.inr (.inr (.inr (.inr ⟨hr, .inl h, h'⟩))))
   · exact .inr (.inr (.inr (.inl ⟨hr, h, h'⟩)))
-  · exact .inr (.inl ⟨hr, h⟩)
+  · rcases h with ⟨l, he, hn, hoff | hk⟩
+    · exact .inr (.inr (.inr (.inr (.inr ⟨hr, .inr ⟨l, he, hn⟩, hoff⟩))))
+    · exact .inr (.inl ⟨hr, l, he, hn, hk⟩)
   · exact .inl ⟨hr, .inl h⟩
   · exact .inl ⟨hr, .inr h⟩
   · exact .inr (.inr (.inl ⟨hr, h⟩))
@@ -11401,8 +11404,9 @@ lemma ColonKeySide.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
   .inr ⟨h.1, h.2.elim (fun h => .inr (.inr (.inl h))) (fun h => .inr (.inr (.inr (.inl h))))⟩
 
 lemma ColonExplicitSide.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
-    (h : ColonExplicitSide s_prep) : ColonOwed sp_start sc s_prep :=
-  .inr ⟨h.1, .inr (.inl h.2)⟩
+    (h : ColonExplicitSide s_prep) : ColonOwed sp_start sc s_prep  := by
+  obtain ⟨hr,l,he,hn,hk⟩ := h
+  exact .inr ⟨hr, .inr (.inl ⟨l,he,hn,.inr hk⟩)⟩
 
 lemma ColonLineSide.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
     (h : ColonLineSide sc s_prep) : ColonOwed sp_start sc s_prep :=
@@ -11414,9 +11418,10 @@ lemma ColonNoKeySide.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
 
 lemma ColonOwedRest.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
     (h : ColonOwedRest sp_start sc s_prep) : ColonOwed sp_start sc s_prep := by
-  rcases h with h | ⟨hr, h, h'⟩
+  rcases h with h | ⟨hr, h | ⟨l,he,hn⟩, h'⟩
   · exact .inl h
   · exact .inr ⟨hr, .inl ⟨h, .inl h'⟩⟩
+  · exact .inr ⟨hr, .inr (.inl ⟨l,he,hn,.inl h'⟩)⟩
 
 /-- Outside a flow, a preprocess that ends with the key flag up saved its key at the cursor. -/
 lemma preprocess_fresh_of_flag {sc s_prep : ScannerState} {c : Char}
@@ -11481,13 +11486,12 @@ lemma validate_explicit_refused {t : ScannerState} {l : Nat} (hp : t.simpleKey.p
   have h2 : ((t.col : Int) != t.currentIndent) = true := by simp; omega
   simp [h1, h2] at h
 
-/-- **No block `:` right of the top level reads a key under a `?` pending on another line** (item
-822): `scanValueClearKey` clears a key saved at the `:` or on the `?`'s line, and with none possible
-`scanValueValidate` refuses the `:` off the `?`'s column. -/
+/-- A pending explicit key on another line excludes absent keys and keys saved
+on the explicit indicator's line. A fresh nested mapping remains possible. -/
 lemma colon_explicit_refused {s s' : ScannerState}
     (h : scanNextToken_dispatchBlockIndicators s ':' = .ok (some s')) (hnf : s.inFlow = false)
     (hr : s.currentIndent < (s.col : Int)) {l : Nat} (hek : s.explicitKeyLine = some l) (hl : l ≠ s.line)
-    (hk : s.simpleKey.pos.offset = s.offset ∨ s.simpleKey.possible = false ∨ s.simpleKey.pos.line = l) :
+    (hk : s.simpleKey.possible = false ∨ s.simpleKey.pos.line = l) :
     False := by
   have hv := L4YAML.Proofs.EntryBoundaryLayout.scanValue_ok_validate_ok
     (L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue h)
@@ -11504,8 +11508,7 @@ lemma colon_explicit_refused {s s' : ScannerState}
       have hl' : (s.line != l) = true := by simpa using fun e => hl e.symm
       unfold scanValueClearKey
       rw [hek]
-      rcases hk with hk | hk | hk
-      · simp [hpp, hk, hl']
+      rcases hk with hk | hk
       · rw [hpp] at hk; cases hk
       · simp only [hpp, hk, hl', hnf, Bool.true_and, beq_self_eq_true, Bool.not_false, Bool.and_true]
         split <;> simp
@@ -11587,7 +11590,7 @@ lemma colonWalk_of_step {sc s_prep s' : ScannerState} (b : ScanBundle sc) (h0 : 
     have hci : sd.currentIndent = s_prep.currentIndent := by simp [ScannerState.currentIndent, hin]
     have hck : (scanValueClearKey sd).simpleKey = (scanValueClearKey s_prep).simpleKey := by
       unfold scanValueClearKey
-      rw [hek, hsk, hln, hof, show sd.inFlow = s_prep.inFlow by rw [hfl, h_noflow]]
+      rw [hek, hsk, hln, hof, hcl, hci, show sd.inFlow = s_prep.inFlow by rw [hfl, h_noflow]]
       repeat' split
       all_goals first | rfl | exact hsk
     have hkt : (scanValueClearKey sd).simpleKey.possible = true →
@@ -13065,25 +13068,75 @@ lemma KeyOpenPath.split (P : ScannerState → Prop) {input : String} {sc : Scann
 @[expose] def SideCloseAhead (input : String) : Prop :=
   ∀ sc s', CloseStep input sc s' → PropAheadFree ⟨input.toList, 0⟩ s'
 
+/-- A key parked inside a block value cannot become a key of a nested
+mapping on that line. A fresh key at the colon, or a cleared key, needs
+no frames. This depends only on the landing, regardless of the producer. -/
+lemma colonKey_of_parked {sp_start : SurfPos} {s : ScannerState}
+    (hz : s.flowLevel = 0)
+    (park : s.simpleKey.possible = false ∨ s.implicitValueLine = some s.simpleKey.pos.line) :
+    ColonKey sp_start s := by
+  intro q t hq hi
+  have hnf : q.inFlow = false := by
+    unfold ScannerState.inFlow
+    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hq, hz]; rfl
+  rcases L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape hq with h | h
+  · exact .inr (.inr (.inl (by rw [h.2]; rfl)))
+  by_cases hp : q.simpleKey.possible = false
+  · exact .inr (.inr (.inr (.inl hp)))
+  by_cases he : q.simpleKey.pos.offset = q.offset
+  · exact .inr (.inr (.inl he))
+  by_cases hx : ∃ l, q.explicitKeyLine = some l ∧ l ≠ q.line ∧ q.simpleKey.pos.line = l
+  · exact .inr (.inr (.inr (.inr hx)))
+  exfalso
+  have hk : KeyKept q := fun l hl =>
+    Classical.byContradiction fun hn => hx ⟨l, hl, fun h => hn (.inl h),
+      Classical.byContradiction fun h => hn (.inr ⟨he, h⟩)⟩
+  have hn := colon_key_line hi hnf (by simpa using hp) hk
+  have hv : q.implicitValueLine = some q.line := by
+    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_implicitValueLine _ _ _ hq, ← hn, h]
+    exact park.resolve_left (by rw [h] at hp; exact hp)
+  have hmain : ∀ sd : ScannerState, sd.implicitValueLine = q.implicitValueLine → sd.line = q.line →
+      sd.inFlow = false → scanNextToken_dispatchBlockIndicators sd ':' = .ok (some t) → False := by
+    intro sd h_i h_l h_f hdd
+    have := (L4YAML.Proofs.StreamAccum.scanValue_ok_sameLine_false
+      (L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue hdd) h_f).1
+    rw [h_i, h_l, hv] at this
+    simp at this
+  exact hmain _ (by split <;> rfl) (by split <;> rfl)
+    (by unfold ScannerState.inFlow at hnf ⊢; split <;> exact hnf) hi.2
+
 /-- Either kind of key step can be discharged by a later refusal.
-The two local obligations are to produce the key or exhibit that refusal. -/
+A missing key or a key saved on the implicit value line is handled locally.
+Only the remaining states need a key derivation or a later refusal. -/
 lemma keySides_of_later_error {input : String} {tokens : Array (Positioned YamlToken)}
     (hs : scan input = .ok tokens)
     (base : ∀ sc s' s_prep c, BaseStep input sc s' → s'.flowLevel = 0 →
       scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
       s'.simpleKeyAllowed = false →
       KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c → (PropLast sc → PropOwed sc s_prep s' c) →
+      s'.simpleKey.possible = true → s'.implicitValueLine ≠ some s'.simpleKey.pos.line →
       PropColonKey ⟨input.toList, 0⟩ s' ∨ ∃ t e, ScanReach s' t ∧ scanNextToken t = .error e)
     (close : ∀ sc s', CloseStep input sc s' → KeyOpenPathOn (fun p => ¬ ValueLineOpen p) input sc →
+      s'.simpleKey.possible = true → s'.implicitValueLine ≠ some s'.simpleKey.pos.line →
       PropColonKey ⟨input.toList, 0⟩ s' ∨ ∃ t e, ScanReach s' t ∧ scanNextToken t = .error e) :
     SideKey input ∧ SideCloseKeyRest input := by
   constructor
   · intro sc s' prep c step hz hp hc hk ho hr
-    rcases base sc s' prep c step hz hp hc hk ho hr with h | ⟨t, e, r, he⟩
+    by_cases h : s'.simpleKey.possible = false ∨ s'.implicitValueLine = some s'.simpleKey.pos.line
+    · exact .inr (colonKey_of_parked hz h)
+    have hpos : s'.simpleKey.possible = true := by
+      have : s'.simpleKey.possible ≠ false := fun he => h (.inl he)
+      simpa using this
+    rcases base sc s' prep c step hz hp hc hk ho hr hpos (fun he => h (.inr he)) with h | ⟨t, e, r, he⟩
     · exact h
     · exact ((step.2.2.1.step step.1).no_later_error hs r e he).elim
   · intro sc s' step path
-    rcases close sc s' step path with h | ⟨t, e, r, he⟩
+    by_cases h : s'.simpleKey.possible = false ∨ s'.implicitValueLine = some s'.simpleKey.pos.line
+    · exact .inr (colonKey_of_parked step.2.2.1 h)
+    have hpos : s'.simpleKey.possible = true := by
+      have : s'.simpleKey.possible ≠ false := fun he => h (.inl he)
+      simpa using this
+    rcases close sc s' step path hpos (fun he => h (.inr he)) with h | ⟨t, e, r, he⟩
     · exact h
     · exact ((step.2.2.2.1.step step.1).no_later_error hs r e he).elim
 

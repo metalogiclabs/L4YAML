@@ -344,11 +344,10 @@ lemma peek_eq_of_corr_same {s t : ScannerState} {sp : SurfPos} {c : Char}
 /-- N3: a park whose follower is a separator cannot be glued to the content the
     dispatcher just accepted — so an empty `[66]` there is refuted, which is what
     the hub's `nil → col 0` side condition asks for. -/
-lemma NextIsSep.eps_col0 {sc t s' : ScannerState} {sp sp_prep : SurfPos} {c : Char}
+lemma NextIsSep.not_content {sc t s' : ScannerState} {sp sp_prep : SurfPos} {c : Char}
     (hnext : NextIsSep sc) (hcorr : ScannerSurfCorr sc sp) (hcorr_t : ScannerSurfCorr t sp_prep)
     (hpeek : t.peek? = some c) (hok : scanNextToken_dispatchContent t c = .ok s')
-    (h_eq : sp = sp_prep) : sp.col = 0 := by
-  exfalso
+    (h_eq : sp = sp_prep) : False := by
   subst h_eq
   have hpk := peek_eq_of_corr_same hcorr hcorr_t hpeek
   unfold NextIsSep at hnext; rw [hpk] at hnext
@@ -366,6 +365,12 @@ lemma NextIsSep.eps_col0 {sc t s' : ScannerState} {sp sp_prep : SurfPos} {c : Ch
       · simp [canStartPlainScalarBool, hw]
       · simp [canStartPlainScalarBool, hb]
   simp [scanNextToken_dispatchContent, hn] at hok
+
+lemma NextIsSep.eps_col0 {sc t s' : ScannerState} {sp sp_prep : SurfPos} {c : Char}
+    (hnext : NextIsSep sc) (hcorr : ScannerSurfCorr sc sp) (hcorr_t : ScannerSurfCorr t sp_prep)
+    (hpeek : t.peek? = some c) (hok : scanNextToken_dispatchContent t c = .ok s')
+    (h_eq : sp = sp_prep) : sp.col = 0 := by
+  exact (hnext.not_content hcorr hcorr_t hpeek hok h_eq).elim
 
 /-- A flow open glued to a separator-expecting park is not what the scanner read. -/
 lemma eps_refuted_of_next {sc s_prep : ScannerState} {sp sp_prep : SurfPos} {c : Char}
@@ -43025,9 +43030,7 @@ lemma accum_step_content_core (sc : ScannerState)
       have h_sep_at : ∀ m, SSeparate m (inFlowCtx .flowOut) sp_scan sp_prep ∨
           ¬ (m ≤ minContentIndentOf sc) :=
         fun m => (h_lead_at m).imp (fun l => l.resolve_right (fun hh =>
-          (h_next.not_content
-            (peek_of_corr_pair h_corr hcorr_prep hh.1 (preprocess_some_peek h_preprocess))
-            (content_not_glue h_dispatch)).elim)) id
+          (h_next.not_content h_corr hcorr_ad hpeek h_dispatch hh.1.symm).elim)) id
       -- ═══ A `[96] c-ns-properties` RUN IS HELD ═══
       -- Every arm here is about what the character in hand DECIDES the run was
       -- decorating.  Note that `h_tail` is read off the gap and not re-derived:
@@ -43354,9 +43357,7 @@ lemma accum_step_content_core (sc : ScannerState)
             have h_sep : SSeparate nn (inFlowCtx .flowOut) sp_scan sp_prep := by
               rcases h_lead0' with h | ⟨h1, _⟩
               · exact h
-              · exact absurd (h_next.not_content
-                  (peek_of_corr_pair h_corr hcorr_prep h1 (preprocess_some_peek h_preprocess))
-                  (content_not_glue h_dispatch)) id
+              · exact absurd (h_next.not_content h_corr hcorr_ad hpeek h_dispatch h1.symm) id
             have h_entry : KeyAfterValueLayout s' ∨
                 ∀ sp_p' sp_t', (SSeparateLines nn sp_ne sp_p' ∨ sp_p' = sp_ne) → GLit ':' sp_p' sp_t' →
                   FlowStackB sp_start nn kc gt s0 (d + 1) ks km (.colon kj) sp_block sp_t' := by
