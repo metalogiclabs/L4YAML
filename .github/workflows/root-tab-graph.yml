@@ -1,0 +1,263 @@
+name: Root tab Verso, graph, PDF and threshold replay
+on:
+  push:
+    branches: [ci/root-tab-graph]
+concurrency:
+  group: l4yaml-root-tab-graph-674
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.repository == 'metalogiclabs/L4YAML'
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    env:
+      LEAN_NUM_THREADS: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 70b876d97dc116b01987a052d9ce7e4bbfea7fd5
+          fetch-depth: 2
+          submodules: recursive
+          persist-credentials: false
+      - name: Bind the checkout and source diff
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD HEAD^ HEAD^{tree} HEAD:Tests/AdversarialInstantiation.lean | tee source.log
+          test "$(git rev-parse HEAD^)" = 1635610d85924a5c658969dd933a37f22f268424
+          test "$(git rev-parse HEAD^{tree})" = 99eb612829c4bc83cbf9ff6ca188b7b15104fb74
+          git diff --stat HEAD^ HEAD | tee -a source.log
+          git diff --check HEAD^ HEAD
+          sha256sum Tests/AdversarialInstantiation.lean | tee -a source.log
+          git submodule status | tee -a source.log
+          sudo apt-get update -qq
+          sudo apt-get install -y cmake libclang-dev graphviz python3-venv
+      - name: Install Elan (Lean toolchain manager)
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Install Lean toolchain
+        run: |
+          if [ -f lean-toolchain ]; then
+            TOOLCHAIN="$(cat lean-toolchain)"
+            echo "Lean toolchain: $TOOLCHAIN"
+            elan toolchain install "$TOOLCHAIN" || true
+          fi
+          elan show
+
+      - name: Set up hermetic Python venv
+        run: |
+          # The self-hosted runner snapshots its PATH into <runner>/.path
+          # when it is configured/started; that snapshot can carry a
+          # FOREIGN project's venv (one shadowed python3 here — a
+          # mid-upgrade pytest in it failed the FFI tests, and the old
+          # pip-install fallback even wrote weasyprint into it). Build a
+          # per-job venv from an explicit interpreter and prepend it via
+          # GITHUB_PATH so every later `python3` — the pytest steps, the
+          # cross-language heredoc, suiterunner's python backend, the
+          # report and PDF scripts — is hermetic, whatever the runner's
+          # ambient PATH says.
+          PYBASE=/usr/bin/python3.12
+          if [ ! -x "$PYBASE" ]; then PYBASE=/usr/bin/python3; fi
+          "$PYBASE" -m venv "$RUNNER_TEMP/ci-venv" || {
+            echo "::error::venv creation with $PYBASE failed — the runner needs a python with the venv module (Debian/Ubuntu: apt install python3-venv)"
+            exit 1
+          }
+          # A venv does NOT isolate against PYTHONPATH: its entries come
+          # before both the stdlib and the venv's site-packages on
+          # sys.path. On this box, ROS setup scripts export
+          # PYTHONPATH=/opt/ros/... whose packages register pytest
+          # plugins that crash under the venv's interpreter (the origin
+          # of the old `-p no:launch_ros` flags). GITHUB_ENV cannot
+          # unset, and PYTHONPATH="" would put the cwd on sys.path, so
+          # point it at an empty directory; PYTHONNOUSERSITE blocks
+          # ~/.local site-packages the same way. Export locally too:
+          # the GITHUB_ENV write only affects LATER steps, and the
+          # pip/pytest checks below must not load foreign site-packages.
+          mkdir -p "$RUNNER_TEMP/ci-venv/empty-pythonpath"
+          export PYTHONPATH="$RUNNER_TEMP/ci-venv/empty-pythonpath"
+          export PYTHONNOUSERSITE=1
+          echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
+          echo "PYTHONNOUSERSITE=1" >> "$GITHUB_ENV"
+          VPY="$RUNNER_TEMP/ci-venv/bin/python3"
+          "$VPY" -m pip install --quiet --disable-pip-version-check --upgrade pip
+          "$VPY" -m pip install --quiet --disable-pip-version-check pytest
+          "$VPY" --version
+          "$VPY" -m pytest --version
+          echo "$RUNNER_TEMP/ci-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Install weasyprint for PDF generation
+        id: weasyprint
+        run: |
+          # weasyprint requires system libraries: pango, cairo, gdk-pixbuf
+          # On RHEL/Fedora these are: pango, cairo, gdk-pixbuf2, libffi-devel
+          # On Debian/Ubuntu: libpango-1.0-0, libpangocairo-1.0-0, etc.
+          # The self-hosted runner may not have sudo; skip system install if unavailable.
+          if sudo -n true 2>/dev/null; then
+            if command -v apt-get &>/dev/null; then
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf2.0-0 libffi-dev libcairo2 2>/dev/null || true
+            elif command -v dnf &>/dev/null; then
+              sudo dnf install -y pango cairo gdk-pixbuf2 libffi-devel 2>/dev/null || true
+            fi
+          else
+            echo "No passwordless sudo — skipping system package install (must be pre-installed)"
+          fi
+          # Install weasyprint into the CI venv (python3 = the hermetic
+          # venv from the previous step, via GITHUB_PATH). Verify by
+          # STARTING it, not pip exit status: `weasyprint --version` imports
+          # the package (and so loads the system pango/cairo libraries
+          # above) exactly as `lake run html-to-pdf` does — never `command -v`,
+          # which would pass with the libraries missing (Rule 9, Q3). The
+          # venv's own CLI, by path: an ambient /usr/bin/weasyprint would
+          # pass the probe while the venv's python3 cannot import it.
+          WP="$RUNNER_TEMP/ci-venv/bin/weasyprint"
+          if "$WP" --version >/dev/null 2>&1 \
+             || { python3 -m pip install --quiet --disable-pip-version-check weasyprint \
+                  && "$WP" --version >/dev/null 2>&1; }; then
+            echo "has_weasyprint=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::weasyprint unavailable — PDF generation will be skipped"
+            echo "has_weasyprint=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # -------------------------------------------------------
+      # Phase 1: Build everything
+      # -------------------------------------------------------
+      - name: Build the scanner and parser
+        run: lake build +L4YAML.Parser.Composition
+      - name: Discover and test threshold
+        run: |
+          set -eo pipefail
+          cat > Fit.lean <<'LEAN'
+          import L4YAML.Scanner.Scanner
+          import L4YAML.Parser.Composition
+          open L4YAML L4YAML.Scanner L4YAML.TokenParser
+          
+          def spaces (k : Nat) := String.ofList (List.replicate k ' ')
+          
+          def main : IO Unit := do
+            let mut candidates := (List.range 4).flatMap fun a =>
+              (List.range 13).map fun b => (a, Int.ofNat b - 6)
+            let mut obs : Array (Nat × Nat × Bool) := #[]
+            let mut rows := 0
+            let mut train := 0
+            let mut refused := 0
+            for style in ["|",">"] do
+              for d in [1:10] do
+                let digit := toString d
+                for header in [digit, digit ++ "-", "+" ++ digit, "-" ++ digit, digit ++ "+"] do
+                  for nl in ["\n", " # comment\r\n", "\r"] do
+                    for prior in ["","\n",spaces (d-1) ++ "a\n", spaces (d-1) ++ "a\n\n"] do
+                      for k in [:11] do
+                        let t := style ++ header ++ nl ++ prior ++ spaces k ++ "\tq"
+                        let ok := (scan t).toOption.isSome
+                        if style == "|" && header == digit && nl == "\n" && prior == "" && d % 2 == 0 then
+                          train := train+1
+                          candidates := candidates.filter fun (a,b) => decide (Int.ofNat a*d+b ≤ k) == ok
+                        if ok != (parseYaml t).toOption.isSome then throw (IO.userError (reprStr t))
+                        if !ok then refused := refused+1
+                        obs := obs.push (d,k,ok)
+                        rows := rows+1
+            IO.println s!"fit={train} candidates={candidates} total={rows} refused={refused}"
+          
+            for (a,b) in candidates do
+              let misses := obs.filter fun (d,k,ok) => decide (Int.ofNat a*d+b ≤ k) != ok
+              IO.println s!"heldout={rows-train} errors={misses.size}"
+              unless misses.isEmpty do throw (IO.userError "heldout mismatch")
+            unless candidates.length == 1 do throw (IO.userError "not identified")
+          LEAN
+          lake env lean --run Fit.lean 2>&1 | tee fit.log
+      - name: Build documentation (doc/ sub-project)
+        # `:::statsTable` renders from Doc.L4YAML.StatsData — the payload
+        # module "Collect stats" regenerated above — so this step must
+        # follow it for the table to show THIS run's data. The payload is
+        # an import, so Lake tracks it by content hash: correct even if
+        # runner-side .lake caching is ever enabled.
+        run: |
+          cd doc
+          # Build from the committed dependency manifest.
+          lake build l4yaml-doc
+
+      - name: Generate L4YAML import graph
+        # Renders the runtime module-import graph that the Architecture
+        # page embeds at `Architecture/Import-Graph/graphs/import-graph.svg`.
+        # The Proofs subtree is excluded — `L4YAML.Surface.Surface` would
+        # otherwise pull `L4YAML.Proofs.Production.DocumentProduction`,
+        # and merging the full Proofs environment trips a duplicate
+        # equation-lemma error in `lake exe graph`. Surface itself is
+        # represented via `L4YAML.Surface.Document` (its non-Proofs leaf).
+        run: |
+          # graphviz `dot` is needed to render the .dot file to .svg.
+          if ! command -v dot >/dev/null 2>&1; then
+            if sudo -n true 2>/dev/null && command -v dnf >/dev/null 2>&1; then
+              sudo dnf install -y graphviz
+            elif sudo -n true 2>/dev/null && command -v apt-get >/dev/null 2>&1; then
+              sudo apt-get update -qq && sudo apt-get install -y -qq graphviz
+            else
+              echo "::error::graphviz 'dot' not found and no passwordless sudo to install it"
+              exit 1
+            fi
+          fi
+          mkdir -p doc/Doc/L4YAML/graphs
+          lake build graph L4YAML.Scanner.Scanner L4YAML.Parser.Composition L4YAML.Surface.Document L4YAML.Output.Dump L4YAML.Output.Emitter L4YAML.FFI.FFI L4YAML.Schema.Api L4YAML.Config.Config
+          lake exe graph \
+            --to=L4YAML.Scanner.Scanner,L4YAML.Parser.Composition,L4YAML.Surface.Document,L4YAML.Output.Dump,L4YAML.Output.Emitter,L4YAML.FFI.FFI,L4YAML.Schema.Api,L4YAML.Config.Config \
+            doc/Doc/L4YAML/graphs/import-graph.dot
+          dot -Tsvg doc/Doc/L4YAML/graphs/import-graph.dot \
+            -o doc/Doc/L4YAML/graphs/import-graph.svg
+          ls -lh doc/Doc/L4YAML/graphs/import-graph.*
+
+      - name: Check the doc's graph references
+        # The theorem dependency graphs (headline + categoryCapstone chain and
+        # bipartite SVGs from L4YAML.FGM's `theoremgraph`) are committed under
+        # doc/Doc/L4YAML/graphs/ and refreshed by PR from L4YAML.FGM; nothing is
+        # downloaded here.  --strict also requires the import graph rendered above.
+        run: lake run check-doc-graphs -- --strict
+
+      - name: Generate Verso documentation
+        run: |
+          cd doc
+          lake exe l4yaml-doc
+          echo "Verso HTML generated in doc/_out/html-multi/"
+
+      - name: Rewrite SVG images as interactive <object> embeds
+        # Multi-page site only: <img> disables SVG-internal navigation, so the
+        # doc-gen4 links on the theorem-graph nodes need <object>. The single
+        # page keeps <img> — it feeds `lake run html-to-pdf`, and WeasyPrint
+        # rasterizes <img src="*.svg"> natively.
+        run: lake run svg-objects -- doc/_out/html-multi
+
+      - name: Copy Verso output to docs/
+        run: |
+          # docs/reports (test reports + stats.json from Phases 2-3) must
+          # survive the site refresh — assemble the new site next to it,
+          # carry the reports over, then swap.
+          rm -rf docs.new
+          cp -r doc/_out/html-multi docs.new
+          if [ -d docs/reports ]; then
+            cp -r docs/reports docs.new/reports
+          fi
+          rm -rf docs
+          mv docs.new docs
+          echo "Verso HTML copied to docs/ (reports preserved)"
+
+      - name: Generate PDF documentation
+        run: |
+          # Render from the self-contained single page (emitted by l4yaml-doc), so the
+          # document and its PDF bookmark outline are in true document order — not the
+          # alphabetical, lossy order a multi-page directory merge produces.
+          # Lean merges the page(s) into one PDF-ready document; the venv's own
+          # weasyprint CLI (the one the probe above started) renders it.
+          WEASYPRINT="$RUNNER_TEMP/ci-venv/bin/weasyprint" \
+            lake run html-to-pdf -- \
+            doc/_out/html-single/index.html \
+            docs/L4YAML.pdf
+          test -s docs/L4YAML.pdf
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: root-tab-docs
+          path: '*.log'
