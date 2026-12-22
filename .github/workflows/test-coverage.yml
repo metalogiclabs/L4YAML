@@ -169,6 +169,17 @@ jobs:
       # -------------------------------------------------------
       # Phase 1: Build everything
       # -------------------------------------------------------
+      - name: Check proof guards before building the language bindings
+        if: github.repository == 'metalogiclabs/L4YAML'
+        run: |
+          log="$RUNNER_TEMP/guards.log"
+          lake build Tests.Guards > "$log" 2>&1 || {
+            grep -E -A 12 '^error:|^✖|^Some required targets' "$log" | cut -c1-1600 | head -250 || true
+            tail -20 "$log" | cut -c1-1600
+            exit 1
+          }
+          tail -1 "$log"
+
       - name: Build parser and test tools
         # One combined build (same target set as before, one job graph) so
         # the final "Build completed successfully (N jobs)" line yields the
