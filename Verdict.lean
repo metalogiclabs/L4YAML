@@ -217,3 +217,86 @@ def words (a : List Char) : Nat → List String
 #eval audit (words ['a','*','&','!','[',']',' ',':'] 3)
 #eval audit ((words ['-', '?', ':', ' ', 'a', '\n'] 3).map ("?\n: " ++ ·))
 end Verdict
+
+namespace Verdict
+open Abstract
+
+/-- A semantic observation, not an executable decision procedure for trace existence. -/
+noncomputable def signature (i : String) : List Bool := by
+  classical
+  exact gates (decide (∃ ts, scanFiltered i = .ok ts))
+    (decide (∃ ts, scanFiltered i = .ok ts ∧ TokenGrammar ts))
+    (decide (∃ ts, scanFiltered i = .ok ts ∧ TokenStateOk ts))
+    (decide (ExactSurfaceLanguage i)) (decide (TraceWellFormed i))
+
+/-- Complete test basis for arbitrary deterministic verdicts on the four bits. -/
+def basis : List (List Bool) :=
+  [[true,true,true,true], [false,true,true,true], [true,false,true,true],
+   [true,true,false,true], [true,true,true,false]]
+
+lemma classify (s g a t w : Bool) :
+    gates s g a t w ∈ basis ∧
+    (gates s g a t w).count false = (if (s && g && a) = (t && w) then 0 else 1) := by
+  cases s <;> cases g <;> cases a <;> cases t <;> cases w <;> decide
+
+lemma localize (i : String) :
+    signature i ∈ basis ∧
+    (P265.IffAt i ↔ (signature i).count false = 0) ∧
+    (¬ P265.IffAt i ↔ (signature i).count false = 1) := by
+  classical
+  have hp : Accept i ↔ (∃ ts, scanFiltered i = .ok ts) ∧
+      (∃ ts, scanFiltered i = .ok ts ∧ TokenGrammar ts) ∧
+      (∃ ts, scanFiltered i = .ok ts ∧ TokenStateOk ts) := by
+    constructor
+    · intro a
+      obtain ⟨ts, hs⟩ := scanned a
+      obtain ⟨g, w⟩ := (atScan hs).mp a
+      exact ⟨⟨ts, hs⟩, ⟨ts, hs, g⟩, ⟨ts, hs, w⟩⟩
+    · rintro ⟨_, ⟨ts, hs, g⟩, ⟨us, hu, w⟩⟩
+      rw [hs] at hu
+      cases hu
+      exact (atScan hs).mpr ⟨g, w⟩
+  unfold signature
+  refine ⟨(classify _ _ _ _ _).1, ?_⟩
+  change ((Accept i ↔ ExactSurfaceLanguage i ∧ TraceWellFormed i) ↔ _) ∧
+    (¬ (Accept i ↔ ExactSurfaceLanguage i ∧ TraceWellFormed i) ↔ _)
+  rw [hp, (classify _ _ _ _ _).2]
+  simp only [Bool.eq_iff_iff (a := _ && _) (b := _ && _)]
+  simp [and_assoc]
+
+/-- A missing basis row admits a rival that differs only there. -/
+lemma complete_iff (tests : List (List Bool)) :
+    (∀ f : List Bool → Bool, (∀ x ∈ tests, f x = x.all id) →
+      ∀ x ∈ basis, f x = x.all id) ↔ ∀ x ∈ basis, x ∈ tests := by
+  constructor
+  · intro h x hx
+    apply Classical.byContradiction
+    intro absent
+    have bad := h (fun y => if y = x then !(y.all id) else y.all id)
+      (by intro y hy; simp [show y ≠ x from fun e => absent (e ▸ hy)]) x hx
+    simp at bad
+  · exact fun h f ok x hx => ok x (h x hx)
+
+def outputs : Nat → List (List Bool)
+  | 0 => [[]]
+  | n+1 => (outputs n).flatMap fun r => [true :: r, false :: r]
+
+lemma frontier :
+    (outputs 5).Nodup ∧ (outputs 5).length = 32 ∧
+    ([0,1,2,3,4,5].map fun n =>
+      ((outputs 5).filter fun r => r.take n == (basis.map (·.all id)).take n).length)
+      = [32,16,8,4,2,1] := by decide
+
+lemma transfer (f : List Bool → Bool) (ok : ∀ x ∈ basis, f x = x.all id) (i : String) :
+    P265.IffAt i ↔ f (signature i) = true := by
+  obtain ⟨mem, eqv, _⟩ := localize i
+  rw [ok _ mem, eqv]
+  generalize signature i = row at *
+  simp only [basis, List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl | rfl | rfl | rfl <;> decide
+
+#print axioms transfer
+#print axioms localize
+#print axioms complete_iff
+#print axioms frontier
+end Verdict
