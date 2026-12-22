@@ -38,11 +38,6 @@ open L4YAML.CharPredicates
 
 /-! ## §1 Double-Quoted Scalars -/
 
-/-- The decoded scalar must be a Unicode scalar value, including for \u escapes. -/
-abbrev validHexScalar (ds : List Char) : Prop :=
-  (ds.foldl (fun (acc : Nat) (c : Char) => acc * 16 + if c.isDigit then c.toNat - '0'.toNat
-    else if c >= 'a' then c.toNat - 'a'.toNat + 10 else c.toNat - 'A'.toNat + 10) 0).isValidChar
-
 /-- `[2] nb-json` has no line break: `[107]` and `[118]` are non-break by their `nb-json` premise. -/
 lemma not_lineBreak_of_nbJson {c : Char} (h : isNbJsonProp c) : ¬isLineBreakProp c := by
   rintro (hb | hb)
@@ -52,7 +47,9 @@ lemma not_lineBreak_of_nbJson {c : Char} (h : isNbJsonProp c) : ¬isLineBreakPro
     subst this; exact absurd h (by decide)
 
 /-- [107] nb-double-char: content character inside double-quoted scalar.
-    Either a `[2] nb-json` character (tab or U+0020 and above; not '\' or '"') or an escape sequence. -/
+    Either a `[2] nb-json` character (tab or U+0020 and above; not '\' or '"') or an escape sequence.
+    A 4- or 8-digit escape names a Unicode scalar value (§5.7; `Grammar.hexVal`):
+    `\uD800` and `\UFFFFFFFF` have no character to be parsed into. -/
 @[yaml_spec "7.3.1" 107 "nb-double-char disjunct (nb-json - c-escape - c-double-quote)"]
 inductive SNbDoubleChar : SurfPos → SurfPos → Prop where
   | plain (c : Char) (rest : List Char) (col : Nat)
@@ -67,14 +64,14 @@ inductive SNbDoubleChar : SurfPos → SurfPos → Prop where
   | hexEscape4 (rest : List Char) (col : Nat) (h1 h2 h3 h4 : Char)
       (hHex1 : isNsHexDigit h1) (hHex2 : isNsHexDigit h2)
       (hHex3 : isNsHexDigit h3) (hHex4 : isNsHexDigit h4)
-      (hVal : validHexScalar [h1, h2, h3, h4]) :
+      (hVal : (L4YAML.Grammar.hexVal [h1, h2, h3, h4]).isValidChar) :
       SNbDoubleChar ⟨'\\' :: 'u' :: h1 :: h2 :: h3 :: h4 :: rest, col⟩ ⟨rest, col + 6⟩
   | hexEscape8 (rest : List Char) (col : Nat) (h1 h2 h3 h4 h5 h6 h7 h8 : Char)
       (hHex1 : isNsHexDigit h1) (hHex2 : isNsHexDigit h2)
       (hHex3 : isNsHexDigit h3) (hHex4 : isNsHexDigit h4)
       (hHex5 : isNsHexDigit h5) (hHex6 : isNsHexDigit h6)
       (hHex7 : isNsHexDigit h7) (hHex8 : isNsHexDigit h8)
-      (hVal : validHexScalar [h1, h2, h3, h4, h5, h6, h7, h8]) :
+      (hVal : (L4YAML.Grammar.hexVal [h1, h2, h3, h4, h5, h6, h7, h8]).isValidChar) :
       SNbDoubleChar ⟨'\\' :: 'U' :: h1 :: h2 :: h3 :: h4 :: h5 :: h6 :: h7 :: h8 :: rest, col⟩
         ⟨rest, col + 10⟩
 

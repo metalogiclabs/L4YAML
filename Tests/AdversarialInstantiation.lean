@@ -38810,14 +38810,19 @@ lemma propStepClear_of_flag {input : String} {sc : ScannerState} {b : Bool} (fp 
     · have : (s.flowLevel == 0) = false := by simpa using hs
       simp [this, h0] at hb
 
+/-- Each actual scanner transition satisfies the local grammar obligation
+selected by the bit carried from the seed. -/
+def StepsValid (input : String) : Prop :=
+  ∀ {s t : ScannerState} {b : Bool}, FlagPath input s b →
+    scanNextToken s = .ok (some t) → StepObl input s b t
+
 /-- A key's open on a side carries the walk's bit (item 790). -/
-lemma flag_of_keyOpen {input : String} {n : Nat} (h : walk n (scanSeed input) false = true) {sc : ScannerState}
+lemma flag_of_keyOpen {input : String} (h : StepsValid input) {sc : ScannerState}
     (hk : KeyOpenPath input sc) : FlagPath input sc true := by
   induction hk with
   | @opened sc s' s_prep c path h_ok h0 h1 hp hres =>
     obtain ⟨b, fp⟩ := flagPath_of_prefix path
-    obtain ⟨m, hm⟩ := walk_reach h fp
-    obtain ⟨-, hc⟩ := (walk_step (input := input) hm h_ok).2.2.1 h0 h1
+    obtain ⟨-, hc⟩ := (h fp h_ok).2.1 h0 h1
     have hfl : nextFlag sc b s' = true := by
       have h1' : decide (1 ≤ s'.flowLevel) = true := by simpa using h1
       cases hk : ksClearB sc with
@@ -38838,9 +38843,9 @@ lemma flag_of_keyOpen {input : String} {n : Nat} (h : walk n (scanSeed input) fa
       simp [nextFlag, this]; omega
     simpa [hfl] using ih.step h_ok
 
-/-- **The sides off a clear walk** (item 790): every side of `TraceSides` holds on an input whose walk
-is clear; no premise. -/
-lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) false = true) :
+/-- One transition invariant supplies all trace sides, even on inputs the
+executable walk cannot certify. -/
+lemma sides_of_steps {input : String} (h : StepsValid input) :
     TraceSides input := by
   have blk : ∀ {sc s' : ScannerState}, BaseStep input sc s' → s'.flowLevel = 0 →
       BlockObl input sc s' ∧ ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
@@ -38848,21 +38853,18 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
           (PropStepClear input sc → PropRunOwed sc s_prep c)) → PropAheadFree ⟨input.toList, 0⟩ s') :=
     fun {sc s'} B h0' => by
     obtain ⟨b, fp⟩ := flagPath_of_prefix B.2.2.1
-    obtain ⟨m, hm⟩ := walk_reach h fp
-    obtain ⟨hbo, hao⟩ := (walk_step hm B.1).2.1 B.2.1 h0'
+    obtain ⟨hbo, hao⟩ := (h fp B.1).1 B.2.1 h0'
     exact ⟨hbo, fun hk => hao fun p c hp hcs hc =>
       ⟨(hk p c hp hcs hc).1, fun hb => (hk p c hp hcs hc).2 (propStepClear_of_flag fp hb B.2.1)⟩⟩
   have cls : ∀ {sc s' : ScannerState}, CloseStep input sc s' → ∀ b, FlagPath input sc b →
       ¬ (s'.col = 0 ∧ s'.simpleKeyAllowed = false) ∧
         (b = true → PropColonKey ⟨input.toList, 0⟩ s') ∧ PropAheadFree ⟨input.toList, 0⟩ s' :=
     fun {sc s'} C b fp => by
-      obtain ⟨m, hm⟩ := walk_reach h fp
-      exact (walk_step (input := input) hm C.1).2.2.2 C.2.1 C.2.2.1
+      exact (h fp C.1).2.2 C.2.1 C.2.2.1
   have opn : ∀ {sc s' : ScannerState}, BaseStep input sc s' → 1 ≤ s'.flowLevel →
       ¬ OpenOwed ⟨input.toList, 0⟩ sc s' := fun {sc s'} B h1 => by
     obtain ⟨b, fp⟩ := flagPath_of_prefix B.2.2.1
-    obtain ⟨m, hm⟩ := walk_reach h fp
-    exact ((walk_step (input := input) hm B.1).2.2.1 B.2.1 h1).1.2
+    exact ((h fp B.1).2.1 B.2.1 h1).1.2
   refine ⟨fun sc s' p B h0' => (blk B h0').1.1.1 p, fun sc s' p c B h0' hp hg hn hcs _ => (blk B h0').1.1.2.1 p c hp hg hn hcs,
     fun sc s' p c B h0' hp hg hn hcs _ => (blk B h0').1.1.2.1 p c hp hg hn hcs,
     fun sc s' p c B h0' hp hg hin hc _ => (blk B h0').1.1.2.2.1 p c hp hg hin hc,
@@ -38884,6 +38886,50 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
     exact (cls C b fp).1
   · obtain ⟨b, fp⟩ := flagPath_of_prefix C.2.2.2.1
     exact (cls C b fp).2.2
+
+/-- A path whose earlier steps have grammar witnesses, including any steps
+that needed a proof beyond the executable checker. -/
+inductive CertifiedPrefix (input : String) : ScannerState → Bool → Prop where
+  | seed : CertifiedPrefix input (scanSeed input) false
+  | step {s t b} : CertifiedPrefix input s b → scanNextToken s = .ok (some t) →
+      StepObl input s b t → CertifiedPrefix input t (nextFlag s b t)
+
+/-- A first missing transition has a certified past, an actual scanner step,
+and the successful continuation to the very same token array. -/
+def MissingStep (input : String) (tokens : Array (Positioned YamlToken)) : Prop :=
+  ∃ s t b, CertifiedPrefix input s b ∧ scanNextToken s = .ok (some t) ∧
+    stepB s b = none ∧ ¬ StepObl input s b t ∧
+    ∃ fuel, scanLoop t fuel = .ok tokens
+
+/-- Automatically certified steps leave only stops of the checker to prove.
+A stop alone does not imply a failed grammar obligation. -/
+lemma sides_of_no_missing {input : String} {tokens : Array (Positioned YamlToken)}
+    (hs : scan input = .ok tokens) (absent : ¬ MissingStep input tokens) :
+    TraceSides input := by
+  have extend : ∀ {s t : ScannerState} {b : Bool}, FlagPath input s b →
+      CertifiedPrefix input s b → scanNextToken s = .ok (some t) → StepObl input s b t := by
+    intro s t b fp cert ht
+    cases he : stepB s b with
+    | some u => exact (stepB_sound (input := input) he ht).2
+    | none =>
+      exact Classical.byContradiction fun bad =>
+        absent ⟨s, t, b, cert, ht, he, bad, ((prefix_of_flagPath fp).step ht).continuation hs⟩
+  have certified : ∀ {s b}, FlagPath input s b → CertifiedPrefix input s b := by
+    intro s b fp
+    induction fp with
+    | seed => exact .seed
+    | step path ht ih => exact .step ih ht (extend path ih ht)
+  apply sides_of_steps
+  intro s t b fp ht
+  exact extend fp (certified fp) ht
+
+/-- The existing clear walk is one way to discharge every transition. -/
+lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) false = true) :
+    TraceSides input := by
+  apply sides_of_steps
+  intro s t b fp ht
+  obtain ⟨m, hm⟩ := walk_reach h fp
+  exact (walk_step (input := input) hm ht).2
 
 /-- **`FramesColonGap` off a clear walk**, through the sides (item 790), at `KR := ScanPrefix input`,
 `KS := KeyOpenPath input`; no premise. -/
@@ -53006,6 +53052,115 @@ example : built.all (fun l => checker (P825.mk l)) = true := by native_decide
 example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords, P841.dups].all
     (·.all fun i => claim (scanned i) && checker (scanned i)) = true := by native_decide
 end P843
+
+/-! ## P844 — item 844: `shape.39`, the statement before its proof
+
+A token array of the scanner's two shapes that `parseStream` refuses with 39 fails the state check; and
+its document lemma: `parseDocument` refused with 39 at a position where the checker has no handle, or
+that reads `---`, a directive or one of the eight tokens that start no node, fails the checker's run
+from there.  Written before `UndeclaredTagHandleRefused` existed. -/
+namespace P844
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+open L4YAML.Proofs.Serialization.SerializationWellFormed (Env)
+open L4YAML.Proofs.Serialization.ParseCheckFrom (runToks seg CS)
+abbrev Toks := Array (Positioned YamlToken)
+def shaped (ts : Toks) : Bool := s5TagUsesShaped ts && s5DirectivesClosed ts
+/-- the statement at one array: of the two shapes and refused with 39 implies the state check fails -/
+def claim (ts : Toks) : Bool :=
+  !shaped ts || match P832.row ts with | (some 39, _, s) => !s | _ => true
+/-- the eight tokens the stream loop admits behind a document with no `...` that start no node -/
+def inert : Option YamlToken → Bool
+  | some .key | some .value | some .blockEnd | some .flowEntry | some .flowMappingEnd
+  | some .flowSequenceEnd | some (.comment _) | some .placeholder => true
+  | _ => false
+def opens : Option YamlToken → Bool
+  | some .documentStart | some (.tagDirective ..) | some (.versionDirective ..) => true
+  | _ => false
+def envs : List Env := [{}, { tagHandles := ["!e!"] }, { tagHandles := ["!f!", "!e!"] }]
+/-- the document lemma at one position and checker state -/
+def docAt (ts : Toks) (p : Nat) (env : Env) : Bool :=
+  let t := P843.tokAt ts p
+  !(env.tagHandles.isEmpty || opens t || inert t) ||
+    match parseDocument { tokens := ts, pos := p } with
+    | .error e => e.ctorIdx != 39 || (runToks (seg ts p ts.size) (env, [])).isNone
+    | .ok _ => true
+def docClaim (ts : Toks) : Bool :=
+  !shaped ts || envs.all fun env => (List.range (ts.size + 1)).all fun p => docAt ts p env
+/-- at how many positions the document is refused with 39 -/
+def docRaised (ts : Toks) : Nat :=
+  ((List.range (ts.size + 1)).filter fun p =>
+    match parseDocument { tokens := ts, pos := p } with
+    | .error e => e.ctorIdx == 39 | .ok _ => false).length
+/-- a handle declared for one document and used in the next, with `---`, `...`, both and neither between;
+undeclared in the first, middle and last document; declared twice over; behind an accepted use -/
+def uses : List String :=
+  ["!e!x", "--- !e!x\n", "%TAG !e! a\n--- !e!x\n--- !e!x\n", "%TAG !e! a\n--- !e!x\n...\n!e!x\n",
+   "%TAG !e! a\n--- !e!x\n...\n--- !e!x\n", "%TAG !e! a\n--- !e!x\n...\n%TAG !f! a\n--- !e!x\n",
+   "%TAG !e! a\n--- a\n...\n%TAG !f! a\n--- !f!x\n---\n- !e!x\n", "a\n--- !e!x\n--- b\n",
+   "!e!x\n...\n%TAG !e! a\n--- !e!x\n", "%TAG !e! a\n%TAG !f! a\n--- [!e!x, !f!y]\n--- [!f!y]\n",
+   "%TAG !e! a\n--- !e!a\n: !e!x\n--- !e!x\n", "%TAG !e! a\n---\n...\n...\n!e!x\n", "%TAG !e! a\n---\n---\n!e!x\n",
+   "%TAG !e! a\n--- &a !e!x\n---\n- a\n- !e!x\n", "%TAG !e! a\n--- !e!x\n--- !e!x\n...\n%TAG !e! a\n--- !e!x\n",
+   "%YAML 1.2\n--- !e!x\n", "%TAG !e! a\n--- !f!x\n", "--- a\n---\nb: !e!x\n", "%TAG !e! a\n--- !e!x\n", ""]
+example : uses.map P832.rowOf =
+    [some (some 39, true, false), some (some 39, true, false), some (some 39, true, false),
+     some (some 39, true, false), some (some 39, true, false), some (some 39, true, false),
+     some (some 39, true, false), some (some 39, true, false), some (some 39, true, false),
+     some (some 39, true, false), some (some 39, true, false), some (some 39, true, false),
+     some (some 39, true, false), some (some 39, true, false), some (some 39, true, false),
+     some (some 39, true, false), some (some 39, true, false), some (some 39, true, false),
+     some (none, true, true), some (none, true, true)] := by native_decide
+example : uses.all (fun i => claim (P843.scanned i) && docClaim (P843.scanned i)) = true := by native_decide
+/-- hand-built arrays of the two shapes: a document with no `...` then each of the eight inert tokens
+then a tag of the handle the document declared (item 844's P3); a bare tag behind `...`; behind `---`;
+at the last token; no stream markers; the empty array -/
+def mids : List (List YamlToken) :=
+  [[.key], [.value], [.blockEnd], [.flowEntry], [.flowMappingEnd], [.flowSequenceEnd], [.comment "c"],
+   [.placeholder], [.key, .value], [.value, .key]]
+def tails : List (List YamlToken) :=
+  [[.tag "!e!" "x", P825.a, .streamEnd], [.tag "!e!" "x", .streamEnd],
+   [P825.a, .value, .tag "!e!" "x", P825.a, .streamEnd], [.tag "!e!" "x", P825.a, .value, P825.a, .streamEnd]]
+def inerts : List (List YamlToken) :=
+  mids.flatMap fun m => tails.map fun t =>
+    [.streamStart, .tagDirective "!e!" "x", .documentStart, P825.a] ++ m ++ t
+def built : List (List YamlToken) :=
+  [[], [.streamStart], [.streamStart, .streamEnd], [.tag "!e!" "x"], [.streamStart, .tag "!e!" "x"],
+   [.streamStart, .tag "!e!" "x", .streamEnd],
+   [.streamStart, .tagDirective "!e!" "x", .documentStart, P825.a, .documentEnd, .tag "!e!" "x", .streamEnd],
+   [.streamStart, .tagDirective "!e!" "x", .documentStart, P825.a, .documentStart, .tag "!e!" "x", .streamEnd],
+   [.streamStart, .tagDirective "!e!" "x", .documentStart, P825.a, .documentEnd, .documentEnd, .tag "!e!" "x"],
+   [.streamStart, .tagDirective "!e!" "x", .documentStart, .documentStart, .tag "!e!" "x", .streamEnd],
+   [.streamStart, .tagDirective "!f!" "x", .documentStart, .tag "!e!" "x", .streamEnd],
+   [.streamStart, .tagDirective "!e!" "x", .documentStart, .tag "!e!" "x", .documentStart, .tag "!e!" "x"],
+   [.streamStart, .versionDirective 1 2, .documentStart, .tag "!e!" "x", .streamEnd],
+   [.streamStart, .documentStart, .blockSequenceStart, .blockEntry, P825.a, .blockEntry, .tag "!e!" "x",
+    .blockEnd, .streamEnd],
+   [.streamStart, .tagDirective "!e!" "x", .documentStart, .tag "!e!" "x", P825.a, .streamEnd]]
+example : (inerts ++ built).all (fun l => claim (P825.mk l) && docClaim (P825.mk l)) = true := by native_decide
+example : (inerts ++ built).all (fun l => shaped (P825.mk l)) = true := by native_decide
+/-- the forty are refused with `trailingContent`, not 39: the inert token ends the stream loop first -/
+example : inerts.map (fun l => (P832.row (P825.mk l)).1) = List.replicate 40 (some 30) := by native_decide
+example : built.map (fun l => ((P832.row (P825.mk l)).1, docRaised (P825.mk l))) =
+    [(some 27, 0), (none, 0), (none, 0), (some 27, 1), (some 39, 1), (some 39, 1), (some 39, 1), (some 39, 2),
+     (some 39, 1), (some 39, 2), (some 39, 3), (some 39, 4), (some 39, 3), (some 32, 4), (none, 2)] := by
+  native_decide
+/-- `parseNode` at an inert token is not refused with 39 whatever is behind it -/
+example : inerts.all (fun l => [0, 1, 2, 3, 99].all fun fuel =>
+    match parseNode { tokens := P825.mk l, pos := 4 } fuel with
+    | .error e => e.ctorIdx != 39 | .ok (_, ps) => ps.pos == 4) = true := by native_decide
+/-- why the document lemma has its premise: at a bare tag with the checker still holding the handle, the
+document is refused with 39 and the checker's run passes -/
+example : (match parseDocument { tokens := P825.mk [.tag "!e!" "x", P825.a], pos := 0 } with
+      | .error e => some e.ctorIdx | .ok _ => none,
+    (runToks (seg (P825.mk [.tag "!e!" "x", P825.a]) 0 2) (({ tagHandles := ["!e!"] } : Env), [])).isSome) =
+    (some 39, true) := by native_decide
+/-- why the statement has `DirectivesClosed`: a directive run with no `---` hands the parser its table and
+the checker nothing -/
+example : (let ts := P825.mk [.streamStart, .tagDirective "!e!" "x", .tag "!e!" "x", P825.a, .streamEnd]
+    (P832.row ts, s5DirectivesClosed ts)) = ((none, false, false), false) := by native_decide
+/-- the claims over the corpora the earlier items swept -/
+example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords, P841.dups, P843.tags].all
+    (·.all fun i => claim (P843.scanned i) && docClaim (P843.scanned i)) = true := by native_decide
+end P844
 /-! Item 846: `shape.36` priced.  The two candidate statements of its routes, instantiated; neither is
 proved.  (1) a scanned array `parseStream` refuses with 36 has an alias directly behind an anchor or a
 tag, comments aside; (2) a scanned array with that adjacency is not accepted. -/
@@ -53257,6 +53412,12 @@ lemma fwd_seed (i : String) (hm : Member i) : Fwd i (P711.seed i) where
     obtain ⟨ev, h⟩ := hm.1
     exact ⟨ev, h, by rw [seed_eq, seed_events]; exact List.nil_prefix⟩
 
+/-! The sweep's new members (`lake exe scansweep`), each confirmed here: the grammar's nb-double-char
+took every non-break character and every 8-digit escape, so `scan` refused a member with 23 and with 6.  (Item 834
+gave `[107]` its `[2] nb-json` premise: `"` U+0001 `"` is no member.  Item 835: the grammar asks the value of a
+4- or 8-digit escape to be a Unicode scalar value, `"\UFFFFFFFF"` is no longer derivable and `not_scansAt_6` is
+deleted with it; see `P834`, `P835`.) -/
+/-- a one-line double-quoted scalar as a whole input -/
 lemma dqNode {body : List Char} {n : Nat} (h : SNbDoubleOneLine ⟨body ++ ['"'], 1⟩ ⟨['"'], n⟩) :
     TBlockNode 0 .blockIn ⟨'"' :: (body ++ ['"']), 0⟩ ⟨[], n + 1⟩ [] :=
   .flowInBlock 0 .blockIn _ _ ⟨[], n + 1⟩ _ [] (.inline 0 _ _ (.startOfLine _))
@@ -53270,13 +53431,13 @@ These guards also check the adjacent valid boundaries. -/
 #guard !(decide (L4YAML.CharPredicates.isNbJsonProp '\x01'))
 #guard decide (L4YAML.CharPredicates.isNbJsonProp '\t')
 #guard decide (L4YAML.CharPredicates.isNbJsonProp ' ')
-#guard !(decide (L4YAML.Surface.validHexScalar "FFFFFFFF".toList))
-#guard !(decide (L4YAML.Surface.validHexScalar "00110000".toList))
-#guard !(decide (L4YAML.Surface.validHexScalar "D800".toList))
-#guard !(decide (L4YAML.Surface.validHexScalar "DFFF".toList))
-#guard decide (L4YAML.Surface.validHexScalar "D7FF".toList)
-#guard decide (L4YAML.Surface.validHexScalar "E000".toList)
-#guard decide (L4YAML.Surface.validHexScalar "0010FFFF".toList)
+#guard !(decide ((L4YAML.Grammar.hexVal "FFFFFFFF".toList).isValidChar))
+#guard !(decide ((L4YAML.Grammar.hexVal "00110000".toList).isValidChar))
+#guard !(decide ((L4YAML.Grammar.hexVal "D800".toList).isValidChar))
+#guard !(decide ((L4YAML.Grammar.hexVal "DFFF".toList).isValidChar))
+#guard decide ((L4YAML.Grammar.hexVal "D7FF".toList).isValidChar)
+#guard decide ((L4YAML.Grammar.hexVal "E000".toList).isValidChar)
+#guard decide ((L4YAML.Grammar.hexVal "0010FFFF".toList).isValidChar)
 
 /-- `!<a>:`: a verbatim tag on an empty key, its `:` adjacent. -/
 lemma vNode : TBlockNode 0 .blockIn ⟨['!', '<', 'a', '>', ':'], 0⟩ ⟨[], 5⟩ [] := by
@@ -53375,6 +53536,117 @@ def testForward (state : IO.Ref TestCollector) : IO Unit := do
   check state "P828 G6 the twin of `Fwd.ahead` on 24 named scans: 0 of 109 states whose events do not begin the scan's" (P828.g6 == (24, 109, 0))
   check state "P828 G7 the same on item 794's nine sets: 0 states" (P828.g7.all (· == 0))
 end P828Test
+/-! ## P835 — item 835: the value of a `\u` / `\U` escape is part of the grammar
+
+`SNbDoubleChar.hexEscape4` and `.hexEscape8` ask `(Grammar.hexVal digits).isValidChar` (§5.7: "Each
+escape sequence must be parsed into the appropriate Unicode character").  Instantiated before the
+repair: at the boundaries of the surrogate block and of the code space the constructors derive the
+escape exactly where `scan` accepts it; the two inputs that refuted `P260.ScansAt 6` on the base
+(`"\UFFFFFFFF"`, item 828; `"\uD800"`, measured here) have no `nb-double-char` at the escape.
+`P260.ScansAt 6` is neither proved nor refuted here: the rows are instances and a search. -/
+namespace P835
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates L4YAML.Grammar
+open L4YAML.Proofs.Serialization.TraceOf
+open P828 (Member dqNode)
+
+local macro "hx" : term => `(by unfold isNsHexDigit; decide)
+
+/-- No `nb-double-char` at `\uD800`, whatever follows: not a plain character, not a named escape,
+not two digits behind `x`, and the 4-digit value is a surrogate. -/
+lemma no_char_uD800 (rest : List Char) (col : Nat) (b : SurfPos) :
+    ¬ SNbDoubleChar ⟨'\\' :: 'u' :: 'D' :: '8' :: '0' :: '0' :: rest, col⟩ b := by
+  intro h
+  cases h with
+  | plain _ _ _ _ h2 _ => exact absurd h2 (by decide)
+  | escape _ _ _ hv => exact absurd hv (by decide)
+  | hexEscape4 _ _ _ _ _ _ _ _ _ _ hVal => exact absurd hVal (by decide)
+
+/-- The last surrogate. -/
+lemma no_char_uDFFF (rest : List Char) (col : Nat) (b : SurfPos) :
+    ¬ SNbDoubleChar ⟨'\\' :: 'u' :: 'D' :: 'F' :: 'F' :: 'F' :: rest, col⟩ b := by
+  intro h
+  cases h with
+  | plain _ _ _ _ h2 _ => exact absurd h2 (by decide)
+  | escape _ _ _ hv => exact absurd hv (by decide)
+  | hexEscape4 _ _ _ _ _ _ _ _ _ _ hVal => exact absurd hVal (by decide)
+
+/-- Item 828's refuter: no `nb-double-char` at `\UFFFFFFFF`. -/
+lemma no_char_UFFFFFFFF (rest : List Char) (col : Nat) (b : SurfPos) :
+    ¬ SNbDoubleChar ⟨'\\' :: 'U' :: 'F' :: 'F' :: 'F' :: 'F' :: 'F' :: 'F' :: 'F' :: 'F' :: rest, col⟩ b := by
+  intro h
+  cases h with
+  | plain _ _ _ _ h2 _ => exact absurd h2 (by decide)
+  | escape _ _ _ hv => exact absurd hv (by decide)
+  | hexEscape8 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hVal => exact absurd hVal (by decide)
+
+/-- The first value past the code space, and a surrogate through the 8-digit form. -/
+lemma no_char_U00110000 (rest : List Char) (col : Nat) (b : SurfPos) :
+    ¬ SNbDoubleChar ⟨'\\' :: 'U' :: '0' :: '0' :: '1' :: '1' :: '0' :: '0' :: '0' :: '0' :: rest, col⟩ b := by
+  intro h
+  cases h with
+  | plain _ _ _ _ h2 _ => exact absurd h2 (by decide)
+  | escape _ _ _ hv => exact absurd hv (by decide)
+  | hexEscape8 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hVal => exact absurd hVal (by decide)
+lemma no_char_U0000D800 (rest : List Char) (col : Nat) (b : SurfPos) :
+    ¬ SNbDoubleChar ⟨'\\' :: 'U' :: '0' :: '0' :: '0' :: '0' :: 'D' :: '8' :: '0' :: '0' :: rest, col⟩ b := by
+  intro h
+  cases h with
+  | plain _ _ _ _ h2 _ => exact absurd h2 (by decide)
+  | escape _ _ _ hv => exact absurd hv (by decide)
+  | hexEscape8 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hVal => exact absurd hVal (by decide)
+
+/-- The neighbours stay members: `"\uD7FF"`, `"\uE000"`, `"\uFFFF"` (a noncharacter, a scalar value),
+`"\ud7ff"` (lower-case digits) and `"\U0010FFFF"`. -/
+lemma member_uD7FF : Member "\"\\uD7FF\"" :=
+  ⟨⟨_, 8, P794.streamOf (dqNode (body := "\\uD7FF".toList) (.cons _ _ _ (.hexEscape4 _ 1 'D' '7' 'F' 'F'
+    hx hx hx hx (by decide)) (.nil _))) (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+lemma member_ud7ff : Member "\"\\ud7ff\"" :=
+  ⟨⟨_, 8, P794.streamOf (dqNode (body := "\\ud7ff".toList) (.cons _ _ _ (.hexEscape4 _ 1 'd' '7' 'f' 'f'
+    hx hx hx hx (by decide)) (.nil _))) (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+lemma member_uE000 : Member "\"\\uE000\"" :=
+  ⟨⟨_, 8, P794.streamOf (dqNode (body := "\\uE000".toList) (.cons _ _ _ (.hexEscape4 _ 1 'E' '0' '0' '0'
+    hx hx hx hx (by decide)) (.nil _))) (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+lemma member_uFFFF : Member "\"\\uFFFF\"" :=
+  ⟨⟨_, 8, P794.streamOf (dqNode (body := "\\uFFFF".toList) (.cons _ _ _ (.hexEscape4 _ 1 'F' 'F' 'F' 'F'
+    hx hx hx hx (by decide)) (.nil _))) (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+lemma member_U0010FFFF : Member "\"\\U0010FFFF\"" :=
+  ⟨⟨_, 12, P794.streamOf (dqNode (body := "\\U0010FFFF".toList) (.cons _ _ _ (.hexEscape8 _ 1 '0' '0' '1' '0' 'F' 'F' 'F' 'F'
+    hx hx hx hx hx hx hx hx (by decide)) (.nil _))) (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+
+/-! The search: the grammar's value condition against the scanner's verdict. -/
+def hexDigits (n w : Nat) (upper : Bool) : List Char :=
+  (List.range w).reverse.map fun i =>
+    let d := n / 16 ^ i % 16
+    if d < 10 then Char.ofNat (48 + d) else Char.ofNat ((if upper then 55 else 87) + d)
+def dq (tag : Char) (ds : List Char) : String := String.ofList ('"' :: '\\' :: tag :: (ds ++ ['"']))
+/-- (rows, rows where `hexVal` is not the number written, rows where the scanner's verdict is not the
+grammar's value condition, rows refused with a constructor other than 6) -/
+def tally (tag : Char) (w : Nat) (vals : List Nat) : Nat × Nat × Nat × Nat := Id.run do
+  let mut t := (0, 0, 0, 0)
+  for n in vals do
+    for up in [true, false] do
+      let ds := hexDigits n w up
+      let ok := decide (hexVal ds).isValidChar
+      let r := P794.scanIdx (dq tag ds)
+      t := (t.1 + 1, t.2.1 + (if hexVal ds == n then 0 else 1), t.2.2.1 + (if ok == r.isNone then 0 else 1),
+        t.2.2.2 + (if r.isNone || r == some 6 then 0 else 1))
+  return t
+/-- the 8-digit values tried: around the surrogate block, around the end of the code space, and a stride -/
+def wide : List Nat :=
+  (List.range 1024).map (0xD700 + ·) ++ (List.range 512).map (0x10FF00 + ·) ++
+  (List.range 4352).map (· * 0x100) ++ (List.range 4096).map (· * 0x100000) ++ [0xFFFFFFFF]
+/-- members that scan -/
+def scanning : List String := ["\"\\uD7FF\"", "\"\\ud7ff\"", "\"\\uE000\"", "\"\\uFFFF\"", "\"\\U0010FFFF\""]
+/-- the two refuters of the base, and their neighbours without a derivation at the escape -/
+def refusedNow : List String := ["\"\\uD800\"", "\"\\uDFFF\"", "\"\\UFFFFFFFF\"", "\"\\U00110000\"", "\"\\U0000D800\""]
+end P835
+namespace P835Test
+def testEscapeValue (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P835 G1 `\\x`: 256 values, both digit cases, every one a scalar value and every one scans" (P835.tally 'x' 2 (List.range 256) == (512, 0, 0, 0))
+  check state "P835 G2 `\\u`: 65536 values, both digit cases, `scan` accepts exactly where the value is a scalar value and refuses with 6 only" (P835.tally 'u' 4 (List.range 65536) == (131072, 0, 0, 0))
+  check state "P835 G3 `\\U`: 9985 values, both digit cases, the same" (P835.tally 'U' 8 P835.wide == (19970, 0, 0, 0))
+  check state "P835 G4 the five proved members scan; the five inputs with no `nb-double-char` at the escape are refused with 6" (P835.scanning.all (P794.scanIdx · == none) && P835.refusedNow.all (P794.scanIdx · == some 6))
+end P835Test
 namespace P834
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf
@@ -54343,6 +54615,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P794Test.testScanInvariant state
   P828Test.testForward state
   P834Test.testNbJson state
+  P835Test.testEscapeValue state
   P836Test.testKeyUp state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
