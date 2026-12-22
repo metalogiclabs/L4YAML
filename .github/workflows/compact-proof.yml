@@ -13,5 +13,5 @@ jobs:
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - run: lake build Tests.AdversarialInstantiation
+      - run: lake build Tests.AdversarialInstantiation > build.log 2>&1 || { tail -100 build.log; exit 1; }
       - run: lake env lean -DwarningAsError=true CompactValue.lean

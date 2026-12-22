@@ -22,13 +22,13 @@ lemma step_ok {s : ScannerState} (h : good s = true) : scanNextToken s = .ok (so
   | ok o => cases o <;> simp_all
 open L4YAML.Proofs.CouplingBridge
 def subject := "?\n: :"
-def first := step (scanSeed subject)
+def first := step (StreamBridge.scanSeed subject)
 def afterValue := step first
 def landing := P205.prepS afterValue
 def post := step afterValue
 
 lemma reached : ScanPrefix subject afterValue :=
-  (ScanPrefix.seed.step (step_ok (s := scanSeed subject) (by native_decide))).step
+  ((ScanPrefix.seed : ScanPrefix subject (StreamBridge.scanSeed subject)).step (step_ok (s := StreamBridge.scanSeed subject) (by native_decide))).step
     (step_ok (s := first) (by native_decide))
 
 lemma finalStep : scanNextToken afterValue = .ok (some post) :=
@@ -55,7 +55,7 @@ lemma owed : ColonOwed ⟨subject.toList, 0⟩ afterValue landing := by
     _, _, h, g, ?_, by decide⟩, .inl (by native_decide)⟩⟩
   exact .cons _ _ _ (.space _ _) (.nil _)
 
-def bit1 := nextFlag (scanSeed subject) false first
+def bit1 := nextFlag (StreamBridge.scanSeed subject) false first
 def bit2 := nextFlag first bit1 afterValue
 
 lemma certStep {i : String} {s t : ScannerState} {b : Bool}
@@ -67,7 +67,7 @@ lemma certStep {i : String} {s t : ScannerState} {b : Bool}
 
 lemma cert : CertifiedPrefix subject afterValue bit2 := by
   have one : CertifiedPrefix subject first bit1 :=
-    certStep (i := subject) .seed (step_ok (s := scanSeed subject) (by native_decide)) (by native_decide)
+    certStep (i := subject) .seed (step_ok (s := StreamBridge.scanSeed subject) (by native_decide)) (by native_decide)
   exact certStep one (step_ok (s := first) (by native_decide)) (by native_decide)
 
 lemma bad : ¬ StepObl subject afterValue bit2 post := by
@@ -88,7 +88,7 @@ theorem accepted_missing :
   refine ⟨by native_decide, ?_⟩
   have h : (scan subject).toOption.isSome = true := by native_decide
   cases hs : scan subject with
-  | error e => simp [hs] at h
+  | error e => simp [hs, Except.toOption] at h
   | ok ts => exact ⟨ts, rfl, missing ts hs⟩
 
 #print axioms accepted_missing
