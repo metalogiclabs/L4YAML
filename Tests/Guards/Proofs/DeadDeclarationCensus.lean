@@ -512,7 +512,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- (thm +6, def +2), unreached +8, A-campaign +8.
 -- Four StreamBridge campaign lemmas for scan continuation, later refusal and the two key reductions.
 def expectedDeadCensus : String :=
-  "population=16191 thm=11869 def=2879 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7801 thm=5717 A-campaign=2637 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
+  "population=16194 thm=11872 def=2879 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7804 thm=5720 A-campaign=2640 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
