@@ -169,20 +169,6 @@ jobs:
       # -------------------------------------------------------
       # Phase 1: Build everything
       # -------------------------------------------------------
-      - name: Generate doc-gen4 API documentation on the fork
-        if: github.repository == 'metalogiclabs/L4YAML'
-        run: |
-          df -h .
-          log="$RUNNER_TEMP/api.log"
-          lake build :docs > "$log" 2>&1 || {
-            df -h .
-            grep -Ei -A 3 '^error:|^✖|killed|space left|panic|fatal:' "$log" | cut -c1-1000 | head -120 || true
-            tail -30 "$log" | cut -c1-1000
-            exit 1
-          }
-          tail -1 "$log"
-          du -sh .lake/build/doc
-
       - name: Check proof guards before building the language bindings
         if: github.repository == 'metalogiclabs/L4YAML'
         run: |
@@ -450,6 +436,49 @@ jobs:
           rm -rf docs
           mv docs.new docs
           echo "Verso HTML copied to docs/ (reports preserved)"
+
+      - name: Generate doc-gen4 API documentation on the fork
+        if: github.repository == 'metalogiclabs/L4YAML'
+        env:
+          LEAN_NUM_THREADS: 2
+        run: |
+          # Keep the complete package target. Allow room for doc-gen4's
+          # single fromDb process on an ephemeral hosted runner.
+          df -h .
+          free -h
+          if [ "$(df -Pk . | awk 'NR==2 {print $4}')" -gt 41943040 ]; then
+            swap="$RUNNER_TEMP/docgen.swap"
+            if sudo fallocate -l 16G "$swap" && sudo chmod 600 "$swap" &&
+               sudo mkswap "$swap" && sudo swapon "$swap"; then
+              free -h
+            else
+              sudo rm -f "$swap"
+              echo "::warning::No additional swap available"
+            fi
+          fi
+          log="$RUNNER_TEMP/api.log"
+          lake build :docs > "$log" 2>&1 &
+          pid=$!
+          (
+            while kill -0 "$pid" 2>/dev/null; do
+              date -u
+              df -h .
+              free -h
+              ps -eo comm,rss,etime --sort=-rss | head -8 || true
+              tail -2 "$log" | cut -c1-240
+              sleep 90
+            done
+          ) &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true' EXIT
+          wait "$pid" || {
+            cat /sys/fs/cgroup/memory.events || true
+            grep -Ei -A 3 '^error:|^✖|killed|space left|panic|fatal:' "$log" | cut -c1-1000 | head -120 || true
+            tail -30 "$log" | cut -c1-1000
+            exit 1
+          }
+          tail -1 "$log"
+          du -sh .lake/build/doc
 
       - name: Generate doc-gen4 API documentation
         run: |
