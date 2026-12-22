@@ -269,21 +269,24 @@ lemma noflow_of_fl0 {s : ScannerState} (h : s.flowLevel = 0) : s.inFlow = false 
   unfold ScannerState.inFlow; rw [h]; rfl
 
 /-- What the scanner lets follow a park at an indicator or a property: nothing,
-    a blank, a flow-entry close, or a delimited value indicator.  Never `#`, never `[`/`{`. -/
+    a blank, or a flow-entry close.  Never `#`, never `[`/`{`. -/
 def NextIsSep (s : ScannerState) : Prop :=
   match s.peek? with
   | none => True
   | some ch => (isBlankBool ch || ch == ',' || ch == ']' || ch == '}') = true ∨
-      (ch = ':' ∧ (match s.peekAt? 1 with | none => true | some n => isBlankBool n) = true)
+      (ch = ':' ∧ (match s.peekAt? 1 with
+        | none => true
+        | some n => isBlankBool n || (s.inFlow && (n == ',' || n == ']' || n == '}'))) = true)
 
 lemma NextIsSep.gate {s : ScannerState} (h : NextIsSep s) :
     ¬ (CommentOk s ∧ s.peek? = some '#') := by
-  intro hh; unfold NextIsSep at h; rw [hh.2] at h; simp [isBlankBool, isWhiteSpaceBool, isLineBreakBool, isSpaceBool, isTabBool, isLineFeedBool, isCarriageReturnBool] at h
+  intro hh; unfold NextIsSep at h; rw [hh.2] at h
+  rcases h with h | ⟨h, -⟩ <;> exact absurd h (by decide)
 
 lemma NextIsSep.not_open {s : ScannerState} {c : Char} (h : NextIsSep s)
     (hpk : s.peek? = some c) (hc : c = '[' ∨ c = '{') : False := by
   unfold NextIsSep at h; rw [hpk] at h
-  rcases hc with rfl | rfl <;> simp [isBlankBool, isWhiteSpaceBool, isLineBreakBool, isSpaceBool, isTabBool, isLineFeedBool, isCarriageReturnBool] at h
+  rcases hc with rfl | rfl <;> rcases h with h | ⟨h, -⟩ <;> exact absurd h (by decide)
 
 /-- N3: skipping to the end of a line parks on a break or at EOF. -/
 lemma nextIsSep_of_skipToEndOfLine (s : ScannerState) : NextIsSep (skipToEndOfLine s) := by
@@ -327,6 +330,51 @@ lemma dispatchContent_not_sep {s s' : ScannerState} {c : Char}
       isWhiteSpaceBool, isLineBreakBool, isSpaceBool, isTabBool, isLineFeedBool,
       isCarriageReturnBool] at hok
 
+/-- A `:` the content dispatch takes heads a plain scalar. -/
+lemma dispatchContent_colon_start {s s' : ScannerState}
+    (h : scanNextToken_dispatchContent s ':' = .ok s') :
+    canStartPlainScalarBool ':' (s.peekAt? 1) s.inFlow = true := by
+  cases hc : canStartPlainScalarBool ':' (s.peekAt? 1) s.inFlow
+  · unfold scanNextToken_dispatchContent at h
+    simp only [show ((':' : Char) == '&') = false from by decide,
+      show ((':' : Char) == '*') = false from by decide,
+      show ((':' : Char) == '!') = false from by decide,
+      show ((':' : Char) == '|') = false from by decide,
+      show ((':' : Char) == '>') = false from by decide,
+      show ((':' : Char) == '"') = false from by decide,
+      show ((':' : Char) == '\'') = false from by decide,
+      Bool.false_eq_true, ite_false, Bool.or_self, hc] at h
+    cases h
+  · rfl
+
+/-- B3: the content dispatcher accepts nothing where `NextIsSep` holds — neither a separator nor
+    the value `:` behind a verbatim tag. -/
+lemma NextIsSep.not_dispatch {sc t s' : ScannerState} {c : Char} (h : NextIsSep sc)
+    (hpk : sc.peek? = some c) (h1 : t.peekAt? 1 = sc.peekAt? 1) (hfl : t.flowLevel = sc.flowLevel)
+    (hok : scanNextToken_dispatchContent t c = .ok s') : False := by
+  unfold NextIsSep at h; rw [hpk] at h
+  rcases h with h | ⟨rfl, h⟩
+  · exact dispatchContent_not_sep h hok
+  · have hs := dispatchContent_colon_start hok
+    have hin : t.inFlow = sc.inFlow := by simp [ScannerState.inFlow, hfl]
+    rw [h1, hin] at hs
+    cases hq : sc.peekAt? 1 with
+    | none => rw [hq] at hs; simp [canStartPlainScalarBool] at hs
+    | some n =>
+      rw [hq] at hs h
+      simp only [canStartPlainScalarBool, isBlankBool, isFlowIndicatorBool] at hs h
+      rcases Bool.or_eq_true _ _ |>.mp h with h | h
+      · simp_all
+      · simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
+        obtain ⟨hf, hn⟩ := h
+        rcases hn with (rfl | rfl) | rfl <;> simp [hf] at hs
+
+/-- Two scanner states at the same surface position read the same characters ahead. -/
+lemma peekAt_eq_of_corr_pair {sc t : ScannerState} {sp sp' : SurfPos}
+    (h : ScannerSurfCorr sc sp) (h' : ScannerSurfCorr t sp') (heq : sp' = sp) (n : Nat) :
+    t.peekAt? n = sc.peekAt? n := by
+  subst heq; rw [peekAt_of_corr h, peekAt_of_corr h']
+
 /-- Two scanner states at the same surface position read the same next character. -/
 lemma peek_eq_of_corr_same {s t : ScannerState} {sp : SurfPos} {c : Char}
     (hs : ScannerSurfCorr s sp) (ht : ScannerSurfCorr t sp) (hpk : t.peek? = some c) :
@@ -344,33 +392,15 @@ lemma peek_eq_of_corr_same {s t : ScannerState} {sp : SurfPos} {c : Char}
 /-- N3: a park whose follower is a separator cannot be glued to the content the
     dispatcher just accepted — so an empty `[66]` there is refuted, which is what
     the hub's `nil → col 0` side condition asks for. -/
-lemma NextIsSep.not_content {sc t s' : ScannerState} {sp sp_prep : SurfPos} {c : Char}
-    (hnext : NextIsSep sc) (hcorr : ScannerSurfCorr sc sp) (hcorr_t : ScannerSurfCorr t sp_prep)
-    (hpeek : t.peek? = some c) (hok : scanNextToken_dispatchContent t c = .ok s')
-    (h_eq : sp = sp_prep) : False := by
-  subst h_eq
-  have hpk := peek_eq_of_corr_same hcorr hcorr_t hpeek
-  unfold NextIsSep at hnext; rw [hpk] at hnext
-  rcases hnext with h | ⟨rfl, h⟩
-  · exact dispatchContent_not_sep h hok
-  rw [L4YAML.Proofs.CouplingBridge.peekAt_of_corr hcorr 1,
-      ← L4YAML.Proofs.CouplingBridge.peekAt_of_corr hcorr_t 1] at h
-  have hn : canStartPlainScalarBool ':' (t.peekAt? 1) t.inFlow = false := by
-    cases hp : t.peekAt? 1 with
-    | none => rfl
-    | some n =>
-      rw [hp] at h
-      change isBlankBool n = true at h
-      rcases Bool.or_eq_true_iff.mp h with hw | hb
-      · simp [canStartPlainScalarBool, hw]
-      · simp [canStartPlainScalarBool, hb]
-  simp [scanNextToken_dispatchContent, hn] at hok
-
 lemma NextIsSep.eps_col0 {sc t s' : ScannerState} {sp sp_prep : SurfPos} {c : Char}
     (hnext : NextIsSep sc) (hcorr : ScannerSurfCorr sc sp) (hcorr_t : ScannerSurfCorr t sp_prep)
-    (hpeek : t.peek? = some c) (hok : scanNextToken_dispatchContent t c = .ok s')
+    (hpeek : t.peek? = some c) (hfl : t.flowLevel = sc.flowLevel)
+    (hok : scanNextToken_dispatchContent t c = .ok s')
     (h_eq : sp = sp_prep) : sp.col = 0 := by
-  exact (hnext.not_content hcorr hcorr_t hpeek hok h_eq).elim
+  exfalso
+  subst h_eq
+  exact hnext.not_dispatch (peek_eq_of_corr_same hcorr hcorr_t hpeek)
+    (peekAt_eq_of_corr_pair hcorr hcorr_t rfl 1) hfl hok
 
 /-- A flow open glued to a separator-expecting park is not what the scanner read. -/
 lemma eps_refuted_of_next {sc s_prep : ScannerState} {sp sp_prep : SurfPos} {c : Char}
@@ -405,7 +435,7 @@ lemma nextIsSep_of_propertyFollowerOk {s : ScannerState} (h : propertyFollowerOk
   · trivial
   · rename_i ch hpk
     unfold propertyFollowerOk at h; rw [hpk] at h
-    left; simpa [isBlankBool] using h
+    exact Or.inl (by simpa [isBlankBool] using h)
 
 /-- One char consumed past a blank-or-end lookahead: the next char is a separator. -/
 lemma nextIsSep_of_peekAt_one {s t : ScannerState} {c : Char} (hpk : s.peek? = some c)
@@ -34861,10 +34891,27 @@ lemma dispatchContent_anchor_peek {s s' : ScannerState}
 
 lemma dispatchContent_anchor_next {s s' : ScannerState}
     (hok : scanNextToken_dispatchContent s '&' = .ok s') : NextIsSep s' := by
-  apply nextIsSep_of_propertyFollowerOk
-  unfold propertyFollowerOk
+  have hn := nextIsSep_of_propertyFollowerOk (dispatchContent_anchor_followerOk hok)
+  have h0 := dispatchContent_anchor_followerOk hok
+  unfold NextIsSep
   rw [dispatchContent_anchor_peek hok]
-  exact dispatchContent_anchor_followerOk hok
+  split
+  · trivial
+  · rename_i ch hpk
+    unfold propertyFollowerOk at h0; rw [hpk] at h0
+    exact Or.inl (by simpa [isBlankBool] using h0)
+
+/-- A verbatim tag's value `:` is the `:` case of `NextIsSep`. -/
+lemma nextIsSep_of_verbatimKeyColonOk {s : ScannerState} (h : verbatimKeyColonOk s = true) :
+    NextIsSep s := by
+  unfold verbatimKeyColonOk at h
+  simp only [Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨⟨-, hpk⟩, h1⟩ := h
+  unfold NextIsSep; rw [hpk]
+  refine .inr ⟨rfl, ?_⟩
+  cases hq : s.peekAt? 1 with
+  | none => rfl
+  | some n => rw [hq] at h1; simpa [isBlankBool] using h1
 
 lemma dispatchContent_tag_next {s s' : ScannerState}
     (hok : scanNextToken_dispatchContent s '!' = .ok s') : NextIsSep s' := by
@@ -34883,14 +34930,13 @@ lemma dispatchContent_tag_next {s s' : ScannerState}
         | error => simp at hok
         | ok s_tag =>
           simp only [Except.ok.injEq] at hok; subst hok
-          have hf : propertyScanFollowerOk (.ok s_tag) = true := by
-            cases hp : propertyScanFollowerOk (.ok s_tag)
-            · exfalso; apply hcond; simp [propertyScanOk, h_tag, hp]
+          cases hp : propertyFollowerOk s_tag
+          · apply nextIsSep_of_verbatimKeyColonOk
+            cases hv : verbatimKeyColonOk s_tag
+            · exfalso; apply hcond
+              simp [propertyScanOk, propertyScanFollowerOk, h_tag, hp, hv]
             · rfl
-          simp only [propertyScanFollowerOk, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at hf
-          rcases hf with hf | ⟨hp, hb⟩
-          · exact nextIsSep_of_propertyFollowerOk hf
-          · unfold NextIsSep; rw [hp]; exact .inr ⟨rfl, hb⟩
+          · exact nextIsSep_of_propertyFollowerOk hp
       · rename_i h_neq; exact absurd rfl h_neq
 
 /-- **A content park keeps `flag ∨ live`** (item 293): the dispatch state's key
@@ -38187,6 +38233,7 @@ lemma indentedValue_reads_at_any_indent
           rw [h_mid.1]
           exact NextIsSep.eps_col0 h_next h_corr (corr_of_allowDirectives_update hcorr_prep)
             (peek_eq_of_corr_same (corr_of_allowDirectives_update hcorr_prep) hcorr_prep hpeek)
+            (by split <;> exact preprocess_preserves_flowLevel _ s_prep _ h_preprocess)
             h_dispatch (by rw [← h_mid.1, h_eq, h_pe])))
       refine Or.inl ⟨h_sep, Or.inl h_mid.2.2.1, ?_⟩
       rw [minContentIndentOf_congr (h_mid.2.2.1 h_floor.1)]
@@ -40811,7 +40858,7 @@ lemma accum_content_pending (sc : ScannerState)
     subst h_eq
     have h_sep : SSeparateLines 0 sp_scan sp_prep :=
       SSeparateLines.inline 0 sp_scan sp_prep
-        (GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextS (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) h_dispatch))
+        (GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextS (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) (by split <;> exact preprocess_preserves_flowLevel _ s_prep _ h_preprocess) h_dispatch))
     exact content_dispatch_routed (hRF := hRF) (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (PackAlt.ofRefused h_noekS)) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_possD := (preprocess_saved_key_fresh h_armS.1 h_noflow_prep h_preprocess).1) (h_src := slotGateAt_of_offerPred (h_nb := h_nb) (offerPred_of_docStart h_realS h_markerS) h_base h_preprocess) sp_start sp_scan sp_block s_prep s' c sp_prep sp_scan'
       h_stream_block h_sep (nic_false_of_flow_disp h_preprocess h_flow_disp)
       hcorr_prep hcorr_result h_not_doc (preprocess_some_peek h_preprocess)
@@ -41013,7 +41060,7 @@ lemma accum_content_pending (sc : ScannerState)
       -- one more span whose derivation never mentions the parameter.
       have h_sep2 : SSeparateLines n sp_scan sp_prep :=
         SSeparateLines.inline n sp_scan sp_prep
-          (GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextP (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) h_dispatch))
+          (GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextP (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) (by split <;> exact preprocess_preserves_flowLevel _ s_prep _ h_preprocess) h_dispatch))
       -- dispatch-state transports: the `allowDirectives` update touches
       -- neither the tokens, the line, nor the flag.
       have h_ad_toks : (if s_prep.allowDirectives then
@@ -41174,7 +41221,7 @@ lemma accum_content_pending (sc : ScannerState)
                            h_cov.imp (fun ⟨lo, hb, hc⟩ =>
                              ⟨lo, hb, h_cov_step lo (FrameLevel.map k :: ks) hc⟩) id, (by dfm h_dfb r)⟩) (PackAlt.step_content h_preprocess h_dispatch))⟩,
                        h_run.blockKey_addAnchor
-                         (GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextP (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) h_dispatch)) h_prop, ?_,
+                         (GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextP (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) (by split <;> exact preprocess_preserves_flowLevel _ s_prep _ h_preprocess) h_dispatch)) h_prop, ?_,
                        by
                          rw [(dispatchContent_anchor_simpleKey h_dispatch).1,
                              allowDirectives_update_simpleKey]
@@ -41323,7 +41370,7 @@ lemma accum_content_pending (sc : ScannerState)
                            h_cov.imp (fun ⟨lo, hb, hc⟩ =>
                              ⟨lo, hb, h_cov_step lo (FrameLevel.map k :: ks) hc⟩) id, (by dfm h_dfb r)⟩) (PackAlt.step_content h_preprocess h_dispatch))⟩,
                          h_run.blockKey_addTag
-                           (GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextP (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) h_dispatch)) h_prop, ?_,
+                           (GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextP (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) (by split <;> exact preprocess_preserves_flowLevel _ s_prep _ h_preprocess) h_dispatch)) h_prop, ?_,
                          by
                            rw [(dispatchContent_tag_simpleKey h_dispatch).1,
                                allowDirectives_update_simpleKey]
@@ -41499,7 +41546,7 @@ lemma accum_content_pending (sc : ScannerState)
                 · have hnPipe : c ≠ '|' := fun h => hc5 (Or.inl h)
                   have hnGt : c ≠ '>' := fun h => hc5 (Or.inr h)
                   have h_sep_bk : SSeparate 0 .blockKey sp_scan sp_prep :=
-                    GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextP (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) h_dispatch)
+                    GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextP (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) (by split <;> exact preprocess_preserves_flowLevel _ s_prep _ h_preprocess) h_dispatch)
                   have h_line_scan : s'.simpleKey.pos = (if s_prep.allowDirectives then
                       { s_prep with allowDirectives := false, documentEverStarted := true }
                     else s_prep).simpleKey.pos →
@@ -43030,7 +43077,11 @@ lemma accum_step_content_core (sc : ScannerState)
       have h_sep_at : ∀ m, SSeparate m (inFlowCtx .flowOut) sp_scan sp_prep ∨
           ¬ (m ≤ minContentIndentOf sc) :=
         fun m => (h_lead_at m).imp (fun l => l.resolve_right (fun hh =>
-          (h_next.not_content h_corr hcorr_ad hpeek h_dispatch hh.1.symm).elim)) id
+          (h_next.not_dispatch
+            (peek_of_corr_pair h_corr hcorr_prep hh.1 (preprocess_some_peek h_preprocess))
+            (peekAt_eq_of_corr_pair h_corr hcorr_ad hh.1 1)
+            h_ad_fl
+            h_dispatch).elim)) id
       -- ═══ A `[96] c-ns-properties` RUN IS HELD ═══
       -- Every arm here is about what the character in hand DECIDES the run was
       -- decorating.  Note that `h_tail` is read off the gap and not re-derived:
@@ -43357,7 +43408,11 @@ lemma accum_step_content_core (sc : ScannerState)
             have h_sep : SSeparate nn (inFlowCtx .flowOut) sp_scan sp_prep := by
               rcases h_lead0' with h | ⟨h1, _⟩
               · exact h
-              · exact absurd (h_next.not_content h_corr hcorr_ad hpeek h_dispatch h1.symm) id
+              · exact absurd (h_next.not_dispatch
+                  (peek_of_corr_pair h_corr hcorr_prep h1 (preprocess_some_peek h_preprocess))
+                  (peekAt_eq_of_corr_pair h_corr hcorr_ad h1 1)
+                  h_ad_fl
+                  h_dispatch) id
             have h_entry : KeyAfterValueLayout s' ∨
                 ∀ sp_p' sp_t', (SSeparateLines nn sp_ne sp_p' ∨ sp_p' = sp_ne) → GLit ':' sp_p' sp_t' →
                   FlowStackB sp_start nn kc gt s0 (d + 1) ks km (.colon kj) sp_block sp_t' := by
