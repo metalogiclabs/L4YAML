@@ -169,6 +169,20 @@ jobs:
       # -------------------------------------------------------
       # Phase 1: Build everything
       # -------------------------------------------------------
+      - name: Generate doc-gen4 API documentation on the fork
+        if: github.repository == 'metalogiclabs/L4YAML'
+        run: |
+          df -h .
+          log="$RUNNER_TEMP/api.log"
+          lake build :docs > "$log" 2>&1 || {
+            df -h .
+            grep -Ei -A 3 '^error:|^✖|killed|space left|panic|fatal:' "$log" | cut -c1-1000 | head -120 || true
+            tail -30 "$log" | cut -c1-1000
+            exit 1
+          }
+          tail -1 "$log"
+          du -sh .lake/build/doc
+
       - name: Check proof guards before building the language bindings
         if: github.repository == 'metalogiclabs/L4YAML'
         run: |
@@ -202,7 +216,7 @@ jobs:
             limittests \
             flowregressioncheck errorstagediag scalarstagediag \
             l4yaml-fmt aligntest traceenum \
-            2>&1 | tee "$RUNNER_TEMP/lake-build.log"
+            2>&1 | tee "$RUNNER_TEMP/lake-build.log" | tail -30
           if JOBS=$(grep -oE '\([0-9]+ jobs\)' "$RUNNER_TEMP/lake-build.log" | tail -1 | grep -oE '[0-9]+'); then
             echo "BUILD_JOBS_TOTAL=$JOBS" >> "$GITHUB_ENV"
             echo "BUILD_JOBS_PASSED=$JOBS" >> "$GITHUB_ENV"
@@ -439,8 +453,13 @@ jobs:
 
       - name: Generate doc-gen4 API documentation
         run: |
-          lake build :docs
-          cp -r .lake/build/doc docs/api
+          if [ "$GITHUB_REPOSITORY" = metalogiclabs/L4YAML ]; then
+            test -s .lake/build/doc/index.html
+            mv .lake/build/doc docs/api
+          else
+            lake build :docs
+            cp -r .lake/build/doc docs/api
+          fi
           echo "doc-gen4 API docs copied to docs/api/"
 
       # -------------------------------------------------------
