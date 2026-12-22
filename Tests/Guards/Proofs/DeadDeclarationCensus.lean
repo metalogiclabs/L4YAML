@@ -504,8 +504,14 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- inductive and its constructors +3), unreached +6, A-campaign +6.
 -- 2026-12-21 (item 848): `PropValueStep`, `SideAheadValue`, `preprocess_line_ge`, `sideAheadValue` (StreamBridge)
 -- and its payer; `SideAhead` renamed `SideAheadRest`: population +5 (thm +3, def +2), unreached +5, A-campaign +5.
+-- 2026-12-21 (item 849): `PropSeqStep`, `SideAheadSeq`, `skipToContentLoop_allowed_of_line_eq`, `preprocess_of_line_eq`,
+-- `preprocess_saved_key_post`, `sideAheadSeq` (StreamBridge) and its payer: population +7 (thm +5, def +2),
+-- unreached +7, A-campaign +7.
+-- 2026-12-21 (item 850): `SeqLevelOpen`, `SideCloseKeySeq`, `KeyOpenPathOn.mono`, `KeyOpenPathOn.split`,
+-- `open_step_indents`, `flow_step_indents`, `sideCloseKeySeq` (StreamBridge) and its payer: population +8
+-- (thm +6, def +2), unreached +8, A-campaign +8.
 def expectedDeadCensus : String :=
-  "population=16172 thm=11854 def=2875 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7782 thm=5702 A-campaign=2618 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
+  "population=16187 thm=11865 def=2879 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7797 thm=5713 A-campaign=2633 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
