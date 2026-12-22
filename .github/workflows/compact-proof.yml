@@ -1,0 +1,17 @@
+name: Check compact value transition
+on:
+  push:
+    branches: [proof/compact-value-counterexample]
+permissions:
+  contents: read
+jobs:
+  witness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake build Tests.AdversarialInstantiation
+      - run: lake env lean -DwarningAsError=true CompactValue.lean
