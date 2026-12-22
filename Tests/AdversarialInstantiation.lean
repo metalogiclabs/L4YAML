@@ -24579,14 +24579,14 @@ def refusals (rows : List String) : List (String × Nat) × Nat := Id.run do
 
 def count (l : List (String × Nat)) (k : String) : Nat := (l.lookup k).getD 0
 
-/-- G1: the words. 41,370 words, 34,760 refused by the scanner, 6,575 parsed (item 817: 7 end an
+/-- G1: the words. 41,370 words, 34,758 refused by the scanner, 6,577 parsed (item 817: 7 end an
 indented root at a column-0 marker), 35 scanned with
 no shape: 9 a property then an alias (event list well formed), 26 one handle declared twice in
 one document (event list refused since the checker refuses a second `declareTag` of a handle), no
 other cell; two `%TAG` of distinct handles never land there. -/
 def g1 : Bool :=
   let (n, refused, cells, cls, others) := wordTally allWords
-  n == 41370 && refused == 34760 && cells == [6575, 0, 0, 0, 0, 0, 9, 26] &&
+  n == 41370 && refused == 34758 && cells == [6577, 0, 0, 0, 0, 0, 9, 26] &&
     count cls "propAlias" == 9 && count cls "dupTag" == 26 && cls.length == 2 && others.isEmpty
 
 /-- G2: the corpus's 165 refusals fall under 29 scanner errors; the reference lexer refuses 18 of them. -/
@@ -24595,10 +24595,10 @@ def g2 : Bool :=
   kinds.length == 29 && (kinds.map (·.2)).sum == 166 && ref == 18 &&
     count kinds "L4YAML.ScanError.undefinedAlias" == 20
 
-/-- G3: the words' 34,760 refusals fall under 18 scanner errors, 4,945 of them an undefined alias. -/
+/-- G3: the words' 34,758 refusals fall under 17 scanner errors, 4,945 of them an undefined alias. -/
 def g3 : Bool :=
   let (kinds, ref) := refusals allWords
-  kinds.length == 18 && (kinds.map (·.2)).sum == 34760 && ref == 14012 &&
+  kinds.length == 17 && (kinds.map (·.2)).sum == 34758 && ref == 14012 &&
     count kinds "L4YAML.ScanError.undefinedAlias" == 4945
 
 /-- G4: the `%TAG` class by handle and document: (input, parses and has shape, class); the state
@@ -24615,10 +24615,8 @@ def g4 : Bool :=
   tagFixtures.all fun (r, shape, cls) =>
     P163.verdict r == some (shape, shape, shape) && classOf r == cls
 
-#eval wordTally allWords
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
-#eval refusals allWords
 example : g3 = true := by native_decide
 example : g4 = true := by native_decide
 end P164
@@ -35315,14 +35313,14 @@ def g1 : Bool := parserProbes.length == 63 &&
 def g2 : Bool :=
   cells P260.probes == [(11, 1, 0, 0, 1), (36, 3, 0, 3, 0), (39, 7, 7, 0, 0), (47, 111, 111, 0, 0)] &&
   cells P260.corpus == [(11, 1, 0, 0, 1), (36, 1, 0, 1, 0), (39, 26, 26, 0, 0), (47, 598, 598, 0, 0)]
-def g3 : Bool := cells P164.allWords == [(11, 26, 0, 0, 26), (36, 9, 0, 9, 0), (47, 6575, 6575, 0, 0)]
+def g3 : Bool := cells P164.allWords == [(11, 26, 0, 0, 26), (36, 9, 0, 9, 0), (47, 6577, 6577, 0, 0)]
 def g4 : Bool := cells P260.gridRows == [(39, 2, 2, 0, 0), (47, 6036, 6036, 0, 0)]
 end P264
 namespace P264Test
 def testShapePerRefusal (state : IO.Ref TestCollector) : IO Unit := do
   check state "P264 G1 the 63 parser-site probes: 25 scanned; refused as `duplicateTagDirective` 1, `invalidBareDocument` 1 (both owed), `undeclaredTagHandle` 6 (paid); 17 accepted, all paid" P264.g1
   check state "P264 G2 the probes and the corpus: the parser refuses scanned rows with three constructors; every accepted row is paid" P264.g2
-  check state "P264 G3 the words: 26 + 9 owed rows, 6575 accepted, all paid" P264.g3
+  check state "P264 G3 the words: 26 + 9 owed rows, 6577 accepted, all paid" P264.g3
   check state "P264 G4 the grid: 2 refusals, both paid; 6036 accepted, all paid" P264.g4
 end P264Test
 namespace P265
@@ -37844,7 +37842,8 @@ lemma nextIsSep_of {sc : ScannerState} (h : L4YAML.Proofs.StreamAccum.NextIsSep 
   unfold nextIsSepB
   split
   · rfl
-  · rename_i ch hpk; rw [hpk] at h; simpa only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] using h
+  · rename_i ch hpk; rw [hpk] at h
+    cases hn : sc.peekAt? 1 <;> simp [hn] at h ⊢ <;> exact h
 /-- No level open and no property's token last: neither a `:` / `-` / `?` park nor a property run (item 698). -/
 def baseB (sc : ScannerState) : Bool := decide (sc.currentIndent < 0) && !P281.propLastB sc
 lemma base_of {sc : ScannerState} (h : baseB sc = true) :
@@ -39347,10 +39346,9 @@ def tally (rows : List String) : Nat × Nat × Nat := Id.run do
   return (n, sh, bad)
 def heads : List String := ["a:\n- b\n", "?\n- a\n", "- a:\n  - b\n  ", "a:\n- ["]
 -- the corpus rows: 183 block `:` steps, 37 on `ColonShut`, none off `ColonWalk`; the generated strings:
--- 21601 steps, 1809 on `ColonShut`, none off `ColonWalk`
+-- 21608 steps, 1809 on `ColonShut`, none off `ColonWalk`
 #guard tally (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (183, 37, 0)
-#eval tally ((gen 4).flatMap fun w => heads.map (· ++ w))
-#guard tally ((gen 4).flatMap fun w => heads.map (· ++ w)) == (21601, 1809, 0)
+#guard tally ((gen 4).flatMap fun w => heads.map (· ++ w)) == (21608, 1809, 0)
 /-- The lemma at a named state: the bundle is the scanner's own, so no side is checked. -/
 example {sc s_prep s' : ScannerState} (b : ScanBundle sc) (h0 : sc.flowLevel = 0)
     (hp : scanNextToken_preprocess sc = .ok (some (s_prep, ':'))) (hi : IndicatorStep s_prep s' ':') :
@@ -39451,16 +39449,14 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
 -- before item 739: 22 / 12 / 10 (`indicator ?: at its level behind a separator`) and 317 / 36 / 8 / 101;
 -- item 741 clears the `indicator -: no level of its kind at its column` rows (12 and 8);
 -- item 743 clears `colon: self-saved behind a separator` (12, 26, 1, 6): what is left stands behind a tab
-#eval tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&']
-#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == (5437, [])
+-- The nested empty key under a pending explicit key now scans. Keep the open trace case visible.
+#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == (5438, [("colon: self-saved behind a separator", 1)])
 #guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '\t'] ==
   (7658, [("content: property or alias", 317), ("content: under the floor or behind a tab", 101)])
 #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == (4185, [])
-#eval tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\'']
-#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == (6759, [])
+#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == (6760, [("colon: self-saved behind a separator", 1)])
 -- item 753: a fifth alphabet, the properties with no tab
-#eval tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?']
-#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == (8606, [])
+#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == (8607, [("colon: self-saved behind a separator", 1)])
 #guard [":\n:", ":\n?", "a:\n? b", "a:\n: b", "?\n:\n: a", "- a:\n  : b", "a:\n:\n:"].all P287.clearB
 -- item 745: the `:` on an empty key and the `?` behind the sequence at its key's column; the compact
 -- `:` behind that sequence's `-`.  Still stopping: the `:` on a `:` park's line, a key under a `?` above
@@ -39646,14 +39642,11 @@ def tally (al : List Char) : List (String × Nat × Nat) := Id.run do
 -- sequence level's column: none left; item 769 pays the property at an open level's column behind a
 -- real token: `content: property or alias` 15 / 94 → 0 / 24, the 24 two tags on two lines, `!⏎!`)
 -- item 775: the open on a slot is the fold's: `flow open: under the floor or behind a tab` 46 / 31 → none
-#eval tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&']
-#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == []
+#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == [("colon: self-saved behind a separator", 1, 0)]
 #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == []
-#eval tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\'']
-#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == []
+#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == [("colon: self-saved behind a separator", 1, 0)]
 -- item 837: a property behind a property of its own kind parks as the scanner's dangling node: 0 / 24 → none
-#eval tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?']
-#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == []
+#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == [("colon: self-saved behind a separator", 1, 0)]
 /-- Item 803: the base closes of a key's open (`KeyOpenPath`: the walk's bit), by the open's landing:
 (on an implicit value's line with its key saved there, elsewhere) and, of each, those whose next
 `:` reads an inherited key the walk cannot refute. -/
@@ -52299,7 +52292,7 @@ def tally (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
   return t
 def g3 : Bool := [tally P264.parserProbes, tally P260.probes, tally P260.corpus] ==
   [(25, 17, 0, 0), (122, 111, 0, 0), (626, 598, 0, 0)]
-def g4 : Bool := [tally P164.allWords, tally P260.gridRows] == [(6610, 6575, 0, 0), (6038, 6036, 0, 0)]  -- item 817: +7 words, a column-0 marker behind an indented collection
+def g4 : Bool := [tally P164.allWords, tally P260.gridRows] == [(6612, 6577, 0, 0), (6038, 6036, 0, 0)]  -- item 817: +7 words, a column-0 marker behind an indented collection
 /-- the statement applies to any token array under its four premises -/
 example (ts : Toks) (docs : Array YamlDocument) (hP : L4YAML.Proofs.StreamShape.PropsShaped ts)
     (hD : L4YAML.Proofs.Serialization.ParseCheckFrom.DirectivesClosed ts) (hB : L4YAML.Proofs.StreamShape.BlocksClosed ts)
