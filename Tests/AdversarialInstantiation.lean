@@ -37906,7 +37906,7 @@ def colonClearB (sc p : ScannerState) : Bool :=
         ((sc.offset == 0 || !P269.finLastB sc) &&
           (P165.entryLastB sc || sc.col == 0 || p.col + sc.offset != sc.col + p.offset))) &&
       (match p.explicitKeyLine with
-        | some l => l == p.line || (p.simpleKey.pos.offset != p.offset && p.simpleKey.possible &&
+        | some l => l == p.line || ((p.simpleKey.pos.offset != p.offset || emptyKeyNested p) && p.simpleKey.possible &&
             p.simpleKey.pos.line != l)
         | none => true) &&
       (decide (p.currentIndent < (p.simpleKey.pos.col : Int)) || keyAtLevelB sc ||
@@ -37956,7 +37956,9 @@ lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
       rcases h4 with h4 | ⟨⟨h4a, h4b⟩, h4c⟩
       · exact hne h4
       · rcases hcl with hcl | hcl | hcl
-        · exact h4a hcl
+        · rcases h4a with hoff | hn
+          · exact hoff hcl.1
+          · exact Bool.noConfusion (hn.symm.trans hcl.2)
         · rw [hcl] at h4b; cases h4b
         · exact h4c hcl
     · rcases h5 with (h5 | h5) | h5
@@ -38895,6 +38897,11 @@ lemma trace_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
     TraceOf input (L4YAML.Proofs.Serialization.TokenEvents.tokenEvents tokens) :=
   scan_trace_of_gap input tokens (gap_of_walk h).framesKeyGap.framesFlowGap.framesGap.gap hs
 
+/-- The scanner's nested empty key now produces a grammar trace through the fold. -/
+example (tokens : Array (Positioned YamlToken)) (h : scan "?\n :" = .ok tokens) :
+    TraceOf "?\n :" (L4YAML.Proofs.Serialization.TokenEvents.tokenEvents tokens) :=
+  trace_of_walk (n := 20) (by native_decide) tokens h
+
 /-- **`a: b`**: the gap inhabited, and the scan's events a trace. -/
 lemma gapAB : FramesColonGap (ScanPrefix "a: b") (KeyOpenPath "a: b") "a: b" :=
   gap_of_walk (n := 8) (by native_decide)
@@ -39505,14 +39512,14 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
 -- before item 739: 22 / 12 / 10 (`indicator ?: at its level behind a separator`) and 317 / 36 / 8 / 101;
 -- item 741 clears the `indicator -: no level of its kind at its column` rows (12 and 8);
 -- item 743 clears `colon: self-saved behind a separator` (12, 26, 1, 6): what is left stands behind a tab
--- item 826: `?⏎ :` scans and parses; its `:` on the empty key under the pending `?` is not the fold's yet
-#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == (5438, [("colon: self-saved behind a separator", 1)])
+-- The nested empty key under the pending question mark now clears the fold.
+#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == (5438, [])
 #guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '\t'] ==
   (7658, [("content: property or alias", 317), ("content: under the floor or behind a tab", 101)])
 #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == (4185, [])
-#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == (6760, [("colon: self-saved behind a separator", 1)])
+#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == (6760, [])
 -- item 753: a fifth alphabet, the properties with no tab
-#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == (8607, [("colon: self-saved behind a separator", 1)])
+#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == (8607, [])
 #guard [":\n:", ":\n?", "a:\n? b", "a:\n: b", "?\n:\n: a", "- a:\n  : b", "a:\n:\n:"].all P287.clearB
 -- item 745: the `:` on an empty key and the `?` behind the sequence at its key's column; the compact
 -- `:` behind that sequence's `-`.  Still stopping: the `:` on a `:` park's line, a key under a `?` above
@@ -39698,12 +39705,12 @@ def tally (al : List Char) : List (String × Nat × Nat) := Id.run do
 -- sequence level's column: none left; item 769 pays the property at an open level's column behind a
 -- real token: `content: property or alias` 15 / 94 → 0 / 24, the 24 two tags on two lines, `!⏎!`)
 -- item 775: the open on a slot is the fold's: `flow open: under the floor or behind a tab` 46 / 31 → none
--- item 826: `?⏎ :` scans, and its `:` stops the walk (`ColonOwedRest`'s empty key under a pending `?`)
-#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == [("colon: self-saved behind a separator", 1, 0)]
+-- The newly accepted nested empty key contributes no stop in any alphabet.
+#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == []
 #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == []
-#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == [("colon: self-saved behind a separator", 1, 0)]
+#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == []
 -- item 837: a property behind a property of its own kind parks as the scanner's dangling node: 0 / 24 → none
-#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == [("colon: self-saved behind a separator", 1, 0)]
+#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == []
 /-- Item 803: the base closes of a key's open (`KeyOpenPath`: the walk's bit), by the open's landing:
 (on an implicit value's line with its key saved there, elsewhere) and, of each, those whose next
 `:` reads an inherited key the walk cannot refute. -/
@@ -52999,6 +53006,40 @@ example : built.all (fun l => checker (P825.mk l)) = true := by native_decide
 example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords, P841.dups].all
     (·.all fun i => claim (scanned i) && checker (scanned i)) = true := by native_decide
 end P843
+/-! Item 846: `shape.36` priced.  The two candidate statements of its routes, instantiated; neither is
+proved.  (1) a scanned array `parseStream` refuses with 36 has an alias directly behind an anchor or a
+tag, comments aside; (2) a scanned array with that adjacency is not accepted. -/
+namespace P846
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+def aliasBehindProp : List YamlToken → Bool
+  | a :: b :: rest =>
+    ((a matches .anchor _ | .tag ..) && (b matches .alias _)) || aliasBehindProp (b :: rest)
+  | _ => false
+/-- (refused with, the adjacency) of a scanned input -/
+def rowOf (i : String) : Option (Option Nat × Bool) :=
+  match scanFiltered i with
+  | .ok ts => some ((match parseStream ts with | .error e => some e.ctorIdx | .ok _ => none),
+      aliasBehindProp ((ts.toList.map (·.val)).filter fun t => !(t matches .comment _)))
+  | .error _ => none
+/-- refused with 36, the adjacency there: first, middle and last document, behind `---` and `...`, a
+comment or a blank line between, an anchor, a tag, both, the run indented, the alias a key's start -/
+example : ["&a\n*a", "&a\n*a\n", "!t\n&a\n*a", "&a !t\n*a", "&a\n!t\n*a", "--- &a\n*a", "---\n&a\n*a",
+    "a\n...\n&a\n*a", "&a\n#c\n*a", "&a\n\n*a", " &a\n*a", "&a\n*a\n--- b\n", "--- a\n--- &a\n*a\n...\n"].map rowOf =
+    List.replicate 13 (some (some 36, true)) := by native_decide
+/-- the neighbors: the scanner refuses them itself, or the parser accepts and there is no adjacency -/
+example : ["&a *a", "- &a\n*a", "a: &a\n*a", "&a\n&b\n*a", "\"a\"\n*a", "[a]\n*a", "a #c\n*a", "&a\n*a: b"].map rowOf =
+    List.replicate 8 none := by native_decide
+example : ["&a\n- b", "&a\n[b]", "&a\n?", "&a b\n*a", "- &a b\n- *a", "&a\n...\n", "&a\n--- &a\n"].map rowOf =
+    List.replicate 7 (some (none, false)) := by native_decide
+/-- the two statements on the corpora: 36 only with the adjacency; the adjacency never accepted -/
+def ok (i : String) : Bool :=
+  match rowOf i with
+  | some (some 36, adj) => adj
+  | some (none, adj) => !adj
+  | _ => true
+example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords].all (·.all ok) = true := by
+  native_decide
+end P846
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
