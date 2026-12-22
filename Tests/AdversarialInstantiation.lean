@@ -40053,9 +40053,9 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
 #guard ["\t[]", "- \ta", "a:\t&x", "\t&a b", "a:\t[b]", "a: b"].all fun r =>
   (scan r).toOption.isSome && (P757.stopsAll r).isEmpty
 #guard ["a:\n  \t[b]: c", "-\t[a]: b"].all fun r => !(scan r).toOption.isSome && (P757.stopsAll r).isEmpty
--- every stop of the walk over three alphabets with a tab: one, off the tab (`?⏎: :`)
+-- The nested empty key clears in all three alphabets through length four. The five-character compact value still stops.
 #guard P757.tally ['a', ':', '-', ' ', '\n', '\t', '[', ']'] == [] &&
-  P757.tally ['a', ':', ' ', '\n', '\t', '&', '!', '?'] == [("colon: self-saved behind a separator", 1, 0)] &&
+  P757.tally ['a', ':', ' ', '\n', '\t', '&', '!', '?'] == [] &&
   P757.tally ['a', ':', '-', ' ', '\n', '\t', '|', '#'] == []
 #guard tabLandings "\t[]" == (1, 0) && tabLandings "a:\n \t[b]" == (1, 0) &&
   tabLandings "-\n \ta" == (1, 0) && tabLandings "a: b" == (0, 0) &&
