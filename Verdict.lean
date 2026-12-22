@@ -1,3 +1,4 @@
+import Tests.TraceEnum
 import Tests.AdversarialInstantiation
 import L4YAML.Proofs.Parser.StreamShapeScan
 import L4YAML.Proofs.Serialization.TraceOf.Converse
@@ -114,3 +115,105 @@ lemma irredundant :
 #print axioms truthTable
 #print axioms irredundant
 end Verdict.Abstract
+
+namespace Verdict
+open L4YAML.Proofs.Serialization.TokenEvents
+
+/-- Evidence only. No parser call. An inconclusive shape test never certifies rejection. -/
+def compareTrace (i : String) (ev : List Event) : Option Bool :=
+  let valid := checkFrom {} ev
+  match scanFiltered i with
+  | .error _ => some (!valid)
+  | .ok ts =>
+    if checkFrom {} (tokenEvents ts) then
+      if checkTokenGrammar ts then some valid else none
+    else some (!valid)
+
+lemma compare_sound {i : String} {ev : List Event} {b : Bool}
+    (tr : TraceOf i ev) (h : compareTrace i ev = some b) :
+    P265.IffAt i ↔ b = true := by
+  have hv : (ExactSurfaceLanguage i ∧ TraceWellFormed i) ↔ checkFrom {} ev = true := by
+    rw [← serializationWellFormed_iff_check]
+    exact ⟨fun g => g.2 ev tr, fun w => (good_iff i).mp ⟨ev, tr, w⟩⟩
+  change (Accept i ↔ ExactSurfaceLanguage i ∧ TraceWellFormed i) ↔ b = true
+  rw [hv]
+  unfold compareTrace at h
+  cases hs : scanFiltered i with
+  | error e =>
+    have ha : ¬ Accept i := by
+      intro a
+      obtain ⟨ts, ht⟩ := scanned a
+      rw [hs] at ht
+      contradiction
+    simp only [hs, Option.some.injEq] at h
+    subst b
+    cases hc : checkFrom {} ev <;> simp [ha]
+  | ok ts =>
+    rw [atScan hs, TokenStateOk, serializationWellFormed_iff_check]
+    cases hc : checkFrom {} (tokenEvents ts) with
+    | false =>
+      simp [hs, hc] at h
+      cases b <;> simp [h]
+    | true =>
+      cases hg : checkTokenGrammar ts with
+      | false => simp [hs, hc, hg] at h
+      | true =>
+        simp [hs, hc, hg] at h
+        subst b
+        simp [checkTokenGrammar_sound hg]
+
+lemma aliasCheck : P265.IffAt "*a" :=
+  (compare_sound (b := true) P260.traceOf_alias (by native_decide)).mpr rfl
+
+open Tests.AdversarialInstantiation.P287.CompactValue in
+lemma compactCheck : P265.IffAt subject := by
+  have ht : TraceOf subject [] := ⟨3, P794.streamOf (explicitRoute [':'] colonValue) (by decide)⟩
+  exact (compare_sound (b := true) ht (by native_decide)).mpr rfl
+
+#print axioms compare_sound
+end Verdict
+
+namespace Verdict
+open Tests.TraceEnum
+open Tests.AdversarialInstantiation.P287.CompactValue
+
+lemma questionCheck : P265.IffAt "?\n: ?" := by
+  have ht : TraceOf "?\n: ?" [] := ⟨3, P794.streamOf (explicitRoute ['?'] questionValue) (by decide)⟩
+  exact (compare_sound (b := true) ht (by native_decide)).mpr rfl
+
+lemma dashCheck : P265.IffAt "?\n: -" := by
+  have ht : TraceOf "?\n: -" [] := ⟨3, P794.streamOf (explicitRoute ['-'] dashValue) (by decide)⟩
+  exact (compare_sound (b := true) ht (by native_decide)).mpr rfl
+
+/-- Search only. Unknown derivations and unknown shape are separate outcomes.
+The parser is consulted only after the prediction is fixed. -/
+def audit (inputs : List String) : IO Unit := do
+  let mut noTrace := 0
+  let mut unknown := 0
+  let mut decided := 0
+  let mut stopped := 0
+  let mut mismatches := 0
+  let mut negatives := 0
+  for i in inputs do
+    match traces i with
+    | [ev] =>
+      match compareTrace i ev with
+      | none => unknown := unknown + 1
+      | some b =>
+        decided := decided + 1
+        if !P287.clearB i then stopped := stopped + 1
+        if !b then negatives := negatives + 1
+        if b != ((parseYaml i).toOption.isSome == wf ev) then
+          IO.println s!"prediction mismatch {repr i}"
+          mismatches := mismatches + 1
+    | _ => noTrace := noTrace + 1
+  IO.println s!"AUDIT n={inputs.length} noUniqueTrace={noTrace} unknown={unknown} decided={decided} walkStopped={stopped} negative={negatives} mismatches={mismatches}"
+  if mismatches != 0 || decided == 0 then throw (IO.userError "invalid transfer")
+
+def words (a : List Char) : Nat → List String
+  | 0 => [""]
+  | n+1 => (words a n).flatMap fun w => a.map fun c => w.push c
+
+#eval audit (words ['a','*','&','!','[',']',' ',':'] 3)
+#eval audit ((words ['-', '?', ':', ' ', 'a', '\n'] 3).map ("?\n: " ++ ·))
+end Verdict
