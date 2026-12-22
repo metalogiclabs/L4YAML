@@ -47,7 +47,7 @@ lemma readJsonKeyMap : SFlowMapping 0 .flowOut p0 p7 :=
           (SCDoubleQuoted.mk 0 .flowIn _ _ _ _ (GLit.mk _ 1)
             (SNbDoubleMultiLine.single 0 _ _
               (GStar.cons _ _ _
-                (SNbDoubleChar.plain 'a' _ 2 (by decide) (by decide) (by decide) (by decide))
+                (SNbDoubleChar.plain 'a' _ 2 (by decide) (by decide) (by decide))
                 (GStar.nil _)))
             (GLit.mk _ 3))))
         (GOpt.none _) (GLit.mk _ 4) (GOpt.none _)
@@ -78,7 +78,7 @@ lemma readJsonKeyPair : SFlowSequence 0 .flowOut q0 q9 :=
           (SCDoubleQuoted.mk 0 .flowIn _ _ _ _ (GLit.mk _ 1)
             (SNbDoubleMultiLine.single 0 _ _
               (GStar.cons _ _ _
-                (SNbDoubleChar.plain 'a' _ 2 (by decide) (by decide) (by decide) (by decide))
+                (SNbDoubleChar.plain 'a' _ 2 (by decide) (by decide) (by decide))
                 (GStar.nil _)))
             (GLit.mk _ 3))))
         (GOpt.none _) (GLit.mk _ 4) (GOpt.none _)
