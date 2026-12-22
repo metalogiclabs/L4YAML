@@ -182,7 +182,7 @@ jobs:
             tests demo explicitkeytests flowtests \
             validationtests dumproundtrip rawparsetests \
             specexamples schemadump derivingconsumer scannertests scannerspecexamples \
-            adversarialtests mutationtests propertytests productioncoverage \
+            adversarialtests adversarialinstantiation mutationtests propertytests productioncoverage \
             limittests \
             flowregressioncheck errorstagediag scalarstagediag \
             l4yaml-fmt aligntest traceenum \
@@ -210,7 +210,12 @@ jobs:
       - name: Run Lean test suites
         run: |
           mkdir -p docs/reports
-          lake run run-all-tests -- docs/reports
+          lake run run-all-tests -- docs/reports > "$RUNNER_TEMP/suites.log" 2>&1 || {
+            grep -E "✗|FAILED suites|could not execute" "$RUNNER_TEMP/suites.log" || true
+            tail -40 "$RUNNER_TEMP/suites.log"
+            exit 1
+          }
+          tail -10 "$RUNNER_TEMP/suites.log"
 
       - name: Build C shared library and tryparse_c
         # Build straight into ffi/out — the canonical layout from the

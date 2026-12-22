@@ -24580,7 +24580,7 @@ def refusals (rows : List String) : List (String × Nat) × Nat := Id.run do
 def count (l : List (String × Nat)) (k : String) : Nat := (l.lookup k).getD 0
 
 /-- G1: the words. 41,370 words, 34,758 refused by the scanner, 6,577 parsed (item 817: 7 end an
-indented root at a column-0 marker), 35 scanned with
+indented root at a column-0 marker; item 826: 2 put a `:` on the empty key behind a `?`), 35 scanned with
 no shape: 9 a property then an alias (event list well formed), 26 one handle declared twice in
 one document (event list refused since the checker refuses a second `declareTag` of a handle), no
 other cell; two `%TAG` of distinct handles never land there. -/
@@ -24595,7 +24595,8 @@ def g2 : Bool :=
   kinds.length == 29 && (kinds.map (·.2)).sum == 166 && ref == 18 &&
     count kinds "L4YAML.ScanError.undefinedAlias" == 20
 
-/-- G3: the words' 34,758 refusals fall under 17 scanner errors, 4,945 of them an undefined alias. -/
+/-- G3: the words' 34,758 refusals fall under 17 scanner errors (item 826: the two `misindentedExplicitValue`
+words scan and parse), 4,945 of them an undefined alias. -/
 def g3 : Bool :=
   let (kinds, ref) := refusals allWords
   kinds.length == 17 && (kinds.map (·.2)).sum == 34758 && ref == 14012 &&
@@ -29094,7 +29095,7 @@ def g5 : Bool := corpus.all == 172 &&
 def g6 : Bool := corpus.dirk.1 == corpus.dirk.2 && corpus.dirk.1 == 552 &&
   corpus.markc.1 == corpus.markc.2 && 0 < corpus.markc.1 && corpus.rootAllowed == (114, 22)
 #guard g1 && g2 && g3 && g4 && g5 && g6
--- Both the multiline and compact nested empty keys scan.
+-- H4's hand-written row and H5's are accepted (H4's refused until item 826: the `:` behind the `-` is an empty key).
 #guard (scan "?\n  - : a").toOption.isSome && (scan "? - : a").toOption.isSome
 
 /-- The preprocess result at a state, NAMED. -/
@@ -29186,8 +29187,8 @@ def testColonStep (state : IO.Ref TestCollector) : IO Unit := do
   check state "P205 G4 observed: no `:` behind a `-` sees an explicit-key line" P205.g4
   check state "P205 G5 observed: 172 depth-0 `:`; right of the top level none has a `?` pending on another line" P205.g5
   check state "P205 G6 observed: a simple key is allowed at all 552 depth-0 steps where directives are; every step on `---`'s line is off column 0; only 22 of 114 sentinel-only `:` allow a key" P205.g6
-  check state "P205 `?⏎  - : a` is refused, `? - : a` accepted; `: a` and `...⏎: a` leave one mapping level at column 0"
-    (!(scan "?\n  - : a").toOption.isSome && (scan "? - : a").toOption.isSome &&
+  check state "P205 `?⏎  - : a` and `? - : a` are accepted (the first since item 826); `: a` and `...⏎: a` leave one mapping level at column 0"
+    ((scan "?\n  - : a").toOption.isSome && (scan "? - : a").toOption.isSome &&
      P191.lv (P182.afterSeedStep P205.colonA) == [(0, false)] && P191.lv (P185.secondStep P205.endColonA).2 == [(0, false)])
 end P205Test
 namespace P206
@@ -35135,9 +35136,9 @@ def tally (rows : List String) : Array (Nat × String) := Id.run do
 def corpus : List String := P113.allRows ++ P118.extraRows ++ P135.extraRows
 
 def counts (rows : List String) : List Nat := (tally rows).toList.map (·.1)
-def probeCounts : List Nat := [8, 7, 2, 1, 1, 1, 1, 4, 0, 7, 4, 0, 4, 2, 4, 2, 4, 2, 2, 3, 2, 2, 4, 2, 3, 3, 5, 0, 0, 0, 3, 0, 1, 2, 4, 1, 23, 4, 3, 0, 1, 14, 2, 0, 2, 1, 1]
+def probeCounts : List Nat := [8, 7, 2, 1, 1, 1, 1, 4, 0, 7, 4, 0, 4, 2, 4, 2, 4, 2, 2, 3, 2, 2, 4, 2, 3, 3, 5, 0, 0, 0, 3, 0, 1, 2, 4, 1, 23, 4, 3, 0, 1, 14, 0, 0, 2, 1, 1]  -- item 826: the two probes refused with 42 scan
 def corpusCounts : List Nat := [0, 1, 4, 0, 1, 0, 0, 0, 0, 3, 1, 0, 4, 8, 2, 1, 17, 2, 0, 22, 3, 8, 1, 0, 0, 6, 2, 0, 0, 0, 8, 0, 4, 4, 5, 6, 15, 11, 2, 0, 0, 20, 0, 0, 2, 2, 1]
-def wordCounts : List Nat := [0, 5393, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 414, 5828, 0, 0, 10536, 0, 0, 1176, 6, 31, 41, 0, 0, 2030, 589, 0, 0, 0, 471, 0, 494, 1865, 557, 100, 282, 0, 0, 0, 0, 4945, 2, 0, 0, 0, 0]
+def wordCounts : List Nat := [0, 5393, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 414, 5828, 0, 0, 10536, 0, 0, 1176, 6, 31, 41, 0, 0, 2030, 589, 0, 0, 0, 471, 0, 494, 1865, 557, 100, 282, 0, 0, 0, 0, 4945, 0, 0, 0, 0, 0]  -- item 826: the two words refused with 42 scan
 def gridCounts : List Nat := [453, 2463, 1649, 31, 20, 0, 0, 1454, 0, 0, 0, 0, 6, 762, 0, 0, 2650, 82, 144, 665, 0, 0, 0, 0, 10, 4, 2, 0, 0, 0, 85, 0, 0, 598, 90, 0, 27, 0, 44, 0, 0, 755, 0, 0, 247, 0, 0]
 /-- Cases per constructor over the four rosters. -/
 def caseCounts : List Nat :=
@@ -35163,7 +35164,7 @@ def g1 : Bool := probes.length == 264 && corpus.length == 792 && P164.allWords.l
 def g2 : Bool := counts probes == probeCounts && counts corpus == corpusCounts
 def g3 : Bool := counts P164.allWords == wordCounts
 def g4 : Bool := counts gridRows == gridCounts
-def g5 : Bool := exceptionIdx == [0, 1, 10, 36, 37] && unreachedIdx == [8, 11, 27, 28, 29, 31, 39, 43] &&
+def g5 : Bool := exceptionIdx == [0, 1, 10, 36, 37] && unreachedIdx == [8, 11, 27, 28, 29, 31, 39, 42, 43] &&
   exceptionIdx.all fun k => caseCounts.getD k 0 > 0
 end P260
 namespace P260Test
@@ -35172,7 +35173,7 @@ def testScansPerRefusal (state : IO.Ref TestCollector) : IO Unit := do
   check state "P260 G2 scanner refusals per constructor on the probes and the corpus" P260.g2
   check state "P260 G3 scanner refusals per constructor on the words" P260.g3
   check state "P260 G4 scanner refusals per constructor on every word of length ≤ 3 over 26 characters" P260.g4
-  check state "P260 G5 five constructors carry a built exception; eight are returned by `scan` on no row" P260.g5
+  check state "P260 G5 five constructors carry a built exception; nine are returned by `scan` on no row (42 since item 826: `P828.named` has its input)" P260.g5
 end P260Test
 namespace P264
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
@@ -35311,7 +35312,7 @@ def parserProbes : List String := [
 def g1 : Bool := parserProbes.length == 63 &&
   cells parserProbes == [(11, 1, 0, 0, 1), (36, 1, 0, 1, 0), (39, 6, 6, 0, 0), (47, 17, 17, 0, 0)]
 def g2 : Bool :=
-  cells P260.probes == [(11, 1, 0, 0, 1), (36, 3, 0, 3, 0), (39, 7, 7, 0, 0), (47, 111, 111, 0, 0)] &&
+  cells P260.probes == [(11, 1, 0, 0, 1), (36, 3, 0, 3, 0), (39, 7, 7, 0, 0), (47, 113, 113, 0, 0)] &&
   cells P260.corpus == [(11, 1, 0, 0, 1), (36, 1, 0, 1, 0), (39, 26, 26, 0, 0), (47, 598, 598, 0, 0)]
 def g3 : Bool := cells P164.allWords == [(11, 26, 0, 0, 26), (36, 9, 0, 9, 0), (47, 6577, 6577, 0, 0)]
 def g4 : Bool := cells P260.gridRows == [(39, 2, 2, 0, 0), (47, 6036, 6036, 0, 0)]
@@ -38004,7 +38005,7 @@ lemma not_propKey {sp : SurfPos} {sc : ScannerState} (h : noPropKeyB sc = true) 
   simp only [noPropKeyB, Bool.or_eq_true, Bool.not_eq_true'] at h
   have key : ∀ ks, ¬ TKeyFramesOn true ks sp sc := by
     rintro ks ⟨_, _, _, _, _, _, _, _, -, -, -, -, -, -, -, hpos, -, hnd, -, -, hpr⟩
-    obtain ⟨-, -, hsep, hni, hska, t, ht, hp⟩ := hpr rfl
+    obtain ⟨-, -, hsep, hni, hska, ⟨t, ht, hp⟩, -⟩ := hpr rfl
     rcases h with ((((h | h) | h) | h) | h) | h
     rotate_left 5
     · unfold P281.propLastB at h
@@ -38287,10 +38288,38 @@ def propStepClearB (s : ScannerState) : Bool :=
     (c == '&' || c == '!') && contentArmB s c &&
       (P278.clearB s p (P214.contS p c) c || P285.compactClearB s p (P214.contS p c) c)
   | _ => false
-/-- What `FramesColonGap.block` asks of `PropAheadFree` at a step. -/
-def AheadObl (input : String) (sc s' : ScannerState) : Prop :=
+/-- `PropRunOwed` refuted at a property's step, decided (item 839): the property on the run's line
+across whites, the run one property of the other kind. -/
+def propRunClearB (s : ScannerState) : Bool :=
+  match scanNextToken_preprocess s with
+  | .ok (some (p, c)) =>
+    (c == '&' || c == '!') && contentArmB s c && !decide (s.line < p.line) && s.col != 0 &&
+      p.offset != s.offset && !fullB s && !(c == '&' && anchorLastB s) &&
+      !(c == '!' && tagLastB s)
+  | _ => false
+lemma propRunClear_sound {s p : ScannerState} {c : Char}
+    (hp : scanNextToken_preprocess s = .ok (some (p, c))) (h : propRunClearB s = true) :
+    ¬ PropRunOwed s p c := by
+  unfold propRunClearB at h
+  rw [hp] at h
+  simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not, bne_iff_ne, ne_eq,
+    Bool.and_eq_false_iff, beq_eq_false_iff_ne] at h
+  obtain ⟨⟨⟨⟨⟨⟨-, hl⟩, hc0⟩, ho⟩, hf⟩, ha⟩, ht⟩ := h
+  rintro (h | h | h | h | ⟨hx, t, hb, hv⟩ | ⟨hx, t, hb, hv⟩)
+  · exact hl h
+  · exact hc0 h
+  · exact ho h
+  · rw [full_sound h] at hf; cases hf
+  · rcases ha with ha | ha
+    · exact ha hx
+    · simp only [anchorLastB, hb, hv] at ha; cases ha
+  · rcases ht with ht | ht
+    · exact ht hx
+    · simp only [tagLastB, hb, hv] at ht; cases ht
+/-- What `FramesColonGap.block` asks of `PropAheadFree` at a step, `PropStepClear` read as the bit. -/
+def AheadObl (input : String) (sc : ScannerState) (b : Bool) (s' : ScannerState) : Prop :=
   (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
-      c = '&' ∨ c = '!' → KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c) →
+      c = '&' ∨ c = '!' → KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c ∧ (b = true → PropRunOwed sc s_prep c)) →
     PropAheadFree ⟨input.toList, 0⟩ s'
 
 /-- One block step whose every residue is refuted off the states: its successor. -/
@@ -38585,7 +38614,7 @@ key's state. -/
 def nextFlag (s : ScannerState) (b : Bool) (s' : ScannerState) : Bool :=
   if s.flowLevel == 0 then
     if decide (1 ≤ s'.flowLevel) then !(ksClearB s || (!s.directivesPresent && b && propOpenClearB s))
-    else propStepClearB s
+    else propStepClearB s || (b && propRunClearB s)
   else b && s'.flowLevel != 0
 
 /-- One step of the walk (items 717, 719): a block step refuted-clear (`stepOkB`), a base open whose
@@ -38594,7 +38623,7 @@ no key allowed and, where the open owed `KS`, hands no inherited key's `:`. -/
 def stepB (s : ScannerState) (b : Bool) : Option ScannerState :=
   if s.flowLevel == 0 then
     match stepOkB s with
-    | some t => if aheadB t || propStepClearB s then some t else none
+    | some t => if aheadB t || propStepClearB s || (b && propRunClearB s) then some t else none
     | none =>
       match scanNextToken_preprocess s, scanNextToken s with
       | .ok (some (p, c)), .ok (some t) =>
@@ -38611,7 +38640,7 @@ def stepB (s : ScannerState) (b : Bool) : Option ScannerState :=
 
 /-- What the three flow fields and the block field of `FramesColonGap` ask at a step. -/
 def StepObl (input : String) (s : ScannerState) (b : Bool) (s' : ScannerState) : Prop :=
-  (s.flowLevel = 0 → s'.flowLevel = 0 → BlockObl input s s' ∧ AheadObl input s s') ∧
+  (s.flowLevel = 0 → s'.flowLevel = 0 → BlockObl input s s' ∧ AheadObl input s b s') ∧
   (s.flowLevel = 0 → 1 ≤ s'.flowLevel → OpenObl' input s s' ∧
     ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) → c = '[' ∨ c = '{') ∧
   (1 ≤ s.flowLevel → s'.flowLevel = 0 → ¬ (s'.col = 0 ∧ s'.simpleKeyAllowed = false) ∧
@@ -38631,7 +38660,7 @@ lemma stepB_sound {input : String} {s t s' : ScannerState} {b : Bool} (h : stepB
         obtain rfl := Option.some.inj h
         refine ⟨rfl, fun _ _ => ⟨hb, fun hk => ?_⟩, fun _ h1 => by omega, fun h1 _ => by omega⟩
         simp only [Bool.or_eq_true] at hah
-        rcases hah with hah | hah
+        rcases hah with (hah | hah) | hah
         · exact ahead_sound hah
         · unfold propStepClearB at hah
           split at hah
@@ -38639,11 +38668,22 @@ lemma stepB_sound {input : String} {s t s' : ScannerState} {b : Bool} (h : stepB
             simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hah
             obtain ⟨⟨hc, harm⟩, hcl⟩ := hah
             obtain ⟨hp, hcs, rfl⟩ := contentStep_of harm h_ok
-            have hO := hk _ _ hp hcs hc
+            have hO := (hk _ _ hp hcs hc).1
             rcases hcl with hcl | hcl
             · exact absurd hO (P278.clear_sound hp hcl)
             · exact absurd hO (P285.compactClear_sound hp hcl)
           · cases hah
+        · simp only [Bool.and_eq_true] at hah
+          obtain ⟨hbt, hrun⟩ := hah
+          have hrun' := hrun
+          unfold propRunClearB at hrun'
+          split at hrun'
+          · rename_i p0 c hp0
+            simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hrun'
+            obtain ⟨hc, harm⟩ := hrun'.1.1.1.1.1.1
+            obtain ⟨hp, hcs, rfl⟩ := contentStep_of harm h_ok
+            exact absurd ((hk _ _ hp hcs hc).2 hbt) (propRunClear_sound hp hrun)
+          · cases hrun'
       · cases h
     · split at h
       · rename_i p c t' hp ht
@@ -38738,22 +38778,33 @@ lemma prefix_of_flagPath {input : String} {sc : ScannerState} {b : Bool} (fp : F
 /-- The bit at depth 0 is `PropStepClear` (item 806). -/
 lemma propStepClear_of_flag {input : String} {sc : ScannerState} {b : Bool} (fp : FlagPath input sc b)
     (hb : b = true) (h0 : sc.flowLevel = 0) : PropStepClear input sc := by
-  cases fp with
+  induction fp with
   | seed => cases hb
-  | @step s t b0 fp0 h_ok =>
+  | @step s t b0 fp0 h_ok ih =>
     unfold nextFlag at hb
     by_cases hs : s.flowLevel = 0
-    · have hd : decide (1 ≤ sc.flowLevel) = false := by simp [h0]
-      simp only [hs, beq_self_eq_true, if_true, hd, Bool.false_eq_true, if_false] at hb
-      unfold propStepClearB at hb
-      split at hb
-      · rename_i p0 c hp0
-        simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hb
-        obtain ⟨⟨hc, harm⟩, hcl⟩ := hb
-        obtain ⟨hp, hcs, rfl⟩ := contentStep_of harm h_ok
-        exact ⟨s, _, c, prefix_of_flagPath fp0, h_ok, hs, hp, hcs, hc,
-          hcl.elim (P278.clear_sound hp) (P285.compactClear_sound hp)⟩
-      · cases hb
+    · have hd : decide (1 ≤ t.flowLevel) = false := by simp [h0]
+      simp only [hs, beq_self_eq_true, if_true, hd, Bool.false_eq_true, if_false, Bool.or_eq_true,
+        Bool.and_eq_true] at hb
+      rcases hb with hb | ⟨hb0, hrun⟩
+      · unfold propStepClearB at hb
+        split at hb
+        · rename_i p0 c hp0
+          simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hb
+          obtain ⟨⟨hc, harm⟩, hcl⟩ := hb
+          obtain ⟨hp, hcs, rfl⟩ := contentStep_of harm h_ok
+          exact .first (prefix_of_flagPath fp0) h_ok hs hp hcs hc
+            (hcl.elim (P278.clear_sound hp) (P285.compactClear_sound hp))
+        · cases hb
+      · have hrun' := hrun
+        unfold propRunClearB at hrun'
+        split at hrun'
+        · rename_i p0 c hp0
+          simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hrun'
+          obtain ⟨hc, harm⟩ := hrun'.1.1.1.1.1.1
+          obtain ⟨hp, hcs, rfl⟩ := contentStep_of harm h_ok
+          exact .more (ih hb0 hs) (prefix_of_flagPath fp0) h_ok hs hp hcs hc (propRunClear_sound hp hrun)
+        · cases hrun'
     · have : (s.flowLevel == 0) = false := by simpa using hs
       simp [this, h0] at hb
 
@@ -38790,10 +38841,15 @@ is clear; no premise. -/
 lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) false = true) :
     TraceSides input := by
   have blk : ∀ {sc s' : ScannerState}, BaseStep input sc s' → s'.flowLevel = 0 →
-      BlockObl input sc s' ∧ AheadObl input sc s' := fun {sc s'} B h0' => by
+      BlockObl input sc s' ∧ ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
+        ContentStep s_prep s' c → c = '&' ∨ c = '!' → KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c ∧
+          (PropStepClear input sc → PropRunOwed sc s_prep c)) → PropAheadFree ⟨input.toList, 0⟩ s') :=
+    fun {sc s'} B h0' => by
     obtain ⟨b, fp⟩ := flagPath_of_prefix B.2.2.1
     obtain ⟨m, hm⟩ := walk_reach h fp
-    exact (walk_step hm B.1).2.1 B.2.1 h0'
+    obtain ⟨hbo, hao⟩ := (walk_step hm B.1).2.1 B.2.1 h0'
+    exact ⟨hbo, fun hk => hao fun p c hp hcs hc =>
+      ⟨(hk p c hp hcs hc).1, fun hb => (hk p c hp hcs hc).2 (propStepClear_of_flag fp hb B.2.1)⟩⟩
   have cls : ∀ {sc s' : ScannerState}, CloseStep input sc s' → ∀ b, FlagPath input sc b →
       ¬ (s'.col = 0 ∧ s'.simpleKeyAllowed = false) ∧
         (b = true → PropColonKey ⟨input.toList, 0⟩ s') ∧ PropAheadFree ⟨input.toList, 0⟩ s' :=
@@ -39226,11 +39282,11 @@ def rows : List String := [
 -- the first 6 and `&x 'a': b`, `&x "a": b`, `&x : b` clear; item 769: so do the two properties
 -- behind a finished node at their level's column (`a: b⏎&x c: d`, `&x a: b⏎!t c: d`); item 814: so
 -- does the property on a `-` / `?` park's line (`compactClearB` read it as owed; `not_keyOwed` never
--- asked).  On a `---` park's line and behind another property it stops at the property (no key's
--- state behind it)
+-- asked); item 839: so does the second property of the key's run on one line (`&x !t a: b`).  On a
+-- `---` park's line and behind an implicit value's property it stops at the property
 #guard rows.map P287.stop == List.replicate 11 "clear" ++
-  ["content: a property no key's state is behind", "clear", "clear", "clear",
-   "content: a property no key's state is behind", "content: a property no key's state is behind"]
+  ["content: a property no key's state is behind", "clear", "clear", "clear", "clear",
+   "content: a property no key's state is behind"]
 /-- **`&x a: b`**: its events are a trace, no premise (a scalar key behind a property). -/
 lemma tracePropKey (tokens : Array (Positioned YamlToken)) (h : scan "&x a: b" = .ok tokens) :
     L4YAML.Proofs.Serialization.TraceOf.TraceOf "&x a: b"
@@ -39346,7 +39402,7 @@ def tally (rows : List String) : Nat × Nat × Nat := Id.run do
   return (n, sh, bad)
 def heads : List String := ["a:\n- b\n", "?\n- a\n", "- a:\n  - b\n  ", "a:\n- ["]
 -- the corpus rows: 183 block `:` steps, 37 on `ColonShut`, none off `ColonWalk`; the generated strings:
--- 21608 steps, 1809 on `ColonShut`, none off `ColonWalk`
+-- 21608 steps (item 826: 7 more `:` behind an empty `?`), 1809 on `ColonShut`, none off `ColonWalk`
 #guard tally (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (183, 37, 0)
 #guard tally ((gen 4).flatMap fun w => heads.map (· ++ w)) == (21608, 1809, 0)
 /-- The lemma at a named state: the bundle is the scanner's own, so no side is checked. -/
@@ -39449,7 +39505,7 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
 -- before item 739: 22 / 12 / 10 (`indicator ?: at its level behind a separator`) and 317 / 36 / 8 / 101;
 -- item 741 clears the `indicator -: no level of its kind at its column` rows (12 and 8);
 -- item 743 clears `colon: self-saved behind a separator` (12, 26, 1, 6): what is left stands behind a tab
--- The nested empty key under a pending explicit key now scans. Keep the open trace case visible.
+-- item 826: `?⏎ :` scans and parses; its `:` on the empty key under the pending `?` is not the fold's yet
 #guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == (5438, [("colon: self-saved behind a separator", 1)])
 #guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '\t'] ==
   (7658, [("content: property or alias", 317), ("content: under the floor or behind a tab", 101)])
@@ -39642,6 +39698,7 @@ def tally (al : List Char) : List (String × Nat × Nat) := Id.run do
 -- sequence level's column: none left; item 769 pays the property at an open level's column behind a
 -- real token: `content: property or alias` 15 / 94 → 0 / 24, the 24 two tags on two lines, `!⏎!`)
 -- item 775: the open on a slot is the fold's: `flow open: under the floor or behind a tab` 46 / 31 → none
+-- item 826: `?⏎ :` scans, and its `:` stops the walk (`ColonOwedRest`'s empty key under a pending `?`)
 #guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == [("colon: self-saved behind a separator", 1, 0)]
 #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == []
 #guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == [("colon: self-saved behind a separator", 1, 0)]
@@ -39681,12 +39738,13 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
 -- item 805: the open under the sequence at its key's column owes `KS` no more (`flowKeyOn_open`'s
 -- `SeqTop` side); the tab row is refused by the scanner at its `:`.  Item 806: the open behind a
 -- property's step that left the key's state owes it no more; behind a `-` / `?` / `:` park's
--- property and a second property it still does
+-- property it still does
 #guard ["&a []:", "! []:", "&a [b]: c", "a:\n  &x [b]: c"].all P287.clearB &&
   ["&a []:", "! []:", "a:\n- b\n&x [c]: d"].all (fun r =>
     (scan r).toOption.isSome && (closeKeys r).2 == (0, 0)) &&
+  -- item 839: the open behind a second property of the key's run owes it no more
   ["&a !t [c]: d"].all (fun r =>
-    (scan r).toOption.isSome && (closeKeys r).2 == (1, 1)) &&
+    (scan r).toOption.isSome && (closeKeys r).2 == (0, 0)) &&
   -- item 814: the property on a `-` / `?` park's line leaves the key's state
   ["- &a [b]: c", "? &a [b]: c", "- ! :", "- &a b: c", "- - &a b: c", "? &a b\n: c"].all P287.clearB &&
   !(scan "-\t[a]: b").toOption.isSome && (closeKeys "-\t[a]: b").2 == (1, 1) &&
@@ -39709,6 +39767,11 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
   P737.parses r && (stopsAll r).isEmpty
 #guard ["&a\n&b c: d", "!\n! a: b"].all fun r =>
   P737.parses r && stopsAll r == ["content: behind a finished node"]
+-- item 839: the second property of a key's run on one line extends the key's state: these clear
+#guard ["! &a a:", "&a ! a:", "! &a a: b", "&x !t a: b", "- ! &a b: c", "&a  !t a: b", "? &a !t b",
+  "&a !t [c]: d", "&a !t\nb: c"].all fun r => P737.parses r && (stopsAll r).isEmpty
+-- still stopping: the run of two with no scalar (`&a !t :`)
+#guard P737.parses "&a !t :" && stopsAll "&a !t :" == ["content: the key's side"]
 -- item 775: the two opens walk through; the scanner refuses them at the end of input
 #guard [":\n[", ": a\n["].all fun r => !(scan r).toOption.isSome && (stopsAll r).isEmpty
 -- item 769: a property at an open level's column behind a real token parks as the scanner's
@@ -43213,10 +43276,10 @@ def hist (rows : List String) : List Nat × Nat := Id.run do
     | .ok _ => pure ()
   return (t.toList, step)
 
-/-- G1: 47309 refused rows; 20205 on the seed, 27104 past it; 43625 refused by `scanNextToken`. -/
+/-- G1: 47305 refused rows; 20205 on the seed, 27100 past it; 43621 refused by `scanNextToken`. -/
 def g1 : Bool := [hist P260.probes, hist P260.gridRows, hist P260.corpus, hist P164.allWords] ==
-  [([56, 30, 28, 18, 10], 126), ([9271, 2356, 556, 58, 0], 10883), ([53, 50, 27, 17, 19], 154),
-    ([10825, 16081, 5453, 1879, 522], 32462)]
+  [([56, 28, 28, 18, 10], 124), ([9271, 2356, 556, 58, 0], 10883), ([53, 50, 27, 17, 19], 154),
+    ([10825, 16080, 5452, 1879, 522], 32460)]
 
 /-- The tab refusals past the seed: the row, its site, the number of states. -/
 def tabPast (rows : List String) : List (String × P711.Site × Nat) :=
@@ -43234,7 +43297,7 @@ def g2 : Bool := tabPast P260.probes == [("- a\n\t- b", .land, 3), ("k:\n\t- a",
 end P721
 namespace P721Test
 def testSteps (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P721 G1 the refused rows by states passed: 20205 on the seed, 27104 past it" P721.g1
+  check state "P721 G1 the refused rows by states passed: 20205 on the seed, 27100 past it" P721.g1
   check state "P721 G2 the 9 tab refusals past the seed, by site and step" P721.g2
 end P721Test
 namespace P724
@@ -52157,16 +52220,15 @@ def named := P792.named ++ ["- a", "? a\n: b", "{a: [b, {c: d}], e: f}", "&a b: 
   "[", "%YAML 1.2\n"]
 /-! The refutations left by item 808 (its premise takes the members shown for 0, 36 and 40 out of the language): each `native_decide` proves only that `scan` refuses the input with that constructor. -/
 /-! Item 823: `[a⏎:]` left the trace grammar (`KeyOneLine`), so its derivation and `not_scansAt_35` are gone; the scan still refuses it with 35 (`g1`), and `refuted` keeps 35 as stated by item 794. -/
-lemma nested_empty_scans : scanIdx "?\n :" = none := by
-  native_decide
-def g1 : Bool := members.map scanIdx == [some 0, none, some 35, some 36, some 40, none]  -- item 817: ` -⏎---` scans
+/-! Item 826: `?⏎ :` scans (§8.2.1's empty key), so `not_scansAt_42` is gone; `refuted` keeps 42 as stated by item 794. -/
+def g1 : Bool := members.map scanIdx == [some 0, none, some 35, some 36, some 40, none]  -- items 817, 826: ` -⏎---`, `?⏎ :` scan
 def g2 : Bool := old660.map scanIdx == [some 1, some 10, some 36, some 37]
 def sets := [P780.dashInputs, P780.npInputs, P758.inputs, P776.hashInputs, P778.markInputs, P786.crInputs,
   P788.keyInputs, P788.flowInputs, named ++ members ++ old660]
 /-- states, and 0 not tied, 0 scans whose refusal is not the walk's -/
 def g3 : Bool := sets.map (fun r => let t := (tally r).1; (t[0]!, t[1]!, t[3]!)) ==
   [(109301, 0, 0), (83690, 0, 0), (123176, 0, 0), (100940, 0, 0), (105641, 0, 0), (104789, 0, 0), (141333, 0, 0),
-   (129038, 0, 0), (140, 0, 0)]  -- item 817: +2, +2, +3, +1 states, the scans that now pass a column-0 marker
+   (129038, 0, 0), (140, 0, 0)]  -- item 817: +2, +2, +3, +1 states, the scans that now pass a column-0 marker; item 826: +55, +46, +1
 /-- the leading mark counted as a column: not tied on the set with it and on the named inputs -/
 def g4 : Bool := sets.map (fun r => (tally r).1[2]!) == [0, 12217, 0, 0, 0, 0, 0, 0, 8]
 /-- refusals at the seed, at a later step, at the end -/
@@ -52175,7 +52237,7 @@ def g5 : Bool := sets.map (fun r => let t := (tally r).1; (t[4]!, t[5]!, t[6]!))
    (6706, 4843, 2396), (0, 7438, 4162), (13965, 14675, 8570), (7, 5, 5)]  -- item 817: the later-step refusals at a column-0 marker are gone
 /-- the constructors refused with on the nine sets -/
 def g6 : Bool := ((sets.flatMap fun r => (tally r).2.map (·.1)).eraseDups.mergeSort) ==
-  [0, 1, 10, 13, 15, 16, 20, 22, 24, 25, 26, 30, 32, 33, 34, 35, 36, 37, 40]
+  [0, 1, 10, 13, 15, 16, 20, 22, 24, 25, 26, 30, 32, 33, 34, 35, 36, 37, 40]  -- item 826: none of the nine sets is refused with 42 any more
 /-- the first three states of each named input are tied -/
 def g7 : Bool := (named ++ members ++ old660).all fun i => ((walk i).1.take 3).all (tiedB true i)
 end P794
@@ -52291,8 +52353,8 @@ def tally (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
         if ok && pr && !checkTokenGrammar ts then t.2.2.2 + 1 else t.2.2.2)
   return t
 def g3 : Bool := [tally P264.parserProbes, tally P260.probes, tally P260.corpus] ==
-  [(25, 17, 0, 0), (122, 111, 0, 0), (626, 598, 0, 0)]
-def g4 : Bool := [tally P164.allWords, tally P260.gridRows] == [(6612, 6577, 0, 0), (6038, 6036, 0, 0)]  -- item 817: +7 words, a column-0 marker behind an indented collection
+  [(25, 17, 0, 0), (124, 113, 0, 0), (626, 598, 0, 0)]
+def g4 : Bool := [tally P164.allWords, tally P260.gridRows] == [(6612, 6577, 0, 0), (6038, 6036, 0, 0)]  -- item 817: +7 words, a column-0 marker behind an indented collection; item 826: +2, a `:` on the empty key behind a `?`
 /-- the statement applies to any token array under its four premises -/
 example (ts : Toks) (docs : Array YamlDocument) (hP : L4YAML.Proofs.StreamShape.PropsShaped ts)
     (hD : L4YAML.Proofs.Serialization.ParseCheckFrom.DirectivesClosed ts) (hB : L4YAML.Proofs.StreamShape.BlocksClosed ts)
@@ -52842,12 +52904,107 @@ example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allW
     (·.all fun i => match scanFiltered i with | .ok ts => claim ts | .error _ => true) = true := by
   native_decide
 end P841
+
+/-! ## P843 — item 843: the refused twin of `parseNode`'s checker lemma, the statement before its proof
+
+From a state reading `ts` with the handle table `H` at `i`, with `B` the first document marker at or
+behind `i` (the array's size when there is none): `parseNode` refused with 39 has a `.tag` in `[i, B)`
+whose handle is not built in and is absent from `H`; an accepted `parseNode` ends at or before `B` with
+the same table and tokens.  Instantiated at every start position, three tables and fuels 0 to 3 and the
+stream's, before `UndeclaredTagHandleRefusedNode.node_refused` and `node_ok` were proved. -/
+namespace P843
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+abbrev Toks := Array (Positioned YamlToken)
+def tokAt (ts : Toks) (i : Nat) : Option YamlToken := (ts[i]?).map (·.val)
+def isDoc : Option YamlToken → Bool
+  | some .documentStart | some .documentEnd => true
+  | _ => false
+/-- the first position at or behind `i` with a document marker, or the array's size -/
+def bound (ts : Toks) (i : Nat) : Nat :=
+  (((List.range (ts.size - i)).map (· + i)).find? fun j => isDoc (tokAt ts j)).getD ts.size
+/-- a `.tag` in `[i, B)` whose handle is not built in and is absent from the table -/
+def refAt (ts : Toks) (H : Array (String × String)) (i B : Nat) : Bool :=
+  ((List.range (B - i)).map (· + i)).any fun q =>
+    match tokAt ts q with
+    | some (.tag h _) => (h != "" && h != "!" && h != "!!") && !H.any (·.1 == h)
+    | _ => false
+/-- the twin at one state and fuel -/
+def claimAt (ts : Toks) (H : Array (String × String)) (i fuel : Nat) : Bool :=
+  let B := bound ts i
+  match parseNode { tokens := ts, pos := i, tagHandles := H } fuel with
+  | .error e => e.ctorIdx != 39 || refAt ts H i B
+  | .ok (_, ps') => decide (ps'.pos ≤ B) && ps'.tagHandles == H && ps'.tokens.size == ts.size
+def tables : List (Array (String × String)) := [#[], #[("!e!", "a")], #[("!f!", "a"), ("!", "b")]]
+def claim (ts : Toks) : Bool :=
+  tables.all fun H => (List.range (ts.size + 1)).all fun i =>
+    [0, 1, 2, 3, 4 * ts.size + 4].all fun fuel => claimAt ts H i fuel
+/-- at how many start positions the node is refused with 39 -/
+def raised (ts : Toks) (H : Array (String × String)) : Nat :=
+  ((List.range (ts.size + 1)).filter fun i =>
+    match parseNode { tokens := ts, pos := i, tagHandles := H } (4 * ts.size + 4) with
+    | .error e => e.ctorIdx == 39 | _ => false).length
+/-- a tag first, behind an anchor, in the first, middle and last entry of block and flow collections, nested,
+behind accepted siblings, in an earlier and a later document, declared, built in -/
+def tags : List String :=
+  ["!e!x", "- !e!x", "a: !e!x", "[!e!x]", "{a: !e!x}", "&a !e!x", "!e!x &a b", "- a\n- !e!x\n", "? !e!x\n: b\n",
+   "a:\n  - b\n  - !e!x c\n", "[a, [b, !e!x]]", "--- !e!x\n...\n", "a\n--- !e!x\n--- b\n",
+   "%TAG !e! a\n--- !e!x\n...\n--- !e!x\n", "%TAG !e! a\n--- !e!x\n--- !e!x\n", "%TAG !f! a\n--- !e!x\n",
+   "%TAG !e! a\n--- !e!x\n", "!x", "!!str a", "!<a> b", "&a\n!e!\n*a", "!e!\n&a\n*a", "- !f!x\n- !e!y\n",
+   "a: !e!x\n...\n%TAG !e! a\n--- !e!y\n", ""]
+def scanned (i : String) : Toks := match scanFiltered i with | .ok ts => ts | .error _ => #[]
+example : tags.all (fun i => claim (scanned i)) = true := by native_decide
+/-- the claim is not vacuous: refused starts under the empty table and under `!e!` declared -/
+example : tags.map (fun i => (raised (scanned i) #[], raised (scanned i) #[("!e!", "a")])) =
+    [(1, 0), (3, 0), (2, 0), (2, 0), (2, 0), (2, 0), (1, 0), (4, 0), (2, 0), (5, 0), (3, 0), (1, 0), (1, 0),
+     (2, 0), (2, 0), (1, 0), (1, 0), (0, 0), (0, 0), (0, 0), (2, 0), (1, 0), (5, 3), (3, 0), (0, 0)] := by
+  native_decide
+/-- hand-built arrays no scan gives: a marker inside a block or flow collection, between a property and its
+content, behind a `key`; two tags; a tag at the last token; the empty array -/
+def built : List (List YamlToken) :=
+  [[], [.tag "!e!" "x"], [.tag "!e!" "x", .tag "!f!" "y"], [.anchor "a", .tag "!e!" "x"],
+   [.tag "!" "x", .tag "!e!" "x"], [.anchor "a", .anchor "b", .tag "!e!" "x"],
+   [.blockSequenceStart, .blockEntry, P825.a, .documentStart, .blockEntry, .tag "!e!" "x", .blockEnd],
+   [.blockSequenceStart, .documentStart, .blockEntry, .tag "!e!" "x", .blockEnd],
+   [.flowSequenceStart, P825.a, .flowEntry, .documentEnd, .tag "!e!" "x", .flowSequenceEnd],
+   [.blockMappingStart, .key, P825.a, .value, .documentStart, .tag "!e!" "x", .blockEnd],
+   [.blockMappingStart, .key, .documentStart, .tag "!e!" "x", .blockEnd],
+   [.flowMappingStart, .key, .documentEnd, .tag "!e!" "x", .flowMappingEnd],
+   [.flowSequenceStart, .key, .documentStart, .tag "!e!" "x", .flowSequenceEnd],
+   [.anchor "a", .documentStart, .tag "!e!" "x"], [.tag "!!" "x", .documentEnd, .tag "!e!" "x", P825.a],
+   [.blockEntry, .documentStart, .tag "!e!" "x"], [.key, .documentStart, .tag "!e!" "x"],
+   [.value, .documentEnd, .tag "!e!" "x"], [.documentStart, .tag "!e!" "x"], [.documentEnd],
+   [.streamStart, .tag "!e!" "x", P825.a, .streamEnd]]
+example : built.all (fun l => claim (P825.mk l)) = true := by native_decide
+example : built.map (fun l => raised (P825.mk l) #[]) =
+    [0, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1] := by native_decide
+/-- why seven node functions take their caller's match as a premise: called on a marker, `parseBlockSequence`
+steps over it and is refused at a tag behind the stop -/
+example : (match parseBlockSequence { tokens := P825.mk [.documentStart, .blockEntry, .tag "!e!" "x"], pos := 0 } 9 with
+    | .error e => some e.ctorIdx | .ok _ => none) = some 39 := by native_decide
+/-- the checker's half at one state: where the node is refused with 39, the state machine started with the
+table's handles fails on every segment from `i` reaching the stop -/
+def checkAt (ts : Toks) (H : Array (String × String)) (i : Nat) : Bool :=
+  let B := bound ts i
+  match parseNode { tokens := ts, pos := i, tagHandles := H } (4 * ts.size + 4) with
+  | .error e => e.ctorIdx != 39 || ((List.range (ts.size + 2 - B)).map (· + B)).all fun n =>
+      (L4YAML.Proofs.Serialization.ParseCheckFrom.runToks
+        (L4YAML.Proofs.Serialization.ParseCheckFrom.seg ts i n)
+        ({ tagHandles := (H.map (·.1)).toList }, [])).isNone
+  | .ok _ => true
+def checker (ts : Toks) : Bool :=
+  tables.all fun H => (List.range (ts.size + 1)).all fun i => checkAt ts H i
+example : tags.all (fun i => checker (scanned i)) = true := by native_decide
+example : built.all (fun l => checker (P825.mk l)) = true := by native_decide
+/-- the claim over the corpora the earlier items swept -/
+example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords, P841.dups].all
+    (·.all fun i => claim (scanned i) && checker (scanned i)) = true := by native_decide
+end P843
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
   check state "P815 G2 11 boundary token arrays with every premise: accepted and paid" P815.g2
-  check state "P815 G3 the probes and the corpus: 773 scanned, no premise fails, no accepted row owed" P815.g3
-  check state "P815 G4 the words and the grid: 12648 scanned, no premise fails, no accepted row owed" P815.g4
+  check state "P815 G3 the probes and the corpus: 775 scanned, no premise fails, no accepted row owed" P815.g3
+  check state "P815 G4 the words and the grid: 12650 scanned, no premise fails, no accepted row owed" P815.g4
   check state "P819 G1 the balance statement refuses a block end at depth 0, a boundary in an open collection and an open end" P819.g1
   check state "P819 G2 26 named inputs: every scanner state has the stack's depth and clean saved keys, every scan is closed" P819.g2
   check state "P819 G3 the probes, the corpus and the grid: no state off, no scan not closed" P819.g3
@@ -52918,6 +53075,24 @@ example : KeyOneLine ⟨[':'], 1⟩ ⟨[':'], 1⟩ ∧ KeyOneLine ⟨['a', ':'],
     KeyOneLine ⟨['a', ':', '\n'], 1⟩ ⟨[':', '\n'], 2⟩ := by
   unfold KeyOneLine; decide
 end P823
+/-! Item 826: behind a `?` with no key content yet, a `:` right of the indentation opens a nested block
+mapping on the empty key (§8.2.1 [185], [193]); legacy and indexed. -/
+namespace P826
+/-- no node started behind the `?`: the `?` alone, behind a comment, a blank line, CRLF, properties, a `-`,
+a nested key's `:`; under a `-`, under a key; a second entry of the nested mapping; the `?`'s own value -/
+def accepted : List String :=
+  ["?\n :", "?\n : a", "?\n :\n: b", "? &a\n :", "? !t\n  : a", "? &a !t\n :", "?\n- :", "?\n a:\n  :",
+   "- ?\n  :", "?\r\n :", "?\n  :\n  : b", "? # c\n :", "?\n\n :", "x:\n ?\n  : a", "?\n : a\n : b",
+   "?\n:", "? a\n: b", "[?\n :]", "{?\n : a}"]
+/-- (input, constructor): a node started behind the `?` (a scalar, a flow collection, an alias, a `-`'s
+entry); a `:` left of the nested mapping; a tab -/
+def refused : List (String × Nat) :=
+  [("? a\n : b", 36), ("?\n a\n : b", 36), ("? [a]\n : c", 36), ("? \"a\"\n : b", 36), ("- ? a\n   : b", 36),
+   ("? - a\n  : b", 30), ("? -\n  : b", 30), ("?\n  :\n : b", 30), ("? *a\n : b", 41), ("?\n\t:", 0)]
+example : accepted.all (fun i => P794.scanIdx i == none && P817.docs i == some 1 && P817.docsIx i == some 1) = true := by
+  native_decide
+example : refused.all (fun (i, k) => P794.scanIdx i == some k && P817.docsIx i == none) = true := by native_decide
+end P826
 /-! Item 828: the forward invariant of the `scans` leaves, as a scheme with its reduction PROVED and one
 candidate instance STATED and tested, not proved.  No leaf is paid: no `F` is shown to satisfy `FwdGap`. -/
 namespace P828
@@ -53337,7 +53512,7 @@ def testKeyUp (state : IO.Ref TestCollector) : IO Unit := do
 end P836Test
 namespace P794Test
 def testScanInvariant (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P794 G1 historical examples: the sequence and nested empty key scan" P794.g1
+  check state "P794 G1 the six members are refused with constructors 0, 30, 35, 36, 40, 42" P794.g1
   check state "P794 G2 item 660's four inputs are refused with 1, 10, 36, 37" P794.g2
   check state "P794 G3 nine sets: 0 states off the twin of the position, 0 scans whose refusal is not a step's or the end's" P794.g3
   check state "P794 G4 the leading byte-order mark counted as a column: 12217 states off on its set, 8 on the named inputs" P794.g4

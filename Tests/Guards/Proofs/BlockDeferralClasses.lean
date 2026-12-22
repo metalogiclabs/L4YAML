@@ -936,11 +936,13 @@ shape the park's own resume face carries rather than this field's. -/
 
 /-! **The boundaries, and both are the scanner's.**  At the frame's own column
 the two `?`s FUSE rather than nest, so `nv + 1 ≤ k`'s failing side has no input
-to serve; a deeper `:` can begin a nested mapping with an empty key; and a
+to serve; a `:` strictly inside the frame is refused outright, which is why
+only the `?` opener of `indicator_open_map` can spend the new carrier; and a
 frame whose key slot is already filled on the `?` line takes no landed mapping
 (the `?` there is read as plain-scalar continuation, not an indicator). -/
 
 #guard pins "?\n?\n: w\n" == ("scan-accepted", "+STR +DOC +MAP =VAL : =VAL :w -MAP -DOC -STR")
+-- item 826: the `:` behind the empty `?` opens a mapping on the empty key
 #guard pins "?\n  : a\n: w\n" == ("scan-accepted", "+STR +DOC +MAP +MAP =VAL : =VAL :a -MAP =VAL :w -MAP -DOC -STR")
 #guard pins "? k\n  ? a\n: w\n" == ("scan-accepted", "+STR +DOC +MAP =VAL :k ? a =VAL :w -MAP -DOC -STR")
 
@@ -1843,9 +1845,10 @@ it is `[4, 2, 0]`; the landings the runtime accepts are 0, 2, 4 and 6: -/
 
 /-! …the columns between them are refused before any dispatch runs, which is what
 makes the membership branch a deferral of nothing, and the column past the
-deepest frame starts another mapping: -/
+deepest frame is refused by §8.2.2's own check: -/
 
 #guard pins "?\n  ?\n    ?\n      ?\n   : w\n" == ("scan-refused L4YAML.ScanError.trailingContent 4 3", "ERR L4YAML.ScanError.trailingContent 4 3")
+-- item 826: accepted, a fifth mapping on the empty key
 #guard pins "?\n  ?\n    ?\n      ?\n        : w\n" == ("scan-accepted", "+STR +DOC +MAP +MAP +MAP +MAP +MAP =VAL : =VAL :w -MAP =VAL : -MAP =VAL : -MAP =VAL : -MAP =VAL : -MAP -DOC -STR")
 
 /-! …and the two-level base case, where the two-way union was already complete —
@@ -4712,13 +4715,15 @@ slot `question_open_map` pays: -/
 #guard pins "? a\n? b\n: w\n" == ("scan-accepted", "+STR +DOC +MAP =VAL :a =VAL : =VAL :b =VAL :w -MAP -DOC -STR")
 
 /-! **Boundaries the scanner draws**: a keyless compact entry inside the frame
-opens a mapping in the sequence, a nested `?` owns the register so the OUTER `:` is not
+is refused (`misindentedExplicitValue` — §8's rule that a `:` strictly inside
+the frame is refused), a nested `?` owns the register so the OUTER `:` is not
 class A at all (`_stamp_offcol`'s lane, §8–§10), and the four shapes at the
 frame's own column that §6 reads the register of are REFUSED at that `:` — §6's
 `?⏎a⏎: w` row reads a register the scanner then refuses, so the register family
 and the accepted family are not one set, and the escape's domain is the
 accepted one: -/
 
+-- item 826: the three are accepted, the `:` behind the `-` on the empty key
 #guard pins "?\n- : v\n: w\n" == ("scan-accepted", "+STR +DOC +MAP +SEQ +MAP =VAL : =VAL :v -MAP -SEQ =VAL :w -MAP -DOC -STR")
 #guard pins "?\n- :\n: w\n" == ("scan-accepted", "+STR +DOC +MAP +SEQ +MAP =VAL : =VAL : -MAP -SEQ =VAL :w -MAP -DOC -STR")
 #guard pins "?\n- : v\n- b\n: w\n" == ("scan-accepted", "+STR +DOC +MAP +SEQ +MAP =VAL : =VAL :v -MAP =VAL :b -SEQ =VAL :w -MAP -DOC -STR")
