@@ -169,6 +169,13 @@ jobs:
       # -------------------------------------------------------
       # Phase 1: Build everything
       # -------------------------------------------------------
+      - name: Verify API source link inputs on the fork
+        if: github.repository == 'metalogiclabs/L4YAML'
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -s L4YAML/Scanner/Scanner.lean
+          lake build :srcUri.file
+
       - name: Check proof guards before building the language bindings
         if: github.repository == 'metalogiclabs/L4YAML'
         run: |
@@ -441,6 +448,7 @@ jobs:
         if: github.repository == 'metalogiclabs/L4YAML'
         env:
           LEAN_NUM_THREADS: 2
+          DOCGEN_SRC: file
         run: |
           # Keep the complete package target. Allow room for doc-gen4's
           # single fromDb process on an ephemeral hosted runner.
@@ -479,6 +487,16 @@ jobs:
           }
           tail -1 "$log"
           du -sh .lake/build/doc
+          # Resolve checkout-local source links against the exact checkout.
+          root=$(pwd -P)
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA"
+          rules=()
+          while read -r package remote rev; do
+            rules+=(-e "s|file://$root/\.lake/packages/$package/|${remote%.git}/blob/$rev/|g")
+          done < <(jq -r '.packages[] | select(.type == "git") | [.name,.url,.rev] | @tsv' lake-manifest.json)
+          find .lake/build/doc -type f \( -name '*.html' -o -name '*.json' -o -name '*.js' \) -print0 |
+            xargs -0 -r sed -i "${rules[@]}" -e "s|file://$root/|$url/|g"
+          grep -Fq "$url/L4YAML/Scanner/Scanner.lean" .lake/build/doc/L4YAML/Scanner/Scanner.html
 
       - name: Generate doc-gen4 API documentation
         run: |
