@@ -23420,7 +23420,7 @@ lemma park_openFacts (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) (s_
     have := TLYamlStream.explicitRoute (s := ⟨"--- [a]".toList, 0⟩) (.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _))
       (.nil _) (hl ▸ SCDirectivesEnd.mk [' ', '[', 'a', ']']) (hb.body (free_of_noTriple (by decide)))
     simpa using this
-  · unfold NextIsSep; rw [hpk]; decide
+  · unfold NextIsSep; rw [hpk]; exact Or.inl (by decide)
   · rintro _ _ _ _ _ ⟨j, _, hj, _⟩; omega
 
 /-- **`flow_open_step` run on it**: `FlowInv` for the real state after the `[` of `--- [a]`. -/
@@ -24615,8 +24615,10 @@ def g4 : Bool :=
   tagFixtures.all fun (r, shape, cls) =>
     P163.verdict r == some (shape, shape, shape) && classOf r == cls
 
+#eval wordTally allWords
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
+#eval refusals allWords
 example : g3 = true := by native_decide
 example : g4 = true := by native_decide
 end P164
@@ -29094,8 +29096,8 @@ def g5 : Bool := corpus.all == 172 &&
 def g6 : Bool := corpus.dirk.1 == corpus.dirk.2 && corpus.dirk.1 == 552 &&
   corpus.markc.1 == corpus.markc.2 && 0 < corpus.markc.1 && corpus.rootAllowed == (114, 22)
 #guard g1 && g2 && g3 && g4 && g5 && g6
--- H4's hand-written row is refused by the scanner; H5's is accepted.
-#guard !(scan "?\n  - : a").toOption.isSome && (scan "? - : a").toOption.isSome
+-- Both the multiline and compact nested empty keys scan.
+#guard (scan "?\n  - : a").toOption.isSome && (scan "? - : a").toOption.isSome
 
 /-- The preprocess result at a state, NAMED. -/
 def prepS (sc : ScannerState) : ScannerState :=
@@ -37835,13 +37837,14 @@ lemma markerStep_of {sc s' : ScannerState} {c : Char} (h : markerArmB sc c = tru
 def nextIsSepB (s : ScannerState) : Bool :=
   match s.peek? with
   | none => true
-  | some ch => L4YAML.CharPredicates.isBlankBool ch || ch == ',' || ch == ']' || ch == '}'
+  | some ch => L4YAML.CharPredicates.isBlankBool ch || ch == ',' || ch == ']' || ch == '}' ||
+      (ch == ':' && (match s.peekAt? 1 with | none => true | some n => L4YAML.CharPredicates.isBlankBool n))
 lemma nextIsSep_of {sc : ScannerState} (h : L4YAML.Proofs.StreamAccum.NextIsSep sc) : nextIsSepB sc = true := by
   unfold L4YAML.Proofs.StreamAccum.NextIsSep at h
   unfold nextIsSepB
   split
   · rfl
-  · rename_i ch hpk; rw [hpk] at h; exact h
+  · rename_i ch hpk; rw [hpk] at h; simpa only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] using h
 /-- No level open and no property's token last: neither a `:` / `-` / `?` park nor a property run (item 698). -/
 def baseB (sc : ScannerState) : Bool := decide (sc.currentIndent < 0) && !P281.propLastB sc
 lemma base_of {sc : ScannerState} (h : baseB sc = true) :
@@ -37876,11 +37879,7 @@ lemma indClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char} (h : indCle
     · exact P269.not_finishedLast_of hf h_last
   · rcases hs with (hs | hs) | hs
     · rw [h_floor.1] at hs; cases hs
-    · unfold L4YAML.Proofs.StreamAccum.NextIsSep at h_sep
-      unfold nextIsSepB at hs
-      split at hs
-      · cases hs
-      · rename_i ch hpk; rw [hpk] at h_sep; rw [h_sep] at hs; cases hs
+    · rw [nextIsSep_of h_sep] at hs; cases hs
     · exact h_nl (P269.nodeLast_of hs)
   · omega
 
@@ -39350,6 +39349,7 @@ def heads : List String := ["a:\n- b\n", "?\n- a\n", "- a:\n  - b\n  ", "a:\n- [
 -- the corpus rows: 183 block `:` steps, 37 on `ColonShut`, none off `ColonWalk`; the generated strings:
 -- 21601 steps, 1809 on `ColonShut`, none off `ColonWalk`
 #guard tally (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (183, 37, 0)
+#eval tally ((gen 4).flatMap fun w => heads.map (· ++ w))
 #guard tally ((gen 4).flatMap fun w => heads.map (· ++ w)) == (21601, 1809, 0)
 /-- The lemma at a named state: the bundle is the scanner's own, so no side is checked. -/
 example {sc s_prep s' : ScannerState} (b : ScanBundle sc) (h0 : sc.flowLevel = 0)
@@ -39451,12 +39451,15 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
 -- before item 739: 22 / 12 / 10 (`indicator ?: at its level behind a separator`) and 317 / 36 / 8 / 101;
 -- item 741 clears the `indicator -: no level of its kind at its column` rows (12 and 8);
 -- item 743 clears `colon: self-saved behind a separator` (12, 26, 1, 6): what is left stands behind a tab
+#eval tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&']
 #guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == (5437, [])
 #guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '\t'] ==
   (7658, [("content: property or alias", 317), ("content: under the floor or behind a tab", 101)])
 #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == (4185, [])
+#eval tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\'']
 #guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == (6759, [])
 -- item 753: a fifth alphabet, the properties with no tab
+#eval tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?']
 #guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == (8606, [])
 #guard [":\n:", ":\n?", "a:\n? b", "a:\n: b", "?\n:\n: a", "- a:\n  : b", "a:\n:\n:"].all P287.clearB
 -- item 745: the `:` on an empty key and the `?` behind the sequence at its key's column; the compact
@@ -39643,10 +39646,13 @@ def tally (al : List Char) : List (String × Nat × Nat) := Id.run do
 -- sequence level's column: none left; item 769 pays the property at an open level's column behind a
 -- real token: `content: property or alias` 15 / 94 → 0 / 24, the 24 two tags on two lines, `!⏎!`)
 -- item 775: the open on a slot is the fold's: `flow open: under the floor or behind a tab` 46 / 31 → none
+#eval tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&']
 #guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == []
 #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == []
+#eval tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\'']
 #guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == []
 -- item 837: a property behind a property of its own kind parks as the scanner's dangling node: 0 / 24 → none
+#eval tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?']
 #guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == []
 /-- Item 803: the base closes of a key's open (`KeyOpenPath`: the walk's bit), by the open's landing:
 (on an implicit value's line with its key saved there, elsewhere) and, of each, those whose next
@@ -53041,6 +53047,14 @@ lemma fwd_seed (i : String) (hm : Member i) : Fwd i (P711.seed i) where
   ahead := by
     obtain ⟨ev, h⟩ := hm.1
     exact ⟨ev, h, by rw [seed_eq, seed_events]; exact List.nil_prefix⟩
+
+lemma dqNode {body : List Char} {n : Nat} (h : SNbDoubleOneLine ⟨body ++ ['"'], 1⟩ ⟨['"'], n⟩) :
+    TBlockNode 0 .blockIn ⟨'"' :: (body ++ ['"']), 0⟩ ⟨[], n + 1⟩ [] :=
+  .flowInBlock 0 .blockIn _ _ ⟨[], n + 1⟩ _ [] (.inline 0 _ _ (.startOfLine _))
+    (by first | exact .of_same | exact .of_succ | decide)
+    (.content 0 .flowOut _ _ [] (.doubleQ 0 .flowOut _ _
+      (SCDoubleQuoted.mk 0 .flowOut _ ⟨body ++ ['"'], 1⟩ ⟨['"'], n⟩ _ (GLit.mk _ 0) (.single 0 _ _ h) (GLit.mk _ n))))
+    (P794.eofC (n + 1))
 
 /-! The raw control and invalid Unicode scalar are excluded by [107].
 These guards also check the adjacent valid boundaries. -/
