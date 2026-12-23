@@ -593,6 +593,21 @@ def penultRealTokenIx? {input : String} (ts : Indexed.TokenStream input) :
   | some i => lastRealTokenIx? { tokens := ts.tokens.extract 0 i }
   | none => none
 
+/-- Indexed twin of `L4YAML.Scanner.lastRealTokenBefore?`. -/
+def lastRealTokenBeforeIx? {input : String} (ts : Indexed.TokenStream input) (n : Nat) :
+    Option (Indexed.IxToken input) :=
+  let arr := ts.tokens
+  if n > 0 then
+    let lastIdx := n - 1
+    let tok1 := arr[lastIdx]!
+    if tok1.token == YamlToken.placeholder && lastIdx > 0 then
+      let tok2 := arr[lastIdx - 1]!
+      if tok2.token == YamlToken.placeholder && lastIdx > 1 then
+        some arr[lastIdx - 2]!
+      else some tok2
+    else some tok1
+  else none
+
 /-- The trailing property run truncated at a line change (indexed twin of
     `L4YAML.Scanner.trailingPropertyRunOnLine`; see it for why a same-line run
     is a sound reading in block context). -/
@@ -755,6 +770,13 @@ def scanKeyIx {input : String} (s : ScannerStateIx input) :
                 pendingKeys := if s.inFlow then s.pendingKeys
                   else s.pendingKeys.set! (s.indents.size - 1) (some line) }
 
+/-- Indexed twin of `L4YAML.Scanner.emptyKeyNested`. -/
+def emptyKeyNestedIx {input : String} (s : ScannerStateIx input) : Bool :=
+  !s.inFlow && (s.cursor.pos.col : Int) > s.currentIndent && s.simpleKey.tokenIndex > 0
+    && (match s.tokens.tokens[s.simpleKey.tokenIndex - 1]? with
+        | some tok => L4YAML.Scanner.opensNode tok.token
+        | none => false)
+
 /-- Clear a spurious simple-key when an explicit `?` key is pending.
     Pure state transformation — never modifies the token array.
 
@@ -767,7 +789,7 @@ def scanValueClearKeyIx {input : String} (s : ScannerStateIx input) :
   | some ekLine =>
     if s.simpleKey.possible
         && s.simpleKey.cursor.pos.offset == s.cursor.pos.offset
-        && s.cursor.pos.line != ekLine then
+        && s.cursor.pos.line != ekLine && !emptyKeyNestedIx s then
       { s with simpleKey := { cursor := IxCursor.start input } }
     else if s.simpleKey.possible
         && s.simpleKey.cursor.pos.line == ekLine
@@ -1364,12 +1386,24 @@ def propertyFollowerOkIx {input : String} (c : IxCursor input) : Bool :=
   | some ch =>
     isWhiteSpaceBool ch || isLineBreakBool ch || ch == ',' || ch == ']' || ch == '}'
 
+/-- A `:` right behind a verbatim tag is an empty key's value indicator.  (Twin of
+    `L4YAML.Scanner.verbatimKeyColonOk`.) -/
+def verbatimKeyColonOkIx {input : String} (s : ScannerStateIx input) : Bool :=
+  (match (s.tokens.tokens.back?.map (·.token) : Option YamlToken) with
+   | some (.tag handle _) => handle == ""
+   | _ => false) &&
+  s.peek? == some ':' &&
+  (match s.peekAt? 1 with
+   | none => true
+   | some ch => isWhiteSpaceBool ch || isLineBreakBool ch ||
+       (s.inFlow && (ch == ',' || ch == ']' || ch == '}')))
+
 /-- `propertyFollowerOkIx` read off the state a property scan produced; vacuous on
     a failed scan.  (Twin of `L4YAML.Scanner.propertyScanFollowerOk`.) -/
 def propertyScanFollowerOkIx {input : String}
     (r : Except ScanError (ScannerStateIx input)) : Bool :=
   match r with
-  | .ok s' => propertyFollowerOkIx s'.cursor
+  | .ok s' => propertyFollowerOkIx s'.cursor || verbatimKeyColonOkIx s'
   | .error _ => true
 
 /-- §5.6 [39]: the tag a property scan just emitted has no malformed `%` escape.
@@ -1620,6 +1654,17 @@ def blockScalarPreErrIx {input : String} (s : ScannerStateIx input) (c : Char) :
   else
     none
 
+/-- Indexed twin of `L4YAML.Scanner.aliasBehindPropertyPos?` (item 854), as the error. -/
+def aliasBehindPropertyErrIx {input : String} (s : ScannerStateIx input) :
+    Option ScanError :=
+  match (lastRealTokenIdxIx? s.tokens).bind (lastRealTokenBeforeIx? s.tokens),
+      lastRealTokenIx? s.tokens with
+  | some p, some a =>
+    if p.token.isNodeProperty && (skipWhitespace s.cursor).peek? != some ':' then
+      some (.invalidBareDocument a.start.line a.start.col)
+    else none
+  | _, _ => none
+
 /-- §7.1 [104] (item 9h): cursor-level twin of legacy `validateAliasClose`.
 
     `[104] c-ns-alias-node` is a complete node, so in BLOCK context what follows
@@ -1637,9 +1682,9 @@ def aliasTrailingErrIx {input : String} (s : ScannerStateIx input) :
   else
     let probe := skipWhitespace s.cursor
     match probe.peek? with
-    | none => none
+    | none => aliasBehindPropertyErrIx s
     | some ch =>
-      if isLineBreakBool ch || ch == '#' || ch == ':' then none
+      if isLineBreakBool ch || ch == '#' || ch == ':' then aliasBehindPropertyErrIx s
       else some (.trailingContent probe.pos.line probe.pos.col)
 
 /-- Content dispatch: scalars + anchors + tags.

@@ -229,16 +229,19 @@ def tProperties (n : Nat) (c : YamlContext) : T :=
 def hexB (c : Char) : Bool := decide (isNsHexDigit c)
 
 def sNbDoubleChar : R := fun s =>
-  let plain := gchar (fun c => !decide (isLineBreakProp c) && c != '\\' && c != '"') s
+  let plain := gchar (fun c => decide (isNbJsonProp c) && c != '\\' && c != '"') s
   let esc : List SurfPos := match s with
     | ⟨'\\' :: ec :: rest, col⟩ =>
       (if decide (L4YAML.Grammar.isNamedEscapeChar ec) then [(⟨rest, col + 2⟩ : SurfPos)] else []) ++
       (match ec, rest with
        | 'x', h1 :: h2 :: r => if hexB h1 && hexB h2 then [⟨r, col + 4⟩] else []
        | 'u', h1 :: h2 :: h3 :: h4 :: r =>
-         if [h1, h2, h3, h4].all hexB then [⟨r, col + 6⟩] else []
+         if [h1, h2, h3, h4].all hexB && (L4YAML.Grammar.hexVal [h1, h2, h3, h4]).isValidChar
+         then [⟨r, col + 6⟩] else []
        | 'U', h1 :: h2 :: h3 :: h4 :: h5 :: h6 :: h7 :: h8 :: r =>
-         if [h1, h2, h3, h4, h5, h6, h7, h8].all hexB then [⟨r, col + 10⟩] else []
+         if [h1, h2, h3, h4, h5, h6, h7, h8].all hexB &&
+            (L4YAML.Grammar.hexVal [h1, h2, h3, h4, h5, h6, h7, h8]).isValidChar
+         then [⟨r, col + 10⟩] else []
        | _, _ => [])
     | _ => []
   (plain ++ esc).eraseDups
@@ -263,7 +266,7 @@ def sDoubleQuoted (n : Nat) (c : YamlContext) : R :=
       (glit '"'))
 
 def sNbSingleChar : R := fun s =>
-  (gchar (fun c => !decide (isLineBreakProp c) && c != '\'') s ++
+  (gchar (fun c => decide (isNbJsonProp c) && c != '\'') s ++
     (match s with
      | ⟨'\'' :: '\'' :: rest, col⟩ => [(⟨rest, col + 2⟩ : SurfPos)]
      | _ => [])).eraseDups

@@ -498,8 +498,33 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- A-campaign +1.
 -- 2026-12-21 (item 837): `PropDup`, `stayProp_of_dup` (StreamBridge): population +2 (thm +1, def +1), unreached +2,
 -- A-campaign +2.  `crossed_push_prop_same` moved from `PropsAdjacent` to `StreamAccum`, counted as before.
+-- 2026-12-21 (item 838): `keyOnly_of_frames0` (StreamBridge): population +1 (thm +1), unreached +1, A-campaign +1.
+-- 2026-12-21 (item 839): `keyProps_of_props`, `propLanding_sides`, `propKey_of_propKey`, `PropRunOwed` (StreamBridge);
+-- `PropStepClear` a def no more, an inductive with two constructors: population +6 (thm +3, def +1 −1, the
+-- inductive and its constructors +3), unreached +6, A-campaign +6.
+-- 2026-12-21 (item 848): `PropValueStep`, `SideAheadValue`, `preprocess_line_ge`, `sideAheadValue` (StreamBridge)
+-- and its payer; `SideAhead` renamed `SideAheadRest`: population +5 (thm +3, def +2), unreached +5, A-campaign +5.
+-- 2026-12-21 (item 849): `PropSeqStep`, `SideAheadSeq`, `skipToContentLoop_allowed_of_line_eq`, `preprocess_of_line_eq`,
+-- `preprocess_saved_key_post`, `sideAheadSeq` (StreamBridge) and its payer: population +7 (thm +5, def +2),
+-- unreached +7, A-campaign +7.
+-- 2026-12-21 (item 850): `SeqLevelOpen`, `SideCloseKeySeq`, `KeyOpenPathOn.mono`, `KeyOpenPathOn.split`,
+-- `open_step_indents`, `flow_step_indents`, `sideCloseKeySeq` (StreamBridge) and its payer: population +8
+-- (thm +6, def +2), unreached +8, A-campaign +8.
+-- 2026-12-21 (item 854): `aliasBehindPropertyPos?`, `aliasBehindPropertyErrIx` and `validateAliasClose_block`,
+-- all reached: population +3 (thm +1, def +2).
+-- 2026-12-22 (item 857): `underRun_col`, `OpenUnderRun.col`, `PropUnderRun.col` (StreamBridge), read by the
+-- walk's deciders only: population +3 (thm +3), unreached +3, A-campaign +3.
+-- 2026-12-22 (item 853): population +5: thm +3 (four lemmas for the `:` behind a verbatim tag, less
+-- `NextIsSep.not_content`), def +2 (`verbatimKeyColonOk` and its indexed twin); all reached.
+-- 2026-12-22 (item 864): `SideOpenReal`, `lastReal_of_toList`, `flow_dispatch_lastReal`, `lastReal_of_step`,
+-- `lastReal_of_prefix`, `armed_of_step`, `base_of_prefix`, `armed_of_prefix`, `underRun_crossed`,
+-- `slotStand_of_underRun`, `sideOpenReal` (StreamBridge) and its payer: population +12 (thm +11, def +1),
+-- unreached +12, A-campaign +12.
+-- 2026-12-22 (item 866): `nonprop_top_of_not_propLast`, `level_of_nodeLast_step`, `NodeLast.not_propLast`,
+-- `PropLast.top`, `offerPred_dispatchBlock`, `park_kind_of_prefix`, `slotGate_of_prefix`, `sideOpenRest`
+-- (StreamBridge): population +8 (thm +8), unreached +8, A-campaign +8.
 def expectedDeadCensus : String :=
-  "population=16157 thm=11847 def=2870 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7772 thm=5695 A-campaign=2606 A-orphan=138 C-api=1244 D-test-only=862 B-roster=3060 thm=2800 cluster-roots=1441"
+  "population=16224 thm=11895 def=2886 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7824 thm=5739 A-campaign=2660 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

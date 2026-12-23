@@ -220,7 +220,7 @@ lean_exe scansweep where
   root := `Tests.TraceEnum.ScanSweep
 
 lean_lib «Tests.AdversarialInstantiation» where
-  roots := #[`Tests.AdversarialInstantiation]
+  roots := #[`Tests.AdversarialInstantiation, `Tests.AdversarialInstantiation.FoldStep]
 
 @[default_target]
 lean_exe adversarialinstantiation where
@@ -721,7 +721,7 @@ script «run-all-tests» (args) do
     ("productioncoverage", "productioncoverage"), ("limittests", "limittests"),
     ("flowregressioncheck", "flowregressioncheck"), ("errorstagediag", "errorstagediag"),
     ("scalarstagediag", "scalarstagediag"), ("aligntest", "aligntest"),
-    ("traceenum", "traceenum")]
+    ("traceenum", "traceenum"), ("adversarialinstantiation", "adversarialinstantiation")]
   let mut failed : Array String := #[]
   for (name, exe) in suites do
     IO.println s!"=== Running: {name} ==="
