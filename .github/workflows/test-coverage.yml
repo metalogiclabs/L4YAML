@@ -447,7 +447,7 @@ jobs:
       - name: Generate doc-gen4 API documentation on the fork
         if: github.repository == 'metalogiclabs/L4YAML'
         env:
-          LEAN_NUM_THREADS: 2
+          LEAN_NUM_THREADS: 1
           DOCGEN_SRC: file
         run: |
           # Keep the complete package target. Allow room for doc-gen4's
@@ -456,7 +456,7 @@ jobs:
           free -h
           if [ "$(df -Pk . | awk 'NR==2 {print $4}')" -gt 41943040 ]; then
             swap="$RUNNER_TEMP/docgen.swap"
-            if sudo fallocate -l 16G "$swap" && sudo chmod 600 "$swap" &&
+            if sudo fallocate -l 24G "$swap" && sudo chmod 600 "$swap" &&
                sudo mkswap "$swap" && sudo swapon "$swap"; then
               free -h
             else
@@ -464,6 +464,20 @@ jobs:
               echo "::warning::No additional swap available"
             fi
           fi
+          # Lake can launch independent genCore and single jobs concurrently.
+          # Serialize the native generators, including children spawned by Lake.
+          lake build doc-gen4 > "$RUNNER_TEMP/doc-tool.log" 2>&1 || {
+            tail -40 "$RUNNER_TEMP/doc-tool.log"
+            exit 1
+          }
+          tool=.lake/packages/DocGen4/.lake/build/bin/doc-gen4
+          test -x "$tool"
+          mv "$tool" "$tool.real"
+          cat > "$tool" <<'SH'
+          #!/bin/bash
+          exec flock "$RUNNER_TEMP/docgen.lock" "$0.real" "$@"
+          SH
+          chmod +x "$tool"
           log="$RUNNER_TEMP/api.log"
           lake build :docs > "$log" 2>&1 &
           pid=$!
