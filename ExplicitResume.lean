@@ -86,4 +86,31 @@ lemma exactResidual :
       exact TResumeFrames.mapNext ordinary ind laterOk (.emptyKeyEmpty _ _ _ _ colon ws)
 
 #print axioms exactResidual
+
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode
+/-- Strengthen the scanner's actual question-mark park without changing its tokens or events. -/
+lemma question_pending {k : Nat} {sp_start sp_block sp_ind : SurfPos} {s_ad s' : ScannerState}
+    {ev_c ev_o : List Event}
+    (hS : TSLYamlStream sp_start s_ad sp_block ev_c ev_o [])
+    (hcorr : ScannerSurfCorr s_ad sp_ind) (hpeek : s_ad.peek? = some '?')
+    (h_dispatch : scanNextToken_dispatchBlockIndicators s_ad '?' = .ok (some s'))
+    (h_nd : s_ad.allowDirectives = false) (h_nf : s_ad.inFlow = false)
+    (h_route : ∀ sp_k ev, TBlockMapEntry k sp_ind sp_k ev →
+      TResumeFrames P (FrameLevel.map k :: ks) sp_k (ev_c ++ ev_o ++ ev))
+    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (k + 1)) (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s')
+    (h_col : sp_ind.col = k) :
+    ∃ sp', GLit '?' sp_ind sp' ∧ ScannerSurfCorr s' sp' ∧
+      TSLYamlStream sp_start s' sp_block ev_c ev_o [] ∧
+      TPendingNodeF (Pending P k ks) sp_start s' false sp_block sp' ev_c ev_o [] := by
+  obtain ⟨pos, lit, corr, stream, _⟩ := question_step hS hcorr hpeek h_dispatch h_nd h_nf h_route h_floor h_next h_col
+  have hk := L4YAML.Proofs.StreamAccum.dispatchBlock_question_scanKey h_dispatch
+  have sep := blockQuestionAt_of_dispatch h_nf h_dispatch hcorr lit corr
+  exact ⟨pos, lit, corr, stream,
+    .pendingKey _ _ k _ _ (fun _ _ key => retain (fun entry => h_route _ _ entry) lit sep key)
+      h_floor.1 h_next ((L4YAML.Proofs.ScannerAllowDirectives.dispatchBlockIndicators_preserves_allowDirectives h_dispatch).trans h_nd)
+      (by have := L4YAML.Proofs.StreamAccum.glit_col lit; omega)
+      (L4YAML.Proofs.PreprocessIndentStable.scanKey_simpleKeyAllowed hk) (not_nodeLast_scanKey hk) h_floor.2⟩
+
+#print axioms question_pending
 end ExplicitResume
