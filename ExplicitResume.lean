@@ -113,4 +113,81 @@ lemma question_pending {k : Nat} {sp_start sp_block sp_ind : SurfPos} {s_ad s' :
       (L4YAML.Proofs.PreprocessIndentStable.scanKey_simpleKeyAllowed hk) (not_nodeLast_scanKey hk) h_floor.2⟩
 
 #print axioms question_pending
+
+/-- Reassociate the stack without assuming anything about nested entries. -/
+lemma stack {Q : SurfPos → List Event → Prop} (inner outer : List FrameLevel)
+    (pos : SurfPos) (es : List Event) :
+    TResumeFrames (TResumeFrames Q outer) inner pos es ↔
+    TResumeFrames Q (inner ++ outer) pos es := by
+  induction inner generalizing pos es with
+  | nil =>
+    constructor
+    · intro h
+      exact TResumeFrames.close h
+    · exact fun h => .bottom _ _ h
+  | cons e rest ih =>
+    constructor
+    · intro h
+      cases h with
+      | level _ _ _ _ k =>
+        exact .level _ _ _ _ fun z vs t => (ih _ _).mp (k z vs t)
+    · intro h
+      cases h with
+      | level _ _ _ _ k =>
+        exact .level _ _ _ _ fun z vs t => (ih _ _).mpr (k z vs t)
+
+/-- The old fold can always forget the explicit route at any depth. -/
+lemma forget {inner : List FrameLevel}
+    (h : TResumeFrames (Pending P n ks) inner stop ev) :
+    TResumeFrames P (inner ++ FrameLevel.map n :: ks) stop ev :=
+  (stack _ _ _ _).mp (TResumeFrames.imp (fun _ _ p => p.1) h)
+
+/-- At the matching colon the entire inner stack may close. The scanner
+    supplies the separation guard, even for a compact collection. -/
+lemma resume {inner : List FrameLevel} {s t : ScannerState}
+    (h : TResumeFrames (Pending P n ks) inner stop ev)
+    (ind : SIndent n stop a) (nf : s.inFlow = false)
+    (lvl : (s.col : Int) ≤ s.currentIndent)
+    (dispatch : scanNextToken_dispatchBlockIndicators s ':' = .ok (some t))
+    (before : ScannerSurfCorr s a) (colon : GLit ':' a b) (after : ScannerSurfCorr t b) :
+    ∀ z vs, TBlockIndented n .blockOut b z vs →
+      TResumeFrames P (FrameLevel.map n :: ks) z (ev ++ vs) :=
+  fun _ _ val => (TResumeFrames.close h).2 ind colon
+    (blockExplicitValueAt_of_dispatch nf lvl dispatch before colon after) val
+
+#print axioms stack
+#print axioms forget
+#print axioms resume
+
+/-- Two independent continuations can be carried through precisely the same
+    sequence of nested tails, including all their emitted events. -/
+lemma both (A B : SurfPos → List Event → Prop) (inner : List FrameLevel)
+    (pos : SurfPos) (es : List Event) :
+    TResumeFrames (fun z vs => A z vs ∧ B z vs) inner pos es ↔
+    TResumeFrames A inner pos es ∧ TResumeFrames B inner pos es := by
+  constructor
+  · intro h
+    exact ⟨TResumeFrames.imp (fun _ _ p => p.1) h, TResumeFrames.imp (fun _ _ p => p.2) h⟩
+  · induction inner generalizing pos es with
+    | nil =>
+      exact fun h => .bottom _ _ ⟨TResumeFrames.close h.1, TResumeFrames.close h.2⟩
+    | cons e rest ih =>
+      rintro ⟨left, right⟩
+      cases left with
+      | level _ _ _ _ l =>
+        cases right with
+        | level _ _ _ _ r =>
+          exact .level _ _ _ _ fun z vs t => ih z _ ⟨l z vs t, r z vs t⟩
+
+/-- Exactly what the old fold needs in addition, at arbitrary key depth. -/
+lemma exactAtDepth (inner : List FrameLevel) :
+    TResumeFrames (Pending P n ks) inner stop ev ↔
+    TResumeFrames P (inner ++ FrameLevel.map n :: ks) stop ev ∧
+    TResumeFrames (Compact P n ks) inner stop ev := by
+  rw [← stack, ← both]
+  exact ⟨TResumeFrames.imp (fun _ _ h => exactResidual.mp h),
+    TResumeFrames.imp (fun _ _ h => exactResidual.mpr h)⟩
+
+#print axioms both
+#print axioms exactAtDepth
 end ExplicitResume
