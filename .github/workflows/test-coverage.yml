@@ -169,19 +169,12 @@ jobs:
       # -------------------------------------------------------
       # Phase 1: Build everything
       # -------------------------------------------------------
-      - name: Generate doc-gen4 API documentation on the fork
+      - name: Verify API source link inputs on the fork
         if: github.repository == 'metalogiclabs/L4YAML'
         run: |
-          df -h .
-          log="$RUNNER_TEMP/api.log"
-          lake build :docs > "$log" 2>&1 || {
-            df -h .
-            grep -Ei -A 3 '^error:|^✖|killed|space left|panic|fatal:' "$log" | cut -c1-1000 | head -120 || true
-            tail -30 "$log" | cut -c1-1000
-            exit 1
-          }
-          tail -1 "$log"
-          du -sh .lake/build/doc
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -s L4YAML/Scanner/Scanner.lean
+          lake build :srcUri.file
 
       - name: Check proof guards before building the language bindings
         if: github.repository == 'metalogiclabs/L4YAML'
@@ -308,15 +301,22 @@ jobs:
           echo "=== Cross-Language yaml-test-suite Comparison ===" | tee "$RESULTS/cross-lang-comparison.txt"
           L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
           LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
-          lake run cross-lang-compare -- "$RESULTS" \
-            | tee -a "$RESULTS/cross-lang-comparison.txt"
+          lake run cross-lang-compare -- "$RESULTS" 2> "$RUNNER_TEMP/comparison.stderr" \
+            | tee -a "$RESULTS/cross-lang-comparison.txt" || { tail -40 "$RUNNER_TEMP/comparison.stderr"; exit 1; }
 
       # -------------------------------------------------------
       # Phase 3: Generate HTML reports from test data
       # -------------------------------------------------------
       - name: Generate test result HTML reports
         run: |
-          lake run test-reports -- docs/reports
+          lake run test-reports -- docs/reports 2> "$RUNNER_TEMP/reports.stderr" || {
+            tail -60 "$RUNNER_TEMP/reports.stderr"
+            exit 1
+          }
+          for log in "$RUNNER_TEMP"/{comparison,reports}.stderr; do
+            wc -l "$log"
+            head -12 "$log"
+          done
 
       - name: Collect stats (kernel-accurate axiom + sorry counts)
         # Runs after every other report under docs/reports/ has landed so
@@ -450,6 +450,80 @@ jobs:
           rm -rf docs
           mv docs.new docs
           echo "Verso HTML copied to docs/ (reports preserved)"
+
+      - name: Generate doc-gen4 API documentation on the fork
+        if: github.repository == 'metalogiclabs/L4YAML'
+        env:
+          LEAN_NUM_THREADS: 1
+          DOCGEN_SRC: file
+          MIMALLOC_PURGE_DELAY: 0
+          MALLOC_ARENA_MAX: 2
+        run: |
+          # Keep the complete package target. Allow room for doc-gen4's
+          # single fromDb process on an ephemeral hosted runner.
+          df -h .
+          free -h
+          if [ "$(df -Pk . | awk 'NR==2 {print $4}')" -gt 41943040 ]; then
+            swap="$RUNNER_TEMP/docgen.swap"
+            if sudo fallocate -l 24G "$swap" && sudo chmod 600 "$swap" &&
+               sudo mkswap "$swap" && sudo swapon "$swap"; then
+              free -h
+            else
+              sudo rm -f "$swap"
+              echo "::warning::No additional swap available"
+            fi
+          fi
+          # Lake can launch independent genCore and single jobs concurrently.
+          # Serialize the native generators, including children spawned by Lake.
+          lake build doc-gen4 > "$RUNNER_TEMP/doc-tool.log" 2>&1 || {
+            tail -40 "$RUNNER_TEMP/doc-tool.log"
+            exit 1
+          }
+          tool=.lake/packages/DocGen4/.lake/build/bin/doc-gen4
+          test -x "$tool" || { find .lake -name doc-gen4; exit 1; }
+          mv "$tool" "$tool.real"
+          cat > "$tool" <<'SH'
+          #!/bin/bash
+          exec 9>"$RUNNER_TEMP/docgen.lock"
+          flock 9 || exit 1
+          echo "$(date -u) $1 $4" >> "$RUNNER_TEMP/docgen-commands.log"
+          exec "$0.real" "$@"
+          SH
+          chmod +x "$tool"
+          log="$RUNNER_TEMP/api.log"
+          lake build :docs > "$log" 2>&1 &
+          pid=$!
+          (
+            while kill -0 "$pid" 2>/dev/null; do
+              date -u
+              df -h .
+              free -h
+              ps -eo comm,rss,etime --sort=-rss | head -8 || true
+              tail -2 "$RUNNER_TEMP/docgen-commands.log" || true
+              tail -2 "$log" | cut -c1-240
+              sleep 90
+            done
+          ) &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true' EXIT
+          wait "$pid" || {
+            cat /sys/fs/cgroup/memory.events || true
+            grep -E -A 3 '^error:|^✖|killed|space left|fatal:' "$log" | cut -c1-1000 | head -120 || true
+            tail -30 "$log" | cut -c1-1000
+            exit 1
+          }
+          tail -1 "$log"
+          du -sh .lake/build/doc
+          # Resolve checkout-local source links against the exact checkout.
+          root=$(pwd -P)
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA"
+          rules=()
+          while read -r package remote rev; do
+            rules+=(-e "s|file://$root/\.lake/packages/$package/|${remote%.git}/blob/$rev/|g")
+          done < <(jq -r '.packages[] | select(.type == "git") | [.name,.url,.rev] | @tsv' lake-manifest.json)
+          find .lake/build/doc -type f \( -name '*.html' -o -name '*.json' -o -name '*.js' \) -print0 |
+            xargs -0 -r sed -i "${rules[@]}" -e "s|file://$root/|$url/|g"
+          grep -Fq "$url/L4YAML/Scanner/Scanner.lean" .lake/build/doc/L4YAML/Scanner/Scanner.html
 
       - name: Generate doc-gen4 API documentation
         run: |

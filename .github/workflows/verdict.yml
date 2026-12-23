@@ -13,6 +13,12 @@ jobs:
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check explicit mapping continuations
+        run: |
+          lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge > bridge.log 2>&1 || { tail -50 bridge.log; exit 1; }
+          lake env lean -DwarningAsError=true ExplicitResume.lean | tee resume.log
+          ! grep -q sorryAx resume.log
+        shell: bash
       - run: lake build Tests.AdversarialInstantiation Tests.TraceEnum > build.log 2>&1 || { tail -100 build.log; exit 1; }
       - run: |
           lake env lean -DwarningAsError=true Verdict.lean > verdict.log 2>&1 || { grep -A14 "error:" verdict.log || tail -30 verdict.log; exit 1; }
