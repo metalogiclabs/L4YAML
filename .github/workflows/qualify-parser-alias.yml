@@ -1,0 +1,47 @@
+name: Qualify parser alias closure
+on:
+  push:
+    branches: [proof/parser-alias-closure]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact source
+        run: |
+          set -eux
+          git merge-base --is-ancestor 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD
+          test "$(git hash-object Tests/Guards/Proofs/FuelClosure.lean)" = f7123ccd45d4038026ade63763e43bc4eb0a4414
+          test "$(git hash-object Tests/Guards/Proofs/AliasFrontier.lean)" = a61bb421788f807300498c3966130352c2ea6acf
+          test "$(git hash-object Tests/Guards/Proofs/IffGapCensus.lean)" = dc79cbf067acf9f32137cf227fb92f525f22e59b
+          git diff --exit-code 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD -- L4YAML
+      - name: Install pinned Lean toolchain
+        run: |
+          set -eux
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Compile proof and exact census
+        run: |
+          set -o pipefail
+          lake build Tests.Guards.Proofs.IffGapCensus 2>&1 | tee census.log
+      - name: Evaluate eight controls and audit theorem axioms
+        run: |
+          set -euxo pipefail
+          lake env lean qualification/AliasAudit.lean | tee audit.log
+          grep -F 'leaves=97 paid=59 open=38 refuted=0 scans=13/47 shape=46/49 trace=0/1' audit.log
+          grep -F 'shape.41 axioms=78; outside existing shape.31/39=0' audit.log
+          test "$(grep -F 'depends on axioms: [propext, Classical.choice, Quot.sound]' audit.log | wc -l)" = 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parser-alias-proof
+          path: |
+            census.log
+            audit.log
