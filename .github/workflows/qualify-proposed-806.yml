@@ -49,6 +49,8 @@ jobs:
           test "$(git hash-object qualification/ContentComplete806.lean)" = f30746b0e76cc747f13c59d1a89970231ba13e17
           test "$(git hash-object qualification/proposed-alias-806-library.patch)" = 3bab34ec391c3ba8f5b010a326a64397a465b5ff
           test "$(git hash-object qualification/KeyDemandFrontier.lean)" = 4b70d1ac88eeb1df55a535929bb08c3059934b4c
+          test "$(git hash-object qualification/KeySeqGate.lean)" = 1092854c17f708aa19ac1b7489edb282ad7dab59
+          test "$(git hash-object qualification/KeyWhiteGate.lean)" = cace9af1767a2cf1fde9ac31da0500168041ba21
           # Review-only preview: exact proposed #806 library diff from 13668db891614e0a11ee616b4b3e9f195d10a8d0.
           git apply --check qualification/proposed-alias-806-library.patch
           git apply qualification/proposed-alias-806-library.patch
@@ -63,7 +65,7 @@ jobs:
       - name: Verify trace closure and exact narrowed key-demand theorem
         run: |
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in CloseKeyRoute TraceIndicatorRoute IndicatorCounterexample PropertySeqAtRoute PropertySequenceWitness PropertyRouteCarrier RepairedTraceCut PropertyOriginFold DoublePropertyWitness IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin CompactIndicatorWitness ContentFrontierClosure AliasBoundedTransport ContentComplete806 KeyDemandFrontier; do
+          for f in CloseKeyRoute TraceIndicatorRoute IndicatorCounterexample PropertySeqAtRoute PropertySequenceWitness PropertyRouteCarrier RepairedTraceCut PropertyOriginFold DoublePropertyWitness IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin CompactIndicatorWitness ContentFrontierClosure AliasBoundedTransport ContentComplete806 KeyDemandFrontier KeySeqGate KeyWhiteGate; do
             lean --root=qualification -o "qualification/$f.olean" "qualification/$f.lean" > "$f.log" 2>&1
             cat "$f.log"
             ! grep -q sorryAx "$f.log"
@@ -92,3 +94,7 @@ jobs:
           test -s prior.axioms
           test -s final.axioms
           diff -u prior.axioms final.axioms
+          grep -F "inherited_colon_no_seq_column' depends on axioms" KeySeqGate.log
+          grep -F "content_demand_route_reduced' depends on axioms" KeySeqGate.log
+          grep -F "close_demand_route_reduced' depends on axioms" KeySeqGate.log
+          grep -F "demanded_white_run_fresh' depends on axioms" KeyWhiteGate.log
