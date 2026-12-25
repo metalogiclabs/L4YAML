@@ -1,0 +1,50 @@
+name: Qualify parser fuel closure
+on:
+  push:
+    branches: [proof/parser-fuel-closure]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact source
+        run: |
+          set -eux
+          git merge-base --is-ancestor 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD
+          test "$(git hash-object Tests/Guards/Proofs/FuelClosure.lean)" = 672638c1fc54dcae571bd46541c70bc5f9f76d20
+          test "$(git hash-object Tests/Guards/Proofs/IffGapCensus.lean)" = b1a117432dc1141b1f15933f9a06fc043f0753d8
+          git diff --exit-code 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD -- L4YAML
+      - name: Install pinned Lean toolchain
+        run: |
+          set -eux
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Compile proof and exact census
+        run: |
+          set -o pipefail
+          lake build Tests.Guards.Proofs.IffGapCensus 2>&1 | tee census.log
+          grep -F 'leaves=97 paid=58 open=39 refuted=0 scans=13/47 shape=45/49 trace=0/1' census.log
+      - name: Audit exact theorem axioms
+        run: |
+          set -eux
+          cat > /tmp/FuelAudit.lean <<'EOF'
+          import Tests.Guards.Proofs.IffGapCensus
+          #print axioms L4YAML.Tests.Guards.FuelClosure.parseStream_noFuelError
+          #print axioms L4YAML.Tests.Guards.IffGapCensus.shapeAt_28
+          EOF
+          lake env lean /tmp/FuelAudit.lean | tee audit.log
+          test "$(grep -F 'depends on axioms: [propext, Classical.choice, Quot.sound]' audit.log | wc -l)" = 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parser-fuel-proof
+          path: |
+            census.log
+            audit.log
