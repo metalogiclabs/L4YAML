@@ -1,0 +1,605 @@
+diff --git a/L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean b/L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean
+index 846429a..cc5fa4e 100644
+--- a/L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean
++++ b/L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean
+@@ -6959,16 +6959,42 @@ lemma scanValue_indents_eq {s s' : ScannerState} (h : scanValue s = .ok s') :
+   simp [L4YAML.Proofs.ScannerLoopInvariant.advance_indents,
+     L4YAML.Proofs.PreprocessIndentStable.emit_indents]
+ 
+-/-- **A `:` on a fresh key at the cursor, right of the top level and with no `?` pending on another
+-line, opens a mapping level at the cursor**: the preprocess pops nothing, `scanValueClearKey` is the identity and
+-`scanValuePrepare` pushes at the saved key's column. -/
++/-- A successful validation to the right of the current block level cannot clear its key. -/
++lemma scanValueClearKey_right_of_valid {s : ScannerState}
++    (hnf : s.inFlow = false) (hr : s.currentIndent < (s.col : Int))
++    (hv : scanValueValidate (scanValueClearKey s) = .ok ()) : scanValueClearKey s = s := by
++  apply Classical.byContradiction
++  intro hid
++  have hp : (scanValueClearKey s).simpleKey.possible = false := by
++    unfold scanValueClearKey at hid ⊢
++    split
++    · split
++      · rfl
++      · split
++        · rfl
++        · simp_all
++    · simp_all
++  have he : s.explicitKeyLine.isSome = true := by
++    cases h : s.explicitKeyLine with
++    | none => exact (hid (by simp [scanValueClearKey, h])).elim
++    | some l => rfl
++  have hf := L4YAML.Proofs.PreprocessIndentStable.scanValueClearKey_fields s
++  have hc := L4YAML.Proofs.PreprocessIndentStable.scanValueValidate_explicit_col hp (hf.2.2.1.trans hnf)
++    (by rw [hf.2.2.2.2.1]; exact he) hv
++  have hci : (scanValueClearKey s).currentIndent = s.currentIndent := by
++    unfold ScannerState.currentIndent
++    rw [hf.2.1]
++  rw [hf.1, hci] at hc
++  omega
++
++/-- **A `:` on a fresh key at the cursor, right of the top level, opens a mapping level at the cursor**:
++validation ensures `scanValueClearKey` is the identity, even with an outer explicit key pending. -/
+ lemma levelsOf_open_colon_of_right {sc s_prep s' : ScannerState}
+     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
+     (h_c : IndicatorStep s_prep s' ':') (h_noflow : s_prep.inFlow = false)
+     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+     (h_right : s_prep.currentIndent < (s_prep.col : Int))
+     (h_poss : s_prep.simpleKey.possible = true) (h_pcol : s_prep.simpleKey.pos.col = s_prep.col)
+-    (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line)
+     (h_walk : ColonWalk s_prep s') :
+     levelsOf s' = FrameLevel.map s_prep.col :: levelsOf sc := by
+   have h1 : s_prep.indents = sc.indents := by
+@@ -6979,16 +7005,15 @@ lemma levelsOf_open_colon_of_right {sc s_prep s' : ScannerState}
+   generalize h_ad : (if s_prep.allowDirectives then
+     { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep) = s_ad at h_dispatch
+   have h3 : s_ad.indents = sc.indents ∧ s_ad.inFlow = false ∧
+-      s_ad.currentIndent = s_prep.currentIndent ∧ s_ad.simpleKey = s_prep.simpleKey ∧
+-      (∀ l, s_ad.explicitKeyLine = some l → l = s_ad.line) := by
+-    rw [← h_ad, ← h1]; split <;> exact ⟨rfl, h_noflow, rfl, rfl, h_nek⟩
+-  obtain ⟨h_ind, h_nf, h_ci, h_sk, h_ek⟩ := h3
++      s_ad.currentIndent = s_prep.currentIndent ∧ s_ad.simpleKey = s_prep.simpleKey := by
++    rw [← h_ad, ← h1]; split <;> exact ⟨rfl, h_noflow, rfl, rfl⟩
++  obtain ⟨h_ind, h_nf, h_ci, h_sk⟩ := h3
+   have hk := scanValue_indents_eq (L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue h_dispatch)
+-  have h_id : scanValueClearKey s_ad = s_ad := by
+-    unfold scanValueClearKey
+-    cases h_e : s_ad.explicitKeyLine with
+-    | none => rfl
+-    | some l => simp [h_ek l h_e]
++  have h_right' : s_ad.currentIndent < (s_ad.col : Int) := by
++    rw [← h_ad]; split <;> exact h_right
++  have h_id := scanValueClearKey_right_of_valid h_nf h_right'
++    (L4YAML.Proofs.EntryBoundaryLayout.scanValue_ok_validate_ok
++      (L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue h_dispatch))
+   have h_gt : (s_ad.simpleKey.pos.col : Int) > s_ad.currentIndent := by
+     rw [h_sk, h_pcol, h_ci]; exact h_right
+   rw [h_id] at hk
+@@ -7030,7 +7055,7 @@ lemma slots_of_akpi {sc s_prep : ScannerState}
+       cases ht; exact h4 h2
+ 
+ /-- **The compact `:` behind a `-`** (`- : a`): a `:` on the park's own line, right of the top level,
+-with no `?` pending on another line, opens a mapping level at its column `n + 1 + m` on an empty key and parks behind
++opens a mapping level at its column `n + 1 + m` on an empty key and parks behind
+ the indicator; the level's frame is `compactMapOpen` over the park's route at `[195]`'s empty key.
+ `h_close`, `h_col` and `h_sk` are the `-` park's fields; the saved key's slots are the scanner's
+ `AllKeysPlaceholderInv`. -/
+@@ -7048,7 +7073,6 @@ lemma compactColon_of_block {sp_start sp_block sp_scan sp_prep : SurfPos} {sc s_
+     (h_c : IndicatorStep s_prep s' ':') (h_walk : ColonWalk s_prep s')
+     (hcorr_prep : ScannerSurfCorr s_prep sp_prep) (h_ws : GStar SSWhite sp_scan sp_prep)
+     (h_right : s_prep.currentIndent < (s_prep.col : Int))
+-    (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line)
+     (h_sound : L4YAML.Proofs.PendingKeySound.Sound sc) :
+     TFrames0At sp_start sc s' := by
+   have h_fl : s_prep.flowLevel = 0 := by rw [preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
+@@ -7064,7 +7088,7 @@ lemma compactColon_of_block {sp_start sp_block sp_scan sp_prep : SurfPos} {sc s_
+     have := L4YAML.Proofs.StreamAccum.SIndent_col h_ind; omega
+   have h_colk : s_prep.col = n + 1 + m := by rw [← hcorr_prep.col_eq]; exact hk
+   obtain ⟨h_poss, h_pcol⟩ := L4YAML.Proofs.StreamAccum.preprocess_saved_key_col h_sk h_noflow h_pre
+-  have h_lv := levelsOf_open_colon_of_right h_pre h_c h_noflow h_base h_right h_poss h_pcol h_nek h_walk
++  have h_lv := levelsOf_open_colon_of_right h_pre h_c h_noflow h_base h_right h_poss h_pcol h_walk
+   rw [h_colk] at h_lv
+   have hcorr_ad := corr_of_allowDirectives_update hcorr_prep
+   have hpeek_ad : (if s_prep.allowDirectives then
+@@ -7997,7 +8021,6 @@ lemma colon_of_landing {sp_start sp_block sp_scan sp_mid sp_prep : SurfPos}
+     (h_col : sp_mid.col = 0)
+     (h_ws : GStar SSWhite sp_mid sp_prep) (h_suf : sp_mid.chars <:+ sp_scan.chars)
+     (h_right : s_prep.currentIndent < (s_prep.col : Int))
+-    (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line)
+     (h_map : ∀ sp_m ev_n, TBlockMapEntries s_prep.col sp_mid sp_m ev_n →
+       TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp_m (ev_c ++ ev ++ ev_n))
+     (h_sound : L4YAML.Proofs.PendingKeySound.Sound sc) :
+@@ -8014,7 +8037,7 @@ lemma colon_of_landing {sp_start sp_block sp_scan sp_mid sp_prep : SurfPos}
+   have hk : sp_prep.col = k := by
+     have := L4YAML.Proofs.StreamAccum.SIndent_col h_ind; rw [h_col] at this; omega
+   have h_colk : s_prep.col = k := by rw [← hcorr_prep.col_eq]; exact hk
+-  have h_lv := levelsOf_open_colon_of_right h_pre h_c h_noflow h_base h_right h_poss h_pcol h_nek h_walk
++  have h_lv := levelsOf_open_colon_of_right h_pre h_c h_noflow h_base h_right h_poss h_pcol h_walk
+   rw [h_colk] at h_lv
+   have hcorr_ad := corr_of_allowDirectives_update hcorr_prep
+   have hpeek_ad : (if s_prep.allowDirectives then
+@@ -8068,12 +8091,11 @@ lemma rootColon_of_landing {sp_start sp_block sp_scan sp_node sp_mid sp_prep : S
+     (h_ssl : SSLComments sp_node sp_mid) (h_col : sp_mid.col = 0)
+     (h_ws : GStar SSWhite sp_mid sp_prep) (h_suf : sp_mid.chars <:+ sp_scan.chars)
+     (h_right : s_prep.currentIndent < (s_prep.col : Int))
+-    (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line)
+     (h_node : ∀ sp_m ev_n, TBlockNode 0 .blockIn sp_node sp_m ev_n →
+       TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp_m (ev_c ++ ev ++ ev_n)) :
+     TFrames0At sp_start sc s' :=
+   colon_of_landing hS h_corr h0 h_base h_mono h_akpi h_poss h_pcol h_pre h_c h_walk hcorr_prep h_col h_ws h_suf
+-    h_right h_nek (fun _ _ h => h_node _ _ (by
++    h_right (fun _ _ h => h_node _ _ (by
+       simpa using TBlockNode.blockMap 0 .blockIn s_prep.col _ _ _ _ [] _ (.none _) h_ssl (by simpa using h))) h_sound
+ 
+ /-- **The `:` on its line's indentation, past the park** (item 663): a line start at or behind the
+@@ -8107,7 +8129,6 @@ lemma colonOpen_of_park {sp_start sp_block sp_scan : SurfPos}
+     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
+     (h_c : IndicatorStep s_prep s' ':') (h_walk : ColonWalk s_prep s')
+     (h_right : s_prep.currentIndent < (s_prep.col : Int))
+-    (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line)
+     (park : TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (pendLevels sc)) sp_scan ':' ev_c m ev)
+     (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m)
+     (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc) :
+@@ -8138,12 +8159,12 @@ lemma colonOpen_of_park {sp_start sp_block sp_scan : SurfPos}
+           h_noflow h_pre
+       · exact ⟨(h_save hz h_noflow).1, (h_save hz h_noflow).2.1⟩
+     exact .inl (colon_of_landing hS h_corr h0 h_base h_mono h_akpi h_key.1 h_key.2 h_pre h_c h_walk hcorr_prep
+-      h_col' h_ws h_suf h_right h_nek (park.entriesRoute h_ssl hk).2 h_sound)
++      h_col' h_ws h_suf h_right (park.entriesRoute h_ssl hk).2 h_sound)
+   · exact .inr ⟨_, hcorr_prep, h_ws, h_col⟩
+ 
+ /-- **The `:` that opens a level on an empty key, off the frames' depth-0 state**: the root push
+-where directives are allowed and behind `---`, the compact push behind a `-` or a `?` on its own line; the rest is
+-`ColonOpenResidue`, the indicator at or left of the top level, or a `?` pending on another line.
++where directives are allowed and behind `---`, or a park including a pending `?`; the rest is
++`ColonOpenResidue` or the indicator at or left of the top level.
+ A simple key is allowed where directives are (the seed, behind `...`: the parks' `h_key`), and the cursor
+ behind `---` is off column 0 (`MarkerLine`); `h_akpi` is the fold's own (`Depth0`'s `akpi`). -/
+ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
+@@ -8152,16 +8173,11 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
+     (h_sound : L4YAML.Proofs.PendingKeySound.Sound sc)
+     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
+     (h_c : IndicatorStep s_prep s' ':') (h_walk : ColonWalk s_prep s') :
+-    TFrames0At sp_start sc s' ∨ ColonOpenResidue sp_start sc s_prep ∨ (s_prep.col : Int) ≤ s_prep.currentIndent ∨
+-      ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line := by
++    TFrames0At sp_start sc s' ∨ ColonOpenResidue sp_start sc s_prep ∨ (s_prep.col : Int) ≤ s_prep.currentIndent := by
+   have hnb := h_c.not_boundary h_pre
+   by_cases h_left : (s_prep.col : Int) ≤ s_prep.currentIndent
+-  · exact .inr (.inr (.inl h_left))
++  · exact .inr (.inr h_left)
+   have h_right : s_prep.currentIndent < (s_prep.col : Int) := by omega
+-  by_cases h_ek : ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line
+-  · exact .inr (.inr (.inr h_ek))
+-  have h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line := fun l hl =>
+-    Classical.byContradiction fun hne => h_ek ⟨l, hl, hne⟩
+   obtain ⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, h_bdp, h_e, h_base, h_mono, h_ls⟩ := hT
+   have h_dpsc : sc.directivesPresent = false := by
+     rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ h_pre]; exact h_c.1
+@@ -8185,7 +8201,7 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
+     rcases h_disj with ⟨h_ssl, h_col', -⟩ | ⟨-, h, -⟩
+     · exact .inl (rootColon_of_landing hS h_corr h0 h_base h_mono h_akpi h_sound (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).1
+         (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).2 h_pre h_c h_walk
+-        hcorr_prep h_ssl h_col' h_ws h_suf h_right h_nek
++        hcorr_prep h_ssl h_col' h_ws h_suf h_right
+         (fun sp_m ev_n h => by
+           rw [pendLevels_nil h_lv0]; exact .bottom _ _ (fun hd => by
+           simpa using TLYamlStream.bareRoute h_nodoc sp_m ev_n h (hd _ h_corr))))
+@@ -8201,7 +8217,7 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
+     · exact .inl (rootColon_of_landing hS h_corr h0 h_base h_mono h_akpi h_sound (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).1
+         (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).2 h_pre h_c h_walk
+         hcorr_prep (L4YAML.Proofs.StreamAccum.sslComments_refl_of_col0 h_col') h_col' h_ws
+-        (List.suffix_refl _ |>.trans h_suf) h_right h_nek
++        (List.suffix_refl _ |>.trans h_suf) h_right
+         (fun sp_m ev_n h => by
+           rw [pendLevels_nil h_lv0]
+           exact .bottom _ _ (fun hd => by
+@@ -8218,7 +8234,7 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
+     rcases h_disj with ⟨h_ssl, h_col', h_save⟩ | ⟨-, -, h_pay, -⟩
+     · have h_sv := h_save (by rw [h_corr.col_eq]; exact h_mark.2.2.2) h_noflow
+       exact .inl (rootColon_of_landing hS h_corr h0 h_base h_mono h_akpi h_sound h_sv.1 h_sv.2.1 h_pre h_c h_walk hcorr_prep
+-        h_ssl h_col' h_ws h_suf h_right h_nek
++        h_ssl h_col' h_ws h_suf h_right
+         (fun sp_m ev_n h => by
+           simpa using h_doc sp_m ev_n (TAlt.left _ _ _ h)))
+     · exact (L4YAML.Proofs.StreamAccum.dispatch_refutes_sameLine h_floor.1 h_mark.1 (Or.inr (Or.inl h_mark.2.1))
+@@ -8229,28 +8245,28 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
+     exact .inr (.inl (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact fun hn sp h => (h_closable hn sp h).close,
+       h_run, h_off, h_last⟩))
+   | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next h_nd _ h_ent h_tab h_nl h_pl =>
+-    rcases colonOpen_of_park hS h_corr h0 h_base h_mono h_akpi h_sound h_ls h_pre h_c h_walk h_right h_nek
++    rcases colonOpen_of_park hS h_corr h0 h_base h_mono h_akpi h_sound h_ls h_pre h_c h_walk h_right
+       (.props n sp_node sp_p ev_o ev_p h_sep h_props h_route (by decide) h_tab) h_floor h_next with
+       h | ⟨sp_p', hcp, hw, hcol⟩
+     · exact .inl h
+     · exact .inr (.inl (.inr ⟨h_ent, _, _, h_corr, hcp, hw, hcol⟩))
+   | pendingBlock _ _ n _ _ h_close h_floor h_next h_nd h_col h_sk h_nl =>
+-    rcases colonOpen_of_park hS h_corr h0 h_base h_mono h_akpi h_sound h_ls h_pre h_c h_walk h_right h_nek
++    rcases colonOpen_of_park hS h_corr h0 h_base h_mono h_akpi h_sound h_ls h_pre h_c h_walk h_right
+       (.block n _ h_close) h_floor h_next with h | ⟨sp_p', hcp, hw, -⟩
+     · exact .inl h
+     · exact .inl (compactColon_of_block hS h_close h_col h_sk h_corr h0 h_base h_mono h_akpi h_pre h_c h_walk
+-        hcp hw h_right h_nek h_sound)
++        hcp hw h_right h_sound)
+   | pendingMapValue _ _ n _ _ h_close h_floor h_next h_nd h_ent h_nl =>
+-    rcases colonOpen_of_park hS h_corr h0 h_base h_mono h_akpi h_sound h_ls h_pre h_c h_walk h_right h_nek
++    rcases colonOpen_of_park hS h_corr h0 h_base h_mono h_akpi h_sound h_ls h_pre h_c h_walk h_right
+       (.mapValue n _ h_close) h_floor h_next with h | ⟨sp_p', hcp, hw, hcol⟩
+     · exact .inl h
+     · exact .inr (.inl (.inr ⟨h_ent, _, _, h_corr, hcp, hw, hcol⟩))
+   | pendingKey _ _ n _ _ h_close h_floor h_next h_nd h_col h_sk h_nl =>
+-    rcases colonOpen_of_park hS h_corr h0 h_base h_mono h_akpi h_sound h_ls h_pre h_c h_walk h_right h_nek
++    rcases colonOpen_of_park hS h_corr h0 h_base h_mono h_akpi h_sound h_ls h_pre h_c h_walk h_right
+       (.mapValue n _ (fun _ _ h => h_close _ _ (.node _ _ _ _ _ h))) h_floor h_next with h | ⟨sp_p', hcp, hw, -⟩
+     · exact .inl h
+     · exact .inl (compactColon_of_block hS h_close h_col h_sk h_corr h0 h_base h_mono h_akpi h_pre h_c h_walk
+-        hcp hw h_right h_nek h_sound)
++        hcp hw h_right h_sound)
+   | pendingBlockContent _ _ sp_gram _ _ _ h_closable _ h_run _ h_off _ h_last =>
+     exact .inr (.inl (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact fun hn sp h => (h_closable hn sp h).close,
+       h_run, h_off, .inl h_last⟩))
+@@ -12669,8 +12685,8 @@ the `:`). -/
+       ((ColonOpenResidue sp_start sc s_prep ∧
+           (s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false)) ∨
+         (∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line ∧
+-          (s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
+-            s_prep.simpleKey.pos.line = l)) ∨
++          ((s_prep.simpleKey.pos.offset = s_prep.offset ∧ emptyKeyNested s_prep = false) ∨
++            s_prep.simpleKey.possible = false ∨ s_prep.simpleKey.pos.line = l)) ∨
+         ((∃ pr, TKeyFrames0 pr sp_start sc) ∧ s_prep.simpleKey.pos.offset ≠ s_prep.offset ∧
+           ¬ s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int)) ∨
+         ((∃ pr, TKeyStay0 pr sp_start sc) ∧ s_prep.simpleKey.pos.offset ≠ s_prep.offset ∧
+@@ -12707,28 +12723,23 @@ possible. -/
+   s_prep.currentIndent < (s_prep.col : Int) ∧ ColonOpenResidue sp_start sc s_prep ∧
+     s_prep.simpleKey.possible = false
+ 
+-/-- `ColonOwed`'s other sides (items 820, 822, 827, 829), and the `:` on §8.2.1's empty key under a
+-`?` pending on another line (item 826: the scanner opens a level there; the frames' step is not proved). -/
++/-- `ColonOwed`'s other sides (items 820, 822, 827, 829). The nested empty key under a pending
++`?` is served by `colonOpen_of_frames0` after validation preserves the key. -/
+ @[expose] def ColonOwedRest (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
+   ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
+       (StayResidue sp_start sc s_prep ':' ∨ ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks ∨
+         levelsOf s_prep = FrameLevel.seq s_prep.col :: FrameLevel.map s_prep.col :: ks)) ∨
+     (s_prep.currentIndent < (s_prep.col : Int) ∧ ColonOpenResidue sp_start sc s_prep ∧
+-      s_prep.simpleKey.pos.offset = s_prep.offset) ∨
+-    (s_prep.currentIndent < (s_prep.col : Int) ∧ (∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) ∧
+-      s_prep.simpleKey.pos.offset = s_prep.offset ∧ emptyKeyNested s_prep = true)
++      s_prep.simpleKey.pos.offset = s_prep.offset)
+ 
+ lemma ColonOwed.split {sp_start : SurfPos} {sc s_prep : ScannerState} (h : ColonOwed sp_start sc s_prep) :
+     ColonKeySide sp_start sc s_prep ∨ ColonExplicitSide s_prep ∨ ColonLineSide sc s_prep ∨
+       ColonNoKeySide sp_start sc s_prep ∨ ColonOwedRest sp_start sc s_prep := by
+-  rcases h with h | ⟨hr, ⟨h, h' | h'⟩ | ⟨l, hl, hne, ho | hk⟩ | h | h | h⟩
++  rcases h with h | ⟨hr, ⟨h, h' | h'⟩ | h | h | h | h⟩
+   · exact .inr (.inr (.inr (.inr (.inl h))))
+-  · exact .inr (.inr (.inr (.inr (.inr (.inl ⟨hr, h, h'⟩)))))
++  · exact .inr (.inr (.inr (.inr (.inr ⟨hr, h, h'⟩))))
+   · exact .inr (.inr (.inr (.inl ⟨hr, h, h'⟩)))
+-  · cases hn : emptyKeyNested s_prep
+-    · exact .inr (.inl ⟨hr, l, hl, hne, .inl ⟨ho, hn⟩⟩)
+-    · exact .inr (.inr (.inr (.inr (.inr (.inr ⟨hr, ⟨l, hl, hne⟩, ho, hn⟩)))))
+-  · exact .inr (.inl ⟨hr, l, hl, hne, .inr hk⟩)
++  · exact .inr (.inl ⟨hr, h⟩)
+   · exact .inl ⟨hr, .inl h⟩
+   · exact .inl ⟨hr, .inr h⟩
+   · exact .inr (.inr (.inl ⟨hr, h⟩))
+@@ -12739,7 +12750,7 @@ lemma ColonKeySide.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
+ 
+ lemma ColonExplicitSide.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
+     (h : ColonExplicitSide s_prep) : ColonOwed sp_start sc s_prep :=
+-  .inr ⟨h.1, .inr (.inl (h.2.imp fun _ h => ⟨h.1, h.2.1, h.2.2.imp_left And.left⟩))⟩
++  .inr ⟨h.1, .inr (.inl h.2)⟩
+ 
+ lemma ColonLineSide.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
+     (h : ColonLineSide sc s_prep) : ColonOwed sp_start sc s_prep :=
+@@ -12751,10 +12762,9 @@ lemma ColonNoKeySide.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
+ 
+ lemma ColonOwedRest.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
+     (h : ColonOwedRest sp_start sc s_prep) : ColonOwed sp_start sc s_prep := by
+-  rcases h with h | ⟨hr, h, h'⟩ | ⟨hr, ⟨l, hl, hne⟩, ho, -⟩
++  rcases h with h | ⟨hr, h, h'⟩
+   · exact .inl h
+   · exact .inr ⟨hr, .inl ⟨h, .inl h'⟩⟩
+-  · exact .inr ⟨hr, .inr (.inl ⟨l, hl, hne, .inl ho⟩)⟩
+ 
+ /-- Outside a flow, a preprocess that ends with the key flag up saved its key at the cursor. -/
+ lemma preprocess_fresh_of_flag {sc s_prep : ScannerState} {c : Char}
+@@ -12986,12 +12996,10 @@ lemma keyColon_of_colonKey {sp_start : SurfPos} {sc s_prep s' : ScannerState}
+   have h_rightc : s_prep.currentIndent < (s_prep.col : Int) := by omega
+   have h_open : s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false →
+       TFrames0 sp_start s' ∨ ColonOwed sp_start sc s_prep := fun hg => by
+-    rcases colonOpen_of_frames0 hT h0 h_akpi h_sound h_pre h_c h_walk with h | h | h | ⟨l, hl, hne⟩
++    rcases colonOpen_of_frames0 hT h0 h_akpi h_sound h_pre h_c h_walk with h | h | h
+     · exact .inl (hb h)
+     · exact .inr (.inr ⟨h_rightc, .inl ⟨h, hg⟩⟩)
+     · exact absurd h_left (fun _ => h_left h)
+-    · exact .inr (.inr ⟨h_rightc, .inr (.inl ⟨l, hl, hne,
+-        hg.elim .inl (fun h => .inr (.inl h))⟩)⟩)
+   by_cases h_behind : s_prep.simpleKey.pos.offset = s_prep.offset
+   · exact h_open (.inl h_behind)
+   -- item 747: a `?` pending on another line leaves a key saved off its line and off the `:`
+diff --git a/Tests/AdversarialInstantiation.lean b/Tests/AdversarialInstantiation.lean
+index dc68190..8ec555b 100644
+--- a/Tests/AdversarialInstantiation.lean
++++ b/Tests/AdversarialInstantiation.lean
+@@ -29009,7 +29009,7 @@ lemma dashColonA_frames : TFrames0 ⟨dashColonA.toList, 0⟩ (postOf dashColonA
+     ⟨.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
+       by native_decide, by native_decide, ⟨['-', ' '], by native_decide⟩, by native_decide,
+       lineCol_of (['-', ' ']) (by native_decide) (by native_decide)⟩
+-    (.cons _ _ _ (.space _ _) (.nil _)) (by native_decide) (by native_decide) (P879s.sound_of (by native_decide))
++    (.cons _ _ _ (.space _ _) (.nil _)) (by native_decide) (P879s.sound_of (by native_decide))
+   rw [P879s.pl_of hl (by native_decide)]
+   refine TResumeFrames.imp (P := TFreeStream ⟨['-', ' ', ':', ' ', 'a'], 0⟩ ⟨['-', ' ', ':', ' ', 'a'], 0⟩) (Q := TDocStream _ _) (fun _ _ f _ => f (free_of_noTriple (by decide))) ?_
+   simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', ':', ' ', 'a'] 0)
+@@ -29224,13 +29224,10 @@ lemma colonA_open {s_prep s' : ScannerState}
+     TFrames0At ⟨colonA.toList, 0⟩ (scanSeed colonA) s' ∨ ColonOpenResidue ⟨colonA.toList, 0⟩ (scanSeed colonA) s_prep := by
+   have he := prepS_eq h_pre
+   rcases colonOpen_of_frames0 colonA_seed (by native_decide)
+-    (L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv colonA _ rfl).2.2 (P879s.sound_of (by native_decide)) h_pre h_c (P727h.walk_of h_c (by subst he; native_decide)) with h | h | h | ⟨l, h, hne⟩
++    (L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv colonA _ rfl).2.2 (P879s.sound_of (by native_decide)) h_pre h_c (P727h.walk_of h_c (by subst he; native_decide)) with h | h | h
+   · exact .inl h
+   · exact .inr h
+   · subst he; exact absurd h (by native_decide)
+-  · subst he
+-    have : (prepS (scanSeed colonA)).explicitKeyLine = none := by native_decide
+-    rw [this] at h; cases h
+ 
+ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+ /-- The `...` side: the frames' state behind the marker of `...⏎: a`, built by hand. -/
+@@ -29257,13 +29254,10 @@ lemma endColonA_open {s_prep s' : ScannerState}
+       ColonOpenResidue ⟨endColonA.toList, 0⟩ (P182.afterSeedStep endColonA) s_prep := by
+   have he := prepS_eq h_pre
+   rcases colonOpen_of_frames0 endColonA_frames (by native_decide) (P203.akpi_of (by native_decide)) (P879s.sound_of (by native_decide))
+-    h_pre h_c (P727h.walk_of h_c (by subst he; native_decide)) with h | h | h | ⟨l, h, hne⟩
++    h_pre h_c (P727h.walk_of h_c (by subst he; native_decide)) with h | h | h
+   · exact .inl h
+   · exact .inr h
+   · subst he; exact absurd h (by native_decide)
+-  · subst he
+-    have : (prepS (P182.afterSeedStep endColonA)).explicitKeyLine = none := by native_decide
+-    rw [this] at h; cases h
+ end P205
+ namespace P205Test
+ def testColonStep (state : IO.Ref TestCollector) : IO Unit := do
+@@ -38023,8 +38017,8 @@ def colonClearB (sc p : ScannerState) : Bool :=
+         ((sc.offset == 0 || !P269.finLastB sc) &&
+           (P165.entryLastB sc || sc.col == 0 || p.col + sc.offset != sc.col + p.offset))) &&
+       (match p.explicitKeyLine with
+-        | some l => l == p.line || (p.simpleKey.pos.offset != p.offset && p.simpleKey.possible &&
+-            p.simpleKey.pos.line != l)
++        | some l => l == p.line || ((p.simpleKey.pos.offset != p.offset || emptyKeyNested p) &&
++            p.simpleKey.possible && p.simpleKey.pos.line != l)
+         | none => true) &&
+       (decide (p.currentIndent < (p.simpleKey.pos.col : Int)) || keyAtLevelB sc ||
+         p.simpleKey.pos.offset == p.offset) &&
+@@ -38073,7 +38067,9 @@ lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
+       rcases h4 with h4 | ⟨⟨h4a, h4b⟩, h4c⟩
+       · exact hne h4
+       · rcases hcl with hcl | hcl | hcl
+-        · exact h4a hcl
++        · rcases h4a with h4a | h4a
++          · exact h4a hcl.1
++          · rw [hcl.2] at h4a; cases h4a
+         · rw [hcl] at h4b; cases h4b
+         · exact h4c hcl
+     · rcases h5 with (h5 | h5) | h5
+@@ -39022,6 +39018,17 @@ lemma traceAB (tokens : Array (Positioned YamlToken)) (h : scan "a: b" = .ok tok
+     TraceOf "a: b" (L4YAML.Proofs.Serialization.TokenEvents.tokenEvents tokens) :=
+   trace_of_walk (n := 8) (by native_decide) tokens h
+ 
++/-- The nine exact accepted inputs whose first-stop colon check failed before the refinement. -/
++def nestedEmptyKeyCases : List String := ["?\n :", "? \n :", "?\n- :", "?\n : ", "?\n :\n", "?\n  :", "?\n\n :", "\n?\n :", "? a\n?\n :"]
++
++lemma tracePreviouslyStopped (input : String) (h : input ∈ nestedEmptyKeyCases)
++    (tokens : Array (Positioned YamlToken)) (hs : scan input = .ok tokens) :
++    TraceOf input (L4YAML.Proofs.Serialization.TokenEvents.tokenEvents tokens) := by
++  have hall : nestedEmptyKeyCases.all (fun i => walk 64 (scanSeed i) false) = true := by native_decide
++  have hw := List.all_eq_true.mp hall input h
++  exact trace_of_walk (n := 64) hw tokens hs
++#print axioms tracePreviouslyStopped
++
+ /-- Why a walk stops: the first step that is not clear, by its reason. -/
+ def stopOf (s : ScannerState) : String :=
+   match scanNextToken_preprocess s with
+@@ -39627,13 +39634,13 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
+ -- before item 739: 22 / 12 / 10 (`indicator ?: at its level behind a separator`) and 317 / 36 / 8 / 101;
+ -- item 741 clears the `indicator -: no level of its kind at its column` rows (12 and 8);
+ -- item 743 clears `colon: self-saved behind a separator` (12, 26, 1, 6): what is left stands behind a tab
+--- item 826: `?⏎ :` scans and parses; its `:` on the empty key under the pending `?` is not the fold's yet
+-#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == (5438, [("colon: self-saved behind a separator", 1)])
++-- Item 826 introduced the nested empty-key case; validation-derived key retention lets the fold serve it.
++#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == (5438, [])
+ #guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '\t'] == (7658, [])
+ #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == (4185, [])
+-#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == (6760, [("colon: self-saved behind a separator", 1)])
++#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == (6760, [])
+ -- item 753: a fifth alphabet, the properties with no tab
+-#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == (8607, [("colon: self-saved behind a separator", 1)])
++#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == (8607, [])
+ #guard [":\n:", ":\n?", "a:\n? b", "a:\n: b", "?\n:\n: a", "- a:\n  : b", "a:\n:\n:"].all P287.clearB
+ -- item 745: the `:` on an empty key and the `?` behind the sequence at its key's column; the compact
+ -- `:` behind that sequence's `-`.  Still stopping: the `:` on a `:` park's line, a key under a `?` above
+@@ -39820,12 +39827,12 @@ def tally (al : List Char) : List (String × Nat × Nat) := Id.run do
+ -- sequence level's column: none left; item 769 pays the property at an open level's column behind a
+ -- real token: `content: property or alias` 15 / 94 → 0 / 24, the 24 two tags on two lines, `!⏎!`)
+ -- item 775: the open on a slot is the fold's: `flow open: under the floor or behind a tab` 46 / 31 → none
+--- item 826: `?⏎ :` scans, and its `:` stops the walk (`ColonOwedRest`'s empty key under a pending `?`)
+-#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == [("colon: self-saved behind a separator", 1, 0)]
++-- Item 826 introduced the nested empty-key case; the producer now serves the same walk.
++#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == []
+ #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == []
+-#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == [("colon: self-saved behind a separator", 1, 0)]
++#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == []
+ -- item 837: a property behind a property of its own kind parks as the scanner's dangling node: 0 / 24 → none
+-#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == [("colon: self-saved behind a separator", 1, 0)]
++#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == []
+ /-- Item 803: the base closes of a key's open (`KeyOpenPath`: the walk's bit), by the open's landing:
+ (on an implicit value's line with its key saved there, elsewhere) and, of each, those whose next
+ `:` reads an inherited key the walk cannot refute. -/
+@@ -40352,7 +40359,7 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
+ #guard ["a:\n  \t[b]: c", "-\t[a]: b"].all fun r => !(scan r).toOption.isSome && (P757.stopsAll r).isEmpty
+ -- every stop of the walk over three alphabets with a tab: one, off the tab (`?⏎: :`)
+ #guard P757.tally ['a', ':', '-', ' ', '\n', '\t', '[', ']'] == [] &&
+-  P757.tally ['a', ':', ' ', '\n', '\t', '&', '!', '?'] == [("colon: self-saved behind a separator", 1, 0)] &&
++  P757.tally ['a', ':', ' ', '\n', '\t', '&', '!', '?'] == [] &&
+   P757.tally ['a', ':', '-', ' ', '\n', '\t', '|', '#'] == []
+ #guard tabLandings "\t[]" == (1, 0) && tabLandings "a:\n \t[b]" == (1, 0) &&
+   tabLandings "-\n \ta" == (1, 0) && tabLandings "a: b" == (0, 0) &&
+@@ -40396,10 +40403,10 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
+   [("aheadRest | `PropOwed` at the next step", 4, 0),
+     ("aheadRest | no inherited key's `:` behind the next step: no `:` next", 118, 21),
+     ("aheadRest | no next step", 1036, 579), ("aheadRest | the next step leaves the key allowed", 80, 52),
+-    ("aheadRest | the property's `KeyOwed` refuted", 4, 0), ("colonRest | STOP behind no node", 1, 0),
++    ("aheadRest | the property's `KeyOwed` refuted", 4, 0),
+     ("colonRest | behind a node, right of the top level", 580, 44),
+     ("colonRest | behind no node, at or left of the top level", 16, 0),
+-    ("colonRest | behind no node, right of the top level", 181, 160),
++    ("colonRest | behind no node, right of the top level", 182, 160),
+     ("contentRest | at or left of the top level: on an open level's column", 8, 171),
+     ("contentRest | right: a body", 4800, 92), ("contentRest | right: a property behind a run", 24, 0),
+     ("contentRest | right: a property behind one of its kind", 0, 21),
+@@ -40427,14 +40434,7 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
+ -- `contentRest` in refused ones, `key`, `aheadRest`, `closeKeyRest` nowhere (item 911: `: !⏎!`, `- !⏎!`,
+ -- `? !⏎!` left `contentRest`, the second property the scanner's dangling node)
+ #guard openSideStops 6 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+-  [("?\n :", true, true, ["colonRest | STOP behind no node"]), (": !\n-", true, true, ["indicatorRest | STOP"]),
+-    ("? \n :", true, true, ["colonRest | STOP behind no node"]), ("? !\n-", true, true, ["indicatorRest | STOP"]),
+-    ("?\n- :", true, true, ["colonRest | STOP behind no node"]),
+-    ("?\n : ", true, true, ["colonRest | STOP behind no node"]),
+-    ("?\n :\n", true, true, ["colonRest | STOP behind no node"]),
+-    ("?\n  :", true, true, ["colonRest | STOP behind no node"]),
+-    ("?\n\n :", true, true, ["colonRest | STOP behind no node"]),
+-    ("\n?\n :", true, true, ["colonRest | STOP behind no node"])]  -- item 917: `!⏎! a` left `contentRest`
++  [ (": !\n-", true, true, ["indicatorRest | STOP"]), ("? !\n-", true, true, ["indicatorRest | STOP"])]
+ -- … behind a prefix, strings up to 4 characters more: behind the `:` of a `?` of an earlier line all six stop,
+ -- five of them at accepted inputs (`?⏎: a:`, `?⏎: []:`, `?⏎: ! a:`); behind `--- ` none.  Item 896: the explicit
+ -- `:` is an entry park, and behind it the two rows of `a: ` are left
+@@ -40443,7 +40443,7 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
+ #guard openSideStopsBehind "a: " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+   [("indicatorRest | STOP", 18, 0, "a: !\n-")]  -- item 911: `contentRest`'s 31 of `!⏎!` left
+ #guard openSideStopsBehind "a: b\n" 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+-  [("colonRest | STOP behind no node", 1, 0, "a: b\n?\n :")]  -- item 917: `contentRest`'s 12 of `a: b⏎&a !` left
++  []  -- validation-derived key retention serves the nested empty-key `:`
+ #guard openSideStopsBehind "- - " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+   []  -- item 912: `contentRest`'s 81 behind a dedent (`- - !⏎a`) left
+ #guard openSideStopsBehind "--- " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] == []
+@@ -40467,8 +40467,7 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
+ #guard openSideParksBehind "a:\n  ?\n  : " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+   ([], 13805, 13805)  -- item 912: `contentRest`'s 4 + 77 behind a dedent left
+ #guard openSideParksBehind "? ?\n  : " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+-  ([("colonRest | STOP behind no node", 98, 157, 250, "? ?\n  : - :")],
+-    13563, 13813)  -- item 912: `contentRest`'s 4 + 77 behind a dedent left
++  ([], 13813, 13813)  -- item 912: `contentRest`'s 4 + 77 behind a dedent left
+ -- … off that park (the `:`'s content on a later line; a flow key's `:`) no row is on it
+ #guard openSideParksBehind "? a\n:\n  " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+   ([("indicatorRest | STOP", 18, 0, 0, "? a\n:\n  !\n-")], 0, 0)
+@@ -55629,9 +55628,9 @@ end P886
+ #guard P886.tally ((P879.pop 5).map ("? a\n" ++ ·)) == ((103, 0, 0, 312), (18, 0, 0, 179))
+ #guard P886.tally ((P879.pop 5).map ("- ? a\n  " ++ ·)) == ((53, 0, 0, 233), (35, 0, 0, 200))
+ -- the walk's stops at accepted strings stood at 11, 20, 16; with `P165.entryLastB` widened by the candidate
+--- (item 896) they are 8, 1, 0: only `colon: self-saved behind a separator` left
+-#guard P886.hist (P879.pop 6) == [("clear", 7915), ("colon: self-saved behind a separator", 8)]
+-#guard P886.hist ((P879.pop 5).map ("? a\n" ++ ·)) == [("clear", 609), ("colon: self-saved behind a separator", 1)]
++-- (item 896) they were 8, 1, 0; validation-derived retention clears all nine.
++#guard P886.hist (P879.pop 6) == [("clear", 7923)]
++#guard P886.hist ((P879.pop 5).map ("? a\n" ++ ·)) == [("clear", 610)]
+ #guard P886.hist ((P879.pop 5).map ("- ? a\n  " ++ ·)) == [("clear", 469)]
+ /-! ### Item 896: the stamp behind a block `:`, instantiated before its proof
+ 
+@@ -55761,8 +55760,8 @@ end P901
+ #guard (P901.pop 5).length == 23405 && ((P901.pop 5).filter P737.parses).length == 12540 &&
+   ((P901.popF 5).filter P737.parses).length == 6401
+ #guard P901.stops (P901.pop 5) ==
+-  [((true, "colonRest | STOP behind no node"), 8), ((true, "indicatorRest | STOP"), 18)]
+-#guard P901.stops (P901.popF 5) == [((true, "colonRest | STOP behind no node"), 6)]
++  [((true, "indicatorRest | STOP"), 18)]
++#guard P901.stops (P901.popF 5) == []
+ -- the `key` rows by reading: a `:` of an inherited key next is not owed, but behind an alias; an owed row has
+ -- no such `:` (none next, the key saved at it, or the scanner refuses it: refused strings only)
+ #guard P901.hist (P901.pop 5) ==
+diff --git a/Tests/AdversarialInstantiation/FoldStep.lean b/Tests/AdversarialInstantiation/FoldStep.lean
+index 022bc75..e7ced49 100644
+--- a/Tests/AdversarialInstantiation/FoldStep.lean
++++ b/Tests/AdversarialInstantiation/FoldStep.lean
+@@ -202,7 +202,7 @@ def stops (r : String) : List String := (P757.stopsAll r).eraseDups
+ -- Accepted and parsed; behind `?⏎: ` each open side but `contentRest` had a stop until item 896 (`EntryLast`
+ -- admits the explicit `:` park).  `colonRest`'s stop left: the `:` right of the `?`'s level.
+ #guard ["?\n: a: b", "?\n: ! a: b", "? a\n: [b]: c", "?\n: :"].all fun r => cls r == 0 && (stops r).isEmpty
+-#guard cls "?\n :" == 0 && stops "?\n :" == ["colon: self-saved behind a separator"]
++#guard cls "?\n :" == 0 && (stops "?\n :").isEmpty
+ -- `contentRest`: its stops are in refused scans only, over the strings read.  Item 911: a property
+ -- behind a property of an earlier line is the scanner's dangling node, no stop.
+ #guard [": !\n!", "- !\n!", "? !\n!"].all fun r => cls r == 2 && (stops r).isEmpty
+diff --git a/Tests/Guards/Proofs/DispatchPrice.lean b/Tests/Guards/Proofs/DispatchPrice.lean
+index 09e83e8..1b53ab8 100644
+--- a/Tests/Guards/Proofs/DispatchPrice.lean
++++ b/Tests/Guards/Proofs/DispatchPrice.lean
+@@ -466,7 +466,7 @@ def expectedSteps : String :=
+   -- The block `?` lookahead proof holds the dispatch and both cursor ties.
+   -- item 854: stepHolders +1 — `validateAliasClose_block` reads the alias close.
+   -- item 929: stepHolders +1, dispHolders +1 — `stayProp_of_full` holds the content dispatch.
+-  "stepHolders=2721 dispHolders=570 dispTwoCorr=48 fns=75 fnsIx=26"  -- item 921: stepHolders +5 (`Proofs/Scanner/KeySlot.lean`: the block-indicator arm and the `:` against the top level; population, the names not read off the census); item 919: stepHolders +5, dispHolders +1 (`Proofs/Scanner/KeySlot.lean`: the saved keys' slots through preprocessing, the directive, the unwind and one dispatch; population, the names not read off the census); item 911: +1/+1, `stayProp_of_crossed` holds the content dispatch; item 906: stepHolders +16, dispHolders +3 (`StepFacts.lean`: the step lemmas of the three facts state `scanNextToken`, its preprocessing or a dispatch; `quiet_directive`, `behind_step` and `atIndent_step` hold a dispatch; population, the names not read off the census); item 896: stepHolders +2, dispHolders +1 (`scanValue_stamps` states `scanValue`, `colon_step_stream` holds the block dispatch; population); item 897: stepHolders +32, dispHolders +4 (`Proofs/Scanner/CursorReplay.lean`: the `CursorInv` walk, one `…_cur` lemma per scanner function that returns `Except`; the four are `dispatchFlowIndicators_cur`, `dispatchBlockIndicators_cur`, `dispatchStructural_cur`, `dispatchContent_cur`); item 891: stepHolders +33, dispHolders +7 (`Proofs/Scanner/DirectiveReplay.lean`: the `seenYamlDirective` walk through the scalar, tag and indicator scanners and the fold's arms; `dispatchBlockIndicators_sy`, `dispatchFlowIndicators_sy`, `dispatchContent_sy`, `dispatchFlow_low`, `dispatchBlock_low`, `dispatchContent_low`, `Inv_dispatchStructural` hold a dispatch; which 33 was not read off the census).  2591 / 545 was item 892: stepHolders +35, dispHolders +7 (the frame and step walk of `Proofs.Scanner.AnchorReplay`: the lemmas that hold a step or dispatch equation; which 35 was not read off the census); item 879: stepHolders +14, dispHolders +1 (population: the pending-mark step lemmas of `PendingKeySound.lean` and the frame lemmas over `pendLevels`; `explicit_colon_step` holds the dispatch); which fourteen was not read off the census; item 877: stepHolders +21, dispHolders +5 (the step walk of `Proofs/Scanner/FlowReplay.lean`: `Keep_dispatchStructural`, `Keep_dispatchBlock`, `Keep_dispatchContent`, `dispatchContent_pushPlain`, `Good_dispatchFlow` hold a dispatch; which 21 was not read off the census); item 878: stepHolders +15, dispHolders +4 (the lemmas of `Proofs.Scanner.IndentReplay` that hold a step or dispatch equation); item 866: stepHolders +2, dispHolders +2 (`offerPred_dispatchBlock`, `level_of_nodeLast_step`); item 864: stepHolders +5, dispHolders +1 (`flow_dispatch_lastReal`; `lastReal_of_step`, `armed_of_step`, `underRun_crossed`, `slotStand_of_underRun`); item 853: stepHolders +2, dispHolders +2 (`dispatchContent_colon_start`, `NextIsSep.not_dispatch`); item 823: stepHolders +11, dispHolders +6 (the key-line lemmas over `scanValue`, `dispatchFlowIndicator` and the content step; which was not read off the census); item 827: stepHolders +2 (`preprocess_fresh_of_flag`, `lineStart_fresh`); item 822: stepHolders +1, dispHolders +1 (`colon_explicit_refused`); item 820: stepHolders +1 (`colon_keyCol`); item 818: stepHolders +1, dispHolders +1 (`topLanding_of_nodeLast`); item 819: stepHolders +20, dispHolders +5 (`BlockBalance`'s lemmas over `scanNextToken` and the dispatchers); item 817: stepHolders +3, dispHolders +1 (the lemmas of the column-0 marker case); item 815: stepHolders +2 (the new `shape` declarations that state `scanFiltered`; which two was not read off the census); item 816: stepHolders +3, dispHolders +1 (`block_step_bare`, `nodeArmed_of_step`, `stayTop_of_nodeLast_indicator`); item 814: stepHolders −1, dispHolders +1 (+2 / +2 `content_step_parts`, `level_of_nodeLast_content`; −3 / −1 the four `LineOpenGuard` lemmas deleted); item 813: stepHolders −1 (the projection `IffGap.verdict` is gone; `verdict_of_trace` states no step function); item 810: stepHolders +5, dispHolders +1 (`dispatchContent_prop_flags`, `anchorHeld_of_flow_step`, `anchorHeld_of_open`, `propOpen_of_stayProp`, `sideOpenProp`); item 806: stepHolders +4 (`flowKeyOpen_of_props`, `flowKeyOn_of_propKey`, `ScanPrefix.pred_unique`, `ScanPrefix.seed_no_pred`); item 803: stepHolders +8, dispHolders +2 (`flow_step_ivl`, `open_step_ivl`, the `…_ivl` field lemmas, `KeyOpenPathOn`'s lemmas, `sideCloseKeyValue`); item 800: stepHolders +3 (`scanBlockScalarBody_stop`, `scanBlockScalar_stop`, `dispatchContent_blockScalar_stop`), dispHolders +1 (the last); item 798: stepHolders +1 (`close_step_last`); item 795: each +1 (`blockExplicitValueAt_of_dispatch`, the explicit-value `:` bridge); item 793: stepHolders +1 (`close_step_col`); item 790: stepHolders +4, dispHolders +2 (`step_kind`, `structural_none_boundary`, `structural_of_directive`, `not_flow_of_block`, `IndicatorStep.char`; which four was not read); item 775: stepHolders +3 (`slotHeld_of_open`, `flowKeyOnly_open`, `flowKeyOnly_fold_step`); item 773: stepHolders +2 (`SlotHeld.preprocess`, `slotHeld_of_flow_step`); item 769: stepHolders +5, dispHolders +4 (`danglingPark_of_dispatch_stayRun`, `finishedLast_of_stayProp`, `contentPark_of_dangling`, `not_propLast_dispatchBlock`, `not_finishedLast_dispatchBlock`); item 765: stepHolders +2 (`preprocess_saved_key_col_post`, `colonKey_of_seqColumn`); item 761: stepHolders +3 (`colonKey_of_savedBody`, `colonKey_of_valueLine`, `colonKey_of_saved`); item 759: stepHolders +2, dispHolders +1 (`dispatchContent_key_pos`, `colonKey_of_multiline`); item 755: stepHolders +1 (`floor_of_right`); item 751: stepHolders, dispHolders +1 (`danglingPark_of_dispatch_crossed`); item 743: stepHolders +2 (`colon_of_landing`, `colonOpen_of_park`); item 737: stepHolders +1 (one of `not_propLast_docStart` / `not_propLast_scanValue`; which was not read); item 735: stepHolders +12, dispHolders +9 (`FlowKeyRight`: the four `_keysFrom`, `step_elim`, `structural_flow_right`, `preprocess`, `step`; `walkKept_of_flow_step` and its arms); item 733: stepHolders (`colonWalk_of_step`); item 731: stepHolders +1 (`keyStayAt_of_frames0`; `levelsOf_shut_keyColon` replaces `levelsOf_keep_keyColon`); item 729: stepHolders +2 (`seqAtOpen_of_park`, `seqAt_of_frames0`); item 727: stepHolders +5, dispHolders +2 (`levelsOf_open_of_right`, `levelsOf_stay`, `dispatchFlow_open_walk`, `levelsOf_dispatchContent`; the `WalkKept` premises); item 725: stepHolders +1, `propAhead_of_prop`; item 723: stepHolders +4, dispHolders +4, dispTwoCorr +1, `anchorLast_of_anchor`, `tagLast_of_tag`, `propFull_of_prop`, `props_step_props`; item 722: stepHolders +2, `directive_of_frames0`, `dirInv_of_prefix`; item 712: stepHolders +2, dispHolders +1, `danglingPark_of_dispatch_body`, `preprocess_realPrev`; item 709: stepHolders +1, `keyFrames0_of_right` holds the preprocess step; item 705: stepHolders +2, `contentStay_of_frames0` and `contentOwed_of_frames0` hold the preprocess step; item 702: stepHolders +4, dispHolders +1, `dangling_check_of_step`, `dangling_none_of_step`, `landing_ska_col0` and `not_nodeLast_dispatchBlock` state a step function, the last the block-indicator dispatch (which four was not read off the census); item 701: stepHolders +3, dispHolders +2, `scanValue_peek_ne_tab` holds a `scanValue` `.ok`, `dispatchContent_colon_peekAt` and `laterColonOk_of_scanValue` a dispatch `.ok`; item 698: +1 / +1, `propLast_of_prop` holds the content dispatch; item 692: stepHolders +2, `scanKey_peek_ne_tab` and `noTabAt_of_scanKey` hold a `scanKey` `.ok`; item 691: stepHolders +4, dispHolders +1, `not_nodeLast_of_prop` holds the content dispatch, `not_nodeLast_scanBlockEntry`, `not_nodeLast_scanKey`, `not_nodeLast_scanValue` a scan; item 689: stepHolders +1, `indicator_of_frames0` holds a preprocess `.ok`; item 685: stepHolders +2, dispHolders +1, `not_entryLast_of_content` holds the content dispatch and `not_entryLast_scanValue` the `:` scan; item 682: +1, `skipToContentWs_tab_stream_level` holds a `skipToContentWs` `.ok`; item 681: +3, `keyAt_of_content`, `colonKey_of_propKey`, `propColonKey_of_content` hold a preprocess `.ok`; item 678: +1, `not_keyOwed` holds a preprocess `.ok`; item 669: +2 / +2, `nodeLast_of_content` and `nodeLast_of_flowClose` hold a dispatcher's `.ok`; item 661: −2, the four `finish` projections of the gaps over the frames' state gone, `finish_of_frames0` and `preprocess_none_of_scan_none` in; item 658: +7, the five projections of `FramesColonGap` that hold `scanNextToken`'s `.ok` and two more of the item's declarations (which two was not read off the census);  -- item 656: +7, the five projections of `FramesKeyGap` that hold `scanNextToken`'s `.ok`, `flowKeyOn_open`, `flowKeyOn_fold_step`;  -- item 655: +5 / +4, `ValueTail.preprocess_walk` (preprocess), `content_walk` (content dispatch), `content_step`, `content_step_back`, `dash_open` (both)  -- item 654: +5, the projections of `FramesFlowGap` that hold `scanNextToken`'s `.ok`; item 652: +3, `levelsOf_flow_open`, `flowOpen_of_frames0`, `flowFrames_fold_step` state the step; item 651: +5, the projections of `FramesGap` that hold `scanNextToken`'s `.ok` (`block`, `flowOpen`, `flowStep`, `flowClose`, `finish`) they replace  -- item 635: +2 / +1, `keyScalar_of_dispatch` (content dispatch) and `keyContentOn_of_props` (preprocess)  -- item 633: +1 / +1, `dispatchContent_quoted_possible` holds the content dispatch  -- item 625: +6, `levelsOf_keep_keyColon`, `keyColon_of_keyFramesOn`, `keyColon_of_keyStay0`, `keyContentOn_of_landing`, `keyStay_of_finished`, `keyStay_of_frames0` hold the preprocess step  -- item 622: +2, `keyContent_of_park`, `keyContent_of_frames0` (the root lemma renamed `keyContent_of_root`) hold the preprocess step  -- item 619: +4, `levelsOf_open_keyColon`, `keyColon_of_keyFrames0`, `keyContent_of_landing`, `keyContent_of_frames0` hold the preprocess step  -- item 618: +3, `colonStay_of_landing`, `colonStay_of_finished`, `colonStay_of_frames0` hold the preprocess step  -- item 614: +4, `levelsOf_preprocess_suffix`, `stay_of_landing`, `resumeStay_of_finished`, `resumeStay_of_frames0` hold the preprocess step  -- item 612: +2, `marker_of_park` and `marker_of_frames0` hold the preprocess step  -- item 597: +1 / +1, `seqTop_refuted_at_colon_cleared` holds the `:` dispatch  -- item 574: +1 / +1, `dispatchStructural_of_boundary` (ForbiddenFree) holds the structural dispatch  -- item 566, review: +1 / +1, `content_offset_pos` holds a content dispatch (its decls 199 → 200)  -- item 566: +3, `preprocess_goOut`, `open_facts_of_depth0`, `flow_open_of_depth0` (the first two hold a preprocess: decls 263 → 265; cause inferred from the statements)  -- item 561: +1, `SDepth0.step` holds one `scanNextToken`; 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
++  "stepHolders=2722 dispHolders=570 dispTwoCorr=48 fns=75 fnsIx=26"  -- item 921: stepHolders +5 (`Proofs/Scanner/KeySlot.lean`: the block-indicator arm and the `:` against the top level; population, the names not read off the census); item 919: stepHolders +5, dispHolders +1 (`Proofs/Scanner/KeySlot.lean`: the saved keys' slots through preprocessing, the directive, the unwind and one dispatch; population, the names not read off the census); item 911: +1/+1, `stayProp_of_crossed` holds the content dispatch; item 906: stepHolders +16, dispHolders +3 (`StepFacts.lean`: the step lemmas of the three facts state `scanNextToken`, its preprocessing or a dispatch; `quiet_directive`, `behind_step` and `atIndent_step` hold a dispatch; population, the names not read off the census); item 896: stepHolders +2, dispHolders +1 (`scanValue_stamps` states `scanValue`, `colon_step_stream` holds the block dispatch; population); item 897: stepHolders +32, dispHolders +4 (`Proofs/Scanner/CursorReplay.lean`: the `CursorInv` walk, one `…_cur` lemma per scanner function that returns `Except`; the four are `dispatchFlowIndicators_cur`, `dispatchBlockIndicators_cur`, `dispatchStructural_cur`, `dispatchContent_cur`); item 891: stepHolders +33, dispHolders +7 (`Proofs/Scanner/DirectiveReplay.lean`: the `seenYamlDirective` walk through the scalar, tag and indicator scanners and the fold's arms; `dispatchBlockIndicators_sy`, `dispatchFlowIndicators_sy`, `dispatchContent_sy`, `dispatchFlow_low`, `dispatchBlock_low`, `dispatchContent_low`, `Inv_dispatchStructural` hold a dispatch; which 33 was not read off the census).  2591 / 545 was item 892: stepHolders +35, dispHolders +7 (the frame and step walk of `Proofs.Scanner.AnchorReplay`: the lemmas that hold a step or dispatch equation; which 35 was not read off the census); item 879: stepHolders +14, dispHolders +1 (population: the pending-mark step lemmas of `PendingKeySound.lean` and the frame lemmas over `pendLevels`; `explicit_colon_step` holds the dispatch); which fourteen was not read off the census; item 877: stepHolders +21, dispHolders +5 (the step walk of `Proofs/Scanner/FlowReplay.lean`: `Keep_dispatchStructural`, `Keep_dispatchBlock`, `Keep_dispatchContent`, `dispatchContent_pushPlain`, `Good_dispatchFlow` hold a dispatch; which 21 was not read off the census); item 878: stepHolders +15, dispHolders +4 (the lemmas of `Proofs.Scanner.IndentReplay` that hold a step or dispatch equation); item 866: stepHolders +2, dispHolders +2 (`offerPred_dispatchBlock`, `level_of_nodeLast_step`); item 864: stepHolders +5, dispHolders +1 (`flow_dispatch_lastReal`; `lastReal_of_step`, `armed_of_step`, `underRun_crossed`, `slotStand_of_underRun`); item 853: stepHolders +2, dispHolders +2 (`dispatchContent_colon_start`, `NextIsSep.not_dispatch`); item 823: stepHolders +11, dispHolders +6 (the key-line lemmas over `scanValue`, `dispatchFlowIndicator` and the content step; which was not read off the census); item 827: stepHolders +2 (`preprocess_fresh_of_flag`, `lineStart_fresh`); item 822: stepHolders +1, dispHolders +1 (`colon_explicit_refused`); item 820: stepHolders +1 (`colon_keyCol`); item 818: stepHolders +1, dispHolders +1 (`topLanding_of_nodeLast`); item 819: stepHolders +20, dispHolders +5 (`BlockBalance`'s lemmas over `scanNextToken` and the dispatchers); item 817: stepHolders +3, dispHolders +1 (the lemmas of the column-0 marker case); item 815: stepHolders +2 (the new `shape` declarations that state `scanFiltered`; which two was not read off the census); item 816: stepHolders +3, dispHolders +1 (`block_step_bare`, `nodeArmed_of_step`, `stayTop_of_nodeLast_indicator`); item 814: stepHolders −1, dispHolders +1 (+2 / +2 `content_step_parts`, `level_of_nodeLast_content`; −3 / −1 the four `LineOpenGuard` lemmas deleted); item 813: stepHolders −1 (the projection `IffGap.verdict` is gone; `verdict_of_trace` states no step function); item 810: stepHolders +5, dispHolders +1 (`dispatchContent_prop_flags`, `anchorHeld_of_flow_step`, `anchorHeld_of_open`, `propOpen_of_stayProp`, `sideOpenProp`); item 806: stepHolders +4 (`flowKeyOpen_of_props`, `flowKeyOn_of_propKey`, `ScanPrefix.pred_unique`, `ScanPrefix.seed_no_pred`); item 803: stepHolders +8, dispHolders +2 (`flow_step_ivl`, `open_step_ivl`, the `…_ivl` field lemmas, `KeyOpenPathOn`'s lemmas, `sideCloseKeyValue`); item 800: stepHolders +3 (`scanBlockScalarBody_stop`, `scanBlockScalar_stop`, `dispatchContent_blockScalar_stop`), dispHolders +1 (the last); item 798: stepHolders +1 (`close_step_last`); item 795: each +1 (`blockExplicitValueAt_of_dispatch`, the explicit-value `:` bridge); item 793: stepHolders +1 (`close_step_col`); item 790: stepHolders +4, dispHolders +2 (`step_kind`, `structural_none_boundary`, `structural_of_directive`, `not_flow_of_block`, `IndicatorStep.char`; which four was not read); item 775: stepHolders +3 (`slotHeld_of_open`, `flowKeyOnly_open`, `flowKeyOnly_fold_step`); item 773: stepHolders +2 (`SlotHeld.preprocess`, `slotHeld_of_flow_step`); item 769: stepHolders +5, dispHolders +4 (`danglingPark_of_dispatch_stayRun`, `finishedLast_of_stayProp`, `contentPark_of_dangling`, `not_propLast_dispatchBlock`, `not_finishedLast_dispatchBlock`); item 765: stepHolders +2 (`preprocess_saved_key_col_post`, `colonKey_of_seqColumn`); item 761: stepHolders +3 (`colonKey_of_savedBody`, `colonKey_of_valueLine`, `colonKey_of_saved`); item 759: stepHolders +2, dispHolders +1 (`dispatchContent_key_pos`, `colonKey_of_multiline`); item 755: stepHolders +1 (`floor_of_right`); item 751: stepHolders, dispHolders +1 (`danglingPark_of_dispatch_crossed`); item 743: stepHolders +2 (`colon_of_landing`, `colonOpen_of_park`); item 737: stepHolders +1 (one of `not_propLast_docStart` / `not_propLast_scanValue`; which was not read); item 735: stepHolders +12, dispHolders +9 (`FlowKeyRight`: the four `_keysFrom`, `step_elim`, `structural_flow_right`, `preprocess`, `step`; `walkKept_of_flow_step` and its arms); item 733: stepHolders (`colonWalk_of_step`); item 731: stepHolders +1 (`keyStayAt_of_frames0`; `levelsOf_shut_keyColon` replaces `levelsOf_keep_keyColon`); item 729: stepHolders +2 (`seqAtOpen_of_park`, `seqAt_of_frames0`); item 727: stepHolders +5, dispHolders +2 (`levelsOf_open_of_right`, `levelsOf_stay`, `dispatchFlow_open_walk`, `levelsOf_dispatchContent`; the `WalkKept` premises); item 725: stepHolders +1, `propAhead_of_prop`; item 723: stepHolders +4, dispHolders +4, dispTwoCorr +1, `anchorLast_of_anchor`, `tagLast_of_tag`, `propFull_of_prop`, `props_step_props`; item 722: stepHolders +2, `directive_of_frames0`, `dirInv_of_prefix`; item 712: stepHolders +2, dispHolders +1, `danglingPark_of_dispatch_body`, `preprocess_realPrev`; item 709: stepHolders +1, `keyFrames0_of_right` holds the preprocess step; item 705: stepHolders +2, `contentStay_of_frames0` and `contentOwed_of_frames0` hold the preprocess step; item 702: stepHolders +4, dispHolders +1, `dangling_check_of_step`, `dangling_none_of_step`, `landing_ska_col0` and `not_nodeLast_dispatchBlock` state a step function, the last the block-indicator dispatch (which four was not read off the census); item 701: stepHolders +3, dispHolders +2, `scanValue_peek_ne_tab` holds a `scanValue` `.ok`, `dispatchContent_colon_peekAt` and `laterColonOk_of_scanValue` a dispatch `.ok`; item 698: +1 / +1, `propLast_of_prop` holds the content dispatch; item 692: stepHolders +2, `scanKey_peek_ne_tab` and `noTabAt_of_scanKey` hold a `scanKey` `.ok`; item 691: stepHolders +4, dispHolders +1, `not_nodeLast_of_prop` holds the content dispatch, `not_nodeLast_scanBlockEntry`, `not_nodeLast_scanKey`, `not_nodeLast_scanValue` a scan; item 689: stepHolders +1, `indicator_of_frames0` holds a preprocess `.ok`; item 685: stepHolders +2, dispHolders +1, `not_entryLast_of_content` holds the content dispatch and `not_entryLast_scanValue` the `:` scan; item 682: +1, `skipToContentWs_tab_stream_level` holds a `skipToContentWs` `.ok`; item 681: +3, `keyAt_of_content`, `colonKey_of_propKey`, `propColonKey_of_content` hold a preprocess `.ok`; item 678: +1, `not_keyOwed` holds a preprocess `.ok`; item 669: +2 / +2, `nodeLast_of_content` and `nodeLast_of_flowClose` hold a dispatcher's `.ok`; item 661: −2, the four `finish` projections of the gaps over the frames' state gone, `finish_of_frames0` and `preprocess_none_of_scan_none` in; item 658: +7, the five projections of `FramesColonGap` that hold `scanNextToken`'s `.ok` and two more of the item's declarations (which two was not read off the census);  -- item 656: +7, the five projections of `FramesKeyGap` that hold `scanNextToken`'s `.ok`, `flowKeyOn_open`, `flowKeyOn_fold_step`;  -- item 655: +5 / +4, `ValueTail.preprocess_walk` (preprocess), `content_walk` (content dispatch), `content_step`, `content_step_back`, `dash_open` (both)  -- item 654: +5, the projections of `FramesFlowGap` that hold `scanNextToken`'s `.ok`; item 652: +3, `levelsOf_flow_open`, `flowOpen_of_frames0`, `flowFrames_fold_step` state the step; item 651: +5, the projections of `FramesGap` that hold `scanNextToken`'s `.ok` (`block`, `flowOpen`, `flowStep`, `flowClose`, `finish`) they replace  -- item 635: +2 / +1, `keyScalar_of_dispatch` (content dispatch) and `keyContentOn_of_props` (preprocess)  -- item 633: +1 / +1, `dispatchContent_quoted_possible` holds the content dispatch  -- item 625: +6, `levelsOf_keep_keyColon`, `keyColon_of_keyFramesOn`, `keyColon_of_keyStay0`, `keyContentOn_of_landing`, `keyStay_of_finished`, `keyStay_of_frames0` hold the preprocess step  -- item 622: +2, `keyContent_of_park`, `keyContent_of_frames0` (the root lemma renamed `keyContent_of_root`) hold the preprocess step  -- item 619: +4, `levelsOf_open_keyColon`, `keyColon_of_keyFrames0`, `keyContent_of_landing`, `keyContent_of_frames0` hold the preprocess step  -- item 618: +3, `colonStay_of_landing`, `colonStay_of_finished`, `colonStay_of_frames0` hold the preprocess step  -- item 614: +4, `levelsOf_preprocess_suffix`, `stay_of_landing`, `resumeStay_of_finished`, `resumeStay_of_frames0` hold the preprocess step  -- item 612: +2, `marker_of_park` and `marker_of_frames0` hold the preprocess step  -- item 597: +1 / +1, `seqTop_refuted_at_colon_cleared` holds the `:` dispatch  -- item 574: +1 / +1, `dispatchStructural_of_boundary` (ForbiddenFree) holds the structural dispatch  -- item 566, review: +1 / +1, `content_offset_pos` holds a content dispatch (its decls 199 → 200)  -- item 566: +3, `preprocess_goOut`, `open_facts_of_depth0`, `flow_open_of_depth0` (the first two hold a preprocess: decls 263 → 265; cause inferred from the statements)  -- item 561: +1, `SDepth0.step` holds one `scanNextToken`; 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
+ -- 2026-12-06 (item 569): stepHolders 2137 → 2140 — the biconditional's skeleton in `TraceOf/Converse.lean` (`IffGap`,
+ -- `IffGap.converse`, `parse_iff_grammar_of_gap` are the module's only new statements; the guard prints the count, not the names).
+ -- 2026-12-07 (item 573): stepHolders 2140 → 2143, dispHolders 438 → 439 — `flow_dispatch_bracket` holds the flow dispatch;
+diff --git a/Tests/Guards/Proofs/ExplicitRoutePrice.lean b/Tests/Guards/Proofs/ExplicitRoutePrice.lean
+index 7172e17..1668bb6 100644
+--- a/Tests/Guards/Proofs/ExplicitRoutePrice.lean
++++ b/Tests/Guards/Proofs/ExplicitRoutePrice.lean
+@@ -41,16 +41,16 @@ def frameConsts : List Name :=
+   [``FrameLevel, ``levelsOf, ``TResumeFrames, ``frameTail, ``frameOf, ``FrameLevel.isSeq, ``FrameLevel.mk,
+    ``TResumeFrames.level]
+ 
+-def expectedReach : String := "sides=25 stmtReach=24 payerReach=18 of 19 off=[closeLine]"
++def expectedReach : String := "sides=25 stmtReach=24 payerReach=19 of 20 off=[closeLine]"
+ 
+ -- item 879 (design (a) landed): `FrameLevel` gains `pend`, the frames stand over `pendLevels`; every count is
+ -- population.  Before: 276/327, 67/129, 48/103, 8/14, 11/35, 2/16, 14/25, 6/12.
+ -- item 896: `slots_ne_of_not_pendAt` reads the level off `levelsOf` / `frameOf`; population.  Before: 319/361,
+ -- 61/132, 61/117, 9/20, 11/37, 13/39, 23/43, 6/17.
+ def expectedUse : String :=
+-  "IndentStackCover.FrameLevel=325/370 StreamBridge.levelsOf=64/139 \
++  "IndentStackCover.FrameLevel=330/378 StreamBridge.levelsOf=67/145 \
+ StreamBridge.TResumeFrames=61/117 StreamBridge.frameTail=9/20 \
+-StreamBridge.frameOf=11/38 FrameLevel.isSeq=13/41 FrameLevel.mk=23/43 \
++StreamBridge.frameOf=11/39 FrameLevel.isSeq=13/41 FrameLevel.mk=23/43 \
+ TResumeFrames.level=6/17"
+ 
+ run_cmd do
+diff --git a/Tests/Guards/Proofs/TraceSidesCensus.lean b/Tests/Guards/Proofs/TraceSidesCensus.lean
+index d603b3a..54a681f 100644
+--- a/Tests/Guards/Proofs/TraceSidesCensus.lean
++++ b/Tests/Guards/Proofs/TraceSidesCensus.lean
+@@ -1,5 +1,6 @@
+ import Lean
+ import Tests.Guards.Proofs.IffGapCensus
++import Tests.Guards.Proofs.TraceColonRest
+ 
+ /-!
+ # The sides of the `trace` leaf (item 790)
+@@ -103,6 +104,10 @@ lemma colonLine_all : SideAll SideColonLine := fun input _ _ _ => sideColonLine
+ /-- `SideColonNoKey` at every input (item 829): every block `:` has a key possible. -/
+ lemma colonNoKey_all : SideAll SideColonNoKey := fun input _ _ _ => sideColonNoKey input
+ 
++/-- The remaining colon side holds for every input, with no acceptance premise. -/
++lemma colonRest_all : SideAll SideColonRest := fun input _ _ _ =>
++  L4YAML.Tests.Guards.TraceColonRest.sideColonRest_complete input
++
+ /-- `SideKeyStay` at every input (item 831): a base step that is no content's and leaves the key flag down is a `%` step. -/
+ lemma keyStay_all : SideAll SideKeyStay := fun input _ _ _ => sideKeyStay input
+ 
+@@ -127,12 +132,12 @@ def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("dir
+   ("flowOpenNode", ``flowOpenNode_all), ("contentNode", ``contentNode_all),
+   ("indicatorNode", ``indicatorNode_all), ("colonNodeBreak", ``colonNodeBreak_all),
+   ("colonKeySide", ``colonKeySide_all), ("colonExplicit", ``colonExplicit_all),
+-  ("colonLine", ``colonLine_all), ("colonNoKey", ``colonNoKey_all),
++  ("colonLine", ``colonLine_all), ("colonNoKey", ``colonNoKey_all), ("colonRest", ``colonRest_all),
+   ("keyStay", ``keyStay_all), ("aheadValue", ``aheadValue_all), ("aheadSeq", ``aheadSeq_all), ("closeKeySeq", ``closeKeySeq_all),
+   ("flowOpenReal", ``flowOpenReal_all), ("flowOpenRest", ``flowOpenRest_all)]
+ 
+ def expectedSides : String :=
+-  "sides=25 paid=19 open=6 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,aheadValue,aheadSeq,aheadRest,flowOpenProp,flowOpenNode,flowOpenReal,flowOpenRest,closeLine,closeKeyValue,closeKeySeq,closeKeyRest,closeAhead]"
++  "sides=25 paid=20 open=5 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,aheadValue,aheadSeq,aheadRest,flowOpenProp,flowOpenNode,flowOpenReal,flowOpenRest,closeLine,closeKeyValue,closeKeySeq,closeKeyRest,closeAhead]"
+ 
+ run_cmd do
+   let env ← getEnv
