@@ -13,6 +13,10 @@ open L4YAML.Tests.Guards.FlowFollowTransport
 open L4YAML.Tests.Guards.FrozenBlockPrefix
 open L4YAML.Tests.Guards.ValueOwnerReceipt
 open L4YAML.Tests.Guards.PropertyIndentFloor
+open L4YAML.Tests.Guards.NarrowFrontier
+open L4YAML.Tests.Guards.EntrySiteClosure
+open L4YAML.Tests.Guards.DocumentProgress
+open L4YAML.Tests.Guards.IffGapCensus
 namespace L4YAML.Tests.Guards.PropertySiteFloor
 
 lemma raw_gap_flat {raw : Array PT} {i m j k : Nat}
@@ -121,5 +125,39 @@ lemma property_site_weak {input : String} {ts : Array PT}
   rw [hqt,hts,getElem!_pos (raw.filter keep) i hii',he]
   exact_mod_cast H.1
 
+/-- The sole unpaid mapping-entry subcase: a property on a later line
+cannot sit at exactly the parsed key column. -/
+def NoLaterEqual (ts : Array PT) : Prop :=
+  ∀ (p q : ParseState) (fuel : Nat) (key : YamlValue),
+    p.tokens = ts → p.peek? = some .key → flowNesting ts p.pos = 0 →
+    (if keyHas p then parseNode p.advance fuel else .ok (emptyNode,p.advance)) = .ok (key,q) →
+    q.peek? = some .value →
+    ∀ i, q.advance.pos ≤ i → i < min (q.advance.pos+2) q.advance.tokens.size →
+      (∀ j, q.advance.pos ≤ j → j < i → q.advance.tokens[j]!.val.isNodeProperty = true) →
+      q.advance.tokens[i]!.val.isNodeProperty = true →
+      valueLine q.advance < q.advance.tokens[i]!.pos.line →
+      (p.peekPos?.getD {offset:=0,line:=0,col:=0}).col ≠ q.advance.tokens[i]!.pos.col
+
+lemma property_sites_iff_equal {input : String} {ts : Array PT}
+    (hs : scanFiltered input = .ok ts) : PropertySites ts ↔ NoLaterEqual ts := by
+  constructor
+  · intro h p q fuel key ht hp hz hk hv i hi hj hprops hprop hline he
+    rcases h p fuel key q ht hp hz hk hv i hi hj hprops hprop with hl | hc <;> omega
+  · intro h p fuel key q ht hp hz hk hv i hi hj hprops hprop
+    have hw := property_site_weak hs ht hp hz hk hv i hi hj hprops hprop
+    have ho := (key_value_line_order hs ht hp hz hk hv).2 i hi (by omega)
+    by_cases hl : q.advance.tokens[i]!.pos.line = valueLine q.advance
+    · exact .inl hl
+    · have he := h p q fuel key ht hp hz hk hv i hi hj hprops hprop (by omega)
+      exact .inr (by omega)
+
+lemma remaining_from_equal_and_boundary
+    (he : ∀ input ts, scanFiltered input = .ok ts → NoLaterEqual ts)
+    (hb : ∀ input ts, scanFiltered input = .ok ts → AfterDocumentBoundary ts) :
+    ShapeAt 30 ∧ ShapeAt 36 :=
+  paired_shape_from_property_boundary (fun i t h => (property_sites_iff_equal h).mpr (he i t h)) hb
+
+#print axioms property_sites_iff_equal
+#print axioms remaining_from_equal_and_boundary
 #print axioms property_site_weak
 end L4YAML.Tests.Guards.PropertySiteFloor
