@@ -1,0 +1,36 @@
+name: Right-of-level colon proof witness
+on:
+  push:
+    branches: [proof/right-colon-validation-witness]
+permissions:
+  contents: read
+jobs:
+  witness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply exact locally checked source
+        run: |
+          test "$(git rev-parse HEAD^)" = e6aedb49e7f92dfdd8777dde26a565cdacdab76e
+          git apply --check qualification/right-colon-validation.patch
+          git apply qualification/right-colon-validation.patch
+          test "$(git hash-object L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean)" = e33868677f919807b7599bfe259c8a0d85e65837
+          git diff --check
+      - name: Install pinned Lean
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Native proof target
+        run: |
+          elan toolchain install "$(cat lean-toolchain)"
+          lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+      - name: Native regression and proof caller
+        run: |
+          lake env lean qualification/ColonValidationProbe.lean
+          lake env lean qualification/CurrentColonCaller.lean
+      - name: Kernel axiom audit
+        run: |
+          lake env lean qualification/ColonValidationAudit.lean > audit.log 2>&1
+          cat audit.log
+          ! grep -q sorryAx audit.log
