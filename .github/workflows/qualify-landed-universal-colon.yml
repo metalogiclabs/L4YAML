@@ -1,4 +1,4 @@
-name: Universal colon proof on landed upstream
+name: Landed universal colon regression and native build
 on:
   push:
     branches: [proof/landed-universal-colon]
@@ -11,11 +11,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
       - name: Verify exact base and source
         run: |
-          test "$(git rev-parse HEAD^)" = 5c64f7d1e0b1bc72f4fe24c42014d1df818b487e
-          git diff --exit-code HEAD^ HEAD -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json
+          git merge-base --is-ancestor 5c64f7d1e0b1bc72f4fe24c42014d1df818b487e HEAD
+          git diff --exit-code 5c64f7d1e0b1bc72f4fe24c42014d1df818b487e HEAD -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json
           git apply --check qualification/right-colon-regression.patch
           git apply qualification/right-colon-regression.patch
           git apply --check qualification/universal-colon-census.patch
@@ -31,6 +31,9 @@ jobs:
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Adversarial and fold-step regression on landed base
+        run: |
+          lake build Tests.AdversarialInstantiation Tests.AdversarialInstantiation.FoldStep
       - name: Universal theorem and actual proof census
         run: |
           lake build Tests.Guards.Proofs.TraceSidesCensus
@@ -38,3 +41,6 @@ jobs:
           cat colon-audit.log
           ! grep -q sorryAx colon-audit.log
           grep -F 'sides=25 paid=20 open=5' colon-audit.log
+      - name: Full native repository build
+        run: |
+          lake build
