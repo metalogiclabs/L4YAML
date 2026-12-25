@@ -619,7 +619,7 @@ lemma streamLoop_safe (p : ParseState) (docs : Array YamlDocument) (st : StreamS
           · exact safe_error (Nat.ne_of_beq_eq_false rfl)
           · exact ih _ _ _
 
-theorem parseStream_noFuelError (tokens : Array (Positioned YamlToken)) (track : Bool) :
+lemma parseStream_noFuelError (tokens : Array (Positioned YamlToken)) (track : Bool) :
     Safe (parseStream tokens track) := by
   unfold parseStream
   refine safe_bind ?_ (fun _ _ => streamLoop_safe _ _ _ _)
