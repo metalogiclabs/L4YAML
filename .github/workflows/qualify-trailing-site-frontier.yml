@@ -1,7 +1,7 @@
-name: Qualify parser refusal-site frontier
+name: Qualify universal depth-zero block opening
 on:
   push:
-    branches: [proof/refined-prefix-boundary]
+    branches: [proof/top-block-open-universal]
 permissions:
   contents: read
 jobs:
@@ -25,17 +25,22 @@ jobs:
           test "$(git hash-object qualification/BoundaryProbe.lean)" = 1b477d4ba0794785c5504fc99e07cc1380fff8e9
           test "$(git hash-object qualification/BroadBoundaryProbe.lean)" = fde25762fddacce246098bfee8406d9a0c6e87a7
           test "$(git hash-object qualification/InitialExpect.lean)" = 67306c0e82d32b3fd8da6226ae4d3ea14eedc3de
+          test "$(git hash-object qualification/TopDepthBasis.lean)" = c69ea28ffa34d036b8cea0a2cd00b4ed8b320fdd
+          test "$(git hash-object qualification/TopKeyTransport.lean)" = d119577baa4ee874ce14b383993b403bf5f4594a
+          test "$(git hash-object qualification/TopBlockClosure.lean)" = c228f27c01f829b2f7025811f0b0651b7a276bfe
+          test "$(git hash-object qualification/TopBlockPayer.lean)" = 246cba17cd57d129c9844ca25e0d2f15775c073d
+          test "$(git hash-object qualification/TopKeyProbe.lean)" = 7539aa4dab0cafd876a271bc9f1bb2c57bf19050
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Build actual dependencies
-        run: lake build Tests.Guards.Proofs.PositionalStepAssembly Tests.Guards.Proofs.OwedHere Tests.Guards.Proofs.IffGapCensus L4YAML.Proofs.Scanner.DocStartLiveInv
+        run: lake build Tests.Guards.Proofs.PositionalStepAssembly Tests.Guards.Proofs.OwedHere Tests.Guards.Proofs.IffGapCensus L4YAML.Proofs.Scanner.DocStartLiveInv L4YAML.Proofs.Scanner.FlowReplay
       - name: Kernel-check parser-site reduction
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect; do
+          for f in S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect TopDepthBasis TopKeyTransport TopBlockClosure TopBlockPayer; do
             lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
             ! grep -q sorryAx "$f.log"
           done
@@ -50,6 +55,11 @@ jobs:
           grep -F "starts_of_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]" DocumentProgress.log
           grep -F "paired_shape_from_boundary' depends on axioms" DocumentProgress.log
           grep -F "expect_streamStart' depends on axioms: [propext, Classical.choice, Quot.sound]" InitialExpect.log
+          grep -F "keys_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]" TopKeyTransport.log
+          grep -F "pre_keys' depends on axioms: [propext, Classical.choice, Quot.sound]" TopBlockClosure.log
+          grep -F "disp_blocks' depends on axioms: [propext, Classical.choice, Quot.sound]" TopBlockClosure.log
+          grep -F "blockOpenAtTop' depends on axioms" TopBlockPayer.log
+          grep -F "paired_shape_remaining' depends on axioms" TopBlockPayer.log
       - name: Replay native boundary and block-flow distinguishing controls
         run: |
           set -euo pipefail
@@ -58,6 +68,8 @@ jobs:
           grep -F "inputs=22103 scanned=7778 keyFailed=4 blockKeyFailed=0 blockOpenFailed=0 boundaryFailed=0" BoundaryProbe.log
           lean --root=qualification -DautoImplicit=false --run qualification/BroadBoundaryProbe.lean | tee BroadBoundaryProbe.log
           grep -F "inputs=357492 scanned=117433 keyFailed=76 blockKeyFailed=24 prefixKeyFailed=0 blockOpenFailed=0 boundaryFailed=0" BroadBoundaryProbe.log
+          lean --root=qualification -DautoImplicit=false --run qualification/TopKeyProbe.lean | tee TopKeyProbe.log
+          grep -F "inputs=30625 states=164891 keyBad=0 blockBad=0 stacked=64874" TopKeyProbe.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
