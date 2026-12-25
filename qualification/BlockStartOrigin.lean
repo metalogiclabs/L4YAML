@@ -206,13 +206,24 @@ lemma value_stamp_or_explicit {p q : ScannerState}
     (h : scanValue p = .ok q) (hf : p.inFlow = false) :
     q.implicitValueLine = some p.line ∨
       ∃ l, (scanValueClearKey p).simpleKey.possible = false ∧
-        (scanValueClearKey p).explicitKeyLine = some l ∧ l ≠ p.line := by
+        (scanValueClearKey p).explicitKeyLine = some l ∧ l ≠ p.line ∧
+        (p.col : Int) = (scanValueClearKey p).explicitKeyCol := by
   cases hk : (scanValueClearKey p).simpleKey.possible with
   | true => exact .inl (resolved_value_stamp h hf hk)
   | false =>
     cases he : (scanValueClearKey p).explicitKeyLine with
     | some l =>
-      exact .inr ⟨l,rfl,rfl,(explicit_value_owner h hf hk he).2⟩
+      by_cases hc : (p.col : Int) = (scanValueClearKey p).explicitKeyCol
+      · exact .inr ⟨l,rfl,rfl,(explicit_value_owner h hf hk he).2,hc⟩
+      · left
+        unfold scanValue at h
+        simp only [bind,Except.bind] at h
+        split at h <;> try contradiction
+        split at h <;> try contradiction
+        split at h <;> try contradiction
+        simp only [Except.ok.injEq] at h; subst h
+        change (if _ then _ else some p.line) = some p.line
+        simp [hf,hk,he,hc]
     | none =>
       left
       unfold scanValue at h
@@ -239,9 +250,10 @@ lemma same_line_block_value_explicit {input : String} {ts : Array PT}
       scanNextToken_preprocess s = .ok (some (p,c)) ∧ c = ':' ∧
       scanValue (adOf p) = .ok q ∧ p.inFlow = false ∧
       j+1 = q.tokens.size ∧ q.tokens[j]? = some v ∧
-      Tail q end_ ∧
+      Tail q end_ ∧ end_.tokens.toList <+: raw.toList ∧
       (scanValueClearKey (adOf p)).simpleKey.possible = false ∧
-      (scanValueClearKey (adOf p)).explicitKeyLine = some l ∧ l ≠ v.pos.line := by
+      (scanValueClearKey (adOf p)).explicitKeyLine = some l ∧ l ≠ v.pos.line ∧
+      ((adOf p).col : Int) = (scanValueClearKey (adOf p)).explicitKeyCol := by
   obtain ⟨raw,j,v,s,p,q,c,end_,hraw,hts,hsite,hrawv,hvv,path,step,hpre,hc,hscan,hf,hend,hqv,htail,hpref,hsuffix⟩ :=
     block_value_origin h (by omega) hv hz
   have hi' : i+1 < (raw.filter keep).size := by rwa [←hts]
@@ -277,7 +289,7 @@ lemma same_line_block_value_explicit {input : String} {ts : Array PT}
     change (scanValuePrepare (scanValueClearKey (adOf p))).line = _
     rw [(L4YAML.Proofs.ColFloor.scanValuePrepare_fields _).1,
       (scanValueClearKey_sameLine_reads (adOf p)).2.1]
-  rcases value_stamp_or_explicit hscan hadf with hstamp | ⟨l,he1,he2,he3⟩
+  rcases value_stamp_or_explicit hscan hadf with hstamp | ⟨l,he1,he2,he3,he4⟩
   · exfalso
     have hqstamp : q.implicitValueLine = some q.line := by rwa [hqline]
     have hki : k < end_.tokens.size := by
@@ -295,7 +307,7 @@ lemma same_line_block_value_explicit {input : String} {ts : Array PT}
     have hno := no_new_block_at_stamp (.step path step) htail hqstamp k hki (by omega)
       (by rwa [←hke])
     exact hno (by rw [←hke,←hvLine,hqvline,hqline])
-  · exact ⟨raw,j,v,s,p,q,c,end_,l,hraw,hts,hsite,by rw [Array.getElem?_eq_getElem hsite.1]; exact hrawv,hvv,path,step,hpre,hc,hscan,hf,hend,hqv,htail,he1,he2,by rwa [hqvline]⟩
+  · exact ⟨raw,j,v,s,p,q,c,end_,l,hraw,hts,hsite,by rw [Array.getElem?_eq_getElem hsite.1]; exact hrawv,hvv,path,step,hpre,hc,hscan,hf,hend,hqv,htail,hpref,he1,he2,by rwa [hqvline],he4⟩
 
 #print axioms same_line_block_value_explicit
 end L4YAML.Tests.Guards.BlockStartOrigin
