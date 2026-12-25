@@ -1,0 +1,45 @@
+name: Qualify OwedSeed
+on:
+  push:
+    branches: [proof/owed-seed-closure]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact source
+        run: |
+          set -eux
+          git merge-base --is-ancestor 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD
+          test "$(git hash-object Tests/Guards/Proofs/OwedSeedClosure.lean)" = 4ee839ff0e4a89fbbb00b903674da1d0f2e212b8
+          git diff --exit-code 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD -- L4YAML
+      - name: Install pinned Lean toolchain
+        run: |
+          set -eux
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Compile the exact seed and assembly
+        run: |
+          set -o pipefail
+          lake build Tests.Guards.Proofs.OwedSeedClosure 2>&1 | tee build.log
+      - name: Evaluate controls and audit seed axioms
+        run: |
+          set -euxo pipefail
+          lake env lean qualification/OwedAudit.lean | tee audit.log
+          grep -F 'owed_seed_all' audit.log
+          grep -F 'depends on axioms: [propext, Classical.choice, Quot.sound]' audit.log
+          grep -F 'leaves=72 paid=48 refuted=0 open=24' audit.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: owed-seed-proof
+          path: |
+            build.log
+            audit.log
