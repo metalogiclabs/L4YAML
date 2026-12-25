@@ -1,0 +1,36 @@
+name: Standalone exact item 931 alias transport
+on:
+  push:
+    branches: [proof/standalone-alias-transport]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact proposed library without other candidate changes
+        run: |
+          git merge-base --is-ancestor fc0ae16dd79658b5cda18fde6e20a4f61a776e44 HEAD
+          git diff --exit-code fc0ae16dd79658b5cda18fde6e20a4f61a776e44 HEAD -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
+          test "$(git hash-object qualification/proposed-alias-806-library.patch)" = 3bab34ec391c3ba8f5b010a326a64397a465b5ff
+          test "$(git hash-object qualification/AliasTransportStandalone.lean)" = 298ce943510c752b9d198661c131fdd15e4ddf83
+          git apply --check qualification/proposed-alias-806-library.patch
+          git apply qualification/proposed-alias-806-library.patch
+          test "$(git hash-object L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean)" = 8af44dee84ba1015ae3c7f8c9b7663a102c6b344
+          git diff --check
+      - name: Install pinned Lean
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify standalone transport and exact axiom list
+        run: |
+          set -o pipefail
+          lake build L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          lake env lean qualification/AliasTransportStandalone.lean | tee transport.log
+          grep -F "'L4YAML.Tests.Guards.AliasTransportStandalone.alias_on_prop_transport_actual' depends on axioms:" transport.log
+          printf '%s\n' "'L4YAML.Tests.Guards.AliasTransportStandalone.alias_on_prop_transport_actual' depends on axioms: [propext," ' Classical.choice,' ' Quot.sound]' > expected.log
+          diff -u expected.log transport.log
