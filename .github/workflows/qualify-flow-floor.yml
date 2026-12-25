@@ -1,7 +1,7 @@
-name: Qualify universal flow-key placement
+name: Qualify universal Section 7.7 shape 27 closure
 on:
   push:
-    branches: [proof/universal-flow-key-placement]
+    branches: [proof/qualified-universal-shape-27]
 permissions:
   contents: read
 jobs:
@@ -54,6 +54,13 @@ jobs:
           test "$(git hash-object qualification/FlowKeyPrevious.lean)" = 5568026737bd2c580f41d85837ab2ffad2cf3b2f
           test "$(git hash-object qualification/FlowNodeNoKey.lean)" = 53a4fbc270e1021fbfad01beb7e677c8638385af
           test "$(git hash-object qualification/FlowEntryProbe.lean)" = c6304812158c622c672c4306338bb210b964f33d
+          test "$(git hash-object qualification/FlowNodeSpan.lean)" = a685bf0590502b5166b0e8db156c7cfd7b8c854f
+          test "$(git hash-object qualification/FlowValueReduction.lean)" = ef5249ba5f0f5aa87d921b06d71bd5f85a08f980
+          test "$(git hash-object qualification/FlowValueWitness.lean)" = 312175bb281e6af5c55f0e06a4da6f9264a66f44
+          test "$(git hash-object qualification/TopBlockPayer.lean)" = 246cba17cd57d129c9844ca25e0d2f15775c073d
+          test "$(git hash-object qualification/ShapeFrontierAll.lean)" = d13b282f2185f9eb3fe2801e5d9d0c8e89137eb1
+          test "$(git hash-object qualification/UniversalShape27.lean)" = b909937466b2e143ffbe0040a3a2f724f4f856e8
+          test "$(git hash-object qualification/UniversalShape27Census.lean)" = 92f343ab64d6f9d80551ae69df862de75b6cf62c
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
@@ -64,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate TopBlockClosure FlowFollowTransport FlowAlphabet FlowNodeEnd FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey; do
+          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate TopBlockClosure FlowFollowTransport FlowAlphabet FlowNodeEnd FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness TopBlockPayer ShapeFrontierAll UniversalShape27 UniversalShape27Census; do
             lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
             if grep -q sorryAx "$f.log"; then exit 1; fi
           done
@@ -99,6 +106,14 @@ jobs:
           grep -F "carriers_of_prefix' depends on axioms" FlowKeyCarrier.log.flat
           grep -F "key_previous' depends on axioms" FlowKeyPrevious.log.flat
           grep -F "node_no_key' depends on axioms" FlowNodeNoKey.log.flat
+          grep -F "clean_node' depends on axioms" FlowNodeSpan.log.flat
+          grep -F "closers_of_valueWitness' depends on axioms" FlowValueReduction.log.flat
+          grep -F "frame_of_prefix' depends on axioms" FlowValueWitness.log.flat
+          grep -F "value_append_witness' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowValueWitness.log.flat
+          grep -F "value_witness' depends on axioms" FlowValueWitness.log.flat
+          grep -F "universal_flow_closers' depends on axioms" FlowValueWitness.log.flat
+          grep -F "shape27' depends on axioms" UniversalShape27.log.flat
+          grep -Fx "leaves=97 paid=58 open=39 refuted=0 scans=13/47 shape=45/49 trace=0/1" UniversalShape27Census.log
       - name: Replay scanner and parser stopping sites
         run: |
           set -euo pipefail
