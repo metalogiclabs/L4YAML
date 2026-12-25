@@ -321,4 +321,185 @@ lemma explicit_value_owner {p q : ScannerState} {l : Nat} (h : scanValue p = .ok
     simp_all
 
 #print axioms explicit_value_owner
+
+/-- A non-sentinel mapping top is exactly the replay's final entry. -/
+lemma map_top_replay {input : String} {q : ScannerState} {col : Nat}
+    (path : ScanPrefix input q) (ht : q.indents.back? = some ⟨(col : Int),false⟩) :
+    (replay q.tokens).getLast? = some ((col : Int),false) := by
+  have hrep := indentReplay_of_prefix path
+  let e : IndentEntry := ⟨(col : Int),false⟩
+  have hlast : q.indents.toList.getLast? = some e := by
+    rw [List.getLast?_eq_getElem?,Array.length_toList,Array.getElem?_toList,←Array.back?_eq_getElem?]
+    exact ht
+  obtain ⟨pre,he⟩ := List.getLast?_eq_some_iff.mp hlast
+  have hn : pre ≠ [] := by
+    intro hp
+    rw [hp] at he
+    have hb := hrep.1.1
+    rw [he] at hb
+    simp [e] at hb
+  have hpreLen : 1 ≤ pre.length := by cases pre <;> simp_all
+  have hh := hrep.2
+  unfold IndentCols at hh
+  rw [he,List.drop_append_of_le_length hpreLen,List.map_append,List.map_singleton] at hh
+  rw [←hh,List.getLast?_append]
+  simp [e]
+
+lemma explicit_key_owner_replay {input : String} {s p q : ScannerState} {c : Char}
+    (path : ScanPrefix input s) (step : scanNextToken s = .ok (some q))
+    (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
+    (hf : p.inFlow = false) (h : scanKey (adOf p) = .ok q) :
+    (replay q.tokens).getLast? = some ((p.col : Int),false) :=
+  map_top_replay (.step path step) (explicit_key_owner_at_preprocess path hpre hf h)
+
+lemma explicit_value_owner_replay {input : String} {p q : ScannerState} {l : Nat}
+    (path : ScanPrefix input q) (h : scanValue p = .ok q)
+    (hf : p.inFlow = false)
+    (hn : (scanValueClearKey p).simpleKey.possible = false)
+    (he : (scanValueClearKey p).explicitKeyLine = some l) :
+    (replay q.tokens).getLast? = some ((p.col : Int),false) ∧ l ≠ p.line := by
+  obtain ⟨ht,hl⟩ := explicit_value_owner h hf hn he
+  exact ⟨map_top_replay path ht,hl⟩
+
+#print axioms map_top_replay
+#print axioms explicit_key_owner_replay
+#print axioms explicit_value_owner_replay
+
+open L4YAML.Proofs.ScannerPlainScalarValid
+open L4YAML.Tests.Guards.TopBlockClosure
+/-- A resolved simple-key slot's body is block-weightless, even when it
+contains a nested flow node. Consequently the retroactively emitted key
+and appended value have the same replayed block owner. -/
+lemma resolved_key_value_replay {input : String} {s p q : ScannerState} {c : Char}
+    (path : ScanPrefix input s) (step : scanNextToken s = .ok (some q))
+    (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
+    (hf : p.inFlow = false) (h : scanValue (adOf p) = .ok q)
+    (hk : (scanValueClearKey (adOf p)).simpleKey.possible = true) :
+    (replayL (q.tokens.toList.take (p.simpleKey.tokenIndex+2))).getLast? =
+      some ((p.simpleKey.pos.col : Int),false) := by
+  have hkey := scanValueClearKey_keeps (adOf p) hk
+  have hadkey : (adOf p).simpleKey = p.simpleKey := by unfold adOf; split <;> rfl
+  have hk' : p.simpleKey.possible = true := by rwa [hkey,hadkey] at hk
+  have hnf : (scanValueClearKey (adOf p)).inFlow = false := by
+    rw [(scanValueClearKey_sameLine_reads (adOf p)).2.2.2.1]
+    unfold adOf; split <;> exact hf
+  have htok : (scanValueClearKey (adOf p)).tokens = p.tokens := by
+    rw [scanValueClearKey_preserves_tokens]
+    unfold adOf; split <;> rfl
+  have hrep := repInv_of_prefix path
+  have hdir := (dirInv_of_prefix path).2
+  have hpc := RepInv_preprocess _ _ _ hpre hdir hrep.2 hrep.1
+  have hclean := hpc.2.1 hk'
+  obtain ⟨_,_,hak⟩ := fn_inv_of_prefix path
+  have hka := preprocess_preserves_AllKeysPlaceholderInv s p c hpre hak
+  have hbounds := (hka.1 hk').2.1
+  let idx := p.simpleKey.tokenIndex
+  have hi : idx+2 ≤ p.tokens.toList.length := by simp [idx]; omega
+  have hflat : ∀ t ∈ p.tokens.toList.drop (idx+2), w t = 0 := by
+    intro t ht
+    apply hclean.2 t
+    rw [←List.drop_drop] at ht
+    exact List.mem_of_mem_drop ht
+  obtain ⟨v,hvt,hvv⟩ := L4YAML.Proofs.IndentReplay.scanValue_tokens _ _ h
+  have htail : q.tokens.toList.drop (idx+2) = p.tokens.toList.drop (idx+2) ++ [v] := by
+    rw [hvt]
+    unfold scanValuePrepare
+    simp only [hk,hnf,Bool.not_false,↓reduceIte]
+    split
+    · simp only [htok,hkey,hadkey,idx,Array.toList_setIfInBounds]
+      rw [List.drop_append_of_le_length (by simpa using hi),
+          List.drop_set_of_lt (by omega),List.drop_set_of_lt (by omega)]
+    · simp only [htok,hkey,hadkey,idx,Array.toList_setIfInBounds]
+      rw [List.drop_append_of_le_length (by simpa using hi),List.drop_set_of_lt (by omega)]
+  have hflatQ : ∀ t ∈ q.tokens.toList.drop (idx+2), w t = 0 := by
+    rw [htail]
+    intro t ht
+    rcases List.mem_append.mp ht with ht | ht
+    · exact hflat t ht
+    · obtain rfl : t = v := by simpa using ht
+      simp [w,hvv,L4YAML.Proofs.BlockBalance.wt]
+  have he : replay q.tokens = replayL (q.tokens.toList.take (idx+2)) := by
+    rw [replay_eq]
+    calc
+      replayL q.tokens.toList = replayL (q.tokens.toList.take (idx+2) ++ q.tokens.toList.drop (idx+2)) :=
+        congrArg replayL (List.take_append_drop (idx+2) q.tokens.toList).symm
+      _ = replayL (q.tokens.toList.take (idx+2)) := replayL_flat _ _ hflatQ
+  have howner := resolved_owner_replay path step hpre hf h hk
+  rwa [he] at howner
+
+#print axioms resolved_key_value_replay
+
+/-- The actual positioned key marker is the second saved slot, even
+when the map opener is installed in the first slot simultaneously. -/
+lemma resolved_key_token {p q : ScannerState}
+    (h : scanValue p = .ok q) (hf : p.inFlow = false)
+    (hk : (scanValueClearKey p).simpleKey.possible = true)
+    (hb : p.simpleKey.tokenIndex+1 < p.tokens.size) :
+    q.tokens[p.simpleKey.tokenIndex+1]? =
+      some ⟨p.simpleKey.pos,.key,p.simpleKey.pos⟩ := by
+  have hkey := scanValueClearKey_keeps p hk
+  have hnf : (scanValueClearKey p).inFlow = false :=
+    (scanValueClearKey_sameLine_reads p).2.2.2.1.trans hf
+  rw [L4YAML.Proofs.StreamAccum.ValueTail.scanValue_tokens _ _ h]
+  unfold scanValuePrepare
+  simp only [hk,hnf,Bool.not_false,↓reduceIte]
+  split
+  · simp only [ScannerState.emit,scanValueClearKey_preserves_tokens,hkey]
+    rw [Array.getElem?_push_lt (by simpa using hb)]
+    simp [Array.getElem?_setIfInBounds,hb,Array.size_setIfInBounds]
+  · simp only [ScannerState.emit,scanValueClearKey_preserves_tokens,hkey]
+    rw [Array.getElem?_push_lt (by simpa using hb)]
+    simp [Array.getElem?_setIfInBounds,hb]
+
+#print axioms resolved_key_token
+
+/-- Exact scanner receipt for a resolved implicit block key: two positioned
+markers, same line, same mapping owner, and the live implicit line stamp.
+This is the local producer that the parser's block-entry proof needs to
+identify; marker ownership is not inferred from a finite corpus. -/
+lemma resolved_block_receipt {input : String} {s p q : ScannerState} {c : Char}
+    (path : ScanPrefix input s) (step : scanNextToken s = .ok (some q))
+    (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
+    (hf : p.inFlow = false) (h : scanValue (adOf p) = .ok q)
+    (hk : (scanValueClearKey (adOf p)).simpleKey.possible = true) :
+    q.tokens[p.simpleKey.tokenIndex+1]? =
+      some ⟨p.simpleKey.pos,.key,p.simpleKey.pos⟩ ∧
+    (∃ v, q.tokens.back? = some v ∧ v.val = .value ∧ v.pos.line = p.simpleKey.pos.line) ∧
+    (replayL (q.tokens.toList.take (p.simpleKey.tokenIndex+2))).getLast? =
+      some ((p.simpleKey.pos.col : Int),false) ∧
+    (replay q.tokens).getLast? = some ((p.simpleKey.pos.col : Int),false) ∧
+    q.implicitValueLine = some p.simpleKey.pos.line := by
+  have hkey := scanValueClearKey_keeps (adOf p) hk
+  have hadkey : (adOf p).simpleKey = p.simpleKey := by unfold adOf; split <;> rfl
+  have hadt : (adOf p).tokens = p.tokens := by unfold adOf; split <;> rfl
+  have hadf : (adOf p).inFlow = false := by unfold adOf; split <;> exact hf
+  have hadline : (adOf p).line = p.line := by unfold adOf; split <;> rfl
+  have hk' : p.simpleKey.possible = true := by rwa [hkey,hadkey] at hk
+  obtain ⟨_,_,hak⟩ := fn_inv_of_prefix path
+  have hka := preprocess_preserves_AllKeysPlaceholderInv s p c hpre hak
+  have hb := (hka.1 hk').2.1
+  have ht := resolved_key_token h hadf hk (by rw [hadkey,hadt]; exact hb)
+  rw [hadkey] at ht
+  have hclear := scanValueClearKey_sameLine_reads (adOf p)
+  have hval : scanValueValidate (scanValueClearKey (adOf p)) = .ok () := by
+    unfold scanValue at h
+    simp only [bind,Except.bind] at h
+    split at h
+    · contradiction
+    · rename_i u hu
+      cases u
+      exact hu
+  have hkl := L4YAML.Proofs.ColFloor.scanValueValidate_key_line hval
+    (hclear.2.2.2.1.trans hadf) hk
+  rw [hkey,hadkey,hclear.2.1,hadline] at hkl
+  refine ⟨ht,?_,resolved_key_value_replay path step hpre hf h hk,
+    resolved_owner_replay path step hpre hf h hk,?_⟩
+  · rw [L4YAML.Proofs.StreamAccum.ValueTail.scanValue_tokens _ _ h]
+    let prep := scanValuePrepare (scanValueClearKey (adOf p))
+    refine ⟨⟨prep.currentPos,.value,prep.currentPos⟩, by simp [prep,ScannerState.emit,Array.back?_push], rfl,?_⟩
+    change (scanValuePrepare (scanValueClearKey (adOf p))).line = _
+    rw [(L4YAML.Proofs.ColFloor.scanValuePrepare_fields _).1,hclear.2.1,hadline,hkl]
+  · rw [resolved_value_stamp h hadf hk,hadline,hkl]
+
+#print axioms resolved_block_receipt
 end L4YAML.Tests.Guards.ImplicitValueGate
