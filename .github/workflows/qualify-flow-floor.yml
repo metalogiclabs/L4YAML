@@ -1,7 +1,7 @@
-name: Qualify frozen block key-value receipt
+name: Qualify universal block-head coordinate
 on:
   push:
-    branches: [proof/qualified-frozen-block-receipt]
+    branches: [proof/qualified-block-head-coordinate]
 permissions:
   contents: read
 jobs:
@@ -73,6 +73,13 @@ jobs:
           test "$(git hash-object qualification/ImplicitValueGate.lean)" = dc81ccecbb2e51fd00cf10325a5d13f1b0137df0
           test "$(git hash-object qualification/FrozenBlockPrefix.lean)" = 7d16cb749ed2323525484df2f1ec495dc28344e4
           test "$(git hash-object qualification/TypedBlockProbe.lean)" = a6778e91c47469d3989006718aef32e80c4683a0
+          test "$(git hash-object qualification/ValueProducerOrigin.lean)" = c41845c817ed007f5f7b2b8f93abad204b631cca
+          test "$(git hash-object qualification/ValueStampPersistence.lean)" = d6c0125961a4a9bd7d1693c34d69abeafe8fcc3f
+          test "$(git hash-object qualification/BlockStartOrigin.lean)" = fae2d19941eac1e2b0961983bbe147aa16cda18f
+          test "$(git hash-object qualification/PendingLineOrigin.lean)" = 24fff6ac7e37348ccde15c85978eadf334590f6d
+          test "$(git hash-object qualification/KeyProducerOrigin.lean)" = 4569000c9afd13b4b1e3a886e4c37a15e8ef6f12
+          test "$(git hash-object qualification/ExplicitLineClosure.lean)" = 5cb3d4f5dd343a0a37ad4c260a55dc32e97f7d62
+          test "$(git hash-object qualification/ExplicitLineProbe.lean)" = 035dc69cbd540281d5d4561659c2ddd10e92e189
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
@@ -83,7 +90,7 @@ jobs:
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate TopBlockClosure FlowFollowTransport FlowAlphabet FlowNodeEnd FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness TopBlockPayer ShapeFrontierAll UniversalShape27 UniversalShape27Census FuelClosure AliasFrontier UniversalParserPaid UniversalParserCensus UnifiedParserControls TokenLines BlockOpeningFollower KeySiteCoordinateReduction ImplicitValueGate FrozenBlockPrefix; do
+          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate TopBlockClosure FlowFollowTransport FlowAlphabet FlowNodeEnd FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness TopBlockPayer ShapeFrontierAll UniversalShape27 UniversalShape27Census FuelClosure AliasFrontier UniversalParserPaid UniversalParserCensus UnifiedParserControls TokenLines BlockOpeningFollower KeySiteCoordinateReduction ImplicitValueGate FrozenBlockPrefix ValueProducerOrigin ValueStampPersistence BlockStartOrigin PendingLineOrigin KeyProducerOrigin ExplicitLineClosure; do
             lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
             if grep -q sorryAx "$f.log"; then exit 1; fi
           done
@@ -138,6 +145,10 @@ jobs:
           grep -F "stamp_on_line' depends on axioms: [propext, Classical.choice, Quot.sound]" ImplicitValueGate.log.flat
           grep -F "resolved_final_filtered_receipt' depends on axioms" FrozenBlockPrefix.log.flat
           grep -F "frozen_scanLoop' depends on axioms" FrozenBlockPrefix.log.flat
+          grep -F "block_value_origin' depends on axioms" ValueProducerOrigin.log.flat
+          grep -F "same_line_block_value_explicit' depends on axioms" BlockStartOrigin.log.flat
+          grep -F "explicit_colon_no_prior_same_line_key' depends on axioms" ExplicitLineClosure.log.flat
+          grep -F "block_head_universal' depends on axioms" ExplicitLineClosure.log.flat
       - name: Replay scanner and parser stopping sites
         run: |
           set -euo pipefail
@@ -153,6 +164,8 @@ jobs:
           grep -Fx "inputs=514500 scanned=139076 actualTopKeySites=84710 prefixKeyFailed=0 blockOpenFailed=0 boundaryFailed=0 blockOpenings=92791 wrongFirst=0" RemainingShapeProbe.log
           lean --root=qualification -DautoImplicit=false --run qualification/TypedBlockProbe.lean | tee TypedBlockProbe.log
           grep -Fx 'inputs=514500 scanned=139076 typedRefuters=0 first=""' TypedBlockProbe.log
+          lean --root=qualification -DautoImplicit=false --run qualification/ExplicitLineProbe.lean | tee ExplicitLineProbe.log
+          grep -Fx 'inputs=514500 scanned=139076 sameLineBlockValues=24 earlierSameLineKeys=0 first=""' ExplicitLineProbe.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
