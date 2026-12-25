@@ -1,7 +1,7 @@
-name: Qualify equal-property dangling guards
+name: Qualify universal parser property sites
 on:
   push:
-    branches: [proof/qualified-equal-property-sites]
+    branches: [proof/qualified-universal-property-sites]
 permissions:
   contents: read
 jobs:
@@ -94,6 +94,20 @@ jobs:
           test "$(git hash-object qualification/CrossedPropertyGuard.lean)" = b374496cf59f71a4b0d6f85b61ac9c6c05ee17f9
           test "$(git hash-object qualification/DanglingContentRelay.lean)" = 51ca54a0fa5763d63e630f6757db1c014da4de32
           test "$(git hash-object qualification/FocusedPropertyProbe.lean)" = 5b2e397b128716fd99fb7e7f63869f459e961641
+          test "$(git hash-object qualification/DanglingStepCases.lean)" = d97a545541133df70b4f3c96b4680e45e0a22f71
+          test "$(git hash-object qualification/PropertyReservation.lean)" = cd01319d9bb79dd45aedc1b5f881d2615a06b1f1
+          test "$(git hash-object qualification/CompletedDanglingColon.lean)" = 091b48b5a79930ce2ca38e455d037c428420575c
+          test "$(git hash-object qualification/DanglingFlowRelay.lean)" = 5fa5407ca351a28b04d4e6a66321de3a453de5b2
+          test "$(git hash-object qualification/ReservationMarks.lean)" = 7dcb36eaa66efec4989e5871ee3330c251d12e83
+          test "$(git hash-object qualification/CompletedParkFacts.lean)" = 86503b69306b1bc0ac33f9a49f259658a3db68dc
+          test "$(git hash-object qualification/CompletedGapRefutation.lean)" = c5a0fbc602a630f1b34f7973544b05559edaf249
+          test "$(git hash-object qualification/FlowGapRefutation.lean)" = 19b9bb0b276c40a72d23fd2cb879863419ef11f2
+          test "$(git hash-object qualification/PropertyParkRefutation.lean)" = f650a7799665fcad225098d5863bc3110bf50ba1
+          test "$(git hash-object qualification/FirstPropertyClosure.lean)" = e139d48d79a6858d87821dfdf1eb4af8555a4ba1
+          test "$(git hash-object qualification/SecondPropertyClosure.lean)" = 8296ce53d8ddb93100bca30098fec9cd7abf49e4
+          test "$(git hash-object qualification/RootBoundaryGuards.lean)" = 3569c73b2b1331fba47dd88430a8c6c966a87fb8
+          test "$(git hash-object qualification/BoundaryOnlyFrontier.lean)" = ba72a3c1031de97de1761f483dcd881b426a25eb
+          test "$(git hash-object qualification/FocusedBoundaryProbe.lean)" = 8f5668222b18e32d4f381b0605fd7436d34241e5
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
@@ -104,7 +118,7 @@ jobs:
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate TopBlockClosure FlowFollowTransport FlowAlphabet FlowNodeEnd FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness TopBlockPayer ShapeFrontierAll UniversalShape27 UniversalShape27Census FuelClosure AliasFrontier UniversalParserPaid UniversalParserCensus UnifiedParserControls TokenLines BlockOpeningFollower KeySiteCoordinateReduction ImplicitValueGate FrozenBlockPrefix ValueProducerOrigin ValueStampPersistence BlockStartOrigin PendingLineOrigin KeyProducerOrigin ExplicitLineClosure FrozenKeyPrefix NarrowFrontier BlockParserFloor BlockOwnerSpan ValueOwnerReceipt PropertyProducerOrigin ScannerOrder PropertyIndentFloor PropertySiteFloor AtLevelPropertyGuard PropertyOrder CrossedPropertyGuard DanglingContentRelay; do
+          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate TopBlockClosure FlowFollowTransport FlowAlphabet FlowNodeEnd FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness TopBlockPayer ShapeFrontierAll UniversalShape27 UniversalShape27Census FuelClosure AliasFrontier UniversalParserPaid UniversalParserCensus UnifiedParserControls TokenLines BlockOpeningFollower KeySiteCoordinateReduction ImplicitValueGate FrozenBlockPrefix ValueProducerOrigin ValueStampPersistence BlockStartOrigin PendingLineOrigin KeyProducerOrigin ExplicitLineClosure FrozenKeyPrefix NarrowFrontier BlockParserFloor BlockOwnerSpan ValueOwnerReceipt PropertyProducerOrigin ScannerOrder PropertyIndentFloor PropertySiteFloor AtLevelPropertyGuard PropertyOrder CrossedPropertyGuard DanglingContentRelay DanglingStepCases PropertyReservation CompletedDanglingColon DanglingFlowRelay ReservationMarks CompletedParkFacts CompletedGapRefutation FlowGapRefutation PropertyParkRefutation FirstPropertyClosure SecondPropertyClosure RootBoundaryGuards BoundaryOnlyFrontier; do
             lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
             if grep -q sorryAx "$f.log"; then exit 1; fi
           done
@@ -180,6 +194,11 @@ jobs:
           grep -F "actual_scan_suffix' depends on axioms: [propext, Classical.choice, Quot.sound]" DanglingContentRelay.log.flat
           grep -F "dangling_must_continue' depends on axioms: [propext, Classical.choice, Quot.sound]" DanglingContentRelay.log.flat
           grep -F "dangling_property_content' depends on axioms:" DanglingContentRelay.log.flat
+          grep -F "first_property_strict' depends on axioms" FirstPropertyClosure.log.flat
+          grep -F "property_sites_universal' depends on axioms" SecondPropertyClosure.log.flat
+          grep -F "root_unwind_dispatch' depends on axioms: [propext, Classical.choice, Quot.sound]" RootBoundaryGuards.log.flat
+          grep -F "root_complete_break_structural' depends on axioms: [propext, Classical.choice, Quot.sound]" RootBoundaryGuards.log.flat
+          grep -F "last_two_from_node' depends on axioms" BoundaryOnlyFrontier.log.flat
       - name: Replay scanner and parser stopping sites
         run: |
           set -euo pipefail
@@ -199,6 +218,8 @@ jobs:
           grep -Fx 'inputs=514500 scanned=139076 sameLineBlockValues=24 earlierSameLineKeys=0 first=""' ExplicitLineProbe.log
           lean --root=qualification -DautoImplicit=false --run qualification/FocusedPropertyProbe.lean | tee FocusedPropertyProbe.log
           grep -Fx 'inputs=1075200 scanned=41872 failures=0 first=""' FocusedPropertyProbe.log
+          lean --root=qualification -DautoImplicit=false --run qualification/FocusedBoundaryProbe.lean | tee FocusedBoundaryProbe.log
+          grep -Fx "inputs=311040 scanned=58789 boundaryRefuters=0" FocusedBoundaryProbe.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
