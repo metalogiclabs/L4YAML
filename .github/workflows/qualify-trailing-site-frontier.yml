@@ -1,7 +1,7 @@
 name: Qualify parser refusal-site frontier
 on:
   push:
-    branches: [proof/trailing-site-frontier]
+    branches: [proof/shared-document-boundary]
 permissions:
   contents: read
 jobs:
@@ -21,17 +21,18 @@ jobs:
           test "$(git hash-object qualification/EntrySiteClosure.lean)" = 2470e74873d481282cb3b28f9e828881fdf0537d
           test "$(git hash-object qualification/DocumentRaised.lean)" = 4248e9bde9a320572b95a7bd91d9b9179113f1f1
           test "$(git hash-object qualification/TrailingFrontier.lean)" = 3e0adf70e535c096dd91f22883d8247acc535cbb
+          test "$(git hash-object qualification/DocumentProgress.lean)" = 3034e11d3448d25f03fe2ad207434bea29028447
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Build actual dependencies
-        run: lake build Tests.Guards.Proofs.PositionalStepAssembly Tests.Guards.Proofs.OwedHere Tests.Guards.Proofs.IffGapCensus
+        run: lake build Tests.Guards.Proofs.PositionalStepAssembly Tests.Guards.Proofs.OwedHere Tests.Guards.Proofs.IffGapCensus L4YAML.Proofs.Scanner.DocStartLiveInv
       - name: Kernel-check parser-site reduction
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier; do
+          for f in S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress; do
             lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
             ! grep -q sorryAx "$f.log"
           done
@@ -41,6 +42,10 @@ jobs:
           grep -F "validate_no30' depends on axioms" S0Closure.log
           grep -F "entry_safe' depends on axioms: [propext, Classical.choice, Quot.sound]" EntrySiteClosure.log
           grep -F "lineBound_of_prefix' depends on axioms" LineBoundClosure.log
+          grep -F "reach_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]" DocumentProgress.log
+          grep -F "progress_of_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]" DocumentProgress.log
+          grep -F "starts_of_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]" DocumentProgress.log
+          grep -F "paired_shape_from_boundary' depends on axioms" DocumentProgress.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
