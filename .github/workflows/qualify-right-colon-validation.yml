@@ -10,9 +10,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
       - name: Apply exact locally checked source
         run: |
-          test "$(git rev-parse HEAD^)" = e6aedb49e7f92dfdd8777dde26a565cdacdab76e
+          git merge-base --is-ancestor e6aedb49e7f92dfdd8777dde26a565cdacdab76e HEAD
+          git diff --exit-code e6aedb49e7f92dfdd8777dde26a565cdacdab76e HEAD -- L4YAML lean-toolchain lakefile.lean lake-manifest.json
           git apply --check qualification/right-colon-validation.patch
           git apply qualification/right-colon-validation.patch
           test "$(git hash-object L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean)" = e33868677f919807b7599bfe259c8a0d85e65837
