@@ -1,7 +1,7 @@
 name: Qualify parser refusal-site frontier
 on:
   push:
-    branches: [proof/refined-block-boundary]
+    branches: [proof/refined-prefix-boundary]
 permissions:
   contents: read
 jobs:
@@ -18,11 +18,13 @@ jobs:
           git diff --exit-code 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
           test "$(git hash-object qualification/S0Closure.lean)" = 49ac320b5a254f81a8d89b83f94d8329f6a76dab
           test "$(git hash-object qualification/LineBoundClosure.lean)" = 165517064d8222b9a6411ef00411a015586f7daa
-          test "$(git hash-object qualification/EntrySiteClosure.lean)" = 2470e74873d481282cb3b28f9e828881fdf0537d
+          test "$(git hash-object qualification/EntrySiteClosure.lean)" = 8d4945e94fdafa560754e05f0b3b1c3f59d427df
           test "$(git hash-object qualification/DocumentRaised.lean)" = 4248e9bde9a320572b95a7bd91d9b9179113f1f1
           test "$(git hash-object qualification/TrailingFrontier.lean)" = 494e728f9c7cc607a196c0f558d47906679979bd
           test "$(git hash-object qualification/DocumentProgress.lean)" = 06f0c3c52d86e2ef6f3660589a963e32672f9a9c
           test "$(git hash-object qualification/BoundaryProbe.lean)" = 1b477d4ba0794785c5504fc99e07cc1380fff8e9
+          test "$(git hash-object qualification/BroadBoundaryProbe.lean)" = fde25762fddacce246098bfee8406d9a0c6e87a7
+          test "$(git hash-object qualification/InitialExpect.lean)" = 67306c0e82d32b3fd8da6226ae4d3ea14eedc3de
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
@@ -33,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress; do
+          for f in S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect; do
             lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
             ! grep -q sorryAx "$f.log"
           done
@@ -47,12 +49,15 @@ jobs:
           grep -F "progress_of_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]" DocumentProgress.log
           grep -F "starts_of_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]" DocumentProgress.log
           grep -F "paired_shape_from_boundary' depends on axioms" DocumentProgress.log
+          grep -F "expect_streamStart' depends on axioms: [propext, Classical.choice, Quot.sound]" InitialExpect.log
       - name: Replay native boundary and block-flow distinguishing controls
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
           lean --root=qualification -DautoImplicit=false --run qualification/BoundaryProbe.lean | tee BoundaryProbe.log
           grep -F "inputs=22103 scanned=7778 keyFailed=4 blockKeyFailed=0 blockOpenFailed=0 boundaryFailed=0" BoundaryProbe.log
+          lean --root=qualification -DautoImplicit=false --run qualification/BroadBoundaryProbe.lean | tee BroadBoundaryProbe.log
+          grep -F "inputs=357492 scanned=117433 keyFailed=76 blockKeyFailed=24 prefixKeyFailed=0 blockOpenFailed=0 boundaryFailed=0" BroadBoundaryProbe.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

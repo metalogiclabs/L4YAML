@@ -35,12 +35,37 @@ lemma safe_forIn_range {β : Type} {r : Std.Legacy.Range} {init : β}
   rw [Std.Legacy.Range.forIn_eq_forIn_range']
   exact safe_forIn_list hf
 
+/-- A for-loop may continue only through preceding yield steps. The property
+is accumulated on the visited prefix, not asserted for elements after break. -/
+lemma safe_range_prefix {β : Type} (f : Nat → β → Except ScanError (ForInStep β))
+    (P : Nat → Prop) (hy : ∀ i b b', f i b = .ok (.yield b') → P i)
+    (start n : Nat) (init : β)
+    (hf : ∀ i, start ≤ i → i < start+n → (∀ j, start ≤ j → j < i → P j) → ∀ b, Safe (f i b)) :
+    Safe (forIn (List.range' start n 1) init f) := by
+  induction n generalizing start init with
+  | zero => rw [List.range'_zero,List.forIn_nil]; exact safe_pure
+  | succ n ih =>
+    rw [List.range'_succ,List.forIn_cons]
+    refine safe_bind (hf start (by omega) (by omega) (fun j hj hlt => (by omega : False).elim) init) ?_
+    intro r hr
+    cases r with
+    | done b => exact safe_pure
+    | yield b =>
+      refine ih (start+1) b ?_
+      intro i hi hlt hpre b'
+      refine hf i (by omega) (by omega) ?_ b'
+      intro j hj hjlt
+      by_cases he : j = start
+      · subst j; exact hy start init b hr
+      · exact hpre j (by omega) hjlt
+
 def valueLine (q : ParseState) : Nat :=
   if q.pos > 0 then q.tokens[q.pos-1]!.pos.line else 0
 
 /-- Exact local condition for S1, the two-token property run after a value. -/
 def PropHeadOK (q : ParseState) (keyCol : Nat) : Prop :=
   ∀ i, q.pos ≤ i → i < min (q.pos+2) q.tokens.size →
+    (∀ j, q.pos ≤ j → j < i → q.tokens[j]!.val.isNodeProperty = true) →
     q.tokens[i]!.val.isNodeProperty = true →
     q.tokens[i]!.pos.line = valueLine q ∨ keyCol < q.tokens[i]!.pos.col
 
@@ -59,25 +84,29 @@ lemma entry_safe (ps : ParseState) (fuel : Nat) (khc : Bool) (kl kc : Nat)
   by_cases hv : ps.peek? = some .value
   · rw [tryConsume_of_peek ps _ hv]
     simp only [↓reduceIte]
-    refine safe_bind (safe_forIn_range (by
-      intro i hi b
-      have hbounds : ps.advance.pos ≤ i ∧ i < min (ps.advance.pos+2) ps.advance.tokens.size := by
-        simp only [Std.Legacy.Range.size,Nat.add_sub_cancel,Nat.div_one,List.mem_range'] at hi
-        obtain ⟨n,hn,rfl⟩ := hi
-        simp only [Nat.one_mul] at *
-        omega
-      split
-      · rename_i name ha
-        have hh := hprop hv i hbounds.1 hbounds.2 (by rw [ha]; rfl)
-        unfold valueLine at hh
-        repeat' first | exact safe_pure | split
-        all_goals exfalso; simp_all; rename_i hcond; have hh := of_decide_eq_true hcond.2; omega
-      · rename_i handle suffix ha
-        have hh := hprop hv i hbounds.1 hbounds.2 (by rw [ha]; rfl)
-        unfold valueLine at hh
-        repeat' first | exact safe_pure | split
-        all_goals exfalso; simp_all; rename_i hcond; have hh := of_decide_eq_true hcond.2; omega
-      · exact safe_pure)) ?_
+    refine safe_bind ?_ ?_
+    · rw [Std.Legacy.Range.forIn_eq_forIn_range']
+      simp only [Std.Legacy.Range.size,Nat.add_sub_cancel,Nat.div_one]
+      refine safe_range_prefix _ (fun j => ps.advance.tokens[j]!.val.isNodeProperty = true) ?_ _ _ _ ?_
+      · intro j b b' hy
+        split at hy
+        · rename_i h; rw [h]; rfl
+        · rename_i h; rw [h]; rfl
+        · cases hy
+      · intro i hi hlt hprev b
+        have hbounds : ps.advance.pos ≤ i ∧ i < min (ps.advance.pos+2) ps.advance.tokens.size := by omega
+        split
+        · rename_i name ha
+          have hh := hprop hv i hbounds.1 hbounds.2 hprev (by rw [ha]; rfl)
+          unfold valueLine at hh
+          repeat' first | exact safe_pure | split
+          all_goals exfalso; simp_all; rename_i hcond; have hh := of_decide_eq_true hcond.2; omega
+        · rename_i handle suffix ha
+          have hh := hprop hv i hbounds.1 hbounds.2 hprev (by rw [ha]; rfl)
+          unfold valueLine at hh
+          repeat' first | exact safe_pure | split
+          all_goals exfalso; simp_all; rename_i hcond; have hh := of_decide_eq_true hcond.2; omega
+        · exact safe_pure
     intro u hu
     try dsimp only []
     split
