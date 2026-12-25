@@ -1,7 +1,7 @@
-name: Qualify universal block-head coordinate
+name: Qualify universal block owner span
 on:
   push:
-    branches: [proof/qualified-block-head-coordinate]
+    branches: [proof/qualified-block-owner-span]
 permissions:
   contents: read
 jobs:
@@ -80,6 +80,10 @@ jobs:
           test "$(git hash-object qualification/KeyProducerOrigin.lean)" = 4569000c9afd13b4b1e3a886e4c37a15e8ef6f12
           test "$(git hash-object qualification/ExplicitLineClosure.lean)" = 5cb3d4f5dd343a0a37ad4c260a55dc32e97f7d62
           test "$(git hash-object qualification/ExplicitLineProbe.lean)" = 035dc69cbd540281d5d4561659c2ddd10e92e189
+          test "$(git hash-object qualification/FrozenKeyPrefix.lean)" = d1684287ae0e94e5ab92e9a5ad653026661a463f
+          test "$(git hash-object qualification/NarrowFrontier.lean)" = 9b31c119bc2f4af47fa36863ae0a4472d27f5efa
+          test "$(git hash-object qualification/BlockParserFloor.lean)" = f3fe6388f8dddadca059c350e61232b8146b9f53
+          test "$(git hash-object qualification/BlockOwnerSpan.lean)" = c3c1a741d61053923dabc7cad90d17f004ab7451
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
@@ -90,7 +94,7 @@ jobs:
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate TopBlockClosure FlowFollowTransport FlowAlphabet FlowNodeEnd FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness TopBlockPayer ShapeFrontierAll UniversalShape27 UniversalShape27Census FuelClosure AliasFrontier UniversalParserPaid UniversalParserCensus UnifiedParserControls TokenLines BlockOpeningFollower KeySiteCoordinateReduction ImplicitValueGate FrozenBlockPrefix ValueProducerOrigin ValueStampPersistence BlockStartOrigin PendingLineOrigin KeyProducerOrigin ExplicitLineClosure; do
+          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate TopBlockClosure FlowFollowTransport FlowAlphabet FlowNodeEnd FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness TopBlockPayer ShapeFrontierAll UniversalShape27 UniversalShape27Census FuelClosure AliasFrontier UniversalParserPaid UniversalParserCensus UnifiedParserControls TokenLines BlockOpeningFollower KeySiteCoordinateReduction ImplicitValueGate FrozenBlockPrefix ValueProducerOrigin ValueStampPersistence BlockStartOrigin PendingLineOrigin KeyProducerOrigin ExplicitLineClosure FrozenKeyPrefix NarrowFrontier BlockParserFloor BlockOwnerSpan; do
             lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
             if grep -q sorryAx "$f.log"; then exit 1; fi
           done
@@ -149,6 +153,11 @@ jobs:
           grep -F "same_line_block_value_explicit' depends on axioms" BlockStartOrigin.log.flat
           grep -F "explicit_colon_no_prior_same_line_key' depends on axioms" ExplicitLineClosure.log.flat
           grep -F "block_head_universal' depends on axioms" ExplicitLineClosure.log.flat
+          grep -F "filtered_key_owner' depends on axioms" FrozenKeyPrefix.log.flat
+          grep -F "paired_shape_from_property_boundary' depends on axioms" NarrowFrontier.log.flat
+          grep -F "parseNode_floor_all' depends on axioms: [propext, Classical.choice, Quot.sound]" BlockParserFloor.log.flat
+          grep -F "preserves_owner' depends on axioms: [propext, Classical.choice, Quot.sound]" BlockOwnerSpan.log.flat
+          grep -F "key_owner_survives' depends on axioms" BlockOwnerSpan.log.flat
       - name: Replay scanner and parser stopping sites
         run: |
           set -euo pipefail
