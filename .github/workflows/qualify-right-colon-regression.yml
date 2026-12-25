@@ -1,0 +1,43 @@
+name: Right-of-level colon trace qualification
+on:
+  push:
+    branches: [proof/right-colon-regression-qualification]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        gate: [trace-witness, adversarial-regression]
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Apply exact measured patch
+        run: |
+          test "$(git rev-parse HEAD^)" = e6aedb49e7f92dfdd8777dde26a565cdacdab76e
+          git apply --check qualification/right-colon-regression.patch
+          git apply qualification/right-colon-regression.patch
+          test "$(git hash-object L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean)" = e33868677f919807b7599bfe259c8a0d85e65837
+          test "$(git hash-object Tests/AdversarialInstantiation.lean)" = 0c3a3e10c044528b0016e7ba7a9f3ca86b3b6662
+          test "$(git hash-object Tests/AdversarialInstantiation/FoldStep.lean)" = e7ced49b6456a118172835a419091810c284263f
+          git diff --check
+      - name: Install pinned Lean
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Native exact-trace witness
+        if: matrix.gate == 'trace-witness'
+        run: |
+          lake build L4YAML Tests.TraceEnum L4YAML.Proofs.Scanner.KeySlot L4YAML.Proofs.Scanner.PropsAdjacent L4YAML.Proofs.Serialization.TraceOf.UniqueStream
+          lake env lean qualification/NineTraceProofs.lean > trace-audit.log 2>&1
+          cat trace-audit.log
+          ! grep -q sorryAx trace-audit.log
+          lake env lean qualification/ReplayTraceSides.lean
+      - name: Adversarial guard and trace-side census
+        if: matrix.gate == 'adversarial-regression'
+        run: |
+          lake build Tests.AdversarialInstantiation Tests.AdversarialInstantiation.FoldStep Tests.Guards.Proofs.TraceSidesCensus
