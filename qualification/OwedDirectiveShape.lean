@@ -1,5 +1,5 @@
 import OwedDirectiveCursor
-import RootParserReduction
+import Tests.Guards.Proofs.PositionalStepAssembly
 open L4YAML L4YAML.Scanner L4YAML.Surface
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.ScannerAllowDirectives
@@ -12,9 +12,10 @@ open L4YAML.Tests.Guards.PositionalStepFacts
 open L4YAML.Tests.Guards.PositionalStepProofs
 open L4YAML.Tests.Guards.PrologReading
 open L4YAML.Tests.Guards.OwedDirectiveCursor
-open L4YAML.Tests.Guards.RootAtomTransition
-open L4YAML.Tests.Guards.FlowFollowTransport
-open L4YAML.Tests.Guards.RootBlockExit
+open L4YAML.Proofs.StreamAccum
+open L4YAML.Proofs.ScannerCorrectness
+open L4YAML.Proofs.EntryBoundaryLayout
+open L4YAML.Proofs.CloseStaleExplicitKey
 namespace L4YAML.Tests.Guards.OwedDirectiveShape
 
 def QuietTail (s : ScannerState) : Prop :=
@@ -31,6 +32,49 @@ lemma quiet_size {input : String} {s : ScannerState} (path : ScanPrefix input s)
     obtain ⟨sp,hc⟩ := corr_of_prefix path
     have hn := hc.currentIndent_nonneg (by omega)
     omega
+
+lemma quiet_preprocess_tokens {s p : ScannerState} {c : Char}
+    (hpre : scanNextToken_preprocess s = .ok (some (p,c))) (hb : s.indents.size ≤ 1) :
+    ∃ E : List PT, p.tokens.toList = s.tokens.toList ++ E ∧ ∀ t ∈ E, t.val = .placeholder := by
+  obtain ⟨u,skip,hsk,hsave,hcases⟩ := preprocess_save_elim hpre
+  have htok := skipToContent_preserves_tokens s skip hsk
+  have hind := L4YAML.Proofs.PreprocessIndentStable.skipToContent_preserves_indents s skip hsk
+  have hu : u.tokens = s.tokens := by
+    rcases hcases with rfl | rfl
+    · exact htok
+    · have he : unwindIndents skip (skip.col : Int) = skip :=
+        unwindIndents_of_size_le_one (by rwa [hind])
+      change (unwindIndents skip (skip.col : Int)).tokens = s.tokens
+      rw [he]; exact htok
+  rw [hsave,closeStaleExplicitKey_tokens]
+  unfold saveSimpleKey
+  split
+  · exact ⟨[],by simp [hu],by simp⟩
+  · split
+    · exact ⟨[⟨u.currentPos,.placeholder,u.currentPos⟩,⟨u.currentPos,.placeholder,u.currentPos⟩],
+        by simp [hu,List.append_assoc],by simp⟩
+    · exact ⟨[],by simp [hu],by simp⟩
+
+lemma quiet_flow_zero {input : String} {s : ScannerState} (path : ScanPrefix input s)
+    (ha : s.allowDirectives = true) : s.flowLevel = 0 := by
+  induction path with
+  | seed => exact (scanSeed_depth0 input).1
+  | @step s q hp hstep ih =>
+    obtain ⟨p,c,hpre,harms⟩ := step_arms hstep
+    have hap := preprocess_preserves_allowDirectives _ _ _ hpre
+    have had : (adOf p).allowDirectives = false := by unfold adOf; split <;> simp_all
+    rcases harms with hstr | hflow | hblock | ⟨_,hcontent⟩
+    · rcases structural_elim hstr with ⟨_,_,rfl⟩ | he | hd
+      · exact absurd ha (by simp [scanDocumentStart])
+      · have hnf := (L4YAML.Tests.Guards.OwedHere.docEnd_boundary hstep hpre he).2
+        have hf : p.flowLevel = 0 := by simpa [ScannerState.inFlow] using hnf
+        exact (scanDocumentEnd_preserves_flowLevel _ _ he).trans hf
+      · have hsad := hap.symm.trans (scanDirective_allowDirectives hd)
+        exact (scanDirective_preserves_flowLevel _ _ hd).trans
+          ((L4YAML.Proofs.EmitterScannability.preprocess_preserves_flowLevel _ _ _ hpre).trans (ih hsad))
+    · rw [dispatchFlowIndicators_preserves_allowDirectives hflow,had] at ha; cases ha
+    · rw [dispatchBlockIndicators_preserves_allowDirectives hblock,had] at ha; cases ha
+    · rw [dispatchContent_preserves_allowDirectives _ _ _ hcontent,had] at ha; cases ha
 
 lemma quiet_tail_of_prefix {input : String} {s : ScannerState} (path : ScanPrefix input s)
     (ha : s.allowDirectives = true) : QuietTail s := by
@@ -50,7 +94,7 @@ lemma quiet_tail_of_prefix {input : String} {s : ScannerState} (path : ScanPrefi
           .inr rfl,by simp⟩
       · have hsad : s.allowDirectives = true := hap.symm.trans (scanDirective_allowDirectives hd)
         obtain ⟨L,v,M,ht,hv,hM⟩ := ih hsad
-        obtain ⟨E,hE,hph⟩ := root_pre_ph_suffix hpre (quiet_size hp hsad)
+        obtain ⟨E,hE,hph⟩ := quiet_preprocess_tokens hpre (quiet_size hp hsad)
         have htP : vals p = vals s ++ E.map Positioned.val := by simp [vals,toks,hE]
         have htail : ∀ t ∈ E.map Positioned.val, t = .placeholder ∨ isDirTok (some t) = true := by
           intro t h; obtain ⟨u,hu,rfl⟩ := List.mem_map.mp h; exact .inl (hph u hu)
@@ -204,12 +248,7 @@ lemma here_directive : Leaf .here .directive := by
   obtain ⟨sr,_,hcr,hbrk,_⟩ := L4YAML.Proofs.Serialization.TraceOf.DocBridge.scanDirective_trace p sq hcq hpk q ha
   obtain ⟨hprops,hpark⟩ := directive_park_of_prefix hqpath hdp
   have hl : levelsOf q = [] := L4YAML.Tests.Guards.OwedStepFacts.doc_levels hqpath (by simp [hprops]) (.inr (.inr (.inr hpark)))
-  have hf : q.flowLevel = 0 := by
-    by_cases he : q.flowLevel = 0
-    · exact he
-    have hi : q.inFlow = true := by simp [ScannerState.inFlow]; omega
-    have hh := no_directive_in_flow_of_prefix hqpath hi
-    rw [had] at hh; cases hh
+  have hf := quiet_flow_zero hqpath had
   exact cursor_directive_of_shape m hqpath hcr hdp hpark hprops hl hf hbrk
 
 /-- The remaining step obligations are the old open leaves minus

@@ -1,0 +1,46 @@
+name: Qualify universal directive cursor and seed
+on:
+  push:
+    branches: [proof/qualified-owed-directive]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify original source and proof artifacts
+        run: |
+          git merge-base --is-ancestor 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD
+          git diff --exit-code 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
+          test "$(git hash-object qualification/OwedSeedPrice.lean)" = 57cca1ca528d97071166b8b2815fc552a01a3239
+          test "$(git hash-object qualification/OwedSeedClosure.lean)" = c2533feed761fdc4e54e28ea2cf203ae652c31fe
+          test "$(git hash-object qualification/OwedStreamStart.lean)" = 30668bf4e2e8f7301951f9859a2beeb847acb650
+          test "$(git hash-object qualification/SkipLineSound.lean)" = 5d6a4b09c3fde92eef2018a08da59f6f99a88251
+          test "$(git hash-object qualification/OwedDirectiveCursor.lean)" = 19ec28f3cc564d81180f7900954c0185a528adec
+          test "$(git hash-object qualification/OwedDirectiveShape.lean)" = b5f2943f5ed8e49eee013b84de0275daa2f63046
+      - name: Install pinned Lean
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build actual proof dependencies
+        run: lake build Tests.Guards.Proofs.OwedStart Tests.Guards.Proofs.OwedAliasBridges Tests.Guards.Proofs.DirectiveWithoutDocument Tests.Guards.Proofs.PositionalStepAssembly
+      - name: Verify exact new OwedStepFree payer
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          for f in OwedSeedPrice OwedSeedClosure OwedStreamStart SkipLineSound OwedDirectiveCursor OwedDirectiveShape; do
+            lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
+            if grep -q sorryAx "$f.log"; then exit 1; fi
+          done
+          grep -F "owedSeed_universal' depends on axioms: [propext, Classical.choice, Quot.sound]" OwedSeedClosure.log
+          grep -F "here_directive' depends on axioms" OwedDirectiveShape.log
+          grep -F "owedStepFree_from_remaining' depends on axioms" OwedDirectiveShape.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: owed-directive-proof
+          path: "*.log"
