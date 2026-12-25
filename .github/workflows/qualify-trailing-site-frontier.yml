@@ -1,7 +1,7 @@
-name: Qualify universal depth-zero block opening
+name: Qualify ordered token lines and root pending start
 on:
   push:
-    branches: [proof/top-block-open-universal]
+    branches: [proof/ordered-lines-root-start]
 permissions:
   contents: read
 jobs:
@@ -30,17 +30,22 @@ jobs:
           test "$(git hash-object qualification/TopBlockClosure.lean)" = c228f27c01f829b2f7025811f0b0651b7a276bfe
           test "$(git hash-object qualification/TopBlockPayer.lean)" = 246cba17cd57d129c9844ca25e0d2f15775c073d
           test "$(git hash-object qualification/TopKeyProbe.lean)" = 7539aa4dab0cafd876a271bc9f1bb2c57bf19050
+          test "$(git hash-object qualification/TokenLines.lean)" = 7dc7e7d145401d9702c21a794006bd16780c538d
+          test "$(git hash-object qualification/TokenLineProbe.lean)" = a0540002ad29bdc9855c5f058cfa0f5632630f93
+          test "$(git hash-object qualification/OwedSeedClosure.lean)" = a25ace9dc346bf343f77bc0acc954049ccf218ed
+          test "$(git hash-object qualification/OwedRootClosure.lean)" = 9f4389f90b7b4b634cc92520e80ade3d200fcaa3
+          test "$(git hash-object qualification/RootRewindProbe.lean)" = 290f396180ba16df9e4a5812f92b822e5a78715a
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Build actual dependencies
-        run: lake build Tests.Guards.Proofs.PositionalStepAssembly Tests.Guards.Proofs.OwedHere Tests.Guards.Proofs.IffGapCensus L4YAML.Proofs.Scanner.DocStartLiveInv L4YAML.Proofs.Scanner.FlowReplay
+        run: lake build Tests.Guards.Proofs.PositionalStepAssembly Tests.Guards.Proofs.OwedHere Tests.Guards.Proofs.IffGapCensus L4YAML.Proofs.Scanner.DocStartLiveInv L4YAML.Proofs.Scanner.FlowReplay Tests.Guards.Proofs.OwedStart
       - name: Kernel-check parser-site reduction
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect TopDepthBasis TopKeyTransport TopBlockClosure TopBlockPayer; do
+          for f in S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect TopDepthBasis TopKeyTransport TopBlockClosure TopBlockPayer TokenLines OwedSeedClosure OwedRootClosure; do
             lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
             ! grep -q sorryAx "$f.log"
           done
@@ -60,6 +65,10 @@ jobs:
           grep -F "disp_blocks' depends on axioms: [propext, Classical.choice, Quot.sound]" TopBlockClosure.log
           grep -F "blockOpenAtTop' depends on axioms" TopBlockPayer.log
           grep -F "paired_shape_remaining' depends on axioms" TopBlockPayer.log
+          grep -F "ordered_filtered' depends on axioms" TokenLines.log
+          grep -F "root_cursor' depends on axioms: [propext, Classical.choice, Quot.sound]" OwedRootClosure.log
+          grep -F "start_behind_root' depends on axioms: [propext, Classical.choice, Quot.sound]" OwedRootClosure.log
+          grep -F "start_behind_root_prefix' depends on axioms" OwedRootClosure.log
       - name: Replay native boundary and block-flow distinguishing controls
         run: |
           set -euo pipefail
@@ -70,6 +79,10 @@ jobs:
           grep -F "inputs=357492 scanned=117433 keyFailed=76 blockKeyFailed=24 prefixKeyFailed=0 blockOpenFailed=0 boundaryFailed=0" BroadBoundaryProbe.log
           lean --root=qualification -DautoImplicit=false --run qualification/TopKeyProbe.lean | tee TopKeyProbe.log
           grep -F "inputs=30625 states=164891 keyBad=0 blockBad=0 stacked=64874" TopKeyProbe.log
+          lean --root=qualification -DautoImplicit=false --run qualification/TokenLineProbe.lean | tee TokenLineProbe.log
+          grep -F "inputs=98304 successful=27764 unordered=0" TokenLineProbe.log
+          lean --root=qualification -DautoImplicit=false --run qualification/RootRewindProbe.lean | tee RootRewindProbe.log
+          grep -F "inputs=152 pending=98 refuted=0" RootRewindProbe.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
