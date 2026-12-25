@@ -230,7 +230,7 @@ lemma content_owed_only_alias {input : String} {s p t : ScannerState} {c : Char}
     (B : BaseStep input s t) (hp : scanNextToken_preprocess s = .ok (some (p,c)))
     (hc : ContentStep p t c) (hn : ¬ NodeLast s)
     (ho : ContentOwed ⟨input.toList,0⟩ s p c) : c = '*' ∧ PropLast s := by
-  rcases ho with ⟨hr,hres,_,hdup,hopen,hfull⟩ | ⟨hle,hres⟩
+  rcases ho with ⟨hr,hres,_,hdup,hopen,hfull,_⟩ | ⟨hle,hres⟩
   · have hf := floor_of_right hp (notBoundary_of_col0 hc.not_boundary) hr
     have hcol := nonnode_col_or_root B hp hc hn
     have hne := content_ne_comment hc.2.2

@@ -1,0 +1,84 @@
+name: Proof preview of sole key-demand frontier with proposed item 931
+on:
+  push:
+    branches: [proof/proposed-806-key-frontier]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact source and proof artifacts
+        run: |
+          git merge-base --is-ancestor fc0ae16dd79658b5cda18fde6e20a4f61a776e44 HEAD
+          git diff --exit-code fc0ae16dd79658b5cda18fde6e20a4f61a776e44 HEAD -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
+          git apply --check qualification/colon-804.patch
+          git apply qualification/colon-804.patch
+          cp qualification/TraceColonRest.lean Tests/Guards/Proofs/TraceColonRest.lean
+          test "$(git hash-object L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean)" = cc5fa4e8d1ca6b5a9ffac6b642fcfddd6de6547d
+          test "$(git hash-object Tests/Guards/Proofs/TraceColonRest.lean)" = 160255af9fc99d017ca8fbbee25fa3badb709134
+          test "$(git hash-object Tests/Guards/Proofs/TraceSidesCensus.lean)" = 54a681f9857cc3c567e0e1a75a30a5ff3ea5a935
+          test "$(git hash-object qualification/CloseKeyRoute.lean)" = d0916582417bba2a805b4a3af35473afff2ec995
+          test "$(git hash-object qualification/TraceIndicatorRoute.lean)" = 6254156d9bfecb9487c0e0aec517a50848446bb6
+          test "$(git hash-object qualification/IndicatorCounterexample.lean)" = 2b0a5eeab1cb5cdb9bb90690b20258f4a006e08e
+          test "$(git hash-object qualification/PropertySeqAtRoute.lean)" = 2b2a44917e90d6b98ebd2191ad723c0b142f1c1f
+          test "$(git hash-object qualification/PropertySequenceWitness.lean)" = 6988912cb0508024211f3e8758e1d291228bc930
+          test "$(git hash-object qualification/PropertyRouteCarrier.lean)" = 4d170a637890409935a93826b78c888ce64680bf
+          test "$(git hash-object qualification/RepairedTraceCut.lean)" = 6830e2cc72d2e3407b256aeba7e47a916f347422
+          test "$(git hash-object qualification/DoublePropertyWitness.lean)" = 01ee4510561f31c8c0ebcd199adc665ee17fefed
+          test "$(git hash-object qualification/PropertyRouteSweep.lean)" = a0ba32d857b0d19ba93932c8bf3f386b4566ab38
+          test "$(git hash-object qualification/PropertyOriginFold.lean)" = cdda540782458336047629bd9e8ef3b4c0893038
+          test "$(git hash-object qualification/colon-804.patch)" = 938b3c70ebbe4613622f16f06827b49b67cee3ba
+          test "$(git hash-object Tests/AdversarialInstantiation.lean)" = 8ec555bb266d536f3983e6aa3bd97a268b1d3bf0
+          test "$(git hash-object Tests/AdversarialInstantiation/FoldStep.lean)" = e7ced49b6456a118172835a419091810c284263f
+          test "$(git hash-object Tests/Guards/Proofs/DispatchPrice.lean)" = 1b53ab8945ef67756dea2f23975ee7d63d84a48b
+          test "$(git hash-object Tests/Guards/Proofs/ExplicitRoutePrice.lean)" = 1668bb61c25bc3370657682e90267bab92522228
+          test "$(git hash-object qualification/CloseKeyDemandSweep.lean)" = 8c3bc98d12136551fa14444c498cc14aa25c0fd5
+          test "$(git hash-object qualification/ColonAudit.lean)" = e45bcc36ab0d03546831943b06d911c5d9ac3d86
+          test "$(git hash-object qualification/IndicatorKindClosure.lean)" = 842552d070369afa1042f6ded0f5c6f289e63bb2
+          test "$(git hash-object qualification/PropertySingleOrigin.lean)" = 3f7553482cacd396cf9e0f930083f6860d32d0a5
+          test "$(git hash-object qualification/PropertyDoubleOrigin.lean)" = 1caba96045448e86346e6bd1e3349fbd8ee0284f
+          test "$(git hash-object qualification/CompactIndicatorWitness.lean)" = 07dd57f629c0c6aeaec7545ee5dc6abdbc367273
+          test "$(git hash-object qualification/PropertyRouteAllSweep.lean)" = 0e69ce117c05246718ce768abeb7f8a00d53aea5
+          test "$(git hash-object qualification/ContentFrontierClosure.lean)" = 3bc7ee5fff04322396c0dd607d02e7ae3a2ada30
+          test "$(git hash-object qualification/AliasBoundedTransport.lean)" = 6284c96f9b3d6710895f700427cc93c3f0c9e367
+          test "$(git hash-object qualification/ContentComplete806.lean)" = f30746b0e76cc747f13c59d1a89970231ba13e17
+          test "$(git hash-object qualification/proposed-alias-806-library.patch)" = 3bab34ec391c3ba8f5b010a326a64397a465b5ff
+          # Review-only preview: exact proposed #806 library diff from 13668db891614e0a11ee616b4b3e9f195d10a8d0.
+          git apply --check qualification/proposed-alias-806-library.patch
+          git apply qualification/proposed-alias-806-library.patch
+          test "$(git hash-object L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean)" = b844fa1b3470ca64f27a0c9bd43e5fa6af677aac
+          git diff --check
+      - name: Install pinned Lean
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Actual native trace census
+        run: lake build Tests.Guards.Proofs.TraceSidesCensus
+      - name: Universal indicator closure and complete trace controls
+        run: |
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          for f in CloseKeyRoute TraceIndicatorRoute IndicatorCounterexample PropertySeqAtRoute PropertySequenceWitness PropertyRouteCarrier RepairedTraceCut PropertyOriginFold DoublePropertyWitness IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin CompactIndicatorWitness ContentFrontierClosure AliasBoundedTransport ContentComplete806; do
+            lean --root=qualification -o "qualification/$f.olean" "qualification/$f.lean" > "$f.log" 2>&1
+            cat "$f.log"
+            ! grep -q sorryAx "$f.log"
+          done
+          grep -F "left_missing_kind_refuted' depends on axioms" IndicatorKindClosure.log
+          grep -F "right_indicator_residue_refuted' depends on axioms" IndicatorKindClosure.log
+          grep -F "single_property_origin' depends on axioms" PropertySingleOrigin.log
+          grep -F "double_property_origin' depends on axioms" PropertyDoubleOrigin.log
+          grep -F "property_origin_complete' depends on axioms" PropertyDoubleOrigin.log
+          grep -F "indicator_frontier_origin_closed' depends on axioms" PropertyDoubleOrigin.log
+          grep -F "traceAll_of_content_and_key' depends on axioms" PropertyDoubleOrigin.log
+          grep -F "trace_both_compact_controls' depends on axioms" CompactIndicatorWitness.log
+          grep -F "content_left_residue_refuted' depends on axioms" ContentFrontierClosure.log
+          grep -F "content_owed_only_alias' depends on axioms" ContentFrontierClosure.log
+          grep -F "content_rest_iff_alias' depends on axioms" ContentFrontierClosure.log
+          grep -F "traceAll_of_alias_and_key' depends on axioms" ContentFrontierClosure.log
+          grep -F "alias_on_prop_transport_actual' depends on axioms" ContentComplete806.log
+          grep -F "sideContentRest_complete_806' depends on axioms" ContentComplete806.log
+          grep -F "traceAll_of_key_only_806' depends on axioms" ContentComplete806.log
