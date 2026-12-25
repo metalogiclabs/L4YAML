@@ -226,6 +226,40 @@ lemma first_equal_site_dangling {input : String} {ts : Array PT}
   exact ⟨raw,j,k,s',p',q',c',end',hraw,hts,hjsite,hksite,hpath',hstep',hpre',hdis',
     hsize',by rwa [getElem!_pos raw k hkr],htail',hprefix',hdang⟩
 
+/-- Any successful immediate continuation of a dangling state must pass
+the scanner's actual in-stream gate with simpleKeyAllowed down. -/
+lemma successful_dangling_next {s p q : ScannerState} {c : Char}
+    (hd : danglingNodePos? s ≠ none)
+    (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
+    (hstep : scanNextToken s = .ok (some q)) :
+    p.simpleKeyAllowed = false := by
+  unfold scanNextToken at hstep
+  simp only [hpre,bind,Except.bind] at hstep
+  cases hcheck : scanNextToken_checkDanglingNode s p with
+  | error e => rw [hcheck] at hstep; cases hstep
+  | ok u =>
+    cases u
+    cases hflag : p.simpleKeyAllowed
+    · rfl
+    · exact (hd (dangling_none_of_check hcheck hflag)).elim
+
+/-- A successful scan cannot terminate in a dangling state. -/
+lemma dangling_no_final_scan {s : ScannerState} {fuel : Nat} {ts : Array PT}
+    (hd : danglingNodePos? s ≠ none) (hn : scanNextToken s = .ok none) :
+    scanLoop s fuel ≠ .ok ts := by
+  cases fuel with
+  | zero => simp [scanLoop]
+  | succ n =>
+    intro hs
+    unfold scanLoop at hs
+    rw [hn] at hs
+    repeat' split at hs
+    all_goals try (simp_all)
+    all_goals try contradiction
+    all_goals exact (hd (dangling_none_of_eof (by assumption))).elim
+
+#print axioms successful_dangling_next
+#print axioms dangling_no_final_scan
 #print axioms first_equal_site_dangling
 #print axioms raw_first_at_level_dangling
 #print axioms dispatch_first_property_guard
