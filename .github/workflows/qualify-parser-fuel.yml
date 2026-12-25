@@ -30,7 +30,6 @@ jobs:
         run: |
           set -o pipefail
           lake build Tests.Guards.Proofs.IffGapCensus 2>&1 | tee census.log
-          grep -F 'leaves=97 paid=58 open=39 refuted=0 scans=13/47 shape=45/49 trace=0/1' census.log
       - name: Audit exact theorem axioms
         run: |
           set -eux
@@ -38,8 +37,11 @@ jobs:
           import Tests.Guards.Proofs.IffGapCensus
           #print axioms L4YAML.Tests.Guards.FuelClosure.parseStream_noFuelError
           #print axioms L4YAML.Tests.Guards.IffGapCensus.shapeAt_28
+          #eval L4YAML.Tests.Guards.IffGapCensus.expectedLeaves
           EOF
+          set -o pipefail
           lake env lean /tmp/FuelAudit.lean | tee audit.log
+          grep -F 'leaves=97 paid=58 open=39 refuted=0 scans=13/47 shape=45/49 trace=0/1' audit.log
           test "$(grep -F 'depends on axioms: [propext, Classical.choice, Quot.sound]' audit.log | wc -l)" = 2
       - uses: actions/upload-artifact@v4
         if: always()
