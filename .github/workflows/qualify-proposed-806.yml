@@ -1,4 +1,4 @@
-name: Verify narrowed common key route on proposed item 931
+name: Verify universal fresh key producers and cross-line parent witness
 on:
   push:
     branches: [proof/proposed-806-key-frontier]
@@ -51,6 +51,13 @@ jobs:
           test "$(git hash-object qualification/KeyDemandFrontier.lean)" = 4b70d1ac88eeb1df55a535929bb08c3059934b4c
           test "$(git hash-object qualification/KeySeqGate.lean)" = 1092854c17f708aa19ac1b7489edb282ad7dab59
           test "$(git hash-object qualification/KeyWhiteGate.lean)" = cace9af1767a2cf1fde9ac31da0500168041ba21
+          test "$(git hash-object qualification/FreshWhiteComplete.lean)" = 091cd53bba657fe53b485b501ff8fa1e73dc3a5b
+          test "$(git hash-object qualification/FinishedParkGate.lean)" = 385db2d94bae4bb96b6387a6b9aac5e3ff3855d6
+          test "$(git hash-object qualification/FlowMarkerGate.lean)" = de233230610b8cf83077ca735156df62ce3bb8e3
+          test "$(git hash-object qualification/FreshFlowComplete.lean)" = 19f4a0ffe64f1dbf96dbd9505eebe6a82f885823
+          test "$(git hash-object qualification/FutureKeyOrigin.lean)" = 54f921b4e5020b639e978f9bf705f4dd042c84f8
+          test "$(git hash-object qualification/InheritedPropertyGate.lean)" = fe3f60f17fc05031cdd4d198e0f10dafc4b2e68f
+          test "$(git hash-object qualification/CrossLineParentProperty.lean)" = 19b19f190e4d5da7bed79bae47b812ccce2a0d9f
           # Review-only preview: exact proposed #806 library diff from 13668db891614e0a11ee616b4b3e9f195d10a8d0.
           git apply --check qualification/proposed-alias-806-library.patch
           git apply qualification/proposed-alias-806-library.patch
@@ -65,7 +72,7 @@ jobs:
       - name: Verify trace closure and exact narrowed key-demand theorem
         run: |
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in CloseKeyRoute TraceIndicatorRoute IndicatorCounterexample PropertySeqAtRoute PropertySequenceWitness PropertyRouteCarrier RepairedTraceCut PropertyOriginFold DoublePropertyWitness IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin CompactIndicatorWitness ContentFrontierClosure AliasBoundedTransport ContentComplete806 KeyDemandFrontier KeySeqGate KeyWhiteGate; do
+          for f in CloseKeyRoute TraceIndicatorRoute IndicatorCounterexample PropertySeqAtRoute PropertySequenceWitness PropertyRouteCarrier RepairedTraceCut PropertyOriginFold DoublePropertyWitness IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin CompactIndicatorWitness ContentFrontierClosure AliasBoundedTransport ContentComplete806 KeyDemandFrontier KeySeqGate KeyWhiteGate FreshWhiteComplete FinishedParkGate FlowMarkerGate FreshFlowComplete FutureKeyOrigin InheritedPropertyGate CrossLineParentProperty; do
             lean --root=qualification -o "qualification/$f.olean" "qualification/$f.lean" > "$f.log" 2>&1
             cat "$f.log"
             ! grep -q sorryAx "$f.log"
@@ -98,3 +105,12 @@ jobs:
           grep -F "content_demand_route_reduced' depends on axioms" KeySeqGate.log
           grep -F "close_demand_route_reduced' depends on axioms" KeySeqGate.log
           grep -F "demanded_white_run_fresh' depends on axioms" KeyWhiteGate.log
+          grep -F "fresh_content_demand_not_owed' depends on axioms" FinishedParkGate.log
+          grep -F "fresh_content_key_carrier' depends on axioms" FinishedParkGate.log
+          grep -F "fresh_flow_open_not_owed' depends on axioms" FreshFlowComplete.log
+          grep -F "owed_close_not_fresh' depends on axioms" FreshFlowComplete.log
+          grep -F "future_fresh_property_clear' depends on axioms" FutureKeyOrigin.log
+          grep -F "inherited_prep_origin' depends on axioms" InheritedPropertyGate.log
+          grep -F "first_actual_clear' depends on axioms" CrossLineParentProperty.log
+          grep -F "global_full_not_line_full' depends on axioms" CrossLineParentProperty.log
+          grep -F "actual_trace' depends on axioms" CrossLineParentProperty.log
