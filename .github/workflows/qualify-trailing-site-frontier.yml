@@ -1,7 +1,7 @@
-name: Qualify ordered token lines and root pending start
+name: Qualify exact three-shape parser frontier
 on:
   push:
-    branches: [proof/ordered-lines-root-start]
+    branches: [proof/three-shape-frontier]
 permissions:
   contents: read
 jobs:
@@ -35,6 +35,9 @@ jobs:
           test "$(git hash-object qualification/OwedSeedClosure.lean)" = a25ace9dc346bf343f77bc0acc954049ccf218ed
           test "$(git hash-object qualification/OwedRootClosure.lean)" = 9f4389f90b7b4b634cc92520e80ade3d200fcaa3
           test "$(git hash-object qualification/RootRewindProbe.lean)" = 290f396180ba16df9e4a5812f92b822e5a78715a
+          test "$(git hash-object qualification/FlowCloseProbe.lean)" = 644ccd1ed1f4c772c86a73c0360334ffc460e2c2
+          test "$(git hash-object qualification/FlowCloseReduction.lean)" = 177d6d412a07b0fa569467687dba4e7c8d17bded
+          test "$(git hash-object qualification/ShapeFrontierAll.lean)" = d13b282f2185f9eb3fe2801e5d9d0c8e89137eb1
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
@@ -45,7 +48,7 @@ jobs:
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect TopDepthBasis TopKeyTransport TopBlockClosure TopBlockPayer TokenLines OwedSeedClosure OwedRootClosure; do
+          for f in S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect TopDepthBasis TopKeyTransport TopBlockClosure TopBlockPayer TokenLines OwedSeedClosure OwedRootClosure FlowCloseReduction ShapeFrontierAll; do
             lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
             ! grep -q sorryAx "$f.log"
           done
@@ -69,6 +72,9 @@ jobs:
           grep -F "root_cursor' depends on axioms: [propext, Classical.choice, Quot.sound]" OwedRootClosure.log
           grep -F "start_behind_root' depends on axioms: [propext, Classical.choice, Quot.sound]" OwedRootClosure.log
           grep -F "start_behind_root_prefix' depends on axioms" OwedRootClosure.log
+          grep -A 2 -F "expectedToken_unraised' depends on axioms" FlowCloseReduction.log
+          grep -F "shape27_from_closers' depends on axioms: [propext, Classical.choice, Quot.sound]" ShapeFrontierAll.log
+          grep -F "all_three_shapes' depends on axioms" ShapeFrontierAll.log
       - name: Replay native boundary and block-flow distinguishing controls
         run: |
           set -euo pipefail
@@ -83,6 +89,8 @@ jobs:
           grep -F "inputs=98304 successful=27764 unordered=0" TokenLineProbe.log
           lean --root=qualification -DautoImplicit=false --run qualification/RootRewindProbe.lean | tee RootRewindProbe.log
           grep -F "inputs=152 pending=98 refuted=0" RootRewindProbe.log
+          lean --root=qualification -DautoImplicit=false --run qualification/FlowCloseProbe.lean | tee FlowCloseProbe.log
+          grep -F "inputs=102400 successful=29032 opens=5793 refuted=0" FlowCloseProbe.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
