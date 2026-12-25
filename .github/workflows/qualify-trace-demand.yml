@@ -1,0 +1,59 @@
+name: Universal colon and exact residual trace demand
+on:
+  push:
+    branches: [proof/trace-demand-qualification]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact landed base and candidate identity
+        run: |
+          git merge-base --is-ancestor c765ef0cf25f48f461e10c2f65f2102efce4e338 HEAD
+          git diff --exit-code c765ef0cf25f48f461e10c2f65f2102efce4e338 HEAD -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
+          git apply --check qualification/colon-803.patch
+          git apply qualification/colon-803.patch
+          cp qualification/TraceColonRest.lean Tests/Guards/Proofs/TraceColonRest.lean
+          test "$(git hash-object L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean)" = 9616e86de67a71343a2957c0e637a154cb50e4c8
+          test "$(git hash-object Tests/AdversarialInstantiation.lean)" = 7a48c99eee7fa6bdf570506a8e5709e74835fa4c
+          test "$(git hash-object Tests/AdversarialInstantiation/FoldStep.lean)" = e7ced49b6456a118172835a419091810c284263f
+          test "$(git hash-object Tests/Guards/Proofs/TraceColonRest.lean)" = 160255af9fc99d017ca8fbbee25fa3badb709134
+          test "$(git hash-object Tests/Guards/Proofs/TraceSidesCensus.lean)" = 54a681f9857cc3c567e0e1a75a30a5ff3ea5a935
+          test "$(git hash-object Tests/Guards/Proofs/ExplicitRoutePrice.lean)" = 1668bb61c25bc3370657682e90267bab92522228
+          test "$(git hash-object Tests/Guards/Proofs/DispatchPrice.lean)" = 2cd022f9e91831f75724fc05c8c7cb436717b6df
+          test "$(git hash-object qualification/CloseKeyRoute.lean)" = d0916582417bba2a805b4a3af35473afff2ec995
+          test "$(git hash-object qualification/CloseKeyDemandSweep.lean)" = 8c3bc98d12136551fa14444c498cc14aa25c0fd5
+          git diff --check
+      - name: Install pinned Lean
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Actual guards, universal colon proof and exact residual equivalence
+        run: |
+          lake build Tests.Guards.Proofs.TraceSidesCensus Tests.Guards.Proofs.ExplicitRoutePrice Tests.Guards.Proofs.DispatchPrice
+          lake env lean qualification/ColonAudit.lean > colon-audit.log 2>&1
+          cat colon-audit.log
+          ! grep -q sorryAx colon-audit.log
+          grep -F 'sides=25 paid=20 open=5' colon-audit.log
+          lake env lean --root=qualification -o qualification/CloseKeyRoute.olean qualification/CloseKeyRoute.lean > residual-audit.log 2>&1
+          cat residual-audit.log
+          ! grep -q sorryAx residual-audit.log
+      - name: Native held-count scanner demand sweep
+        run: |
+          LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)" lean --root=qualification qualification/CloseKeyDemandSweep.lean
+      - name: Reconcile both new upstream merges with actual native regression
+        run: |
+          lake build Tests.AdversarialInstantiation Tests.AdversarialInstantiation.FoldStep Tests.Guards.Proofs.BlockBareWalk Tests.Guards.Proofs.OwedAliasRest
+      - name: Whole repository native build
+        run: |
+          lake build
+      - name: Native test executables
+        run: |
+          lake run run-all-tests
+          lake exe suiterunner
+          lake exe eventscore
