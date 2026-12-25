@@ -9,20 +9,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        gate: [trace-witness, adversarial-regression]
+        gate: [adversarial-regression]
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
       - name: Apply exact measured patch
         run: |
-          test "$(git rev-parse HEAD^)" = e6aedb49e7f92dfdd8777dde26a565cdacdab76e
+          git merge-base --is-ancestor e6aedb49e7f92dfdd8777dde26a565cdacdab76e HEAD
+          git diff --exit-code e6aedb49e7f92dfdd8777dde26a565cdacdab76e HEAD -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json
           git apply --check qualification/right-colon-regression.patch
           git apply qualification/right-colon-regression.patch
           test "$(git hash-object L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean)" = e33868677f919807b7599bfe259c8a0d85e65837
-          test "$(git hash-object Tests/AdversarialInstantiation.lean)" = 0c3a3e10c044528b0016e7ba7a9f3ca86b3b6662
+          test "$(git hash-object Tests/AdversarialInstantiation.lean)" = cb5c3e3d933c056df6893d68a5a481a639727cb9
           test "$(git hash-object Tests/AdversarialInstantiation/FoldStep.lean)" = e7ced49b6456a118172835a419091810c284263f
           git diff --check
       - name: Install pinned Lean
@@ -40,4 +41,6 @@ jobs:
       - name: Adversarial guard and trace-side census
         if: matrix.gate == 'adversarial-regression'
         run: |
+          lake build L4YAML Tests.TraceEnum L4YAML.Proofs.Scanner.KeySlot L4YAML.Proofs.Scanner.PropsAdjacent L4YAML.Proofs.Serialization.TraceOf.UniqueStream
+          lake env lean qualification/ReplayRemainingColon.lean
           lake build Tests.AdversarialInstantiation Tests.AdversarialInstantiation.FoldStep Tests.Guards.Proofs.TraceSidesCensus

@@ -442,7 +442,55 @@ index 796f9f1..e338686 100644
    P757.tally ['a', ':', '-', ' ', '\n', '\t', '|', '#'] == []
  #guard tabLandings "\t[]" == (1, 0) && tabLandings "a:\n \t[b]" == (1, 0) &&
    tabLandings "-\n \ta" == (1, 0) && tabLandings "a: b" == (0, 0) &&
-@@ -55607,9 +55614,9 @@
+@@ -40374,10 +40381,10 @@
+   [("aheadRest | `PropOwed` at the next step", 4, 0),
+     ("aheadRest | no inherited key's `:` behind the next step: no `:` next", 118, 21),
+     ("aheadRest | no next step", 1036, 579), ("aheadRest | the next step leaves the key allowed", 80, 52),
+-    ("aheadRest | the property's `KeyOwed` refuted", 4, 0), ("colonRest | STOP behind no node", 1, 0),
++    ("aheadRest | the property's `KeyOwed` refuted", 4, 0),
+     ("colonRest | behind a node, right of the top level", 580, 44),
+     ("colonRest | behind no node, at or left of the top level", 16, 0),
+-    ("colonRest | behind no node, right of the top level", 181, 160),
++    ("colonRest | behind no node, right of the top level", 182, 160),
+     ("contentRest | at or left of the top level: on an open level's column", 8, 171),
+     ("contentRest | right: a body", 4800, 92), ("contentRest | right: a property behind a run", 24, 0),
+     ("contentRest | right: a property behind one of its kind", 0, 21),
+@@ -40405,14 +40412,7 @@
+ -- `contentRest` in refused ones, `key`, `aheadRest`, `closeKeyRest` nowhere (item 911: `: !⏎!`, `- !⏎!`,
+ -- `? !⏎!` left `contentRest`, the second property the scanner's dangling node)
+ #guard openSideStops 6 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+-  [("?\n :", true, true, ["colonRest | STOP behind no node"]), (": !\n-", true, true, ["indicatorRest | STOP"]),
+-    ("? \n :", true, true, ["colonRest | STOP behind no node"]), ("? !\n-", true, true, ["indicatorRest | STOP"]),
+-    ("?\n- :", true, true, ["colonRest | STOP behind no node"]),
+-    ("?\n : ", true, true, ["colonRest | STOP behind no node"]),
+-    ("?\n :\n", true, true, ["colonRest | STOP behind no node"]),
+-    ("?\n  :", true, true, ["colonRest | STOP behind no node"]),
+-    ("?\n\n :", true, true, ["colonRest | STOP behind no node"]),
+-    ("\n?\n :", true, true, ["colonRest | STOP behind no node"])]  -- item 917: `!⏎! a` left `contentRest`
++  [ (": !\n-", true, true, ["indicatorRest | STOP"]), ("? !\n-", true, true, ["indicatorRest | STOP"])]
+ -- … behind a prefix, strings up to 4 characters more: behind the `:` of a `?` of an earlier line all six stop,
+ -- five of them at accepted inputs (`?⏎: a:`, `?⏎: []:`, `?⏎: ! a:`); behind `--- ` none.  Item 896: the explicit
+ -- `:` is an entry park, and behind it the two rows of `a: ` are left
+@@ -40421,7 +40421,7 @@
+ #guard openSideStopsBehind "a: " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+   [("indicatorRest | STOP", 18, 0, "a: !\n-")]  -- item 911: `contentRest`'s 31 of `!⏎!` left
+ #guard openSideStopsBehind "a: b\n" 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+-  [("colonRest | STOP behind no node", 1, 0, "a: b\n?\n :")]  -- item 917: `contentRest`'s 12 of `a: b⏎&a !` left
++  []  -- validation-derived key retention serves the nested empty-key `:`
+ #guard openSideStopsBehind "- - " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+   []  -- item 912: `contentRest`'s 81 behind a dedent (`- - !⏎a`) left
+ #guard openSideStopsBehind "--- " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] == []
+@@ -40445,8 +40445,7 @@
+ #guard openSideParksBehind "a:\n  ?\n  : " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+   ([], 13805, 13805)  -- item 912: `contentRest`'s 4 + 77 behind a dedent left
+ #guard openSideParksBehind "? ?\n  : " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+-  ([("colonRest | STOP behind no node", 98, 157, 250, "? ?\n  : - :")],
+-    13563, 13813)  -- item 912: `contentRest`'s 4 + 77 behind a dedent left
++  ([], 13813, 13813)  -- item 912: `contentRest`'s 4 + 77 behind a dedent left
+ -- … off that park (the `:`'s content on a later line; a flow key's `:`) no row is on it
+ #guard openSideParksBehind "? a\n:\n  " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+   ([("indicatorRest | STOP", 18, 0, 0, "? a\n:\n  !\n-")], 0, 0)
+@@ -55607,9 +55606,9 @@
  #guard P886.tally ((P879.pop 5).map ("? a\n" ++ ·)) == ((103, 0, 0, 312), (18, 0, 0, 179))
  #guard P886.tally ((P879.pop 5).map ("- ? a\n  " ++ ·)) == ((53, 0, 0, 233), (35, 0, 0, 200))
  -- the walk's stops at accepted strings stood at 11, 20, 16; with `P165.entryLastB` widened by the candidate
@@ -455,7 +503,7 @@ index 796f9f1..e338686 100644
  #guard P886.hist ((P879.pop 5).map ("- ? a\n  " ++ ·)) == [("clear", 469)]
  /-! ### Item 896: the stamp behind a block `:`, instantiated before its proof
  
-@@ -55739,8 +55746,8 @@
+@@ -55739,8 +55738,8 @@
  #guard (P901.pop 5).length == 23405 && ((P901.pop 5).filter P737.parses).length == 12540 &&
    ((P901.popF 5).filter P737.parses).length == 6401
  #guard P901.stops (P901.pop 5) ==
