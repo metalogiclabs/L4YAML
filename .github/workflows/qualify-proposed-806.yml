@@ -1,4 +1,4 @@
-name: Proof preview of sole key-demand frontier with proposed item 931
+name: Verify narrowed common key route on proposed item 931
 on:
   push:
     branches: [proof/proposed-806-key-frontier]
@@ -48,6 +48,7 @@ jobs:
           test "$(git hash-object qualification/AliasBoundedTransport.lean)" = 6284c96f9b3d6710895f700427cc93c3f0c9e367
           test "$(git hash-object qualification/ContentComplete806.lean)" = f30746b0e76cc747f13c59d1a89970231ba13e17
           test "$(git hash-object qualification/proposed-alias-806-library.patch)" = 3bab34ec391c3ba8f5b010a326a64397a465b5ff
+          test "$(git hash-object qualification/KeyDemandFrontier.lean)" = 4b70d1ac88eeb1df55a535929bb08c3059934b4c
           # Review-only preview: exact proposed #806 library diff from 13668db891614e0a11ee616b4b3e9f195d10a8d0.
           git apply --check qualification/proposed-alias-806-library.patch
           git apply qualification/proposed-alias-806-library.patch
@@ -59,10 +60,10 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Actual native trace census
         run: lake build Tests.Guards.Proofs.TraceSidesCensus
-      - name: Universal indicator closure and complete trace controls
+      - name: Verify trace closure and exact narrowed key-demand theorem
         run: |
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in CloseKeyRoute TraceIndicatorRoute IndicatorCounterexample PropertySeqAtRoute PropertySequenceWitness PropertyRouteCarrier RepairedTraceCut PropertyOriginFold DoublePropertyWitness IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin CompactIndicatorWitness ContentFrontierClosure AliasBoundedTransport ContentComplete806; do
+          for f in CloseKeyRoute TraceIndicatorRoute IndicatorCounterexample PropertySeqAtRoute PropertySequenceWitness PropertyRouteCarrier RepairedTraceCut PropertyOriginFold DoublePropertyWitness IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin CompactIndicatorWitness ContentFrontierClosure AliasBoundedTransport ContentComplete806 KeyDemandFrontier; do
             lean --root=qualification -o "qualification/$f.olean" "qualification/$f.lean" > "$f.log" 2>&1
             cat "$f.log"
             ! grep -q sorryAx "$f.log"
@@ -82,3 +83,12 @@ jobs:
           grep -F "alias_on_prop_transport_actual' depends on axioms" ContentComplete806.log
           grep -F "sideContentRest_complete_806' depends on axioms" ContentComplete806.log
           grep -F "traceAll_of_key_only_806' depends on axioms" ContentComplete806.log
+          grep -F "content_demand_same_line' depends on axioms" KeyDemandFrontier.log
+          grep -F "close_demand_landing' depends on axioms" KeyDemandFrontier.log
+          grep -F "remaining_key_demand_iff_route' depends on axioms" KeyDemandFrontier.log
+          grep -F "traceAll_of_route_only' depends on axioms" KeyDemandFrontier.log
+          awk "/traceAll_of_key_only_806' depends on axioms:/{f=1; sub(/^.*depends on axioms: /,\"\")} f {print; if (/\\]/) exit}" ContentComplete806.log > prior.axioms
+          awk "/traceAll_of_route_only' depends on axioms:/{f=1; sub(/^.*depends on axioms: /,\"\")} f {print; if (/\\]/) exit}" KeyDemandFrontier.log > final.axioms
+          test -s prior.axioms
+          test -s final.axioms
+          diff -u prior.axioms final.axioms
