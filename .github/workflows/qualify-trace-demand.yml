@@ -36,10 +36,17 @@ jobs:
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      # Continuation of exact-source run 51733684845: the native build, guards, proof and regression stages passed there.
-      - name: Native test executables
+      # Exact-source continuation: run 51745358034 completed all 24 Lean test binaries and the HTML report.
+      # Its extra native suiterunner invocation could not spawn tryparse. Build the actual CLI prerequisite.
+      - name: Build native corpus executables and prerequisites
+        id: corpusbuild
         run: |
-          mkdir -p docs/reports
-          lake run run-all-tests -- docs/reports
-          lake exe suiterunner
-          lake exe eventscore
+          lake build tryparse suiterunner eventscore
+          test -x .lake/build/bin/tryparse
+          test -x .lake/build/bin/suiterunner
+          test -x .lake/build/bin/eventscore
+      - name: Native parser corpus
+        run: .lake/build/bin/suiterunner
+      - name: Native event score
+        if: ${{ !cancelled() && steps.corpusbuild.outcome == 'success' }}
+        run: .lake/build/bin/eventscore
