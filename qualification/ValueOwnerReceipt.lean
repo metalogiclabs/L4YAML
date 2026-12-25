@@ -78,7 +78,8 @@ lemma key_col_le_value_indent {input : String} {ts : Array PT}
       scanValue (adOf pre) = .ok out ∧ pre.inFlow = false ∧
       j+1 = out.tokens.size ∧ out.tokens[j]? = some v ∧
       Tail out end_ ∧ end_.tokens.toList <+: raw.toList ∧
-      (p.peekPos?.getD {offset:=0,line:=0,col:=0}).col ≤ out.currentIndent := by
+      (p.peekPos?.getD {offset:=0,line:=0,col:=0}).col ≤ out.currentIndent ∧
+      ∃ e ∈ out.indents, e.column = ((p.peekPos?.getD {offset:=0,line:=0,col:=0}).col : Int) ∧ e.column ≥ 0 := by
   obtain ⟨hqt,_,hzq⟩ := key_span ht hp hz hk
   have hqi := pos_lt_of_peek hv
   have hqi' : q.pos < ts.size := by rwa [←hqt]
@@ -104,7 +105,7 @@ lemma key_col_le_value_indent {input : String} {ts : Array PT}
     simpa using (List.mem_of_mem_drop he)
   have hbound := (scanBundle_of_prefix hpathOut).mono.le_currentIndent e hmem
   rw [hcol] at hbound
-  exact ⟨raw,j,v,s,pre,out,c,end_,hraw,hts,hj,hvget,hvv,hpath,hstep,hpre,hc,hscan,hf,hjlast,hqvget,htail,hprefix,hbound⟩
+  exact ⟨raw,j,v,s,pre,out,c,end_,hraw,hts,hj,hvget,hvv,hpath,hstep,hpre,hc,hscan,hf,hjlast,hqvget,htail,hprefix,hbound,e,hmem,hcol,by rw [hcol]; omega⟩
 
 #print axioms key_col_le_value_indent
 #print axioms value_owner_cut
