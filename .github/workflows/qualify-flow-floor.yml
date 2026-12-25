@@ -105,7 +105,7 @@ jobs:
           test "$(git hash-object qualification/PropertyParkRefutation.lean)" = f650a7799665fcad225098d5863bc3110bf50ba1
           test "$(git hash-object qualification/FirstPropertyClosure.lean)" = e139d48d79a6858d87821dfdf1eb4af8555a4ba1
           test "$(git hash-object qualification/SecondPropertyClosure.lean)" = 8296ce53d8ddb93100bca30098fec9cd7abf49e4
-          test "$(git hash-object qualification/RootBoundaryGuards.lean)" = 3569c73b2b1331fba47dd88430a8c6c966a87fb8
+          test "$(git hash-object qualification/RootBoundaryGuards.lean)" = 0a05dbde46404d47fdf1ed349532cb07d8af7c2e
           test "$(git hash-object qualification/BoundaryOnlyFrontier.lean)" = ba72a3c1031de97de1761f483dcd881b426a25eb
           test "$(git hash-object qualification/FocusedBoundaryProbe.lean)" = 8f5668222b18e32d4f381b0605fd7436d34241e5
       - name: Install pinned Lean
@@ -196,6 +196,7 @@ jobs:
           grep -F "dangling_property_content' depends on axioms:" DanglingContentRelay.log.flat
           grep -F "first_property_strict' depends on axioms" FirstPropertyClosure.log.flat
           grep -F "property_sites_universal' depends on axioms" SecondPropertyClosure.log.flat
+          grep -F "root_complete_next' depends on axioms" RootBoundaryGuards.log.flat
           grep -F "root_unwind_dispatch' depends on axioms: [propext, Classical.choice, Quot.sound]" RootBoundaryGuards.log.flat
           grep -F "root_complete_break_structural' depends on axioms: [propext, Classical.choice, Quot.sound]" RootBoundaryGuards.log.flat
           grep -F "last_two_from_node' depends on axioms" BoundaryOnlyFrontier.log.flat
