@@ -1,5 +1,6 @@
 import Lean
 import Tests.Guards.Proofs.IffGapCensus
+import Tests.Guards.Proofs.ContentRestPaid
 
 /-!
 # The sides of the `trace` leaf (item 790)
@@ -121,10 +122,15 @@ lemma flowOpenReal_all : SideAll SideOpenReal := fun input _ _ _ => sideOpenReal
 /-- `SideOpenRest` at every input (item 866): the base open under its park's floor behind a property is a key only. -/
 lemma flowOpenRest_all : SideAll SideOpenRest := fun input _ _ _ => sideOpenRest input
 
+/-- The exact content side, paid at every input; item 931's transports and the remaining
+left/right alternatives are discharged on the actual scan. -/
+lemma contentRest_all : SideAll SideContentRest :=
+  fun input _ _ _ => L4YAML.Tests.Guards.Proofs.ContentRestPaid.sideContentRest input
+
 /-- `(side, the declaration whose type is `SideAll` of the side's statement)`. -/
 def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("directive", ``directive_all),
   ("closeAhead", ``closeAhead_all), ("closeKeyValue", ``closeKeyValue_all), ("flowOpenProp", ``flowOpenProp_all),
-  ("flowOpenNode", ``flowOpenNode_all), ("contentNode", ``contentNode_all),
+  ("flowOpenNode", ``flowOpenNode_all), ("contentNode", ``contentNode_all), ("contentRest", ``contentRest_all),
   ("indicatorNode", ``indicatorNode_all), ("colonNodeBreak", ``colonNodeBreak_all),
   ("colonKeySide", ``colonKeySide_all), ("colonExplicit", ``colonExplicit_all),
   ("colonLine", ``colonLine_all), ("colonNoKey", ``colonNoKey_all),
@@ -132,7 +138,7 @@ def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("dir
   ("flowOpenReal", ``flowOpenReal_all), ("flowOpenRest", ``flowOpenRest_all)]
 
 def expectedSides : String :=
-  "sides=25 paid=19 open=6 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,aheadValue,aheadSeq,aheadRest,flowOpenProp,flowOpenNode,flowOpenReal,flowOpenRest,closeLine,closeKeyValue,closeKeySeq,closeKeyRest,closeAhead]"
+  "sides=25 paid=20 open=5 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,aheadValue,aheadSeq,aheadRest,flowOpenProp,flowOpenNode,flowOpenReal,flowOpenRest,closeLine,closeKeyValue,closeKeySeq,closeKeyRest,closeAhead]"
 
 run_cmd do
   let env ← getEnv

@@ -114,4 +114,47 @@ def seen (rs : List String) := (tally rs).filter fun e => e.2.1 != 0
 -- Steps behind more than two placeholders stay owed; no scan of these populations has one.
 #guard (P926.pop ++ P918.pop2 ++ extra).all fun r => (rows r).all fun x => x.1 != 0 || (x.2.2.2.1 == x.2.2.2.2)
 
+/-- Item 934: both transports on actual successful depth-zero content steps right of a level.
+The left readings are the last real properties before preprocessing; the right readings are
+the existing deciders for PropExcess and AliasOnProp. The last component counts tokens appended
+during preprocessing. The rows overapproximate BaseStep (they do not decide TFrames0). -/
+def transportRows (r : String) : List (Bool × Bool × Bool × Bool × Nat) := Id.run do
+  let mut s := scanSeed r
+  let mut out := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      match scanNextToken_preprocess s with
+      | .ok (some (p,c)) =>
+        if s.flowLevel == 0 && t.flowLevel == 0 && P287.contentArmB s c &&
+            decide (p.currentIndent < (p.col : Int)) then
+          out := out ++ [(P281.propLastB s && P287.fullB s && (c == '&' || c == '!'),
+            P287.propExcessB s p c, P281.propLastB s && c == '*', P287.aliasOnPropB s p c,
+            p.tokens.size - s.tokens.size)]
+      | _ => pure ()
+      s := t
+    | _ => fuel := 0
+  return out
+
+/-- (input class, full hypotheses, full refuters, alias hypotheses, alias refuters,
+alias with no token growth, alias with two extra tokens, alias with other growth). -/
+def transportTally (rs : List String) : List (Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat) :=
+  let xs := rs.flatMap fun r => let k := P869.cls r; (transportRows r).map fun x => (k,x)
+  [0,1,2].map fun k =>
+    let ys := (xs.filter (·.1 == k)).map (·.2)
+    (k, (ys.filter (·.1)).length, (ys.filter fun y => y.1 && !y.2.1).length,
+      (ys.filter (·.2.2.1)).length, (ys.filter fun y => y.2.2.1 && !y.2.2.2.1).length,
+      (ys.filter fun y => y.2.2.1 && y.2.2.2.2 == 0).length,
+      (ys.filter fun y => y.2.2.1 && y.2.2.2.2 == 2).length,
+      (ys.filter fun y => y.2.2.1 && y.2.2.2.2 != 0 && y.2.2.2.2 != 2).length)
+
+-- No refuters of either exact transport. The alias readings have two extra
+-- reservation slots in these populations; the proof also covers zero.
+#guard transportTally P918.pop2 ==
+  [(0, 88, 0, 99, 0, 0, 99, 0), (1, 0, 0, 0, 0, 0, 0, 0), (2, 2656, 0, 0, 0, 0, 0, 0)]
+#guard transportTally P926.pop ==
+  [(0, 3090, 0, 720, 0, 0, 720, 0), (1, 0, 0, 0, 0, 0, 0, 0), (2, 9965, 0, 0, 0, 0, 0, 0)]
+
 end Tests.AdversarialInstantiation.P931
