@@ -329,8 +329,67 @@ lemma origins_of_prefix {input : String} {s : ScannerState} (path : ScanPrefix i
   | seed => exact origins_seed input
   | step prev h ih => exact origins_step prev ih h
 
+
+lemma resolution_at_entry {p q : ScannerState} (hf : p.inFlow = true) (ho : Origin p.tokens p.simpleKey)
+    (hv : scanValue p = .ok q)
+    (hp : (scanValueClearKey p).simpleKey.possible = true) :
+    p.tokens[p.simpleKey.tokenIndex-1]!.val.opensFlowEntry = true := by
+  have hkey := scanValueClearKey_keeps p hp
+  have hposs : p.simpleKey.possible = true := by rwa [hkey] at hp
+  obtain ⟨hidx,hsize,hh⟩ := ho hposs
+  rcases hh with he | he
+  · exact he
+  · have hi : p.simpleKey.tokenIndex-1 < p.tokens.size := by omega
+    have htok := scanValueClearKey_preserves_tokens p
+    have hfl : (scanValueClearKey p).inFlow = true := by
+      unfold ScannerState.inFlow
+      rwa [L4YAML.Proofs.EmitterScannability.scanValueClearKey_preserves_flowLevel]
+    have hslot : ∃ tok, (scanValueClearKey p).tokens[(scanValueClearKey p).simpleKey.tokenIndex-1]? = some tok ∧ tok.val = .value := by
+      rw [htok,hkey,Array.getElem?_eq_getElem hi]
+      exact ⟨p.tokens[p.simpleKey.tokenIndex-1],rfl,by rwa [getElem!_pos p.tokens _ hi] at he⟩
+    exact (scanValueValidate_not_ok_of_layout hfl hp (by rwa [hkey]) hslot () (scanValue_ok_validate_ok hv)).elim
+
+/-- Any retroactive key created by a flow colon was reserved at an entry
+boundary, never after a completed value or after a value marker. -/
+lemma retro_key_origin {p q : ScannerState} (hf : p.inFlow = true) (ho : Origin p.tokens p.simpleKey)
+    (hk : AllKeysPlaceholderInv p) (hv : scanValue p = .ok q)
+    (j : Nat) (hj : j < p.tokens.size)
+    (hph : p.tokens[j]!.val = .placeholder)
+    (hkey : q.tokens[j]!.val = .key) :
+    j = p.simpleKey.tokenIndex+1 ∧ 0 < p.simpleKey.tokenIndex ∧
+    p.tokens[p.simpleKey.tokenIndex-1]!.val.opensFlowEntry = true ∧
+    q.tokens[p.simpleKey.tokenIndex-1]!.val = p.tokens[p.simpleKey.tokenIndex-1]!.val ∧
+    q.tokens[p.simpleKey.tokenIndex]!.val = .placeholder := by
+  have htok := (scanValue_inFlow_facts hf hv).1
+  have hkc : (scanValueClearKey p).inFlow = true := by
+    unfold ScannerState.inFlow
+    rwa [L4YAML.Proofs.EmitterScannability.scanValueClearKey_preserves_flowLevel]
+  rcases scanValuePrepare_inFlow_tokens hkc with ⟨hfalse,hprep⟩ | ⟨htrue,hprep⟩
+  · rw [htok,hprep,scanValueClearKey_preserves_tokens] at hkey
+    rw [push_getElem!_below _ hj,hph] at hkey
+    cases hkey
+  · have he := scanValueClearKey_keeps p htrue
+    have hposs : p.simpleKey.possible = true := by rwa [he] at htrue
+    obtain ⟨hidx,hsize,_⟩ := ho hposs
+    have hhead := resolution_at_entry hf ho hv htrue
+    rw [hprep,scanValueClearKey_preserves_tokens,he] at htok
+    have hjEq : j = p.simpleKey.tokenIndex+1 := by
+      by_cases heq : j = p.simpleKey.tokenIndex+1
+      · exact heq
+      · rw [htok,push_getElem!_below _ (by simpa only [Array.size_setIfInBounds] using hj),
+          setIfInBounds_getElem!_ne (by omega),hph] at hkey
+        cases hkey
+    refine ⟨hjEq,hidx,hhead,?_,?_⟩
+    · rw [htok,push_getElem!_below _ (by simp [Array.size_setIfInBounds]; omega),
+        setIfInBounds_getElem!_ne (by omega)]
+    · rw [htok,push_getElem!_below _ (by simp [Array.size_setIfInBounds]; omega),
+        setIfInBounds_getElem!_ne (by omega),getElem!_pos p.tokens _ (by omega)]
+      exact (hk.1 hposs).2.2.1 (by omega)
+
 #print axioms ready_tail_of_prefix
 #print axioms origins_transfer
 #print axioms origin_pre
 #print axioms origins_of_prefix
+#print axioms resolution_at_entry
+#print axioms retro_key_origin
 end L4YAML.Tests.Guards.FlowKeyOrigin

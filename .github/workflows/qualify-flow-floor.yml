@@ -1,7 +1,7 @@
-name: Qualify universal flow node delimiter
+name: Qualify universal flow-key placement
 on:
   push:
-    branches: [proof/universal-flow-node-delimiter]
+    branches: [proof/universal-flow-key-placement]
 permissions:
   contents: read
 jobs:
@@ -48,17 +48,23 @@ jobs:
           test "$(git hash-object qualification/FlowNodeFollower.lean)" = 3ccd8057142ff3f37e66ca418ffbeaab2ac5262a
           test "$(git hash-object qualification/FlowPropertyLayout.lean)" = 56dd01dd4a8b070b67db5f6cf34af5cc69b71f4f
           test "$(git hash-object qualification/FlowPropertyTransport.lean)" = d96bb6cb06b30d699d0c90cf0bdb79711e136d67
+          test "$(git hash-object qualification/FlowEntryReduction.lean)" = a70b864d30dc109168bec6de7ddc76df172e3a2b
+          test "$(git hash-object qualification/FlowKeyOrigin.lean)" = a1f5333ab36ca90644ba04a8b57199f1a74aa5de
+          test "$(git hash-object qualification/FlowKeyCarrier.lean)" = 779080f64b5c4ee72543727ac857553ca820961a
+          test "$(git hash-object qualification/FlowKeyPrevious.lean)" = 5568026737bd2c580f41d85837ab2ffad2cf3b2f
+          test "$(git hash-object qualification/FlowNodeNoKey.lean)" = 53a4fbc270e1021fbfad01beb7e677c8638385af
+          test "$(git hash-object qualification/FlowEntryProbe.lean)" = c6304812158c622c672c4306338bb210b964f33d
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Build actual dependencies
-        run: lake build Tests.Guards.Proofs.PositionalStepAssembly Tests.Guards.Proofs.OwedHere Tests.Guards.Proofs.IffGapCensus L4YAML.Proofs.Scanner.DocStartLiveInv L4YAML.Proofs.Scanner.FlowReplay Tests.Guards.Proofs.OwedStart
+        run: lake build Tests.Guards.Proofs.PositionalStepAssembly Tests.Guards.Proofs.OwedHere Tests.Guards.Proofs.IffGapCensus L4YAML.Proofs.Scanner.DocStartLiveInv L4YAML.Proofs.Scanner.FlowReplay Tests.Guards.Proofs.OwedStart L4YAML.Proofs.Scanner.KeySlot
       - name: Kernel-check endpoints and typed spans
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate TopBlockClosure FlowFollowTransport FlowAlphabet FlowNodeEnd FlowNodeFollower FlowPropertyLayout FlowPropertyTransport; do
+          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate TopBlockClosure FlowFollowTransport FlowAlphabet FlowNodeEnd FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey; do
             lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
             if grep -q sorryAx "$f.log"; then exit 1; fi
           done
@@ -87,6 +93,12 @@ jobs:
           grep -F "property_safe' depends on axioms" FlowPropertyTransport.log.flat
           grep -F "node_delimiter' depends on axioms" FlowPropertyTransport.log.flat
           grep -F "last_guards_of_step' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowPropertyTransport.log.flat
+          grep -F "any_of_entries' depends on axioms" FlowEntryReduction.log.flat
+          grep -F "origins_of_prefix' depends on axioms" FlowKeyOrigin.log.flat
+          grep -F "retro_key_origin' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowKeyOrigin.log.flat
+          grep -F "carriers_of_prefix' depends on axioms" FlowKeyCarrier.log.flat
+          grep -F "key_previous' depends on axioms" FlowKeyPrevious.log.flat
+          grep -F "node_no_key' depends on axioms" FlowNodeNoKey.log.flat
       - name: Replay scanner and parser stopping sites
         run: |
           set -euo pipefail
@@ -96,6 +108,8 @@ jobs:
           grep -Fx "opens=42348 successfulLoopReturns=84578 invalidInterior=0 floorDips=0 closeRefuters=0 zeroFuelControl=true" FlowEndpointProbe.log
           lean --root=qualification -DautoImplicit=false --run qualification/FlowCompactProbe.lean | tee FlowCompactProbe.log
           grep -Fx 'inputs=354312 scanned=100823 successfulLoopReturns=118049 closeRefuters=0 firstBad=""' FlowCompactProbe.log
+          lean --root=qualification -DautoImplicit=false --run qualification/FlowEntryProbe.lean | tee FlowEntryProbe.log
+          grep -Fx 'inputs=354327 successfulScans=100838 actualEntrySites=161134 returnsByClass=#[107505, 499539, 223208, 411510] boundaryRefuters=0 first=""' FlowEntryProbe.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
