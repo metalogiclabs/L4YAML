@@ -1,4 +1,4 @@
-name: Verify universal fresh key producers and cross-line parent witness
+name: Qualify unconditional TraceAll on exact corrected source
 on:
   push:
     branches: [proof/proposed-806-key-frontier]
@@ -62,6 +62,15 @@ jobs:
           git apply --check qualification/proposed-alias-806-library.patch
           git apply qualification/proposed-alias-806-library.patch
           test "$(git hash-object L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean)" = b844fa1b3470ca64f27a0c9bd43e5fa6af677aac
+          test "$(git hash-object qualification/key-property-precise.patch)" = ebc90bb611009b7fd2183827d7b300df93cc80e1
+          test "$(git hash-object qualification/InheritedRunComplete.lean)" = e1dcd221c6a7e30140ef1064ef920b6b51dea7b2
+          test "$(git hash-object qualification/KeyCloseComplete.lean)" = 631fa4f7d90d056498aefb8027e11d62fc877bde
+          test "$(git hash-object qualification/KeyAheadComplete.lean)" = 09161932ba4d2923fe8eb4bb875be57980c9d979
+          test "$(git hash-object qualification/KeyContentComplete.lean)" = b3d9eb633503b3bf351a95ff9fe8da9cda10497d
+          test "$(git hash-object qualification/CrossLineParentPropertyCorrected.lean)" = c4fdd038e09f1d2cbd8e9d2d67aadd38f2dd8358
+          git apply --check qualification/key-property-precise.patch
+          git apply qualification/key-property-precise.patch
+          test "$(git hash-object L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean)" = d6299d2ee32eeb272293a4975437e369c4bf2fcc
           git diff --check
       - name: Install pinned Lean
         run: |
@@ -69,11 +78,14 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Actual native trace census
         run: lake build Tests.Guards.Proofs.TraceSidesCensus
-      - name: Verify trace closure and exact narrowed key-demand theorem
+      - name: Verify actual unconditional trace theorem and axiom dependencies
         run: |
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in CloseKeyRoute TraceIndicatorRoute IndicatorCounterexample PropertySeqAtRoute PropertySequenceWitness PropertyRouteCarrier RepairedTraceCut PropertyOriginFold DoublePropertyWitness IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin CompactIndicatorWitness ContentFrontierClosure AliasBoundedTransport ContentComplete806 KeyDemandFrontier KeySeqGate KeyWhiteGate FreshWhiteComplete FinishedParkGate FlowMarkerGate FreshFlowComplete FutureKeyOrigin InheritedPropertyGate CrossLineParentProperty; do
-            lean --root=qualification -o "qualification/$f.olean" "qualification/$f.lean" > "$f.log" 2>&1
+          for f in CloseKeyRoute TraceIndicatorRoute IndicatorCounterexample PropertySeqAtRoute PropertySequenceWitness PropertyRouteCarrier RepairedTraceCut PropertyOriginFold DoublePropertyWitness IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin CompactIndicatorWitness ContentFrontierClosure AliasBoundedTransport ContentComplete806 KeyDemandFrontier KeySeqGate KeyWhiteGate FreshWhiteComplete FinishedParkGate FlowMarkerGate FreshFlowComplete FutureKeyOrigin InheritedPropertyGate InheritedRunComplete KeyCloseComplete KeyAheadComplete KeyContentComplete CrossLineParentPropertyCorrected; do
+            if ! lean --root=qualification -o "qualification/$f.olean" "qualification/$f.lean" > "$f.log" 2>&1; then
+              cat "$f.log"
+              exit 1
+            fi
             cat "$f.log"
             ! grep -q sorryAx "$f.log"
           done
@@ -111,6 +123,17 @@ jobs:
           grep -F "owed_close_not_fresh' depends on axioms" FreshFlowComplete.log
           grep -F "future_fresh_property_clear' depends on axioms" FutureKeyOrigin.log
           grep -F "inherited_prep_origin' depends on axioms" InheritedPropertyGate.log
-          grep -F "first_actual_clear' depends on axioms" CrossLineParentProperty.log
-          grep -F "global_full_not_line_full' depends on axioms" CrossLineParentProperty.log
-          grep -F "actual_trace' depends on axioms" CrossLineParentProperty.log
+          grep -F "first_actual_clear' depends on axioms" CrossLineParentPropertyCorrected.log
+          grep -F "global_full_not_line_full' depends on axioms" CrossLineParentPropertyCorrected.log
+          grep -F "actual_trace' depends on axioms" CrossLineParentPropertyCorrected.log
+          grep -F "corrected_run_not_owed' depends on axioms" CrossLineParentPropertyCorrected.log
+          grep -F "future_property_clear' depends on axioms" InheritedRunComplete.log
+          grep -F "owed_close_refuted' depends on axioms" KeyCloseComplete.log
+          grep -F "owed_ahead_refuted' depends on axioms" KeyAheadComplete.log
+          grep -F "owed_content_refuted' depends on axioms" KeyContentComplete.log
+          grep -F "remaining_key_demand_all' depends on axioms" KeyContentComplete.log
+          grep -F "traceAll_universal' depends on axioms" KeyContentComplete.log
+          awk "/traceAll_universal' depends on axioms:/{f=1; sub(/^.*depends on axioms: /,\"\")} f {print; if (/\\]/) exit}" KeyContentComplete.log > universal.axioms
+          test -s universal.axioms
+          diff -u prior.axioms universal.axioms
+          printf '\nVerified: unconditional TraceAll; same exact 78 dependencies as prior conditional theorem.\n'
