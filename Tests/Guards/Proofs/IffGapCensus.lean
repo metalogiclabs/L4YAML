@@ -11,6 +11,8 @@ import Tests.Guards.Proofs.QuotedSites
 import Tests.Guards.Proofs.DoubleQuotedWalk
 import Tests.Guards.Proofs.FirstCharReading
 import Tests.Guards.Proofs.ParseRaised
+import Tests.Guards.Proofs.FuelClosure
+import Tests.Guards.Proofs.AliasFrontier
 import Tests.Guards.Proofs.DuplicateAnchorUnraised
 import Tests.Guards.Proofs.DuplicateTagDirectiveRefused
 import Tests.Guards.Proofs.UndeclaredTagHandleRefused
@@ -252,6 +254,10 @@ lemma shapeAt_23 : ShapeAt 23 := shapeAt_of_unraised (by intro e h; cases e <;> 
 lemma shapeAt_24 : ShapeAt 24 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 lemma shapeAt_25 : ShapeAt 25 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 lemma shapeAt_26 : ShapeAt 26 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+/-- The parser's document fuel is sufficient for every token array, independently of trace shape. -/
+lemma shapeAt_28 : ShapeAt 28 :=
+  fun _ tokens e _ hp he => (FuelClosure.parseStream_noFuelError tokens false e hp he).elim
+
 lemma shapeAt_29 : ShapeAt 29 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 /-- `shape.31` paid (item 833): `duplicateAnchor` needs two adjacent anchors, which no scan has. -/
 lemma shapeAt_31 : ShapeAt 31 :=
@@ -362,6 +368,25 @@ lemma shapeAt_39 : ShapeAt 39 :=
       rw [hc] at hr
       exact nomatch hr
 
+/-- The anchor-only checker projection is preserved by every parser call and
+across document boundaries; an undefined alias cannot have a passing trace. -/
+lemma shapeAt_41 : ShapeAt 41 :=
+  shapeAt_of_refusal fun input tokens e hs hp he ht _ hw => by
+    obtain ⟨B, BF, gt⟩ := ht
+    cases h : scan input with
+    | error e' => simp [scanFiltered, h] at hs
+    | ok raw =>
+      have hr := AliasFrontier.refused
+        (L4YAML.Proofs.StreamShape.scanFiltered_PropsShaped input tokens hs)
+        (L4YAML.Proofs.Serialization.ScannerShape.scanFiltered_DirectivesClosed input tokens hs) hp he
+      have hf : tokens = raw.filter fun t => t.val != .placeholder := by
+        simpa [scanFiltered, h] using hs.symm
+      subst hf
+      rw [tokenEvents_filter_placeholder] at hr
+      have hc := (serializationWellFormed_iff_check _).1 (hw _ (scan_trace_of_gap input raw gt h))
+      rw [hc] at hr
+      exact nomatch hr
+
 /-- Item 840: on a paid leaf the two statements agree, by the same term. -/
 example : ShapeAtBare 0 ∧ ShapeAt 0 :=
   ⟨fun _ _ e _ hp he => absurd he (by have h := ParseRaised.raised hp; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl),
@@ -380,19 +405,19 @@ def leafPayers : List (String × Name) :=
    ("shape.13", ``shapeAt_13), ("shape.14", ``shapeAt_14), ("shape.15", ``shapeAt_15), ("shape.16", ``shapeAt_16),
    ("shape.17", ``shapeAt_17), ("shape.18", ``shapeAt_18), ("shape.19", ``shapeAt_19), ("shape.20", ``shapeAt_20),
    ("shape.21", ``shapeAt_21), ("shape.22", ``shapeAt_22), ("shape.23", ``shapeAt_23), ("shape.24", ``shapeAt_24),
-   ("shape.25", ``shapeAt_25), ("shape.26", ``shapeAt_26), ("shape.29", ``shapeAt_29), ("shape.31", ``shapeAt_31),
+   ("shape.25", ``shapeAt_25), ("shape.26", ``shapeAt_26), ("shape.28", ``shapeAt_28), ("shape.29", ``shapeAt_29), ("shape.31", ``shapeAt_31),
    ("shape.32", ``shapeAt_32),
    ("shape.33", ``shapeAt_33),
    ("shape.34", ``shapeAt_34), ("shape.35", ``shapeAt_35), ("shape.37", ``shapeAt_37), ("shape.38", ``shapeAt_38),
    ("shape.39", ``shapeAt_39),
-   ("shape.40", ``shapeAt_40), ("shape.42", ``shapeAt_42), ("shape.43", ``shapeAt_43), ("shape.44", ``shapeAt_44),
+   ("shape.40", ``shapeAt_40), ("shape.41", ``shapeAt_41), ("shape.42", ``shapeAt_42), ("shape.43", ``shapeAt_43), ("shape.44", ``shapeAt_44),
    ("shape.45", ``shapeAt_45), ("shape.46", ``shapeAt_46)]
 
 /-- `(leaf, the declaration that proves its negation)`. -/
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=57 open=40 refuted=0 scans=13/47 shape=44/49 trace=0/1"
+  "leaves=97 paid=59 open=38 refuted=0 scans=13/47 shape=46/49 trace=0/1"
 
 open Meta in
 run_cmd do
