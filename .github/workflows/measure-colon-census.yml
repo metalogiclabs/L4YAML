@@ -1,0 +1,46 @@
+name: Measure all colon-related census changes
+on:
+  push:
+    branches: [proof/landed-colon-census-measurement]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact base and source
+        run: |
+          git merge-base --is-ancestor 5c64f7d1e0b1bc72f4fe24c42014d1df818b487e HEAD
+          git diff --exit-code 5c64f7d1e0b1bc72f4fe24c42014d1df818b487e HEAD -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json
+          git apply --check qualification/right-colon-regression.patch
+          git apply qualification/right-colon-regression.patch
+          git apply --check qualification/universal-colon-census.patch
+          git apply qualification/universal-colon-census.patch
+          cp qualification/TraceColonRest.lean Tests/Guards/Proofs/TraceColonRest.lean
+          test "$(git hash-object L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean)" = 9616e86de67a71343a2957c0e637a154cb50e4c8
+          test "$(git hash-object Tests/AdversarialInstantiation.lean)" = 0fe6124d9098fdb3a0940b82c1177068b8211419
+          test "$(git hash-object Tests/AdversarialInstantiation/FoldStep.lean)" = e7ced49b6456a118172835a419091810c284263f
+          test "$(git hash-object Tests/Guards/Proofs/TraceColonRest.lean)" = 160255af9fc99d017ca8fbbee25fa3badb709134
+          test "$(git hash-object Tests/Guards/Proofs/TraceSidesCensus.lean)" = 54a681f9857cc3c567e0e1a75a30a5ff3ea5a935
+          git diff --check
+      - name: Install pinned Lean
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build read-only measurement dependencies
+        run: |
+          lake build Tests.Guards.Proofs.TraceSidesCensus Tests.Guards.Proofs.ProducerDerivation
+      - name: Measure both complete census readings without changing actual guards
+        run: |
+          mkdir -p "$RUNNER_TEMP/colon-measure"
+          sed -E 's/throwError "(ExplicitRoutePrice (reach|use) moved\.)/logInfo m!"\1/' Tests/Guards/Proofs/ExplicitRoutePrice.lean > "$RUNNER_TEMP/colon-measure/ExplicitRoutePrice.lean"
+          sed 's/throwError "the /logInfo m!"the /g' Tests/Guards/Proofs/DispatchPrice.lean > "$RUNNER_TEMP/colon-measure/DispatchPrice.lean"
+          diff -u Tests/Guards/Proofs/ExplicitRoutePrice.lean "$RUNNER_TEMP/colon-measure/ExplicitRoutePrice.lean" || test "$?" = 1
+          diff -u Tests/Guards/Proofs/DispatchPrice.lean "$RUNNER_TEMP/colon-measure/DispatchPrice.lean" || test "$?" = 1
+          lake env lean "$RUNNER_TEMP/colon-measure/ExplicitRoutePrice.lean"
+          lake env lean "$RUNNER_TEMP/colon-measure/DispatchPrice.lean"
+          git diff --exit-code -- Tests/Guards/Proofs/ExplicitRoutePrice.lean Tests/Guards/Proofs/DispatchPrice.lean
