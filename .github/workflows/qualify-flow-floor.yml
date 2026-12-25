@@ -1,0 +1,85 @@
+name: Qualify universal parser floor and flow gate
+on:
+  push:
+    branches: [proof/universal-parser-floor]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact source and proof artifacts
+        run: |
+          git merge-base --is-ancestor 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD
+          git diff --exit-code 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
+          test "$(git hash-object qualification/TopDepthBasis.lean)" = c69ea28ffa34d036b8cea0a2cd00b4ed8b320fdd
+          test "$(git hash-object qualification/TopKeyTransport.lean)" = d119577baa4ee874ce14b383993b403bf5f4594a
+          test "$(git hash-object qualification/S0Closure.lean)" = 49ac320b5a254f81a8d89b83f94d8329f6a76dab
+          test "$(git hash-object qualification/LineBoundClosure.lean)" = 165517064d8222b9a6411ef00411a015586f7daa
+          test "$(git hash-object qualification/EntrySiteClosure.lean)" = 8d4945e94fdafa560754e05f0b3b1c3f59d427df
+          test "$(git hash-object qualification/DocumentRaised.lean)" = 4248e9bde9a320572b95a7bd91d9b9179113f1f1
+          test "$(git hash-object qualification/TrailingFrontier.lean)" = 494e728f9c7cc607a196c0f558d47906679979bd
+          test "$(git hash-object qualification/DocumentProgress.lean)" = 06f0c3c52d86e2ef6f3660589a963e32672f9a9c
+          test "$(git hash-object qualification/InitialExpect.lean)" = 67306c0e82d32b3fd8da6226ae4d3ea14eedc3de
+          test "$(git hash-object qualification/FlowCloseReduction.lean)" = 177d6d412a07b0fa569467687dba4e7c8d17bded
+          test "$(git hash-object qualification/AllBlockTop.lean)" = 9966e88ea244fe66aa54ef380c88a1236243cc4d
+          test "$(git hash-object qualification/FlowInterior.lean)" = 11f83d4b70382a89a0d5163beaeed4279e932ecd
+          test "$(git hash-object qualification/FlowLoopNoSeparator.lean)" = 2ea3cd4b7ae2aea36ff424c11702ee63caf75270
+          test "$(git hash-object qualification/TypedFlowClosure.lean)" = 75ccb3312238f2c8d4c37c81fb99e53fd2033815
+          test "$(git hash-object qualification/TypedFlowProbe.lean)" = d47bedf01b2e0e2db9d83b3dfe9ec5a7eef48f0a
+          test "$(git hash-object qualification/TypedStackSpan.lean)" = 3b2127e1b0e705a869351bc6f029cb7588c504f5
+          test "$(git hash-object qualification/FlowStopProbe.lean)" = 1b853bd7f5cb57e9fe61c4b6089ae1c9ec6857dc
+          test "$(git hash-object qualification/FlowEndpointProbe.lean)" = d05acda7e73fdd5ce11eede621c77973bc3e96bc
+          test "$(git hash-object qualification/FlowEndpointReduction.lean)" = 761e9c225b971d594959d69ff9d0bec572343fac
+          test "$(git hash-object qualification/TypedDepthBridge.lean)" = 9a47f3233ef3cda150edc0d488144a5e6daeb20c
+          test "$(git hash-object qualification/FlowCloserType.lean)" = d7e19171839a456a4c676aec24fa44fa2108433c
+          test "$(git hash-object qualification/ParserFloor.lean)" = 0b1a5ce29d70c7d1623ad31f165e79935e33dd93
+          test "$(git hash-object qualification/FlowFloorPayer.lean)" = c8551200131f9ead2390bdcb1569171dbc3ed616
+          test "$(git hash-object qualification/FlowFollowGate.lean)" = 435f4f5ffab42796a6e0bebb5d3f9800b5336b14
+          test "$(git hash-object qualification/FlowCompactProbe.lean)" = b3ef0a148eda6086bd0fa8ed14d832171374783b
+      - name: Install pinned Lean
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build actual dependencies
+        run: lake build Tests.Guards.Proofs.PositionalStepAssembly Tests.Guards.Proofs.OwedHere Tests.Guards.Proofs.IffGapCensus L4YAML.Proofs.Scanner.DocStartLiveInv L4YAML.Proofs.Scanner.FlowReplay Tests.Guards.Proofs.OwedStart
+      - name: Kernel-check endpoints and typed spans
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate; do
+            lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
+            if grep -q sorryAx "$f.log"; then exit 1; fi
+          done
+          grep -F "seq_noSeparator' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowLoopNoSeparator.log
+          grep -F "map_noSeparator' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowLoopNoSeparator.log
+          grep -F "matching_after_span' depends on axioms: [propext, Classical.choice, Quot.sound]" TypedStackSpan.log
+          grep -F "seq_endpoint' depends on axioms" FlowEndpointReduction.log
+          grep -F "map_endpoint' depends on axioms" FlowEndpointReduction.log
+          grep -F "parseNode_floor_all' depends on axioms: [propext, Classical.choice, Quot.sound]" ParserFloor.log
+          grep -F "parseFlowSequenceLoop_floor' depends on axioms: [propext, Classical.choice, Quot.sound]" ParserFloor.log
+          grep -F "parseFlowMappingLoop_floor' depends on axioms: [propext, Classical.choice, Quot.sound]" ParserFloor.log
+          grep -F "seq_keeps_floor' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowFloorPayer.log
+          grep -F "map_keeps_floor' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowFloorPayer.log
+          grep -F "closers_of_any' depends on axioms" FlowFloorPayer.log
+          grep -F "checked_prefix_depth' depends on axioms: [propext, Classical.choice, Quot.sound]" TypedDepthBridge.log
+          grep -F "scanned_matching_of_floor' depends on axioms: [propext, Classical.choice, Quot.sound]" TypedDepthBridge.log
+          grep -F "emits_delimiter_of_reachable_complete' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowFollowGate.log
+      - name: Replay scanner and parser stopping sites
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          lean --root=qualification -DautoImplicit=false --run qualification/FlowEndpointProbe.lean | tee FlowEndpointProbe.log
+          grep -Fx "inputs=87880 successful=22380 completedFlowSites=74817 nonDelimiter=0 retroKey=0 blockStartsInFlow=0 docMarksInFlow=0" FlowEndpointProbe.log
+          grep -Fx "opens=42348 successfulLoopReturns=84578 invalidInterior=0 floorDips=0 closeRefuters=0 zeroFuelControl=true" FlowEndpointProbe.log
+          lean --root=qualification -DautoImplicit=false --run qualification/FlowCompactProbe.lean | tee FlowCompactProbe.log
+          grep -Fx 'inputs=354312 scanned=100823 successfulLoopReturns=118049 closeRefuters=0 firstBad=""' FlowCompactProbe.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flow-endpoint-proof
+          path: "*.log"
