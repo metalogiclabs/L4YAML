@@ -1,7 +1,7 @@
 name: Qualify parser refusal-site frontier
 on:
   push:
-    branches: [proof/shared-document-boundary]
+    branches: [proof/refined-block-boundary]
 permissions:
   contents: read
 jobs:
@@ -20,8 +20,9 @@ jobs:
           test "$(git hash-object qualification/LineBoundClosure.lean)" = 165517064d8222b9a6411ef00411a015586f7daa
           test "$(git hash-object qualification/EntrySiteClosure.lean)" = 2470e74873d481282cb3b28f9e828881fdf0537d
           test "$(git hash-object qualification/DocumentRaised.lean)" = 4248e9bde9a320572b95a7bd91d9b9179113f1f1
-          test "$(git hash-object qualification/TrailingFrontier.lean)" = 3e0adf70e535c096dd91f22883d8247acc535cbb
-          test "$(git hash-object qualification/DocumentProgress.lean)" = 3034e11d3448d25f03fe2ad207434bea29028447
+          test "$(git hash-object qualification/TrailingFrontier.lean)" = 494e728f9c7cc607a196c0f558d47906679979bd
+          test "$(git hash-object qualification/DocumentProgress.lean)" = 06f0c3c52d86e2ef6f3660589a963e32672f9a9c
+          test "$(git hash-object qualification/BoundaryProbe.lean)" = 1b477d4ba0794785c5504fc99e07cc1380fff8e9
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
@@ -46,6 +47,12 @@ jobs:
           grep -F "progress_of_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]" DocumentProgress.log
           grep -F "starts_of_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]" DocumentProgress.log
           grep -F "paired_shape_from_boundary' depends on axioms" DocumentProgress.log
+      - name: Replay native boundary and block-flow distinguishing controls
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          lean --root=qualification -DautoImplicit=false --run qualification/BoundaryProbe.lean | tee BoundaryProbe.log
+          grep -F "inputs=22103 scanned=7778 keyFailed=4 blockKeyFailed=0 blockOpenFailed=0 boundaryFailed=0" BoundaryProbe.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -6,6 +6,7 @@ open L4YAML L4YAML.TokenParser L4YAML.Scanner
 open L4YAML.Proofs.Serialization.ParseCheckFrom
 open L4YAML.Proofs.StreamShape
 open L4YAML.Proofs.ParserWellBehaved
+open L4YAML.Proofs.ScannerPlainScalarValid
 open L4YAML.Tests.Guards.NodeWalk
 open L4YAML.Tests.Guards.IffGapCensus
 open L4YAML.Tests.Guards.EntrySiteClosure
@@ -22,11 +23,15 @@ def keyHas (p : ParseState) : Bool :=
 The key is the one the parser actually read, not an arbitrary earlier key. -/
 def KeyValueSites (ts : Toks) : Prop :=
   ∀ (p : ParseState) (fuel : Nat) (key : YamlValue) (q : ParseState),
-    p.tokens = ts → p.peek? = some .key →
+    p.tokens = ts → p.peek? = some .key → flowNesting ts p.pos = 0 →
     (if keyHas p then parseNode p.advance fuel else .ok (emptyNode,p.advance)) = .ok (key,q) →
     q.peek? = some .value →
     PropHeadOK q.advance (p.peekPos?.getD {offset:=0,line:=0,col:=0}).col ∧
     BlockHeadOK q.advance (keyHas p) (p.peekPos?.getD {offset:=0,line:=0,col:=0}).line
+
+/-- Scanner-side block mapping starts are outside flow. -/
+def BlockOpenAtTop (ts : Toks) : Prop :=
+  ∀ p : ParseState, p.tokens = ts → p.peek? = some .blockMappingStart → flowNesting ts p.pos = 0
 
 /-- The parser-facing normal return from entry value has the same array. -/
 lemma entry_k {ts : Toks} {fuel : Nat}
@@ -47,7 +52,7 @@ def keyLabel (idx : Nat) (key : YamlValue) : String :=
 lemma key_entry_k {ts : Toks} {fuel : Nat}
     (node : ∀ p : ParseState, K ts p → Ok 30 (K ts) (parseNode p fuel))
     (sites : KeyValueSites ts) (p : ParseState) (idx : Nat)
-    (hk : p.peek? = some .key) (hp : K ts p) :
+    (hk : p.peek? = some .key) (hp : K ts p) (hz : flowNesting ts p.pos = 0) :
     Ok 30 (K ts) (handleBlockMappingKeyEntry p fuel idx) := by
   unfold handleBlockMappingKeyEntry
   change Ok 30 (K ts) (do
@@ -73,9 +78,9 @@ lemma key_entry_k {ts : Toks} {fuel : Nat}
     refine ok_bindK (α := YamlValue × ParseState) ts ?_ ?_
     · refine entry_k node {q with currentPath := q.currentPath.push (.key (keyLabel idx key))} (by exact haK) _ _ _ ?_ ?_
       · intro hv
-        exact (sites p fuel key q hp hk ha hv).1
+        exact (sites p fuel key q hp hk hz ha hv).1
       · intro hv
-        exact (sites p fuel key q hp hk ha hv).2
+        exact (sites p fuel key q hp hk hz ha hv).2
     · intro a ha haK
       exact ok_ok haK
   dsimp only []
@@ -133,10 +138,10 @@ structure AllTrailingOk (ts : Toks) (fuel : Nat) : Prop where
   bseqLoop : ∀ (ps : ParseState) items, ps.tokens = ts → Ok 30 (K ts) (parseBlockSequenceLoop ps fuel items)
   iseq : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseImplicitBlockSequence ps fuel)
   iseqLoop : ∀ (ps : ParseState) items, ps.tokens = ts → Ok 30 (K ts) (parseImplicitBlockSequenceLoop ps fuel items)
-  bmap : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseBlockMapping ps fuel)
-  keyEntry : ∀ (ps : ParseState) i, ps.peek? = some .key → ps.tokens = ts → Ok 30 (K ts) (handleBlockMappingKeyEntry ps fuel i)
+  bmap : ∀ (ps : ParseState), ps.peek? = some .blockMappingStart → ps.tokens = ts → Ok 30 (K ts) (parseBlockMapping ps fuel)
+  keyEntry : ∀ (ps : ParseState) i, ps.peek? = some .key → ps.tokens = ts → flowNesting ts ps.pos = 0 → Ok 30 (K ts) (handleBlockMappingKeyEntry ps fuel i)
   valueEntry : ∀ (ps : ParseState) i, ps.tokens = ts → Ok 30 (K ts) (handleBlockMappingValueEntry ps fuel i)
-  bmapLoop : ∀ (ps : ParseState) pairs, ps.tokens = ts → Ok 30 (K ts) (parseBlockMappingLoop ps fuel pairs)
+  bmapLoop : ∀ (ps : ParseState) pairs, ps.tokens = ts → flowNesting ts ps.pos = 0 → Ok 30 (K ts) (parseBlockMappingLoop ps fuel pairs)
   fseq : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseFlowSequence ps fuel)
   fseqLoop : ∀ (ps : ParseState) items, ps.tokens = ts → Ok 30 (K ts) (parseFlowSequenceLoop ps fuel items)
   fmap : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseFlowMapping ps fuel)
@@ -147,14 +152,14 @@ structure AllTrailingOk (ts : Toks) (fuel : Nat) : Prop where
 
 /-! The six functions that pass their fuel on unchanged: from their callees at the same fuel. -/
 
-lemma content_ok {fuel : Nat} (_ : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseBlockSequence ps fuel)) (_ : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseBlockMapping ps fuel)) (_ : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseImplicitBlockSequence ps fuel)) (_ : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseFlowSequence ps fuel)) (_ : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseFlowMapping ps fuel)) :
+lemma content_ok {fuel : Nat} (_ : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseBlockSequence ps fuel)) (_ : ∀ (ps : ParseState), ps.peek? = some .blockMappingStart → ps.tokens = ts → Ok 30 (K ts) (parseBlockMapping ps fuel)) (_ : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseImplicitBlockSequence ps fuel)) (_ : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseFlowSequence ps fuel)) (_ : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseFlowMapping ps fuel)) :
     ∀ (ps : ParseState) props b, ps.tokens = ts → Ok 30 (K ts) (parseNodeContent ps fuel props b) := by
   intros; unfold parseNodeContent; dokw30 ts
 lemma keyEntry_ok {ts : Toks} {fuel : Nat}
     (sites : KeyValueSites ts) (node : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseNode ps fuel)) :
-    ∀ (ps : ParseState) i, ps.peek? = some .key → ps.tokens = ts → Ok 30 (K ts) (handleBlockMappingKeyEntry ps fuel i) := by
-  intro p idx hk hp
-  exact key_entry_k node sites p idx hk hp
+    ∀ (ps : ParseState) i, ps.peek? = some .key → ps.tokens = ts → flowNesting ts ps.pos = 0 → Ok 30 (K ts) (handleBlockMappingKeyEntry ps fuel i) := by
+  intro p idx hk hp hz
+  exact key_entry_k node sites p idx hk hp hz
 lemma valueEntry_ok {fuel : Nat} (_ : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseNode ps fuel)) :
     ∀ (ps : ParseState) i, ps.tokens = ts → Ok 30 (K ts) (handleBlockMappingValueEntry ps fuel i) := by
   intros; unfold handleBlockMappingValueEntry; dokw30 ts
@@ -166,7 +171,7 @@ lemma explicitKey_ok {fuel : Nat} (_ : ∀ (ps : ParseState), ps.tokens = ts →
   intros; unfold parseExplicitKey; dokw30 ts
 
 /-- The joint induction on fuel. -/
-lemma all_ok (hs : scanFiltered input = .ok ts) (sites : KeyValueSites ts) : ∀ fuel, AllTrailingOk ts fuel := by
+lemma all_ok (hs : scanFiltered input = .ok ts) (sites : KeyValueSites ts) (blockTop : BlockOpenAtTop ts) : ∀ fuel, AllTrailingOk ts fuel := by
   intro fuel
   induction fuel with
   | zero =>
@@ -176,7 +181,7 @@ lemma all_ok (hs : scanFiltered input = .ok ts) (sites : KeyValueSites ts) : ∀
       intros; unfold parseBlockSequence; dokw30 ts
     have iseq : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseImplicitBlockSequence ps 0) := by
       intros; unfold parseImplicitBlockSequence; dokw30 ts
-    have bmap : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseBlockMapping ps 0) := by
+    have bmap : ∀ (ps : ParseState), ps.peek? = some .blockMappingStart → ps.tokens = ts → Ok 30 (K ts) (parseBlockMapping ps 0) := by
       intros; unfold parseBlockMapping; dokw30 ts
     have fseq : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseFlowSequence ps 0) := by
       intros; unfold parseFlowSequence; dokw30 ts
@@ -214,8 +219,17 @@ lemma all_ok (hs : scanFiltered input = .ok ts) (sites : KeyValueSites ts) : ∀
       intros; unfold parseBlockSequence; dokw30 ts
     have iseq : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseImplicitBlockSequence ps (n + 1)) := by
       intros; unfold parseImplicitBlockSequence; dokw30 ts
-    have bmap : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseBlockMapping ps (n + 1)) := by
-      intros; unfold parseBlockMapping; dokw30 ts
+    have bmap : ∀ (ps : ParseState), ps.peek? = some .blockMappingStart → ps.tokens = ts → Ok 30 (K ts) (parseBlockMapping ps (n + 1)) := by
+      intro ps hpk ht
+      have hz := blockTop ps ht hpk
+      have hza : flowNesting ts ps.advance.pos = 0 :=
+        (advance_preserves_flowNesting ts ps hpk ht (by nofun) (by nofun) (by nofun) (by nofun)).trans hz
+      unfold parseBlockMapping
+      refine ok_bindK ts (n_bmapLoop ps.advance #[] ht hza) ?_
+      intro a ha htA
+      rcases a with ⟨pairs,p⟩
+      dsimp only []
+      split <;> exact ok_ok htA
     have fseq : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseFlowSequence ps (n + 1)) := by
       intros; unfold parseFlowSequence; dokw30 ts
     have fmap : ∀ (ps : ParseState), ps.tokens = ts → Ok 30 (K ts) (parseFlowMapping ps (n + 1)) := by
@@ -229,7 +243,23 @@ lemma all_ok (hs : scanFiltered input = .ok ts) (sites : KeyValueSites ts) : ∀
         explicitKey := explicitKey_ok node
         bseqLoop := by intros; unfold parseBlockSequenceLoop; dokw30 ts
         iseqLoop := by intros; unfold parseImplicitBlockSequenceLoop; dokw30 ts
-        bmapLoop := by intros; unfold parseBlockMappingLoop; dokw30 ts
+        bmapLoop := by
+          intro ps pairs ht hz
+          unfold parseBlockMappingLoop
+          split
+          · rename_i hkey
+            refine ok_bindK ts (n_keyEntry ps pairs.size hkey ht hz) ?_
+            intro a ha htA
+            rcases a with ⟨key,val,q⟩
+            have hwb := handleBlockMappingKeyEntry_wb ts n n (Nat.le_refl _) (parseNode_wb_all ts (scan_flow_aware_psv input ts hs) (scan_flow_brackets_matched input ts hs) n) ps pairs.size (key,val,q) ht hkey ha
+            exact n_bmapLoop q (pairs.push (key,val)) htA (hwb.2.2.2.2.1.trans hz)
+          · rename_i hkey hval
+            refine ok_bindK ts (n_valueEntry ps pairs.size ht) ?_
+            intro a ha htA
+            rcases a with ⟨val,q⟩
+            have hwb := handleBlockMappingValueEntry_wb ts n n (Nat.le_refl _) (parseNode_wb_all ts (scan_flow_aware_psv input ts hs) (scan_flow_brackets_matched input ts hs) n) ps pairs.size (val,q) ht hval ha
+            exact n_bmapLoop q (pairs.push (emptyNode,val)) htA (hwb.2.2.1.trans hz)
+          · exact ok_ok ht
         fseqLoop := by intros; unfold parseFlowSequenceLoop; dokw30 ts
         fmapLoop := by intros; unfold parseFlowMappingLoop; dokw30 ts
         single := by intros; unfold parseSinglePairMapping; dokw30 ts }
@@ -241,14 +271,14 @@ lemma prepare_ok30 (p : ParseState) (ht : p.tokens = ts) :
     dokw30 ts
   exact ⟨he.err,fun a ha => (prepareDocumentState_tokens_preserved p a.1 a.2 ha).trans ht⟩
 
-lemma doc_ok30 (hs : scanFiltered input = .ok ts) (sites : KeyValueSites ts)
+lemma doc_ok30 (hs : scanFiltered input = .ok ts) (sites : KeyValueSites ts) (blockTop : BlockOpenAtTop ts)
     (p : ParseState) (ht : p.tokens = ts) : Ok 30 (K ts) (parseDocument p) := by
   unfold parseDocument
   refine ok_bindK (α := Array Directive × ParseState) ts (prepare_ok30 p ht) ?_
   intro a ha htA
   rcases a with ⟨dirs,q⟩
   dsimp only []
-  have hnode := (all_ok hs sites (4*q.tokens.size+4)).node
+  have hnode := (all_ok hs sites blockTop (4*q.tokens.size+4)).node
   dokw30 ts
 
 def Reset (p : ParseState) : ParseState :=
@@ -284,7 +314,7 @@ def DocumentStartOK (ts : Toks) : Prop :=
     p.peek? = some t → t ≠ .streamEnd → t ≠ .documentEnd → st.validNextToken t = true
 
 lemma streamLoop_ok30 {input : String} {ts : Toks} {track : Bool}
-    (hs : scanFiltered input = .ok ts) (sites : KeyValueSites ts) (prog : DocumentProgress ts)
+    (hs : scanFiltered input = .ok ts) (sites : KeyValueSites ts) (blockTop : BlockOpenAtTop ts) (prog : DocumentProgress ts)
     (p : ParseState) (docs : Array YamlDocument) (st : StreamState) (fuel : Nat)
     (ht : p.tokens = ts) (hr : StreamReach ts track p docs st)
     (e : ScanError) (he : parseStreamLoop p docs st fuel = .error e) : e.ctorIdx ≠ 30 := by
@@ -306,7 +336,7 @@ lemma streamLoop_ok30 {input : String} {ts : Toks} {track : Bool}
       · cases he; exact Nat.ne_of_beq_eq_false rfl
       · rename_i hv
         have hv' : st.validNextToken t = true := by cases h : st.validNextToken t <;> simp_all
-        have hd := doc_ok30 hs sites p ht
+        have hd := doc_ok30 hs sites blockTop p ht
         generalize hdoc : parseDocument p = pr at he
         rcases pr with err | ⟨d,q⟩
         · cases he; exact hd.err _ hdoc
@@ -325,7 +355,7 @@ lemma streamLoop_ok30 {input : String} {ts : Toks} {track : Bool}
             exact ih _ _ _ ht' hreach he
 
 lemma parser_ok30 {input : String} {ts : Toks} (hs : scanFiltered input = .ok ts)
-    (sites : KeyValueSites ts) (prog : DocumentProgress ts)
+    (sites : KeyValueSites ts) (blockTop : BlockOpenAtTop ts) (prog : DocumentProgress ts)
     (track : Bool) (e : ScanError) (he : parseStream ts track = .error e) : e.ctorIdx ≠ 30 := by
   unfold parseStream at he
   simp only [bind,Except.bind] at he
@@ -336,12 +366,13 @@ lemma parser_ok30 {input : String} {ts : Toks} (hs : scanFiltered input = .ok ts
     repeat' split at hex
     all_goals first | (cases hex; exact Nat.ne_of_beq_eq_false rfl) | contradiction
   · have ht := (L4YAML.Proofs.ParserWellBehaved.expect_tokens _ _ _ _ hex)
-    exact streamLoop_ok30 hs sites prog p #[] .initial ts.size ht (.seed hex) e he
+    exact streamLoop_ok30 hs sites blockTop prog p #[] .initial ts.size ht (.seed hex) e he
 
 lemma shape30_from_sites
     (hsite : ∀ input ts, scanFiltered input = .ok ts → KeyValueSites ts)
+    (hblock : ∀ input ts, scanFiltered input = .ok ts → BlockOpenAtTop ts)
     (hprog : ∀ input ts, scanFiltered input = .ok ts → DocumentProgress ts) : ShapeAt 30 :=
-  fun _input _ts e hs hp he => (parser_ok30 hs (hsite _ _ hs) (hprog _ _ hs) false e hp he).elim
+  fun _input _ts e hs hp he => (parser_ok30 hs (hsite _ _ hs) (hblock _ _ hs) (hprog _ _ hs) false e hp he).elim
 #print axioms shape30_from_sites
 
 /-- The only producer of invalidBareDocument is the stream-boundary decision. -/

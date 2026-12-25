@@ -222,9 +222,10 @@ open L4YAML.Tests.Guards.IffGapCensus
 
 lemma paired_shape_from_boundary
     (hkeys : ∀ input ts, scanFiltered input = .ok ts → KeyValueSites ts)
+    (hblock : ∀ input ts, scanFiltered input = .ok ts → BlockOpenAtTop ts)
     (hboundary : ∀ input ts, scanFiltered input = .ok ts → AfterDocumentBoundary ts) :
     ShapeAt 30 ∧ ShapeAt 36 :=
-  ⟨shape30_from_sites hkeys (fun i t h => progress_of_boundary h (hboundary i t h)),
+  ⟨shape30_from_sites hkeys hblock (fun i t h => progress_of_boundary h (hboundary i t h)),
    shape36_from_start (fun i t h => starts_of_boundary h (hboundary i t h))⟩
 
 #print axioms paired_shape_from_boundary
