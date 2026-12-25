@@ -1,7 +1,7 @@
-name: Qualify universal property site floor
+name: Qualify equal-property dangling guards
 on:
   push:
-    branches: [proof/qualified-property-site-floor]
+    branches: [proof/qualified-equal-property-sites]
 permissions:
   contents: read
 jobs:
@@ -89,6 +89,11 @@ jobs:
           test "$(git hash-object qualification/ScannerOrder.lean)" = 0659edb9e7ec6c76795e0985bd6838acf9e781fe
           test "$(git hash-object qualification/PropertyIndentFloor.lean)" = 1c5927eb917731acafba9dadd68e1a3eaffecff6
           test "$(git hash-object qualification/PropertySiteFloor.lean)" = 20b693be58624e133da890e3ac28fb428bb57db4
+          test "$(git hash-object qualification/AtLevelPropertyGuard.lean)" = be7cd3a52139d763eba82322bdb558d0f09b2ba2
+          test "$(git hash-object qualification/PropertyOrder.lean)" = 40fdc0c989ce88648857949ca31c6e72fb16ff8c
+          test "$(git hash-object qualification/CrossedPropertyGuard.lean)" = b374496cf59f71a4b0d6f85b61ac9c6c05ee17f9
+          test "$(git hash-object qualification/DanglingContentRelay.lean)" = 51ca54a0fa5763d63e630f6757db1c014da4de32
+          test "$(git hash-object qualification/FocusedPropertyProbe.lean)" = 5b2e397b128716fd99fb7e7f63869f459e961641
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
@@ -99,7 +104,7 @@ jobs:
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate TopBlockClosure FlowFollowTransport FlowAlphabet FlowNodeEnd FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness TopBlockPayer ShapeFrontierAll UniversalShape27 UniversalShape27Census FuelClosure AliasFrontier UniversalParserPaid UniversalParserCensus UnifiedParserControls TokenLines BlockOpeningFollower KeySiteCoordinateReduction ImplicitValueGate FrozenBlockPrefix ValueProducerOrigin ValueStampPersistence BlockStartOrigin PendingLineOrigin KeyProducerOrigin ExplicitLineClosure FrozenKeyPrefix NarrowFrontier BlockParserFloor BlockOwnerSpan ValueOwnerReceipt PropertyProducerOrigin ScannerOrder PropertyIndentFloor PropertySiteFloor; do
+          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate TopBlockClosure FlowFollowTransport FlowAlphabet FlowNodeEnd FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness TopBlockPayer ShapeFrontierAll UniversalShape27 UniversalShape27Census FuelClosure AliasFrontier UniversalParserPaid UniversalParserCensus UnifiedParserControls TokenLines BlockOpeningFollower KeySiteCoordinateReduction ImplicitValueGate FrozenBlockPrefix ValueProducerOrigin ValueStampPersistence BlockStartOrigin PendingLineOrigin KeyProducerOrigin ExplicitLineClosure FrozenKeyPrefix NarrowFrontier BlockParserFloor BlockOwnerSpan ValueOwnerReceipt PropertyProducerOrigin ScannerOrder PropertyIndentFloor PropertySiteFloor AtLevelPropertyGuard PropertyOrder CrossedPropertyGuard DanglingContentRelay; do
             lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
             if grep -q sorryAx "$f.log"; then exit 1; fi
           done
@@ -169,6 +174,12 @@ jobs:
           grep -F "raw_property_floor' depends on axioms" PropertyIndentFloor.log.flat
           grep -F "property_site_weak' depends on axioms" PropertySiteFloor.log.flat
           grep -F "remaining_from_equal_and_boundary' depends on axioms" PropertySiteFloor.log.flat
+          grep -F "first_equal_site_dangling' depends on axioms" AtLevelPropertyGuard.log.flat
+          grep -F "filtered_properties_strict' depends on axioms" PropertyOrder.log.flat
+          grep -F "second_equal_site_dangling' depends on axioms" CrossedPropertyGuard.log.flat
+          grep -F "actual_scan_suffix' depends on axioms: [propext, Classical.choice, Quot.sound]" DanglingContentRelay.log.flat
+          grep -F "dangling_must_continue' depends on axioms: [propext, Classical.choice, Quot.sound]" DanglingContentRelay.log.flat
+          grep -F "dangling_property_content' depends on axioms:" DanglingContentRelay.log.flat
       - name: Replay scanner and parser stopping sites
         run: |
           set -euo pipefail
@@ -186,6 +197,8 @@ jobs:
           grep -Fx 'inputs=514500 scanned=139076 typedRefuters=0 first=""' TypedBlockProbe.log
           lean --root=qualification -DautoImplicit=false --run qualification/ExplicitLineProbe.lean | tee ExplicitLineProbe.log
           grep -Fx 'inputs=514500 scanned=139076 sameLineBlockValues=24 earlierSameLineKeys=0 first=""' ExplicitLineProbe.log
+          lean --root=qualification -DautoImplicit=false --run qualification/FocusedPropertyProbe.lean | tee FocusedPropertyProbe.log
+          grep -Fx 'inputs=1075200 scanned=41872 failures=0 first=""' FocusedPropertyProbe.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
