@@ -1,0 +1,48 @@
+name: Qualify parser refusal-site frontier
+on:
+  push:
+    branches: [proof/trailing-site-frontier]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact source and proof artifacts
+        run: |
+          git merge-base --is-ancestor 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD
+          git diff --exit-code 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
+          test "$(git hash-object qualification/S0Closure.lean)" = 49ac320b5a254f81a8d89b83f94d8329f6a76dab
+          test "$(git hash-object qualification/LineBoundClosure.lean)" = 165517064d8222b9a6411ef00411a015586f7daa
+          test "$(git hash-object qualification/EntrySiteClosure.lean)" = 2470e74873d481282cb3b28f9e828881fdf0537d
+          test "$(git hash-object qualification/DocumentRaised.lean)" = 4248e9bde9a320572b95a7bd91d9b9179113f1f1
+          test "$(git hash-object qualification/TrailingFrontier.lean)" = 3e0adf70e535c096dd91f22883d8247acc535cbb
+      - name: Install pinned Lean
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build actual dependencies
+        run: lake build Tests.Guards.Proofs.PositionalStepAssembly Tests.Guards.Proofs.OwedHere Tests.Guards.Proofs.IffGapCensus
+      - name: Kernel-check parser-site reduction
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          for f in S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier; do
+            lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
+            ! grep -q sorryAx "$f.log"
+          done
+          grep -F "document_no36' depends on axioms: [propext, Classical.choice, Quot.sound]" TrailingFrontier.log
+          grep -F "shape36_from_start' depends on axioms: [propext, Classical.choice, Quot.sound]" TrailingFrontier.log
+          grep -F "shape30_from_sites' depends on axioms" TrailingFrontier.log
+          grep -F "validate_no30' depends on axioms" S0Closure.log
+          grep -F "entry_safe' depends on axioms: [propext, Classical.choice, Quot.sound]" EntrySiteClosure.log
+          grep -F "lineBound_of_prefix' depends on axioms" LineBoundClosure.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parser-frontier-proof
+          path: "*.log"
