@@ -34,5 +34,17 @@ lemma colon_preprocess {s : ScannerState}
     closeStaleExplicitKey_peek,saveSimpleKey_peek,hc]
   simp
 
+/-- Preprocessing a real colon cannot report normal scanner termination. -/
+lemma colon_no_eof {s : ScannerState}
+    (hn : s.needIndentCheck = false)
+    (hc : (skipTrailingSpaces s (s.inputEnd - s.offset + 1)).peek? = some ':') :
+    scanNextToken s ≠ .ok none := by
+  intro h
+  unfold scanNextToken at h
+  simp only [bind,Except.bind,pure,Except.pure,colon_preprocess hn hc] at h
+  repeat' split at h
+  all_goals simp_all
+
+#print axioms colon_no_eof
 #print axioms colon_preprocess
 end L4YAML.Tests.Guards.AliasColonContinuation
