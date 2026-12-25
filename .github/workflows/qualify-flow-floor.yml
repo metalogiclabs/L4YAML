@@ -1,7 +1,7 @@
-name: Qualify universal parser floor and flow gate
+name: Qualify parser floor and filtered flow follow
 on:
   push:
-    branches: [proof/universal-parser-floor]
+    branches: [proof/filtered-flow-follow]
 permissions:
   contents: read
 jobs:
@@ -41,6 +41,8 @@ jobs:
           test "$(git hash-object qualification/FlowFloorPayer.lean)" = c8551200131f9ead2390bdcb1569171dbc3ed616
           test "$(git hash-object qualification/FlowFollowGate.lean)" = 435f4f5ffab42796a6e0bebb5d3f9800b5336b14
           test "$(git hash-object qualification/FlowCompactProbe.lean)" = b3ef0a148eda6086bd0fa8ed14d832171374783b
+          test "$(git hash-object qualification/TopBlockClosure.lean)" = c228f27c01f829b2f7025811f0b0651b7a276bfe
+          test "$(git hash-object qualification/FlowFollowTransport.lean)" = efb6569bfdb3dc833448f1372fa17ae37d0ae269
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
@@ -51,24 +53,27 @@ jobs:
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate; do
+          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate TopBlockClosure FlowFollowTransport; do
             lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
             if grep -q sorryAx "$f.log"; then exit 1; fi
           done
-          grep -F "seq_noSeparator' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowLoopNoSeparator.log
-          grep -F "map_noSeparator' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowLoopNoSeparator.log
-          grep -F "matching_after_span' depends on axioms: [propext, Classical.choice, Quot.sound]" TypedStackSpan.log
-          grep -F "seq_endpoint' depends on axioms" FlowEndpointReduction.log
-          grep -F "map_endpoint' depends on axioms" FlowEndpointReduction.log
-          grep -F "parseNode_floor_all' depends on axioms: [propext, Classical.choice, Quot.sound]" ParserFloor.log
-          grep -F "parseFlowSequenceLoop_floor' depends on axioms: [propext, Classical.choice, Quot.sound]" ParserFloor.log
-          grep -F "parseFlowMappingLoop_floor' depends on axioms: [propext, Classical.choice, Quot.sound]" ParserFloor.log
-          grep -F "seq_keeps_floor' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowFloorPayer.log
-          grep -F "map_keeps_floor' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowFloorPayer.log
-          grep -F "closers_of_any' depends on axioms" FlowFloorPayer.log
-          grep -F "checked_prefix_depth' depends on axioms: [propext, Classical.choice, Quot.sound]" TypedDepthBridge.log
-          grep -F "scanned_matching_of_floor' depends on axioms: [propext, Classical.choice, Quot.sound]" TypedDepthBridge.log
-          grep -F "emits_delimiter_of_reachable_complete' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowFollowGate.log
+          # Lean pretty-prints long axiom lines across multiple lines.
+          for f in *.log; do tr '\n' ' ' < "$f" | tr -s '[:space:]' ' ' > "$f.flat"; done
+          grep -F "seq_noSeparator' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowLoopNoSeparator.log.flat
+          grep -F "map_noSeparator' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowLoopNoSeparator.log.flat
+          grep -F "matching_after_span' depends on axioms: [propext, Classical.choice, Quot.sound]" TypedStackSpan.log.flat
+          grep -F "seq_endpoint' depends on axioms" FlowEndpointReduction.log.flat
+          grep -F "map_endpoint' depends on axioms" FlowEndpointReduction.log.flat
+          grep -F "parseNode_floor_all' depends on axioms: [propext, Classical.choice, Quot.sound]" ParserFloor.log.flat
+          grep -F "parseFlowSequenceLoop_floor' depends on axioms: [propext, Classical.choice, Quot.sound]" ParserFloor.log.flat
+          grep -F "parseFlowMappingLoop_floor' depends on axioms: [propext, Classical.choice, Quot.sound]" ParserFloor.log.flat
+          grep -F "seq_keeps_floor' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowFloorPayer.log.flat
+          grep -F "map_keeps_floor' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowFloorPayer.log.flat
+          grep -F "closers_of_any' depends on axioms" FlowFloorPayer.log.flat
+          grep -F "checked_prefix_depth' depends on axioms: [propext, Classical.choice, Quot.sound]" TypedDepthBridge.log.flat
+          grep -F "scanned_matching_of_floor' depends on axioms: [propext, Classical.choice, Quot.sound]" TypedDepthBridge.log.flat
+          grep -F "emits_delimiter_of_reachable_complete' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowFollowGate.log.flat
+          grep -F "follow_filtered' depends on axioms" FlowFollowTransport.log.flat
       - name: Replay scanner and parser stopping sites
         run: |
           set -euo pipefail
