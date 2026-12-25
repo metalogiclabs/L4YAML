@@ -181,4 +181,67 @@ lemma resolved_final_raw_receipt {input : String} {s p q : ScannerState} {c : Ch
     final_prefix_of_block_value path step hpre hf h fuel ts hscan⟩
 
 #print axioms resolved_final_raw_receipt
+
+/-- Project the stable raw receipt to the actual filtered token stream.
+Both application-facing indices are preserved by exact prefix inclusion. -/
+lemma resolved_final_filtered_receipt {input : String} {s p q : ScannerState} {c : Char}
+    (path : ScanPrefix input s) (step : scanNextToken s = .ok (some q))
+    (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
+    (hf : p.inFlow = false) (h : scanValue (adOf p) = .ok q)
+    (hk : (scanValueClearKey (adOf p)).simpleKey.possible = true)
+    (fuel : Nat) (ts : Array PT) (hscan : scanLoop q fuel = .ok ts) :
+    ∃ (i j : Nat), i < j ∧
+      (ts.filter keep)[i]? = some ⟨p.simpleKey.pos,.key,p.simpleKey.pos⟩ ∧
+      (∃ v : PT, (ts.filter keep)[j]? = some v ∧ v.val = .value ∧
+        v.pos.line = p.simpleKey.pos.line) := by
+  obtain ⟨hkey,⟨v,hv,hvv,hvl⟩,_,_,_⟩ := resolved_block_receipt path step hpre hf h hk
+  obtain ⟨_,hfilt⟩ := final_prefix_of_block_value path step hpre hf h fuel ts hscan
+  let i := p.simpleKey.tokenIndex+1
+  have hik : i < q.tokens.size := by
+    by_cases hi : i < q.tokens.size
+    · exact hi
+    · have he : q.tokens[i]? = none := Array.getElem?_eq_none (by omega)
+      change q.tokens[i]? = _ at hkey
+      rw [he] at hkey; cases hkey
+  have hj : q.tokens.size-1 < q.tokens.size := by omega
+  let j := q.tokens.size-1
+  have hkv : q.tokens[i].val = .key := by
+    change q.tokens[i]? = _ at hkey
+    rw [Array.getElem?_eq_getElem hik] at hkey
+    exact congrArg Positioned.val (Option.some.inj hkey)
+  have hje : q.tokens[j] = v := by
+    rw [Array.back?_eq_getElem?,Array.getElem?_eq_getElem hj] at hv
+    exact Option.some.inj hv
+  have hij : i < j := by
+    by_cases he : i = j
+    · have hiEq : q.tokens[i]? = some v := by
+        rw [he,Array.getElem?_eq_getElem hj,hje]
+      rw [Array.getElem?_eq_getElem hik] at hiEq
+      have e := congrArg Positioned.val (Option.some.inj hiEq)
+      rw [hkv,hvv] at e; cases e
+    · dsimp [j] at *; omega
+  have hki : keep q.tokens[i] = true := by simp [keep,hkv]
+  have hkj : keep q.tokens[j] = true := by simp [keep,hje,hvv]
+  obtain ⟨hi,hei⟩ := array_filter_getElem_correspondence q.tokens keep i hik hki
+  obtain ⟨hj',hej⟩ := array_filter_getElem_correspondence q.tokens keep j hj hkj
+  have hp := List.prefix_iff_getElem?.mp hfilt
+  let ii := L4YAML.Tests.Guards.FlowFollowTransport.countBefore q.tokens.toList keep i
+  let jj := L4YAML.Tests.Guards.FlowFollowTransport.countBefore q.tokens.toList keep j
+  have hm := L4YAML.Tests.Guards.FlowFollowTransport.count_mono q.tokens.toList keep (show i+1 ≤ j by omega)
+  have hsi := L4YAML.Tests.Guards.FlowFollowTransport.count_succ_true q.tokens.toList keep i (by simpa using hik) (by simpa using hki)
+  have hlt : ii < jj := by dsimp [ii,jj]; omega
+  refine ⟨ii,jj,hlt,?_,v,?_,hvv,hvl⟩
+  · rw [←Array.getElem?_toList,hp ii (by exact hi)]
+    change some (q.tokens.filter keep)[ii] = _
+    change (q.tokens.filter keep)[ii] = q.tokens[i] at hei
+    rw [hei]
+    change q.tokens[i]? = _ at hkey
+    rw [Array.getElem?_eq_getElem hik] at hkey
+    exact hkey
+  · rw [←Array.getElem?_toList,hp jj (by exact hj')]
+    change some (q.tokens.filter keep)[jj] = _
+    change (q.tokens.filter keep)[jj] = q.tokens[j] at hej
+    rw [hej,hje]
+
+#print axioms resolved_final_filtered_receipt
 end L4YAML.Tests.Guards.FrozenBlockPrefix
