@@ -1,7 +1,7 @@
-name: Qualify parser floor and filtered flow follow
+name: Qualify universal flow node delimiter
 on:
   push:
-    branches: [proof/filtered-flow-follow]
+    branches: [proof/universal-flow-node-delimiter]
 permissions:
   contents: read
 jobs:
@@ -43,6 +43,11 @@ jobs:
           test "$(git hash-object qualification/FlowCompactProbe.lean)" = b3ef0a148eda6086bd0fa8ed14d832171374783b
           test "$(git hash-object qualification/TopBlockClosure.lean)" = c228f27c01f829b2f7025811f0b0651b7a276bfe
           test "$(git hash-object qualification/FlowFollowTransport.lean)" = efb6569bfdb3dc833448f1372fa17ae37d0ae269
+          test "$(git hash-object qualification/FlowAlphabet.lean)" = 5741abb10fc7a38a73e526642a5a5d896f94aa02
+          test "$(git hash-object qualification/FlowNodeEnd.lean)" = b473e8a4446d87df47cfd9aa0cc33cadcce3b214
+          test "$(git hash-object qualification/FlowNodeFollower.lean)" = 3ccd8057142ff3f37e66ca418ffbeaab2ac5262a
+          test "$(git hash-object qualification/FlowPropertyLayout.lean)" = 56dd01dd4a8b070b67db5f6cf34af5cc69b71f4f
+          test "$(git hash-object qualification/FlowPropertyTransport.lean)" = d96bb6cb06b30d699d0c90cf0bdb79711e136d67
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
@@ -53,7 +58,7 @@ jobs:
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate TopBlockClosure FlowFollowTransport; do
+          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate TopBlockClosure FlowFollowTransport FlowAlphabet FlowNodeEnd FlowNodeFollower FlowPropertyLayout FlowPropertyTransport; do
             lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
             if grep -q sorryAx "$f.log"; then exit 1; fi
           done
@@ -74,6 +79,14 @@ jobs:
           grep -F "scanned_matching_of_floor' depends on axioms: [propext, Classical.choice, Quot.sound]" TypedDepthBridge.log.flat
           grep -F "emits_delimiter_of_reachable_complete' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowFollowGate.log.flat
           grep -F "follow_filtered' depends on axioms" FlowFollowTransport.log.flat
+          grep -F "alphabet_filtered' depends on axioms" FlowAlphabet.log.flat
+          grep -F "node_follower' depends on axioms" FlowNodeFollower.log.flat
+          grep -F "properties_layout' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowPropertyLayout.log.flat
+          grep -F "no_deferred_after_props' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowPropertyLayout.log.flat
+          grep -F "node_delimiter_of_propertySafe' depends on axioms" FlowPropertyLayout.log.flat
+          grep -F "property_safe' depends on axioms" FlowPropertyTransport.log.flat
+          grep -F "node_delimiter' depends on axioms" FlowPropertyTransport.log.flat
+          grep -F "last_guards_of_step' depends on axioms: [propext, Classical.choice, Quot.sound]" FlowPropertyTransport.log.flat
       - name: Replay scanner and parser stopping sites
         run: |
           set -euo pipefail
