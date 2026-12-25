@@ -1,98 +1,46 @@
-name: Qualify exact three-shape parser frontier
+name: Qualify typed flow bracket invariant
 on:
   push:
-    branches: [proof/three-shape-frontier]
+    branches: [proof/typed-flow-closure]
 permissions:
   contents: read
 jobs:
   qualify:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Verify exact source and proof artifacts
+      - name: Verify exact source and artifacts
         run: |
           git merge-base --is-ancestor 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD
           git diff --exit-code 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
-          test "$(git hash-object qualification/S0Closure.lean)" = 49ac320b5a254f81a8d89b83f94d8329f6a76dab
-          test "$(git hash-object qualification/LineBoundClosure.lean)" = 165517064d8222b9a6411ef00411a015586f7daa
-          test "$(git hash-object qualification/EntrySiteClosure.lean)" = 8d4945e94fdafa560754e05f0b3b1c3f59d427df
-          test "$(git hash-object qualification/DocumentRaised.lean)" = 4248e9bde9a320572b95a7bd91d9b9179113f1f1
-          test "$(git hash-object qualification/TrailingFrontier.lean)" = 494e728f9c7cc607a196c0f558d47906679979bd
-          test "$(git hash-object qualification/DocumentProgress.lean)" = 06f0c3c52d86e2ef6f3660589a963e32672f9a9c
-          test "$(git hash-object qualification/BoundaryProbe.lean)" = 1b477d4ba0794785c5504fc99e07cc1380fff8e9
-          test "$(git hash-object qualification/BroadBoundaryProbe.lean)" = fde25762fddacce246098bfee8406d9a0c6e87a7
-          test "$(git hash-object qualification/InitialExpect.lean)" = 67306c0e82d32b3fd8da6226ae4d3ea14eedc3de
-          test "$(git hash-object qualification/TopDepthBasis.lean)" = c69ea28ffa34d036b8cea0a2cd00b4ed8b320fdd
-          test "$(git hash-object qualification/TopKeyTransport.lean)" = d119577baa4ee874ce14b383993b403bf5f4594a
-          test "$(git hash-object qualification/TopBlockClosure.lean)" = c228f27c01f829b2f7025811f0b0651b7a276bfe
-          test "$(git hash-object qualification/TopBlockPayer.lean)" = 246cba17cd57d129c9844ca25e0d2f15775c073d
-          test "$(git hash-object qualification/TopKeyProbe.lean)" = 7539aa4dab0cafd876a271bc9f1bb2c57bf19050
-          test "$(git hash-object qualification/TokenLines.lean)" = 7dc7e7d145401d9702c21a794006bd16780c538d
-          test "$(git hash-object qualification/TokenLineProbe.lean)" = a0540002ad29bdc9855c5f058cfa0f5632630f93
-          test "$(git hash-object qualification/OwedSeedClosure.lean)" = a25ace9dc346bf343f77bc0acc954049ccf218ed
-          test "$(git hash-object qualification/OwedRootClosure.lean)" = 9f4389f90b7b4b634cc92520e80ade3d200fcaa3
-          test "$(git hash-object qualification/RootRewindProbe.lean)" = 290f396180ba16df9e4a5812f92b822e5a78715a
-          test "$(git hash-object qualification/FlowCloseProbe.lean)" = 644ccd1ed1f4c772c86a73c0360334ffc460e2c2
-          test "$(git hash-object qualification/FlowCloseReduction.lean)" = 177d6d412a07b0fa569467687dba4e7c8d17bded
-          test "$(git hash-object qualification/ShapeFrontierAll.lean)" = d13b282f2185f9eb3fe2801e5d9d0c8e89137eb1
+          test "$(git hash-object qualification/TypedFlowClosure.lean)" = 75ccb3312238f2c8d4c37c81fb99e53fd2033815
+          test "$(git hash-object qualification/TypedFlowProbe.lean)" = d47bedf01b2e0e2db9d83b3dfe9ec5a7eef48f0a
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Build actual dependencies
-        run: lake build Tests.Guards.Proofs.PositionalStepAssembly Tests.Guards.Proofs.OwedHere Tests.Guards.Proofs.IffGapCensus L4YAML.Proofs.Scanner.DocStartLiveInv L4YAML.Proofs.Scanner.FlowReplay Tests.Guards.Proofs.OwedStart
-      - name: Kernel-check parser-site reduction
+      - name: Build source dependencies
+        run: lake build L4YAML.Proofs.Scanner.FlowReplay L4YAML.Proofs.Production.ScannerPlainScalarValid
+      - name: Kernel-check exact typed flow invariant
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect TopDepthBasis TopKeyTransport TopBlockClosure TopBlockPayer TokenLines OwedSeedClosure OwedRootClosure FlowCloseReduction ShapeFrontierAll; do
-            lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
-            ! grep -q sorryAx "$f.log"
+          lean --root=qualification -DautoImplicit=false -o qualification/TypedFlowClosure.olean qualification/TypedFlowClosure.lean | tee TypedFlowClosure.log
+          ! grep -q sorryAx TypedFlowClosure.log
+          for theorem in checked_close scanned_close typed_of_prefix typed_filtered; do
+            grep -F "$theorem' depends on axioms: [propext, Classical.choice, Quot.sound]" TypedFlowClosure.log
           done
-          grep -F "document_no36' depends on axioms: [propext, Classical.choice, Quot.sound]" TrailingFrontier.log
-          grep -F "shape36_from_start' depends on axioms: [propext, Classical.choice, Quot.sound]" TrailingFrontier.log
-          grep -F "shape30_from_sites' depends on axioms" TrailingFrontier.log
-          grep -F "validate_no30' depends on axioms" S0Closure.log
-          grep -F "entry_safe' depends on axioms: [propext, Classical.choice, Quot.sound]" EntrySiteClosure.log
-          grep -F "lineBound_of_prefix' depends on axioms" LineBoundClosure.log
-          grep -F "reach_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]" DocumentProgress.log
-          grep -F "progress_of_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]" DocumentProgress.log
-          grep -F "starts_of_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]" DocumentProgress.log
-          grep -F "paired_shape_from_boundary' depends on axioms" DocumentProgress.log
-          grep -F "expect_streamStart' depends on axioms: [propext, Classical.choice, Quot.sound]" InitialExpect.log
-          grep -F "keys_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]" TopKeyTransport.log
-          grep -F "pre_keys' depends on axioms: [propext, Classical.choice, Quot.sound]" TopBlockClosure.log
-          grep -F "disp_blocks' depends on axioms: [propext, Classical.choice, Quot.sound]" TopBlockClosure.log
-          grep -F "blockOpenAtTop' depends on axioms" TopBlockPayer.log
-          grep -F "paired_shape_remaining' depends on axioms" TopBlockPayer.log
-          grep -F "ordered_filtered' depends on axioms" TokenLines.log
-          grep -F "root_cursor' depends on axioms: [propext, Classical.choice, Quot.sound]" OwedRootClosure.log
-          grep -F "start_behind_root' depends on axioms: [propext, Classical.choice, Quot.sound]" OwedRootClosure.log
-          grep -F "start_behind_root_prefix' depends on axioms" OwedRootClosure.log
-          grep -A 2 -F "expectedToken_unraised' depends on axioms" FlowCloseReduction.log
-          grep -F "shape27_from_closers' depends on axioms: [propext, Classical.choice, Quot.sound]" ShapeFrontierAll.log
-          grep -F "all_three_shapes' depends on axioms" ShapeFrontierAll.log
-      - name: Replay native boundary and block-flow distinguishing controls
+      - name: Replay typed-flow and distinguishing negative controls
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          lean --root=qualification -DautoImplicit=false --run qualification/BoundaryProbe.lean | tee BoundaryProbe.log
-          grep -F "inputs=22103 scanned=7778 keyFailed=4 blockKeyFailed=0 blockOpenFailed=0 boundaryFailed=0" BoundaryProbe.log
-          lean --root=qualification -DautoImplicit=false --run qualification/BroadBoundaryProbe.lean | tee BroadBoundaryProbe.log
-          grep -F "inputs=357492 scanned=117433 keyFailed=76 blockKeyFailed=24 prefixKeyFailed=0 blockOpenFailed=0 boundaryFailed=0" BroadBoundaryProbe.log
-          lean --root=qualification -DautoImplicit=false --run qualification/TopKeyProbe.lean | tee TopKeyProbe.log
-          grep -F "inputs=30625 states=164891 keyBad=0 blockBad=0 stacked=64874" TopKeyProbe.log
-          lean --root=qualification -DautoImplicit=false --run qualification/TokenLineProbe.lean | tee TokenLineProbe.log
-          grep -F "inputs=98304 successful=27764 unordered=0" TokenLineProbe.log
-          lean --root=qualification -DautoImplicit=false --run qualification/RootRewindProbe.lean | tee RootRewindProbe.log
-          grep -F "inputs=152 pending=98 refuted=0" RootRewindProbe.log
-          lean --root=qualification -DautoImplicit=false --run qualification/FlowCloseProbe.lean | tee FlowCloseProbe.log
-          grep -F "inputs=102400 successful=29032 opens=5793 refuted=0" FlowCloseProbe.log
+          lean --root=qualification -DautoImplicit=false --run qualification/TypedFlowProbe.lean | tee TypedFlowProbe.log
+          grep -F 'inputs=87889 states=572539 nested=183680 accepted=22384 prefixBad=0 finalBad=0 negativeBad=0' TypedFlowProbe.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: parser-frontier-proof
+          name: typed-flow-qualification
           path: "*.log"
