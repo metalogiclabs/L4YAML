@@ -12,6 +12,7 @@ import Tests.Guards.Proofs.DoubleQuotedWalk
 import Tests.Guards.Proofs.FirstCharReading
 import Tests.Guards.Proofs.ParseRaised
 import Tests.Guards.Proofs.FuelClosure
+import Tests.Guards.Proofs.AliasFrontier
 import Tests.Guards.Proofs.DuplicateAnchorUnraised
 import Tests.Guards.Proofs.DuplicateTagDirectiveRefused
 import Tests.Guards.Proofs.UndeclaredTagHandleRefused
@@ -367,6 +368,25 @@ lemma shapeAt_39 : ShapeAt 39 :=
       rw [hc] at hr
       exact nomatch hr
 
+/-- The anchor-only checker projection is preserved by every parser call and
+across document boundaries; an undefined alias cannot have a passing trace. -/
+lemma shapeAt_41 : ShapeAt 41 :=
+  shapeAt_of_refusal fun input tokens e hs hp he ht _ hw => by
+    obtain ⟨B, BF, gt⟩ := ht
+    cases h : scan input with
+    | error e' => simp [scanFiltered, h] at hs
+    | ok raw =>
+      have hr := AliasFrontier.refused
+        (L4YAML.Proofs.StreamShape.scanFiltered_PropsShaped input tokens hs)
+        (L4YAML.Proofs.Serialization.ScannerShape.scanFiltered_DirectivesClosed input tokens hs) hp he
+      have hf : tokens = raw.filter fun t => t.val != .placeholder := by
+        simpa [scanFiltered, h] using hs.symm
+      subst hf
+      rw [tokenEvents_filter_placeholder] at hr
+      have hc := (serializationWellFormed_iff_check _).1 (hw _ (scan_trace_of_gap input raw gt h))
+      rw [hc] at hr
+      exact nomatch hr
+
 /-- Item 840: on a paid leaf the two statements agree, by the same term. -/
 example : ShapeAtBare 0 ∧ ShapeAt 0 :=
   ⟨fun _ _ e _ hp he => absurd he (by have h := ParseRaised.raised hp; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl),
@@ -390,14 +410,14 @@ def leafPayers : List (String × Name) :=
    ("shape.33", ``shapeAt_33),
    ("shape.34", ``shapeAt_34), ("shape.35", ``shapeAt_35), ("shape.37", ``shapeAt_37), ("shape.38", ``shapeAt_38),
    ("shape.39", ``shapeAt_39),
-   ("shape.40", ``shapeAt_40), ("shape.42", ``shapeAt_42), ("shape.43", ``shapeAt_43), ("shape.44", ``shapeAt_44),
+   ("shape.40", ``shapeAt_40), ("shape.41", ``shapeAt_41), ("shape.42", ``shapeAt_42), ("shape.43", ``shapeAt_43), ("shape.44", ``shapeAt_44),
    ("shape.45", ``shapeAt_45), ("shape.46", ``shapeAt_46)]
 
 /-- `(leaf, the declaration that proves its negation)`. -/
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=58 open=39 refuted=0 scans=13/47 shape=45/49 trace=0/1"
+  "leaves=97 paid=59 open=38 refuted=0 scans=13/47 shape=46/49 trace=0/1"
 
 open Meta in
 run_cmd do
