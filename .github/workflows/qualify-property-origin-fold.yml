@@ -1,0 +1,57 @@
+name: Qualify corrected trace assembly and property-origin fold
+on:
+  push:
+    branches: [proof/property-origin-fold]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact source and proof artifacts
+        run: |
+          git merge-base --is-ancestor c765ef0cf25f48f461e10c2f65f2102efce4e338 HEAD
+          git diff --exit-code c765ef0cf25f48f461e10c2f65f2102efce4e338 HEAD -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
+          git apply --check qualification/colon-803.patch
+          git apply qualification/colon-803.patch
+          cp qualification/TraceColonRest.lean Tests/Guards/Proofs/TraceColonRest.lean
+          test "$(git hash-object L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean)" = 9616e86de67a71343a2957c0e637a154cb50e4c8
+          test "$(git hash-object Tests/Guards/Proofs/TraceColonRest.lean)" = 160255af9fc99d017ca8fbbee25fa3badb709134
+          test "$(git hash-object Tests/Guards/Proofs/TraceSidesCensus.lean)" = 54a681f9857cc3c567e0e1a75a30a5ff3ea5a935
+          test "$(git hash-object qualification/CloseKeyRoute.lean)" = d0916582417bba2a805b4a3af35473afff2ec995
+          test "$(git hash-object qualification/TraceIndicatorRoute.lean)" = 6254156d9bfecb9487c0e0aec517a50848446bb6
+          test "$(git hash-object qualification/IndicatorCounterexample.lean)" = 2b0a5eeab1cb5cdb9bb90690b20258f4a006e08e
+          test "$(git hash-object qualification/PropertySeqAtRoute.lean)" = 2b2a44917e90d6b98ebd2191ad723c0b142f1c1f
+          test "$(git hash-object qualification/PropertySequenceWitness.lean)" = 6988912cb0508024211f3e8758e1d291228bc930
+          test "$(git hash-object qualification/PropertyRouteCarrier.lean)" = 4d170a637890409935a93826b78c888ce64680bf
+          test "$(git hash-object qualification/RepairedTraceCut.lean)" = 6830e2cc72d2e3407b256aeba7e47a916f347422
+          test "$(git hash-object qualification/DoublePropertyWitness.lean)" = 01ee4510561f31c8c0ebcd199adc665ee17fefed
+          test "$(git hash-object qualification/PropertyRouteSweep.lean)" = a0ba32d857b0d19ba93932c8bf3f386b4566ab38
+          test "$(git hash-object qualification/PropertyOriginFold.lean)" = cdda540782458336047629bd9e8ef3b4c0893038
+          git diff --check
+      - name: Install pinned Lean
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Actual native trace census
+        run: lake build Tests.Guards.Proofs.TraceSidesCensus
+      - name: Refutation, repaired trace and universal carried producer
+        run: |
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          for f in CloseKeyRoute TraceIndicatorRoute IndicatorCounterexample PropertySeqAtRoute PropertySequenceWitness PropertyRouteCarrier RepairedTraceCut PropertyOriginFold DoublePropertyWitness; do
+            lean --root=qualification -o "qualification/$f.olean" "qualification/$f.lean" > "$f.log" 2>&1
+            cat "$f.log"
+            ! grep -q sorryAx "$f.log"
+          done
+          grep -F "sideAll_indicatorRest_refuted' depends on axioms" IndicatorCounterexample.log
+          grep -F "trace_repaired' depends on axioms" PropertySequenceWitness.log
+          grep -F "traceAll_of_origin_residual' depends on axioms" PropertyOriginFold.log
+          grep -F "trace_of_both_orders' depends on axioms" DoublePropertyWitness.log
+      - name: Native projection sweep on the original populations
+        run: |
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          lean --root=qualification qualification/PropertyRouteSweep.lean
