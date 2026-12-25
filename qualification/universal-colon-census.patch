@@ -1,0 +1,37 @@
+diff --git a/Tests/Guards/Proofs/TraceSidesCensus.lean b/Tests/Guards/Proofs/TraceSidesCensus.lean
+index d603b3a..54a681f 100644
+--- a/Tests/Guards/Proofs/TraceSidesCensus.lean
++++ b/Tests/Guards/Proofs/TraceSidesCensus.lean
+@@ -1,5 +1,6 @@
+ import Lean
+ import Tests.Guards.Proofs.IffGapCensus
++import Tests.Guards.Proofs.TraceColonRest
+ 
+ /-!
+ # The sides of the `trace` leaf (item 790)
+@@ -103,6 +104,10 @@ lemma colonLine_all : SideAll SideColonLine := fun input _ _ _ => sideColonLine
+ /-- `SideColonNoKey` at every input (item 829): every block `:` has a key possible. -/
+ lemma colonNoKey_all : SideAll SideColonNoKey := fun input _ _ _ => sideColonNoKey input
+ 
++/-- The remaining colon side holds for every input, with no acceptance premise. -/
++lemma colonRest_all : SideAll SideColonRest := fun input _ _ _ =>
++  L4YAML.Tests.Guards.TraceColonRest.sideColonRest_complete input
++
+ /-- `SideKeyStay` at every input (item 831): a base step that is no content's and leaves the key flag down is a `%` step. -/
+ lemma keyStay_all : SideAll SideKeyStay := fun input _ _ _ => sideKeyStay input
+ 
+@@ -127,12 +132,12 @@ def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("dir
+   ("flowOpenNode", ``flowOpenNode_all), ("contentNode", ``contentNode_all),
+   ("indicatorNode", ``indicatorNode_all), ("colonNodeBreak", ``colonNodeBreak_all),
+   ("colonKeySide", ``colonKeySide_all), ("colonExplicit", ``colonExplicit_all),
+-  ("colonLine", ``colonLine_all), ("colonNoKey", ``colonNoKey_all),
++  ("colonLine", ``colonLine_all), ("colonNoKey", ``colonNoKey_all), ("colonRest", ``colonRest_all),
+   ("keyStay", ``keyStay_all), ("aheadValue", ``aheadValue_all), ("aheadSeq", ``aheadSeq_all), ("closeKeySeq", ``closeKeySeq_all),
+   ("flowOpenReal", ``flowOpenReal_all), ("flowOpenRest", ``flowOpenRest_all)]
+ 
+ def expectedSides : String :=
+-  "sides=25 paid=19 open=6 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,aheadValue,aheadSeq,aheadRest,flowOpenProp,flowOpenNode,flowOpenReal,flowOpenRest,closeLine,closeKeyValue,closeKeySeq,closeKeyRest,closeAhead]"
++  "sides=25 paid=20 open=5 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,aheadValue,aheadSeq,aheadRest,flowOpenProp,flowOpenNode,flowOpenReal,flowOpenRest,closeLine,closeKeyValue,closeKeySeq,closeKeyRest,closeAhead]"
+ 
+ run_cmd do
+   let env ← getEnv
