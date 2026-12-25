@@ -1,0 +1,123 @@
+name: Qualify unconditional TraceAll on landed 806
+on:
+  push:
+    branches: [proof/landed-universal-trace]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact source and proof artifacts
+        run: |
+          test "$(git rev-parse HEAD^)" = 84c6080f04d369d0fe23b7a35df74a371939c9ca
+          git diff --exit-code 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
+          test "$(git hash-object L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean)" = 8af44dee84ba1015ae3c7f8c9b7663a102c6b344
+          test "$(git hash-object qualification/CloseKeyRoute.lean)" = d0916582417bba2a805b4a3af35473afff2ec995
+          test "$(git hash-object qualification/TraceIndicatorRoute.lean)" = 6254156d9bfecb9487c0e0aec517a50848446bb6
+          test "$(git hash-object qualification/IndicatorCounterexample.lean)" = 2b0a5eeab1cb5cdb9bb90690b20258f4a006e08e
+          test "$(git hash-object qualification/PropertySeqAtRoute.lean)" = 2b2a44917e90d6b98ebd2191ad723c0b142f1c1f
+          test "$(git hash-object qualification/PropertySequenceWitness.lean)" = 6988912cb0508024211f3e8758e1d291228bc930
+          test "$(git hash-object qualification/PropertyRouteCarrier.lean)" = 4d170a637890409935a93826b78c888ce64680bf
+          test "$(git hash-object qualification/RepairedTraceCut.lean)" = 6830e2cc72d2e3407b256aeba7e47a916f347422
+          test "$(git hash-object qualification/DoublePropertyWitness.lean)" = 01ee4510561f31c8c0ebcd199adc665ee17fefed
+          test "$(git hash-object qualification/PropertyOriginFold.lean)" = cdda540782458336047629bd9e8ef3b4c0893038
+          test "$(git hash-object qualification/IndicatorKindClosure.lean)" = 842552d070369afa1042f6ded0f5c6f289e63bb2
+          test "$(git hash-object qualification/PropertySingleOrigin.lean)" = 3f7553482cacd396cf9e0f930083f6860d32d0a5
+          test "$(git hash-object qualification/PropertyDoubleOrigin.lean)" = 1caba96045448e86346e6bd1e3349fbd8ee0284f
+          test "$(git hash-object qualification/CompactIndicatorWitness.lean)" = 07dd57f629c0c6aeaec7545ee5dc6abdbc367273
+          test "$(git hash-object qualification/ContentFrontierClosure.lean)" = 3bc7ee5fff04322396c0dd607d02e7ae3a2ada30
+          test "$(git hash-object qualification/AliasBoundedTransport.lean)" = 6284c96f9b3d6710895f700427cc93c3f0c9e367
+          test "$(git hash-object qualification/ContentComplete806.lean)" = f30746b0e76cc747f13c59d1a89970231ba13e17
+          test "$(git hash-object qualification/KeyDemandFrontier.lean)" = 4b70d1ac88eeb1df55a535929bb08c3059934b4c
+          test "$(git hash-object qualification/KeySeqGate.lean)" = 1092854c17f708aa19ac1b7489edb282ad7dab59
+          test "$(git hash-object qualification/KeyWhiteGate.lean)" = cace9af1767a2cf1fde9ac31da0500168041ba21
+          test "$(git hash-object qualification/FreshWhiteComplete.lean)" = 091cd53bba657fe53b485b501ff8fa1e73dc3a5b
+          test "$(git hash-object qualification/FinishedParkGate.lean)" = 385db2d94bae4bb96b6387a6b9aac5e3ff3855d6
+          test "$(git hash-object qualification/FlowMarkerGate.lean)" = de233230610b8cf83077ca735156df62ce3bb8e3
+          test "$(git hash-object qualification/FreshFlowComplete.lean)" = 19f4a0ffe64f1dbf96dbd9505eebe6a82f885823
+          test "$(git hash-object qualification/FutureKeyOrigin.lean)" = 54f921b4e5020b639e978f9bf705f4dd042c84f8
+          test "$(git hash-object qualification/InheritedPropertyGate.lean)" = fe3f60f17fc05031cdd4d198e0f10dafc4b2e68f
+          test "$(git hash-object qualification/InheritedRunComplete.lean)" = e1dcd221c6a7e30140ef1064ef920b6b51dea7b2
+          test "$(git hash-object qualification/KeyCloseComplete.lean)" = 631fa4f7d90d056498aefb8027e11d62fc877bde
+          test "$(git hash-object qualification/KeyAheadComplete.lean)" = 09161932ba4d2923fe8eb4bb875be57980c9d979
+          test "$(git hash-object qualification/KeyContentComplete.lean)" = b3d9eb633503b3bf351a95ff9fe8da9cda10497d
+          test "$(git hash-object qualification/CrossLineParentPropertyCorrected.lean)" = c4fdd038e09f1d2cbd8e9d2d67aadd38f2dd8358
+          test "$(git hash-object qualification/TraceColonRest.lean)" = 160255af9fc99d017ca8fbbee25fa3badb709134
+          test "$(git hash-object qualification/TraceSidesCensus.lean)" = 54a681f9857cc3c567e0e1a75a30a5ff3ea5a935
+          test "$(git hash-object qualification/landed-universal-trace.patch)" = 9ba0205d187fb3d9786dfa6ba4e4e5d6d1592b3f
+          git apply --check qualification/landed-universal-trace.patch
+          git apply qualification/landed-universal-trace.patch
+          test "$(git hash-object L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean)" = d6299d2ee32eeb272293a4975437e369c4bf2fcc
+          cp qualification/TraceColonRest.lean Tests/Guards/Proofs/TraceColonRest.lean
+          cp qualification/TraceSidesCensus.lean Tests/Guards/Proofs/TraceSidesCensus.lean
+          git diff --check
+      - name: Install pinned Lean
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Actual native trace census
+        run: lake build Tests.Guards.Proofs.TraceSidesCensus
+      - name: Verify actual unconditional trace theorem and axiom dependencies
+        run: |
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          for f in CloseKeyRoute TraceIndicatorRoute IndicatorCounterexample PropertySeqAtRoute PropertySequenceWitness PropertyRouteCarrier RepairedTraceCut PropertyOriginFold DoublePropertyWitness IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin CompactIndicatorWitness ContentFrontierClosure AliasBoundedTransport ContentComplete806 KeyDemandFrontier KeySeqGate KeyWhiteGate FreshWhiteComplete FinishedParkGate FlowMarkerGate FreshFlowComplete FutureKeyOrigin InheritedPropertyGate InheritedRunComplete KeyCloseComplete KeyAheadComplete KeyContentComplete CrossLineParentPropertyCorrected; do
+            if ! lean --root=qualification -o "qualification/$f.olean" "qualification/$f.lean" > "$f.log" 2>&1; then
+              cat "$f.log"
+              exit 1
+            fi
+            cat "$f.log"
+            ! grep -q sorryAx "$f.log"
+          done
+          grep -F "left_missing_kind_refuted' depends on axioms" IndicatorKindClosure.log
+          grep -F "right_indicator_residue_refuted' depends on axioms" IndicatorKindClosure.log
+          grep -F "single_property_origin' depends on axioms" PropertySingleOrigin.log
+          grep -F "double_property_origin' depends on axioms" PropertyDoubleOrigin.log
+          grep -F "property_origin_complete' depends on axioms" PropertyDoubleOrigin.log
+          grep -F "indicator_frontier_origin_closed' depends on axioms" PropertyDoubleOrigin.log
+          grep -F "traceAll_of_content_and_key' depends on axioms" PropertyDoubleOrigin.log
+          grep -F "trace_both_compact_controls' depends on axioms" CompactIndicatorWitness.log
+          grep -F "content_left_residue_refuted' depends on axioms" ContentFrontierClosure.log
+          grep -F "content_owed_only_alias' depends on axioms" ContentFrontierClosure.log
+          grep -F "content_rest_iff_alias' depends on axioms" ContentFrontierClosure.log
+          grep -F "traceAll_of_alias_and_key' depends on axioms" ContentFrontierClosure.log
+          grep -F "alias_on_prop_transport_actual' depends on axioms" ContentComplete806.log
+          grep -F "sideContentRest_complete_806' depends on axioms" ContentComplete806.log
+          grep -F "traceAll_of_key_only_806' depends on axioms" ContentComplete806.log
+          grep -F "content_demand_same_line' depends on axioms" KeyDemandFrontier.log
+          grep -F "close_demand_landing' depends on axioms" KeyDemandFrontier.log
+          grep -F "remaining_key_demand_iff_route' depends on axioms" KeyDemandFrontier.log
+          grep -F "traceAll_of_route_only' depends on axioms" KeyDemandFrontier.log
+          awk "/traceAll_of_key_only_806' depends on axioms:/{f=1; sub(/^.*depends on axioms: /,\"\")} f {print; if (/\\]/) exit}" ContentComplete806.log > prior.axioms
+          awk "/traceAll_of_route_only' depends on axioms:/{f=1; sub(/^.*depends on axioms: /,\"\")} f {print; if (/\\]/) exit}" KeyDemandFrontier.log > final.axioms
+          test -s prior.axioms
+          test -s final.axioms
+          diff -u prior.axioms final.axioms
+          grep -F "inherited_colon_no_seq_column' depends on axioms" KeySeqGate.log
+          grep -F "content_demand_route_reduced' depends on axioms" KeySeqGate.log
+          grep -F "close_demand_route_reduced' depends on axioms" KeySeqGate.log
+          grep -F "demanded_white_run_fresh' depends on axioms" KeyWhiteGate.log
+          grep -F "fresh_content_demand_not_owed' depends on axioms" FinishedParkGate.log
+          grep -F "fresh_content_key_carrier' depends on axioms" FinishedParkGate.log
+          grep -F "fresh_flow_open_not_owed' depends on axioms" FreshFlowComplete.log
+          grep -F "owed_close_not_fresh' depends on axioms" FreshFlowComplete.log
+          grep -F "future_fresh_property_clear' depends on axioms" FutureKeyOrigin.log
+          grep -F "inherited_prep_origin' depends on axioms" InheritedPropertyGate.log
+          grep -F "first_actual_clear' depends on axioms" CrossLineParentPropertyCorrected.log
+          grep -F "global_full_not_line_full' depends on axioms" CrossLineParentPropertyCorrected.log
+          grep -F "actual_trace' depends on axioms" CrossLineParentPropertyCorrected.log
+          grep -F "corrected_run_not_owed' depends on axioms" CrossLineParentPropertyCorrected.log
+          grep -F "future_property_clear' depends on axioms" InheritedRunComplete.log
+          grep -F "owed_close_refuted' depends on axioms" KeyCloseComplete.log
+          grep -F "owed_ahead_refuted' depends on axioms" KeyAheadComplete.log
+          grep -F "owed_content_refuted' depends on axioms" KeyContentComplete.log
+          grep -F "remaining_key_demand_all' depends on axioms" KeyContentComplete.log
+          grep -F "traceAll_universal' depends on axioms" KeyContentComplete.log
+          awk "/traceAll_universal' depends on axioms:/{f=1; sub(/^.*depends on axioms: /,\"\")} f {print; if (/\\]/) exit}" KeyContentComplete.log > universal.axioms
+          test -s universal.axioms
+          diff -u prior.axioms universal.axioms
+          printf '\nVerified: unconditional TraceAll; same exact 78 dependencies as prior conditional theorem.\n'
