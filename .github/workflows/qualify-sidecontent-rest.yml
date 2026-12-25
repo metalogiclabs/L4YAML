@@ -1,0 +1,460 @@
+name: Qualify SideContentRest candidate
+on:
+  push:
+    branches: [proof/qualify-content-rest-paid]
+permissions:
+  contents: write
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - name: Verify and materialize exact candidate locally
+        run: |
+          test "$(git rev-parse HEAD^)" = 84c6080f04d369d0fe23b7a35df74a371939c9ca
+          test "$(git hash-object qualification/sidecontent-candidate.patch)" = bd270f3914052bd3c7a22fd5233b2202bcdb1ecc
+          cp qualification/sidecontent-candidate.patch "$RUNNER_TEMP/sidecontent-candidate.patch"
+          git switch --detach 84c6080f04d369d0fe23b7a35df74a371939c9ca
+          git apply --check "$RUNNER_TEMP/sidecontent-candidate.patch"
+          git apply --index "$RUNNER_TEMP/sidecontent-candidate.patch"
+          test "$(git hash-object DOCS.md)" = 319054df5bdb75bafc1474d1cad7f44458f5f8bb
+          test "$(git hash-object Tests/Guards/Proofs/ContentRestPaid.lean)" = 41f88b0083c79249bbc2b07e5fe78d34db425e4a
+          test "$(git hash-object Tests/Guards/Proofs/TraceSidesCensus.lean)" = 329b346b0bff6f77a9f723400e0dbab4aa59a4e7
+          test "$(git hash-object Tests/AdversarialInstantiation/ContentAliasPrice.lean)" = 2f9cf196581d7e63762ca0aa964af607412b3e74
+          git diff --cached --check
+          git diff --cached --exit-code 84c6080f04d369d0fe23b7a35df74a371939c9ca -- L4YAML lean-toolchain lakefile.lean lake-manifest.json Scripts .github
+          git -c user.name="Heath Sanchez" -c user.email="32909488+heathsanchez@users.noreply.github.com" commit -m "proof(row 12): pay SideContentRest universally"
+          git rev-parse HEAD | tee "$RUNNER_TEMP/candidate-sha"
+          git rev-parse HEAD^{tree} | tee "$RUNNER_TEMP/candidate-tree"
+      - name: Hosted build prerequisites
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq graphviz python3-venv cmake ninja-build
+      - name: Install Elan (Lean toolchain manager)
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Install Lean toolchain
+        run: |
+          if [ -f lean-toolchain ]; then
+            TOOLCHAIN="$(cat lean-toolchain)"
+            echo "Lean toolchain: $TOOLCHAIN"
+            elan toolchain install "$TOOLCHAIN" || true
+          fi
+          elan show
+
+      - name: Set up hermetic Python venv
+        run: |
+          # The self-hosted runner snapshots its PATH into <runner>/.path
+          # when it is configured/started; that snapshot can carry a
+          # FOREIGN project's venv (one shadowed python3 here — a
+          # mid-upgrade pytest in it failed the FFI tests, and the old
+          # pip-install fallback even wrote weasyprint into it). Build a
+          # per-job venv from an explicit interpreter and prepend it via
+          # GITHUB_PATH so every later `python3` — the pytest steps, the
+          # cross-language heredoc, suiterunner's python backend, the
+          # report and PDF scripts — is hermetic, whatever the runner's
+          # ambient PATH says.
+          PYBASE=/usr/bin/python3.12
+          if [ ! -x "$PYBASE" ]; then PYBASE=/usr/bin/python3; fi
+          "$PYBASE" -m venv "$RUNNER_TEMP/ci-venv" || {
+            echo "::error::venv creation with $PYBASE failed — the runner needs a python with the venv module (Debian/Ubuntu: apt install python3-venv)"
+            exit 1
+          }
+          # A venv does NOT isolate against PYTHONPATH: its entries come
+          # before both the stdlib and the venv's site-packages on
+          # sys.path. On this box, ROS setup scripts export
+          # PYTHONPATH=/opt/ros/... whose packages register pytest
+          # plugins that crash under the venv's interpreter (the origin
+          # of the old `-p no:launch_ros` flags). GITHUB_ENV cannot
+          # unset, and PYTHONPATH="" would put the cwd on sys.path, so
+          # point it at an empty directory; PYTHONNOUSERSITE blocks
+          # ~/.local site-packages the same way. Export locally too:
+          # the GITHUB_ENV write only affects LATER steps, and the
+          # pip/pytest checks below must not load foreign site-packages.
+          mkdir -p "$RUNNER_TEMP/ci-venv/empty-pythonpath"
+          export PYTHONPATH="$RUNNER_TEMP/ci-venv/empty-pythonpath"
+          export PYTHONNOUSERSITE=1
+          echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
+          echo "PYTHONNOUSERSITE=1" >> "$GITHUB_ENV"
+          VPY="$RUNNER_TEMP/ci-venv/bin/python3"
+          "$VPY" -m pip install --quiet --disable-pip-version-check --upgrade pip
+          "$VPY" -m pip install --quiet --disable-pip-version-check pytest
+          "$VPY" --version
+          "$VPY" -m pytest --version
+          echo "$RUNNER_TEMP/ci-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Install weasyprint for PDF generation
+        id: weasyprint
+        run: |
+          # weasyprint requires system libraries: pango, cairo, gdk-pixbuf
+          # On RHEL/Fedora these are: pango, cairo, gdk-pixbuf2, libffi-devel
+          # On Debian/Ubuntu: libpango-1.0-0, libpangocairo-1.0-0, etc.
+          # The self-hosted runner may not have sudo; skip system install if unavailable.
+          if sudo -n true 2>/dev/null; then
+            if command -v apt-get &>/dev/null; then
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf2.0-0 libffi-dev libcairo2 2>/dev/null || true
+            elif command -v dnf &>/dev/null; then
+              sudo dnf install -y pango cairo gdk-pixbuf2 libffi-devel 2>/dev/null || true
+            fi
+          else
+            echo "No passwordless sudo — skipping system package install (must be pre-installed)"
+          fi
+          # Install weasyprint into the CI venv (python3 = the hermetic
+          # venv from the previous step, via GITHUB_PATH). Verify by
+          # STARTING it, not pip exit status: `weasyprint --version` imports
+          # the package (and so loads the system pango/cairo libraries
+          # above) exactly as `lake run html-to-pdf` does — never `command -v`,
+          # which would pass with the libraries missing (Rule 9, Q3). The
+          # venv's own CLI, by path: an ambient /usr/bin/weasyprint would
+          # pass the probe while the venv's python3 cannot import it.
+          WP="$RUNNER_TEMP/ci-venv/bin/weasyprint"
+          if "$WP" --version >/dev/null 2>&1 \
+             || { python3 -m pip install --quiet --disable-pip-version-check weasyprint \
+                  && "$WP" --version >/dev/null 2>&1; }; then
+            echo "has_weasyprint=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::weasyprint unavailable — PDF generation will be skipped"
+            echo "has_weasyprint=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # -------------------------------------------------------
+      # Phase 1: Build everything
+      # -------------------------------------------------------
+      - name: Full native default build and exact payer
+        run: |
+          set -o pipefail
+          lake build 2>&1 | tee "$RUNNER_TEMP/full-build.log"
+          lake build Tests.Guards.Proofs.TraceSidesCensus
+          grep -F 'sides=25 paid=20 open=5' Tests/Guards/Proofs/TraceSidesCensus.lean
+          cat > "$RUNNER_TEMP/SideContentAudit.lean" <<'LEAN'
+          import Tests.Guards.Proofs.TraceSidesCensus
+          #print axioms L4YAML.Tests.Guards.Proofs.ContentRestPaid.propExcess_transport
+          #print axioms L4YAML.Tests.Guards.Proofs.ContentRestPaid.alias_on_prop_transport
+          #print axioms L4YAML.Tests.Guards.TraceSidesCensus.contentRest_all
+          LEAN
+          lake env lean "$RUNNER_TEMP/SideContentAudit.lean" | tee "$RUNNER_TEMP/side-axioms.log"
+          ! grep -q sorryAx "$RUNNER_TEMP/side-axioms.log"
+          for name in propExcess_transport alias_on_prop_transport; do
+            grep -F -A2 "$name' depends on axioms:" "$RUNNER_TEMP/side-axioms.log" | tr '\n' ' ' | tr -s ' ' | grep -F '[propext, Classical.choice, Quot.sound]'
+          done
+          grep -F "contentRest_all' depends on axioms:" "$RUNNER_TEMP/side-axioms.log"
+
+      - name: Build parser and test tools
+        # One combined build (same target set as before, one job graph) so
+        # the final "Build completed successfully (N jobs)" line yields the
+        # job count for collect-stats (tools/CollectStats.lean reads
+        # BUILD_JOBS_TOTAL/BUILD_JOBS_PASSED; reaching the export means
+        # every job succeeded, so passed == total).
+        run: |
+          set -o pipefail
+          lake build L4YAML \
+            suiterunner tryparse tryroundtrip trydump \
+            tests demo explicitkeytests flowtests \
+            validationtests dumproundtrip rawparsetests \
+            specexamples schemadump derivingconsumer scannertests scannerspecexamples \
+            adversarialtests mutationtests propertytests productioncoverage \
+            limittests \
+            flowregressioncheck errorstagediag scalarstagediag \
+            l4yaml-fmt aligntest traceenum \
+            2>&1 | tee "$RUNNER_TEMP/lake-build.log"
+          if JOBS=$(grep -oE '\([0-9]+ jobs\)' "$RUNNER_TEMP/lake-build.log" | tail -1 | grep -oE '[0-9]+'); then
+            echo "BUILD_JOBS_TOTAL=$JOBS" >> "$GITHUB_ENV"
+            echo "BUILD_JOBS_PASSED=$JOBS" >> "$GITHUB_ENV"
+          else
+            echo "::warning::could not parse lake job count — build_jobs will be null in stats.json"
+          fi
+
+      - name: Kernel-check serialization proofs and exact axiom profiles
+        # Fresh #print axioms observations, both placeholder negative-control
+        # signals, and exact headline sets. Runs on every runtime dependency edit.
+        run: lake run check-serialization-proofs
+
+      # -------------------------------------------------------
+      # Phase 2: Run all test suites
+      #
+      # Runs BEFORE the doc build: the suites are independent of the
+      # generated site (they only write docs/reports/), and Phase 3 must
+      # regenerate the stats payload (StatsData.lean) from this run's
+      # results before Phase 4 elaborates the Verso docs.
+      # -------------------------------------------------------
+      - name: Run Lean test suites
+        run: |
+          mkdir -p docs/reports
+          lake run run-all-tests -- docs/reports
+
+      - name: Build C shared library and tryparse_c
+        # Build straight into ffi/out — the canonical layout from the
+        # ffi/CMakeLists.txt header: suiterunner's c backend runs
+        # ffi/out/tryparse_c (Tests/SuiteRunner/Main.lean), the Python
+        # steps point L4YAML_LIB at ffi/out/libl4yaml.so, and
+        # tryparse_c's BUILD_RPATH ($ORIGIN) finds libl4yaml.so
+        # in-place. Assert both artifacts here so a broken C build
+        # fails THIS step, not the cross-language comparison later.
+        run: |
+          cmake -B ffi/out -S ffi
+          cmake --build ffi/out
+          test -f ffi/out/libl4yaml.so
+          test -x ffi/out/tryparse_c
+
+      - name: Build Rust tryparse binary
+        run: |
+          cd rust/l4yaml
+          cargo build --release --example tryparse
+
+      - name: Run Python FFI tests
+        run: |
+          # pipefail: without it the pipeline's status is tee's 0 and a
+          # pytest failure never fails the job.
+          set -o pipefail
+          RESULTS="docs/reports"
+          echo "=== Python FFI Tests ===" | tee "$RESULTS/python-ffi-tests.txt"
+          cd "$GITHUB_WORKSPACE"
+          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
+          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
+          python3 -m pytest Tests/test_python_ffi.py \
+            -v --tb=short --no-header \
+            --junitxml="$RESULTS/python-ffi-junit.xml" \
+            2>&1 | tee -a "$RESULTS/python-ffi-tests.txt"
+
+      - name: Run Python package tests
+        run: |
+          # pipefail: see "Run Python FFI tests".
+          set -o pipefail
+          RESULTS="docs/reports"
+          echo "=== Python Package Tests ===" | tee "$RESULTS/python-package-tests.txt"
+          cd "$GITHUB_WORKSPACE"
+          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
+          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
+          python3 -m pytest python/tests/ \
+            -v --tb=short --no-header \
+            --junitxml="$RESULTS/python-package-junit.xml" \
+            2>&1 | tee -a "$RESULTS/python-package-tests.txt"
+
+      - name: Run cross-language yaml-test-suite comparison
+        run: |
+          # pipefail: the script's exit 1 on a backend mismatch must fail this
+          # step, not be eaten by tee.
+          #
+          # The comparison itself is `suiterunner --compare` (Tests/SuiteRunner/
+          # Reports.lean) so that this step and scripts/generate-all.sh score the
+          # four backends with one implementation rather than two copies of it.
+          set -o pipefail
+          RESULTS="docs/reports"
+          echo "=== Cross-Language yaml-test-suite Comparison ===" | tee "$RESULTS/cross-lang-comparison.txt"
+          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
+          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
+          lake run cross-lang-compare -- "$RESULTS" \
+            | tee -a "$RESULTS/cross-lang-comparison.txt"
+
+      # -------------------------------------------------------
+      # Phase 3: Generate HTML reports from test data
+      # -------------------------------------------------------
+      - name: Generate test result HTML reports
+        run: |
+          lake run test-reports -- docs/reports
+
+      - name: Collect stats (kernel-accurate axiom + sorry counts)
+        # Runs after every other report under docs/reports/ has landed so
+        # the JSON aggregates source-scan, env-scan (via Lean.collectAxioms
+        # on the compiled L4YAML environment), and this run's test-runner
+        # totals. Two outputs:
+        #   * docs/reports/stats.json — published site data (gh-pages).
+        #   * doc/Doc/L4YAML/StatsData.lean — this run's payload embedded
+        #     as a Lean module (workspace-only overwrite of the committed
+        #     placeholder; never committed back). The Phase-4 doc build
+        #     IMPORTS it, so Lake tracks the dependency by content hash.
+        run: |
+          lake exe collect-stats --emit-lean
+          test -f docs/reports/stats.json
+          grep -q 'statsJson? : Option String := some' doc/Doc/L4YAML/StatsData.lean
+
+      - name: Enforce proof-hygiene gates
+        # Five hard gates (Blueprint/06-discipline.md):
+        #   * keyword discipline — the `theorem` keyword is reserved for
+        #     @[capstone] declarations (scripts/capstones.txt whitelist);
+        #     everything else must use `lemma`. The tagged set itself is
+        #     pinned at build time by L4YAML/Capstones.lean.
+        #   * import closure — no orphan library modules; the
+        #     Tests/Reflections index must cover every reflection file.
+        #   * reflection index — the index's narrative half (theme/sub-theme
+        #     headings and their number lists) must match its own bullets:
+        #     every bullet claimed by its sub-theme, every claim backed by a
+        #     bullet, no number claimed twice, blocks ascending. Added
+        #     2026-08-11 after Reflections 630-641 drifted into a sub-theme
+        #     that never listed them and R613's bullet stranded between two
+        #     headings.
+        #   * closure-log order — DOCS.md's β.5 closure log must ascend by
+        #     (item number, letter), must not regress in date, and must
+        #     declare every gap with the anchor documenting it elsewhere.
+        #     Added 2026-09-27 after three commits that did nothing but move
+        #     entries back into sequence (items 139/140, 159/160/161,
+        #     243/244).
+        #   * scripts in Lean (Rule 9) — every scripts/*.py and inline
+        #     python3 invocation is on scripts/scripts-ledger.txt and the
+        #     ledger only shrinks; the gate is itself a Lean exe, built here.
+        #   * sorry/axiom freedom — kernel-accurate (Lean.collectAxioms
+        #     via collect-stats): zero theorems with (transitive) sorry,
+        #     zero unvalidated nonstandard axioms in the compiled environment,
+        #     retaining raw and independently replayed axiom counts.
+        run: |
+          lake run check-theorem-keyword
+          lake run check-import-closure
+          lake run check-reflection-index
+          lake run check-doc-graphs
+          lake run check-closure-log
+          lake build scripts-check-ledger
+          lake run check-scripts-lean
+          lake run check-pack-births
+          lake run dead-census -- --check
+          lake run census-dashboard -- --check --html docs/reports/census-dashboard.html
+          lake run check-hygiene -- docs/reports/stats.json
+
+      # -------------------------------------------------------
+      # Phase 4: Build and generate documentation
+      # -------------------------------------------------------
+      - name: Native corpus, event score, and additional repository gates
+        run: |
+          set -o pipefail
+          lake run check-build-closure
+          lake run check-gate-vocab
+          lake run census-dashboard -- --diff 84c6080f04d369d0fe23b7a35df74a371939c9ca | tee "$RUNNER_TEMP/census-diff.log"
+          lake exe suiterunner | tee "$RUNNER_TEMP/suiterunner.log"
+          lake exe eventscore | tee "$RUNNER_TEMP/eventscore.log"
+
+      - name: Build documentation (doc/ sub-project)
+        # `:::statsTable` renders from Doc.L4YAML.StatsData — the payload
+        # module "Collect stats" regenerated above — so this step must
+        # follow it for the table to show THIS run's data. The payload is
+        # an import, so Lake tracks it by content hash: correct even if
+        # runner-side .lake caching is ever enabled.
+        run: |
+          cd doc
+          lake update
+          lake build l4yaml-doc
+
+      - name: Generate L4YAML import graph
+        # Renders the runtime module-import graph that the Architecture
+        # page embeds at `Architecture/Import-Graph/graphs/import-graph.svg`.
+        # The Proofs subtree is excluded — `L4YAML.Surface.Surface` would
+        # otherwise pull `L4YAML.Proofs.Production.DocumentProduction`,
+        # and merging the full Proofs environment trips a duplicate
+        # equation-lemma error in `lake exe graph`. Surface itself is
+        # represented via `L4YAML.Surface.Document` (its non-Proofs leaf).
+        run: |
+          # graphviz `dot` is needed to render the .dot file to .svg.
+          if ! command -v dot >/dev/null 2>&1; then
+            if sudo -n true 2>/dev/null && command -v dnf >/dev/null 2>&1; then
+              sudo dnf install -y graphviz
+            elif sudo -n true 2>/dev/null && command -v apt-get >/dev/null 2>&1; then
+              sudo apt-get update -qq && sudo apt-get install -y -qq graphviz
+            else
+              echo "::error::graphviz 'dot' not found and no passwordless sudo to install it"
+              exit 1
+            fi
+          fi
+          mkdir -p doc/Doc/L4YAML/graphs
+          lake build graph
+          lake exe graph \
+            --to=L4YAML.Scanner.Scanner,L4YAML.Parser.Composition,L4YAML.Surface.Document,L4YAML.Output.Dump,L4YAML.Output.Emitter,L4YAML.FFI.FFI,L4YAML.Schema.Api,L4YAML.Config.Config \
+            doc/Doc/L4YAML/graphs/import-graph.dot
+          dot -Tsvg doc/Doc/L4YAML/graphs/import-graph.dot \
+            -o doc/Doc/L4YAML/graphs/import-graph.svg
+          ls -lh doc/Doc/L4YAML/graphs/import-graph.*
+
+      - name: Check the doc's graph references
+        # The theorem dependency graphs (headline + categoryCapstone chain and
+        # bipartite SVGs from L4YAML.FGM's `theoremgraph`) are committed under
+        # doc/Doc/L4YAML/graphs/ and refreshed by PR from L4YAML.FGM; nothing is
+        # downloaded here.  --strict also requires the import graph rendered above.
+        run: lake run check-doc-graphs -- --strict
+
+      - name: Generate Verso documentation
+        run: |
+          cd doc
+          lake exe l4yaml-doc
+          echo "Verso HTML generated in doc/_out/html-multi/"
+
+      - name: Rewrite SVG images as interactive <object> embeds
+        # Multi-page site only: <img> disables SVG-internal navigation, so the
+        # doc-gen4 links on the theorem-graph nodes need <object>. The single
+        # page keeps <img> — it feeds `lake run html-to-pdf`, and WeasyPrint
+        # rasterizes <img src="*.svg"> natively.
+        run: lake run svg-objects -- doc/_out/html-multi
+
+      - name: Copy Verso output to docs/
+        run: |
+          # docs/reports (test reports + stats.json from Phases 2-3) must
+          # survive the site refresh — assemble the new site next to it,
+          # carry the reports over, then swap.
+          rm -rf docs.new
+          cp -r doc/_out/html-multi docs.new
+          if [ -d docs/reports ]; then
+            cp -r docs/reports docs.new/reports
+          fi
+          rm -rf docs
+          mv docs.new docs
+          echo "Verso HTML copied to docs/ (reports preserved)"
+
+      - name: Generate doc-gen4 API documentation
+        run: |
+          LEAN_NUM_THREADS=1 lake build :docs
+          cp -r .lake/build/doc docs/api
+          echo "doc-gen4 API docs copied to docs/api/"
+
+      # -------------------------------------------------------
+      # Phase 5: Generate PDF from HTML
+      # -------------------------------------------------------
+      - name: Generate PDF documentation
+        if: steps.weasyprint.outputs.has_weasyprint == 'true'
+        run: |
+          # Render from the self-contained single page (emitted by l4yaml-doc), so the
+          # document and its PDF bookmark outline are in true document order — not the
+          # alphabetical, lossy order a multi-page directory merge produces.
+          # Lean merges the page(s) into one PDF-ready document; the venv's own
+          # weasyprint CLI (the one the probe above started) renders it.
+          WEASYPRINT="$RUNNER_TEMP/ci-venv/bin/weasyprint" \
+            lake run html-to-pdf -- \
+            doc/_out/html-single/index.html \
+            docs/L4YAML.pdf
+          echo "PDF generated: docs/L4YAML.pdf"
+
+      - name: Add PDF download link to documentation
+        if: steps.weasyprint.outputs.has_weasyprint == 'true'
+        run: |
+          if [ -f docs/L4YAML.pdf ]; then
+            # Inject PDF download link into the landing page after the intro paragraph
+            sed -i 's|strategy, security model, and FFI bindings for C, Python, and Rust.</p>|strategy, security model, and FFI bindings for C, Python, and Rust.</p>\n              <p>\n                A PDF version of this manual is available for download:\n<a href="L4YAML.pdf">L4YAML.pdf</a>.</p>|' docs/index.html
+            echo "PDF download link added to docs/index.html"
+          fi
+
+
+      - name: Record measured qualification in closure log
+        run: |
+          JOBS=$(grep -oE '\([0-9]+ jobs\)' "$RUNNER_TEMP/full-build.log" | tail -1 | grep -oE '[0-9]+')
+          test -n "$JOBS"
+          WARNINGS=$(grep -c '^warning' "$RUNNER_TEMP/full-build.log" || true)
+          OLD=$(cat "$RUNNER_TEMP/candidate-sha")
+          sed -i "/^\*\*NEXT — coordinate the next trace side with the owner\./i **Full qualification.** On the proof and test files of this item, full native build: ${JOBS} jobs, ${WARNINGS} warning lines; the native test suites, four-backend comparison, and repository gates including proof hygiene and the census passed. Full measurements and corpus/event readings: [fork qualification run ${GITHUB_RUN_ID}](https://github.com/metalogiclabs/L4YAML/actions/runs/${GITHUB_RUN_ID}). Only this documentation receipt was added after the build.\n" DOCS.md
+          grep -F "Full qualification.** On the proof and test files of this item" DOCS.md
+          git add DOCS.md
+          git -c user.name="Heath Sanchez" -c user.email="32909488+heathsanchez@users.noreply.github.com" commit --amend --no-edit
+          git diff --exit-code "$OLD" HEAD -- . ':(exclude)DOCS.md'
+          lake run check-closure-log
+          lake run census-dashboard -- --check
+          git rev-parse HEAD | tee "$RUNNER_TEMP/candidate-sha"
+          git rev-parse HEAD^{tree} | tee "$RUNNER_TEMP/candidate-tree"
+
+      - name: Preserve qualified candidate on the fork
+        run: |
+          test "$(git rev-parse HEAD)" = "$(cat "$RUNNER_TEMP/candidate-sha")"
+          test "$(git rev-parse HEAD^{tree})" = "$(cat "$RUNNER_TEMP/candidate-tree")"
+          git push origin HEAD:refs/heads/proof/content-rest-paid
+          cat "$RUNNER_TEMP/candidate-sha"
+          cat "$RUNNER_TEMP/candidate-tree"

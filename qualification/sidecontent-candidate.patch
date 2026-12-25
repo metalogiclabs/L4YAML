@@ -1,0 +1,735 @@
+diff --git a/DOCS.md b/DOCS.md
+index c354988..319054d 100644
+--- a/DOCS.md
++++ b/DOCS.md
+@@ -70256,3 +70256,71 @@ The 20 inherited sites are item 932's, reached here through `scanBundle_of_prefi
+ **Gates.**  Built from scratch (`lake clean`, then `lake build`) on Lean v4.37.1, on the base at item 929 (`fc0ae16d`), merged: exit 0, 3011 jobs, 118 lines beginning `warning`.  The tree was also built from scratch on the base at item 930 (`c765ef0c`), merged, before the last two `check` lines were added (exit 0, 3008 jobs, 118); before that, on `8033148f`, the module and its rows were built and read, not the whole tree.  Pins, by cause, re-read on the merged tree: this item's, none, in any guard file; item 929's, those its own entry lists (`expectedDeadCensus`, `DispatchPrice.expectedSteps`, `ParkGapWidth`), none beyond them; item 930's, none beyond its own.  `census-dashboard -- --diff` against the base: 0 directed, 0 population.  Row counts, by cause: the six `P933` tallies and the `P925` goal rows on R and D are identical on `8033148f` and on both merged trees, so neither item 929's nor item 930's change moved one; `adversarialinstantiation` 65991 / 65991, the base's 65982 and this item's nine `check` lines.  `declaredGaps`: this item moves none (item 929's merge dropped its own row; 15 declared).  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-build-closure` (1179 tracked files), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (908 entries, items 11..933, 15 gaps declared), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22213 theorems, 0 sorries, 0 unvalidated axioms), `dead-census -- --check` (agrees, unmoved by this item: population 16907, item 929's) and `run-all-tests` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axiom census: the table above, off `#print axioms` of the fourteen added declarations on the merged tree; no `sorry`.
+ 
+ **NEXT — `FlowWalk` is NOT a proof item next: first a re-price of it from rows and a skeleton, at the rate measured here**, not started.  Item 925 priced it at 250 (200 to 300) with nothing measured; `BlockBare` came in at 0.74 of such a price, where the lemmas were on the tree, and `BlockProp` at 1.69, where a scanner fact had to be proved off the scan, which puts `FlowWalk` at about 420.  The item: rows by `FlowWalk`'s exact text and by the text of every helper, on populations that hold a property inside flow and not only the sweeps; whether `OwedHereFlow.lean`'s lemmas (`flowEntry_here`, `flowInner_comma`, `cursor_flowEntry`) keep the indentation, read off their statements; a skeleton with no `sorry`; a price per helper; and a cut into two items if the skeleton shows a natural seam (the state with no property in front and the state behind one are the candidates).  Report, then wait: no proof line before the ruling.  `NoMarkerInQuote` and the four sites of leaves 14 and 20 stay a later item.
++
++### Item 934 (2026-12-25)
++
++**PAID — `SideContentRest`, without restating the side.** The trace lane's
++item 931 NEXT asks for both transports from the real scanner state across
++preprocessing, then for the remaining classes. This item takes that mandate
++on the landed item 931 tree (`84c6080f`); it does not spend the scanner
++lane's `FlowWalk` item.
++
++**Rows and scope.** Item 929's full-property transport rows and item 931's
++bounded alias reading preceded the proof. The exact combined transport
++table below was measured afterwards (Rule 2 departure, reported); it reads
++successful actual base content steps right of the level, not a decidable
++mirror of `TFrames0`. Item 931's existing `P914.hist` guards read no
++remaining stops on both populations. The new `P931.transportTally` guards
++read the exact two predicates on the same populations. Counts are by
++successful steps within input classes; these are finite readings, not the
++universal proof.
++
++| population | full hypotheses (accepted / refused) | full refuters | alias hypotheses (accepted / refused) | alias refuters | alias token growth 0 / 2 / other |
++|---|---|---|---|---|---|
++| `P918.pop2` (10,752) | 88 / 2,656 | 0 | 99 / 0 | 0 | 0 / 99 / 0 |
++| `P926.pop` (39,480) | 3,090 / 9,965 | 0 | 720 / 0 | 0 | 0 / 720 / 0 |
++
++Neither population has a transport reading on scanned-only inputs. The
++existing item 931 counterexamples with artificially appended placeholders
++remain negative controls; the bounded alias reading is unchanged.
++
++**The proof.** In `Tests/Guards/Proofs/ContentRestPaid.lean`,
++`propExcess_transport` and `alias_on_prop_transport` read the actual
++right-of-level landing: preprocessing keeps the indent stack and leaves
++the real tail intact with zero or two new placeholders. The full transport
++uses the unbounded `prevRealIdx?` reading, the alias transport the bounded
++`lastRealTokenBefore?` reading. Each is proved off `BaseStep` and the
++successful `ContentStep`, not membership in a population. The left arm
++uses the fresh key at the level: a property park must cross a line or
++the pop must supply a real predecessor. The right arm excludes the
++finished park, the under-run and offset alternatives, the duplicate and
++full runs, and the bounded alias. The existing `SideContentRest`
++then follows at every input. There are no scanner or library lines,
++no new open `Prop`, no new accumulation index, and no change to the
++side's text.
++
++The only new outward proofs in that module are the two transports and
++`sideContentRest` (other helpers are private). The proof module is 564
++lines, including comments; the two transports consume the same native
++tail facts, and the final side consumes both transports. The proof
++was developed before this combined row measurement, not purportedly
++priced by the measurement.
++
++**Payment.** `TraceSidesCensus.contentRest_all : SideAll SideContentRest`
++is the new payer. The census reads `sides=25 paid=20 open=5` instead of
++`25 / 19 / 6`, by the one added payer; `IffGapCensus`'s trace leaf is
++not paid by this item. The independently checked full trace proof on
++the fork is separate work and is not counted here.
++
++**Gates measured so far.** On Lean v4.37.1, the exact landed library,
++`StreamBridge`, `KeySlot` and `StepFacts` targets build (312 jobs);
++the native `TraceSidesCensus` target builds (403 jobs). The two transport
++axiom profiles contain only `propext`, `Classical.choice`, `Quot.sound`.
++`sideContentRest` adds only 20 inherited native-decide call sites
++from the existing production/scanner proofs; no `sorryAx`, no custom
++axioms. Full-tree qualification is a separate exact-tree run; these
++targeted readings alone are not a successful full-tree battery.
++
++**NEXT — coordinate the next trace side with the owner.** The other
++five named sides stay open here; no change to the scanner lane's
++`FlowWalk` repricing mandate.
+diff --git a/Tests/AdversarialInstantiation/ContentAliasPrice.lean b/Tests/AdversarialInstantiation/ContentAliasPrice.lean
+index 6ac424c..2f9cf19 100644
+--- a/Tests/AdversarialInstantiation/ContentAliasPrice.lean
++++ b/Tests/AdversarialInstantiation/ContentAliasPrice.lean
+@@ -114,4 +114,47 @@ def seen (rs : List String) := (tally rs).filter fun e => e.2.1 != 0
+ -- Steps behind more than two placeholders stay owed; no scan of these populations has one.
+ #guard (P926.pop ++ P918.pop2 ++ extra).all fun r => (rows r).all fun x => x.1 != 0 || (x.2.2.2.1 == x.2.2.2.2)
+ 
++/-- Item 934: both transports on actual successful depth-zero content steps right of a level.
++The left readings are the last real properties before preprocessing; the right readings are
++the existing deciders for PropExcess and AliasOnProp. The last component counts tokens appended
++during preprocessing. The rows overapproximate BaseStep (they do not decide TFrames0). -/
++def transportRows (r : String) : List (Bool × Bool × Bool × Bool × Nat) := Id.run do
++  let mut s := scanSeed r
++  let mut out := []
++  let mut fuel := (r.utf8ByteSize + 1) * 4
++  while fuel > 0 do
++    fuel := fuel - 1
++    match scanNextToken s with
++    | .ok (some t) =>
++      match scanNextToken_preprocess s with
++      | .ok (some (p,c)) =>
++        if s.flowLevel == 0 && t.flowLevel == 0 && P287.contentArmB s c &&
++            decide (p.currentIndent < (p.col : Int)) then
++          out := out ++ [(P281.propLastB s && P287.fullB s && (c == '&' || c == '!'),
++            P287.propExcessB s p c, P281.propLastB s && c == '*', P287.aliasOnPropB s p c,
++            p.tokens.size - s.tokens.size)]
++      | _ => pure ()
++      s := t
++    | _ => fuel := 0
++  return out
++
++/-- (input class, full hypotheses, full refuters, alias hypotheses, alias refuters,
++alias with no token growth, alias with two extra tokens, alias with other growth). -/
++def transportTally (rs : List String) : List (Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat) :=
++  let xs := rs.flatMap fun r => let k := P869.cls r; (transportRows r).map fun x => (k,x)
++  [0,1,2].map fun k =>
++    let ys := (xs.filter (·.1 == k)).map (·.2)
++    (k, (ys.filter (·.1)).length, (ys.filter fun y => y.1 && !y.2.1).length,
++      (ys.filter (·.2.2.1)).length, (ys.filter fun y => y.2.2.1 && !y.2.2.2.1).length,
++      (ys.filter fun y => y.2.2.1 && y.2.2.2.2 == 0).length,
++      (ys.filter fun y => y.2.2.1 && y.2.2.2.2 == 2).length,
++      (ys.filter fun y => y.2.2.1 && y.2.2.2.2 != 0 && y.2.2.2.2 != 2).length)
++
++-- No refuters of either exact transport. The alias readings have two extra
++-- reservation slots in these populations; the proof also covers zero.
++#guard transportTally P918.pop2 ==
++  [(0, 88, 0, 99, 0, 0, 99, 0), (1, 0, 0, 0, 0, 0, 0, 0), (2, 2656, 0, 0, 0, 0, 0, 0)]
++#guard transportTally P926.pop ==
++  [(0, 3090, 0, 720, 0, 0, 720, 0), (1, 0, 0, 0, 0, 0, 0, 0), (2, 9965, 0, 0, 0, 0, 0, 0)]
++
+ end Tests.AdversarialInstantiation.P931
+diff --git a/Tests/Guards/Proofs/ContentRestPaid.lean b/Tests/Guards/Proofs/ContentRestPaid.lean
+new file mode 100644
+index 0000000..41f88b0
+--- /dev/null
++++ b/Tests/Guards/Proofs/ContentRestPaid.lean
+@@ -0,0 +1,564 @@
++/-
++Copyright (c) 2026. All rights reserved.
++Released under Apache 2.0 license as described in the file LICENSE.
++-/
++import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
++import L4YAML.Proofs.Scanner.KeySlot
++import L4YAML.Proofs.Scanner.StepFacts
++
++/-!
++# SideContentRest (Row 12)
++
++The two transports requested by item 931 are read on the actual scanner
++prefix. A right landing keeps the indent stack and its real tokens, with
++zero or two saved-key placeholders. The full and alias readings retain
++their respective unbounded and bounded scanner predicates. The remaining
++left and right alternatives of the existing side are refuted without
++changing ContentOwed or the scanner.
++-/
++
++open L4YAML L4YAML.Scanner L4YAML.Surface
++open L4YAML.Proofs.StreamAccum L4YAML.Proofs.ScannerCorrectness
++open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
++open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.IndentStackCover
++open L4YAML.Proofs.PreprocessIndentStable L4YAML.Proofs.EntryBoundaryLayout
++open L4YAML.Proofs.CloseStaleExplicitKey L4YAML.Proofs.CouplingBridge
++open L4YAML.Proofs.KeySlot L4YAML.Proofs.CursorReplay
++open L4YAML.Proofs.PropsRunLineCoupling L4YAML.Proofs.FlowAdjacency
++namespace L4YAML.Tests.Guards.Proofs.ContentRestPaid
++set_option maxHeartbeats 4000000
++
++private lemma property_step_of_prefix {input : String} {sc : ScannerState}
++    (path : ScanPrefix input sc) (h0 : sc.flowLevel = 0)
++    (hdp : sc.directivesPresent = false) (hpl : PropLast sc) :
++    ∃ prev p c, ScanPrefix input prev ∧ prev.flowLevel = 0 ∧
++      scanNextToken_preprocess prev = .ok (some (p,c)) ∧
++      scanNextToken prev = .ok (some sc) ∧ ContentStep p sc c ∧ (c = '&' ∨ c = '!') := by
++  cases path with
++  | seed =>
++    obtain ⟨tok, ht, hv⟩ := hpl
++    have htok : (scanSeed input).tokens = ((ScannerState.mk' input).emit .streamStart).tokens := by
++      unfold scanSeed
++      split
++      · exact consumeBOM_preserves_tokens _
++      · rfl
++    rw [htok] at ht
++    simp only [ScannerState.emit,Array.back?_push,Option.some.injEq] at ht
++    subst ht
++    cases hv
++  | @step prev sc path hok =>
++    obtain ⟨q,c,hq,hk⟩ := step_kind hok
++    have hfl := preprocess_preserves_flowLevel _ _ _ hq
++    rcases hk with ⟨_,_,_,hd⟩ | hm | ⟨_,hf⟩ | ⟨_,hi⟩ | ⟨_,_,hc⟩
++    · rw [L4YAML.Proofs.ScanStrictCoupling.scanDirective_directivesPresent hd] at hdp
++      cases hdp
++    · exfalso
++      rcases hm with ⟨_,rfl⟩ | ⟨_,hd⟩
++      · exact not_propLast_docStart q hpl
++      · obtain ⟨ends,de,htk,_,hde⟩ := L4YAML.Proofs.Serialization.TraceOf.DocBridge.scanDocumentEnd_tokens q sc hd
++        obtain ⟨t,ht,hv⟩ := hpl
++        have htoks : sc.tokens = (q.tokens.toList ++ ends).toArray.push de := by
++          apply Array.ext'
++          simpa using htk
++        rw [htoks,Array.back?_push] at ht
++        obtain rfl := Option.some.inj ht
++        rw [hde] at hv
++        cases hv
++    · exfalso
++      rcases Nat.eq_zero_or_pos prev.flowLevel with hz | hz
++      · have := flow_dispatch_open hf (by rw [adOf_flowLevel,hfl]; exact hz)
++        omega
++      · exact (nodeLast_of_flowClose hf (by rw [adOf_flowLevel,hfl]; exact hz) h0).not_propLast hpl
++    · exact (TPendingNode.not_propLast_dispatchBlock hi.2 hpl).elim
++    · by_cases hpr : c = '&' ∨ c = '!'
++      · have hfc := dispatchContent_preserves_flowLevel _ _ _ hc.2.2
++        have hprev : prev.flowLevel = 0 := by rw [← hfl,← adOf_flowLevel q]; exact hfc.symm.trans h0
++        exact ⟨prev,q,c,path,hprev,hq,hok,hc,hpr⟩
++      · exact ((nodeLast_of_content hc.2.2 (fun h => hpr (.inl h)) (fun h => hpr (.inr h))).not_propLast hpl).elim
++
++open L4YAML.Proofs.PropsRunLineCoupling L4YAML.Proofs.FlowAdjacency in
++private lemma property_last_on_line {input : String} {sc : ScannerState}
++    (path : ScanPrefix input sc) (h0 : sc.flowLevel = 0)
++    (hdp : sc.directivesPresent = false) (hpl : PropLast sc) :
++    lastTokenIsNodePropertyOnLine sc.tokens sc.line = true := by
++  obtain ⟨prev,p,c,_,_,hp,_,hc,hcr⟩ := property_step_of_prefix path h0 hdp hpl
++  obtain ⟨tok,ht,hpush⟩ := dispatchContent_tokens_push_prop hc.2.2 hcr
++  have hph : tok ≠ .placeholder := by intro h; rw [h] at ht; cases ht
++  have hl : sc.line = (adOf p).line := by
++    have hpeek : (adOf p).peek? = some c := by rw [adOf_peek]; exact preprocess_some_peek hp
++    rcases hcr with rfl | rfl
++    · exact (dispatchContent_anchor_line_nic hpeek hc.2.2).1
++    · exact (dispatchContent_tag_line_nic hpeek hc.2.2).1
++  rw [hpush]
++  exact lastTokenIsNodePropertyOnLine_of_last (lastRealToken_push hph) ht hl.symm
++
++private lemma last_block_indicator_at_open_level {input : String} {sc : ScannerState}
++    (path : ScanPrefix input sc) (h0 : sc.flowLevel = 0)
++    (hdp : sc.directivesPresent = false) (htop : 0 ≤ sc.currentIndent)
++    (hn : ¬ NodeLast sc) (hpr : ¬ PropLast sc) :
++    ∃ tok, sc.tokens.back? = some tok ∧ (tok.val = .blockEntry ∨ tok.val = .key ∨ tok.val = .value) := by
++  cases path with
++  | seed =>
++    exfalso
++    unfold scanSeed at htop
++    split at htop
++    · simp only [ScannerState.consumeBOM,ScannerState.advance] at htop
++      repeat' split at htop
++      all_goals simp [ScannerState.currentIndent,ScannerState.emit,ScannerState.mk'] at htop
++    · simp [ScannerState.currentIndent,ScannerState.emit,ScannerState.mk'] at htop
++  | @step prev sc path hok =>
++    obtain ⟨q,c,hq,hk⟩ := step_kind hok
++    have hfl := preprocess_preserves_flowLevel _ _ _ hq
++    rcases hk with ⟨_,_,_,hd⟩ | hm | ⟨_,hf⟩ | ⟨_,hi⟩ | ⟨_,_,hcs⟩
++    · rw [L4YAML.Proofs.ScanStrictCoupling.scanDirective_directivesPresent hd] at hdp
++      cases hdp
++    · exfalso
++      have hb := L4YAML.Proofs.IndentStackBase.preprocess_base hq (base_of_prefix path)
++      rcases hm with ⟨_,rfl⟩ | ⟨_,he⟩
++      · have := L4YAML.Proofs.ColFloor.scanDocumentStart_currentIndent_neg hb
++        omega
++      · have := L4YAML.Proofs.ColFloor.scanDocumentEnd_currentIndent_neg he hb
++        omega
++    · exfalso
++      rcases Nat.eq_zero_or_pos prev.flowLevel with hz | hz
++      · have := flow_dispatch_open hf (by rw [adOf_flowLevel,hfl]; exact hz)
++        omega
++      · exact hn (nodeLast_of_flowClose hf (by rw [adOf_flowLevel,hfl]; exact hz) h0)
++    · rcases hi.char with rfl | rfl | rfl
++      · have ht := L4YAML.Proofs.DirectiveRuns.scanBlockEntry_tokens _ _ (dispatchBlock_dash_scanBlockEntry hi.2)
++        obtain ⟨t,hb,hv⟩ : ∃ t, sc.tokens.back? = some t ∧ t.val = .blockEntry := by
++          rw [ht]; simp [ScannerState.emit]
++        exact ⟨t,hb,.inl hv⟩
++      · have ht := L4YAML.Proofs.DirectiveRuns.scanKey_tokens _ _ (dispatchBlock_question_scanKey hi.2)
++        obtain ⟨t,hb,hv⟩ : ∃ t, sc.tokens.back? = some t ∧ t.val = .key := by
++          rw [ht]; simp [ScannerState.emit]
++        exact ⟨t,hb,.inr (.inl hv)⟩
++      · have ht := TPendingNode.scanValue_tokens _ _ (dispatchBlock_colon_scanValue hi.2)
++        obtain ⟨t,hb,hv⟩ : ∃ t, sc.tokens.back? = some t ∧ t.val = .value := by
++          rw [ht]; simp [ScannerState.emit]
++        exact ⟨t,hb,.inr (.inr hv)⟩
++    · by_cases h : c = '&' ∨ c = '!'
++      · exact (hpr (propLast_of_prop hcs.2.2 h)).elim
++      · exact (hn (nodeLast_of_content hcs.2.2 (fun he => h (.inl he)) (fun he => h (.inr he)))).elim
++
++private lemma left_preprocess_fresh {input : String} {sc p : ScannerState} {ch : Char}
++    (path : ScanPrefix input sc) (h0 : sc.flowLevel = 0)
++    (hp : scanNextToken_preprocess sc = .ok (some (p, ch)))
++    (hle : (p.col : Int) ≤ p.currentIndent) :
++    p.simpleKey.pos = p.currentPos := by
++  have b := bundle_of_prefix path
++  have hnf : p.inFlow = false := by
++    unfold ScannerState.inFlow
++    rw [preprocess_preserves_flowLevel _ _ _ hp, h0]; rfl
++  have hposs := preprocess_possible_of_live0 ((keyLive_of_prefix path).1 h0) hnf hp
++  have hline : p.simpleKey.pos.line = p.line := by
++    apply Classical.byContradiction
++    intro hne
++    have h := L4YAML.Proofs.StaleCursorFloor.preprocess_preserves_StaleKeyCursorFloor hp b.scf hnf hposs hne
++    omega
++  have htop := (L4YAML.Proofs.ColFloor.preprocess_LiveKeyTop hp b.lkt b.cf).1 hposs hline
++  rcases htop with h | ⟨hfloor, _⟩
++  · exact h
++  obtain ⟨a, ha⟩ := corr_of_prefix path
++  obtain ⟨z, hz⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr _ _ ha _ _ hp
++  have hc := cursorInv_of_prefix path
++  have atSc := at_of_corr hc.1 ha hc.2
++  have atP := at_of_corr (preprocess_cur hp hc.1) hz
++    ((L4YAML.Proofs.TabIndentBridge.preprocess_input hp).trans hc.2)
++  have hR := (kept_along path).preprocess atSc atP hp
++  have hs := (hR.1 hposs).1
++  unfold SlotOf at hs
++  split at hs
++  · exact hs.symm
++  · have hpast := hs.2.2.1
++    unfold Past at hpast
++    change p.simpleKey.pos.line < p.line ∨
++      p.simpleKey.pos.line = p.line ∧ p.simpleKey.pos.col < p.col at hpast
++    omega
++
++/-- Appending any number of placeholder tokens retains the last real index. -/
++private lemma prevRealIdx_append_ph (a : Array (Positioned YamlToken)) (xs : List (Positioned YamlToken))
++    (h : ∀ x ∈ xs, x.val = .placeholder) :
++    prevRealIdx? (a.toList ++ xs).toArray (a.toList ++ xs).toArray.size =
++      prevRealIdx? a a.size := by
++  have e : xs.reverse.reverse = xs := by simp
++  rw [← e]
++  generalize hz : xs.reverse = rs
++  have hh : ∀ x ∈ rs, x.val = .placeholder := by
++    rw [← hz]
++    intro x hx
++    exact h x (by simpa using hx)
++  clear h e hz xs
++  induction rs with
++  | nil => simp
++  | cons x rest ih =>
++    have he : (a.toList ++ (x :: rest).reverse).toArray =
++        (a.toList ++ rest.reverse).toArray.push x := by
++      apply Array.ext'
++      simp [List.reverse_cons,List.append_assoc]
++    rw [he,prevRealIdx?_push_placeholder_top (hh x (by simp))]
++    exact ih (fun y hy => hh y (by simp [hy]))
++
++/-- The old two-property proposition entails an actual earlier real property
++below its final token. -/
++private lemma full_prev_property {s : ScannerState} (h : PropFull s) :
++    ∃ j, prevRealIdx? s.tokens (s.tokens.size - 1) = some j ∧ s.tokens[j]!.val.isNodeProperty = true := by
++  obtain ⟨ts,a,mid,b,ht,ha,hb,hm⟩ := h
++  let base := ts.toArray.push a
++  let pref := (base.toList ++ mid).toArray
++  have he : s.tokens = pref.push b := by
++    apply Array.ext'
++    simp [pref,base,List.append_assoc,ht]
++  have han : a.val ≠ .placeholder := by intro h; rw [h] at ha; cases ha
++  have hr : prevRealIdx? pref pref.size = some ts.toArray.size := by
++    change prevRealIdx? (base.toList ++ mid).toArray (base.toList ++ mid).toArray.size = _
++    rw [prevRealIdx_append_ph base mid hm]
++    simpa [base,Array.size_push] using (prevRealIdx?_push_top (ts := ts.toArray) han)
++  have hidx := prevRealIdx?_lt hr
++  refine ⟨ts.toArray.size,?_,?_⟩
++  · rw [he,Array.size_push,Nat.add_sub_cancel,prevRealIdx?_push _ (Nat.le_refl _)]
++    exact hr
++  · rw [he,push_getElem!_below _ hidx]
++    have hbase : ts.toArray.size < base.size := by simp [base]
++    have hget : pref[ts.toArray.size]! = a := by
++      rw [getElem!_pos pref _ hidx]
++      have hsame : pref[ts.toArray.size] = base[ts.toArray.size] := by
++        have hl : ts.toArray.size < base.toList.length := by simpa using hbase
++        rw [List.getElem_toArray,List.getElem_append_left hl,Array.getElem_toList]
++      rw [hsame]
++      simp [base]
++    rw [hget]; exact ha
++
++private lemma fresh_of_possible_offset {sc p : ScannerState} {c : Char}
++    (B : KeysBehindCursor sc)
++    (hp : scanNextToken_preprocess sc = .ok (some (p, c)))
++    (hposs : p.simpleKey.possible = true)
++    (hfresh : p.simpleKey.pos.offset = p.offset) :
++    p.simpleKeyAllowed = true := by
++  cases hfalse : p.simpleKeyAllowed with
++  | true => rfl
++  | false =>
++    exfalso
++    obtain ⟨u, w, hw, hs, hu⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim hp
++    have ha : u.simpleKeyAllowed = false := by
++      rw [hs, L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_simpleKeyAllowed,
++        saveSimpleKey_allowed] at hfalse
++      exact hfalse
++    have hkey : p.simpleKey = sc.simpleKey := by
++      rw [hs, L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_simpleKey,
++        (saveSimpleKey_stale ha).1]
++      rcases hu with rfl | rfl
++      · exact skipToContent_preserves_simpleKey _ _ hw
++      · show (unwindIndents w w.col).simpleKey = sc.simpleKey
++        rw [unwindIndents_preserves_simpleKey]
++        exact skipToContent_preserves_simpleKey _ _ hw
++    have hlt := B.1 (by rwa [← hkey] : sc.simpleKey.possible = true)
++    have hle := preprocess_offset_ge sc p c hp
++    rw [← hkey] at hlt
++    omega
++
++
++private lemma preprocess_allowed_of_line_eq {sc p : ScannerState} {c : Char}
++    (hp : scanNextToken_preprocess sc = .ok (some (p, c))) (hl : p.line = sc.line) :
++    p.simpleKeyAllowed = sc.simpleKeyAllowed := by
++  obtain ⟨u, w, hw, hs, hu⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim hp
++  have hlu : u.line = w.line := by
++    rcases hu with rfl | rfl
++    · rfl
++    · exact unwindIndents_preserves_line _ _
++  have hlw : w.line = sc.line := by
++    rw [← hlu, ← hl, hs, L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_line,
++      L4YAML.Proofs.PropsRunLineCoupling.saveSimpleKey_line]
++  have haw : w.simpleKeyAllowed = sc.simpleKeyAllowed := by
++    unfold skipToContent at hw
++    exact skipToContentLoop_allowed_of_line_eq _ hw hlw
++  rw [hs, L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_simpleKeyAllowed, saveSimpleKey_allowed]
++  rcases hu with rfl | rfl
++  · exact haw
++  · show (unwindIndents w w.col).simpleKeyAllowed = sc.simpleKeyAllowed
++    rw [L4YAML.Proofs.EntryBoundaryLayout.unwindIndents_preserves_simpleKeyAllowed, haw]
++
++
++
++/-- A real block end is the last real token after a pop, even after reservation. -/
++private lemma realPrev_of_pop {s p : ScannerState} {c : Char}
++    (hp : scanNextToken_preprocess s = .ok (some (p,c))) (hne : p.indents ≠ s.indents) : RealPrev p := by
++  obtain ⟨u,sk,hsk,hsave,hcases⟩ := preprocess_save_elim hp
++  have his := skipToContent_preserves_indents s sk hsk
++  obtain ⟨ts,t,ht,hv⟩ : ∃ (ts : Array (Positioned YamlToken)) (t : Positioned YamlToken),
++      u.tokens = ts.push t ∧ t.val = .blockEnd := by
++    rcases hcases with rfl | rfl
++    · exact (hne (by rw [hsave,closeStaleExplicitKey_indents,saveSimpleKey_preserves_indents,his])).elim
++    · rcases unwindIndents_eq_or_blockEnd sk (sk.col : Int) with h | h
++      · exact (hne (by rw [hsave,closeStaleExplicitKey_indents,saveSimpleKey_preserves_indents]; rw [h,his])).elim
++      · exact h
++  have hPrev : RealPrev u := by
++    unfold RealPrev
++    rw [ht]
++    exact realPrev_push_real (by rw [hv]; decide) (by rw [hv]; rfl)
++  unfold RealPrev at hPrev ⊢
++  rw [hsave,closeStaleExplicitKey_tokens]
++  rcases saveSimpleKey_tokens_shape u with hq | ⟨a,ha,hq⟩
++  · rw [hq]; exact hPrev
++  · rw [hq]; exact realPrev_push_placeholder ha (realPrev_push_placeholder ha hPrev)
++
++/-- A successful property step at block depth leaves its last property's
++line, its flags down, and no directives allowed. -/
++private lemma property_flags_of_prefix {input : String} {s : ScannerState}
++    (path : ScanPrefix input s) (h0 : s.flowLevel = 0) (hdp : s.directivesPresent = false) (hpl : PropLast s) :
++    s.needIndentCheck = false ∧ s.simpleKeyAllowed = false ∧ s.allowDirectives = false := by
++  obtain ⟨prev,q,c,path,h0,hq,_,hcs,hc⟩ := property_step_of_prefix path h0 hdp hpl
++  have hnf : q.inFlow = false := by unfold ScannerState.inFlow; rw [preprocess_preserves_flowLevel _ _ _ hq,h0]; rfl
++  have hpk : (adOf q).peek? = some c := by rw [adOf_peek]; exact preprocess_some_peek hq
++  obtain ⟨hn,hsk⟩ := dispatchContent_prop_flags hpk hcs.2.2 hc
++  have ha : (adOf q).allowDirectives = false := allowDirectives_update_false q
++  refine ⟨?_,hsk,(L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ hcs.2.2).trans ha⟩
++  rw [hn]
++  unfold adOf; split <;> exact preprocess_nic_false_of_noflow prev q c hq hnf
++
++/-- A content landing at the top level has a new fresh key. If the prior
++token is a property, it was on an earlier line or was popped away. Thus
++the left-arm residue is universally impossible. -/
++private lemma content_left_residue_refuted {input : String} {s p t : ScannerState} {c : Char}
++    (B : BaseStep input s t) (hp : scanNextToken_preprocess s = .ok (some (p,c)))
++    (hc : ContentStep p t c) (hle : (p.col : Int) ≤ p.currentIndent) :
++    ¬ ContentStayResidue s p c := by
++  have b := bundle_of_prefix B.2.2.1
++  have hnf : p.inFlow = false := by unfold ScannerState.inFlow; rw [preprocess_preserves_flowLevel _ _ _ hp,B.2.1]; rfl
++  have hf := L4YAML.Proofs.ColFloor.preprocessFloor b.cf b.base p c hp hnf
++  have heq : p.currentIndent = (p.col : Int) := by omega
++  have hdp : s.directivesPresent = false := by
++    rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hp]
++    exact hc.1
++  intro h
++  rcases h with hdir | ⟨hnr,hna⟩ | hon
++  · obtain ⟨_,_,_,_,_,_,_,_,_,_,hallowed,_,_,_⟩ := B.2.2.2.2.1
++    have hnil := levelsOf_eq_nil_iff.mp (hallowed hdir)
++    have hsz : s.indents.size ≤ 1 := by
++      have hh := congrArg List.length hnil
++      simp at hh; omega
++    have hsc := b.base.currentIndent_of_size_le_one hsz
++    have hci := preprocess_currentIndent_le hp b.mono b.base
++    omega
++  · have hreal := lastReal_of_prefix B.2.2.1 hdp
++    by_cases hpl : PropLast s
++    · obtain ⟨hnic,hsk,_⟩ := property_flags_of_prefix B.2.2.1 B.2.1 hdp hpl
++      have hposs := preprocess_possible_of_live0 ((keyLive_of_prefix B.2.2.1).1 B.2.1) hnf hp
++      have hpos := left_preprocess_fresh B.2.2.1 B.2.1 hp hle
++      have hflag := fresh_of_possible_offset b.kbc hp hposs (by rw [hpos]; rfl)
++      have hline : s.line < p.line := by
++        have hge := preprocess_line_ge hp
++        by_cases hl : p.line = s.line
++        · have h := preprocess_allowed_of_line_eq hp hl
++          rw [hsk,hflag] at h
++          cases h
++        · omega
++      by_cases hind : p.indents = s.indents
++      · obtain ⟨k,hk,hkp⟩ := hpl.top hreal
++        have hkpos : k = s.tokens.size-1 := by
++          rw [lastTokenReal_prevRealIdx hreal] at hk
++          exact (Option.some.inj hk).symm
++        have hpropOnLine := property_last_on_line B.2.2.1 B.2.1 hdp hpl
++        have hlineTok : s.tokens[k]!.pos.line = s.line := by
++          unfold lastTokenIsNodePropertyOnLine at hpropOnLine
++          rw [L4YAML.Proofs.PropsRunLineCoupling.lastRealToken_of_real hreal,← hkpos] at hpropOnLine
++          simpa [hkp] using hpropOnLine
++        rcases preprocess_tokens_of_indents_eq hp hind with h | ⟨q,hq,h⟩
++        · apply hna
++          unfold PropAbove
++          rw [h]
++          exact ⟨k,hk,hkp,by omega⟩
++        · apply hna
++          unfold PropAbove
++          have hlt := prevRealIdx?_lt hk
++          rw [h]
++          refine ⟨k,by rw [prevRealIdx?_push_placeholder_top hq,prevRealIdx?_push_placeholder_top hq]; exact hk,?_,?_⟩
++          · rw [push_getElem!_below _ (by rw [Array.size_push]; omega),push_getElem!_below _ hlt]
++            exact hkp
++          · rw [push_getElem!_below _ (by rw [Array.size_push]; omega),push_getElem!_below _ hlt,hlineTok]
++            omega
++      · exact hnr (realPrev_of_pop hp hind)
++    · have hprev : RealPrev s := ⟨_,lastTokenReal_prevRealIdx hreal,
++        nonprop_top_of_not_propLast hreal hpl _ (lastTokenReal_prevRealIdx hreal)⟩
++      exact hnr (preprocess_realPrev hprev hp)
++  · exact Bool.noConfusion ((landing_on_stack_of_floor_eq heq).symm.trans hon)
++
++/-- The non-node park is right of its line start, or at the root sentinel.
++The actual prior step is a property or indicator, except for a root marker. -/
++private lemma nonnode_col_or_root {input : String} {s p t : ScannerState} {c : Char}
++    (B : BaseStep input s t) (hp : scanNextToken_preprocess s = .ok (some (p,c)))
++    (hc : ContentStep p t c) (hn : ¬ NodeLast s) : 0 < s.col ∨ s.currentIndent < 0 := by
++  by_cases htop : s.currentIndent < 0
++  · exact .inr htop
++  · left
++    have hdp : s.directivesPresent = false := by
++      rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hp]
++      exact hc.1
++    by_cases hpl : PropLast s
++    · have hflag := (property_flags_of_prefix B.2.2.1 B.2.1 hdp hpl).2.1
++      obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,hls⟩ := B.2.2.2.2.1
++      by_cases he : s.col = 0
++      · have := hls he
++        rw [hflag] at this
++        cases this
++      · omega
++    · obtain ⟨u,hu,hkind⟩ := last_block_indicator_at_open_level B.2.2.1 B.2.1 hdp (by omega) hn hpl
++      have hwd : L4YAML.Proofs.StepFacts.indicator u.val = some 1 := by
++        rcases hkind with h | h | h <;> rw [h] <;> rfl
++      have h := (L4YAML.Proofs.StepFacts.behind_of_prefix B.2.2.1).1 u (by rw [hu]; simp) 1 (by rw [hwd]; simp)
++      omega
++
++/-- Carry the real top property and the second real property (if present)
++through a preprocessing that kept the stack, past two reserved slots. -/
++private lemma prop_top_kept {input : String} {s p : ScannerState} {c : Char}
++    (path : ScanPrefix input s) (hdp : s.directivesPresent = false) (hp : scanNextToken_preprocess s = .ok (some (p,c)))
++    (hkeep : p.indents = s.indents) (hpl : PropLast s) :
++    ∃ k, prevRealIdx? p.tokens p.tokens.size = some k ∧ p.tokens[k]! = s.tokens[s.tokens.size - 1]! ∧
++      p.tokens[k]!.val.isNodeProperty = true ∧
++      (PropFull s → ∃ j, prevRealIdx? p.tokens k = some j ∧ p.tokens[j]!.val.isNodeProperty = true) := by
++  have hreal := lastReal_of_prefix path hdp
++  obtain ⟨i,hi,hip⟩ := hpl.top hreal
++  rw [lastTokenReal_prevRealIdx hreal] at hi
++  obtain rfl := Option.some.inj hi
++  let k := s.tokens.size - 1
++  have hklt : k < s.tokens.size := by have := hreal.1; dsimp [k]; omega
++  have hk : prevRealIdx? s.tokens s.tokens.size = some k := lastTokenReal_prevRealIdx hreal
++  rcases preprocess_tokens_of_indents_eq hp hkeep with he | ⟨a,ha,he⟩
++  · rw [he]
++    refine ⟨k,hk,rfl,hip,?_⟩
++    exact full_prev_property
++  · rw [he]
++    refine ⟨k,by rw [prevRealIdx?_push_placeholder_top ha,prevRealIdx?_push_placeholder_top ha]; exact hk,?_,?_,?_⟩
++    · rw [push_getElem!_below _ (by rw [Array.size_push]; omega),push_getElem!_below _ hklt]
++    · rw [push_getElem!_below _ (by rw [Array.size_push]; omega),push_getElem!_below _ hklt]
++      exact hip
++    · intro hfull
++      obtain ⟨j,hj,hjp⟩ := full_prev_property hfull
++      have hjlt := prevRealIdx?_lt hj
++      refine ⟨j,?_,?_⟩
++      · rw [prevRealIdx?_push k (by rw [Array.size_push]; omega),prevRealIdx?_push k (by omega)]
++        exact hj
++      · rw [push_getElem!_below _ (by rw [Array.size_push]; omega),push_getElem!_below _ (by dsimp [k] at hklt; omega)]
++        exact hjp
++
++/-- The exact full transport of item 929, read unbounded as PropExcess does. -/
++lemma propExcess_transport {input : String} {s p t : ScannerState} {c : Char}
++    (B : BaseStep input s t) (hp : scanNextToken_preprocess s = .ok (some (p,c)))
++    (hc : ContentStep p t c) (hr : p.currentIndent < (p.col : Int))
++    (hpr : c = '&' ∨ c = '!') (hfull : PropFull s) : PropExcess s p c := by
++  have hpl : PropLast s := by
++    obtain ⟨ts,a,mid,b,ht,ha,hb,hm⟩ := hfull
++    have hback : s.tokens.back? = some b := by
++      have he : s.tokens = (ts ++ a :: mid).toArray.push b := by
++        apply Array.ext'
++        simp [ht,List.append_assoc]
++      rw [he,Array.back?_push]
++    exact ⟨b,hback,hb⟩
++  have hdp : s.directivesPresent = false := by
++    rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hp]
++    exact hc.1
++  have hdir := (property_flags_of_prefix B.2.2.1 B.2.1 hdp hpl).2.2
++  have hkeep := (preprocess_indents_or_underIndent (h_nb := notBoundary_of_col0 hc.not_boundary) hp).resolve_right (by omega)
++  obtain ⟨k,hk,_,hkp,hprev⟩ := prop_top_kept B.2.2.1 hdp hp hkeep hpl
++  obtain ⟨j,hj,hjp⟩ := hprev hfull
++  exact ⟨hdir,hpr,k,j,hk,hkp,hj,hjp⟩
++
++/-- All content owed behind a non-node now reduces precisely to an ALIAS that
++follows a property. Left, under-run, dangling, duplicate, full, and other
++property arms have actual native payments or are impossible. -/
++private lemma content_owed_only_alias {input : String} {s p t : ScannerState} {c : Char}
++    (B : BaseStep input s t) (hp : scanNextToken_preprocess s = .ok (some (p,c)))
++    (hc : ContentStep p t c) (hn : ¬ NodeLast s)
++    (ho : ContentOwed ⟨input.toList,0⟩ s p c) : c = '*' ∧ PropLast s := by
++  rcases ho with ⟨hr,hres,_,hdup,hopen,hfull,_⟩ | ⟨hle,hres⟩
++  · have hf := floor_of_right hp (notBoundary_of_col0 hc.not_boundary) hr
++    have hcol := nonnode_col_or_root B hp hc hn
++    have hne := content_ne_comment hc.2.2
++    rcases hres with hfin | hund | ⟨hchar,hpl,hrest⟩
++    · obtain ⟨a,z,hcorr,_,_,_,hlast⟩ := hfin
++      have hstay := hlast.resolve_left hn
++      have hdp : s.directivesPresent = false := by
++        rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hp]
++        exact hc.1
++      have hdir := (property_flags_of_prefix B.2.2.1 B.2.1 hdp hstay.1).2.2
++      obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,hls⟩ := B.2.2.2.2.1
++      exact (hopen ⟨propOpen_of_stayProp B.1 B.2.1 hp hcorr hls hstay,hdir⟩).elim
++    · exact (by have := hund.col hp hne hcol; omega)
++    · by_cases hal : c = '*'
++      · exact ⟨hal,hpl⟩
++      · have hpr : c = '&' ∨ c = '!' := by
++          rcases hchar with h | h | h
++          · exact .inl h
++          · exact .inr h
++          · exact (hal h).elim
++        have hdp : s.directivesPresent = false := by
++          rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hp]
++          exact hc.1
++        have hdir := (property_flags_of_prefix B.2.2.1 B.2.1 hdp hpl).2.2
++        have hkeep := (preprocess_indents_or_underIndent (h_nb := notBoundary_of_col0 hc.not_boundary) hp).resolve_right (by omega)
++        obtain ⟨k,hk,hget,hkp,hprev⟩ := prop_top_kept B.2.2.1 hdp hp hkeep hpl
++        have hreal := lastReal_of_prefix B.2.2.1 hdp
++        rcases hrest with hbad | hbad | hbad | hbad | hbad | hbad
++        · exact (hal hbad).elim
++        · exact (hfull (propExcess_transport B hp hc hr hpr hbad)).elim
++        · obtain ⟨hca,u,hu,hua⟩ := hbad
++          have he : s.tokens[s.tokens.size-1]! = u := by
++            rw [Array.back?_eq_getElem?,Array.getElem?_eq_getElem (by have := hreal.1; omega)] at hu
++            exact (getElem!_pos s.tokens _ (by have := hreal.1; omega)).trans (Option.some.inj hu)
++          exact (hdup ⟨hdir,k,hk,.inl ⟨hca,by rw [hget,he]; exact hua⟩⟩).elim
++        · obtain ⟨hct,u,hu,hut⟩ := hbad
++          have he : s.tokens[s.tokens.size-1]! = u := by
++            rw [Array.back?_eq_getElem?,Array.getElem?_eq_getElem (by have := hreal.1; omega)] at hu
++            exact (getElem!_pos s.tokens _ (by have := hreal.1; omega)).trans (Option.some.inj hu)
++          exact (hdup ⟨hdir,k,hk,.inr ⟨hct,by rw [hget,he]; exact hut⟩⟩).elim
++        · omega
++        · exact (by have := hbad.col hp hne hcol; omega)
++  · exact (content_left_residue_refuted B hp hc hle hres).elim
++
++/-- Item 931's bounded token reading is exact on a reachable right landing:
++preprocessing kept the stack and appended either zero or exactly two
++placeholders. The unbounded surrogate is deliberately not used. -/
++private lemma propLast_right_bounded {input : String} {s p t : ScannerState} {c : Char}
++    (B : BaseStep input s t) (hp : scanNextToken_preprocess s = .ok (some (p,c)))
++    (hc : ContentStep p t c) (hr : p.currentIndent < (p.col : Int))
++    (hpl : PropLast s) :
++    s.allowDirectives = false ∧
++      ∃ a, lastRealTokenBefore? p.tokens p.tokens.size = some a ∧ a.val.isNodeProperty = true := by
++  have hdp : s.directivesPresent = false := by
++    rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hp]
++    exact hc.1
++  have hdir := (property_flags_of_prefix B.2.2.1 B.2.1 hdp hpl).2.2
++  have hkeep := (preprocess_indents_or_underIndent (h_nb := notBoundary_of_col0 hc.not_boundary) hp).resolve_right (by omega)
++  have hreal := lastReal_of_prefix B.2.2.1 hdp
++  obtain ⟨u,hu,hup⟩ := hpl
++  have hrreal : lastRealToken? s.tokens = some u := by
++    obtain ⟨ts,a,hts⟩ := Array.eq_push_of_size_ne_zero (xs := s.tokens) (by
++      intro h; rw [Array.eq_empty_of_size_eq_zero h] at hu; cases hu)
++    rw [hts,Array.back?_push] at hu
++    obtain rfl := Option.some.inj hu
++    rw [hts]
++    exact lastRealToken_push (by intro h; rw [h] at hup; cases hup)
++  refine ⟨hdir,u,?_,hup⟩
++  change lastRealToken? p.tokens = some u
++  rcases preprocess_tokens_of_indents_eq hp hkeep with he | ⟨a,ha,he⟩
++  · rw [he]; exact hrreal
++  · rw [he,lastRealToken_push_two_ph_of_real ha ha hreal]
++    exact hrreal
++
++/-- The exact bounded alias transport requested by item 931. -/
++lemma alias_on_prop_transport {input : String} {s p t : ScannerState}
++    (B : BaseStep input s t) (hp : scanNextToken_preprocess s = .ok (some (p,'*')))
++    (hc : ContentStep p t '*') (hr : p.currentIndent < (p.col : Int))
++    (hpl : PropLast s) : AliasOnProp s p '*' := by
++  obtain ⟨hd,h⟩ := propLast_right_bounded B hp hc hr hpl
++  exact ⟨hd,rfl,h⟩
++
++/-- The existing SideContentRest is universally paid; no side is restated. -/
++lemma sideContentRest (input : String) : SideContentRest input := by
++  intro s t p c B hz hp hg hb hc hn ho
++  obtain ⟨rfl,hpl⟩ := content_owed_only_alias B hp hc hn ho
++  rcases ho with ⟨hr,_,_,_,_,_,hno⟩ | ⟨hle,hres⟩
++  · exact hno (alias_on_prop_transport B hp hc hr hpl)
++  · exact content_left_residue_refuted B hp hc hle hres
++
++end L4YAML.Tests.Guards.Proofs.ContentRestPaid
+diff --git a/Tests/Guards/Proofs/TraceSidesCensus.lean b/Tests/Guards/Proofs/TraceSidesCensus.lean
+index d603b3a..329b346 100644
+--- a/Tests/Guards/Proofs/TraceSidesCensus.lean
++++ b/Tests/Guards/Proofs/TraceSidesCensus.lean
+@@ -1,5 +1,6 @@
+ import Lean
+ import Tests.Guards.Proofs.IffGapCensus
++import Tests.Guards.Proofs.ContentRestPaid
+ 
+ /-!
+ # The sides of the `trace` leaf (item 790)
+@@ -121,10 +122,15 @@ lemma flowOpenReal_all : SideAll SideOpenReal := fun input _ _ _ => sideOpenReal
+ /-- `SideOpenRest` at every input (item 866): the base open under its park's floor behind a property is a key only. -/
+ lemma flowOpenRest_all : SideAll SideOpenRest := fun input _ _ _ => sideOpenRest input
+ 
++/-- The exact content side, paid at every input; item 931's transports and the remaining
++left/right alternatives are discharged on the actual scan. -/
++lemma contentRest_all : SideAll SideContentRest :=
++  fun input _ _ _ => L4YAML.Tests.Guards.Proofs.ContentRestPaid.sideContentRest input
++
+ /-- `(side, the declaration whose type is `SideAll` of the side's statement)`. -/
+ def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("directive", ``directive_all),
+   ("closeAhead", ``closeAhead_all), ("closeKeyValue", ``closeKeyValue_all), ("flowOpenProp", ``flowOpenProp_all),
+-  ("flowOpenNode", ``flowOpenNode_all), ("contentNode", ``contentNode_all),
++  ("flowOpenNode", ``flowOpenNode_all), ("contentNode", ``contentNode_all), ("contentRest", ``contentRest_all),
+   ("indicatorNode", ``indicatorNode_all), ("colonNodeBreak", ``colonNodeBreak_all),
+   ("colonKeySide", ``colonKeySide_all), ("colonExplicit", ``colonExplicit_all),
+   ("colonLine", ``colonLine_all), ("colonNoKey", ``colonNoKey_all),
+@@ -132,7 +138,7 @@ def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("dir
+   ("flowOpenReal", ``flowOpenReal_all), ("flowOpenRest", ``flowOpenRest_all)]
+ 
+ def expectedSides : String :=
+-  "sides=25 paid=19 open=6 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,aheadValue,aheadSeq,aheadRest,flowOpenProp,flowOpenNode,flowOpenReal,flowOpenRest,closeLine,closeKeyValue,closeKeySeq,closeKeyRest,closeAhead]"
++  "sides=25 paid=20 open=5 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,aheadValue,aheadSeq,aheadRest,flowOpenProp,flowOpenNode,flowOpenReal,flowOpenRest,closeLine,closeKeyValue,closeKeySeq,closeKeyRest,closeAhead]"
+ 
+ run_cmd do
+   let env ← getEnv
