@@ -1,7 +1,7 @@
-name: Qualify universal Section 7.7 shape 27 closure
+name: Qualify combined Section 7.7 parser frontier
 on:
   push:
-    branches: [proof/qualified-universal-shape-27]
+    branches: [proof/qualified-parser-frontier]
 permissions:
   contents: read
 jobs:
@@ -61,6 +61,15 @@ jobs:
           test "$(git hash-object qualification/ShapeFrontierAll.lean)" = d13b282f2185f9eb3fe2801e5d9d0c8e89137eb1
           test "$(git hash-object qualification/UniversalShape27.lean)" = b909937466b2e143ffbe0040a3a2f724f4f856e8
           test "$(git hash-object qualification/UniversalShape27Census.lean)" = 92f343ab64d6f9d80551ae69df862de75b6cf62c
+          test "$(git hash-object qualification/FuelClosure.lean)" = f7123ccd45d4038026ade63763e43bc4eb0a4414
+          test "$(git hash-object qualification/AliasFrontier.lean)" = a61bb421788f807300498c3966130352c2ea6acf
+          test "$(git hash-object qualification/UniversalParserPaid.lean)" = c481a49b68584ba0ee02964471696a900077bf02
+          test "$(git hash-object qualification/UniversalParserCensus.lean)" = a6025d2c3e4cd8c91fd44f914bf35dbed72457a4
+          test "$(git hash-object qualification/UnifiedParserControls.lean)" = d2cc5bd139160155b1be1296f5893629be1ce575
+          test "$(git hash-object qualification/TokenLines.lean)" = 7dc7e7d145401d9702c21a794006bd16780c538d
+          test "$(git hash-object qualification/BlockOpeningFollower.lean)" = b0fe32a25396cfdac23639a07e66cf0c65d65fa5
+          test "$(git hash-object qualification/KeySiteCoordinateReduction.lean)" = 609a74872d8bc9a4a8e5a8ef0e139c2fd3259b7f
+          test "$(git hash-object qualification/RemainingShapeProbe.lean)" = f2e0cd8fc6da991c4c7496263be5cd2261215239
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
@@ -71,7 +80,7 @@ jobs:
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate TopBlockClosure FlowFollowTransport FlowAlphabet FlowNodeEnd FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness TopBlockPayer ShapeFrontierAll UniversalShape27 UniversalShape27Census; do
+          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate TopBlockClosure FlowFollowTransport FlowAlphabet FlowNodeEnd FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness TopBlockPayer ShapeFrontierAll UniversalShape27 UniversalShape27Census FuelClosure AliasFrontier UniversalParserPaid UniversalParserCensus UnifiedParserControls TokenLines BlockOpeningFollower KeySiteCoordinateReduction; do
             lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
             if grep -q sorryAx "$f.log"; then exit 1; fi
           done
@@ -114,6 +123,14 @@ jobs:
           grep -F "universal_flow_closers' depends on axioms" FlowValueWitness.log.flat
           grep -F "shape27' depends on axioms" UniversalShape27.log.flat
           grep -Fx "leaves=97 paid=58 open=39 refuted=0 scans=13/47 shape=45/49 trace=0/1" UniversalShape27Census.log
+          grep -Fx "leaves=97 paid=60 open=37 refuted=0 scans=13/47 shape=47/49 trace=0/1" UniversalParserCensus.log
+          grep -Fx "shape.41 axioms=78; outside existing shape.31/39=0" UniversalParserPaid.log
+          grep -Fx "combined new axioms=0" UniversalParserPaid.log
+          grep -F "key_span' depends on axioms: [propext, Classical.choice, Quot.sound]" KeySiteCoordinateReduction.log.flat
+          grep -F "local_iff_key_sites' depends on axioms" KeySiteCoordinateReduction.log.flat
+          grep -F "first_filtered' depends on axioms" BlockOpeningFollower.log.flat
+          grep -F "seq_next' depends on axioms" BlockOpeningFollower.log.flat
+          grep -F "map_next' depends on axioms" BlockOpeningFollower.log.flat
       - name: Replay scanner and parser stopping sites
         run: |
           set -euo pipefail
@@ -125,6 +142,8 @@ jobs:
           grep -Fx 'inputs=354312 scanned=100823 successfulLoopReturns=118049 closeRefuters=0 firstBad=""' FlowCompactProbe.log
           lean --root=qualification -DautoImplicit=false --run qualification/FlowEntryProbe.lean | tee FlowEntryProbe.log
           grep -Fx 'inputs=354327 successfulScans=100838 actualEntrySites=161134 returnsByClass=#[107505, 499539, 223208, 411510] boundaryRefuters=0 first=""' FlowEntryProbe.log
+          lean --root=qualification -DautoImplicit=false --run qualification/RemainingShapeProbe.lean | tee RemainingShapeProbe.log
+          grep -Fx "inputs=514500 scanned=139076 actualTopKeySites=84710 prefixKeyFailed=0 blockOpenFailed=0 boundaryFailed=0 blockOpenings=92791 wrongFirst=0" RemainingShapeProbe.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
