@@ -1,4 +1,4 @@
-name: Universal colon and exact residual trace demand
+name: Native test executables on qualified colon candidate
 on:
   push:
     branches: [proof/trace-demand-qualification]
@@ -7,11 +7,12 @@ permissions:
 jobs:
   qualify:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          submodules: recursive
       - name: Verify exact landed base and candidate identity
         run: |
           git merge-base --is-ancestor c765ef0cf25f48f461e10c2f65f2102efce4e338 HEAD
@@ -29,31 +30,16 @@ jobs:
           test "$(git hash-object qualification/CloseKeyRoute.lean)" = d0916582417bba2a805b4a3af35473afff2ec995
           test "$(git hash-object qualification/CloseKeyDemandSweep.lean)" = 8c3bc98d12136551fa14444c498cc14aa25c0fd5
           git diff --check
+          test "$(git -C yaml-test-suite rev-parse HEAD)" = 478062b90533880678b1c9243891957c0f2a1b2b
+          test -d yaml-test-suite/src
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Actual guards, universal colon proof and exact residual equivalence
-        run: |
-          lake build Tests.Guards.Proofs.TraceSidesCensus Tests.Guards.Proofs.ExplicitRoutePrice Tests.Guards.Proofs.DispatchPrice
-          lake env lean qualification/ColonAudit.lean > colon-audit.log 2>&1
-          cat colon-audit.log
-          ! grep -q sorryAx colon-audit.log
-          grep -F 'sides=25 paid=20 open=5' colon-audit.log
-          lake env lean --root=qualification -o qualification/CloseKeyRoute.olean qualification/CloseKeyRoute.lean > residual-audit.log 2>&1
-          cat residual-audit.log
-          ! grep -q sorryAx residual-audit.log
-      - name: Native held-count scanner demand sweep
-        run: |
-          LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)" lean --root=qualification qualification/CloseKeyDemandSweep.lean
-      - name: Reconcile both new upstream merges with actual native regression
-        run: |
-          lake build Tests.AdversarialInstantiation Tests.AdversarialInstantiation.FoldStep Tests.Guards.Proofs.BlockBareWalk Tests.Guards.Proofs.OwedAliasRest
-      - name: Whole repository native build
-        run: |
-          lake build
+      # Continuation of exact-source run 51733684845: the native build, guards, proof and regression stages passed there.
       - name: Native test executables
         run: |
-          lake run run-all-tests
+          mkdir -p docs/reports
+          lake run run-all-tests -- docs/reports
           lake exe suiterunner
           lake exe eventscore
