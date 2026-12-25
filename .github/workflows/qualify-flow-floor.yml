@@ -1,7 +1,7 @@
-name: Qualify universal parser property sites
+name: Qualify universal root-boundary components
 on:
   push:
-    branches: [proof/qualified-universal-property-sites]
+    branches: [proof/qualified-universal-root-boundaries]
 permissions:
   contents: read
 jobs:
@@ -108,6 +108,23 @@ jobs:
           test "$(git hash-object qualification/RootBoundaryGuards.lean)" = 0a05dbde46404d47fdf1ed349532cb07d8af7c2e
           test "$(git hash-object qualification/BoundaryOnlyFrontier.lean)" = ba72a3c1031de97de1761f483dcd881b426a25eb
           test "$(git hash-object qualification/FocusedBoundaryProbe.lean)" = 8f5668222b18e32d4f381b0605fd7436d34241e5
+          test "$(git hash-object qualification/BlockLoopStops.lean)" = 71d1268bbcce48c268470b5b897c88425a74a94e
+          test "$(git hash-object qualification/RootDepthBasis.lean)" = 7f90771aaf9430a89fdc112b2a40810b3f72359b
+          test "$(git hash-object qualification/RootBlockExit.lean)" = 514a01742867925c06e19b93c3f5a1130c4c96c4
+          test "$(git hash-object qualification/PreRootBlockEnd.lean)" = 90868dc691145614834e821a719bfaef32c07641
+          test "$(git hash-object qualification/DispatchRootEnd.lean)" = 23479d05278c43e6bfb1016198e55b495dd0873c
+          test "$(git hash-object qualification/RawRootBlockFollower.lean)" = c838dea2d2b12578d10d2398d84ee7a28155cfea
+          test "$(git hash-object qualification/FilteredRootBlockFollower.lean)" = 9c06e0f43e94bf00694360b09d3014bf76116f6f
+          test "$(git hash-object qualification/RootAtomNext.lean)" = a01036e9bd2ce9cde9c33b630d80645787a046a1
+          test "$(git hash-object qualification/LiveRootReservation.lean)" = 24f60cfee2725b8fd29f3ab4297596448ec498b7
+          test "$(git hash-object qualification/RootAtomColon.lean)" = c9a2e2a864022ea6f334c5e02027460e546435fc
+          test "$(git hash-object qualification/RootAtomProducer.lean)" = 33ed4202358c002e5ecef18998b61223e7111d65
+          test "$(git hash-object qualification/RootAtomTransition.lean)" = c3be52955cce67ec72100760aa036a116a0e07f8
+          test "$(git hash-object qualification/RawRootAtomFollower.lean)" = 530d77d310bb55c9f5dffe8eefbd354f40f1b5dd
+          test "$(git hash-object qualification/FilteredRootAtomFollower.lean)" = 460253416d046d95043e4b80124b99059ed659be
+          test "$(git hash-object qualification/RootAtomicParser.lean)" = a014cf0a12f3b4173515712d728ee14d01ee10d2
+          test "$(git hash-object qualification/RootIndicatorExclusion.lean)" = 7a2fd2f5685978fe6bbbcc6e1055bd601becfe85
+          test "$(git hash-object qualification/RootEntryDepth.lean)" = ee11b965b908281f72234ad93400c3769170e142
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
@@ -118,7 +135,7 @@ jobs:
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
-          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate TopBlockClosure FlowFollowTransport FlowAlphabet FlowNodeEnd FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness TopBlockPayer ShapeFrontierAll UniversalShape27 UniversalShape27Census FuelClosure AliasFrontier UniversalParserPaid UniversalParserCensus UnifiedParserControls TokenLines BlockOpeningFollower KeySiteCoordinateReduction ImplicitValueGate FrozenBlockPrefix ValueProducerOrigin ValueStampPersistence BlockStartOrigin PendingLineOrigin KeyProducerOrigin ExplicitLineClosure FrozenKeyPrefix NarrowFrontier BlockParserFloor BlockOwnerSpan ValueOwnerReceipt PropertyProducerOrigin ScannerOrder PropertyIndentFloor PropertySiteFloor AtLevelPropertyGuard PropertyOrder CrossedPropertyGuard DanglingContentRelay DanglingStepCases PropertyReservation CompletedDanglingColon DanglingFlowRelay ReservationMarks CompletedParkFacts CompletedGapRefutation FlowGapRefutation PropertyParkRefutation FirstPropertyClosure SecondPropertyClosure RootBoundaryGuards BoundaryOnlyFrontier; do
+          for f in TopDepthBasis TopKeyTransport S0Closure LineBoundClosure EntrySiteClosure DocumentRaised TrailingFrontier DocumentProgress InitialExpect FlowCloseReduction AllBlockTop FlowInterior FlowLoopNoSeparator TypedFlowClosure TypedStackSpan FlowEndpointReduction FlowStopProbe TypedDepthBridge FlowCloserType ParserFloor FlowFloorPayer FlowFollowGate TopBlockClosure FlowFollowTransport FlowAlphabet FlowNodeEnd FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness TopBlockPayer ShapeFrontierAll UniversalShape27 UniversalShape27Census FuelClosure AliasFrontier UniversalParserPaid UniversalParserCensus UnifiedParserControls TokenLines BlockOpeningFollower KeySiteCoordinateReduction ImplicitValueGate FrozenBlockPrefix ValueProducerOrigin ValueStampPersistence BlockStartOrigin PendingLineOrigin KeyProducerOrigin ExplicitLineClosure FrozenKeyPrefix NarrowFrontier BlockParserFloor BlockOwnerSpan ValueOwnerReceipt PropertyProducerOrigin ScannerOrder PropertyIndentFloor PropertySiteFloor AtLevelPropertyGuard PropertyOrder CrossedPropertyGuard DanglingContentRelay DanglingStepCases PropertyReservation CompletedDanglingColon DanglingFlowRelay ReservationMarks CompletedParkFacts CompletedGapRefutation FlowGapRefutation PropertyParkRefutation FirstPropertyClosure SecondPropertyClosure RootBoundaryGuards BoundaryOnlyFrontier BlockLoopStops RootDepthBasis RootBlockExit PreRootBlockEnd DispatchRootEnd RawRootBlockFollower FilteredRootBlockFollower RootAtomNext LiveRootReservation RootAtomColon RootAtomProducer RootAtomTransition RawRootAtomFollower FilteredRootAtomFollower RootAtomicParser RootIndicatorExclusion RootEntryDepth; do
             lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
             if grep -q sorryAx "$f.log"; then exit 1; fi
           done
@@ -200,6 +217,16 @@ jobs:
           grep -F "root_unwind_dispatch' depends on axioms: [propext, Classical.choice, Quot.sound]" RootBoundaryGuards.log.flat
           grep -F "root_complete_break_structural' depends on axioms: [propext, Classical.choice, Quot.sound]" RootBoundaryGuards.log.flat
           grep -F "last_two_from_node' depends on axioms" BoundaryOnlyFrontier.log.flat
+          grep -F "filtered_root_block_follower' depends on axioms" FilteredRootBlockFollower.log.flat
+          grep -F "filtered_root_atom_follower' depends on axioms" FilteredRootAtomFollower.log.flat
+          grep -F "root_sequence_boundary' depends on axioms" RootAtomicParser.log.flat
+          grep -F "root_mapping_boundary' depends on axioms" RootAtomicParser.log.flat
+          grep -F "root_body_boundary' depends on axioms" RootAtomicParser.log.flat
+          grep -F "zero_depth_not_key' depends on axioms" RootIndicatorExclusion.log.flat
+          grep -F "zero_depth_not_value' depends on axioms" RootIndicatorExclusion.log.flat
+          grep -F "zero_depth_not_blockEntry' depends on axioms" RootEntryDepth.log.flat
+          grep -F "live_base_of_prefix' depends on axioms" LiveRootReservation.log.flat
+          grep -F "root_atom_colon_changes_depth' depends on axioms" RootAtomColon.log.flat
       - name: Replay scanner and parser stopping sites
         run: |
           set -euo pipefail
