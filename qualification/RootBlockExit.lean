@@ -9,6 +9,14 @@ open L4YAML.Tests.Guards.RootBoundaryGuards
 open L4YAML.Tests.Guards.FlowFollowTransport
 open L4YAML.Proofs.StreamShape
 open L4YAML.Proofs.TokenGrammar
+open L4YAML.Proofs.BlockBalance
+open L4YAML.Proofs.ScannerAllowDirectives
+open L4YAML.Proofs.ScannerDirectivesPresent
+open L4YAML.Proofs.DirectiveRuns
+open L4YAML.Proofs.IndentReplay
+open L4YAML.Tests.Guards.PositionalStepFacts
+open L4YAML.Tests.Guards.PositionalStepProofs
+open L4YAML.Tests.Guards.ValueProducerOrigin
 namespace L4YAML.Tests.Guards.RootBlockExit
 
 /-- If preprocessing has closed the last block frame, the next successful
@@ -42,7 +50,7 @@ lemma prefix_block_depth_monotone {a b : Array (Positioned YamlToken)}
     obtain ⟨hsize,hkeep⟩ := hs
     have hib : i < b.size := by omega
     have h1 := ih (by omega)
-    have hwa : wt (tok a i) ≤ wt (tok b i) := by
+    have hwa : L4YAML.Proofs.StreamShape.wt (tok a i) ≤ L4YAML.Proofs.StreamShape.wt (tok b i) := by
       unfold tok
       rw [Array.getElem?_eq_getElem hia,Array.getElem?_eq_getElem hib]
       simp only [Option.map_some]
@@ -54,6 +62,32 @@ lemma prefix_block_depth_monotone {a b : Array (Positioned YamlToken)}
       df_add b (Nat.zero_le i) (Nat.le_succ i),df_one]
     omega
 
+lemma balance_of_prefix {input : String} {s : ScannerState} (path : ScanPrefix input s) :
+    BalInv s := by
+  induction path with
+  | seed =>
+    unfold scanSeed
+    split
+    · have h := BalInv_init input
+      exact BalInv.ofFields _ _ (consumeBOM_preserves_tokens _) (consumeBOM_indents _)
+        (Or.inl (by simp [ScannerState.consumeBOM,advance_preserves_directivesPresent]))
+        (Or.inl (consumeBOM_preserves_simpleKey _)) (consumeBOM_preserves_simpleKeyStack _) h
+    · exact BalInv_init input
+  | step hpath hstep ih =>
+    obtain ⟨hA,hD⟩ := dirInv_of_prefix hpath
+    exact BalInv_scanNextToken _ _ hA hD (repInv_of_prefix hpath).2 ih hstep
+
+lemma actual_cut_depth {input : String} {s : ScannerState} (path : ScanPrefix input s) :
+    df s.tokens 0 s.tokens.size = (s.indents.size : Int)-1 := by
+  have h := df_eq_dep s.tokens 0 s.tokens.size
+  simp only [Nat.zero_add,List.take_zero,L4YAML.Proofs.BlockBalance.dep,List.map_nil,List.sum_nil,Int.sub_zero] at h
+  rw [h]
+  have hh := (balance_of_prefix path).dep
+  unfold vals at hh
+  rw [List.take_of_length_le (by simp [toks])]
+  exact hh
+
+#print axioms actual_cut_depth
 #print axioms prefix_block_depth_monotone
 #print axioms root_unwind_marker_append
 end L4YAML.Tests.Guards.RootBlockExit
