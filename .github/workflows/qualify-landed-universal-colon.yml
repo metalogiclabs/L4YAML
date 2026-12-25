@@ -7,7 +7,7 @@ permissions:
 jobs:
   qualify:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,11 +26,20 @@ jobs:
           test "$(git hash-object Tests/AdversarialInstantiation/FoldStep.lean)" = e7ced49b6456a118172835a419091810c284263f
           test "$(git hash-object Tests/Guards/Proofs/TraceColonRest.lean)" = 160255af9fc99d017ca8fbbee25fa3badb709134
           test "$(git hash-object Tests/Guards/Proofs/TraceSidesCensus.lean)" = 54a681f9857cc3c567e0e1a75a30a5ff3ea5a935
+          test "$(git hash-object Tests/Guards/Proofs/ExplicitRoutePrice.lean)" = 7172e1702e0daea7d05c8e06ba82ca2132bff5e3
+          cp qualification/ExplicitRoutePrice.lean Tests/Guards/Proofs/ExplicitRoutePrice.lean
+          test "$(git hash-object Tests/Guards/Proofs/ExplicitRoutePrice.lean)" = 1668bb61c25bc3370657682e90267bab92522228
+          test "$(git hash-object Tests/Guards/Proofs/DispatchPrice.lean)" = be2b88d861acd2be5e9db4bd3e07ac181716db9e
+          cp qualification/DispatchPrice.lean Tests/Guards/Proofs/DispatchPrice.lean
+          test "$(git hash-object Tests/Guards/Proofs/DispatchPrice.lean)" = 2cd022f9e91831f75724fc05c8c7cb436717b6df
           git diff --check
       - name: Install pinned Lean
         run: |
           curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -fsSL | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify both unmodified census comparators against measured pins
+        run: |
+          lake build Tests.Guards.Proofs.ExplicitRoutePrice Tests.Guards.Proofs.DispatchPrice
       - name: Adversarial and fold-step regression on landed base
         run: |
           lake build Tests.AdversarialInstantiation Tests.AdversarialInstantiation.FoldStep
