@@ -112,18 +112,15 @@ theorem successful_plain_dispatch {i : String} {s p t : ScannerState} {c : Char}
 /-- Both flow key and multiline flow-in plain source fragments preserve an
 actual successful scanner transition. No source floor relation or native
 content-dispatch outcome is a caller premise. -/
-theorem preserve_flow_plain_success {i : String} {s p t : ScannerState} {c : Char} {b e : SurfPos} {n : Nat} {ctx : YamlContext}
+theorem preserve_flow_plain_free {i : String} {s p t : ScannerState} {c : Char} {e : SurfPos} {n : Nat} {ctx : YamlContext}
     (path : ScanPrefix i s) (hf : s.inFlow=true)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (src : UntilSourceStep i s p c e)
-    (hdoc : DocumentWindow i b e) (hinside : src.landing.chars.length < b.chars.length)
+    (hfree : SForbiddenFree src.landing src.finish)
     (hstk : src.nextStack=s.flowStack.toList.reverse) (hphase : src.nextPhase=src.phase) (hrole : src.after=.yaml)
     (hcan : Can true .starter src.before) (hctx : FlowCtx ctx)
     (hg : SNsPlain n ctx src.landing src.finish) (hstop : FStop n ctx src.finish)
     (hs : scanNextToken s=.ok (some t)) : OwnedUntil i t e := by
-  have hip : p.input=i := (L4YAML.Proofs.TabIndentBridge.preprocess_input hp).trans
-    (L4YAML.Tests.Guards.RefusalLocal.prefix_input path)
   have hlt := plain_strict_any hg
-  have hfree := selected_document_free src hdoc hip hinside hlt
   have hboundary := boundary_false src.corr (forbidden_head hfree hlt)
   obtain ⟨hd,hscan,hQuestion⟩ := successful_plain_dispatch path hf hp src.corr src.role (src.real hf) hcan hg hctx hboundary hs
   have hf' : p.inFlow=true := by unfold ScannerState.inFlow at *; rw [preprocess_preserves_flowLevel _ _ _ hp]; exact hf
@@ -140,6 +137,20 @@ theorem preserve_flow_plain_success {i : String} {s p t : ScannerState} {c : Cha
     rw [hd] at hd'; cases hd'
     exact preserve_owned_content_until path hf hp src.corr src.role src.phaseSync src.align src.explicitAlign
       (src.real hf) (src.fresh hf) hrest src.delta src.explicitDelta hd hcorr (gstar_sswhite_skip hw) hout hreal' (by decide) hQuestion hs
+
+theorem preserve_flow_plain_success {i : String} {s p t : ScannerState} {c : Char} {b e : SurfPos} {n : Nat} {ctx : YamlContext}
+    (path : ScanPrefix i s) (hf : s.inFlow=true)
+    (hp : scanNextToken_preprocess s=.ok (some (p,c))) (src : UntilSourceStep i s p c e)
+    (hdoc : DocumentWindow i b e) (hinside : src.landing.chars.length < b.chars.length)
+    (hstk : src.nextStack=s.flowStack.toList.reverse) (hphase : src.nextPhase=src.phase) (hrole : src.after=.yaml)
+    (hcan : Can true .starter src.before) (hctx : FlowCtx ctx)
+    (hg : SNsPlain n ctx src.landing src.finish) (hstop : FStop n ctx src.finish)
+    (hs : scanNextToken s=.ok (some t)) : OwnedUntil i t e := by
+  have hip : p.input=i := (L4YAML.Proofs.TabIndentBridge.preprocess_input hp).trans
+    (L4YAML.Tests.Guards.RefusalLocal.prefix_input path)
+  exact preserve_flow_plain_free path hf hp src
+    (selected_document_free src hdoc hip hinside (plain_strict_any hg))
+    hstk hphase hrole hcan hctx hg hstop hs
 
 #print axioms successful_plain_dispatch
 #print axioms preserve_flow_plain_success
