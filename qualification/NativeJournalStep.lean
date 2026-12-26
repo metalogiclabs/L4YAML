@@ -75,6 +75,30 @@ theorem alias_read {env : Env} {s : ScannerState} {name : String} {tail : List E
   apply (scanner_alias_guard_exact s name).mpr
   exact (ha name).mp hw.1
 
+/-- Consequence Frontier for the independent semantic environment:
+two journals have exactly the same verdict for all future event lists iff
+their anchor and declared-handle membership agrees. The singleton alias
+and declaration events separate every differing membership, including
+builtin handles (which may still be declared only once).
+This quantifies over semantic continuations, not just reached YAML prefixes. -/
+theorem exact_semantic_journal {a b : Env} :
+    (∀ events : List Event, checkFrom a events=checkFrom b events) ↔ EnvEquivalent a b := by
+  constructor
+  · intro h
+    constructor
+    · intro name
+      have he := h [.useAlias name]
+      by_cases ha : name∈a.anchors <;> by_cases hb : name∈b.anchors <;>
+        simp [checkFrom,AliasAllowed,ha,hb] at he ⊢
+    · intro handle
+      have he := h [.declareTag handle]
+      by_cases ha : handle∈a.tagHandles <;> by_cases hb : handle∈b.tagHandles <;>
+        simp [checkFrom,TagHandleDeclared,ha,hb] at he ⊢
+  · intro h events
+    exact checkFrom_envEquivalent h events
+
+#print axioms exact_semantic_journal
+
 #print axioms anchor_journal
 #print axioms anchor_extends
 #print axioms alias_read
