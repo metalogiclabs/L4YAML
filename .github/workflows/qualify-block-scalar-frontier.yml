@@ -1,0 +1,193 @@
+name: Qualify all successful transitions except block scalar and plain
+on:
+  push:
+    branches: [proof/qualified-block-scalar-frontier]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify original source is unchanged
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD
+          git diff --exit-code 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
+          test "$(git hash-object qualification/flow-plain-separator-candidate-v5.patch)" = 70ce606d03edc1b9b7ac58f66ccb97427938085f
+          git apply --check qualification/flow-plain-separator-candidate-v5.patch
+          git apply qualification/flow-plain-separator-candidate-v5.patch
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl --retry 5 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          test -x "$HOME/.elan/bin/lake"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build original dependencies
+        run: lake build Tests.Guards.Proofs.OwedStepSplit L4YAML.Proofs.Serialization.TraceOf.UniqueFlow L4YAML.Proofs.Serialization.TraceOf.UniqueDoc L4YAML.Parser.Composition Tests.Guards.Proofs.IffGapCensus Tests.Guards.Proofs.OwedHereFlow L4YAML.Proofs.Production.Acceptance.FlowIndicators L4YAML.Proofs.Scanner.StepFacts L4YAML.Proofs.Production.Acceptance.Plain L4YAML.Proofs.Scanner.DirectiveReplay L4YAML.Proofs.Production.Acceptance.BlockIndicators
+      - name: Check separator-aware flow end obligations
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          for f in OwedSeedPrice OwedSeedClosure OwedHashBoundary OwedHashWitness OwedSeparatorCut RefusalLocal RefusalFlowEnd RefusalEndReceipt NoFlowEndAtStep FlowEofLeaf GrammarReceiptTape GrammarBracketReplay GrammarTapeEof GrammarTapeBracketCut GrammarTapeNext GrammarTapeQuote GrammarTapeAnchor GrammarTapeAlias GrammarTapeFrontier GrammarActualStops GrammarTapeSingle GrammarTapeTag GrammarTapeComma GrammarTapeMarker GrammarTapeGuardedFrontier GrammarTapeBlockScalar GrammarTapeDirective GrammarTapeCoreFrontier GrammarIndicatorReceipt GrammarTapeDash GrammarTapeQuestion GrammarTapeScalarFrontier GrammarColonReceipt GrammarTapeColonBlank GrammarContextTape GrammarContextColon GrammarContextReplay GrammarContextFrontier GrammarPlainGuardTape GrammarFlowFollowTape GrammarPlainSpan GrammarPlainGuardReplay GrammarFlowFollowFrontier GrammarGuardedNext GrammarPlainAcceptance GrammarAcceptancePlan GrammarOuterTrailing GrammarRoleTape GrammarRoleGrammar GrammarRoleNative GrammarRoleCut GrammarRoleFlowPlan GrammarRoleFlowSeek GrammarFlowCommon GrammarFlowDirective GrammarQuoteAcceptance GrammarRootFlow GrammarFlowGlued GrammarRoleEnd GrammarLiveFlowKey GrammarRoleIndicators GrammarEntryPhaseTape GrammarEntryPhaseGrammar GrammarEntryPhaseCut GrammarNativeEntryMark GrammarNativePhaseStack GrammarAlignedEntryPhase GrammarPhaseFlowAccept GrammarKeyLineWitness GrammarKeySpanTape GrammarKeySpanGrammar GrammarKeySpanCut GrammarSpanFlowAccept GrammarSpanColonAccept GrammarSpanQuestionAccept GrammarOriginLedger GrammarTrackedSpanTape GrammarTrackedSpanGrammar GrammarTrackedSpanCut GrammarOriginAlignment GrammarTrackedFlowSeek GrammarTrackedColonSeek GrammarTrackedCut GrammarTrackedFlowAccept GrammarTrackedColonAccept GrammarTrackedQuestionAccept GrammarTrackedEnd GrammarTrackedContent GrammarPlainDispatchAccept GrammarTrackedQuoteSeek GrammarTrackedQuoteAccept GrammarSignificant GrammarSourceStep GrammarTrackedPlainAccept GrammarQuotedSiteSafety GrammarNativeLanding GrammarSourceQuote GrammarExplicitSpanTape GrammarExplicitSpanGrammar GrammarExplicitSpanCut GrammarExplicitOriginAlignment GrammarExplicitColonSeek GrammarDualCut GrammarDualColonAccept GrammarDualFlowSeek GrammarDualFlowAccept GrammarDualQuestionAccept GrammarDualContent GrammarDualPlainAccept GrammarDualSourceStep GrammarOwnedColonTape GrammarOwnedColonGrammar GrammarOwnedColonCut GrammarOwnedCut GrammarOwnedColonAccept GrammarOwnedFlowSeek GrammarOwnedFlowAccept GrammarOwnedQuestionAccept GrammarOwnedContent GrammarOwnedPlainAccept GrammarOwnedSourceStep GrammarOwnedDispatch GrammarFlowLayout GrammarFlowLayoutNative GrammarFlowSeparationNative Section77Residual GrammarFlowCommentNative GrammarBorrowedWhite GrammarScopedPunctuation GrammarNormalizedFold FlowCommentSeparatorTransport FlowCommentFoldLanding FlowCommentTypedStop FlowPlainSourceAcceptance GrammarOwnedPlainSource FlowPlainExactMarker GrammarOwnedPlainExact GrammarSourceTapeSpan GrammarDocumentWindow GrammarOwnedUntil GrammarOwnedContentUntil GrammarOwnedPlainUntil GrammarOwnedSelectedPlain GrammarDocumentPlan GrammarDocumentEntry GrammarOwnedFlowUntil GrammarOwnedColonUntil GrammarOwnedQuestionUntil GrammarDocumentEndCut GrammarOwnedDispatchUntil GrammarScopedDocumentPunctuation GrammarGuardedLayout GrammarOwnedQuoteUntil QuoteEscapeNative QuoteErrorSites GrammarNativeQuoteSpan GrammarSuccessfulRecipe GrammarSuccessContentUntil GrammarSuccessQuoteUntil GrammarSuccessAnchorUntil GrammarSuccessPlainUntil FlowPlainSuccessfulStop FlowPlainSuccessfulFold FlowPlainSuccessfulSpan GrammarSuccessPlainNoFloor GrammarPartCut GrammarNativeSuccessAdvance GrammarSuccessPropertyUntil GrammarFlowSuccessfulPart GrammarBlockSuccessfulPart GrammarAtomicPlan GrammarAtomicBoundary GrammarAtomicCut GrammarZeroBody GrammarZeroStructural; do
+            lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
+            if grep -E 'sorryAx|declaration uses .sorry.' "$f.log"; then exit 1; fi
+          done
+          grep -F 'owedStepFree_false' OwedHashWitness.log
+          grep -F 'strict_cut' OwedSeparatorCut.log
+          grep -F 'all_leaves_iff_local' RefusalLocal.log
+          grep -F 'cut_at_eof_closed_flow' RefusalEndReceipt.log
+          grep -F "leaf33_from_eof_cut" FlowEofLeaf.log
+          grep -F "trace_receipt" GrammarReceiptTape.log
+          grep -F "tape_cut_bracket_step" GrammarTapeBracketCut.log
+          grep -F "leaf33_from_remaining" GrammarTapeFrontier.log
+          grep -F "leaf33_guarded_frontier" GrammarTapeGuardedFrontier.log
+          grep -F "leaf33_core_frontier" GrammarTapeCoreFrontier.log
+          grep -F "leaf33_scalar_frontier" GrammarTapeScalarFrontier.log
+          grep -F "leaf33_context_frontier" GrammarContextFrontier.log
+          grep -F "tape_cut_colon_flow_step" GrammarContextReplay.log
+          grep -F "trace_receipt" GrammarContextTape.log
+          grep -F "trace_receipt" GrammarFlowFollowTape.log
+          grep -F "actual_flow_plain_no_overshoot" GrammarPlainSpan.log
+          grep -F "plain_exact_of_cross_stops" GrammarPlainSpan.log
+          grep -F "leaf33_context_frontier" GrammarFlowFollowFrontier.log
+          grep -F "next_plain_stop" GrammarGuardedNext.log
+          grep -F "actual_flow_key_plain_exact" GrammarPlainAcceptance.log
+          grep -F "GrammarSimulation.all_scans" GrammarAcceptancePlan.log
+          grep -F "trace_role_receipt" GrammarRoleGrammar.log
+          grep -F "role_prepare_preserves" GrammarRoleNative.log
+          grep -F "accept_flow_cut" GrammarRoleFlowSeek.log
+          grep -F "accept_inside_flow_cut" GrammarFlowCommon.log
+          grep -F "validateFlowClose_from_trailing" GrammarOuterTrailing.log
+          grep -F "prefix_flow_no_directives" GrammarFlowDirective.log
+          grep -F "native_dq_dispatch" GrammarQuoteAcceptance.log
+          grep -F "root_flow_preprocess" GrammarRootFlow.log
+          grep -F "glued_candidate_iff" GrammarFlowGlued.log
+          grep -F "finish_role_cut" GrammarRoleEnd.log
+          grep -F "live_prefix" GrammarLiveFlowKey.log
+          grep -F "prefix_glued" GrammarLiveFlowKey.log
+          grep -F "accept_flow_question" GrammarRoleIndicators.log
+          grep -F "prepared_value_iff_entry_ready" GrammarRoleIndicators.log
+          grep -F "prepared_flow_clear_identity" GrammarRoleIndicators.log
+          grep -F "trace_entry_phase_receipt" GrammarEntryPhaseGrammar.log
+          grep -F "prepared_predecessor_not_value" GrammarNativeEntryMark.log
+          grep -F "flow_value_sync" GrammarNativePhaseStack.log
+          grep -F "accept_phase_colon" GrammarAlignedEntryPhase.log
+          grep -F "accept_phase_flow_cut" GrammarPhaseFlowAccept.log
+          grep -F "keyLine_of_oneLine" GrammarKeyLineWitness.log
+          grep -F "trace_keyspan_receipt" GrammarKeySpanGrammar.log
+          grep -F "tape_next" GrammarKeySpanCut.log
+          grep -F "accept_span_flow_cut" GrammarSpanFlowAccept.log
+          grep -F "plan_span_colon" GrammarSpanColonAccept.log
+          grep -F "start_note_origin" GrammarSpanColonAccept.log
+          grep -F "accept_span_question" GrammarSpanQuestionAccept.log
+          grep -F "colon_receipt_of_origin" GrammarOriginLedger.log
+          grep -F "Ledger.content" GrammarOriginLedger.log
+          grep -F "trace_tracked_receipt" GrammarTrackedSpanGrammar.log
+          grep -F "GrammarTrackedSpanCut.next" GrammarTrackedSpanCut.log
+          grep -F "no_live_at_close" GrammarTrackedSpanCut.log
+          grep -F "key_head_no_question" GrammarTrackedSpanCut.log
+          grep -F "prepared_colon_line" GrammarOriginAlignment.log
+          grep -F "aligned_close_seq" GrammarOriginAlignment.log
+          grep -F "GrammarTrackedFlowSeek.seek" GrammarTrackedFlowSeek.log
+          grep -F "no_live_after_colon" GrammarTrackedSpanCut.log
+          grep -F "no_live_after_comma" GrammarTrackedSpanCut.log
+          grep -F "aligned_reset" GrammarOriginAlignment.log
+          grep -F "line_of_tracked_receipt" GrammarTrackedColonSeek.log
+          grep -F "accept_tracked_flow_cut" GrammarTrackedFlowAccept.log
+          grep -F "plan_tracked_colon" GrammarTrackedColonAccept.log
+          grep -F "accept_tracked_question" GrammarTrackedQuestionAccept.log
+          grep -F "accept_root_tracked_punctuation" GrammarTrackedEnd.log
+          grep -F "replay_double_key" GrammarTrackedContent.log
+          grep -F "replay_single_key" GrammarTrackedContent.log
+          grep -F "native_flow_key_plain" GrammarPlainDispatchAccept.log
+          grep -F "GrammarSourceStep.source_step" GrammarSourceStep.log
+          grep -F "plan_tracked_quote" GrammarTrackedQuoteAccept.log
+          grep -F "replay_plain_key" GrammarTrackedPlainAccept.log
+          grep -F "six_sites" GrammarQuotedSiteSafety.log
+          grep -F "noncomment_source_step" GrammarNativeLanding.log
+          grep -F "tracked_double_sites" GrammarSourceQuote.log
+          grep -F "trace_explicit_receipt" GrammarExplicitSpanGrammar.log
+          grep -F "explicit_line_guard" GrammarExplicitOriginAlignment.log
+          grep -F "plan_dual_colon" GrammarDualColonAccept.log
+          grep -F "accept_dual_flow_cut" GrammarDualFlowAccept.log
+          grep -F "accept_dual_question" GrammarDualQuestionAccept.log
+          grep -F "replay_dual_content" GrammarDualContent.log
+          grep -F "replay_dual_plain_key" GrammarDualPlainAccept.log
+          grep -F "dual_source_step" GrammarDualSourceStep.log
+          grep -F "trace_explicit_receipt" GrammarOwnedColonGrammar.log
+          grep -F "GrammarOwnedColonCut.next" GrammarOwnedColonCut.log
+          grep -F "plan_owned_colon" GrammarOwnedColonAccept.log
+          grep -F "accept_owned_flow_cut" GrammarOwnedFlowAccept.log
+          grep -F "accept_owned_question" GrammarOwnedQuestionAccept.log
+          grep -F "replay_owned_content" GrammarOwnedContent.log
+          grep -F "replay_owned_plain_key" GrammarOwnedPlainAccept.log
+          grep -F "owned_source_step" GrammarOwnedSourceStep.log
+          grep -F "accept_flow_indicator" GrammarOwnedDispatch.log
+          grep -F "root_flow_indicator" GrammarOwnedDispatch.log
+          grep -F "eof_flow_closed" GrammarOwnedDispatch.log
+          grep -F "key_sequence_open" GrammarFlowLayout.log
+          grep -F "flow_landing_ge" GrammarFlowLayout.log
+          grep -F "prepared_floor" GrammarFlowLayoutNative.log
+          grep -F "key_sequence_layout" GrammarFlowLayoutNative.log
+          grep -F "accept_indicators_from_layout" GrammarFlowLayoutNative.log
+          grep -F "flow_real_separation" GrammarFlowLayout.log
+          grep -F "ws_from_source" GrammarFlowSeparationNative.log
+          grep -F "final_preprocess_from_source" GrammarFlowSeparationNative.log
+          grep -F "plan_source_indicator" GrammarFlowSeparationNative.log
+          grep -F "section77_iff_scanner" Section77Residual.log
+          grep -F "scanner_iff_remaining" Section77Residual.log
+          grep -F "normalize_lines" GrammarFlowCommentNative.log
+          grep -F "flow_preprocess_from_grammar" GrammarFlowCommentNative.log
+          grep -F "exact_layout_preprocess" GrammarFlowCommentNative.log
+          grep -F "exact_layout_indicator" GrammarFlowCommentNative.log
+          grep -F "borrowed_layout_preprocess" GrammarBorrowedWhite.log
+          grep -F "borrowed_layout_indicator" GrammarBorrowedWhite.log
+          grep -F "path_punctuation" GrammarScopedPunctuation.log
+          grep -F "scoped_punctuation" GrammarScopedPunctuation.log
+          grep -F "scan_plain_original_positive" FlowPlainSourceAcceptance.log
+          grep -F "flow_stop_rewinds" FlowCommentTypedStop.log
+          grep -F "source_terminal" FlowCommentTypedStop.log
+          grep -F "replay_owned_plain_positive" GrammarOwnedPlainSource.log
+          grep -F "scan_plain_original_exact" FlowPlainExactMarker.log
+          grep -F "source_plan" GrammarDocumentPlan.log
+          grep -F "selected_document_free" GrammarOwnedUntil.log
+          grep -F "replay_selected" GrammarOwnedSelectedPlain.log
+          grep -F "leaf33_from_document_cut" GrammarDocumentEndCut.log
+          grep -F "guarded_next" GrammarGuardedLayout.log
+          grep -F "owned_source_step_before_end" GrammarOwnedQuoteUntil.log
+          grep -F "four_from_quote_cut" QuoteErrorSites.log
+          grep -F "dq_native_span" GrammarNativeQuoteSpan.log
+          grep -F "sq_native_span" GrammarNativeQuoteSpan.log
+          grep -F "SuccessfulCut.all_scans" GrammarSuccessfulRecipe.log
+          grep -F "preserve_owned_content_until" GrammarSuccessContentUntil.log
+          grep -F "preserve_owned_quote" GrammarSuccessQuoteUntil.log
+          grep -F "preserve_owned_anchor" GrammarSuccessAnchorUntil.log
+          grep -F "preserve_selected_key" GrammarSuccessPlainUntil.log
+          grep -F "preserve_selected_flow_in" GrammarSuccessPlainUntil.log
+          grep -F "source_terminal_success" FlowPlainSuccessfulStop.log
+          grep -F "invert_successful_fold" FlowPlainSuccessfulFold.log
+          grep -F "scan_plain_original_success" FlowPlainSuccessfulSpan.log
+          grep -F "preserve_flow_plain_success" GrammarSuccessPlainNoFloor.log
+          grep -F "part_cut_seed" GrammarPartCut.log
+          grep -F "leaf33_from_part_preservation" GrammarNativeSuccessAdvance.log
+          grep -F "preserve_owned_tag" GrammarSuccessPropertyUntil.log
+          grep -F "preserve_owned_alias" GrammarSuccessPropertyUntil.log
+          grep -F "preserve_inside_body" GrammarFlowSuccessfulPart.log
+          grep -F "preserve_owned_block_indicator" GrammarBlockSuccessfulPart.log
+          grep -F "preserve_block_flow_open" GrammarBlockSuccessfulPart.log
+          grep -F "atomic_source_plan" GrammarAtomicPlan.log
+          grep -F "start_receipt" GrammarAtomicBoundary.log
+          grep -F "finish_receipt" GrammarAtomicBoundary.log
+          grep -F "directive_receipt" GrammarAtomicBoundary.log
+          grep -F "flow_has_body" GrammarAtomicCut.log
+          grep -F "leaf33_from_zero_body" GrammarAtomicCut.log
+          grep -F "structural_body_preservation" GrammarZeroStructural.log
+          grep -F "leaf33_from_block_scalars" GrammarZeroStructural.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-refusal-local
+          path: "*.log"

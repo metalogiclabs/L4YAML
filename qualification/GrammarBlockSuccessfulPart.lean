@@ -100,10 +100,50 @@ theorem preserve_block_neutral {i : String} {s p t : ScannerState} {c : Char} {z
 
 def BlockIndicator (c : Char) := c='-' ∨ c='?' ∨ c=':'
 
-/-- Strict source progress is required only when the selected native block
-indicator would be consequential. The grammar document-prefix comments are
-transparent, not an assumed significant scalar-like fragment. -/
-def BStrict (q r : SurfPos) : Prop := ∀ c, BlockIndicator c → q.chars.head?=some c → q.chars[1]?.all isBlankBool=true → r.chars.length<q.chars.length
+/-- Every actual selected significant source fragment strictly advances;
+virtual grammar document-prefix comments are transparent. -/
+def SelectedProgress (q r : SurfPos) : Prop := r.chars.length<q.chars.length
+
+open L4YAML.Proofs.SurfaceSpan
+open L4YAML.Tests.Guards.GrammarRoleTape (Read Need)
+open L4YAML.Tests.Guards.GrammarOuterTrailing (OuterEnd)
+
+lemma directive_strict {q r : SurfPos} (h : SLDirective q r) : SelectedProgress q r := by
+  unfold SelectedProgress
+  cases h with
+  | yaml rest _ _ _ _ _ _ _ hw hd1 hdot hd2 hc =>
+    have hle := (((((sslComments_suffix hc).trans
+      (gplus_suffix (fun _ _ => gchar_suffix) hd2)).trans
+      (glit_suffix hdot)).trans
+      (gplus_suffix (fun _ _ => gchar_suffix) hd1)).trans
+      (gstar_suffix (fun _ _ => sswhite_suffix) hw)).length_le
+    simp at hle ⊢; omega
+  | tag rest _ _ _ _ _ _ _ hw _ _ hh hw2 hp hc _ _ _ =>
+    have hle := (((((sslComments_suffix hc).trans
+      (gstar_suffix (fun _ _ => gchar_suffix) hp)).trans
+      (gstar_suffix (fun _ _ => sswhite_suffix) hw2)).trans
+      (tagHandleRun_suffix hh)).trans
+      (gstar_suffix (fun _ _ => sswhite_suffix) hw)).length_le
+    simp at hle ⊢; omega
+  | reserved rest _ _ _ _ hg _ _ _ hsk hc =>
+    have hle := (((sslComments_suffix hc).trans
+      (gstar_suffix (fun _ _ => gchar_suffix) hsk)).trans
+      (gstar_suffix (fun _ _ => gchar_suffix) hg)).length_le
+    simp at hle ⊢; omega
+
+lemma literal_strict {n : Nat} {q r : SurfPos} (h : SCLLiteral n q r) : SelectedProgress q r := by
+  cases h with
+  | mk _ _ _ _ _ hh hc =>
+    have hle := ((slLiteralContent_suffix hc).trans (scbBlockHeader_suffix hh)).length_le
+    unfold SelectedProgress
+    simp at hle ⊢; omega
+
+lemma folded_strict {n : Nat} {q r : SurfPos} (h : SCLFolded n q r) : SelectedProgress q r := by
+  cases h with
+  | mk _ _ _ _ _ hh hc =>
+    have hle := ((slLiteralContent_suffix hc).trans (scbBlockHeader_suffix hh)).length_le
+    unfold SelectedProgress
+    simp at hle ⊢; omega
 
 open L4YAML.Tests.Guards.GrammarSignificant (OutsideHead)
 open L4YAML.Tests.Guards.GrammarRoleCut (RoleRel)
@@ -112,12 +152,12 @@ open L4YAML.Tests.Guards.GrammarRoleTape (Need)
 lemma fragment_next_block {s m : SurfPos} {a b ps qs : List Bool} {u v : Role}
     (h : Fragment s m a b u v ps qs) :
     (a=b ∧ ps=qs ∧ RoleRel a u v ∧ skipSep s=skipSep m) ∨
-    (skipSep s=s ∧ s.chars ≠ [] ∧ Significant s m a b u v ps qs ∧ BStrict s m) := by
+    (skipSep s=s ∧ s.chars ≠ [] ∧ Significant s m a b u v ps qs ∧ SelectedProgress s m) := by
   cases h with
-  | seqOpen h hn => refine .inr ⟨?_,?_,.seqOpen h hn,?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,BStrict,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
-  | seqClose h ht => refine .inr ⟨?_,?_,.seqClose h ht,?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,BStrict,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
-  | mapOpen h hn => refine .inr ⟨?_,?_,.mapOpen h hn,?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,BStrict,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
-  | mapClose h ht => refine .inr ⟨?_,?_,.mapClose h ht,?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,BStrict,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
+  | seqOpen h hn => refine .inr ⟨?_,?_,.seqOpen h hn,?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,SelectedProgress,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
+  | seqClose h ht => refine .inr ⟨?_,?_,.seqClose h ht,?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,SelectedProgress,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
+  | mapOpen h hn => refine .inr ⟨?_,?_,.mapOpen h hn,?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,SelectedProgress,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
+  | mapClose h ht => refine .inr ⟨?_,?_,.mapClose h ht,?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,SelectedProgress,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
   | neutral h hn hp =>
     cases h with
     | sep h => cases hp; exact .inl ⟨rfl,rfl,RoleRel.rfl' _ _,sep_skip h⟩
@@ -131,35 +171,35 @@ lemma fragment_next_block {s m : SurfPos} {a b ps qs : List Bool} {u v : Role}
       | comments _ _ hg =>
         have hnil : a=[] := by cases a <;> simp_all [Need]
         cases hp; exact .inl ⟨rfl,rfl,.inl hnil,gstar_slComment_skip hg⟩
-      | bom _ _ _ hg => exact .inr ⟨by simp [skipSep,skip],by simp,.neutral (.docPrefix (.bom _ _ _ hg)) hn hp (by intro he; cases he) (by intro _; exact ⟨_,rfl,by simp⟩),by intro ch hh hb _; simp at hb; subst ch; simp [BlockIndicator] at hh⟩
+      | bom _ _ _ hg => exact .inr ⟨by simp [skipSep,skip],by simp,.neutral (.docPrefix (.bom _ _ _ hg)) hn hp (by intro he; cases he) (by intro _; exact ⟨_,rfl,by simp⟩),by have hle := (L4YAML.Proofs.SurfaceSpan.gstar_suffix (fun _ _ h => slComment_suffix h) hg).length_le; unfold SelectedProgress; simp at hle ⊢; omega⟩
     | plain h hm hg =>
       have he := L4YAML.Tests.Guards.GrammarTapeNext.content_starts (plain_contentHead h)
-      exact .inr ⟨he.1,he.2,.neutral (.plain h hm hg) hn hp (by intro he; cases he) (by intro he; cases he),by intro _ _ _ _; exact L4YAML.Tests.Guards.GrammarDocumentEndCut.plain_strict_any h⟩
+      exact .inr ⟨he.1,he.2,.neutral (.plain h hm hg) hn hp (by intro he; cases he) (by intro he; cases he),L4YAML.Tests.Guards.GrammarDocumentEndCut.plain_strict_any h⟩
     | quotedSingle h hq ht =>
       have he := L4YAML.Tests.Guards.GrammarTapeNext.content_starts (sq_contentHead h)
-      exact .inr ⟨he.1,he.2,.neutral (.quotedSingle h hq ht) hn hp (by intro he; cases he) (by intro he; cases he),by intro ch hh hb _; cases h with | mk _ _ _ hl _ _ => cases hl; simp at hb; subst ch; simp [BlockIndicator] at hh⟩
+      exact .inr ⟨he.1,he.2,.neutral (.quotedSingle h hq ht) hn hp (by intro he; cases he) (by intro he; cases he),by exact L4YAML.Tests.Guards.GrammarDocumentEndCut.read_flow_progress (u:=.mid) (Read.quotedSingle h hq (by simp [OuterEnd])) (by simp [Need,Can]) (by intro h; cases h)⟩
     | quotedDouble h ht =>
       have he := L4YAML.Tests.Guards.GrammarTapeNext.content_starts (dq_contentHead h)
-      exact .inr ⟨he.1,he.2,.neutral (.quotedDouble h ht) hn hp (by intro he; cases he) (by intro he; cases he),by intro ch hh hb _; cases h with | mk _ _ _ hl _ _ => cases hl; simp at hb; subst ch; simp [BlockIndicator] at hh⟩
-    | directive h => refine .inr ⟨?_,?_,.neutral (.directive h) hn hp (by intro he; cases he) ?_,?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,BStrict,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
-    | docStart h => refine .inr ⟨?_,?_,.neutral (.docStart h) hn hp (by intro he; cases he) ?_,?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,BStrict,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
-    | docEnd h => refine .inr ⟨?_,?_,.neutral (.docEnd h) hn hp (by intro he; cases he) ?_,?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,BStrict,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
-    | literal h ht => refine .inr ⟨?_,?_,.neutral (.literal h ht) hn hp (by intro he; cases he) ?_,?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,BStrict,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
-    | folded h ht => refine .inr ⟨?_,?_,.neutral (.folded h ht) hn hp (by intro he; cases he) ?_,?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,BStrict,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
+      exact .inr ⟨he.1,he.2,.neutral (.quotedDouble h ht) hn hp (by intro he; cases he) (by intro he; cases he),by exact L4YAML.Tests.Guards.GrammarDocumentEndCut.read_flow_progress (u:=.mid) (Read.quotedDouble h (by simp [OuterEnd])) (by simp [Need,Can]) (by intro h; cases h)⟩
+    | directive h => refine .inr ⟨?_,?_,.neutral (.directive h) hn hp (by intro he; cases he) ?_,directive_strict h⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,SelectedProgress,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
+    | docStart h => refine .inr ⟨?_,?_,.neutral (.docStart h) hn hp (by intro he; cases he) ?_,?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,SelectedProgress,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool] <;> omega)
+    | docEnd h => refine .inr ⟨?_,?_,.neutral (.docEnd h) hn hp (by intro he; cases he) ?_,?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,SelectedProgress,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool] <;> omega)
+    | literal h ht => refine .inr ⟨?_,?_,.neutral (.literal h ht) hn hp (by intro he; cases he) ?_,literal_strict h⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,SelectedProgress,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
+    | folded h ht => refine .inr ⟨?_,?_,.neutral (.folded h ht) hn hp (by intro he; cases he) ?_,folded_strict h⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,SelectedProgress,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
     | tag h ht =>
       obtain ⟨_,_,rfl⟩ := tag_head h
-      exact .inr ⟨by simp [skipSep,skip],by simp,.neutral (.tag h ht) hn hp (by intro he; cases he) (by intro he; cases he),by intro ch hh hb _; simp at hb; subst ch; simp [BlockIndicator] at hh⟩
+      exact .inr ⟨by simp [skipSep,skip],by simp,.neutral (.tag h ht) hn hp (by intro he; cases he) (by intro he; cases he),by exact L4YAML.Tests.Guards.GrammarDocumentEndCut.read_flow_progress (u:=.mid) (Read.tag h ht) (by simp [Need,Can]) (by intro h; cases h)⟩
     | anchor h =>
       obtain ⟨_,_,rfl⟩ := anchor_head h
-      exact .inr ⟨by simp [skipSep,skip],by simp,.neutral (.anchor h) hn hp (by intro he; cases he) (by intro he; cases he),by intro ch hh hb _; simp at hb; subst ch; simp [BlockIndicator] at hh⟩
+      exact .inr ⟨by simp [skipSep,skip],by simp,.neutral (.anchor h) hn hp (by intro he; cases he) (by intro he; cases he),by exact L4YAML.Tests.Guards.GrammarDocumentEndCut.read_flow_progress (u:=.mid) (Read.anchor h) (by simp [Need,Can]) (by intro h; cases h)⟩
     | alias h ht =>
       obtain ⟨_,_,rfl⟩ := alias_head h
-      exact .inr ⟨by simp [skipSep,skip],by simp,.neutral (.alias h ht) hn hp (by intro he; cases he) (by intro he; cases he),by intro ch hh hb _; simp at hb; subst ch; simp [BlockIndicator] at hh⟩
-    | dash h => refine .inr ⟨?_,?_,.neutral (.dash h) hn hp (by intro he; cases he) (by intro he; cases he),?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,BStrict,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
-    | question h ht => refine .inr ⟨?_,?_,.neutral (.question h ht) hn hp (by intro he; cases he) (by intro he; cases he),?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,BStrict,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
-    | colon h ht => refine .inr ⟨?_,?_,.neutral (.colon h ht) hn hp (by intro he; cases he) (by intro he; cases he),?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,BStrict,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
-    | gluedColon h => refine .inr ⟨?_,?_,.neutral (.gluedColon h) hn hp (by intro he; cases he) (by intro he; cases he),?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,BStrict,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
-    | comma h => refine .inr ⟨?_,?_,.neutral (.comma h) hn hp (by intro he; cases he) (by intro he; cases he),?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,BStrict,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
+      exact .inr ⟨by simp [skipSep,skip],by simp,.neutral (.alias h ht) hn hp (by intro he; cases he) (by intro he; cases he),by exact L4YAML.Tests.Guards.GrammarDocumentEndCut.read_flow_progress (u:=.mid) (Read.alias h (by simp [OuterEnd])) (by simp [Need,Can]) (by intro h; cases h)⟩
+    | dash h => refine .inr ⟨?_,?_,.neutral (.dash h) hn hp (by intro he; cases he) (by intro he; cases he),?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,SelectedProgress,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
+    | question h ht => refine .inr ⟨?_,?_,.neutral (.question h ht) hn hp (by intro he; cases he) (by intro he; cases he),?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,SelectedProgress,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
+    | colon h ht => refine .inr ⟨?_,?_,.neutral (.colon h ht) hn hp (by intro he; cases he) (by intro he; cases he),?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,SelectedProgress,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
+    | gluedColon h => refine .inr ⟨?_,?_,.neutral (.gluedColon h) hn hp (by intro he; cases he) (by intro he; cases he),?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,SelectedProgress,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
+    | comma h => refine .inr ⟨?_,?_,.neutral (.comma h) hn hp (by intro he; cases he) (by intro he; cases he),?_⟩ <;> (cases h <;> simp [skipSep,skip,OutsideHead,SelectedProgress,BlockIndicator,isBlankBool,isWhiteSpaceBool,isLineBreakBool,isSpaceBool,isTabBool,isLineFeedBool,isCarriageReturnBool])
 
 lemma block_indicator_shape {q r : SurfPos} {a b ps rs : List Bool} {u v : Role} {c : Char}
     (h : Significant q r a b u v ps rs) (ha : a=[])
@@ -220,7 +260,7 @@ theorem next_block {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {live ex
       Significant (skipSep s) r a k x y ps rs ∧ Tape r f k b y v rs qs nextLive nextEx floor lock ∧
       Delta a.length (skipSep s) x live nextLive ∧ ExplicitDelta a.length (skipSep s) x ex nextEx ∧
       (lock=true → QuietAt floor a k x y ps rs) ∧
-      (∀ n ∈ nextLive, QuietAt n.depth a k x y ps rs) ∧ (∀ n ∈ nextEx, QuietAt n.depth a k x y ps rs) ∧ OwnerReceipt a k x ps rs (skipSep s) live ex ∧ BStrict (skipSep s) r := by
+      (∀ n ∈ nextLive, QuietAt n.depth a k x y ps rs) ∧ (∀ n ∈ nextEx, QuietAt n.depth a k x y ps rs) ∧ OwnerReceipt a k x ps rs (skipSep s) live ex ∧ SelectedProgress (skipSep s) r := by
   induction h with
   | nil _ => exact .inl ⟨rfl,rfl,Or.inr rfl,rfl,rfl,rfl⟩
   | atom h ha hb hquiet hsafe =>
@@ -240,7 +280,7 @@ theorem next_block {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {live ex
       have hrel := hsync.resolve_left hne
       obtain ⟨hn,hf⟩ := colon_sig hcol hr
       rw [←hskip] at hn hf
-      have hstrict : BStrict (skipSep k) f := by rw [hk]; cases hcol; intro c hc hhead hb; simp
+      have hstrict : SelectedProgress (skipSep k) f := by rw [hk]; cases hcol; simp [SelectedProgress]
       exact .inr ⟨f,owner,v,w,rs,[],[],hsync,hn,hf,.nil hfloor,Delta.same _ _ _ _,ExplicitDelta.same _ _ _ _,
         by intro h he; have := hlock h; omega,by simp,by simp,fun _ _ _ _ => .inl (hrel.symm.trans hrole),by rw [hskip]; exact hstrict⟩
     · let n : Origin := ⟨owner.length,origin,k⟩
@@ -253,7 +293,7 @@ theorem next_block {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {live ex
     · have hk : skipSep k=k := by cases hcol; simp [skipSep,skip]
       obtain ⟨hn,hf⟩ := colon_sig hcol hr
       rw [←hskip] at hn hf
-      have hstrict : BStrict (skipSep k) f := by rw [hk]; cases hcol; intro c hc hhead hb; simp
+      have hstrict : SelectedProgress (skipSep k) f := by rw [hk]; cases hcol; simp [SelectedProgress]
       exact .inr ⟨f,a,v,w,rs,[],[],hsync,hn,hf,.nil hfloor,
         Delta.finish (Delta.same _ _ _ []) ⟨a.length,origin,k⟩ rfl (hk.symm.trans hskip.symm),ExplicitDelta.same _ _ _ [],
         by intro h he; have := hlock h; omega,by simp,by simp,fun _ _ _ _ => .inr (.inl ⟨⟨a.length,origin,k⟩,by simp,rfl,hk.symm.trans hskip.symm⟩),by rw [hskip]; exact hstrict⟩
@@ -277,7 +317,7 @@ theorem next_block {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {live ex
     · have hk : skipSep k=k := by cases hcol; simp [skipSep,skip]
       obtain ⟨hn,hf⟩ := colon_sig hcol hr
       rw [←hskip] at hn hf
-      have hstrict : BStrict (skipSep k) f := by rw [hk]; cases hcol; intro c hc hhead hb; simp
+      have hstrict : SelectedProgress (skipSep k) f := by rw [hk]; cases hcol; simp [SelectedProgress]
       exact .inr ⟨f,a,v,w,rs,[],[],hsync,hn,hf,.nil hfloor,
         Delta.same _ _ _ [],ExplicitDelta.finish (ExplicitDelta.same _ _ _ []) ⟨a.length,origin,k⟩ rfl (hk.symm.trans hskip.symm),
         by intro h he; have := hlock h; omega,by simp,by simp,fun _ _ _ _ => .inr (.inr ⟨⟨a.length,origin,k⟩,by simp,rfl,hk.symm.trans hskip.symm⟩),by rw [hskip]; exact hstrict⟩
@@ -289,7 +329,7 @@ theorem owned_source_step_before_end_block {i : String} {s p : ScannerState} {c 
     (path : ScanPrefix i s) (ht : OwnedUntil i s e) (hbefore : skipSep (surf i s) ≠ skipSep e)
     (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hhash : c ≠ '#') :
-    ∃ src : UntilSourceStep i s p c e, BStrict src.landing src.finish := by
+    ∃ src : UntilSourceStep i s p c e, SelectedProgress src.landing src.finish := by
   obtain ⟨q,u,v,ps,live,ex,ks,o,hq,hrole,hTape,hphase,hAlign,hExplicit,hreal,hfresh⟩ := ht
   obtain ⟨sp,hs⟩ := corr_of_prefix path
   obtain ⟨landing,hcl,hskip⟩ := land_skip hs hp
@@ -319,7 +359,7 @@ block indents changed by the actual indicator. -/
 theorem preserve_block_indicator {i : String} {s p t : ScannerState} {c : Char} {e : SurfPos}
     (path : ScanPrefix i s) (hz : s.flowLevel=0)
     (hp : scanNextToken_preprocess s=.ok (some (p,c)))
-    (src : UntilSourceStep i s p c e) (hstrict : BStrict src.landing src.finish)
+    (src : UntilSourceStep i s p c e) (hstrict : SelectedProgress src.landing src.finish)
     (hd : scanNextToken_dispatchBlockIndicators (adOf p) c=.ok (some t))
     (hs : scanNextToken s=.ok (some t)) : OwnedUntil i t e := by
   -- The native dispatch itself determines these three possible bytes.
@@ -349,7 +389,7 @@ theorem preserve_block_indicator {i : String} {s p t : ScannerState} {c : Char} 
       have hcand := L4YAML.Tests.Guards.GrammarFlowFollowFrontier.colon_candidate hd
       have hblank := L4YAML.Tests.Guards.GrammarFlowFollowFrontier.colon_candidate_block_blank hcand hnotflow
       exact ⟨r,hl,hcr,by rwa [peekAt_of_corr hcorr 1] at hblank⟩
-  obtain ⟨hstk,hphase,hrole,hsrc⟩ := block_indicator_shape src.fragment hstack hclass src.byte hblank (hstrict c hclass src.byte hblank)
+  obtain ⟨hstk,hphase,hrole,hsrc⟩ := block_indicator_shape src.fragment hstack hclass src.byte hblank hstrict
   have he := glit_det hl hsrc; subst r
   have hzt : t.flowLevel=0 := by rw [L4YAML.Proofs.ScannerCorrectness.dispatchBlockIndicators_preserves_flowLevel _ _ _ hd]; exact hadzero
   have hskip : skipSep src.finish=skipSep (surf i t) := by rw [surf_of_corr (prefix_input (.step path hs)) hcr]

@@ -41,6 +41,7 @@ structure BodyActive (i : String) (s : ScannerState) (b e z : SurfPos) : Prop wh
   before : skipSep (surf i s)≠skipSep e
   within : (skipSep (surf i s)).chars <:+ b.chars
   inside : s.inFlow=true → (skipSep (surf i s)).chars.length < b.chars.length
+  first_or_inside : skipSep (surf i s)=b ∨ (skipSep (surf i s)).chars.length < b.chars.length
 
 inductive Cut (i : String) (s : ScannerState) : Prop where
   | done : s.flowLevel=0 → (skipSep (surf i s)).chars=[] → Cut i s
@@ -48,6 +49,22 @@ inductive Cut (i : String) (s : ScannerState) : Prop where
       q.chars <:+ (behindMark i.toList).chars → AtomicPlan r z → z.chars=[] →
       skipSep q=skipSep (surf i s) → Cut i s
   | body {b e z : SurfPos} : BodyActive i s b e z → Cut i s
+
+lemma skip_self_or_strict (q : SurfPos) :
+    skipSep q=q ∨ (skipSep q).chars.length<q.chars.length := by
+  obtain ⟨cs,col⟩ := q
+  cases cs with
+  | nil => exact .inl rfl
+  | cons c cs =>
+    unfold skipSep
+    simp only [skip]
+    split
+    · right; exact Nat.lt_succ_of_le (skip_suffix false cs (col+1)).length_le
+    · split
+      · right; exact Nat.lt_succ_of_le (skip_suffix false cs 0).length_le
+      · split
+        · right; exact Nat.lt_succ_of_le (skip_suffix true cs (col+1)).length_le
+        · exact .inl rfl
 
 theorem find_atomic {i : String} {s : ScannerState} {q z : SurfPos}
     (path : ScanPrefix i s) (hz : s.flowLevel=0) (ht : AtomicPlan q z)
@@ -70,7 +87,7 @@ theorem find_atomic {i : String} {s : ScannerState} {q z : SurfPos}
         have hd : DocumentWindow i q r := ⟨hp,_,h⟩
         exact .body ⟨hd,ht,he,enter_body path hd hz hs,
           fun hh => hsame (hs.trans hh),by rw [←hs]; exact skip_suffix false q.chars q.col,
-          by simp [ScannerState.inFlow,hz]⟩
+          by simp [ScannerState.inFlow,hz],by rw [←hs]; exact skip_self_or_strict q⟩
 
 theorem atomic_seed {i : String} (hm : Member i) : Cut i (scanSeed i) := by
   obtain ⟨ev,h⟩ := hm.1
@@ -101,7 +118,7 @@ theorem recenter_body {i : String} {s t : ScannerState} {b e z : SurfPos}
         exact (owned_until_not_exhausted path ht hf he).elim
     obtain ⟨ev,hbody⟩ := h.doc.body
     exact find_atomic path hz h.tail he.symm ((part_suffix (.body hbody)).trans h.doc.baseSuffix) h.final
-  · exact .body ⟨h.doc,h.tail,h.final,ht,he,hsuf.trans h.within,by intro _; have := h.within.length_le; omega⟩
+  · exact .body ⟨h.doc,h.tail,h.final,ht,he,hsuf.trans h.within,by intro _; have := h.within.length_le; omega,.inr (Nat.lt_of_lt_of_le hlt h.within.length_le)⟩
 
 theorem flow_has_body {i : String} {s : ScannerState} (h : Cut i s) (hf : s.inFlow=true) :
     ∃ b e z, BodyActive i s b e z := by
