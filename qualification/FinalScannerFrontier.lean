@@ -23,11 +23,11 @@ structure Conditions : Prop where
       ∀ top, (adOf p).indents.back?=some top →
         (top.isSequence && ((adOf p).simpleKey.pos.col : Int)==top.column)=false
   bare : ∀ {i s p c}, Member i → ScanPrefix i s → scanNextToken_preprocess s=.ok (some (p,c)) →
-    BareDocumentAtStep.Ok false (scanNextToken_checkBareDocument p)
+    scanNextToken_dispatchStructural p c=.ok none → BareDocumentAtStep.Ok false (scanNextToken_checkBareDocument p)
   dangling : ∀ {i s p c}, Member i → ScanPrefix i s → scanNextToken_preprocess s=.ok (some (p,c)) →
     BareDocumentAtStep.Ok false (scanNextToken_checkDanglingNode s p)
   dash : ∀ {i s p c}, Member i → ScanPrefix i s → scanNextToken_preprocess s=.ok (some (p,c)) →
-    c='-' → BareDocumentAtStep.Ok false (scanNextToken_dispatchBlockIndicators (adOf p) c)
+    scanNextToken_dispatchStructural p c=.ok none → c='-' → BareDocumentAtStep.Ok false (scanNextToken_dispatchBlockIndicators (adOf p) c)
   eof : ∀ {i s}, Member i → ScanPrefix i s → scanNextToken s=.ok none →
     BareDocumentAtStep.Ok false (scanLoop_checkDanglingNode s)
 

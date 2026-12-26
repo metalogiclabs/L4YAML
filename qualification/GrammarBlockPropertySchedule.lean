@@ -17,6 +17,7 @@ open L4YAML.Tests.Guards.HashBoundarySource L4YAML.Tests.Guards.GrammarEntryOrig
 open L4YAML.Proofs.CouplingBridge
 open L4YAML.Tests.Guards.GrammarBlockPlainOwnerStop (white_line_prefix)
 open L4YAML.Tests.Guards.GrammarPropertyFollower
+open L4YAML.Tests.Guards.GrammarBlockCustody
 namespace L4YAML.Tests.Guards.GrammarBlockPropertySchedule
 
 /-- none: a real source producer arms the key; some a: a completed
@@ -84,11 +85,90 @@ lemma ValueOrdinary.source {A : Warrant} {q r : SurfPos} (h : ValueOrdinary A q 
   | map _ _ h hs ht => exact .flowMap h rfl hs ht
 
 
+/-- The original typed entry history is kept at the first source column.
+No token or scanner frame is assumed by this source-only certificate. -/
+inductive MapTrail (n : Nat) (first : SurfPos) : SurfPos → Prop where
+  | entry {r ev} : TBlockMapEntry n first r ev → MapTrail n first r
+  | next {e q r ev} : MapTrail n first e → SIndent n e q → LaterColonOk q →
+      TBlockMapEntry n q r ev → MapTrail n first r
+
 /-- A mapping entry either opens the original owner's collection, or
-is a later entry bearing that production's exact colon restriction. -/
+continues that exact earlier collection, preserving its entire grammar
+prefix and original owner. -/
 inductive MapOrigin (A : Warrant) (q : SurfPos) : Prop where
   | first {o : Owner} : A o → Custody o q → MapOrigin A q
-  | later : LaterColonOk q → MapOrigin A q
+  | later {o first e} : A o → Custody o first → first.col=q.col →
+      MapTrail q.col first e → SIndent q.col e q → LaterColonOk q → MapOrigin A q
+
+lemma MapOrigin.advance {A : Warrant} {n : Nat} {q e r : SurfPos} {ev : List Event}
+    (h : MapOrigin A q) (hcol : q.col=n) (he : TBlockMapEntry n q e ev)
+    (hi : SIndent n e r) (hr : r.col=n) (hlater : LaterColonOk r) :
+    MapOrigin A r := by
+  cases h with
+  | first ha hcu =>
+    exact .later ha hcu (hcol.trans hr.symm) (by rw [hr]; exact .entry he)
+      (by rwa [hr]) hlater
+  | later ha hcu hfirst htrail hind hcurrent =>
+    exact .later ha hcu (hfirst.trans (hcol.trans hr.symm))
+      (by rw [hr]; exact .next (by rwa [←hcol]) (by rwa [←hcol]) hcurrent he)
+      (by rwa [hr]) hlater
+
+/-- Exact preceding siblings of a sequence. The indentless case shares
+the mapping's width, and therefore needs the native dash journal as well
+as the collection's original owner. -/
+inductive SeqTrail (n : Nat) (first : SurfPos) : SurfPos → Prop where
+  | entry {a r ev} : GLit '-' first a → GNot SNsChar a →
+      TBlockIndented n .blockIn a r ev → SeqTrail n first r
+  | next {e q a r ev} : SeqTrail n first e → SIndent n e q →
+      GLit '-' q a → GNot SNsChar a → TBlockIndented n .blockIn a r ev →
+      SeqTrail n first r
+
+inductive SeqOrigin (A : Warrant) (q : SurfPos) : Prop where
+  | first {o : Owner} {a : SurfPos} : A o → OwnerStart o a → PrepPlan o.floor a q →
+      o.floor≤q.col+1 → SeqOrigin A q
+  | later {o : Owner} {a first e : SurfPos} : A o → OwnerStart o a → PrepPlan o.floor a first →
+      o.floor≤first.col+1 → first.col=q.col → SeqTrail q.col first e →
+      SIndent q.col e q → SeqOrigin A q
+
+lemma SeqOrigin.advance {A : Warrant} {n : Nat} {q a e r : SurfPos} {ev : List Event}
+    (h : SeqOrigin A q) (hcol : q.col=n) (hl : GLit '-' q a)
+    (hb : GNot SNsChar a) (he : TBlockIndented n .blockIn a e ev)
+    (hi : SIndent n e r) (hr : r.col=n) : SeqOrigin A r := by
+  cases h with
+  | first ha hs hp hf =>
+    exact .later ha hs hp hf (hcol.trans hr.symm) (by rw [hr]; exact .entry hl hb he) (by rwa [hr])
+  | later ha hs hp hf hfirst htrail hind =>
+    exact .later ha hs hp hf (hfirst.trans (hcol.trans hr.symm))
+      (by rw [hr]; exact .next (by rwa [←hcol]) (by rwa [←hcol]) hl hb he) (by rwa [hr])
+
+lemma first_seq_origin {A : Warrant} {o : Owner} {n m : Nat} {c : YamlContext}
+    {q r f a : SurfPos} {ev : List Event}
+    (ho : o.floor=n) (hstart : OwnerStart o q) (ha : A o)
+    (hp : TOpt (TSeq (Lift (SSeparate n c)) (TCNsProperties n c)) q r ev)
+    (hc : SSLComments r f) (hi : SIndent m f a) (hn : n≤a.col+1) :
+    SeqOrigin A a := by
+  have hlast : PrepPlan o.floor r a :=
+    prep_single (.trivia ((sIndent_suffix hi).trans (sslComments_suffix hc))
+      ((sslComments_skip hc).trans (sindent_skip hi)))
+  have hf : o.floor≤a.col+1 := by rwa [ho]
+  apply SeqOrigin.first ha hstart _ hf
+  cases hp with
+  | none => exact hlast
+  | some _ _ _ h =>
+    cases h with
+    | mk _ mid _ _ _ hs hprop =>
+      have hsep : PrepPlan o.floor q mid := by rw [ho]; exact prep_sep hs.1
+      have hge := sep_ge hs.1 (by rw [←ho]; exact owner_start_ge hstart)
+      have hpp : PrepPlan o.floor mid r := by rw [ho]; exact prep_props hprop hge (safeComments hc)
+      exact prep_join hsep (prep_join hpp hlast)
+
+lemma compact_seq_origin {A : Warrant} {o : Owner} {a q : SurfPos} {m : Nat}
+    (ha : A o) (hstart : OwnerStart o a) (hi : SIndent m a q) : SeqOrigin A q := by
+  apply SeqOrigin.first ha hstart
+    (prep_single (.trivia (sIndent_suffix hi) (sindent_skip hi)))
+  have hge := owner_start_ge hstart
+  have hcol := sindent_col hi
+  omega
 
 lemma first_map_custody {o : Owner} {n m : Nat} {c : YamlContext}
     {q r f a : SurfPos} {ev : List Event}
@@ -167,14 +247,14 @@ inductive Schedule : Warrant → Warrant → Option SurfPos → Option SurfPos �
       BlockScalarEnd (SCLLiteral o.floor) o.floor q r → TopOrigin o q → floor≤q.col → Schedule A A m none q r floor
   | folded {floor : Nat} {A m o q r} : A o → Custody o q → SCLFolded o.floor q r →
       BlockScalarEnd (SCLFolded o.floor) o.floor q r → TopOrigin o q → floor≤q.col → Schedule A A m none q r floor
-  | dash {floor : Nat} {A m a q r} : EntryOrigin A a q → Ready m q → GLit '-' q r → blankHead r.chars=true → floor≤q.col+1 →
+  | dash {floor : Nat} {A m a q r} : EntryOrigin A a q → Ready m q → GLit '-' q r → blankHead r.chars=true → SeqOrigin A q → floor≤q.col+1 →
       Schedule A (add A (.sequence q)) m none a r floor
-  | question {floor : Nat} {A m a q r} : EntryOrigin A a q → Ready m q → GLit '?' q r → BlockQuestionAt r → floor≤q.col →
+  | question {floor : Nat} {A m a q r} : EntryOrigin A a q → Ready m q → GLit '?' q r → BlockQuestionAt r → MapOrigin A q → floor≤q.col →
       Schedule A (add A (.explicitKey q)) m none a r floor
   | explicitColon {floor : Nat} {A m a q r} : EntryOrigin A a q → Ready m q → GLit ':' q r → colonAt q=true → NoTabAt r → ExplicitColonLink A q → floor≤q.col →
       Schedule A (add A (.explicitValue q)) m none a r floor
   | implicitPair {floor : Nat} {A m a key q r ev} : EntryOrigin A a key → Ready m key → TImplicitKey key q ev → colonAt q=true →
-      Licensed A A key q → GLit ':' q r → floor≤key.col →
+      Licensed A A key q → GLit ':' q r → MapOrigin A key → floor≤key.col →
       Schedule A (add A (.implicitValue key q)) m none a r floor
   | emptyColon {floor : Nat} {A m a q r} : EntryOrigin A a q → Ready m q → GLit ':' q r → colonAt q=true → MapOrigin A q → floor≤q.col →
       Schedule A (add A (.emptyValue q)) m none a r floor
@@ -192,10 +272,10 @@ lemma erase {floor : Nat} {A B : Warrant} {m n : Option SurfPos} {q r : SurfPos}
   | nodePlain ha hc hp hcom hfollow _ _ => exact .nodePlain ha hc hp hcom hfollow
   | literal ha hc hl he _ _ => exact .literal ha hc hl he
   | folded ha hc hl he _ _ => exact .folded ha hc hl he
-  | dash hor _ hl hb _ => exact .append (.trivia hor.suffix hor.skip) (.dash hl hb)
-  | question hor _ hl hb _ => exact .append (.trivia hor.suffix hor.skip) (.question hl hb)
+  | dash hor _ hl hb _ _ => exact .append (.trivia hor.suffix hor.skip) (.dash hl hb)
+  | question hor _ hl hb _ _ => exact .append (.trivia hor.suffix hor.skip) (.question hl hb)
   | explicitColon hor _ hl hb _ _ _ => exact .append (.trivia hor.suffix hor.skip) (.explicitColon hl hb)
-  | implicitPair hor _ hk hc hplan hl _ => exact .append (.trivia hor.suffix hor.skip) (.implicitPair hk hc hplan hl)
+  | implicitPair hor _ hk hc hplan hl _ _ => exact .append (.trivia hor.suffix hor.skip) (.implicitPair hk hc hplan hl)
   | emptyColon hor _ hl hb _ _ => exact .append (.trivia hor.suffix hor.skip) (.emptyColon hl hb)
   | append _ _ ih1 ih2 => exact .append ih1 ih2
   | release _ hr ih => exact .release ih hr
@@ -318,10 +398,12 @@ theorem scheduled_node {floor : Nat} {A : Warrant} {n c q r ev} :
       (by rw [ho]; exact hl) (by rw [ho]; exact he) (top_origin_scalar ho hstart hs hp htab) (Nat.le_trans (show floor≤o.floor by rwa [ho]) (custody_ge (custody_optProps ho (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hp))))),ready_seed _⟩
   | .blockSeq _ _ n' _ _ _ _ _ _ hp hc he, o, ho, hstart, hperm, hfloor, hf, m, hr =>
     sequence_done (sepProps_comments' hp hc ho (custody_start hstart) hperm (by rwa [ho]) hr (FreshOwner.start hstart)) (fun k hready =>
-      scheduled_seq he (sslcomments_atLine hc) (by have := floor_seq_le n n' c; omega) (follow_mono hf (floor_seq_le n n' c)) k hready)
+      scheduled_seq he (sslcomments_atLine hc)
+        (fun a hi ha => first_seq_origin ho hstart hperm hp hc hi (by rw [ha]; exact floor_seq_le n n' c))
+        (by have := floor_seq_le n n' c; omega) (follow_mono hf (floor_seq_le n n' c)) k hready)
   | .blockMap _ _ n' _ _ _ _ _ _ hp hc he, o, ho, hstart, hperm, hfloor, hf, m, hr =>
     sequence_done (sepProps_comments' hp hc ho (custody_start hstart) hperm (by rwa [ho]) hr (FreshOwner.start hstart)) (fun k hready =>
-      scheduled_map he (sslcomments_atLine hc) (fun _ hi => .first hperm (first_map_custody ho hstart hp hc hi (by omega))) (by omega) (follow_mono hf (by omega)) k hready)
+      scheduled_map he (sslcomments_atLine hc) (fun _ hi _ => .first hperm (first_map_custody ho hstart hp hc hi (by omega))) (by omega) (follow_mono hf (by omega)) k hready)
   | .flowInBlock _ _ _ _ _ _ _ hs htab hn hc, o, ho, hstart, hperm, hfloor, hf, m, hr => by
     obtain ⟨hval,hcol⟩ := value' (A:=A) (m:=m) (o:=o) (by rw [ho]; exact hn)
       (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hperm hc (by rw [ho]; exact hf) (top_origin_direct hstart (by rwa [ho]) (by rwa [ho])) (by rwa [ho]) ((FreshOwner.start hstart).sep hs)
@@ -333,7 +415,7 @@ theorem scheduled_indented {floor : Nat} {A : Warrant} {n c q r ev} :
     TBlockIndented n c q r ev → ∀ o : Owner, o.floor=n+1 → OwnerStart o q → CompactOwner o → A o → floor≤n+1 →
       q.col=n+1 → OwnerFollow (n+1) r → ∀ m, Ready m q → Completed A m q r floor
   | .compactSeq _ _ n' _ _ _ _ hi he, o, ho, hstart, hcompact, hperm, hfloor, hq, hf, m, hr =>
-    scheduled_compactSeq he (.compact hperm hstart hcompact hi) (by rw [sindent_col hi,hq]) (by omega)
+    scheduled_compactSeq he (.compact hperm hstart hcompact hi) (compact_seq_origin hperm hstart hi) (by rw [sindent_col hi,hq]) (by omega)
       (follow_mono hf (by omega)) m (ready_suffix hr (sIndent_suffix hi))
   | .compactMap _ _ n' _ _ _ _ hi he, o, ho, hstart, hcompact, hperm, hfloor, hq, hf, m, hr =>
     scheduled_compactMap he (.compact hperm hstart hcompact hi) (.first hperm (compact_map_custody hstart hi)) (by rw [sindent_col hi,hq]) (by omega)
@@ -344,21 +426,21 @@ theorem scheduled_indented {floor : Nat} {A : Warrant} {n c q r ev} :
     ⟨m,comments' hc,ready_suffix hr (sslComments_suffix hc)⟩
 
 theorem scheduled_seq {floor : Nat} {A : Warrant} {n q r ev} :
-    TBlockSeqEntries n q r ev → AtLine q → floor≤n+1 → OwnerFollow (n+1) r →
+    TBlockSeqEntries n q r ev → AtLine q → (∀ a, SIndent n q a → a.col=n → SeqOrigin A a) → floor≤n+1 → OwnerFollow (n+1) r →
       ∀ m, Ready m q → Completed A m q r floor
-  | .single _ _ s₁ s₂ _ _ _ hi hl hn he, hq, hfloor, hf, m, hr => by
+  | .single _ _ s₁ s₂ _ _ _ hi hl hn he, hq, horigin, hfloor, hf, m, hr => by
     have hs₁ : s₁.col=n := actual_indent_col hi hq (by cases hl; simp)
     have hs₂ : s₂.col=n+1 := by cases hl; simp_all
-    exact use_done (.dash (.line hq hi) (ready_suffix hr (sIndent_suffix hi)) hl (dash_blank hl hn he) (by rwa [hs₁]))
+    exact use_done (.dash (.line hq hi) (ready_suffix hr (sIndent_suffix hi)) hl (dash_blank hl hn he) (horigin _ hi hs₁) (by rwa [hs₁]))
       (scheduled_indented he (.sequence s₁) (by simp [Owner.floor,hs₁]) (.sequence hl) (.sequence _) (.inr rfl) (by omega) hs₂ hf none (ready_seed _))
-  | .cons _ _ s₁ s₂ mid _ _ _ hi hl hn he ht, hq, hfloor, hf, m, hr => by
+  | .cons _ _ s₁ s₂ mid _ _ _ hi hl hn he ht, hq, horigin, hfloor, hf, m, hr => by
     have hs₁ : s₁.col=n := actual_indent_col hi hq (by cases hl; simp)
     have hs₂ : s₂.col=n+1 := by cases hl; simp_all
     have hm := end_indented he
     exact sequence_done
-      (use_done (.dash (.line hq hi) (ready_suffix hr (sIndent_suffix hi)) hl (dash_blank hl hn he) (by rwa [hs₁]))
+      (use_done (.dash (.line hq hi) (ready_suffix hr (sIndent_suffix hi)) hl (dash_blank hl hn he) (horigin _ hi hs₁) (by rwa [hs₁]))
         (scheduled_indented he (.sequence s₁) (by simp [Owner.floor,hs₁]) (.sequence hl) (.sequence _) (.inr rfl) (by omega) hs₂ (seq_next_follow ht hm) none (ready_seed _)))
-      (fun k hready => scheduled_seq ht hm hfloor hf k hready)
+      (fun k hready => scheduled_seq ht hm (fun a hiLater hcol => (horigin _ hi hs₁).advance hs₁ hl hn he hiLater hcol) hfloor hf k hready)
 
 theorem scheduled_mapEntry {floor : Nat} {A : Warrant} {n a q r ev} :
     TBlockMapEntry n q r ev → EntryOrigin A a q → MapOrigin A q → q.col=n → floor≤n → OwnerFollow (n+1) r →
@@ -370,22 +452,22 @@ theorem scheduled_mapEntry {floor : Nat} {A : Warrant} {n a q r ev} :
     have hs₄ : s₄.col=n+1 := by cases hc; simp_all
     have hstop := next_colon hi hc hs₂
     have hvcol := colonAt_iff.mpr (colon_ind_blank hc hb)
-    exact use_done (.question hor hr hl hq (by rwa [hcol]))
+    exact use_done (.question hor hr hl hq hmap (by rwa [hcol]))
       (sequence_done (scheduled_indented hk (.explicitKey q) (by simp [Owner.floor,hcol]) (.explicitKey hl) (.explicitKey _) (.inr rfl) (by omega) hs₁ hstop none (ready_seed _))
         (fun k hready => use_done (.explicitColon (.line hs₂ hi) (ready_suffix hready (sIndent_suffix hi)) hc hvcol hb.1
           ⟨q,s₁,s₂,_,.inr rfl,hl,hq,by rwa [hcol],by rwa [hcol],hcol.trans hs₃.symm⟩ (by rwa [hs₃]))
           (scheduled_indented hv (.explicitValue s₃) (by simp [Owner.floor,hs₃]) (.explicitValue hc) (.explicitValue _) (.inr rfl) (by omega) hs₄ hf none (ready_seed _))))
   | .explicitEmpty _ _ s₁ _ _ hl hq hk, hor, hmap, hcol, hfloor, hf, m, hr => by
     have hs₁ : s₁.col=n+1 := by cases hl; simp_all
-    exact use_done (.question hor hr hl hq (by rwa [hcol]))
+    exact use_done (.question hor hr hl hq hmap (by rwa [hcol]))
       (scheduled_indented hk (.explicitKey q) (by simp [Owner.floor,hcol]) (.explicitKey hl) (.explicitKey _) (.inr rfl) (by omega) hs₁ hf none (ready_seed _))
   | .implicitKeyNode _ _ s₁ s₂ _ _ _ hk hl hn, hor, hmap, hcol, hfloor, hf, m, hr => by
     have hc := colonAt_iff.mpr (colon_ind hl (node_sepHead hn (by cases hl; simp)))
-    exact use_done (.implicitPair hor hr hk hc (implicit_key hk hc) hl (by rwa [hcol]))
+    exact use_done (.implicitPair hor hr hk hc (implicit_key hk hc) hl hmap (by rwa [hcol]))
       (scheduled_node hn (.implicitValue q s₁) (by simp [Owner.floor,hcol]) (.implicitValue hl (key_cle hk)) (.inr rfl) (by omega) hf none (ready_seed _))
   | .implicitKeyEmpty _ _ s₁ s₂ _ _ hk hl hc, hor, hmap, hcol, hfloor, hf, m, hr => by
     have hcol' := colonAt_iff.mpr (colon_ind hl (comments_sepHead hl hc))
-    exact use_done (.implicitPair hor hr hk hcol' (implicit_key hk hcol') hl (by rwa [hcol]))
+    exact use_done (.implicitPair hor hr hk hcol' (implicit_key hk hcol') hl hmap (by rwa [hcol]))
       ⟨none,comments' hc,ready_seed _⟩
   | .emptyKeyNode _ _ s₁ _ _ hl hn, hor, hmap, hcol, hfloor, hf, m, hr => by
     have hc := colonAt_iff.mpr (colon_ind hl (node_sepHead hn (by cases hl; simp)))
@@ -396,54 +478,54 @@ theorem scheduled_mapEntry {floor : Nat} {A : Warrant} {n a q r ev} :
       ⟨none,comments' hc,ready_seed _⟩
 
 theorem scheduled_map {floor : Nat} {A : Warrant} {n q r ev} :
-    TBlockMapEntries n q r ev → AtLine q → (∀ a, SIndent n q a → MapOrigin A a) → floor≤n → OwnerFollow (n+1) r →
+    TBlockMapEntries n q r ev → AtLine q → (∀ a, SIndent n q a → a.col=n → MapOrigin A a) → floor≤n → OwnerFollow (n+1) r →
       ∀ m, Ready m q → Completed A m q r floor
   | .single _ _ s₁ _ _ hi he, hq, hmap, hfloor, hf, m, hr =>
-    scheduled_mapEntry he (.line hq hi) (hmap _ hi) (entry_col hi he hq) hfloor hf m
+    scheduled_mapEntry he (.line hq hi) (hmap _ hi (entry_col hi he hq)) (entry_col hi he hq) hfloor hf m
       (ready_suffix hr (sIndent_suffix hi))
   | .cons _ _ s₁ mid _ _ _ hi he hlater ht, hq, hmap, hfloor, hf, m, hr =>
     sequence_done
-      (scheduled_mapEntry he (.line hq hi) (hmap _ hi) (entry_col hi he hq) hfloor (map_next_follow ht (end_mapEntry he)) m (ready_suffix hr (sIndent_suffix hi)))
-      (fun k hready => scheduled_map ht (end_mapEntry he) (fun a hi => .later (hlater a hi)) hfloor hf k hready)
+      (scheduled_mapEntry he (.line hq hi) (hmap _ hi (entry_col hi he hq)) (entry_col hi he hq) hfloor (map_next_follow ht (end_mapEntry he)) m (ready_suffix hr (sIndent_suffix hi)))
+      (fun k hready => scheduled_map ht (end_mapEntry he) (fun a hiLater hcol => (hmap _ hi (entry_col hi he hq)).advance (entry_col hi he hq) he hiLater hcol (hlater a hiLater)) hfloor hf k hready)
 
 theorem scheduled_compactSeq {floor : Nat} {A : Warrant} {n a q r ev} :
-    TCompactSeq n q r ev → EntryOrigin A a q → q.col=n → floor≤n+1 → OwnerFollow (n+1) r →
+    TCompactSeq n q r ev → EntryOrigin A a q → SeqOrigin A q → q.col=n → floor≤n+1 → OwnerFollow (n+1) r →
       ∀ m, Ready m q → Completed A m a r floor
-  | .mk _ _ s₁ mid _ _ _ hl hn he ht, hor, hq, hfloor, hf, m, hr => by
+  | .mk _ _ s₁ mid _ _ _ hl hn he ht, hor, horigin, hq, hfloor, hf, m, hr => by
     have hs₁ : s₁.col=n+1 := by cases hl; simp_all
-    exact sequence_done (use_done (.dash hor hr hl (dash_blank hl hn he) (by rwa [hq]))
+    exact sequence_done (use_done (.dash hor hr hl (dash_blank hl hn he) horigin (by rwa [hq]))
       (scheduled_indented he (.sequence q) (by simp [Owner.floor,hq]) (.sequence hl) (.sequence _) (.inr rfl) (by omega) hs₁
         (compactSeqTail_follow ht (end_indented he) hf) none (ready_seed _)))
-      (fun k hready => scheduled_compactSeqTail ht (end_indented he) hfloor hf k hready)
+      (fun k hready => scheduled_compactSeqTail ht (end_indented he) (fun a hi hcol => horigin.advance hq hl hn he hi hcol) hfloor hf k hready)
 
 theorem scheduled_compactSeqTail {floor : Nat} {A : Warrant} {n q r ev} :
-    TCompactSeqTail n q r ev → AtLine q → floor≤n+1 → OwnerFollow (n+1) r →
+    TCompactSeqTail n q r ev → AtLine q → (∀ a, SIndent n q a → a.col=n → SeqOrigin A a) → floor≤n+1 → OwnerFollow (n+1) r →
       ∀ m, Ready m q → Completed A m q r floor
-  | .nil _ _, hq, hfloor, hf, m, hr => ⟨m,.nil,hr⟩
-  | .cons _ _ s₁ s₂ mid _ _ _ hi hl hn he ht, hq, hfloor, hf, m, hr => by
+  | .nil _ _, hq, horigin, hfloor, hf, m, hr => ⟨m,.nil,hr⟩
+  | .cons _ _ s₁ s₂ mid _ _ _ hi hl hn he ht, hq, horigin, hfloor, hf, m, hr => by
     have hs₁ : s₁.col=n := actual_indent_col hi hq (by cases hl; simp)
     have hs₂ : s₂.col=n+1 := by cases hl; simp_all
     exact sequence_done
-      (use_done (.dash (.line hq hi) (ready_suffix hr (sIndent_suffix hi)) hl (dash_blank hl hn he) (by rwa [hs₁]))
+      (use_done (.dash (.line hq hi) (ready_suffix hr (sIndent_suffix hi)) hl (dash_blank hl hn he) (horigin _ hi hs₁) (by rwa [hs₁]))
         (scheduled_indented he (.sequence s₁) (by simp [Owner.floor,hs₁]) (.sequence hl) (.sequence _) (.inr rfl) (by omega) hs₂
           (compactSeqTail_follow ht (end_indented he) hf) none (ready_seed _)))
-      (fun k hready => scheduled_compactSeqTail ht (end_indented he) hfloor hf k hready)
+      (fun k hready => scheduled_compactSeqTail ht (end_indented he) (fun a hiLater hcol => (horigin _ hi hs₁).advance hs₁ hl hn he hiLater hcol) hfloor hf k hready)
 
 theorem scheduled_compactMap {floor : Nat} {A : Warrant} {n a q r ev} :
     TCompactMap n q r ev → EntryOrigin A a q → MapOrigin A q → q.col=n → floor≤n → OwnerFollow (n+1) r →
       ∀ m, Ready m q → Completed A m a r floor
   | .mk _ _ mid _ _ _ he ht, hor, hmap, hq, hfloor, hf, m, hr =>
     sequence_done (scheduled_mapEntry he hor hmap hq hfloor (compactMapTail_follow ht (end_mapEntry he) hf) m hr)
-      (fun k hready => scheduled_compactMapTail ht (end_mapEntry he) hfloor hf k hready)
+      (fun k hready => scheduled_compactMapTail ht (end_mapEntry he) (fun a hi hcol hlater => hmap.advance hq he hi hcol hlater) hfloor hf k hready)
 
 theorem scheduled_compactMapTail {floor : Nat} {A : Warrant} {n q r ev} :
-    TCompactMapTail n q r ev → AtLine q → floor≤n → OwnerFollow (n+1) r →
+    TCompactMapTail n q r ev → AtLine q → (∀ a, SIndent n q a → a.col=n → LaterColonOk a → MapOrigin A a) → floor≤n → OwnerFollow (n+1) r →
       ∀ m, Ready m q → Completed A m q r floor
-  | .nil _ _, hq, hfloor, hf, m, hr => ⟨m,.nil,hr⟩
-  | .cons _ _ s₁ mid _ _ _ hi hlater he ht, hq, hfloor, hf, m, hr =>
+  | .nil _ _, hq, hmap, hfloor, hf, m, hr => ⟨m,.nil,hr⟩
+  | .cons _ _ s₁ mid _ _ _ hi hlater he ht, hq, hmap, hfloor, hf, m, hr =>
     sequence_done
-      (scheduled_mapEntry he (.line hq hi) (.later hlater) (entry_col hi he hq) hfloor (compactMapTail_follow ht (end_mapEntry he) hf) m (ready_suffix hr (sIndent_suffix hi)))
-      (fun k hready => scheduled_compactMapTail ht (end_mapEntry he) hfloor hf k hready)
+      (scheduled_mapEntry he (.line hq hi) (hmap _ hi (entry_col hi he hq) hlater) (entry_col hi he hq) hfloor (compactMapTail_follow ht (end_mapEntry he) hf) m (ready_suffix hr (sIndent_suffix hi)))
+      (fun k hready => scheduled_compactMapTail ht (end_mapEntry he) (fun a hiLater hcol hlaterNext => (hmap _ hi (entry_col hi he hq) hlater).advance (entry_col hi he hq) he hiLater hcol hlaterNext) hfloor hf k hready)
 end
 
 theorem original_document_schedule {q r : SurfPos} {ev : List Event}

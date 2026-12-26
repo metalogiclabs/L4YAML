@@ -122,8 +122,8 @@ lemma productive_safe {i : String} {s p : ScannerState} {A B : Warrant} {m n : O
       rw [he] at hh; simp at hh; subst c; simp [PropertyChar] at hc
   | nodePlain _ _ h _ _ _ _ => exact (plain_not_property (ctx:=.flowOut) h hh hc).elim
   | literal _ _ h _ _ _ | folded _ _ h _ _ _ => cases h; simp at hh; subst c; simp [PropertyChar] at hc
-  | dash _ _ h _ _ | question _ _ h _ _ | explicitColon _ _ h _ _ _ _ | emptyColon _ _ h _ _ _ => cases h; simp at hh; subst c; simp [PropertyChar] at hc
-  | implicitPair _ _ hk hcol hplan hl _ =>
+  | dash _ _ h _ _ _ | question _ _ h _ _ _ | explicitColon _ _ h _ _ _ _ | emptyColon _ _ h _ _ _ => cases h; simp at hh; subst c; simp [PropertyChar] at hc
+  | implicitPair _ _ hk hcol hplan hl _ _ =>
     rcases key_next (original_key_program hk hcol) hb (LineSpan.refl _) with ⟨hbc,hlin⟩|⟨a,b,hba,hlin,hkey,hrest⟩
     · have hstop := skipSep_stop (lit_sepStop hl (by decide))
       have hhead := prepared_head path hp hbc.aligned hstop (not_hash hc)

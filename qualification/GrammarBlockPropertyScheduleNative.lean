@@ -33,14 +33,14 @@ inductive SProductive (i : String) : Warrant → Warrant → Option SurfPos → 
       BlockScalarEnd (SCLLiteral o.floor) o.floor q r → TopOrigin o q → floor≤q.col → SProductive i A A m none q r floor
   | folded {floor : Nat} {A m o q r} : A o → Custody o q → SCLFolded o.floor q r →
       BlockScalarEnd (SCLFolded o.floor) o.floor q r → TopOrigin o q → floor≤q.col → SProductive i A A m none q r floor
-  | dash {floor : Nat} {A m q r} : EntryOriginIn i A q → Ready m q → GLit '-' q r → blankHead r.chars=true → floor≤q.col+1 →
+  | dash {floor : Nat} {A m q r} : EntryOriginIn i A q → Ready m q → GLit '-' q r → blankHead r.chars=true → SeqOrigin A q → floor≤q.col+1 →
       SProductive i A (add A (.sequence q)) m none q r floor
-  | question {floor : Nat} {A m q r} : EntryOriginIn i A q → Ready m q → GLit '?' q r → BlockQuestionAt r → floor≤q.col →
+  | question {floor : Nat} {A m q r} : EntryOriginIn i A q → Ready m q → GLit '?' q r → BlockQuestionAt r → MapOrigin A q → floor≤q.col →
       SProductive i A (add A (.explicitKey q)) m none q r floor
   | explicitColon {floor : Nat} {A m q r} : EntryOriginIn i A q → Ready m q → GLit ':' q r → colonAt q=true → NoTabAt r → ExplicitColonLink A q → floor≤q.col →
       SProductive i A (add A (.explicitValue q)) m none q r floor
   | implicitPair {floor : Nat} {A m key q r ev} : EntryOriginIn i A key → Ready m key → TImplicitKey key q ev → colonAt q=true →
-      Licensed A A key q → GLit ':' q r → floor≤key.col →
+      Licensed A A key q → GLit ':' q r → MapOrigin A key → floor≤key.col →
       SProductive i A (add A (.implicitValue key q)) m none key r floor
   | emptyColon {floor : Nat} {A m q r} : EntryOriginIn i A q → Ready m q → GLit ':' q r → colonAt q=true → MapOrigin A q → floor≤q.col →
       SProductive i A (add A (.emptyValue q)) m none q r floor
@@ -62,10 +62,10 @@ lemma next_scheduled {floor : Nat} {i : String} {s : ScannerState} {A B : Warran
   | nodePlain ha hc hg hcom hf htop hfloor => exact .inr ⟨_,_,_,_,_,_,hb,hp,.nodePlain ha hc hg hcom hf htop hfloor,hsrc,henv,.nil⟩
   | literal ha hc hg he htop hfloor => exact .inr ⟨_,_,_,_,_,_,hb,hp,.literal ha hc hg he htop hfloor,hsrc,henv,.nil⟩
   | folded ha hc hg he htop hfloor => exact .inr ⟨_,_,_,_,_,_,hb,hp,.folded ha hc hg he htop hfloor,hsrc,henv,.nil⟩
-  | dash hor hr hl hblank hfloor => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.dash ⟨_,hor,hsrc,henv⟩ hr hl hblank hfloor,hor.suffix.trans hsrc,henv,.nil⟩
-  | question hor hr hl hf hfloor => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.question ⟨_,hor,hsrc,henv⟩ hr hl hf hfloor,hor.suffix.trans hsrc,henv,.nil⟩
+  | dash hor hr hl hblank horigin hfloor => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.dash ⟨_,hor,hsrc,henv⟩ hr hl hblank horigin hfloor,hor.suffix.trans hsrc,henv,.nil⟩
+  | question hor hr hl hf hmap hfloor => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.question ⟨_,hor,hsrc,henv⟩ hr hl hf hmap hfloor,hor.suffix.trans hsrc,henv,.nil⟩
   | explicitColon hor hr hl hf htab hlink hfloor => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.explicitColon ⟨_,hor,hsrc,henv⟩ hr hl hf htab hlink hfloor,hor.suffix.trans hsrc,henv,.nil⟩
-  | implicitPair hor hr hk hc hplan hl hfloor => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.implicitPair ⟨_,hor,hsrc,henv⟩ hr hk hc hplan hl hfloor,hor.suffix.trans hsrc,henv,.nil⟩
+  | implicitPair hor hr hk hc hplan hl hmap hfloor => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.implicitPair ⟨_,hor,hsrc,henv⟩ hr hk hc hplan hl hmap hfloor,hor.suffix.trans hsrc,henv,.nil⟩
   | emptyColon hor hr hl hf hmap hfloor => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.emptyColon ⟨_,hor,hsrc,henv⟩ hr hl hf hmap hfloor,hor.suffix.trans hsrc,henv,.nil⟩
   | append hfirst ht ih1 ih2 =>
     rcases ih1 hb hp hsrc henv with ⟨hba,hpa,henva⟩|⟨C,D,k,l,a,b,hba,hpa,hprod,haSub,haEnv,hrest⟩
@@ -193,10 +193,10 @@ lemma next_scheduled_window {base : SurfPos} {floor : Nat} {i : String} {s : Sca
   | nodePlain ha hc hg hcom hf htop hfloor => exact .inr ⟨_,_,_,_,_,_,hb,hp,.nodePlain ha hc hg hcom hf htop hfloor,hsrc,henv,.nil⟩
   | literal ha hc hg he htop hfloor => exact .inr ⟨_,_,_,_,_,_,hb,hp,.literal ha hc hg he htop hfloor,hsrc,henv,.nil⟩
   | folded ha hc hg he htop hfloor => exact .inr ⟨_,_,_,_,_,_,hb,hp,.folded ha hc hg he htop hfloor,hsrc,henv,.nil⟩
-  | dash hor hr hl hblank hfloor => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.dash ⟨_,hor,hsrc,henv.source⟩ hr hl hblank hfloor,hor.suffix.trans hsrc,henv,.nil⟩
-  | question hor hr hl hf hfloor => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.question ⟨_,hor,hsrc,henv.source⟩ hr hl hf hfloor,hor.suffix.trans hsrc,henv,.nil⟩
+  | dash hor hr hl hblank horigin hfloor => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.dash ⟨_,hor,hsrc,henv.source⟩ hr hl hblank horigin hfloor,hor.suffix.trans hsrc,henv,.nil⟩
+  | question hor hr hl hf hmap hfloor => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.question ⟨_,hor,hsrc,henv.source⟩ hr hl hf hmap hfloor,hor.suffix.trans hsrc,henv,.nil⟩
   | explicitColon hor hr hl hf htab hlink hfloor => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.explicitColon ⟨_,hor,hsrc,henv.source⟩ hr hl hf htab hlink hfloor,hor.suffix.trans hsrc,henv,.nil⟩
-  | implicitPair hor hr hk hc hplan hl hfloor => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.implicitPair ⟨_,hor,hsrc,henv.source⟩ hr hk hc hplan hl hfloor,hor.suffix.trans hsrc,henv,.nil⟩
+  | implicitPair hor hr hk hc hplan hl hmap hfloor => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.implicitPair ⟨_,hor,hsrc,henv.source⟩ hr hk hc hplan hl hmap hfloor,hor.suffix.trans hsrc,henv,.nil⟩
   | emptyColon hor hr hl hf hmap hfloor => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.emptyColon ⟨_,hor,hsrc,henv.source⟩ hr hl hf hmap hfloor,hor.suffix.trans hsrc,henv,.nil⟩
   | append hfirst ht ih1 ih2 =>
     rcases ih1 hb hp hsrc henv with ⟨hba,hpa,henva⟩|⟨C,D,k,l,a,b,hba,hpa,hprod,haSub,haEnv,hrest⟩
@@ -214,11 +214,11 @@ lemma SProductive.source {floor : Nat} {i : String} {A B : Warrant} {m n : Optio
   | nodePlain ha hcu h hc hf _ _ => exact .nodePlain ha hcu h hc hf
   | literal ha hcu h he _ _ => exact .literal ha hcu h he
   | folded ha hcu h he _ _ => exact .folded ha hcu h he
-  | dash _ _ h hb _ => exact .dash h hb
-  | question _ _ h hb _ => exact .question h hb
+  | dash _ _ h hb _ _ => exact .dash h hb
+  | question _ _ h hb _ _ => exact .question h hb
   | explicitColon _ _ h hb _ _ _ => exact .explicitColon h hb
   | emptyColon _ _ h hb _ _ => exact .emptyColon h hb
-  | implicitPair _ _ hk hc hp hl _ => exact .implicitPair hk hc hp hl
+  | implicitPair _ _ hk hc hp hl _ _ => exact .implicitPair hk hc hp hl
 
 
 lemma SProductive.suffix {floor : Nat} {i : String} {A B : Warrant} {m n : Option SurfPos} {q r : SurfPos}
@@ -228,8 +228,8 @@ lemma SProductive.suffix {floor : Nat} {i : String} {A B : Warrant} {m n : Optio
   | nodePlain _ _ hg _ _ _ _ => exact snsPlainMultiLine_suffix hg
   | literal _ _ hg _ _ _ => exact sclLiteral_suffix hg
   | folded _ _ hg _ _ _ => exact sclFolded_suffix hg
-  | dash _ _ hl _ _ | question _ _ hl _ _ | explicitColon _ _ hl _ _ _ _ | emptyColon _ _ hl _ _ _ => exact glit_suffix hl
-  | implicitPair _ _ hk _ _ hl _ => exact (glit_suffix hl).trans (implicit_key_line hk).suffix
+  | dash _ _ hl _ _ _ | question _ _ hl _ _ _ | explicitColon _ _ hl _ _ _ _ | emptyColon _ _ hl _ _ _ => exact glit_suffix hl
+  | implicitPair _ _ hk _ _ hl _ _ => exact (glit_suffix hl).trans (implicit_key_line hk).suffix
 lemma SProductive.floor_le {floor : Nat} {i : String} {A B : Warrant} {m n : Option SurfPos} {q r : SurfPos}
     (h : SProductive i A B m n q r floor) : floor≤q.col+1 := by
   cases h <;> omega

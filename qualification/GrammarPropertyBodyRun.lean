@@ -154,7 +154,7 @@ theorem step_scheduled_productive {floor : Nat} {target : Warrant} {docEnd : Sur
     have hd := scalar_dispatch hb.depth hp hs (.inr rfl)
     exact RCursor.block (m:=none) (run_scalar_atom path hb ha hc hsrc hcorr hp hs (.inr rfl) hd)
       (L4YAML.Proofs.StreamAccum.dispatchContent_blockScalar_ska (.inr rfl) hd) htail (hash_scalar (.inr rfl) hd) hrsub henv
-  | dash hor hr hl hblank _ =>
+  | dash hor hr hl hblank horigin _ =>
     obtain ⟨p,c,hp,hc,hh⟩ := productive_native_landing path hb (.dash hl hblank) hs
     have hq : q.chars='-'::r.chars := by cases hl; rfl
     have he : c='-' := by rw [hq] at hh; exact Option.some.inj hh.symm
@@ -162,7 +162,7 @@ theorem step_scheduled_productive {floor : Nat} {target : Warrant} {docEnd : Sur
     have hd := dispatch_dash hb.depth hp hs hc hq hblank
     exact RCursor.block (m:=none) (run_dash_atom path hb hp hs hc hl hd)
       (L4YAML.Proofs.PreprocessIndentStable.scanBlockEntry_simpleKeyAllowed hd) htail (hash_dash (ad_corr hc) hl hblank hd) hrsub (henv.add_nonkey hinput (by intro k he; cases he) (by intro k he; cases he) (by intro k he; cases he))
-  | question hor hr hl hf _ =>
+  | question hor hr hl hf hmap _ =>
     obtain ⟨p,c,hp,hc,hh⟩ := productive_native_landing path hb (.question hl hf) hs
     have hq : q.chars='?'::r.chars := by cases hl; rfl
     have he : c='?' := by rw [hq] at hh; exact Option.some.inj hh.symm
@@ -187,7 +187,7 @@ theorem step_scheduled_productive {floor : Nat} {target : Warrant} {docEnd : Sur
     have hready := phase_ready path hphase hr (by cases hl; simp)
     exact RCursor.block (m:=none) (run_effective_direct_colon path hb hp hs hcorr hl hd (renewed_direct hb.depth hready hp hcorr)).2
       (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed hd) htail (hash_colon (ad_corr hcorr) hl hf hd) hrsub (henv.add_nonkey hinput (by intro k he; cases he) (by intro k he; cases he) (by intro k he; cases he))
-  | implicitPair hor hr hk hc hplan hl hfloor =>
+  | implicitPair hor hr hk hc hplan hl hmap hfloor =>
     have hready := phase_ready path hphase hr (by
       have hlen := (implicit_key_requirements hk).2.2
       intro he; rw [he] at hlen; simp at hlen)

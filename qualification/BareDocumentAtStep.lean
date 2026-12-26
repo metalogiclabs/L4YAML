@@ -217,9 +217,9 @@ instance scanNextToken_checkAdjacentValue_ok : bdok_type% scanNextToken_checkAdj
 
 
 lemma step_ok {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)
-    (hbare : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) → Ok tc (scanNextToken_checkBareDocument p))
+    (hbare : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) → scanNextToken_dispatchStructural p c=.ok none → Ok tc (scanNextToken_checkBareDocument p))
     (hdangling : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) → Ok tc (scanNextToken_checkDanglingNode s p))
-    (hdash : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) → c='-' → Ok tc (scanNextToken_dispatchBlockIndicators (adOf p) c)) :
+    (hdash : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) → scanNextToken_dispatchStructural p c=.ok none → c='-' → Ok tc (scanNextToken_dispatchBlockIndicators (adOf p) c)) :
     Ok tc (scanNextToken s) := by
   unfold scanNextToken
   refine ok_bind_eq inferInstance fun r hr => ?_
@@ -240,12 +240,12 @@ lemma step_ok {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix
     | some t => exact ok_pure _
     | none =>
       refine ok_bind inferInstance fun _ => ?_
-      refine ok_bind (hbare _ _ hr) fun _ => ?_
+      refine ok_bind (hbare _ _ hr hr1) fun _ => ?_
       refine ok_bind_eq inferInstance fun r hr2 => ?_
       cases r with
       | some t => exact ok_pure _
       | none =>
-        refine ok_bind_eq (block_head_ok _ _ (hdash _ _ hr)) fun r hr3 => ?_
+        refine ok_bind_eq (block_head_ok _ _ (hdash _ _ hr hr1)) fun r hr3 => ?_
         cases r with
         | some t => exact ok_pure _
         | none =>
@@ -262,18 +262,18 @@ lemma end_safe {s : ScannerState} {e : ScanError} (h : EndError s e) (hd : Ok fa
 
 theorem leaf36_reduces
     (hbare : ∀ {i : String} {s p : ScannerState} {c : Char}, Member i → ScanPrefix i s →
-      scanNextToken_preprocess s=.ok (some (p,c)) → Ok false (scanNextToken_checkBareDocument p))
+      scanNextToken_preprocess s=.ok (some (p,c)) → scanNextToken_dispatchStructural p c=.ok none → Ok false (scanNextToken_checkBareDocument p))
     (hdangling : ∀ {i : String} {s p : ScannerState} {c : Char}, Member i → ScanPrefix i s →
       scanNextToken_preprocess s=.ok (some (p,c)) → Ok false (scanNextToken_checkDanglingNode s p))
     (hdash : ∀ {i : String} {s p : ScannerState} {c : Char}, Member i → ScanPrefix i s →
-      scanNextToken_preprocess s=.ok (some (p,c)) → c='-' → Ok false (scanNextToken_dispatchBlockIndicators (adOf p) c))
+      scanNextToken_preprocess s=.ok (some (p,c)) → scanNextToken_dispatchStructural p c=.ok none → c='-' → Ok false (scanNextToken_dispatchBlockIndicators (adOf p) c))
     (hend : ∀ {i : String} {s : ScannerState}, Member i → ScanPrefix i s →
       scanNextToken s=.ok none → Ok false (scanLoop_checkDanglingNode s)) : ScansAt 36 := by
   intro i e hs he hm
   obtain ⟨s,path,hsite⟩ := refusal_local hs
   have hsafe : RaisedBut false e := by
     rcases hsite with hx|⟨hn,hendErr⟩
-    · exact (step_ok hm path (fun p c hp => hbare hm path hp) (fun p c hp => hdangling hm path hp) (fun p c hp hc => hdash hm path hp hc)).ok e hx
+    · exact (step_ok hm path (fun p c hp hstr => hbare hm path hp hstr) (fun p c hp => hdangling hm path hp) (fun p c hp hstr hc => hdash hm path hp hstr hc)).ok e hx
     · exact end_safe hendErr (hend hm path hn)
   have hn : e.ctorIdx≠36 := by cases e <;> first | exact hsafe.elim | exact Nat.ne_of_beq_eq_false rfl
   exact hn he
