@@ -17,13 +17,21 @@ open L4YAML.Tests.Guards.RefusalLocal L4YAML.Tests.Guards.GrammarAtomicBoundary
 namespace L4YAML.Tests.Guards.GrammarLayoutKeyProgram
 
 inductive KeyOrdinary : SurfPos → SurfPos → Prop where
-  | simple {q r} : SimpleOrdinary q r → KeyOrdinary q r
+  | tag {q r} : SCNsTagProperty q r → TagStop r → KeyOrdinary q r
+  | anchor {q r} : SCNsAnchorProperty q r → KeyOrdinary q r
+  | alias {q r} : SCNsAliasNode q r → TrailingEnd r → KeyOrdinary q r
+  | single {q r} : SCSingleQuoted 0 .blockKey q r → NotQuote r → TrailingEnd r → KeyOrdinary q r
+  | double {q r} : SCDoubleQuoted 0 .blockKey q r → TrailingEnd r → KeyOrdinary q r
   | seq {q r ev} : TFlowSequence 0 .blockKey q r ev → SafeEnd r → TrailingEnd r → KeyOrdinary q r
   | map {q r ev} : TFlowMapping 0 .blockKey q r ev → SafeEnd r → TrailingEnd r → KeyOrdinary q r
 
 lemma KeyOrdinary.source {q r : SurfPos} (h : KeyOrdinary q r) : Ordinary q r := by
   cases h with
-  | simple h => exact h.source
+  | tag h hs => exact .tag h hs
+  | anchor h => exact .anchor h
+  | alias h ht => exact .alias h ht
+  | single h hn ht => exact .singleQuote h hn ht
+  | double h ht => exact .doubleQuote h ht
   | seq h hs ht => exact .flowSeq h rfl hs ht
   | map h hs ht => exact .flowMap h rfl hs ht
 
@@ -52,20 +60,20 @@ lemma key_properties {q r : SurfPos} {ev : List Event}
   cases h with
   | tagFirst _ _ _ _ _ ht hh =>
     cases hh with
-    | none => exact key_single (.ordinary (.simple (.tag ht.1 (safeTag ht.1 he))) (tag ht.1))
+    | none => exact key_single (.ordinary (.tag ht.1 (safeTag ht.1 he)) (tag ht.1))
     | some _ _ _ hh =>
       cases hh with
       | mk _ _ _ _ _ hs ha =>
-        exact key_join (key_single (.ordinary (.simple (.tag ht.1 (safeTag ht.1 (safeSep hs.1)))) (tag ht.1)))
-          (key_join (key_sep hs.1) (key_single (.ordinary (.simple (.anchor ha.1)) (anchor ha.1))))
+        exact key_join (key_single (.ordinary (.tag ht.1 (safeTag ht.1 (safeSep hs.1))) (tag ht.1)))
+          (key_join (key_sep hs.1) (key_single (.ordinary (.anchor ha.1) (anchor ha.1))))
   | anchorFirst _ _ _ _ _ ha hh =>
     cases hh with
-    | none => exact key_single (.ordinary (.simple (.anchor ha.1)) (anchor ha.1))
+    | none => exact key_single (.ordinary (.anchor ha.1) (anchor ha.1))
     | some _ _ _ hh =>
       cases hh with
       | mk _ _ _ _ _ hs ht =>
-        exact key_join (key_single (.ordinary (.simple (.anchor ha.1)) (anchor ha.1)))
-          (key_join (key_sep hs.1) (key_single (.ordinary (.simple (.tag ht.1 (safeTag ht.1 he))) (tag ht.1))))
+        exact key_join (key_single (.ordinary (.anchor ha.1) (anchor ha.1)))
+          (key_join (key_sep hs.1) (key_single (.ordinary (.tag ht.1 (safeTag ht.1 he)) (tag ht.1))))
 
 lemma key_content_program {q r : SurfPos} {ev : List Event}
     (h : TFlowContent 0 .blockKey q r ev) (hf : KeyFollow r) : KeyProgram q r := by
@@ -80,15 +88,15 @@ lemma key_content_program {q r : SurfPos} {ev : List Event}
   | flowMap _ _ _ _ _ h =>
     exact key_single (.ordinary (.map h hs (keyfollow_trailing hf)) (flowMapping_line h (.inl rfl)))
   | singleQ _ _ _ _ h =>
-    exact key_single (.ordinary (.simple (.singleQuote h (safeSingle h hs) (keyfollow_trailing hf))) (single (.inl rfl) h))
+    exact key_single (.ordinary (.single h (safeSingle h hs) (keyfollow_trailing hf)) (single (.inl rfl) h))
   | doubleQ _ _ _ _ h =>
-    exact key_single (.ordinary (.simple (.doubleQuote h (keyfollow_trailing hf))) (double (.inl rfl) h))
+    exact key_single (.ordinary (.double h (keyfollow_trailing hf)) (double (.inl rfl) h))
 
 lemma key_flow_program {q r : SurfPos} {ev : List Event}
     (h : TFlowNode 0 .blockKey q r ev) (hf : KeyFollow r) : KeyProgram q r := by
   cases h with
   | alias _ _ _ _ _ h =>
-    exact key_single (.ordinary (.simple (.alias h.1 (keyfollow_trailing hf))) (alias h.1))
+    exact key_single (.ordinary (.alias h.1 (keyfollow_trailing hf)) (alias h.1))
   | content _ _ _ _ _ h => exact key_content_program h hf
   | propsContent _ _ _ _ _ _ _ _ hp hs _ h =>
     exact key_join (key_properties hp (safeSep hs)) (key_join (key_sep hs) (key_content_program h hf))

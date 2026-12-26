@@ -58,8 +58,20 @@ theorem step_scheduled_key {i : String} {s t : ScannerState} {b e : SurfPos} {A 
     cases hprod with
     | ordinary ho hsp =>
       cases ho with
-      | simple ho =>
-        obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp ho hs
+      | tag h ht =>
+        obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp (.tag h ht) hs
+        exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail
+      | anchor h =>
+        obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp (.anchor h) hs
+        exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail
+      | alias h ht =>
+        obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp (.alias h ht) hs
+        exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail
+      | single h hn ht =>
+        obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp (.singleQuote h hn ht) hs
+        exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail
+      | double h ht =>
+        obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp (.doubleQuote h ht) hs
         exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail
       | seq h he ht =>
         obtain ⟨hcut,henv,hpark⟩ := enter_key_collection path hba hmode hlin (.seq h rfl he ht) hs
@@ -84,8 +96,20 @@ theorem step_scheduled_productive {i : String} {s t : ScannerState} {b e : SurfP
   cases hprod with
   | ordinary ho =>
     cases ho with
-    | simple ho =>
-      obtain ⟨p,c,hp,hc,hd,hct,_,_⟩ := simple_ordinary_receipt path hb ho hs
+    | tag h hs' =>
+      obtain ⟨p,c,hp,hc,hd,hct,_,_⟩ := simple_ordinary_receipt path hb (.tag h hs') hs
+      exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail
+    | anchor h =>
+      obtain ⟨p,c,hp,hc,hd,hct,_,_⟩ := simple_ordinary_receipt path hb (.anchor h) hs
+      exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail
+    | alias h ht =>
+      obtain ⟨p,c,hp,hc,hd,hct,_,_⟩ := simple_ordinary_receipt path hb (.alias h ht) hs
+      exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail
+    | single _ _ h hn ht =>
+      obtain ⟨p,c,hp,hc,hd,hct,_,_⟩ := simple_ordinary_receipt path hb (.singleQuote h hn ht) hs
+      exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail
+    | double _ _ h ht =>
+      obtain ⟨p,c,hp,hc,hd,hct,_,_⟩ := simple_ordinary_receipt path hb (.doubleQuote h ht) hs
       exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail
     | seq ha hc h he ht =>
       obtain ⟨hcut,henv⟩ := enter_collection path hb (.seq h rfl he ht) hs

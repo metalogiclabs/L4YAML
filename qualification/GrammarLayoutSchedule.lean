@@ -35,7 +35,13 @@ lemma ready_comments {q r : SurfPos} (hc : SSLComments q r) (hcol : 0<q.col) :
 /-- Each flow value carries the actual owner whose native state grants
 its floor. A simple token does not create an active collection. -/
 inductive ValueOrdinary (A : Warrant) : SurfPos → SurfPos → Prop where
-  | simple {q r} : SimpleOrdinary q r → ValueOrdinary A q r
+  | tag {q r} : SCNsTagProperty q r → TagStop r → ValueOrdinary A q r
+  | anchor {q r} : SCNsAnchorProperty q r → ValueOrdinary A q r
+  | alias {q r} : SCNsAliasNode q r → TrailingEnd r → ValueOrdinary A q r
+  | single {o q r} : A o → Custody o q → SCSingleQuoted o.floor .flowOut q r →
+      NotQuote r → TrailingEnd r → ValueOrdinary A q r
+  | double {o q r} : A o → Custody o q → SCDoubleQuoted o.floor .flowOut q r →
+      TrailingEnd r → ValueOrdinary A q r
   | seq {o q r ev} : A o → Custody o q → TFlowSequence o.floor .flowOut q r ev →
       SafeEnd r → TrailingEnd r → ValueOrdinary A q r
   | map {o q r ev} : A o → Custody o q → TFlowMapping o.floor .flowOut q r ev →
@@ -43,7 +49,11 @@ inductive ValueOrdinary (A : Warrant) : SurfPos → SurfPos → Prop where
 
 lemma ValueOrdinary.source {A : Warrant} {q r : SurfPos} (h : ValueOrdinary A q r) : Ordinary q r := by
   cases h with
-  | simple h => exact h.source
+  | tag h hs => exact .tag h hs
+  | anchor h => exact .anchor h
+  | alias h ht => exact .alias h ht
+  | single _ _ h hn ht => exact (.singleQuote h hn ht)
+  | double _ _ h ht => exact (.doubleQuote h ht)
   | seq _ _ h hs ht => exact .flowSeq h rfl hs ht
   | map _ _ h hs ht => exact .flowMap h rfl hs ht
 
@@ -111,21 +121,21 @@ lemma properties' {A : Warrant} {m : Option SurfPos} {n : Nat} {c : YamlContext}
   | tagFirst _ _ _ _ _ ht hh =>
     cases hh with
     | none =>
-      exact ⟨.ordinary (.simple (.tag ht.1 (safeTag ht.1 he))),by have := L4YAML.Proofs.StreamAccum.tagProperty_col_lt ht.1; omega⟩
+      exact ⟨.ordinary (.tag ht.1 (safeTag ht.1 he)),by have := L4YAML.Proofs.StreamAccum.tagProperty_col_lt ht.1; omega⟩
     | some _ _ _ hh =>
       cases hh with
       | mk _ _ _ _ _ hs ha =>
-        exact ⟨.append (.ordinary (.simple (.tag ht.1 (safeTag ht.1 (safeSep hs.1)))))
-          (.append (sep' hs.1) (.ordinary (.simple (.anchor ha.1)))),
+        exact ⟨.append (.ordinary (.tag ht.1 (safeTag ht.1 (safeSep hs.1))))
+          (.append (sep' hs.1) (.ordinary (.anchor ha.1))),
           by have := L4YAML.Proofs.StreamAccum.anchorProperty_col_lt ha.1; omega⟩
   | anchorFirst _ _ _ _ _ ha hh =>
     cases hh with
-    | none => exact ⟨.ordinary (.simple (.anchor ha.1)),by have := L4YAML.Proofs.StreamAccum.anchorProperty_col_lt ha.1; omega⟩
+    | none => exact ⟨.ordinary (.anchor ha.1),by have := L4YAML.Proofs.StreamAccum.anchorProperty_col_lt ha.1; omega⟩
     | some _ _ _ hh =>
       cases hh with
       | mk _ _ _ _ _ hs ht =>
-        exact ⟨.append (.ordinary (.simple (.anchor ha.1))) (.append (sep' hs.1)
-          (.ordinary (.simple (.tag ht.1 (safeTag ht.1 he))))),
+        exact ⟨.append (.ordinary (.anchor ha.1)) (.append (sep' hs.1)
+          (.ordinary (.tag ht.1 (safeTag ht.1 he)))),
           by have := L4YAML.Proofs.StreamAccum.tagProperty_col_lt ht.1; omega⟩
 
 lemma sepProps_comments' {A : Warrant} {m : Option SurfPos} {n : Nat} {c : YamlContext} {q r f : SurfPos} {ev : List Event}
@@ -161,17 +171,17 @@ lemma content' {A : Warrant} {m : Option SurfPos} {o : Owner} {q r e : SurfPos} 
     refine ⟨.ordinary (.map ha hcu h (safeComments hc) (sslcomments_trailing hc)),?_⟩
     cases h <;> (have hh := glit_col (show GLit '}' _ r from by assumption); omega)
   | singleQ _ _ _ _ h =>
-    refine ⟨.ordinary (.simple (.singleQuote h (safeSingle h (safeComments hc)) (sslcomments_trailing hc))),?_⟩
+    refine ⟨.ordinary (.single ha hcu h (safeSingle h (safeComments hc)) (sslcomments_trailing hc)),?_⟩
     cases h; rename_i hclose; cases hclose; simp
   | doubleQ _ _ _ _ h =>
-    refine ⟨.ordinary (.simple (.doubleQuote h (sslcomments_trailing hc))),?_⟩
+    refine ⟨.ordinary (.double ha hcu h (sslcomments_trailing hc)),?_⟩
     cases h; rename_i hclose; cases hclose; simp
 
 lemma value' {A : Warrant} {m : Option SurfPos} {o : Owner} {q r e : SurfPos} {ev : List Event}
     (h : TFlowNode o.floor .flowOut q r ev) (hcu : Custody o q) (ha : A o)
     (hc : SSLComments r e) (hf : OwnerFollow o.floor e) : Local A m (some r) q r ∧ 0<r.col := by
   cases h with
-  | alias _ _ _ _ _ h => exact ⟨.ordinary (.simple (.alias h.1 (sslcomments_trailing hc))),L4YAML.Proofs.StreamAccum.aliasNode_col_pos h.1⟩
+  | alias _ _ _ _ _ h => exact ⟨.ordinary (.alias h.1 (sslcomments_trailing hc)),L4YAML.Proofs.StreamAccum.aliasNode_col_pos h.1⟩
   | content _ _ _ _ _ h => exact content' h hcu ha hc hf
   | propsContent _ _ _ _ _ _ _ _ hp hs _ h =>
     obtain ⟨hv,hcol⟩ := content' (A:=A) (m:=some _) h (custody_step hcu (.propertiesSep hp hs)) ha hc hf
