@@ -477,6 +477,63 @@ theorem run_actual_outer {i : String} {s t : ScannerState} {A : Warrant} {q r : 
   · rw [L4YAML.Proofs.ScannerContracts.scanFlowMappingStart_flowLevel,adOf_flowLevel,hpz]
 
 #print axioms run_actual_outer
+theorem simple_ordinary_receipt {i : String} {s t : ScannerState} {A : Warrant} {q r : SurfPos}
+    (path : ScanPrefix i s) (h : AtBoundary i s A q) (ho : SimpleOrdinary q r)
+    (hs : scanNextToken s=.ok (some t)) :
+    ∃ p c, scanNextToken_preprocess s=.ok (some (p,c)) ∧ ScannerSurfCorr p q ∧
+      scanNextToken_dispatchContent (adOf p) c=.ok t ∧ ScannerSurfCorr t r ∧ c≠'|' ∧ c≠'>' := by
+  obtain ⟨p,c,hp,hc,hhead⟩ := productive_native_landing path h (.ordinary ho.source) hs
+  cases ho with
+  | tag hg hstop =>
+    have he : c='!' := by obtain ⟨_,_,rfl⟩ := tag_head hg; simpa using hhead.symm
+    subst c
+    have hd := L4YAML.Tests.Guards.GrammarTapeTag.native_tag_dispatch hp hs
+    have hpk : (adOf p).peek?=some '!' := by rw [adOf_peek]; exact preprocess_peek_eq s p '!' hp
+    exact ⟨p,_,hp,hc,hd,(native_tag_span (ad_corr hc) hpk hg hstop hd).1,by decide,by decide⟩
+  | anchor hg =>
+    have he : c='&' := by obtain ⟨_,_,rfl⟩ := anchor_head hg; simpa using hhead.symm
+    subst c
+    have hd := L4YAML.Tests.Guards.GrammarTapeAnchor.native_anchor_dispatch hp hs
+    have hpk : (adOf p).peek?=some '&' := by rw [adOf_peek]; exact preprocess_peek_eq s p '&' hp
+    exact ⟨p,_,hp,hc,hd,(native_anchor_span (ad_corr hc) hpk hg hd).1,by decide,by decide⟩
+  | alias hg _ =>
+    have he : c='*' := by obtain ⟨_,_,rfl⟩ := alias_head hg; simpa using hhead.symm
+    subst c
+    have hd := L4YAML.Tests.Guards.GrammarTapeAlias.native_alias_dispatch hp hs
+    have hpk : (adOf p).peek?=some '*' := by rw [adOf_peek]; exact preprocess_peek_eq s p '*' hp
+    exact ⟨p,_,hp,hc,hd,(native_alias_span (ad_corr hc) hpk hg hd).1,by decide,by decide⟩
+  | singleQuote hg hstop _ =>
+    have hq : q.chars.head?=some '\'' := by cases hg; cases ‹GLit '\'' q _›; rfl
+    have he := Option.some.inj (hhead.symm.trans hq); subst c
+    have hd := successful_quote_dispatch hp (.inr rfl) hs
+    have hpk : (adOf p).peek?=some '\'' := by rw [adOf_peek]; exact preprocess_peek_eq s p '\'' hp
+    exact ⟨p,_,hp,hc,hd,(dispatch_quote_span (ad_corr hc) hpk (.single hg hstop) hd).1,by decide,by decide⟩
+  | doubleQuote hg _ =>
+    have hq : q.chars.head?=some '"' := by cases hg; cases ‹GLit '"' q _›; rfl
+    have he := Option.some.inj (hhead.symm.trans hq); subst c
+    have hd := successful_quote_dispatch hp (.inl rfl) hs
+    have hpk : (adOf p).peek?=some '"' := by rw [adOf_peek]; exact preprocess_peek_eq s p '"' hp
+    exact ⟨p,_,hp,hc,hd,(dispatch_quote_span (ad_corr hc) hpk (.double hg) hd).1,by decide,by decide⟩
+
+theorem actual_plain_receipt {s p t : ScannerState} {q r : SurfPos} {c : Char} {n : Nat} {ctx : YamlContext}
+    (hz : s.flowLevel=0) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
+    (hs : scanNextToken s=.ok (some t)) (hc : ScannerSurfCorr p q)
+    (hg : SNsPlain n ctx q r) (hfree : SForbiddenFree q r) :
+    ∃ d, d=c ∧ scanNextToken_dispatchContent (adOf p) d=.ok t ∧ scanPlainScalar (adOf p)=.ok t ∧ d≠'|' ∧ d≠'>' := by
+  obtain ⟨d,rest,hq,hf⟩ := plain_facts hg
+  have hh : q.chars.head?=some c := (peek_eq_head_of_corr hc).symm.trans (preprocess_peek_eq s p c hp)
+  rw [hq] at hh
+  have he : d=c := Option.some.inj hh
+  subst d
+  have hnf := native_outside hz hp
+  have hm := boundary_false hc (forbidden_head hfree (plain_strict_any hg))
+  have hstr := block_structural_none hnf hm hf.noDirective
+  have hfl := block_flow_none hnf hf.noFlow
+  have hbl := plain_block_none hc hnf hq hf
+  have hd := actual_content hp hs hstr hfl hbl
+  exact ⟨c,rfl,hd,(native_block_plain hf.noQuote hf.noAnchor hf.noAlias hf.noTag hf.noScalar hd).2,
+    fun he => hf.noScalar (.inl he),fun he => hf.noScalar (.inr he)⟩
+
 #print axioms actual_plain_scan
 #print axioms run_actual_key_plain
 #print axioms run_actual_node_plain

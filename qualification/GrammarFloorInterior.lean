@@ -340,6 +340,80 @@ theorem step_collection {i : String} {s t : ScannerState} {A : Warrant} {b e r :
     · have hle := (glit_suffix hl).length_le
       exact .inr ⟨.map hl (preserve_floor_inside path hf ht hfinished hinside hdoc (Nat.le_trans hend hle) hs),he.forward hs⟩
 
+theorem reserved_close_seq_corr {i : String} {s t : ScannerState} {m r : SurfPos}
+    {endPS : List Bool} {locked : Bool}
+    (path : ScanPrefix i s) (h : FloorUntil i s m [true] endPS 1 locked)
+    (he : skipSep (surf i s)=skipSep m) (hl : GLit ']' m r)
+    (hs : scanNextToken s=.ok (some t)) : ScannerSurfCorr t r := by
+  have hpos := floor_native_depth path h
+  have hf : s.inFlow=true := by simp [ScannerState.inFlow]; omega
+  have hsync := (L4YAML.Tests.Guards.FlowEofLeaf.prefix_keys path).1
+  have hsne : s.flowStack.toList.reverse≠[] := by
+    intro hh; have hsize : s.flowStack.toList.reverse.length=s.flowLevel := by simp [hsync.1]
+    rw [hh] at hsize; simp at hsize; omega
+  have hstack := floor_equal_stack h hsne he
+  have hs1 : s.flowLevel=1 := by
+    have hsize : s.flowStack.toList.reverse.length=s.flowLevel := by simp [hsync.1]
+    rw [hstack] at hsize; exact hsize.symm
+  obtain ⟨p,c,hp,hc,hh⟩ := prepared_boundary path hs he.symm (skipSep_stop (lit_sepStop hl (by decide)))
+  have hchar : m.chars.head?=some ']' := by cases hl; rfl
+  have hec : c=']' := Option.some.inj (hh.symm.trans hchar)
+  subst c
+  have hfl := actual_close_dispatch hp hs hf (.inl rfl)
+  have ht := seq_close_eq hfl
+  subst t
+  have hcorr := (scanFlowSequenceEnd_accepts (adOf p) (ad_corr hc) hl).1
+  exact hcorr
+
+theorem reserved_close_map_corr {i : String} {s t : ScannerState} {m r : SurfPos}
+    {endPS : List Bool} {locked : Bool}
+    (path : ScanPrefix i s) (h : FloorUntil i s m [false] endPS 1 locked)
+    (he : skipSep (surf i s)=skipSep m) (hl : GLit '}' m r)
+    (hs : scanNextToken s=.ok (some t)) : ScannerSurfCorr t r := by
+  have hpos := floor_native_depth path h
+  have hf : s.inFlow=true := by simp [ScannerState.inFlow]; omega
+  have hsync := (L4YAML.Tests.Guards.FlowEofLeaf.prefix_keys path).1
+  have hsne : s.flowStack.toList.reverse≠[] := by
+    intro hh; have hsize : s.flowStack.toList.reverse.length=s.flowLevel := by simp [hsync.1]
+    rw [hh] at hsize; simp at hsize; omega
+  have hstack := floor_equal_stack h hsne he
+  have hs1 : s.flowLevel=1 := by
+    have hsize : s.flowStack.toList.reverse.length=s.flowLevel := by simp [hsync.1]
+    rw [hstack] at hsize; exact hsize.symm
+  obtain ⟨p,c,hp,hc,hh⟩ := prepared_boundary path hs he.symm (skipSep_stop (lit_sepStop hl (by decide)))
+  have hchar : m.chars.head?=some '}' := by cases hl; rfl
+  have hec : c='}' := Option.some.inj (hh.symm.trans hchar)
+  subst c
+  have hfl := actual_close_dispatch hp hs hf (.inr rfl)
+  have ht := map_close_eq hfl
+  subst t
+  have hcorr := (scanFlowMappingEnd_accepts (adOf p) (ad_corr hc) hl).1
+  exact hcorr
+
+theorem collection_close_corr {i : String} {s t : ScannerState} {b e r : SurfPos}
+    (path : ScanPrefix i s) (h : CollectionCut i s r)
+    (hdoc : DocumentWindow i b e) (hinside : (skipSep (surf i s)).chars.length<b.chars.length)
+    (hend : e.chars.length≤r.chars.length) (hs : scanNextToken s=.ok (some t)) (hz : t.flowLevel=0) :
+    ScannerSurfCorr t r := by
+  have hpos := collection_depth path h
+  have hf : s.inFlow=true := by simp [ScannerState.inFlow]; omega
+  cases h with
+  | @seq m endPS locked hl ht =>
+    by_cases hfinished : skipSep (surf i s)=skipSep m
+    · exact reserved_close_seq_corr path ht hfinished hl hs
+    · have hle := (glit_suffix hl).length_le
+      have ht' := preserve_floor_inside path hf ht hfinished hinside hdoc (Nat.le_trans hend hle) hs
+      have hf' := floor_native_depth (.step path hs) ht'
+      omega
+  | @map m endPS locked hl ht =>
+    by_cases hfinished : skipSep (surf i s)=skipSep m
+    · exact reserved_close_map_corr path ht hfinished hl hs
+    · have hle := (glit_suffix hl).length_le
+      have ht' := preserve_floor_inside path hf ht hfinished hinside hdoc (Nat.le_trans hend hle) hs
+      have hf' := floor_native_depth (.step path hs) ht'
+      omega
+
+#print axioms collection_close_corr
 #print axioms step_collection
 #print axioms enter_collection
 #print axioms collection_program
