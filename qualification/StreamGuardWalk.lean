@@ -15,7 +15,7 @@ structure Guard (s : ScannerState) (c : Char) : Prop where
   marker : s.inFlow=true → s.col=0 → atDocumentStart s=false ∧ atDocumentEnd s=false
 
 def RaisedBut (b : Bool) : ScanError → Prop
-  | .underIndentedFlowContent .. | .unseparatedValue .. | .invalidImplicitKey .. | .contentOnDocumentStartLine .. | .unexpectedChar .. | .invalidFlowEntry .. | .directiveAfterContent .. | .expectedNewline .. | .blockScalarIndentMismatch .. | .documentMarkerInScalar .. | .unterminatedScalar .. | .unterminatedEscape .. | .unknownEscape .. | .invalidHexEscape ..
+  | .underIndentedScalar .. | .underIndentedFlowContent .. | .unseparatedValue .. | .invalidImplicitKey .. | .contentOnDocumentStartLine .. | .unexpectedChar .. | .invalidFlowEntry .. | .directiveAfterContent .. | .expectedNewline .. | .blockScalarIndentMismatch .. | .documentMarkerInScalar .. | .unterminatedScalar .. | .unterminatedEscape .. | .unknownEscape .. | .invalidHexEscape ..
   | .unicodeOutOfRange .. | .invalidControlChar ..
   | .emptyAnchorName .. | .emptyVerbatimTagURI .. | .unterminatedVerbatimTag ..
   | .flowEndOutsideFlow .. | .mismatchedFlowClose .. | .blockScalarInFlow .. | .documentMarkerInFlow ..
@@ -113,11 +113,20 @@ instance foldQuotedNewlines_ok : streamType% foldQuotedNewlines := by
   intros; unfold foldQuotedNewlines; streamWalk
 instance validateTrailingContent_ok : streamType% validateTrailingContent := by
   intros; unfold validateTrailingContent; streamWalk
-instance collectPlainScalarLoop_ok : streamType% collectPlainScalarLoop := by
-  intros; fun_induction collectPlainScalarLoop <;> streamWalk
-  all_goals simp (config := { zetaDelta := true }) only [] at * <;> streamWalk
-instance scanPlainScalar_ok : streamType% scanPlainScalar := by
-  intros; unfold scanPlainScalar; streamWalk
+lemma plain_block (s : ScannerState) (content spaces : String) (fuel ci ie : Nat) :
+    Ok tc (collectPlainScalarLoop s content spaces fuel false ci ie) := by
+  induction fuel generalizing s content spaces with
+  | zero => rw [collectPlainScalarLoop]; exact ok_ok _
+  | succ fuel ih =>
+    rw [collectPlainScalarLoop]
+    simp only [Bool.false_eq_true,ite_false]
+    streamWalk
+    all_goals first | exact ih _ _ _ | apply ok_of_eq (by assumption); apply ih
+
+lemma plain_ok (s : ScannerState) (hf : s.inFlow=false) : Ok tc (scanPlainScalar s) := by
+  unfold scanPlainScalar
+  simp only [hf]
+  refine ok_bind (plain_block _ _ _ _ _ _) fun _ => ok_ok _
 
 instance scanYamlDirective_ok : streamType% scanYamlDirective := by
   intros; unfold scanYamlDirective; streamWalk
@@ -215,11 +224,12 @@ structure Lex (s : ScannerState) (c : Char) : Prop where
   double : c='"' → ∀ e, scanDoubleQuoted s=.error e → StreamQuotes.Remaining e
   single : c='\'' → ∀ e, scanSingleQuoted s=.error e → StreamQuotes.Remaining e
 
-lemma ok_quote {r : Except ScanError ScannerState} (h : ∀ e, r=.error e → StreamQuotes.Remaining e) : Ok tc r := by
+lemma ok_quote {r : Except ScanError ScannerState} (h : ∀ e, r=.error e → StreamQuotes.Remaining e) (hn : ∀ e, r=.error e → e.ctorIdx≠20) : Ok tc r := by
   constructor
   intro e he
   have hh := h e he
-  cases e <;> first | exact True.intro | simp [StreamQuotes.Remaining,ScanError.ctorIdx] at hh
+  have hno := hn e he
+  cases e <;> first | exact True.intro | exact (hno rfl).elim | simp [StreamQuotes.Remaining,ScanError.ctorIdx] at hh
 
 lemma ok_success {r : Except ScanError ScannerState} (h : ∃ t, r=.ok t) : Ok tc r := by
   obtain ⟨t,he⟩ := h
@@ -235,8 +245,16 @@ open L4YAML.CharPredicates
 def Known (s : ScannerState) (c : Char) : Prop :=
   c='|' ∨ c='>' ∨ c='"' ∨ c='\'' ∨ c='&' ∨ c='*' ∨ c='!' ∨ canStartPlainScalarBool c (s.peekAt? 1) s.inFlow=true
 
-lemma content_ok (s : ScannerState) (c : Char) (g : Guard s c) (known : Known s c) (lex : Lex s c)
+structure Aligned (s : ScannerState) (c : Char) : Prop where
+  dq : c='"' → ∀ e, scanDoubleQuoted s=.error e → e.ctorIdx≠20
+  sq : c='\'' → ∀ e, scanSingleQuoted s=.error e → e.ctorIdx≠20
+  plain : s.inFlow=true → canStartPlainScalarBool c (s.peekAt? 1) s.inFlow=true →
+    ∃ t, scanNextToken_dispatchContent s c=.ok t
+
+lemma content_ok (s : ScannerState) (c : Char) (g : Guard s c) (known : Known s c) (lex : Lex s c) (al : Aligned s c)
     (hb : c='|' ∨ c='>' → StreamBlock.Safe s) : Ok tc (scanNextToken_dispatchContent s c) := by
+  by_cases hf : s.inFlow=true ∧ canStartPlainScalarBool c (s.peekAt? 1) s.inFlow=true
+  · exact ok_success (al.plain hf.1 hf.2)
   unfold Known at known
   have hn := g.scalar
   unfold scanNextToken_dispatchContent
@@ -252,8 +270,9 @@ lemma content_ok (s : ScannerState) (c : Char) (g : Guard s c) (known : Known s 
     | exact True.intro
     | (unfold propertyScanErr; rw [(lex.tag (by simp_all)).2]; exact True.intro)
     | (apply ok_err; unfold propertyScanErr; rw [(lex.tag (by simp_all)).2]; exact True.intro)
-    | exact ok_quote (lex.double (by simp_all))
-    | exact ok_quote (lex.single (by simp_all))
+    | exact ok_quote (lex.double (by simp_all)) (al.dq (by simp_all))
+    | exact ok_quote (lex.single (by simp_all)) (al.sq (by simp_all))
+    | exact plain_ok s (by cases hh : s.inFlow <;> simp_all)
     | simp_all
 instance scanNextToken_checkNoPendingDirectives_ok : streamType% scanNextToken_checkNoPendingDirectives := by
   intros; unfold scanNextToken_checkNoPendingDirectives; streamWalk
@@ -309,6 +328,9 @@ lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
       StreamBlock.Safe (if p.allowDirectives then {p with allowDirectives:=false, documentEverStarted:=true} else p))
     (hl : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) →
       Lex (if p.allowDirectives then {p with allowDirectives:=false, documentEverStarted:=true} else p) c)
+    (hal : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) →
+      let t := if p.allowDirectives then {p with allowDirectives:=false, documentEverStarted:=true} else p
+      scanNextToken_dispatchBlockIndicators t c=.ok none → Aligned t c)
     (hD : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) → p.col = 0 → atDocumentEnd p = true →
       Ok tc (scanDocumentEnd p)) : Ok tc (scanNextToken s) := by
   unfold scanNextToken
@@ -352,7 +374,7 @@ lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
         cases b with
         | some => streamWalk
         | none =>
-          have hc := content_ok (tc:=tc) p c gp (hknown s2 c hr hx hfa hba) (hl s2 c hr) (hb s2 c hr)
+          have hc := content_ok (tc:=tc) p c gp (hknown s2 c hr hx hfa hba) (hl s2 c hr) (hal s2 c hr hba) (hb s2 c hr)
           have hadj := ok_success_unit (tc:=tc) (adjacent (p:=p) (hm s2 c hr hx) hba)
           unfold p at hc hadj
           streamWalk

@@ -1,3 +1,4 @@
+import GrammarLayoutSchedule
 import GrammarLicensedKeyProgram
 open L4YAML.Tests.Guards.GrammarLicensedDispatch (SimpleOrdinary)
 open L4YAML L4YAML.Surface L4YAML.Scanner L4YAML.CharPredicates
@@ -17,13 +18,13 @@ open L4YAML.Tests.Guards.RefusalLocal L4YAML.Tests.Guards.GrammarAtomicBoundary
 namespace L4YAML.Tests.Guards.GrammarLayoutKeyProgram
 
 inductive KeyOrdinary : SurfPos → SurfPos → Prop where
-  | simple {q r} : SimpleOrdinary q r → KeyOrdinary q r
+  | simple {q r} : GrammarLayoutSchedule.Indexed (fun _ _ c => c=.blockKey) q r → KeyOrdinary q r
   | seq {q r ev} : TFlowSequence 0 .blockKey q r ev → SafeEnd r → TrailingEnd r → KeyOrdinary q r
   | map {q r ev} : TFlowMapping 0 .blockKey q r ev → SafeEnd r → TrailingEnd r → KeyOrdinary q r
 
 lemma KeyOrdinary.source {q r : SurfPos} (h : KeyOrdinary q r) : Ordinary q r := by
   cases h with
-  | simple h => exact h.source
+  | simple h => exact h.erase.source
   | seq h hs ht => exact .flowSeq h rfl hs ht
   | map h hs ht => exact .flowMap h rfl hs ht
 
@@ -80,9 +81,9 @@ lemma key_content_program {q r : SurfPos} {ev : List Event}
   | flowMap _ _ _ _ _ h =>
     exact key_single (.ordinary (.map h hs (keyfollow_trailing hf)) (flowMapping_line h (.inl rfl)))
   | singleQ _ _ _ _ h =>
-    exact key_single (.ordinary (.simple (.singleQuote h (safeSingle h hs) (keyfollow_trailing hf))) (single (.inl rfl) h))
+    exact key_single (.ordinary (.simple (.singleQuote rfl h (safeSingle h hs) (keyfollow_trailing hf))) (single (.inl rfl) h))
   | doubleQ _ _ _ _ h =>
-    exact key_single (.ordinary (.simple (.doubleQuote h (keyfollow_trailing hf))) (double (.inl rfl) h))
+    exact key_single (.ordinary (.simple (.doubleQuote rfl h (keyfollow_trailing hf))) (double (.inl rfl) h))
 
 lemma key_flow_program {q r : SurfPos} {ev : List Event}
     (h : TFlowNode 0 .blockKey q r ev) (hf : KeyFollow r) : KeyProgram q r := by

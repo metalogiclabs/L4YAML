@@ -1,3 +1,4 @@
+import StreamPlainFloor
 import StreamFusion
 import StreamIndicators
 import StreamTag
@@ -544,7 +545,7 @@ def Pending (s : ScannerState) : Prop :=
 
 theorem step_split {i : String} {s : ScannerState} {e : ScanError}
     (hm : Member i) (path : ScanPrefix i s) (he : scanNextToken s=.error e) :
-    e.ctorIdx ∉ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 24, 32, 34, 35, 38, 40, 44, 45, 46] ∧ (e.ctorIdx=22 → Pending s) := by
+    e.ctorIdx ∉ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 20, 21, 23, 24, 32, 34, 35, 38, 40, 44, 45, 46] ∧ (e.ctorIdx=22 → Pending s) := by
   by_cases bad : Pending s
   · obtain ⟨p,c,hp,hd,ha,hv⟩ := bad
     obtain ⟨v,hv⟩ := Option.isSome_iff_exists.mp hv
@@ -568,13 +569,15 @@ theorem step_split {i : String} {s : ScannerState} {e : ScanError}
     (fun _ _ => known hm path he)
     (fun _ _ => StreamIndicators.clear hm path he)
     (fun _ _ => guard hm path) (fun _ _ => allow_guard hm path) (fun _ _ hp h => by subst_vars; exact fun _ => DirectiveLine.line_38 hm.1 path hp)
-    (fun _ _ => block_guard hm path) (fun _ _ => lex hm path) (fun _ _ _ _ _ => inferInstance)).ok e he
+    (fun _ _ => block_guard hm path) (fun _ _ => lex hm path)
+    (fun _ _ hp hba => ⟨(StreamQuoteFloor.quotes hm path hp).1,(StreamQuoteFloor.quotes hm path hp).2,
+      fun hf => StreamPlainFloor.flow_plain hm path hp hf hba⟩) (fun _ _ _ _ _ => inferInstance)).ok e he
   cases e <;> first | exact h.elim | simp [ScanError.ctorIdx]
   all_goals cases h
 
 theorem step {i : String} {s : ScannerState} {e : ScanError}
     (hm : Member i) (path : ScanPrefix i s) (he : scanNextToken s=.error e) :
-    e.ctorIdx ∉ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 24, 32, 34, 35, 38, 40, 44, 45, 46] := by
+    e.ctorIdx ∉ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 20, 21, 23, 24, 32, 34, 35, 38, 40, 44, 45, 46] := by
   exact (step_split hm path he).1
 
 open L4YAML.Tests.Guards.IffGapCensus
@@ -594,7 +597,7 @@ lemma end_support {i : String} {s : ScannerState} {e : ScanError}
     split at hv
     · cases hv; exact .inl rfl
     · cases hv
-theorem paid (k : Nat) (hk : k ∈ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 24, 32, 34, 35, 38, 40, 44, 45, 46]) : ScansAt k := by
+theorem paid (k : Nat) (hk : k ∈ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 20, 21, 23, 24, 32, 34, 35, 38, 40, 44, 45, 46]) : ScansAt k := by
   intro i e hr he hm
   obtain ⟨s,path,hx⟩ := refusal_local hr
   rcases hx with hx|⟨hn,hx⟩
@@ -620,6 +623,7 @@ theorem scansAt14 : ScansAt 14 := paid 14 (by decide)
 theorem scansAt16 : ScansAt 16 := paid 16 (by decide)
 theorem scansAt17 : ScansAt 17 := paid 17 (by decide)
 theorem scansAt18 : ScansAt 18 := paid 18 (by decide)
+theorem scansAt20 : ScansAt 20 := paid 20 (by decide)
 theorem scansAt21 : ScansAt 21 := paid 21 (by decide)
 theorem scansAt23 : ScansAt 23 := paid 23 (by decide)
 theorem scansAt44 : ScansAt 44 := paid 44 (by decide)

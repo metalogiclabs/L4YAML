@@ -59,7 +59,7 @@ theorem step_scheduled_key {i : String} {s t : ScannerState} {b e : SurfPos} {A 
     | ordinary ho hsp =>
       cases ho with
       | simple ho =>
-        obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp ho hs
+        obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp ho.erase hs
         exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail
       | seq h he ht =>
         obtain ⟨hcut,henv,hpark⟩ := enter_key_collection path hba hmode hlin (.seq h rfl he ht) hs
@@ -85,7 +85,7 @@ theorem step_scheduled_productive {i : String} {s t : ScannerState} {b e : SurfP
   | ordinary ho =>
     cases ho with
     | simple ho =>
-      obtain ⟨p,c,hp,hc,hd,hct,_,_⟩ := simple_ordinary_receipt path hb ho hs
+      obtain ⟨p,c,hp,hc,hd,hct,_,_⟩ := simple_ordinary_receipt path hb ho.erase hs
       exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail
     | seq ha hc h he ht =>
       obtain ⟨hcut,henv⟩ := enter_collection path hb (.seq h rfl he ht) hs

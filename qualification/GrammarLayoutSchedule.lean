@@ -34,8 +34,27 @@ lemma ready_comments {q r : SurfPos} (hc : SSLComments q r) (hcol : 0<q.col) :
 
 /-- Each flow value carries the actual owner whose native state grants
 its floor. A simple token does not create an active collection. -/
+inductive Indexed (P : SurfPos → Nat → YamlContext → Prop) : SurfPos → SurfPos → Prop where
+  | tag {q r} : SCNsTagProperty q r → TagStop r → Indexed P q r
+  | anchor {q r} : SCNsAnchorProperty q r → Indexed P q r
+  | alias {q r} : SCNsAliasNode q r → TrailingEnd r → Indexed P q r
+  | singleQuote {n c q r} : P q n c → SCSingleQuoted n c q r → NotQuote r → TrailingEnd r → Indexed P q r
+  | doubleQuote {n c q r} : P q n c → SCDoubleQuoted n c q r → TrailingEnd r → Indexed P q r
+
+lemma Indexed.erase {P : SurfPos → Nat → YamlContext → Prop} {q r : SurfPos}
+    (h : Indexed P q r) : SimpleOrdinary q r := by
+  cases h with
+  | tag h hs => exact .tag h hs
+  | anchor h => exact .anchor h
+  | alias h hs => exact .alias h hs
+  | singleQuote _ h hs ht => exact .singleQuote h hs ht
+  | doubleQuote _ h ht => exact .doubleQuote h ht
+
+def Owned (A : Warrant) (q : SurfPos) (n : Nat) (_ : YamlContext) :=
+  ∃ o, A o ∧ Custody o q ∧ n=o.floor
+
 inductive ValueOrdinary (A : Warrant) : SurfPos → SurfPos → Prop where
-  | simple {q r} : SimpleOrdinary q r → ValueOrdinary A q r
+  | simple {q r} : Indexed (Owned A) q r → ValueOrdinary A q r
   | seq {o q r ev} : A o → Custody o q → TFlowSequence o.floor .flowOut q r ev →
       SafeEnd r → TrailingEnd r → ValueOrdinary A q r
   | map {o q r ev} : A o → Custody o q → TFlowMapping o.floor .flowOut q r ev →
@@ -43,7 +62,7 @@ inductive ValueOrdinary (A : Warrant) : SurfPos → SurfPos → Prop where
 
 lemma ValueOrdinary.source {A : Warrant} {q r : SurfPos} (h : ValueOrdinary A q r) : Ordinary q r := by
   cases h with
-  | simple h => exact h.source
+  | simple h => exact h.erase.source
   | seq _ _ h hs ht => exact .flowSeq h rfl hs ht
   | map _ _ h hs ht => exact .flowMap h rfl hs ht
 
@@ -161,10 +180,10 @@ lemma content' {A : Warrant} {m : Option SurfPos} {o : Owner} {q r e : SurfPos} 
     refine ⟨.ordinary (.map ha hcu h (safeComments hc) (sslcomments_trailing hc)),?_⟩
     cases h <;> (have hh := glit_col (show GLit '}' _ r from by assumption); omega)
   | singleQ _ _ _ _ h =>
-    refine ⟨.ordinary (.simple (.singleQuote h (safeSingle h (safeComments hc)) (sslcomments_trailing hc))),?_⟩
+    refine ⟨.ordinary (.simple (.singleQuote ⟨_,ha,hcu,rfl⟩ h (safeSingle h (safeComments hc)) (sslcomments_trailing hc))),?_⟩
     cases h; rename_i hclose; cases hclose; simp
   | doubleQ _ _ _ _ h =>
-    refine ⟨.ordinary (.simple (.doubleQuote h (sslcomments_trailing hc))),?_⟩
+    refine ⟨.ordinary (.simple (.doubleQuote ⟨_,ha,hcu,rfl⟩ h (sslcomments_trailing hc))),?_⟩
     cases h; rename_i hclose; cases hclose; simp
 
 lemma value' {A : Warrant} {m : Option SurfPos} {o : Owner} {q r e : SurfPos} {ev : List Event}
