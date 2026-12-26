@@ -21,3 +21,22 @@ def main : IO Unit := do
                 hits := hits+1
                 if hits ≤ 30 then IO.println s!"candidate {e.ctorIdx} {repr i}"
   IO.println s!"cases={count} rejected={refs.foldl (·+·) 0} byIndex={refs} candidates={hits}"
+  -- Calibration: remove just the outer close. Count actual constructor 33
+  -- and require that the mirror sees a well-formed positive control.
+  let mut pos := 0
+  let mut neg := 0
+  let mut falseHit := 0
+  for pre in ["",": ","- ","a: ","--- ","&a ","!t ","? k\n: "] do
+    for (l,r) in [("[","]"),("{","}"),("[{","}]"),("{[","]}")] do
+      for x in ["","x","[]","{}","[[]]","a: b","\"}\"","']'","!t []","&a {}","a\n\t#\n   "] do
+        let ok := pre++l++x++r
+        let cut := pre++l++x++(r.dropEnd 1).toString
+        let rows := traces ok
+        if !rows.isEmpty && rows.all wf && (scan ok).isOk then pos := pos+1
+        if let .error e := scan cut then
+          if e.ctorIdx == 33 then
+            neg := neg+1
+            let bad := traces cut
+            if !bad.isEmpty && bad.all wf then falseHit := falseHit+1
+  IO.println s!"controls=352 positive={pos} truncated33={neg} candidates33={falseHit}"
+  if neg == 0 || pos == 0 || falseHit != 0 || hits != 0 then throw (IO.userError "inspect candidates")

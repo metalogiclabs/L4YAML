@@ -1,3 +1,5 @@
+import ReturnProperty
+import ReturnEntry
 import ReturnLaw
 import ReturnQuote
 import Section77Residual
@@ -30,23 +32,24 @@ lemma covered {i : String} {s p t : ScannerState} {c : Char} {e : SurfPos}
     (path : ScanPrefix i s) (hf : s.inFlow=true) (ht : OwnedUntil i s e)
     (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hn : scanNextToken s=.ok (some t))
-    (hc : Indicator s p c ∨ QuoteChar c ∨ Selected i s p c e) : OwnedUntil i t e := by
-  rcases hc with hi | hq | ⟨b,n,src,hd,ha,hb,hi,hplain⟩
+    (hc : Indicator s p c ∨ QuoteChar c ∨ ReturnProperty.Head c ∨ Selected i s p c e) : OwnedUntil i t e := by
+  rcases hc with hi | hq | hprop | ⟨b,n,src,hd,ha,hb,hi,hplain⟩
   · obtain ⟨u,hr,_,hu⟩ := GrammarOwnedDispatchUntil.accept_indicator_until path ht hf hp hi
       (ReturnQuote.passed_floor hf hp hn)
     rw [hr.run] at hn
     cases hn
     exact hu
   · exact ReturnQuote.quote_step path hf ht hp hq hn
+  · exact ReturnProperty.property_step path hf ht hp hprop hn
   · obtain ⟨u,_,hr,hu,_⟩ := replay_selected path hf hp src hd ha hb hi hplain
     rw [hr.run] at hn
     cases hn
     exact hu
 
 inductive Loss (i : String) (s p t : ScannerState) (c : Char) : Prop where
-  | enter : s.flowLevel=0 → (c='[' ∨ c='{') → Loss i s p t c
+  | enter : s.flowLevel=0 → (c='[' ∨ c='{') → ¬ ReturnEntry.Window i s → Loss i s p t c
   | inside (e : SurfPos) : s.inFlow=true → OwnedUntil i s e →
-      ¬ Indicator s p c → ¬ QuoteChar c → ¬ Selected i s p c e → Loss i s p t c
+      ¬ Indicator s p c → ¬ QuoteChar c → ¬ ReturnProperty.Head c → ¬ Selected i s p c e → Loss i s p t c
 
 /- The first loss is a constructive localization of the remaining proof
    work. It does not assume that any such loss is a grammar defect. -/
@@ -60,15 +63,17 @@ lemma classify {i : String} {s p t : ScannerState} {c : Char}
     BreakAt i s p t c := by
   refine ⟨path,hp,hn,ht,?_⟩
   by_cases hz : s.flowLevel=0
-  · apply Loss.enter hz
-    by_contra h
-    exact ht (.inl ((return_law hp hn).mpr (.inl ⟨hz,fun a => h (.inl a),fun a => h (.inr a)⟩)))
+  · have hc : c='[' ∨ c='{' := by
+      apply Classical.byContradiction
+      intro h
+      exact ht (.inl ((return_law hp hn).mpr (.inl ⟨hz,fun a => h (.inl a),fun a => h (.inr a)⟩)))
+    exact .enter hz hc (fun hw => ht (.inr (ReturnEntry.enter path hz hp hn hc hw)))
   · obtain ⟨e,he⟩ := hs.resolve_left hz
     have hf : s.inFlow=true := by simp [ScannerState.inFlow]; omega
-    have hn' : ¬ (Indicator s p c ∨ QuoteChar c ∨ Selected i s p c e) :=
+    have hn' : ¬ (Indicator s p c ∨ QuoteChar c ∨ ReturnProperty.Head c ∨ Selected i s p c e) :=
       fun h => ht (.inr ⟨e,covered path hf he hp hn h⟩)
     exact .inside e hf he (fun h => hn' (.inl h)) (fun h => hn' (.inr (.inl h)))
-      (fun h => hn' (.inr (.inr h)))
+      (fun h => hn' (.inr (.inr (.inl h)))) (fun h => hn' (.inr (.inr (.inr h))))
 
 lemma prefix_or_loss {i : String} {s : ScannerState} (path : ScanPrefix i s) :
     Active i s ∨ ∃ a p t c, BreakAt i a p t c := by
