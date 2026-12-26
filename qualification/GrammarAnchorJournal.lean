@@ -1,4 +1,5 @@
 import GrammarSemanticTape
+import GrammarNativeLanding
 import L4YAML.Proofs.Production.Acceptance.Properties
 import L4YAML.Proofs.Scanner.AnchorReplay
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
@@ -227,6 +228,54 @@ lemma covered_source_anchor {s p t : ScannerState} {q r : SurfPos} {env : Env}
   rw [h.2,he]
   exact covered_push ha ((dispatch_amp_exact (adOf p) t hd.2.2).trans
     (congrArg (fun arr => arr.push (nativeName (adOf p))) (prepared_anchors hp)))
+
+open L4YAML.Tests.Guards.OwedHere (land_skip)
+open L4YAML.Tests.Guards.GrammarNativeLanding (prep_noncomment_stop)
+open L4YAML.Tests.Guards.OwedHere (surf_of_corr)
+open L4YAML.Tests.Guards.GrammarTapeAlias (native_alias_dispatch dispatch_alias_receipt)
+open L4YAML.Tests.Guards.GrammarTapeAnchor (native_anchor_dispatch dispatch_anchor_receipt)
+
+/-- For a reached native state, a remaining original source event tape
+and well-formed suffix, with the source anchors covered by the register. -/
+def SemanticCut (i : String) (s : ScannerState) : Prop :=
+  ∃ q col env ev, skipSep q=skipSep (surf i s) ∧
+    Tape q ⟨[],col⟩ s.flowStack.toList.reverse [] ev ∧
+    WellFormedFrom env ev ∧ AnchorsCovered env s
+
+lemma source_landing {i : String} {s p : ScannerState} {q : SurfPos} {c : Char}
+    (path : ScanPrefix i s) (hq : skipSep q=skipSep (surf i s))
+    (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hhash : c ≠ '#') :
+    ScannerSurfCorr p (skipSep q) ∧ (skipSep q).chars.head?=some c := by
+  obtain ⟨sp,hs⟩ := corr_of_prefix path
+  obtain ⟨landing,hcl,hskip⟩ := land_skip hs hp
+  have hpk := preprocess_peek_eq s p c hp
+  have hhead := (peek_eq_head_of_corr hcl).symm.trans hpk
+  have he : skipSep q=landing := by
+    rw [hq,surf_of_corr (prefix_input path) hs,hskip,prep_noncomment_stop hp hcl hhash]
+  rw [he]
+  exact ⟨hcl,hhead⟩
+
+/-- The alias case of the universal refusal argument, once the semantic
+cut has been transported through the native prefix. -/
+theorem alias_guard_of_cut {i : String} {s p : ScannerState}
+    (path : ScanPrefix i s) (ht : SemanticCut i s)
+    (hp : scanNextToken_preprocess s=.ok (some (p,'*'))) :
+    (adOf p).definedAnchors.any (· == nativeName (adOf p))=true := by
+  obtain ⟨q,col,env,ev,hq,ht,hw,ha⟩ := ht
+  obtain ⟨hc,hh⟩ := source_landing path hq hp (by decide)
+  rcases tape_seek_alias ht rfl hh with ⟨_,he,_⟩|⟨r,bef,aft,he,hv,hd,hr⟩
+  · have hbad := congrArg (fun v : SurfPos => v.chars.head?) he
+    have heq : (skipSep q).chars.head?=none := by rw [←he]; rfl
+    rw [hh] at heq
+    contradiction
+  · have hcorr := L4YAML.Proofs.StreamAccum.corr_of_allowDirectives_update hc
+    have hn := (name_alias_event hcorr hd).1
+    rw [he,hn] at hw
+    have hw' := wf_tail (before:=bef) (after:=.useAlias (nativeName (adOf p)) :: aft) (by simpa [List.append_assoc] using hw)
+    have ha' := covered_virtual ha hv
+    exact alias_guard_of_covered_source hp hc ⟨hd,hn.symm⟩ hw' ha'
+
+#print axioms alias_guard_of_cut
 
 #print axioms covered_source_anchor
 #print axioms wf_tail
