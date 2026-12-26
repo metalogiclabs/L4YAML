@@ -102,8 +102,8 @@ theorem ready_collection {i : String} {s z : ScannerState} {A : Warrant} {b e r 
 
 lemma Run.ordinary {A : Warrant} {q r : SurfPos} (h : Ordinary q r) : LocalPlan A q r := by
   refine ⟨ordinary_suffix h,?_⟩
-  intro i s z b e rt doc pos hb gate _ hend
-  obtain ⟨_,hs,ht⟩ := rt.next hb.depth (.source doc pos hend hb (.ordinary h)) (gate.gate (productive_sepStop (A:=A) (.ordinary h)))
+  intro i s z b e rt doc pos hb gate _ _ _ hend
+  obtain ⟨_,hs,ht⟩ := rt.next hb.depth (.source doc pos hend hb (.ordinary h) (.inr (.inl h))) (gate.gate (productive_sepStop (A:=A) (.ordinary h)))
   have hi := advance_body_inside rt.path pos hs
   rcases ordinary_cases h with h|h
   · exact ⟨_,ht,.inr hi,ready_simple rt.path hb h hs⟩
@@ -112,11 +112,11 @@ lemma Run.ordinary {A : Warrant} {q r : SurfPos} (h : Ordinary q r) : LocalPlan 
 
 lemma Run.dash {A : Warrant} {q r : SurfPos}
     (hl : GLit '-' q r) (hb : blankHead r.chars=true) :
-    Run A (add A (.sequence q)) q r .ready .armed := by
+    Run A (add A (.sequence q)) q r .entry .armed := by
   refine ⟨glit_suffix hl,?_⟩
-  intro i s z b e rt doc pos h gate _ hend
+  intro i s z b e rt doc pos h gate _ _ hm hend
   have path := rt.path
-  obtain ⟨t,hs,ht⟩ := rt.next h.depth (.source doc pos hend h (.dash hl hb)) (gate.gate (productive_sepStop (A:=A) (.dash hl hb)))
+  obtain ⟨t,hs,ht⟩ := rt.next h.depth (.source doc pos hend h (.dash hl hb) (.inr (.inr (.inr (by cases hl; simp))))) (gate.gate (productive_sepStop (A:=A) (.dash hl hb)))
   refine ⟨_,ht,advance_body path pos hs,?_⟩
   obtain ⟨p,c,hp,hc,hh⟩ := productive_native_landing path h (.dash hl hb) hs
   have hq : q.chars='-'::r.chars := by cases hl; rfl
@@ -125,15 +125,15 @@ lemma Run.dash {A : Warrant} {q r : SurfPos}
   have hpk : (adOf p).peek?=some '-' := by rw [adOf_peek]; exact preprocess_peek_eq s p '-' hp
   obtain ⟨_,hl',hr⟩ := L4YAML.Proofs.StructureProduction.scanBlockEntry_prod _ _ (ad_corr hc) hpk _ (dispatch_dash h.depth hp hs hc hq hb)
   rw [glit_det hl' hl] at hr
-  exact ⟨run_dash_atom path h hp hs hc hl (dispatch_dash h.depth hp hs hc hq hb), clean_corr hr, scanBlockEntry_simpleKeyAllowed (dispatch_dash h.depth hp hs hc hq hb)⟩
+  exact ⟨run_dash_atom path h hp hs hc hl (dispatch_dash h.depth hp hs hc hq hb), clean_corr hr, scanBlockEntry_simpleKeyAllowed (dispatch_dash h.depth hp hs hc hq hb),lit_place hm.2 hl⟩
 
 lemma Run.question {A : Warrant} {q r : SurfPos}
     (hl : GLit '?' q r) (hb : BlockQuestionAt r) :
-    Run A (add A (.explicitKey q)) q r .ready .armed := by
+    Run A (add A (.explicitKey q)) q r .entry .armed := by
   refine ⟨glit_suffix hl,?_⟩
-  intro i s z b e rt doc pos h gate _ hend
+  intro i s z b e rt doc pos h gate _ _ hm hend
   have path := rt.path
-  obtain ⟨t,hs,ht⟩ := rt.next h.depth (.source doc pos hend h (.question hl hb)) (gate.gate (productive_sepStop (A:=A) (.question hl hb)))
+  obtain ⟨t,hs,ht⟩ := rt.next h.depth (.source doc pos hend h (.question hl hb) (.inr (.inr (.inr (by cases hl; simp))))) (gate.gate (productive_sepStop (A:=A) (.question hl hb)))
   refine ⟨_,ht,advance_body path pos hs,?_⟩
   obtain ⟨p,c,hp,hc,hh⟩ := productive_native_landing path h (.question hl hb) hs
   have hq : q.chars='?'::r.chars := by cases hl; rfl
@@ -143,7 +143,7 @@ lemma Run.question {A : Warrant} {q r : SurfPos}
   have hpk : (adOf p).peek?=some '?' := by rw [adOf_peek]; exact preprocess_peek_eq s p '?' hp
   obtain ⟨_,hl',hr⟩ := L4YAML.Proofs.StructureProduction.scanKey_prod _ _ (ad_corr hc) hpk _ (dispatch_question h.depth hp hs hc hq hblank)
   rw [glit_det hl' hl] at hr
-  exact ⟨run_question_atom path h hp hs hc hl (dispatch_question h.depth hp hs hc hq hblank), clean_corr hr, scanKey_simpleKeyAllowed (dispatch_question h.depth hp hs hc hq hblank)⟩
+  exact ⟨run_question_atom path h hp hs hc hl (dispatch_question h.depth hp hs hc hq hblank), clean_corr hr, scanKey_simpleKeyAllowed (dispatch_question h.depth hp hs hc hq hblank),lit_place hm.2 hl⟩
 
 lemma Run.literal {A : Warrant} {o : Owner} {q r : SurfPos}
     (ha : A o) (hc : Custody o q)
@@ -151,9 +151,9 @@ lemma Run.literal {A : Warrant} {o : Owner} {q r : SurfPos}
     :
     LocalPlan A q r := by
   refine ⟨sclLiteral_suffix hg,?_⟩
-  intro i s z b e rt doc pos h gate _ hend
+  intro i s z b e rt doc pos h gate _ _ _ hend
   have path := rt.path
-  obtain ⟨t,hs,ht⟩ := rt.next h.depth (.source doc pos hend h (.literal ha hc hg hsrc)) (gate.gate (productive_sepStop (A:=A) (.literal ha hc hg hsrc)))
+  obtain ⟨t,hs,ht⟩ := rt.next h.depth (.source doc pos hend h (.literal ha hc hg hsrc) (.inr (.inr (.inr (by cases hg; simp))))) (gate.gate (productive_sepStop (A:=A) (.literal ha hc hg hsrc)))
   refine ⟨_,ht,advance_body path pos hs,?_⟩
   obtain ⟨p,c,hp,hcorr,hh⟩ := productive_native_landing path h (.literal ha hc hg hsrc) hs
   have hq : q.chars.head?=some '|' := by cases hg; rfl
@@ -174,9 +174,9 @@ lemma Run.folded {A : Warrant} {o : Owner} {q r : SurfPos}
     :
     LocalPlan A q r := by
   refine ⟨sclFolded_suffix hg,?_⟩
-  intro i s z b e rt doc pos h gate _ hend
+  intro i s z b e rt doc pos h gate _ _ _ hend
   have path := rt.path
-  obtain ⟨t,hs,ht⟩ := rt.next h.depth (.source doc pos hend h (.folded ha hc hg hsrc)) (gate.gate (productive_sepStop (A:=A) (.folded ha hc hg hsrc)))
+  obtain ⟨t,hs,ht⟩ := rt.next h.depth (.source doc pos hend h (.folded ha hc hg hsrc) (.inr (.inr (.inr (by cases hg; simp))))) (gate.gate (productive_sepStop (A:=A) (.folded ha hc hg hsrc)))
   refine ⟨_,ht,advance_body path pos hs,?_⟩
   obtain ⟨p,c,hp,hcorr,hh⟩ := productive_native_landing path h (.folded ha hc hg hsrc) hs
   have hq : q.chars.head?=some '>' := by cases hg; rfl
@@ -196,11 +196,12 @@ lemma direct {A : Warrant} {q r : SurfPos} (hl : GLit ':' q r) (hc : colonAt q=t
     Run A (add A (.explicitValue q)) q r .entry .armed ∧ Run A (add A (.emptyValue q)) q r .entry .armed := by
   constructor <;> refine ⟨glit_suffix hl,?_⟩
   all_goals
-    intro i s z b e rt doc pos hb gate hm hend
-    obtain ⟨_,hs,ht⟩ := rt.next hb.depth (.source doc pos hend hb (.explicitColon hl hc)) (gate.gate (productive_sepStop (A:=A) (.explicitColon hl hc)))
+    intro i s z b e rt doc pos hb gate _ _ hm hend
+    have fresh := Entry.fresh hm.1 rt.path ((skipSep_stop (lit_sepStop hl (by decide))).symm.trans hb.aligned) (by cases hl; simp)
+    obtain ⟨_,hs,ht⟩ := rt.next hb.depth (.source doc pos hend hb (.explicitColon hl hc) (.inl ⟨hm.2,key_line (.fresh rfl fresh) hb.depth (.refl _)⟩)) (gate.gate (productive_sepStop (A:=A) (.explicitColon hl hc)))
     obtain ⟨p,hp,hcorr,hd⟩ := actual_colon_receipt rt.path hb hl hc hs
-    have hh := run_effective_direct_colon rt.path hb hp hs hcorr hl hd (Entry.direct hm rt.path hb hl hp hcorr)
-    refine ⟨_,ht,advance_body rt.path pos hs,?_,clean_colon hcorr hl hd,scanValue_simpleKeyAllowed hd⟩
+    have hh := run_effective_direct_colon rt.path hb hp hs hcorr hl hd (Entry.direct hm.1 rt.path hb hl hp hcorr)
+    refine ⟨_,ht,advance_body rt.path pos hs,?_,clean_colon hcorr hl hd,scanValue_simpleKeyAllowed hd,lit_place hm.2 hl⟩
     first | exact hh.1 | exact hh.2
 
 open L4YAML L4YAML.Surface L4YAML.Scanner L4YAML.CharPredicates
@@ -263,8 +264,8 @@ lemma Run.nodePlain {A : Warrant} {o : Owner} {q r f : SurfPos} (ha : A o) (hc :
     (hg : SNsPlainMultiLine o.floor .flowOut q r) (hcomment : SSLComments r f)
     (hfollow : OwnerFollow o.floor f) : LocalPlan A q r := by
   refine ⟨snsPlainMultiLine_suffix hg,?_⟩
-  intro i s z b e rt doc pos hb gate _ hend
-  obtain ⟨_,hs,ht⟩ := rt.next hb.depth (.source doc pos hend hb (.nodePlain ha hc hg hcomment hfollow)) (gate.gate (productive_sepStop (A:=A) (.nodePlain ha hc hg hcomment hfollow)))
+  intro i s z b e rt doc pos hb gate _ _ _ hend
+  obtain ⟨_,hs,ht⟩ := rt.next hb.depth (.source doc pos hend hb (.nodePlain ha hc hg hcomment hfollow) (.inr (.inr (.inl ⟨_,hg⟩)))) (gate.gate (productive_sepStop (A:=A) (.nodePlain ha hc hg hcomment hfollow)))
   obtain ⟨p,c,hp,hcorr,hh⟩ := productive_native_landing rt.path hb (.nodePlain ha hc hg hcomment hfollow) hs
   have hq := (skipSep_stop (plain_multi_sepStop hg)).symm.trans hb.aligned
   have hfree := body_free rt.path doc pos hp hcorr hq (plain_multi_strict hg) hend

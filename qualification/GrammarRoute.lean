@@ -1,4 +1,4 @@
-import GrammarEntryMeasure
+import StreamMarker
 open L4YAML L4YAML.Surface L4YAML.Scanner L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
@@ -15,7 +15,26 @@ open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedHere L4YAML.Tests
 open L4YAML.Tests.Guards.GrammarLicensedBodyCursor L4YAML.Tests.Guards.GrammarEntryMeasure
 open L4YAML.Tests.Guards.GrammarBlockCustody (Segment)
 open L4YAML.Proofs.PreprocessIndentStable
+open L4YAML.Tests.Guards.StreamMarker
 namespace L4YAML.Tests.Guards.GrammarRoute
+
+def KeyLine (s : ScannerState) (q : SurfPos) :=
+  ∀ p, scanNextToken_preprocess s=.ok (some (p,':')) → ScannerSurfCorr p q → p.simpleKey.pos.line=p.line
+
+lemma key_line {s : ScannerState} {key q : SurfPos} (hm : KeyMode s key q) (hz : s.flowLevel=0)
+    (hl : LineSpan key q) : KeyLine s q := by
+  intro p hp hc
+  exact reservation_line_of_oneLine (mode_prepare hm hz hp hc hl).line hc hl.suffix.length_le hl.keyLine
+
+def Place (s : ScannerState) (b q r : SurfPos) := (Within b q ∧ KeyLine s q) ∨ Ordinary q r ∨ (∃ n, SNsPlainMultiLine n .flowOut q r) ∨ q.chars.head?≠some ':'
+
+lemma transport {b q r : SurfPos} (h : Within b q) (he : q.col+q.chars.length=r.col+r.chars.length) : Within b r := by
+  unfold Within at *; rwa [←he]
+
+lemma lit_place {b q r : SurfPos} {c : Char} (h : Within b q) (hl : GLit c q r) : Within b r := by
+  apply transport h
+  cases hl; simp; omega
+
 
 
 /-- Every native prefix has an original producer, even if the next step fails. -/
@@ -25,7 +44,7 @@ inductive Outside (i : String) (s : ScannerState) : Prop where
   | start {q r} : skipSep q=skipSep (surf i s) → SCDirectivesEnd q r → Outside i s
   | finish {q r} : skipSep q=skipSep (surf i s) → SCDocumentEnd q r → Outside i s
   | source {A B q r b e} : DocumentWindow i b e → InBody i s b → e.chars.length≤r.chars.length →
-      AtBoundary i s A q → Productive A B q r → Outside i s
+      AtBoundary i s A q → Productive A B q r → Place s b q r → Outside i s
 
 def Inside (i : String) (s : ScannerState) :=
   ∃ b e r, DocumentWindow i b e ∧ (skipSep (surf i s)).chars.length<b.chars.length ∧
@@ -114,66 +133,71 @@ lemma Route.next {i : String} {s z : ScannerState} (h : Route i s z) (hz : s.flo
 inductive Mode where
   | ready | entry | armed
 
-def Needs (m : Mode) (i : String) (s : ScannerState) (q : SurfPos) := match m with
+def Needs (m : Mode) (b : SurfPos) (i : String) (s : ScannerState) (q : SurfPos) := match m with
   | .ready => Ready i s q
-  | .entry => Entry i s q
-  | .armed => s.simpleKeyAllowed=true
+  | .entry => Entry i s q ∧ Within b q
+  | .armed => s.simpleKeyAllowed=true ∧ Within b q
 
 def Arrive (i : String) (z : ScannerState) (b : SurfPos) (A : Warrant) (r : SurfPos) (m : Mode) :=
-  ∃ u, Route i u z ∧ InBody i u b ∧ AtBoundary i u A r ∧ Clean u r ∧ Needs m i u r
+  ∃ u, Route i u z ∧ InBody i u b ∧ AtBoundary i u A r ∧ Clean u r ∧ Needs m b i u r
 
 structure Run (A B : Warrant) (q r : SurfPos) (x y : Mode) : Prop where
   sub : r.chars <:+ q.chars
   go : ∀ {i s z b e}, Route i s z → DocumentWindow i b e → InBody i s b →
-    AtBoundary i s A q → Clean s q → Needs x i s q → e.chars.length≤r.chars.length → Arrive i z b B r y
+    AtBoundary i s A q → Clean s q → Base b → q.chars.length≤b.chars.length → Needs x b i s q → e.chars.length≤r.chars.length → Arrive i z b B r y
 
 abbrev LocalPlan (A : Warrant) (q r : SurfPos) := Run A A q r .ready .ready
 
 lemma join {A B C : Warrant} {q r f : SurfPos} {x y w : Mode}
     (h : Run A B q r x y) (h' : Run B C r f y w) : Run A C q f x w := by
   refine ⟨h'.sub.trans h.sub,?_⟩
-  intro i s z b e route doc pos hb gate hm hend
-  obtain ⟨_,rt,pt,ht,gt,mt⟩ := h.go route doc pos hb gate hm (Nat.le_trans hend h'.sub.length_le)
-  exact h'.go rt doc pt ht gt mt hend
+  intro i s z b e route doc pos hb gate base sub hm hend
+  obtain ⟨_,rt,pt,ht,gt,mt⟩ := h.go route doc pos hb gate base sub hm (Nat.le_trans hend h'.sub.length_le)
+  exact h'.go rt doc pt ht gt base (Nat.le_trans h.sub.length_le sub) mt hend
 
 lemma use_producer {A : Warrant} {o : Owner} {q r f : SurfPos} {x : Mode}
     (hp : Run A (add A o) q r x .armed) (hk : Run (add A o) (add A o) r f .armed .ready) :
     Run A A q f x .ready := by
   have h := join hp hk
   refine ⟨h.sub,?_⟩
-  intro i s z b e route doc pos hb gate hm hend
-  obtain ⟨_,rt,pt,ht,gt,mt⟩ := h.go route doc pos hb gate hm hend
+  intro i s z b e route doc pos hb gate base sub hm hend
+  obtain ⟨_,rt,pt,ht,gt,mt⟩ := h.go route doc pos hb gate base sub hm hend
   exact ⟨_,rt,pt,ht.release (fun _ h => .inl h),gt,mt⟩
 
 lemma armed {A : Warrant} {q r : SurfPos} (h : LocalPlan A q r) : Run A A q r .armed .ready :=
-  ⟨h.sub,fun route doc pos hb gate hm => h.go route doc pos hb gate (.inl hm)⟩
+  ⟨h.sub,fun route doc pos hb gate base sub hm => h.go route doc pos hb gate base sub (.inl hm.1)⟩
 
 lemma enter {A : Warrant} {q r : SurfPos} (h : LocalPlan A q r) : Run A A q r .entry .ready :=
   by
     refine ⟨h.sub,?_⟩
-    intro i s z b e rt doc pos hb gate hm
-    change Entry i s q at hm
-    exact h.go rt doc pos hb gate (hm.imp_right (fun hl => by omega))
+    intro i s z b e rt doc pos hb gate base sub hm
+    obtain ⟨hm,_⟩ := hm
+    exact h.go rt doc pos hb gate base sub (hm.imp_right (fun hl => by omega))
 
 lemma Run.nil {A : Warrant} {q : SurfPos} : LocalPlan A q q :=
-  ⟨List.suffix_refl _,fun route _ pos hb gate hm _ => ⟨_,route,pos,hb,gate,hm⟩⟩
+  ⟨List.suffix_refl _,fun route _ pos hb gate _ _ hm _ => ⟨_,route,pos,hb,gate,hm⟩⟩
 
 lemma Run.trivia {A : Warrant} {q r : SurfPos} (hs : r.chars <:+ q.chars)
     (he : skipSep q=skipSep r) (shape : q=r ∨ SepHead q) : LocalPlan A q r :=
-  ⟨hs,fun route _ pos hb gate hm _ => ⟨_,route,pos,hb.trivia he,gate.step shape,Ready.suffix hm hs⟩⟩
+  ⟨hs,fun route _ pos hb gate _ _ hm _ => ⟨_,route,pos,hb.trivia he,gate.step shape,Ready.suffix hm hs⟩⟩
 
 lemma lineIndent {A : Warrant} {n : Nat} {q r : SurfPos} (hi : SIndent n q r)
     (hl : AtLine q) : Run A A q r .ready .entry := by
   refine ⟨sIndent_suffix hi,?_⟩
-  intro i s z b e route doc pos hb gate hm hend
+  intro i s z b e route doc pos hb gate base sub hm hend
   by_cases hn : r.chars=[]
   · obtain ⟨_,hs,_⟩ := route.next hb.depth (.done (by rw [←hb.aligned,sindent_skip hi]; simp [skipSep,skip,hn])) ((gate.step (indShape hi)).gate (by simp [SepStop,hn]))
     exact (exhausted_no_success route.path (by rw [←hb.aligned,sindent_skip hi]; simp [skipSep,skip,hn]) hs).elim
-  exact ⟨_,route,pos,hb.trivia (sindent_skip hi),gate.step (indShape hi),line_entry hm hl hi hn⟩
+  refine ⟨_,route,pos,hb.trivia (sindent_skip hi),gate.step (indShape hi),line_entry hm hl hi hn,?_⟩
+  rcases hl with h|h
+  · unfold Within
+    rw [sindent_col hi,h,Nat.zero_add,←sindent_length hi]
+    exact (Nat.lt_or_eq_of_le sub).imp_right (fun hh => ⟨hh,base⟩)
+  · have := (sIndent_suffix hi).length_le; simp [h] at this; contradiction
 
 lemma compactIndent {A : Warrant} {n : Nat} {q r : SurfPos} (hi : SIndent n q r) :
     Run A A q r .armed .entry :=
-  ⟨sIndent_suffix hi,fun route _ pos hb gate hm _ => ⟨_,route,pos,hb.trivia (sindent_skip hi),gate.step (indShape hi),.inl hm⟩⟩
+  ⟨sIndent_suffix hi,fun route _ pos hb gate _ _ hm _ => ⟨_,route,pos,hb.trivia (sindent_skip hi),gate.step (indShape hi),.inl hm.1,transport hm.2 (by rw [sindent_col hi,sindent_length hi]; omega)⟩⟩
 
 inductive PairCut (i : String) (s : ScannerState) (A : Warrant) (key colon : SurfPos) : Prop where
   | keyAt {q} : AtBoundary i s A q → Gate s → KeyMode s key q → LineSpan key q → KeyProgram q colon → PairCut i s A key colon
@@ -220,20 +244,22 @@ theorem step_pair {i : String} {s t : ScannerState} {b e : SurfPos} {A : Warrant
 lemma finish_pair {i : String} {s z : ScannerState} {A : Warrant} {key colon after b e : SurfPos} {ev : List Event}
     (route : Route i s z) (doc : DocumentWindow i b e) (pos : InBody i s b)
     (hk : TImplicitKey key colon ev) (hc : colonAt colon=true) (hl : GLit ':' colon after)
-    (hend : e.chars.length≤after.chars.length) (h : PairCut i s A key colon)
+    (hw : Within b key) (hend : e.chars.length≤after.chars.length) (h : PairCut i s A key colon)
     (hi : s.inFlow=true → (skipSep (surf i s)).chars.length<b.chars.length) :
     Arrive i z b (add A (.implicitValue key colon)) after .armed := by
   obtain ⟨path,rest,stop,bad⟩ := route
   induction rest with
   | nil =>
     cases h with
-    | keyAt hb gate _ hl' hp =>
+    | keyAt hb gate mode hl' hp =>
       apply False.elim
       refine bad hb.depth ?_ gate
-      rcases key_next hp hb hl' with ⟨hbc,_⟩|⟨_,_,ha,_,hp,ht⟩
-      · exact .source doc pos hend hbc (.explicitColon hl hc)
-      · exact .source doc pos (Nat.le_trans (Nat.le_trans hend (glit_suffix hl).length_le)
-          (key_suffix ht).length_le) ha (KeyProductive.source hp)
+      rcases key_next hp hb hl' with ⟨hbc,hline⟩|⟨_,_,ha,hspan,hp,ht⟩
+      · have hmode := mode_trivia mode (boundary_same_skip hb hbc) (key_start_stop hk) (skipSep_stop (lit_sepStop hl (by decide)))
+        exact .source doc pos hend hbc (.explicitColon hl hc) (.inl ⟨transport hw (span_total hline),key_line hmode hb.depth hline⟩)
+      · have hmode := mode_trivia mode (boundary_same_skip hb ha) (key_start_stop hk) (skipSep_stop (productive_sepStop (KeyProductive.source (A:=A) hp)))
+        exact .source doc pos (Nat.le_trans (Nat.le_trans hend (glit_suffix hl).length_le)
+          (key_suffix ht).length_le) ha (KeyProductive.source hp) (.inl ⟨transport hw (span_total hspan),key_line hmode hb.depth hspan⟩)
     | flowAt h _ _ _ hp =>
       have hf : _ := collection_depth path h
       exact (stop ⟨_,_,_,doc,hi (by simp [ScannerState.inFlow]; omega),
@@ -251,19 +277,19 @@ lemma finish_pair {i : String} {s z : ScannerState} {A : Warrant} {key colon aft
         · have hcorr := collection_close_corr path h doc (hi hf) hlen hs hb.depth
           exact .keyAt hb (key_gate (clean_corr hcorr) hp hl) (.held hh) hline hp
         · exact .flowAt h' he' hp' hline hp
-    · exact fun ⟨hb,hg,ha⟩ => ⟨_,⟨.step path hs,hr,stop,bad⟩,.inr ht,hb,hg,ha⟩
+    · exact fun ⟨hb,hg,ha⟩ => ⟨_,⟨.step path hs,hr,stop,bad⟩,.inr ht,hb,hg,ha,lit_place (transport hw (span_total (implicit_key_line hk))) hl⟩
     · exact fun h' => ih (.inr ht) h' (fun _ => ht) (.step path hs) stop bad
 
 lemma Run.implicitPair {A : Warrant} {key colon after : SurfPos} {ev : List Event}
     (hk : TImplicitKey key colon ev) (hc : colonAt colon=true) (hl : GLit ':' colon after) :
     Run A (add A (.implicitValue key colon)) key after .entry .armed := by
   refine ⟨(glit_suffix hl).trans (tImplicitKey_suffix hk),?_⟩
-  intro i s z b e route doc pos hb gate hm hend
+  intro i s z b e route doc pos hb gate base sub hm hend
   have hh : key.chars.head?≠some '#' := by
     obtain ⟨c,cs,col,rfl,_,hh⟩ := (key_head hk).mono (fun _ _ => flowP_ns)
     simpa using hh
-  have hf := Entry.fresh hm route.path ((key_start_stop hk).symm.trans hb.aligned) hh
-  exact finish_pair route doc pos hk hc hl hend
+  have hf := Entry.fresh hm.1 route.path ((key_start_stop hk).symm.trans hb.aligned) hh
+  exact finish_pair route doc pos hk hc hl hm.2 hend
     (.keyAt hb (fun hp => Classical.byContradiction (fun hn => hh (gate hp hn).1)) (.fresh rfl hf) (.refl _) (original_key_program hk hc))
     (by simp [ScannerState.inFlow,hb.depth])
 

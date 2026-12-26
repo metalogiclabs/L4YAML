@@ -68,11 +68,7 @@ lemma flow_value {A : Warrant} {o : Owner} {q r e : SurfPos} {ev : List Event}
 
 lemma enterQuestion {A : Warrant} {q r : SurfPos} (hl : GLit '?' q r) (hq : BlockQuestionAt r) :
     Run A (add A (.explicitKey q)) q r .entry .armed := by
-  have h := Run.question (A:=A) hl hq
-  refine ⟨h.sub,?_⟩
-  intro i s z b e rt doc pos hb gate hm
-  change GrammarEntryMeasure.Entry i s q at hm
-  exact h.go rt doc pos hb gate (hm.imp_right (fun hl => by omega))
+  exact Run.question hl hq
 
 mutual
 lemma plan_node {A : Warrant} {n c q r ev} :
@@ -94,8 +90,8 @@ lemma plan_node {A : Warrant} {n c q r ev} :
 lemma plan_indented {A : Warrant} {n c q r ev} :
     TBlockIndented n c q r ev → ∀ o : Owner, o.floor=n+1 → OwnerStart o q → A o → q.col=n+1 → OwnerFollow (n+1) r → Run A A q r .armed .ready
   | .compactSeq _ _ m _ _ _ _ hi he, o, ho, hstart, hperm, hq, hf =>
-    armed (join (indent hi) (plan_compactSeq he (by rw [sindent_col hi,hq])
-      (follow_mono hf (by omega))))
+    join (compactIndent hi) (plan_compactSeq he (by rw [sindent_col hi,hq])
+      (follow_mono hf (by omega)))
   | .compactMap _ _ m _ _ _ _ hi he, o, ho, hstart, hperm, hq, hf =>
     join (compactIndent hi) (plan_compactMap he (by rw [sindent_col hi,hq])
       (follow_mono hf (by omega)))
@@ -107,13 +103,13 @@ lemma plan_seq {A : Warrant} {n q r ev} :
   | .single _ _ s₁ s₂ _ _ _ hi hl hn he, hq, hf => by
     have hs₁ : s₁.col=n := actual_indent_col hi hq (by cases hl; simp)
     have hs₂ : s₂.col=n+1 := by cases hl; simp_all
-    exact join (indent hi) (use_producer (.dash hl (dash_blank hl hn he))
+    exact join (lineIndent hi hq) (use_producer (.dash hl (dash_blank hl hn he))
       (plan_indented he (.sequence s₁) (by simp [Owner.floor,hs₁]) (.sequence hl) (.inr rfl) hs₂ hf))
   | .cons _ _ s₁ s₂ m _ _ _ hi hl hn he ht, hq, hf => by
     have hs₁ : s₁.col=n := actual_indent_col hi hq (by cases hl; simp)
     have hs₂ : s₂.col=n+1 := by cases hl; simp_all
     have hm := end_indented he
-    exact join (indent hi) (join (use_producer (.dash hl (dash_blank hl hn he))
+    exact join (lineIndent hi hq) (join (use_producer (.dash hl (dash_blank hl hn he))
       (plan_indented he (.sequence s₁) (by simp [Owner.floor,hs₁]) (.sequence hl) (.inr rfl) hs₂ (seq_next_follow ht hm)))
         (plan_seq ht hm hf))
 
@@ -158,7 +154,7 @@ lemma plan_map {A : Warrant} {n q r ev} :
       (plan_map ht (end_mapEntry he) hf))
 
 lemma plan_compactSeq {A : Warrant} {n q r ev} :
-    TCompactSeq n q r ev → q.col=n → OwnerFollow (n+1) r → LocalPlan A q r
+    TCompactSeq n q r ev → q.col=n → OwnerFollow (n+1) r → Run A A q r .entry .ready
   | .mk _ _ s₁ m _ _ _ hl hn he ht, hq, hf => by
     have hs₁ : s₁.col=n+1 := by cases hl; simp_all
     exact join (use_producer (.dash hl (dash_blank hl hn he))
@@ -171,7 +167,7 @@ lemma plan_compactSeqTail {A : Warrant} {n q r ev} :
   | .cons _ _ s₁ s₂ m _ _ _ hi hl hn he ht, hq, hf => by
     have hs₁ : s₁.col=n := actual_indent_col hi hq (by cases hl; simp)
     have hs₂ : s₂.col=n+1 := by cases hl; simp_all
-    exact join (indent hi) (join (use_producer (.dash hl (dash_blank hl hn he))
+    exact join (lineIndent hi hq) (join (use_producer (.dash hl (dash_blank hl hn he))
       (plan_indented he (.sequence s₁) (by simp [Owner.floor,hs₁]) (.sequence hl) (.inr rfl) hs₂
         (compactSeqTail_follow ht (end_indented he) hf)))
         (plan_compactSeqTail ht (end_indented he) hf))

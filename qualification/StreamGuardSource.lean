@@ -61,7 +61,7 @@ lemma outside_head {i : String} {s : ScannerState} {c : Char} (h : Outside i s)
     obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hd
     subst d; rw [←ha] at he; cases he; simp [BlockHead]
   | start ha hm | finish ha hm => cases hm; rw [←ha] at he; cases he; simp [BlockHead]
-  | source doc pos hend hb hp =>
+  | source doc pos hend hb hp _ =>
     have hh := hb.aligned
     rw [←hh,skipSep_stop (productive_sepStop hp)] at he
     cases hp with
@@ -179,7 +179,7 @@ lemma outside_props {i : String} {s p : ScannerState} {c : Char}
     obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hd
     subst d; rw [←ha] at he; cases he; exact other (by decide) (by decide) (by decide) (by simp [QuoteChar])
   | start ha hm | finish ha hm => cases hm; rw [←ha] at he; cases he; exact other (by decide) (by decide) (by decide) (by simp [QuoteChar])
-  | source doc pos hend hb hp =>
+  | source doc pos hend hb hp _ =>
     have hh := hb.aligned
     have eq := (skipSep_stop (productive_sepStop hp)).symm.trans hh
     rw [←eq] at he corr ⊢
@@ -302,7 +302,7 @@ lemma outside_block {i : String} {s p : ScannerState} {c : Char} (h : Outside i 
     obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hd
     subst d; rw [←ha] at he; cases he; simp [had]
   | start ha hm | finish ha hm => cases hm; rw [←ha] at he; cases he; simp
-  | source doc pos hend hb hp =>
+  | source doc pos hend hb hp _ =>
     have hh := hb.aligned
     rw [←hh,skipSep_stop (productive_sepStop hp)] at he corr
     cases hp with
@@ -462,7 +462,7 @@ lemma known {i : String} {s p : ScannerState} {c : Char} {e : ScanError}
   | start ha hm | finish ha hm =>
     cases hm; rw [←ha] at he corr; cases he
     all_goals simp [Known,skipSep,skip,canStartPlainScalarBool,peekAt_of_corr (ad_corr corr),hf] <;> decide
-  | source doc pos hend hb hp =>
+  | source doc pos hend hb hp _ =>
     have hh := hb.aligned
     rw [←hh,skipSep_stop (productive_sepStop hp)] at he corr
     cases hp with
@@ -485,10 +485,60 @@ lemma known {i : String} {s p : ScannerState} {c : Char} {e : ScanError}
         | ordinary ho _ => exact ordinary_known ho he hfl
         | plain hg _ => exact plain_known (n:=0) (ctx:=.blockKey) hf (ad_corr corr) he hg rfl
 
+lemma productive_suffix {A B : Warrant} {q r : SurfPos} (h : Productive A B q r) : r.chars <:+ q.chars := by
+  cases h with
+  | ordinary ho => exact ordinary_suffix ho
+  | keyPlain hg _ => exact snsPlainOneLine_suffix hg
+  | nodePlain _ _ hg _ _ => exact snsPlainMultiLine_suffix hg
+  | literal _ _ hg _ => exact sclLiteral_suffix hg
+  | folded _ _ hg _ => exact sclFolded_suffix hg
+  | dash hl _ | question hl _ | explicitColon hl _ | emptyColon hl _ => exact glit_suffix hl
+  | implicitPair hk _ _ hl => exact (glit_suffix hl).trans (implicit_key_line hk).suffix
+
+lemma marker {i : String} {s p : ScannerState} {c : Char}
+    (hm : Member i) (path : ScanPrefix i s)
+    (hp : scanNextToken_preprocess s=.ok (some (p,c))) (_hs : scanNextToken_dispatchStructural p c=.ok none)
+    (hf : (adOf p).inFlow=false) (hcolon : c=':') (hv : isValueCandidate (adOf p)=true) :
+    (adOf p).markerOnLine=false ∧ (adOf p).simpleKey.pos.line=(adOf p).line := by
+  subst c
+  obtain ⟨corr,he⟩ := landed path hp (by decide)
+  rcases classify_prefix hm path with ⟨_,_,_,_,_,_,hcut⟩ | ⟨hz,h⟩
+  · have hz := collection_depth path hcut
+    simp [ScannerState.inFlow,adOf_flowLevel,preprocess_preserves_flowLevel _ _ _ hp] at hf
+    omega
+  cases h with
+  | done h => rw [h] at he; cases he
+  | directive ha hd _ _ =>
+    obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hd
+    subst d; rw [←ha] at he; cases he
+  | start ha hm | finish ha hm => cases hm; rw [←ha] at he; cases he
+  | @source A B q r b e doc pos hend hb hprod place =>
+    have hq := (skipSep_stop (productive_sepStop hprod)).symm.trans hb.aligned
+    rw [←hq] at he corr
+    rcases place with ⟨hw,hkey⟩|ho|⟨n,hg⟩|hne
+    · have hh := StreamMarker.off path doc hp corr hq hw (Nat.le_trans hend (productive_suffix hprod).length_le)
+      have hk := hkey p hp corr
+      unfold adOf; split <;> exact ⟨hh,hk⟩
+    · cases ho with
+      | tag h _ => obtain ⟨_,_,rfl⟩ := tag_head h; cases he
+      | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; cases he
+      | alias h _ => obtain ⟨_,_,rfl⟩ := alias_head h; cases he
+      | singleQuote h _ _ => cases h; cases ‹GLit '\'' q _›; cases he
+      | doubleQuote h _ => cases h; cases ‹GLit '"' q _›; cases he
+      | flowSeq h _ _ _ => rw [(seq_source_head_strict h).1] at he; cases he
+      | flowMap h _ _ _ => rw [(map_source_head_strict h).1] at he; cases he
+
+
+    · have hk := plain_known (ctx:=.flowOut) hf (ad_corr corr) he hg rfl
+      cases hnext : (adOf p).peekAt? 1 <;> simp [Known,canStartPlainScalarBool,isValueCandidate,hnext,hf,isBlankBool] at hk hv
+      simp_all
+    · exact (hne he).elim
+
 theorem step {i : String} {s : ScannerState} {e : ScanError}
     (hm : Member i) (path : ScanPrefix i s) (he : scanNextToken s=.error e) :
-    e.ctorIdx ∉ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 34, 38, 40, 44, 45, 46] := by
+    e.ctorIdx ∉ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 32, 34, 35, 38, 40, 44, 45, 46] := by
   have h := (scanNextToken_ok (tc:=false) s (FlowEofLeaf.prefix_keys path).2
+    (fun _ _ => marker hm path)
     (fun _ _ => known hm path he)
     (fun _ _ => StreamIndicators.clear hm path he)
     (fun _ _ => guard hm path) (fun _ _ => allow_guard hm path) (fun _ _ hp h => by subst_vars; exact fun _ => DirectiveLine.line_38 hm.1 path hp)
@@ -513,7 +563,7 @@ lemma end_support {i : String} {s : ScannerState} {e : ScanError}
     split at hv
     · cases hv; exact .inl rfl
     · cases hv
-theorem paid (k : Nat) (hk : k ∈ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 34, 38, 40, 44, 45, 46]) : ScansAt k := by
+theorem paid (k : Nat) (hk : k ∈ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 32, 34, 35, 38, 40, 44, 45, 46]) : ScansAt k := by
   intro i e hr he hm
   obtain ⟨s,path,hx⟩ := refusal_local hr
   rcases hx with hx|⟨hn,hx⟩
@@ -528,7 +578,9 @@ theorem scansAt4 : ScansAt 4 := paid 4 (by decide)
 theorem scansAt5 : ScansAt 5 := paid 5 (by decide)
 theorem scansAt6 : ScansAt 6 := paid 6 (by decide)
 theorem scansAt7 : ScansAt 7 := paid 7 (by decide)
+theorem scansAt32 : ScansAt 32 := paid 32 (by decide)
 theorem scansAt34 : ScansAt 34 := paid 34 (by decide)
+theorem scansAt35 : ScansAt 35 := paid 35 (by decide)
 theorem scansAt38 : ScansAt 38 := paid 38 (by decide)
 theorem scansAt40 : ScansAt 40 := paid 40 (by decide)
 theorem scansAt12 : ScansAt 12 := paid 12 (by decide)

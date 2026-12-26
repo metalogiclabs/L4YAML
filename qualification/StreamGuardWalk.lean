@@ -15,7 +15,7 @@ structure Guard (s : ScannerState) (c : Char) : Prop where
   marker : s.inFlow=true → s.col=0 → atDocumentStart s=false ∧ atDocumentEnd s=false
 
 def RaisedBut (b : Bool) : ScanError → Prop
-  | .unexpectedChar .. | .invalidFlowEntry .. | .directiveAfterContent .. | .expectedNewline .. | .blockScalarIndentMismatch .. | .documentMarkerInScalar .. | .unterminatedScalar .. | .unterminatedEscape .. | .unknownEscape .. | .invalidHexEscape ..
+  | .invalidImplicitKey .. | .contentOnDocumentStartLine .. | .unexpectedChar .. | .invalidFlowEntry .. | .directiveAfterContent .. | .expectedNewline .. | .blockScalarIndentMismatch .. | .documentMarkerInScalar .. | .unterminatedScalar .. | .unterminatedEscape .. | .unknownEscape .. | .invalidHexEscape ..
   | .unicodeOutOfRange .. | .invalidControlChar ..
   | .emptyAnchorName .. | .emptyVerbatimTagURI .. | .unterminatedVerbatimTag ..
   | .flowEndOutsideFlow .. | .mismatchedFlowClose .. | .blockScalarInFlow .. | .documentMarkerInFlow ..
@@ -145,17 +145,22 @@ instance scanKey_ok : streamType% scanKey := by
   intros; unfold scanKey; streamWalk
 /-- `sameLineExplicitValue`'s guard, refuted by the caller (item 836): a pending `?` with no saved key,
     outside flow, is not on this line. -/
-lemma scanValueValidate_ok (s : ScannerState) (hz : s.inFlow=false)
+lemma scanValueValidate_ok (s : ScannerState) (hm : s.markerOnLine=false ∧ (s.simpleKey.possible=true → s.simpleKey.pos.line=s.line)) (hz : s.inFlow=false)
     (hl : ∀ ek, s.explicitKeyLine = some ek → s.simpleKey.possible = false → s.inFlow = false →
       s.line ≠ ek) : Ok tc (scanValueValidate s) := by
+  obtain ⟨hm,hline⟩ := hm
   unfold scanValueValidate; streamWalk
   all_goals first | exact absurd (by simp_all) (hl _ ‹_› (by simp_all) (by simp_all)) | simp_all
 instance scanValueIndentTabCheck_ok : streamType% scanValueIndentTabCheck := by
   intros; unfold scanValueIndentTabCheck; streamWalk
 instance scanValueTabCheck_ok : streamType% scanValueTabCheck := by
   intros; unfold scanValueTabCheck; streamWalk
-lemma scanValue_ok (s : ScannerState) (hz : s.inFlow=false) (hS : Saved s) : Ok tc (scanValue s) := by
-  have := scanValueValidate_ok (tc := tc) _ (by unfold ScannerState.inFlow at *; rw [L4YAML.Proofs.Acceptance.scanValueClearKey_flowLevel]; exact hz) (clearKey_line hS)
+lemma scanValue_ok (s : ScannerState) (hm : s.markerOnLine=false ∧ s.simpleKey.pos.line=s.line) (hz : s.inFlow=false) (hS : Saved s) : Ok tc (scanValue s) := by
+  have hclear : (scanValueClearKey s).markerOnLine=false ∧ ((scanValueClearKey s).simpleKey.possible=true → (scanValueClearKey s).simpleKey.pos.line=(scanValueClearKey s).line) := by
+    unfold scanValueClearKey
+    repeat' split
+    all_goals exact ⟨hm.1,fun h => by first | exact hm.2 | contradiction⟩
+  have := scanValueValidate_ok (tc := tc) _ hclear (by unfold ScannerState.inFlow at *; rw [L4YAML.Proofs.Acceptance.scanValueClearKey_flowLevel]; exact hz) (clearKey_line hS)
   unfold scanValue; streamWalk
 instance validateFlowClose_ok : streamType% validateFlowClose := by
   intros; unfold validateFlowClose; streamWalk
@@ -185,12 +190,16 @@ lemma flow_ok (s : ScannerState) (c : Char) (g : Guard s c)
   unfold scanNextToken_dispatchFlowIndicators; streamWalk
   all_goals simp_all
 lemma scanNextToken_dispatchBlockIndicators_ok (s : ScannerState) (c : Char) (hS : Saved s)
-    (h : s.inFlow=false ∨ c=']' ∨ c='}') :
+    (h : s.inFlow=false ∨ c=']' ∨ c='}')
+    (hm : s.inFlow=false → c=':' → isValueCandidate s=true → s.markerOnLine=false ∧ s.simpleKey.pos.line=s.line) :
     Ok tc (scanNextToken_dispatchBlockIndicators s c) := by
   rcases h with h|rfl|rfl
   case inr.inl | inr.inr => simp [scanNextToken_dispatchBlockIndicators]; exact ok_pure _
-  have := scanValue_ok (tc := tc) s h hS
+  by_cases he : c=':' ∧ isValueCandidate s=true
+  · have := scanValue_ok (tc := tc) s (hm h he.1 he.2) h hS
+    unfold scanNextToken_dispatchBlockIndicators; streamWalk
   unfold scanNextToken_dispatchBlockIndicators; streamWalk
+  all_goals simp_all
 instance validateAliasClose_ok : streamType% validateAliasClose := by
   intros; unfold validateAliasClose; streamWalk
 structure Lex (s : ScannerState) (c : Char) : Prop where
@@ -261,6 +270,10 @@ def Clear (p : ScannerState) (c : Char) : Prop :=
     (scanNextToken_dispatchFlowIndicators p c=.ok none ∧ scanNextToken_dispatchBlockIndicators p c=.ok none ∧ Known p c)
 
 lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
+    (hm : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) →
+      scanNextToken_dispatchStructural p c=.ok none →
+      let t := if p.allowDirectives then {p with allowDirectives:=false, documentEverStarted:=true} else p
+      t.inFlow=false → c=':' → isValueCandidate t=true → t.markerOnLine=false ∧ t.simpleKey.pos.line=t.line)
     (hknown : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) →
       scanNextToken_dispatchStructural p c=.ok none →
       let t := if p.allowDirectives then {p with allowDirectives:=false, documentEverStarted:=true} else p
@@ -300,7 +313,7 @@ lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
       have hs : Clear p c := hclear s2 c hr hx
       have pair : Ok tc (scanNextToken_dispatchFlowIndicators p c) ∧ Ok tc (scanNextToken_dispatchBlockIndicators p c) := by
         by_cases h : p.inFlow=false ∨ c=']' ∨ c='}'
-        · exact ⟨flow_ok p c gp h,scanNextToken_dispatchBlockIndicators_ok p c (saved_dispatch hr hK).2 h⟩
+        · exact ⟨flow_ok p c gp h,scanNextToken_dispatchBlockIndicators_ok p c (saved_dispatch hr hK).2 h (hm s2 c hr hx)⟩
         rcases hs with hz|h1|h2|⟨h1,h2,_⟩
         · exact (h (.inl hz)).elim
         · exact (h (.inr (.inl h1))).elim
