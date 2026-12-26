@@ -1,11 +1,13 @@
 import GrammarBlockScalarSuccess
 import GrammarNormalizedFold
+import GrammarBlockPlainOwnerStop
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf
 open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScalarProduction L4YAML.Proofs.Acceptance
 open L4YAML.Tests.Guards.GrammarContextTape (inside)
 open L4YAML.Tests.Guards.GrammarFlowCommentNative
 open L4YAML.Tests.Guards.GrammarNormalizedFold
+open L4YAML.Tests.Guards.GrammarBlockPlainOwnerStop
 open L4YAML.Tests.Guards.FlowPlainExactMarker
 open L4YAML.Proofs.SurfaceSpan L4YAML.Proofs.ScalarCoupling
 namespace L4YAML.Tests.Guards.GrammarBlockPlainSource
@@ -259,14 +261,18 @@ lemma block_nextLines_exact {n : Nat} {c : YamlContext} {q r : SurfPos}
     have hf : SForbiddenFree b d := hfree.restrict hpre.symm (by intro hz; omega)
     exact .cons _ _ _ (block_nextLine_exact hc hh hshort) (ih hbcol hf)
 
-lemma collectPlainScalarLoop_blockNextLines_exact {n : Nat} {sp sp' : SurfPos}
+/-- The old terminal receipt plus the native tab-before-floor blank. -/
+abbrev ExtendedPlainEnd (n ci : Nat) (b : Bool) (w : SurfPos) :=
+  (PlainStopOk false b w.chars ∨ PlainBreakStopOk n ci w) ∨ (ci=n ∧ TabBlankStop n w)
+
+lemma collectPlainScalarLoop_blockNextLines_extended {n : Nat} {sp sp' : SurfPos}
     (hnext : GStar (ExactBlockNextLine n) sp sp') :
     ∀ (sc : ScannerState) (content : String) (contentIndent fuel ie : Nat) (sp'' : SurfPos)
       (hadWhite : Bool),
       ScannerSurfCorr sc sp → sc.inputEnd = ie → (n : Int) > sc.currentIndent →
-      (contentIndent ≤ n) → sp.col > 0 →
+      (contentIndent ≤ n) → contentIndent=(max 0 (sc.currentIndent+1)).toNat → sp.col > 0 →
       GStar SSWhite sp' sp'' →
-      (PlainStopOk false hadWhite sp''.chars ∨ PlainBreakStopOk n contentIndent sp'') →
+      ExtendedPlainEnd n contentIndent hadWhite sp'' →
       (hadWhite = true → sp''.chars.length < sp'.chars.length) →
       sp.chars.length < fuel →
       ∃ result,
@@ -275,7 +281,7 @@ lemma collectPlainScalarLoop_blockNextLines_exact {n : Nat} {sp sp' : SurfPos}
         content.length ≤ result.content.length := by
   induction hnext with
   | nil s =>
-    intro sc content ci fuel ie sp'' hw hcorr hie hfloor hci hcol hwhite hstop hhw hfuel
+    intro sc content ci fuel ie sp'' hw hcorr hie hfloor hci hmin hcol hwhite hstop hhw hfuel
     obtain ⟨sc₃, spaces₃, k₃, heq₃, hc₃, hk₃, hl₃, hs₃⟩ :=
       collectPlainScalarLoop_whites hwhite sc content "" false ci ie hcorr hcol
     obtain ⟨f, hF⟩ : ∃ f, fuel = (f + 1) + k₃ := ⟨fuel - k₃ - 1, by omega⟩
@@ -283,15 +289,20 @@ lemma collectPlainScalarLoop_blockNextLines_exact {n : Nat} {sp sp' : SurfPos}
       Nat.le_refl _⟩
     rw [hF, heq₃]
     have hfloor₃ : (n : Int) > sc₃.currentIndent := by rw [hk₃.currentIndent]; exact hfloor
-    rcases hstop with hstop | hbrk
+    rcases hstop with (hstop | hbrk) | ⟨hcn,htab⟩
     · have hsp : hw = true → spaces₃.length > 0 := fun h => by
         have := hhw h; simp at hs₃; omega
       exact collectPlainScalarLoop_stops sc₃ content spaces₃ f false ci ie hc₃ hstop hsp
     · have hie' : ie = sc₃.inputEnd := by rw [← hie, hk₃.2.1]
       subst hie'
       exact collectPlainScalarLoop_breakStop sc₃ hc₃ hbrk hfloor₃ hci f content spaces₃
+    · have hie' : ie = sc₃.inputEnd := by rw [← hie, hk₃.2.1]
+      subst hie'
+      have hmin' : n=(max 0 (sc₃.currentIndent+1)).toNat := by rw [hk₃.currentIndent,←hmin,hcn]
+      rw [hcn]
+      exact collect_block_tab_stop hc₃ htab hmin' f content spaces₃
   | cons s₁ s₂ s₃ hstep _ ih =>
-    intro sc content ci fuel ie sp'' hw hcorr hie hfloor hci hcol hwhite hstop hhw hfuel
+    intro sc content ci fuel ie sp'' hw hcorr hie hfloor hci hmin hcol hwhite hstop hhw hfuel
     obtain ⟨_, s_ws, t₁, t₂, t₃, t₄, hws, hb, hblank, hpre, hhash, hdoc, hch, hent⟩ := hstep
     obtain ⟨scw, spaces', kw, heqw, hcw, hkw, hlw, _⟩ :=
       collectPlainScalarLoop_whites hws sc content "" false ci ie hcorr hcol
@@ -322,7 +333,7 @@ lemma collectPlainScalarLoop_blockNextLines_exact {n : Nat} {sp sp' : SurfPos}
       ih sc₂ content₂ ci (fuel - kw - 2 - k₂) ie sp'' hw hc₂
         (by rw [hk₂.2.1, hkc.2.1, hk'.2.1, hkw.2.1, hie])
         (by rw [((hkw.trans hk').trans (hkc.trans hk₂)).currentIndent]; exact hfloor)
-        hci (by omega) hwhite hstop hhw (by omega)
+        hci (by rw [((hkw.trans hk').trans (hkc.trans hk₂)).currentIndent]; exact hmin) (by omega) hwhite hstop hhw (by omega)
     have hX : (content ++ folded ++ "" ++ String.singleton c).length =
         (content ++ folded).length + 1 := by
       simp [String.length_append]
@@ -334,14 +345,14 @@ lemma collectPlainScalarLoop_blockNextLines_exact {n : Nat} {sp sp' : SurfPos}
     · rw [show fuel - kw - 1 = (fuel - kw - 2 - k₂ + k₂) + 1 by omega, heqc, heq₂]; exact hloop
     · omega
 
-theorem scan_block_plain_exact (sc : ScannerState) {n : Nat} {sp sp₁ sp' sp'' : SurfPos}
+theorem scan_block_plain_extended (sc : ScannerState) {n : Nat} {sp sp₁ sp' sp'' : SurfPos}
     {hadWhite : Bool}
     (hflow : sc.inFlow=false)
     (hcorr : ScannerSurfCorr sc sp)
     (hder : PlainOneLineOk false sp sp₁)
     (hnext : GStar (ExactBlockNextLine n) sp₁ sp')
     (hwhite : GStar SSWhite sp' sp'')
-    (hstop : PlainStopOk false hadWhite sp''.chars ∨ PlainBreakStopOk n (max 0 (sc.currentIndent + 1)).toNat sp'')
+    (hstop : ExtendedPlainEnd n (max 0 (sc.currentIndent + 1)).toNat hadWhite sp'')
     (hhw : hadWhite = true → sp''.chars.length < sp'.chars.length)
     (hdoc : sc.col = 0 → atDocumentBoundary sc = false)
     (hfloor : (n : Int) > sc.currentIndent)
@@ -362,11 +373,11 @@ theorem scan_block_plain_exact (sc : ScannerState) {n : Nat} {sp sp₁ sp' sp'' 
       (max 0 (sc.currentIndent + 1)).toNat sc.inputEnd hc₁
       (by omega)
   obtain ⟨⟨rc, rs, rst, rt⟩, hloop₃, hcr, hkr, _⟩ :=
-    collectPlainScalarLoop_blockNextLines_exact hnext sc₂ content₂
+    collectPlainScalarLoop_blockNextLines_extended hnext sc₂ content₂
       (max 0 (sc.currentIndent + 1)).toNat
       ((sc.inputEnd - sc.offset + 1) * 2 - (k₂ + 1)) sc.inputEnd sp'' hadWhite hc₂
       (hk₁.trans hk₂).2.1 (by rw [(hk₁.trans hk₂).currentIndent]; exact hfloor)
-      hci (by omega) hwhite hstop hhw (by omega)
+      hci (by rw [(hk₁.trans hk₂).currentIndent]) (by omega) hwhite hstop hhw (by omega)
   simp only at hcr hkr
   have hk := hk₁.trans (hk₂.trans hkr)
   have hloop : collectPlainScalarLoop sc "" "" ((sc.inputEnd - sc.offset + 1) * 2)
@@ -382,6 +393,20 @@ theorem scan_block_plain_exact (sc : ScannerState) {n : Nat} {sp sp₁ sp' sp'' 
     simp only [hflow, Bool.false_eq_true, ite_false, hloop, bind, Except.bind]
   · simp [ScannerState.emitAt, hk.1]
 
+theorem scan_block_plain_exact (sc : ScannerState) {n : Nat} {sp sp₁ sp' sp'' : SurfPos}
+    {hadWhite : Bool}
+    (hflow : sc.inFlow=false) (hcorr : ScannerSurfCorr sc sp)
+    (hder : PlainOneLineOk false sp sp₁) (hnext : GStar (ExactBlockNextLine n) sp₁ sp')
+    (hwhite : GStar SSWhite sp' sp'')
+    (hstop : PlainStopOk false hadWhite sp''.chars ∨ PlainBreakStopOk n (max 0 (sc.currentIndent + 1)).toNat sp'')
+    (hhw : hadWhite = true → sp''.chars.length < sp'.chars.length)
+    (hdoc : sc.col = 0 → atDocumentBoundary sc = false)
+    (hfloor : (n : Int) > sc.currentIndent) (hci : (max 0 (sc.currentIndent + 1)).toNat ≤ n) :
+    ∃ s' content, scanPlainScalar sc = .ok s' ∧ ScannerSurfCorr s' sp'' ∧
+      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .plain } :=
+  scan_block_plain_extended sc hflow hcorr hder hnext hwhite (.inl hstop) hhw hdoc hfloor hci
+
+#print axioms scan_block_plain_extended
 #print axioms scan_block_plain_exact
 #print axioms handleBlockLineBreak_accepts_exact
 #print axioms block_nextLines_exact
