@@ -235,6 +235,38 @@ theorem exact_remaining_stamp : Section77 ↔
     ∀ k, k ∈ [19,30,36,41] → L4YAML.Tests.Guards.IffGapCensus.ScansAt k := by
   rw [L4YAML.Tests.Guards.StreamTabSites.exact_remaining_preprocess,line_history_iff_stamp]
 
+/-- Every selected original entry either has a clear stamp, or is
+compact after an actual explicit source colon that was misclassified
+as implicit. No other native source of a same-line stamp survives. -/
+theorem entry_stamp_failure_origin {i : String} {s p : ScannerState} {A : Warrant}
+    {q : SurfPos} {c : Char}
+    (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
+    (hc : ScannerSurfCorr p q) (hb : AtBoundary i s A q) (hstop : SepStop q)
+    (hor : EntryOriginIn i A q) (hq : q.chars≠[])
+    (hstamp : (adOf p).implicitValueLine=some (adOf p).line) :
+    ∃ x u v, A (.explicitValue x) ∧ ScanPrefix i u ∧
+      scanNextToken_preprocess u=.ok (some (v,':')) ∧ scanNextToken u=.ok (some s) ∧
+      ScannerSurfCorr v x ∧ v.flowLevel=0 ∧ scanValue (adOf v)=.ok s ∧
+      StreamStamp.Writes (adOf v) := by
+  obtain ⟨a,hor,hsrc,_⟩ := hor
+  cases hor with
+  | line hline hi =>
+    exact (GrammarLineStamp.line_entry_no_implicit_stamp path hp hc hb hstop hsrc hline hi hq hstamp).elim
+  | compact ha hstart ho hi =>
+    cases ho with
+    | sequence q =>
+      exact (GrammarLineStamp.compact_dq_entry_no_stamp hp hc hb ha hstart hi (.sequence _) (.inl ⟨_,rfl⟩) hstamp).elim
+    | explicitKey q =>
+      exact (GrammarLineStamp.compact_dq_entry_no_stamp hp hc hb ha hstart hi (.explicitKey _) (.inr ⟨_,rfl⟩) hstamp).elim
+    | explicitValue x =>
+      obtain ⟨u,v,hu,hv,hs,hvx,hz,hd,hiff⟩ := GrammarLineStamp.compact_explicit_stamp_frontier hp hc hb ha hstart hi
+      have hwrite : StreamStamp.Writes (adOf v) := by
+        apply Classical.byContradiction
+        intro h
+        exact (hiff.mpr h) hstamp
+      exact ⟨x,u,v,ha,hu,hv,hs,hvx,hz,hd,hwrite⟩
+
+#print axioms entry_stamp_failure_origin
 #print axioms exact_remaining_stamp
 #print axioms member_property_marker
 #print axioms line_history_iff_stamp
