@@ -128,15 +128,13 @@ def PlainSourceResidual : Prop :=
     scanNextToken_preprocess s=.ok (some (p,c)) →
     ¬ QuoteChar c → c≠'&' → c≠'*' → c≠'!' → ¬ ScalarHeader c →
     scanNextToken_dispatchContent (adOf p) c=.ok t → scanNextToken s=.ok (some t) →
-    ∀ src : UntilSourceStep i s p c e, SelectedProgress src.landing src.finish →
+    ∃ src : UntilSourceStep i s p c e, SelectedProgress src.landing src.finish ∧
       SourcePlainReceipt p src.landing src.finish
 
 theorem plain_from_source (H : PlainSourceResidual) : PlainResidual := by
   intro i s p t c b e z hm path ha hz hp hq har hal htag hsc hd hs
-  have hhash : c≠'#' := by intro h; subst c; exact L4YAML.Tests.Guards.GrammarNativeSuccessAdvance.no_success_hash hp hs
-  obtain ⟨src,hstrict⟩ := owned_source_step_before_end_block path ha.cut ha.before hp hhash
-  exact preserve_plain_at_source_receipt path ha hz hp hs hd hq har hal htag hsc src hstrict
-    (H i s p t c b e z hm path ha hz hp hq har hal htag hsc hd hs src hstrict)
+  obtain ⟨src,hstrict,hreceipt⟩ := H i s p t c b e z hm path ha hz hp hq har hal htag hsc hd hs
+  exact preserve_plain_at_source_receipt path ha hz hp hs hd hq har hal htag hsc src hstrict hreceipt
 
 theorem leaf33_from_source_owners (Howner : ScalarOwnerResidual) (Hp : PlainSourceResidual) :
     L4YAML.Tests.Guards.IffGapCensus.ScansAt 33 :=

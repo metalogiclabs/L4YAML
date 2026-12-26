@@ -101,7 +101,7 @@ def ScalarOwnerResidual : Prop :=
   ∀ i s p t c b e z, Member i → ScanPrefix i s → BodyActive i s b e z → s.flowLevel=0 →
     scanNextToken_preprocess s=.ok (some (p,c)) → ScalarHeader c →
     scanNextToken_dispatchContent (adOf p) c=.ok t → scanNextToken s=.ok (some t) →
-    ∀ src : UntilSourceStep i s p c e, SelectedProgress src.landing src.finish →
+    ∃ src : UntilSourceStep i s p c e, SelectedProgress src.landing src.finish ∧
       FloorStopReceipt p src.landing src.finish
 
 def PlainResidual : Prop :=
@@ -114,10 +114,8 @@ def PlainResidual : Prop :=
 theorem scalar_from_owner_and_plain (Howner : ScalarOwnerResidual) (Hp : PlainResidual) : ScalarResidual := by
   intro i s p t c b e z hm path ha hz hp hq har hal htag hd hs
   by_cases hc : ScalarHeader c
-  · have hh : c≠'#' := by rcases hc with rfl|rfl <;> decide
-    obtain ⟨src,hstrict⟩ := owned_source_step_before_end_block path ha.cut ha.before hp hh
-    exact preserve_scalar_at_receipt path hz hp hs hd src hstrict hc
-      (Howner i s p t c b e z hm path ha hz hp hc hd hs src hstrict)
+  · obtain ⟨src,hstrict,hreceipt⟩ := Howner i s p t c b e z hm path ha hz hp hc hd hs
+    exact preserve_scalar_at_receipt path hz hp hs hd src hstrict hc hreceipt
   · exact Hp i s p t c b e z hm path ha hz hp hq har hal htag hc hd hs
 
 theorem leaf33_from_owner_and_plain (Howner : ScalarOwnerResidual) (Hp : PlainResidual) :
