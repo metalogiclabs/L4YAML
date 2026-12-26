@@ -1,4 +1,4 @@
-name: Qualify original stream induction and twenty scanner leaves
+name: Qualify original stream induction and twenty-one scanner leaves
 on:
   push:
     branches: [proof/qualified-stream-composition]
@@ -247,7 +247,7 @@ jobs:
           grep -F "implicit_colon_grant" GrammarBlockOwnerWarrant.log
           grep -F "GrammarStreamClosure.scansAt33' depends on axioms" GrammarStreamClosure.log
           grep -F "StreamCensus.all_guards' depends on axioms" StreamCensus.log
-          grep -Fx "leaves=97 paid=83 open=14 refuted=0 scans=33/47 shape=49/49 trace=1/1" StreamCensus.log
+          grep -Fx "leaves=97 paid=84 open=13 refuted=0 scans=34/47 shape=49/49 trace=1/1" StreamCensus.log
       - uses: actions/upload-artifact@v4
         with:
           name: exact-refusal-local

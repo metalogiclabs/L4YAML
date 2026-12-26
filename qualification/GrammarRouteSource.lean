@@ -10,11 +10,11 @@ open L4YAML.Tests.Guards.GrammarBlockOwnerLicense (Warrant add)
 namespace L4YAML.Tests.Guards.GrammarRoute
 
 lemma sep {A : Warrant} {n : Nat} {c : YamlContext} {q r : SurfPos} (h : SSeparate n c q r) : LocalPlan A q r :=
-  Run.trivia (sSeparate_suffix h) (sep_skip h)
+  Run.trivia (sSeparate_suffix h) (sep_skip h) (sep_shape h)
 lemma indent {A : Warrant} {n : Nat} {q r : SurfPos} (h : SIndent n q r) : LocalPlan A q r :=
-  Run.trivia (sIndent_suffix h) (sindent_skip h)
+  Run.trivia (sIndent_suffix h) (sindent_skip h) (indShape h)
 lemma comments {A : Warrant} {q r : SurfPos} (h : SSLComments q r) : LocalPlan A q r :=
-  Run.trivia (sslComments_suffix h) (sslComments_skip h)
+  Run.trivia (sslComments_suffix h) (sslComments_skip h) (sslComments_shape h)
 lemma plan_properties {A : Warrant} {n : Nat} {c : YamlContext} {q r : SurfPos} {ev : List Event}
     (h : TCNsProperties n c q r ev) (he : SafeEnd r) : LocalPlan A q r := by
   cases h with
@@ -70,9 +70,9 @@ lemma enterQuestion {A : Warrant} {q r : SurfPos} (hl : GLit '?' q r) (hq : Bloc
     Run A (add A (.explicitKey q)) q r .entry .armed := by
   have h := Run.question (A:=A) hl hq
   refine ⟨h.sub,?_⟩
-  intro i s z b e rt doc pos hb hm
+  intro i s z b e rt doc pos hb gate hm
   change GrammarEntryMeasure.Entry i s q at hm
-  exact h.go rt doc pos hb (hm.imp_right (fun hl => by omega))
+  exact h.go rt doc pos hb gate (hm.imp_right (fun hl => by omega))
 
 mutual
 lemma plan_node {A : Warrant} {n c q r ev} :

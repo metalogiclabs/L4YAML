@@ -15,7 +15,7 @@ structure Guard (s : ScannerState) (c : Char) : Prop where
   marker : s.inFlow=true → s.col=0 → atDocumentStart s=false ∧ atDocumentEnd s=false
 
 def RaisedBut (b : Bool) : ScanError → Prop
-  | .invalidFlowEntry .. | .directiveAfterContent .. | .expectedNewline .. | .blockScalarIndentMismatch .. | .documentMarkerInScalar .. | .unterminatedScalar .. | .unterminatedEscape .. | .unknownEscape .. | .invalidHexEscape ..
+  | .unexpectedChar .. | .invalidFlowEntry .. | .directiveAfterContent .. | .expectedNewline .. | .blockScalarIndentMismatch .. | .documentMarkerInScalar .. | .unterminatedScalar .. | .unterminatedEscape .. | .unknownEscape .. | .invalidHexEscape ..
   | .unicodeOutOfRange .. | .invalidControlChar ..
   | .emptyAnchorName .. | .emptyVerbatimTagURI .. | .unterminatedVerbatimTag ..
   | .flowEndOutsideFlow .. | .mismatchedFlowClose .. | .blockScalarInFlow .. | .documentMarkerInFlow ..
@@ -86,6 +86,8 @@ elab "streamHave" : tactic => liftMetaTactic fun g => do
   return [g1.mvarId!, g2.mvarId!]
 
 /-- One step per shape of the term under `Ok`, to the end: a result, a bind, a branch, a callee. -/
+lemma ok_bind_error {α β : Type} {e : ScanError} {g : α → Except ScanError β} (h : RaisedBut tc e) : Ok tc (Except.error e >>= g) := ok_err h
+
 macro "streamWalk" : tactic => `(tactic| (
   repeat' first
     | streamHave
@@ -96,6 +98,7 @@ macro "streamWalk" : tactic => `(tactic| (
     | (with_reducible assumption)
     | (with_reducible infer_instance)
     | (with_reducible refine ok_of_eq ‹_ = Except.error _› ?_)
+    | (with_reducible apply ok_bind_error)
     | (with_reducible apply ok_bind)
     | intro _
     | split))
@@ -214,15 +217,26 @@ lemma block_ok {s : ScannerState} (h : StreamBlock.Safe s) : Ok tc (scanBlockSca
   have hh := h e he
   cases e <;> first | exact True.intro | cases hh
 
-lemma content_ok (s : ScannerState) (c : Char) (g : Guard s c) (lex : Lex s c)
+open L4YAML.CharPredicates
+def Known (s : ScannerState) (c : Char) : Prop :=
+  c='|' ∨ c='>' ∨ c='"' ∨ c='\'' ∨ c='&' ∨ c='*' ∨ c='!' ∨ canStartPlainScalarBool c (s.peekAt? 1) s.inFlow=true
+
+lemma content_ok (s : ScannerState) (c : Char) (g : Guard s c) (known : Known s c) (lex : Lex s c)
     (hb : c='|' ∨ c='>' → StreamBlock.Safe s) : Ok tc (scanNextToken_dispatchContent s c) := by
+  unfold Known at known
   have hn := g.scalar
-  unfold scanNextToken_dispatchContent; streamWalk
+  unfold scanNextToken_dispatchContent
+  by_cases h : c='&' ∨ c='*' ∨ c='!' ∨ c='|' ∨ c='>'
+  · rcases h with rfl|rfl|rfl|rfl|rfl <;> simp only [Char.reduceBEq, Bool.true_or, Bool.or_true, ite_true, Bool.false_eq_true, ite_false] <;> streamWalk
+    all_goals first | exact True.intro | exact block_ok (hb (by simp_all)) | exact ok_success (lex.anchor (by simp_all)) | exact ok_success (lex.alias (by simp_all)) | exact ok_success (lex.tag (by simp_all)).1 | (unfold propertyScanErr; rw [(lex.tag (by simp_all)).2]; exact True.intro) | simp_all
+  streamWalk
   all_goals first
     | exact block_ok (hb (by simp_all))
     | exact ok_success (lex.anchor (by simp_all))
     | exact ok_success (lex.alias (by simp_all))
     | exact ok_success (lex.tag (by simp_all)).1
+    | exact True.intro
+    | (unfold propertyScanErr; rw [(lex.tag (by simp_all)).2]; exact True.intro)
     | (apply ok_err; unfold propertyScanErr; rw [(lex.tag (by simp_all)).2]; exact True.intro)
     | exact ok_quote (lex.double (by simp_all))
     | exact ok_quote (lex.single (by simp_all))
@@ -244,9 +258,13 @@ instance scanNextToken_checkAdjacentValue_ok : streamType% scanNextToken_checkAd
 /-- One step from a `KeyUp` state: the `:` dispatch reads a `Saved` one. -/
 def Clear (p : ScannerState) (c : Char) : Prop :=
   p.inFlow=false ∨ c=']' ∨ c='}' ∨
-    (scanNextToken_dispatchFlowIndicators p c=.ok none ∧ scanNextToken_dispatchBlockIndicators p c=.ok none)
+    (scanNextToken_dispatchFlowIndicators p c=.ok none ∧ scanNextToken_dispatchBlockIndicators p c=.ok none ∧ Known p c)
 
 lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
+    (hknown : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) →
+      scanNextToken_dispatchStructural p c=.ok none →
+      let t := if p.allowDirectives then {p with allowDirectives:=false, documentEverStarted:=true} else p
+      scanNextToken_dispatchFlowIndicators t c=.ok none → scanNextToken_dispatchBlockIndicators t c=.ok none → Known t c)
     (hclear : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) →
       scanNextToken_dispatchStructural p c=.ok none →
       Clear (if p.allowDirectives then {p with allowDirectives:=false, documentEverStarted:=true} else p) c)
@@ -273,7 +291,6 @@ lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
       split
       · exact ⟨g.depth,g.seq,g.map,g.scalar,g.marker⟩
       · exact g
-    have hc := content_ok (tc:=tc) p c gp (hl s2 c hr) (hb s2 c hr)
     refine ok_bind inferInstance fun _ => ?_
     refine ok_bind inferInstance fun _ => ?_
     refine ok_bind_eq hstr fun x hx => ?_
@@ -284,14 +301,25 @@ lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
       have pair : Ok tc (scanNextToken_dispatchFlowIndicators p c) ∧ Ok tc (scanNextToken_dispatchBlockIndicators p c) := by
         by_cases h : p.inFlow=false ∨ c=']' ∨ c='}'
         · exact ⟨flow_ok p c gp h,scanNextToken_dispatchBlockIndicators_ok p c (saved_dispatch hr hK).2 h⟩
-        rcases hs with hz|h1|h2|⟨h1,h2⟩
+        rcases hs with hz|h1|h2|⟨h1,h2,_⟩
         · exact (h (.inl hz)).elim
         · exact (h (.inr (.inl h1))).elim
         · exact (h (.inr (.inr h2))).elim
         · rw [h1,h2]; exact ⟨ok_ok _,ok_ok _⟩
       obtain ⟨hf,hb'⟩ := pair
-      unfold p at hf hb' hc
-      streamWalk
+      refine ok_bind inferInstance fun _ => ?_
+      refine ok_bind inferInstance fun _ => ?_
+      refine ok_bind_eq hf fun a hfa => ?_
+      cases a with
+      | some => streamWalk
+      | none =>
+        refine ok_bind_eq hb' fun b hba => ?_
+        cases b with
+        | some => streamWalk
+        | none =>
+          have hc := content_ok (tc:=tc) p c gp (hknown s2 c hr hx hfa hba) (hl s2 c hr) (hb s2 c hr)
+          unfold p at hc
+          streamWalk
 
 #print axioms scanNextToken_ok
 end L4YAML.Tests.Guards.StreamGuardWalk

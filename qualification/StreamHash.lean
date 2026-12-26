@@ -166,5 +166,44 @@ theorem no_hash {i : String} {s p : ScannerState} {c : Char}
       cases hl; cases hb
     · exact hcom
 
-#print axioms no_hash
+theorem no_hash_all {i : String} {s p : ScannerState} {c : Char}
+    (hm : Member i) (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c))) : c≠'#' := by
+  rcases GrammarStreamClosure.classify_clean hm path with hi|⟨_,_,gate⟩
+  · exact no_hash path hi hp
+  intro he; subst c
+  obtain ⟨q,hq⟩ := corr_of_prefix path
+  unfold scanNextToken_preprocess at hp
+  simp only [bind,Except.bind,pure,Except.pure] at hp
+  split at hp
+  · cases hp
+  · rename_i w hw
+    split at hp
+    · cases hp
+    · split at hp
+      · split at hp
+        · cases hp
+        · split at hp
+          · cases hp
+          · rename_i d hd
+            have hd' : w.peek?=some d := by
+              rw [L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_peek,
+                L4YAML.Proofs.ScanStrictCoupling.saveSimpleKey_peek] at hd
+              change (unwindIndents w w.col).peek?=some d at hd
+              rwa [L4YAML.Proofs.ColFloor.unwindIndents_peek] at hd
+            have he : d='#' := (Prod.mk.inj (Option.some.inj (Except.ok.inj hp))).2
+            subst d
+            exact loop _ (Nat.le_refl _) hw hd' hq gate
+      · split at hp
+        · cases hp
+        · split at hp
+          · cases hp
+          · rename_i d hd
+            have hd' : w.peek?=some d := by
+              simpa [L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_peek,
+                L4YAML.Proofs.ScanStrictCoupling.saveSimpleKey_peek] using hd
+            have he : d='#' := (Prod.mk.inj (Option.some.inj (Except.ok.inj hp))).2
+            subst d
+            exact loop _ (Nat.le_refl _) hw hd' hq gate
+
+#print axioms no_hash_all
 end L4YAML.Tests.Guards.StreamHash

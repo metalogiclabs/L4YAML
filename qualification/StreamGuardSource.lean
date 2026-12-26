@@ -57,7 +57,7 @@ lemma outside_head {i : String} {s : ScannerState} {c : Char} (h : Outside i s)
     (he : (skipSep (surf i s)).chars.head?=some c) : BlockHead c := by
   cases h with
   | done h => rw [h] at he; contradiction
-  | directive ha hd had =>
+  | directive ha hd had _ =>
     obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hd
     subst d; rw [←ha] at he; cases he; simp [BlockHead]
   | start ha hm | finish ha hm => cases hm; rw [←ha] at he; cases he; simp [BlockHead]
@@ -175,7 +175,7 @@ lemma outside_props {i : String} {s p : ScannerState} {c : Char}
     (he : (skipSep (surf i s)).chars.head?=some c) : Props (skipSep (surf i s)) c := by
   cases h with
   | done h => rw [h] at he; contradiction
-  | directive ha hd had =>
+  | directive ha hd had _ =>
     obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hd
     subst d; rw [←ha] at he; cases he; exact other (by decide) (by decide) (by decide) (by simp [QuoteChar])
   | start ha hm | finish ha hm => cases hm; rw [←ha] at he; cases he; exact other (by decide) (by decide) (by decide) (by simp [QuoteChar])
@@ -298,7 +298,7 @@ lemma outside_block {i : String} {s p : ScannerState} {c : Char} (h : Outside i 
     (he : (skipSep (surf i s)).chars.head?=some c) : (c='%' → s.allowDirectives=true) ∧ ((c≠'|' ∧ c≠'>') ∨ StreamBlock.Safe (adOf p)) := by
   cases h with
   | done h => rw [h] at he; contradiction
-  | directive ha hd had =>
+  | directive ha hd had _ =>
     obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hd
     subst d; rw [←ha] at he; cases he; simp [had]
   | start ha hm | finish ha hm => cases hm; rw [←ha] at he; cases he; simp
@@ -382,11 +382,114 @@ lemma lex {i : String} {s p : ScannerState} {c : Char}
     exact h _ (ad_corr hr)
   · exact outside_props path hp hr ho hh _ (ad_corr hr)
 
-open StreamGuardWalk in
+open StreamGuardWalk GrammarBlockPlainSource GrammarPlainAcceptance
+open L4YAML.Proofs.FlowAdjacency
+lemma block_first_dispatch {s : ScannerState} {q m : SurfPos} {c : Char}
+    (hf : s.inFlow=false) (hc : ScannerSurfCorr s q) (hpk : s.peek?=some c)
+    (hg : PlainFirstOk false q m) :
+    canStartPlainScalarBool c (s.peekAt? 1) s.inFlow=true := by
+  cases hg with
+  | nonIndicator ch rest col hSafe hInd =>
+    have hp := (peek_of_corr hc).1
+    have he := Option.some.inj (hp.symm.trans hpk)
+    subst c
+    obtain ⟨hnw,hnb,hfi,hpr,hbom⟩ := isPlainSafe_facts hSafe
+    have hnd : ¬(ch='-' ∨ ch='?' ∨ ch=':') := by rintro (rfl|rfl|rfl) <;> contradiction
+    simp [canStartPlainScalarBool,hnd,hInd,hnw,hnb,hpr,bne,hbom]
+  | indicator ch next rest col hInd hSafe =>
+    have hp := (peek_of_corr hc).1
+    have he := Option.some.inj (hp.symm.trans hpk)
+    subst c
+    obtain ⟨hnw,hnb,hfi,hpr,hbom⟩ := isPlainSafe_facts hSafe
+    have hpk' : s.peekAt? 1 = some next := by rw [peekAt_of_corr hc]; rfl
+    simp [hf,canStartPlainScalarBool,hInd,hpk',hnw,hnb,hpr,bne,hbom]
+
+lemma plain_known {p : ScannerState} {q r : SurfPos} {n : Nat} {ctx : YamlContext} {c : Char}
+    (hf : p.inFlow=false) (hc : ScannerSurfCorr p q) (he : q.chars.head?=some c)
+    (hg : SNsPlain n ctx q r) (hctx : GrammarBlockPlainSource.BlockCtx ctx) : Known p c := by
+  obtain ⟨_,hg,_⟩ := plain_steps hg
+  have h := block_first_dispatch hf hc ((peek_eq_head_of_corr hc).trans he) (block_first_ok hctx hg)
+  simp [Known,h]
+
+lemma ordinary_known {p : ScannerState} {q r : SurfPos} {c : Char}
+    (ho : Ordinary q r) (he : q.chars.head?=some c)
+    (hfl : scanNextToken_dispatchFlowIndicators p c=.ok none) : Known p c := by
+  have hd := peel_flowAdj hfl
+  cases ho with
+  | tag h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp at he; subst c; simp [Known]
+  | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at he; subst c; simp [Known]
+  | alias h _ => obtain ⟨_,_,rfl⟩ := alias_head h; simp at he; subst c; simp [Known]
+  | singleQuote h _ _ => cases h; cases ‹GLit '\'' q _›; simp at he; subst c; simp [Known]
+  | doubleQuote h _ => cases h; cases ‹GLit '"' q _›; simp at he; subst c; simp [Known]
+  | flowSeq h _ _ _ => rw [(seq_source_head_strict h).1] at he; cases he; simp [pure,Except.pure] at hd
+  | flowMap h _ _ _ => rw [(map_source_head_strict h).1] at he; cases he; simp [pure,Except.pure] at hd
+
+
+lemma no_block_none {p : ScannerState} {q : SurfPos} {c : Char} {rest : List Char}
+    (hf : p.inFlow=false) (hc : ScannerSurfCorr p q) (he : q.chars=c::rest) (hb : blankHead rest=true)
+    (hd : c='-' ∨ c='?' ∨ c=':') (h : scanNextToken_dispatchBlockIndicators p c=.ok none) : False := by
+  obtain ⟨h1,h2,h3⟩ := block_candidate hc he hf
+  rcases hd with rfl|rfl|rfl
+  all_goals simp [scanNextToken_dispatchBlockIndicators,flowKeyPredecessorOk,flowKeyFollowerOk,hf,h1,h2,h3,hb,bind,Except.bind,pure,Except.pure] at h
+  all_goals split at h <;> simp_all
+
+lemma known {i : String} {s p : ScannerState} {c : Char} {e : ScanError}
+    (hm : Member i) (path : ScanPrefix i s) (herr : scanNextToken s=.error e)
+    (hp0 : scanNextToken_preprocess s=.ok (some (p,c))) (hst : scanNextToken_dispatchStructural p c=.ok none)
+    (hfl : scanNextToken_dispatchFlowIndicators (adOf p) c=.ok none)
+    (hbl : scanNextToken_dispatchBlockIndicators (adOf p) c=.ok none) : Known (adOf p) c := by
+  rcases StreamIndicators.clear hm path herr hp0 hst with hf|h|h|⟨_,_,hk⟩
+  case inr.inl => exact (flow_close_no_none (.inl h) hfl).elim
+  case inr.inr.inl => exact (flow_close_no_none (.inr h) hfl).elim
+  case inr.inr.inr => exact hk
+  obtain ⟨corr,he⟩ := landed path hp0 (StreamHash.no_hash_all hm path hp0)
+  rcases classify_prefix hm path with ⟨_,_,_,_,_,_,hcut⟩ | ⟨hz,h⟩
+  · have hz := collection_depth path hcut
+    simp [ScannerState.inFlow,adOf_flowLevel,preprocess_preserves_flowLevel _ _ _ hp0] at hf
+    omega
+  cases h with
+  | done h => rw [h] at he; contradiction
+  | directive ha hd _ hcol =>
+    obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hd
+    subst d; rw [←ha] at he corr; cases he
+    have hmark : atDocumentStart p=false ∧ atDocumentEnd p=false := by
+      have hpk := preprocess_peek_eq _ _ _ hp0
+      have h0 : p.peekAt? 0=p.peek? := rfl
+      simp [atDocumentStart,atDocumentEnd,h0,hpk]
+    have hpc := corr.col_eq.symm.trans hcol
+    simp [scanNextToken_dispatchStructural,native_outside hz hp0,hpc,hmark.1,hmark.2,bind,Except.bind,pure,Except.pure] at hst
+    split at hst <;> simp_all
+  | start ha hm | finish ha hm =>
+    cases hm; rw [←ha] at he corr; cases he
+    all_goals simp [Known,skipSep,skip,canStartPlainScalarBool,peekAt_of_corr (ad_corr corr),hf] <;> decide
+  | source doc pos hend hb hp =>
+    have hh := hb.aligned
+    rw [←hh,skipSep_stop (productive_sepStop hp)] at he corr
+    cases hp with
+    | ordinary ho => exact ordinary_known ho he hfl
+    | nodePlain _ _ hg _ _ => exact plain_known (ctx:=.flowOut) hf (ad_corr corr) he hg rfl
+    | keyPlain hg _ => exact plain_known (n:=0) (ctx:=.blockKey) hf (ad_corr corr) he hg rfl
+    | dash hl hb => cases hl; cases he; exact (no_block_none hf (ad_corr corr) rfl hb (.inl rfl) hbl).elim
+    | question hl hb => cases hl; cases he; exact (no_block_none hf (ad_corr corr) rfl (blankBool_head hb.2) (.inr (.inl rfl)) hbl).elim
+    | explicitColon hl hc | emptyColon hl hc =>
+      have ht := colon_literal_blank hl hc
+      cases hl; cases he; exact (no_block_none hf (ad_corr corr) rfl ht (.inr (.inr rfl)) hbl).elim
+    | literal _ _ hg _ | folded _ _ hg _ => cases hg; cases he; simp [Known]
+    | implicitPair hk hc _ hl =>
+      rcases key_next (original_key_program hk hc) hb (.refl _) with ⟨ht,_⟩ | ⟨_,_,ht,_,hp,_⟩
+      · rw [←key_start_stop hk,boundary_same_skip hb ht,skipSep_stop (lit_sepStop hl (by decide))] at he corr
+        have ht := colon_literal_blank hl hc
+        cases hl; cases he; exact (no_block_none hf (ad_corr corr) rfl ht (.inr (.inr rfl)) hbl).elim
+      · rw [←key_start_stop hk,boundary_same_skip hb ht,skipSep_stop (productive_sepStop (KeyProductive.source (A:=fun _ => True) hp))] at he corr
+        cases hp with
+        | ordinary ho _ => exact ordinary_known ho he hfl
+        | plain hg _ => exact plain_known (n:=0) (ctx:=.blockKey) hf (ad_corr corr) he hg rfl
+
 theorem step {i : String} {s : ScannerState} {e : ScanError}
     (hm : Member i) (path : ScanPrefix i s) (he : scanNextToken s=.error e) :
-    e.ctorIdx ∉ [2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 34, 38, 40, 44, 45, 46] := by
+    e.ctorIdx ∉ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 34, 38, 40, 44, 45, 46] := by
   have h := (scanNextToken_ok (tc:=false) s (FlowEofLeaf.prefix_keys path).2
+    (fun _ _ => known hm path he)
     (fun _ _ => StreamIndicators.clear hm path he)
     (fun _ _ => guard hm path) (fun _ _ => allow_guard hm path) (fun _ _ hp h => by subst_vars; exact fun _ => DirectiveLine.line_38 hm.1 path hp)
     (fun _ _ => block_guard hm path) (fun _ _ => lex hm path) (fun _ _ _ _ _ => inferInstance)).ok e he
@@ -410,7 +513,7 @@ lemma end_support {i : String} {s : ScannerState} {e : ScanError}
     split at hv
     · cases hv; exact .inl rfl
     · cases hv
-theorem paid (k : Nat) (hk : k ∈ [2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 34, 38, 40, 44, 45, 46]) : ScansAt k := by
+theorem paid (k : Nat) (hk : k ∈ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 34, 38, 40, 44, 45, 46]) : ScansAt k := by
   intro i e hr he hm
   obtain ⟨s,path,hx⟩ := refusal_local hr
   rcases hx with hx|⟨hn,hx⟩
@@ -418,6 +521,7 @@ theorem paid (k : Nat) (hk : k ∈ [2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23
   · have h := end_support hm path (stream_eof hm path hn) hn hx
     rcases h with h|h <;> rw [←he,h] at hk <;> revert hk <;> decide
 
+theorem scansAt1 : ScansAt 1 := paid 1 (by decide)
 theorem scansAt2 : ScansAt 2 := paid 2 (by decide)
 theorem scansAt3 : ScansAt 3 := paid 3 (by decide)
 theorem scansAt4 : ScansAt 4 := paid 4 (by decide)

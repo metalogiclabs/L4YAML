@@ -99,7 +99,7 @@ theorem plain {i : String} {s p : ScannerState} {c : Char} {q r : SurfPos} {n : 
     · by_cases hc' : c=':'
       · subst c; simp [scanNextToken_dispatchBlockIndicators,pure,Except.pure,hvalue rfl,hf']
       · simp [scanNextToken_dispatchBlockIndicators,pure,Except.pure,hq,hc',hf']
-  exact .inr (.inr (.inr ⟨hflow,hblock⟩))
+  exact .inr (.inr (.inr ⟨hflow,hblock,by unfold Known; simp [hplain]⟩))
 
 lemma property {s p : ScannerState} {c : Char} {u : Role}
     (hf : s.inFlow=true) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
@@ -112,7 +112,7 @@ lemma property {s p : ScannerState} {c : Char} {u : Role}
   have hcan' : Can p.inFlow .starter (nativeRole p) := by rwa [hf',hprep]
   refine .inr (.inr (.inr ?_))
   rcases hd with rfl|rfl|rfl|rfl|rfl <;>
-    simp [scanNextToken_dispatchFlowIndicators,scanNextToken_dispatchBlockIndicators,bind,Except.bind,pure,Except.pure,role_adjacency_start hcan']
+    simp [Known,scanNextToken_dispatchFlowIndicators,scanNextToken_dispatchBlockIndicators,bind,Except.bind,pure,Except.pure,role_adjacency_start hcan']
 
 theorem classify {i : String} {s p : ScannerState} {c : Char} {q r : SurfPos} {a b ps rs : List Bool} {u v : Role}
     (h : Significant q r a b u v ps rs) (ha : a≠[])

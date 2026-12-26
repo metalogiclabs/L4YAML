@@ -20,7 +20,7 @@ namespace L4YAML.Tests.Guards.GrammarLicensedKeyProgram
     original flow collection. No block node/indicator or license grant can
     occur while the enclosing implicit key is open. -/
 inductive KeyAtom : SurfPos → SurfPos → Prop where
-  | trivia {q r} : LineSpan q r → skipSep q=skipSep r → KeyAtom q r
+  | trivia {q r} : LineSpan q r → q=r ∨ SepHead q → skipSep q=skipSep r → KeyAtom q r
   | ordinary {q r} : Ordinary q r → LineSpan q r → KeyAtom q r
   | plain {q r} : SNsPlainOneLine .blockKey q r → KeyFollow r → KeyAtom q r
 
@@ -29,7 +29,7 @@ lemma key_single {q r : SurfPos} (h : KeyAtom q r) : KeyProgram q r := .cons _ _
 lemma key_join {q r f : SurfPos} (h : KeyProgram q r) (h' : KeyProgram r f) : KeyProgram q f :=
   L4YAML.Proofs.Serialization.TraceOf.gstar_append h h'
 lemma key_sep {q r : SurfPos} (h : SSeparate 0 .blockKey q r) : KeyProgram q r :=
-  key_single (.trivia (sep (.inl rfl) h) (sepInLine_skip h))
+  key_single (.trivia (sep (.inl rfl) h) (sepInLine_shape h) (sepInLine_skip h))
 lemma key_inline {q r : SurfPos} (h : GOpt SSeparateInLine q r) : KeyProgram q r := by
   cases h with
   | none => exact .nil _
@@ -93,7 +93,7 @@ theorem original_key_program {q r : SurfPos} {ev : List Event}
 
 lemma key_atom_line {q r : SurfPos} (h : KeyAtom q r) : LineSpan q r := by
   cases h with
-  | trivia hs _ => exact hs
+  | trivia hs _ _ => exact hs
   | ordinary _ hs => exact hs
   | plain h _ => exact plain_one h
 
@@ -117,7 +117,7 @@ theorem key_next {i : String} {s : ScannerState} {A : Warrant} {key q f : SurfPo
   | nil => exact .inl ⟨hb,hl⟩
   | cons q r f h1 ht ih =>
     cases h1 with
-    | trivia hs he => exact ih (hb.trivia he) (hl.trans hs)
+    | trivia hs _ he => exact ih (hb.trivia he) (hl.trans hs)
     | ordinary ho hs => exact .inr ⟨q,r,hb,hl,.ordinary ho hs,ht⟩
     | plain hg hf => exact .inr ⟨q,r,hb,hl,.plain hg hf,ht⟩
 

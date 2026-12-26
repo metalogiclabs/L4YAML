@@ -14,14 +14,22 @@ open L4YAML.Tests.Guards.GrammarDocumentWindow L4YAML.Tests.Guards.GrammarNative
 open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedHere L4YAML.Tests.Guards.RefusalLocal
 open L4YAML.Tests.Guards.OwedSeedPrice (behindMark)
 open L4YAML.Tests.Guards.GrammarRoute
+open L4YAML.Proofs.PreprocessProduction
 namespace L4YAML.Tests.Guards.GrammarStreamClosure
+def Percent (q : SurfPos) := q.chars.head?=some '%' → q.col=0
+lemma percent {q : SurfPos} (h : q.col=0 ∨ q.chars=[]) : Percent q := by
+  intro he
+  rcases h with h|h
+  · exact h
+  · simp [h] at he
+
 
 /-- The stream retains the original document readiness flag. A body can
     start only at the fresh native root; after a completed body a real
     document separator must reset that root before another bare body. -/
 inductive StreamPlan : Bool → Bool → SurfPos → SurfPos → Prop where
   | nil {ready allow q} : StreamPlan ready allow q q
-  | trivia {ready allow q r f} : r.chars <:+ q.chars → skipSep q=skipSep r → StreamPlan ready allow r f → StreamPlan ready allow q f
+  | trivia {ready allow q r f} : r.chars <:+ q.chars → skipSep q=skipSep r → (q=r ∨ SepHead q) → Percent r → StreamPlan ready allow r f → StreamPlan ready allow q f
   | directive {q r f} : SLDirective q r → StreamPlan false true r f → StreamPlan false true q f
   | start {ready allow q r f} : SCDirectivesEnd q r → r.chars.head?.all isBlankBool=true → StreamPlan true false r f → StreamPlan ready allow q f
   | finish {ready allow q r f} : SCDocumentEnd q r → r.chars.head?.all isBlankBool=true → StreamPlan true true r f → StreamPlan ready allow q f
@@ -46,7 +54,7 @@ lemma add_explicit_body {q r f : SurfPos} {ev : List Event} (h : TLExplicitBody 
     (hf : DocFollow (skipSep r)) (ht : StreamPlan false false r f) : StreamPlan true false q f := by
   rcases body_cases h with hb|⟨hc,_⟩
   · exact .body hb (bare_document_run hb hf) ht
-  · exact .trivia (sslComments_suffix hc) (sslComments_skip hc) (.forget ht)
+  · exact .trivia (sslComments_suffix hc) (sslComments_skip hc) (sslComments_shape hc) (percent (SSLComments_end_col0_or_eof hc)) (.forget ht)
 
 lemma add_explicit_doc {ready : Bool} {q r f : SurfPos} {ev : List Event}
     (h : TLExplicitDocument q r ev) (hf : DocFollow (skipSep r))
@@ -72,13 +80,13 @@ lemma add_suffix {ready : Bool} {q r f : SurfPos} {ev : List Event}
   cases h with
   | mk _ m _ hm hc =>
     have hcol : m.col≠0 := by cases hm; simp
-    exact .finish hm (comments_blank hc hcol) (.trivia (sslComments_suffix hc) (sslComments_skip hc) ht)
+    exact .finish hm (comments_blank hc hcol) (.trivia (sslComments_suffix hc) (sslComments_skip hc) (sslComments_shape hc) (percent (SSLComments_end_col0_or_eof hc)) ht)
 
 lemma chain_stream {ready : Bool} {q r : SurfPos} {ev : List Event} (h : Chain ready q r ev)
     (hf : r.chars=[]) : StreamPlan ready ready q r := by
   induction h with
   | nil => exact .nil
-  | skip _ _ _ _ _ hc _ ih => exact .trivia (slComment_suffix hc) (slComment_skip hc) (ih hf)
+  | skip _ _ _ _ _ hc _ ih => exact .trivia (slComment_suffix hc) (slComment_skip hc) (.inr (slComment_head hc)) (percent (SLComment_end_col0_or_eof hc)) (ih hf)
   | suffix _ _ _ _ _ _ hs _ ih => exact add_suffix hs (ih hf)
   | explicit _ _ _ _ _ _ hx ht ih => exact add_explicit_doc hx (chain_follow ht rfl hf) (ih hf)
   | doc _ _ _ _ _ hd ht ih => exact add_any_doc hd (chain_follow ht rfl hf) (ih hf)
@@ -87,7 +95,7 @@ lemma prepend_comments {ready : Bool} {q r f : SurfPos} (h : GStar SLComment q r
     (ht : StreamPlan ready ready r f) : StreamPlan ready ready q f := by
   induction h with
   | nil => exact ht
-  | cons _ _ _ hc _ ih => exact .trivia (slComment_suffix hc) (slComment_skip hc) (ih ht)
+  | cons _ _ _ hc _ ih => exact .trivia (slComment_suffix hc) (slComment_skip hc) (.inr (slComment_head hc)) (percent (SLComment_end_col0_or_eof hc)) (ih ht)
 
 theorem original_ready_stream {i : String} {ev : List Event} (h : TraceOf i ev) :
     ∃ col, StreamPlan true true (behindMark i.toList) ⟨[],col⟩ := by
@@ -102,7 +110,7 @@ lemma finish_root {i : String} {s t : ScannerState} {q r : SurfPos}
     (path : ScanPrefix i s) (hz : s.flowLevel=0) (hs : scanNextToken s=.ok (some t))
     (hstart : skipSep q=skipSep (surf i s)) (hm : SCDocumentEnd q r)
     (hb : r.chars.head?.all isBlankBool=true) :
-    NativeFloor t=0 ∧ t.simpleKeyAllowed=true ∧ t.allowDirectives=true := by
+    NativeFloor t=0 ∧ t.simpleKeyAllowed=true ∧ t.allowDirectives=true ∧ Clean t r := by
   cases hm with
   | mk rest =>
     obtain ⟨p,c,hp,hcorr,hch⟩ := prepared_boundary path hs hstart (by rfl)
@@ -122,13 +130,15 @@ lemma finish_root {i : String} {s t : ScannerState} {q r : SurfPos}
       split at hr <;> simp_all
     have hn := L4YAML.Proofs.ColFloor.scanDocumentEnd_currentIndent_neg hd
       (L4YAML.Proofs.IndentStackBase.preprocess_base hp (bundle_of_prefix path).base)
-    exact ⟨by unfold NativeFloor; omega,L4YAML.Proofs.LineOpenGuard.scanDocumentEnd_simpleKeyAllowed hd,(L4YAML.Proofs.DirectiveRuns.scanDocumentEnd_fields _ _ hd).2.2.1⟩
+    obtain ⟨_,hmark,hf'⟩ := L4YAML.Proofs.StructureProduction.scanDocumentEnd_prod p _ hcorr rest rfl rfl t hd
+    cases hmark
+    exact ⟨by unfold NativeFloor; omega,L4YAML.Proofs.LineOpenGuard.scanDocumentEnd_simpleKeyAllowed hd,(L4YAML.Proofs.DirectiveRuns.scanDocumentEnd_fields _ _ hd).2.2.1,clean_corr hf'⟩
 
 theorem start_root {i : String} {s t : ScannerState} {q r : SurfPos}
     (path : ScanPrefix i s) (hz : s.flowLevel=0) (hs : scanNextToken s=.ok (some t))
     (hstart : skipSep q=skipSep (surf i s)) (hm : SCDirectivesEnd q r)
     (hb : r.chars.head?.all L4YAML.CharPredicates.isBlankBool=true)
-    : NativeFloor t=0 ∧ t.simpleKeyAllowed=true := by
+    : NativeFloor t=0 ∧ t.simpleKeyAllowed=true ∧ Clean t r := by
   cases hm with
     | mk rest =>
       obtain ⟨p,c,hp,hcorr,hch⟩ := prepared_boundary path hs hstart (by rfl)
@@ -144,56 +154,74 @@ theorem start_root {i : String} {s t : ScannerState} {q r : SurfPos}
       cases hr
       have hn := L4YAML.Proofs.ColFloor.scanDocumentStart_currentIndent_neg
         (L4YAML.Proofs.IndentStackBase.preprocess_base hp (bundle_of_prefix path).base)
-      exact ⟨by unfold NativeFloor; omega,rfl⟩
+      obtain ⟨_,hmark,hf'⟩ := L4YAML.Proofs.StructureProduction.scanDocumentStart_prod p _ hcorr rest rfl rfl
+      cases hmark
+      exact ⟨by unfold NativeFloor; omega,rfl,clean_corr hf'⟩
+
+lemma directive_gate {p t : ScannerState} (h : scanDirective p=.ok t) : Gate t := by
+  have stop (u : ScannerState) : (skipToEndOfLine u).peek?≠some '#' := by
+    intro hp
+    rcases L4YAML.Proofs.StructureProduction.skipToEndOfLine_at_break_or_eof u with hn|⟨c,he,hc⟩
+    · simp_all
+    · rw [hp] at he; cases he; contradiction
+  unfold scanDirective at h
+  simp only at h
+  repeat' split at h
+  all_goals cases h
+  all_goals intro hp; exact (stop _ hp).elim
 
 /-- An unclassified prefix gives a finite route. Execute the source program
 along that route, releasing local owners at every document boundary. -/
 theorem no_route {i : String} {s z : ScannerState} {q f : SurfPos} {ready allow : Bool}
     (plan : StreamPlan ready allow q f) (route : Route i s z) (hz : s.flowLevel=0)
     (ha : skipSep q=skipSep (surf i s)) (hp : q.chars <:+ (behindMark i.toList).chars)
-    (hr : ready=true → NativeFloor s=0 ∧ s.simpleKeyAllowed=true) (had : allow=true → s.allowDirectives=true) (hend : f.chars=[]) : False := by
+    (gate : Clean s q) (hr : ready=true → NativeFloor s=0 ∧ s.simpleKeyAllowed=true) (had : allow=true → s.allowDirectives=true ∧ Percent q) (hend : f.chars=[]) : False := by
   induction plan generalizing s with
   | nil =>
-    obtain ⟨_,hs,_⟩ := route.next hz (.done (by rw [←ha]; simp [skipSep,skip,hend]))
+    obtain ⟨_,hs,_⟩ := route.next hz (.done (by rw [←ha]; simp [skipSep,skip,hend])) (gate.gate (by simp [SepStop,hend]))
     exact exhausted_no_success route.path (by rw [←ha]; simp [skipSep,skip,hend]) hs
-  | forget _ ih => exact ih route hz ha hp (by simp) had hend
-  | trivia hs he _ ih => exact ih route hz (he.symm.trans ha) (hs.trans hp) hr had hend
+  | forget _ ih => exact ih route hz ha hp gate (by simp) had hend
+  | trivia hs he shape hper _ ih => exact ih route hz (he.symm.trans ha) (hs.trans hp) (gate.step shape) hr (fun h => ⟨(had h).1,hper⟩) hend
   | directive hd _ ih =>
-    obtain ⟨_,hs,ht⟩ := route.next hz (.directive ha hd (had rfl))
+    have hgate := gate.gate (by obtain ⟨d,cs,col,rfl,he⟩ := directive_head hd; subst d; simp [SepStop])
+    obtain ⟨_,hs,ht⟩ := route.next hz (.directive ha hd (had rfl).1 ((had rfl).2 (by cases hd <;> rfl))) hgate
     obtain ⟨hz',ha'⟩ := directive_receipt route.path hz hs ha hd
-    refine ih ht hz' ha'.symm ((slDirective_suffix hd).trans hp) (by simp) (fun _ => ?_) hend
     obtain ⟨d,cs,col,rfl,he⟩ := directive_head hd
     subst d
     obtain ⟨p,c,hp0,_,hch⟩ := prepared_boundary route.path hs ha (by rfl)
     simp at hch; subst c
     have hstep := directive_step hp0 hs (by rwa [preprocess_preserves_flowLevel _ _ _ hp0])
+    refine ih ht hz' ha'.symm ((slDirective_suffix hd).trans hp) ((directive_gate hstep).clean _) (by simp) (fun _ => ⟨?_,by cases hd <;> exact percent (SSLComments_end_col0_or_eof ‹SSLComments _ _›)⟩) hend
     exact (L4YAML.Proofs.DirectiveRuns.scanDirective_fields _ _ hstep).2.2.trans
       (L4YAML.Proofs.ScannerAllowDirectives.scanDirective_allowDirectives hstep)
   | start hm hb _ ih =>
-    obtain ⟨_,hs,ht⟩ := route.next hz (.start ha hm)
+    obtain ⟨_,hs,ht⟩ := route.next hz (.start ha hm) (gate.gate (by cases hm; simp [SepStop]))
     obtain ⟨hz',ha'⟩ := start_receipt route.path hz hs ha hm hb
     exact ih ht hz' ha'.symm ((scDirectivesEnd_suffix hm).trans hp)
-      (fun _ => start_root route.path hz hs ha hm hb) (by simp) hend
+      (start_root route.path hz hs ha hm hb).2.2
+      (fun _ => ⟨(start_root route.path hz hs ha hm hb).1,(start_root route.path hz hs ha hm hb).2.1⟩) (by simp) hend
   | finish hm hb _ ih =>
-    obtain ⟨_,hs,ht⟩ := route.next hz (.finish ha hm)
+    obtain ⟨_,hs,ht⟩ := route.next hz (.finish ha hm) (gate.gate (by cases hm; simp [SepStop]))
     obtain ⟨hz',ha'⟩ := finish_receipt route.path hz hs ha hm hb
     exact ih ht hz' ha'.symm ((scDocumentEnd_suffix hm).trans hp)
+      (finish_root route.path hz hs ha hm hb).2.2.2
       (fun _ => ⟨(finish_root route.path hz hs ha hm hb).1,(finish_root route.path hz hs ha hm hb).2.1⟩)
-      (fun _ => (finish_root route.path hz hs ha hm hb).2.2) hend
+      (fun _ => ⟨(finish_root route.path hz hs ha hm hb).2.2.1,by
+        intro h; rw [h] at hb; contradiction⟩) hend
   | @body _ q r f ev hd run _ ih =>
     obtain ⟨hf,hk⟩ := hr rfl
     have hw := warrant_at_marker (.root q) route.path hz hf ha
     have hb : AtBoundary i s (RootEnv q) q := ⟨fun o ho => ho.symm ▸ hw,ha,hz⟩
     have doc : DocumentWindow i q r := ⟨hp,ev,hd⟩
-    obtain ⟨_,rt,_,ht,_⟩ := run.go route doc (initial_body ha) hb (.inl hk) (Nat.le_refl _)
-    exact ih rt ht.depth ht.aligned (run.sub.trans hp) (by simp) (by simp) hend
+    obtain ⟨_,rt,_,ht,gt,_⟩ := run.go route doc (initial_body ha) hb gate (.inl hk) (Nat.le_refl _)
+    exact ih rt ht.depth ht.aligned (run.sub.trans hp) gt (by simp) (by simp) hend
 
-theorem classify_prefix {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)
-    : Inside i s ∨ (s.flowLevel=0 ∧ Outside i s) := by
+theorem classify_clean {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)
+    : Inside i s ∨ (s.flowLevel=0 ∧ Outside i s ∧ Gate s) := by
   apply Classical.byContradiction
   intro hx
   have stop : ¬Inside i s := fun h => hx (.inl h)
-  have bad : s.flowLevel=0 → Outside i s → False := fun hz ho => hx (.inr ⟨hz,ho⟩)
+  have bad : s.flowLevel=0 → Outside i s → Gate s → False := fun hz ho hg => hx (.inr ⟨hz,ho,hg⟩)
   obtain ⟨ev,h⟩ := hm.1
   obtain ⟨col,plan⟩ := original_ready_stream h
   have seg : Segment (scanSeed i) s := by
@@ -203,8 +231,11 @@ theorem classify_prefix {i : String} {s : ScannerState} (hm : Member i) (path : 
     | step _ hs ih => exact segment_trans ih (.cons hs (.nil _))
   have rt : Route i (scanSeed i) s := ⟨.seed,seg,stop,bad⟩
   apply no_route plan rt (scanSeed_depth0 i).1
-    (by rw [L4YAML.Tests.Guards.OwedSeedClosure.seed_surf i]) (List.suffix_refl _) _ (by
-      intro _; unfold scanSeed; split
+    (by rw [L4YAML.Tests.Guards.OwedSeedClosure.seed_surf i]) (List.suffix_refl _) (by
+      obtain ⟨p,hc⟩ := corr_of_prefix (input:=i) .seed
+      rw [←L4YAML.Tests.Guards.OwedSeedClosure.seed_surf i,surf_of_corr (prefix_input (show ScanPrefix i (scanSeed i) from .seed)) hc]
+      exact clean_corr hc) _ (by
+      intro _; refine ⟨?_,by intro _; unfold behindMark; split <;> rfl⟩; unfold scanSeed; split
       · simp only [ScannerState.consumeBOM,ScannerState.advance]; repeat' split
         all_goals rfl
       · rfl) rfl
@@ -215,6 +246,12 @@ theorem classify_prefix {i : String} {s : ScannerState} (hm : Member i) (path : 
     repeat' split
     all_goals exact ⟨rfl,rfl⟩
   · exact ⟨rfl,rfl⟩
+
+theorem classify_prefix {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)
+    : Inside i s ∨ (s.flowLevel=0 ∧ Outside i s) := by
+  exact (classify_clean hm path).imp_right (fun h => ⟨h.1,h.2.1⟩)
+
+
 
 theorem stream_eof {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)
     (stop : scanNextToken s=.ok none) : s.flowLevel=0 := by
