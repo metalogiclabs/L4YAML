@@ -1,4 +1,4 @@
-import GrammarRenewalStreamRun
+import NoBlockCloseAtStep
 open Lean Elab Command
 open L4YAML
 open L4YAML.Tests.Guards.IffGapCensus
@@ -7,8 +7,8 @@ namespace L4YAML.Tests.Guards.RenewalScannerCensus
 actual proved shapes.27, .28 and .41, plus unconditional trace, without changing upstream guards. -/
 open Meta in
 run_cmd do
-  let payers := leafPayers ++ [("scans.33", ``L4YAML.Tests.Guards.GrammarRenewalStreamRun.leaf33_universal)]
-  let expected := "leaves=97 paid=58 open=39 refuted=0 scans=14/47 shape=44/49 trace=0/1"
+  let payers := leafPayers ++ [("scans.33", ``L4YAML.Tests.Guards.GrammarRenewalStreamRun.leaf33_universal), ("scans.16", ``L4YAML.Tests.Guards.NoBlockCloseAtStep.leaf16_universal), ("scans.17", ``L4YAML.Tests.Guards.NoBlockCloseAtStep.leaf17_universal)]
+  let expected := "leaves=97 paid=60 open=37 refuted=0 scans=16/47 shape=44/49 trace=0/1"
   let env ← getEnv
   let some (.inductInfo ii) := env.find? ``ScanError | throwError "IffGapCensus: no `ScanError`"
   let n := ii.ctors.length
