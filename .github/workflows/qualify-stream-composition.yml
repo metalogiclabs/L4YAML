@@ -1,4 +1,4 @@
-name: Qualify original stream induction and twenty-five scanner leaves
+name: Qualify stream induction, 89 payers and eight history witnesses
 on:
   push:
     branches: [proof/qualified-stream-composition]
@@ -258,8 +258,18 @@ jobs:
           lean -DautoImplicit=false --run qualification/StreamTrial.lean | tee StreamTrial.log
           grep -Fx "suffix collisions=10/10" StreamTrial.log
           diff -u <(grep '^theorem lost' qualification/StreamDistinctions.lean) <(grep '^theorem lost' StreamTrial.log)
-          lean --root=qualification -DautoImplicit=false qualification/StreamDistinctions.lean | tee StreamDistinctions.log
+          lean --root=qualification -DautoImplicit=false -o qualification/StreamDistinctions.olean qualification/StreamDistinctions.lean | tee StreamDistinctions.log
           test "$(grep -c "depends on axioms: \[propext, Classical.choice, Quot.sound\]$" StreamDistinctions.log)" = 12
+      - name: Rediscover one-byte interventions and verify history loss for every remaining obligation
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          lean -DautoImplicit=false --run qualification/StreamMine.lean | tee StreamMine.log
+          diff -u <(grep '^  refine ⟨' qualification/StreamMemory.lean) StreamMine.log
+          lean --root=qualification -DautoImplicit=false qualification/StreamMemory.lean | tee StreamMemory.log
+          test "$(grep -c "depends on axioms: \[propext, Classical.choice, Quot.sound\]$" StreamMemory.log)" = 9
+          lean -DautoImplicit=false --run qualification/StreamSweep.lean | tee StreamSweep.log
+          grep -F "tested 144704 candidates 0" StreamSweep.log
       - uses: actions/upload-artifact@v4
         with:
           name: exact-refusal-local
