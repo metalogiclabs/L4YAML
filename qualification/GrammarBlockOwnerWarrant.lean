@@ -19,28 +19,73 @@ lemma segment_trans {s u t : ScannerState} (h : Segment s u) (ht : Segment u t) 
   | nil => exact ht
   | cons hs _ ih => exact .cons hs (ih ht)
 
+
+/-- Nonroot licenses record the actual successful marker dispatch, not
+merely a state with a coincidentally compatible floor and cursor. -/
+inductive OwnerReceipt (i : String) (t : ScannerState) : Owner → Prop where
+  | root {q} : OwnerReceipt i t (.root q)
+  | sequence {q s p} : ScanPrefix i s → scanNextToken_preprocess s=.ok (some (p,'-')) →
+      scanNextToken s=.ok (some t) → ScannerSurfCorr p q → p.flowLevel=0 →
+      scanBlockEntry (adOf p)=.ok t → OwnerReceipt i t (.sequence q)
+  | explicitKey {q s p} : ScanPrefix i s → scanNextToken_preprocess s=.ok (some (p,'?')) →
+      scanNextToken s=.ok (some t) → ScannerSurfCorr p q → p.flowLevel=0 →
+      scanKey (adOf p)=.ok t → OwnerReceipt i t (.explicitKey q)
+  | explicitValue {q s p} : ScanPrefix i s → scanNextToken_preprocess s=.ok (some (p,':')) →
+      scanNextToken s=.ok (some t) → ScannerSurfCorr p q → p.flowLevel=0 →
+      scanValue (adOf p)=.ok t → OwnerReceipt i t (.explicitValue q)
+  | implicitValue {key q s p} : ScanPrefix i s → scanNextToken_preprocess s=.ok (some (p,':')) →
+      scanNextToken s=.ok (some t) → ScannerSurfCorr p q → p.flowLevel=0 →
+      scanValue (adOf p)=.ok t → OwnerReceipt i t (.implicitValue key q)
+  | emptyValue {q s p} : ScanPrefix i s → scanNextToken_preprocess s=.ok (some (p,':')) →
+      scanNextToken s=.ok (some t) → ScannerSurfCorr p q → p.flowLevel=0 →
+      scanValue (adOf p)=.ok t → OwnerReceipt i t (.emptyValue q)
+
+/-- A colon license fixes the producer at the exact source colon, rather
+than accepting an arbitrary OwnerStart with the same ending suffix. -/
+inductive ColonStart : Owner → SurfPos → SurfPos → Prop where
+  | explicitValue {q r} : GLit ':' q r → ColonStart (.explicitValue q) q r
+  | implicitValue {key q r} : GLit ':' q r → key.col≤q.col → ColonStart (.implicitValue key q) q r
+  | emptyValue {q r} : GLit ':' q r → ColonStart (.emptyValue q) q r
+
+lemma ColonStart.ownerStart {o : Owner} {q r : SurfPos} (h : ColonStart o q r) : OwnerStart o r := by
+  cases h with
+  | explicitValue hl => exact .explicitValue hl
+  | implicitValue hl hk => exact .implicitValue hl hk
+  | emptyValue hl => exact .emptyValue hl
+
+lemma ColonStart.receipt {o : Owner} {q r : SurfPos} {i : String} {s p t : ScannerState}
+    (h : ColonStart o q r) (path : ScanPrefix i s)
+    (hp : scanNextToken_preprocess s=.ok (some (p,':'))) (hs : scanNextToken s=.ok (some t))
+    (hc : ScannerSurfCorr p q) (hz : p.flowLevel=0) (hd : scanValue (adOf p)=.ok t) :
+    OwnerReceipt i t o := by
+  cases h with
+  | explicitValue => exact .explicitValue path hp hs hc hz hd
+  | implicitValue => exact .implicitValue path hp hs hc hz hd
+  | emptyValue => exact .emptyValue path hp hs hc hz hd
+
 /-- A license has an actual earlier scanner state at the precise source
 producer. The receipt can be kept over subsequent native scanning; floor
 transport is permitted only along the original source custody path. -/
 def NativeWarrant (i : String) (s : ScannerState) (o : Owner) : Prop :=
   ∃ a u, OwnerStart o a ∧ ScanPrefix i u ∧ Segment u s ∧
-    u.flowLevel=0 ∧ NativeFloor u=o.floor ∧ skipSep a=skipSep (surf i u)
+    u.flowLevel=0 ∧ NativeFloor u=o.floor ∧ skipSep a=skipSep (surf i u) ∧ OwnerReceipt i u o
 
 lemma warrant_at_marker {i : String} {s : ScannerState} {o : Owner} {a : SurfPos}
     (ha : OwnerStart o a) (path : ScanPrefix i s) (hz : s.flowLevel=0)
-    (hf : NativeFloor s=o.floor) (he : skipSep a=skipSep (surf i s)) :
-    NativeWarrant i s o := ⟨a,s,ha,path,.nil _,hz,hf,he⟩
+    (hf : NativeFloor s=o.floor) (he : skipSep a=skipSep (surf i s))
+    (hrec : OwnerReceipt i s o := by constructor) :
+    NativeWarrant i s o := ⟨a,s,ha,path,.nil _,hz,hf,he,hrec⟩
 
 lemma warrant_forward {i : String} {s t : ScannerState} {o : Owner}
     (h : NativeWarrant i s o) (ht : Segment s t) : NativeWarrant i t o := by
-  obtain ⟨a,u,ha,hp,hs,hz,hf,he⟩ := h
-  exact ⟨a,u,ha,hp,segment_trans hs ht,hz,hf,he⟩
+  obtain ⟨a,u,ha,hp,hs,hz,hf,he,hr⟩ := h
+  exact ⟨a,u,ha,hp,segment_trans hs ht,hz,hf,he,hr⟩
 
 theorem warrant_floor_at_custody {i : String} {s : ScannerState} {o : Owner} {q : SurfPos}
     (hw : NativeWarrant i s o) (hc : Custody o q)
     (he : skipSep q=skipSep (surf i s)) :
     NativeFloor s=o.floor ∧ s.flowLevel=0 := by
-  obtain ⟨a,u,ha,hp,hs,hz,hf,he'⟩ := hw
+  obtain ⟨a,u,ha,hp,hs,hz,hf,he',_⟩ := hw
   exact custody_transports_native_floor hc hp hs hz hf
     (fun b hb => by rw [←owner_start_unique ha hb]; exact he') he
 
@@ -103,7 +148,7 @@ theorem sequence_grant {i : String} {s p t : ScannerState} {q r : SurfPos}
   have hrr := glit_det hl' hl
   subst rr
   have hf : p.inFlow=false := by simp [ScannerState.inFlow,hz]
-  refine warrant_at_marker (.sequence hl) (.step path hs) ?_ (sequence_native_floor path hp hcorr hf hd) ?_
+  refine warrant_at_marker (.sequence hl) (.step path hs) ?_ (sequence_native_floor path hp hcorr hf hd) ?_ (.sequence path hp hs hcorr hz hd)
   · rw [scanBlockEntry_preserves_flowLevel _ _ hd,adOf_flowLevel]; exact hz
   · rw [surf_of_corr (prefix_input (.step path hs)) hr]
 
@@ -118,7 +163,7 @@ theorem question_grant {i : String} {s p t : ScannerState} {q r : SurfPos}
   have hrr := glit_det hl' hl
   subst rr
   have hf : p.inFlow=false := by simp [ScannerState.inFlow,hz]
-  refine warrant_at_marker (.explicitKey hl) (.step path hs) ?_ (question_native_floor path hp hcorr hf hd) ?_
+  refine warrant_at_marker (.explicitKey hl) (.step path hs) ?_ (question_native_floor path hp hcorr hf hd) ?_ (.explicitKey path hp hs hcorr hz hd)
   · rw [scanKey_preserves_flowLevel _ _ hd,adOf_flowLevel]; exact hz
   · rw [surf_of_corr (prefix_input (.step path hs)) hr]
 
@@ -126,13 +171,13 @@ theorem colon_grant {i : String} {s p t : ScannerState} {q r : SurfPos} {o : Own
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,':')))
     (hs : scanNextToken s=.ok (some t)) (hcorr : ScannerSurfCorr p q)
     (hz : p.flowLevel=0) (hl : GLit ':' q r) (hd : scanValue (adOf p)=.ok t)
-    (ho : OwnerStart o r) (hf : NativeFloor t=o.floor) : NativeWarrant i t o := by
+    (ho : ColonStart o q r) (hf : NativeFloor t=o.floor) : NativeWarrant i t o := by
   have hcorr' := L4YAML.Proofs.StreamAccum.corr_of_allowDirectives_update hcorr
   have hpk : (adOf p).peek?=some ':' := by rw [adOf_peek]; exact preprocess_peek_eq s p ':' hp
   obtain ⟨rr,hl',hr⟩ := L4YAML.Proofs.StructureProduction.scanValue_prod _ _ hcorr' hpk _ hd
   have hrr := glit_det hl' hl
   subst rr
-  refine warrant_at_marker ho (.step path hs) ?_ hf ?_
+  refine warrant_at_marker ho.ownerStart (.step path hs) ?_ hf ?_ (ho.receipt path hp hs hcorr hz hd)
   · rw [scanValue_preserves_flowLevel _ _ hd,adOf_flowLevel]; exact hz
   · rw [surf_of_corr (prefix_input (.step path hs)) hr]
 
