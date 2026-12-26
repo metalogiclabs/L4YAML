@@ -100,13 +100,13 @@ theorem step_scheduled_productive {i : String} {s t : ScannerState} {b e : SurfP
   cases hprod with
   | ordinary ho hbound =>
     cases ho with
-    | tag h hs' =>
+    | tag _ _ h hs' =>
       obtain ⟨p,c,hp,hc,hd,hct,_,_⟩ := simple_ordinary_receipt path hb (.tag h hs') hs
       exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail (from_boundary hct hbound) hrsub henv
-    | anchor h =>
+    | anchor _ _ h =>
       obtain ⟨p,c,hp,hc,hd,hct,_,_⟩ := simple_ordinary_receipt path hb (.anchor h) hs
       exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail (from_boundary hct hbound) hrsub henv
-    | alias h ht =>
+    | alias _ _ h ht =>
       obtain ⟨p,c,hp,hc,hd,hct,_,_⟩ := simple_ordinary_receipt path hb (.alias h ht) hs
       exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail (from_boundary hct hbound) hrsub henv
     | single _ _ h hn ht =>

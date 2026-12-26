@@ -81,9 +81,9 @@ lemma productive_safe {i : String} {s p : ScannerState} {A B : Warrant} {m n : O
   cases hprod with
   | ordinary ho _ =>
     cases ho with
-    | tag h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp at hh; subst c; simp [QuoteChar] at hc
-    | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at hh; subst c; simp [QuoteChar] at hc
-    | alias h _ => obtain ⟨_,_,rfl⟩ := alias_head h; simp at hh; subst c; simp [QuoteChar] at hc
+    | tag _ _ h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp at hh; subst c; simp [QuoteChar] at hc
+    | anchor _ _ h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at hh; subst c; simp [QuoteChar] at hc
+    | alias _ _ h _ => obtain ⟨_,_,rfl⟩ := alias_head h; simp at hh; subst c; simp [QuoteChar] at hc
     | seq _ _ h _ _ => rw [(seq_source_head_strict h).1] at hh; cases hh; simp [QuoteChar] at hc
     | map _ _ h _ _ => rw [(map_source_head_strict h).1] at hh; cases hh; simp [QuoteChar] at hc
     | single ha hcu h hn ht =>

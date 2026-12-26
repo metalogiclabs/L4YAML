@@ -149,9 +149,9 @@ lemma productive_choice {i : String} {s p : ScannerState} {A B : Warrant} {m n :
   cases hprod with
   | ordinary ho _ =>
     cases ho with
-    | tag h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp at hh; subst c; exact .content (by simp)
-    | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at hh; subst c; exact .content (by simp)
-    | alias h _ => obtain ⟨_,_,rfl⟩ := alias_head h; simp at hh; subst c; exact .content (by simp)
+    | tag _ _ h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp at hh; subst c; exact .content (by simp)
+    | anchor _ _ h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at hh; subst c; exact .content (by simp)
+    | alias _ _ h _ => obtain ⟨_,_,rfl⟩ := alias_head h; simp at hh; subst c; exact .content (by simp)
     | seq _ _ h _ _ => rw [(seq_source_head_strict h).1] at hh; cases hh; exact flow_choice _ (by decide)
     | map _ _ h _ _ => rw [(map_source_head_strict h).1] at hh; cases hh; exact flow_choice _ (by decide)
     | single _ _ h _ _ => cases h; cases ‹GLit '\'' q _›; simp at hh; subst c; exact .content (by simp)

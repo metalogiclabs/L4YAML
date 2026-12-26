@@ -40,9 +40,9 @@ lemma ready_comments {q r : SurfPos} (hc : SSLComments q r) (hcol : 0<q.col) :
 /-- Each flow value carries the actual owner whose native state grants
 its floor. A simple token does not create an active collection. -/
 inductive ValueOrdinary (A : Warrant) : SurfPos → SurfPos → Prop where
-  | tag {q r} : SCNsTagProperty q r → TagStop r → ValueOrdinary A q r
-  | anchor {q r} : SCNsAnchorProperty q r → ValueOrdinary A q r
-  | alias {q r} : SCNsAliasNode q r → TrailingEnd r → ValueOrdinary A q r
+  | tag {o q r} : A o → Custody o q → SCNsTagProperty q r → TagStop r → ValueOrdinary A q r
+  | anchor {o q r} : A o → Custody o q → SCNsAnchorProperty q r → ValueOrdinary A q r
+  | alias {o q r} : A o → Custody o q → SCNsAliasNode q r → TrailingEnd r → ValueOrdinary A q r
   | single {o q r} : A o → Custody o q → SCSingleQuoted o.floor .flowOut q r →
       NotQuote r → TrailingEnd r → ValueOrdinary A q r
   | double {o q r} : A o → Custody o q → SCDoubleQuoted o.floor .flowOut q r →
@@ -54,9 +54,9 @@ inductive ValueOrdinary (A : Warrant) : SurfPos → SurfPos → Prop where
 
 lemma ValueOrdinary.source {A : Warrant} {q r : SurfPos} (h : ValueOrdinary A q r) : Ordinary q r := by
   cases h with
-  | tag h hs => exact .tag h hs
-  | anchor h => exact .anchor h
-  | alias h ht => exact .alias h ht
+  | tag _ _ h hs => exact .tag h hs
+  | anchor _ _ h => exact .anchor h
+  | alias _ _ h ht => exact .alias h ht
   | single _ _ h hn ht => exact (.singleQuote h hn ht)
   | double _ _ h ht => exact (.doubleQuote h ht)
   | seq _ _ h hs ht => exact .flowSeq h rfl hs ht
@@ -150,47 +150,47 @@ lemma indent' {A : Warrant} {m : Option SurfPos} {n : Nat} {q r : SurfPos}
 lemma comments' {A : Warrant} {m : Option SurfPos} {q r : SurfPos}
     (h : SSLComments q r) : Local A m m q r := .trivia (sslComments_suffix h) (sslComments_skip h)
 
-lemma properties' {A : Warrant} {m : Option SurfPos} {n : Nat} {c : YamlContext} {q r : SurfPos} {ev : List Event}
-    (h : TCNsProperties n c q r ev) (he : SafeEnd r) (hb : HashBoundary r) : Local A m (some r) q r ∧ 0<r.col := by
+lemma properties' {A : Warrant} {m : Option SurfPos} {o : Owner} {n : Nat} {c : YamlContext} {q r : SurfPos} {ev : List Event}
+    (h : TCNsProperties n c q r ev) (ho : o.floor=n) (hcu : Custody o q) (hperm : A o) (he : SafeEnd r) (hb : HashBoundary r) : Local A m (some r) q r ∧ 0<r.col := by
   cases h with
   | tagFirst _ _ _ _ _ ht hh =>
     cases hh with
     | none =>
-      exact ⟨.ordinary (.tag ht.1 (safeTag ht.1 he)) hb,by have := L4YAML.Proofs.StreamAccum.tagProperty_col_lt ht.1; omega⟩
+      exact ⟨.ordinary (.tag hperm hcu ht.1 (safeTag ht.1 he)) hb,by have := L4YAML.Proofs.StreamAccum.tagProperty_col_lt ht.1; omega⟩
     | some _ _ _ hh =>
       cases hh with
       | mk _ _ _ _ _ hs ha =>
-        exact ⟨.append (.ordinary (.tag ht.1 (safeTag ht.1 (safeSep hs.1))) (hash_sep hs.1))
-          (.append (sep' hs.1) (.ordinary (.anchor ha.1) hb)),
+        exact ⟨.append (.ordinary (.tag hperm hcu ht.1 (safeTag ht.1 (safeSep hs.1))) (hash_sep hs.1))
+          (.append (sep' hs.1) (.ordinary (.anchor hperm (custody_step hcu (by rw [ho]; exact .propertiesSep (TCNsProperties.tagFirst (c:=c) _ _ _ _ _ ht (.none _)) hs.1)) ha.1) hb)),
           by have := L4YAML.Proofs.StreamAccum.anchorProperty_col_lt ha.1; omega⟩
   | anchorFirst _ _ _ _ _ ha hh =>
     cases hh with
-    | none => exact ⟨.ordinary (.anchor ha.1) hb,by have := L4YAML.Proofs.StreamAccum.anchorProperty_col_lt ha.1; omega⟩
+    | none => exact ⟨.ordinary (.anchor hperm hcu ha.1) hb,by have := L4YAML.Proofs.StreamAccum.anchorProperty_col_lt ha.1; omega⟩
     | some _ _ _ hh =>
       cases hh with
       | mk _ _ _ _ _ hs ht =>
-        exact ⟨.append (.ordinary (.anchor ha.1) (hash_sep hs.1)) (.append (sep' hs.1)
-          (.ordinary (.tag ht.1 (safeTag ht.1 he)) hb)),
+        exact ⟨.append (.ordinary (.anchor hperm hcu ha.1) (hash_sep hs.1)) (.append (sep' hs.1)
+          (.ordinary (.tag hperm (custody_step hcu (by rw [ho]; exact .propertiesSep (TCNsProperties.anchorFirst (c:=c) _ _ _ _ _ ha (.none _)) hs.1)) ht.1 (safeTag ht.1 he)) hb)),
           by have := L4YAML.Proofs.StreamAccum.tagProperty_col_lt ht.1; omega⟩
 
-lemma sepProps_comments' {A : Warrant} {m : Option SurfPos} {n : Nat} {c : YamlContext} {q r f : SurfPos} {ev : List Event}
+lemma sepProps_comments' {A : Warrant} {m : Option SurfPos} {o : Owner} {n : Nat} {c : YamlContext} {q r f : SurfPos} {ev : List Event}
     (h : TOpt (TSeq (Lift (SSeparate n c)) (TCNsProperties n c)) q r ev)
-    (hc : SSLComments r f) (hr : Ready m q) : Completed A m q f := by
+    (hc : SSLComments r f) (ho : o.floor=n) (hcu : Custody o q) (hperm : A o) (hr : Ready m q) : Completed A m q f := by
   cases h with
   | none => exact ⟨m,comments' hc,ready_suffix hr (sslComments_suffix hc)⟩
   | some _ _ _ h =>
     cases h with | mk _ _ _ _ _ hs hp =>
-      obtain ⟨hprop,hcol⟩ := properties' (A:=A) (m:=m) hp (safeComments hc) (hash_comments hc)
+      obtain ⟨hprop,hcol⟩ := properties' (A:=A) (m:=m) hp ho (custody_step hcu (by rw [ho]; exact .sep hs.1)) hperm (safeComments hc) (hash_comments hc)
       exact ⟨_,.append (sep' hs.1) (.append hprop (comments' hc)),ready_comments hc hcol⟩
 
-lemma propsSep' {A : Warrant} {m : Option SurfPos} {n : Nat} {c : YamlContext} {q r : SurfPos} {ev : List Event}
-    (h : TOpt (TSeq (TCNsProperties n c) (Lift (SSeparate n c))) q r ev) :
+lemma propsSep' {A : Warrant} {m : Option SurfPos} {o : Owner} {n : Nat} {c : YamlContext} {q r : SurfPos} {ev : List Event}
+    (h : TOpt (TSeq (TCNsProperties n c) (Lift (SSeparate n c))) q r ev) (ho : o.floor=n) (hcu : Custody o q) (hperm : A o) :
     ∃ k, Local A m k q r := by
   cases h with
   | none => exact ⟨m,.nil⟩
   | some _ _ _ h =>
     cases h with | mk _ _ _ _ _ hp hs =>
-      exact ⟨_,.append (properties' hp (safeSep hs.1) (hash_sep hs.1)).1 (sep' hs.1)⟩
+      exact ⟨_,.append (properties' hp ho hcu hperm (safeSep hs.1) (hash_sep hs.1)).1 (sep' hs.1)⟩
 
 lemma content' {A : Warrant} {m : Option SurfPos} {o : Owner} {q r e : SurfPos} {ev : List Event}
     (h : TFlowContent o.floor .flowOut q r ev) (hcu : Custody o q) (ha : A o)
@@ -216,12 +216,12 @@ lemma value' {A : Warrant} {m : Option SurfPos} {o : Owner} {q r e : SurfPos} {e
     (h : TFlowNode o.floor .flowOut q r ev) (hcu : Custody o q) (ha : A o)
     (hc : SSLComments r e) (hf : OwnerFollow o.floor e) : Local A m (some r) q r ∧ 0<r.col := by
   cases h with
-  | alias _ _ _ _ _ h => exact ⟨.ordinary (.alias h.1 (sslcomments_trailing hc)) (hash_comments hc),L4YAML.Proofs.StreamAccum.aliasNode_col_pos h.1⟩
+  | alias _ _ _ _ _ h => exact ⟨.ordinary (.alias ha hcu h.1 (sslcomments_trailing hc)) (hash_comments hc),L4YAML.Proofs.StreamAccum.aliasNode_col_pos h.1⟩
   | content _ _ _ _ _ h => exact content' h hcu ha hc hf
   | propsContent _ _ _ _ _ _ _ _ hp hs _ h =>
     obtain ⟨hv,hcol⟩ := content' (A:=A) (m:=some _) h (custody_step hcu (.propertiesSep hp hs)) ha hc hf
-    exact ⟨.append (properties' hp (safeSep hs) (hash_sep hs)).1 (.append (sep' hs) hv),hcol⟩
-  | propsEmpty _ _ _ _ _ hp => exact properties' hp (safeComments hc) (hash_comments hc)
+    exact ⟨.append (properties' hp rfl hcu ha (safeSep hs) (hash_sep hs)).1 (.append (sep' hs) hv),hcol⟩
+  | propsEmpty _ _ _ _ _ hp => exact properties' hp rfl hcu ha (safeComments hc) (hash_comments hc)
 
 
 lemma append_done {A : Warrant} {m n : Option SurfPos} {q r f : SurfPos}
@@ -246,20 +246,20 @@ theorem scheduled_node {A : Warrant} {n c q r ev} :
     TBlockNode n c q r ev → ∀ o : Owner, o.floor=n → OwnerStart o q → A o →
       OwnerFollow n r → ∀ m, Ready m q → Completed A m q r
   | .blockLiteral _ _ _ _ _ _ _ hs hp _ hl he, o, ho, hstart, hperm, hf, m, hr => by
-    obtain ⟨k,hprops⟩ := propsSep' (A:=A) (m:=m) hp
+    obtain ⟨k,hprops⟩ := propsSep' (A:=A) (m:=m) hp ho (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hperm
     exact ⟨none,.append (sep' hs) (.append hprops (.literal hperm
       (custody_optProps ho (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hp)
       (by rw [ho]; exact hl) (by rw [ho]; exact he))),ready_seed _⟩
   | .blockFolded _ _ _ _ _ _ _ hs hp _ hl he, o, ho, hstart, hperm, hf, m, hr => by
-    obtain ⟨k,hprops⟩ := propsSep' (A:=A) (m:=m) hp
+    obtain ⟨k,hprops⟩ := propsSep' (A:=A) (m:=m) hp ho (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hperm
     exact ⟨none,.append (sep' hs) (.append hprops (.folded hperm
       (custody_optProps ho (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hp)
       (by rw [ho]; exact hl) (by rw [ho]; exact he))),ready_seed _⟩
   | .blockSeq _ _ n' _ _ _ _ _ _ hp hc he, o, ho, hstart, hperm, hf, m, hr =>
-    sequence_done (sepProps_comments' hp hc hr) (fun k hready =>
+    sequence_done (sepProps_comments' hp hc ho (custody_start hstart) hperm hr) (fun k hready =>
       scheduled_seq he (sslcomments_atLine hc) (follow_mono hf (floor_seq_le n n' c)) k hready)
   | .blockMap _ _ n' _ _ _ _ _ _ hp hc he, o, ho, hstart, hperm, hf, m, hr =>
-    sequence_done (sepProps_comments' hp hc hr) (fun k hready =>
+    sequence_done (sepProps_comments' hp hc ho (custody_start hstart) hperm hr) (fun k hready =>
       scheduled_map he (sslcomments_atLine hc) (fun _ hi => .first hperm (first_map_custody ho hstart hp hc hi (by omega))) (follow_mono hf (by omega)) k hready)
   | .flowInBlock _ _ _ _ _ _ _ hs _ hn hc, o, ho, hstart, hperm, hf, m, hr => by
     obtain ⟨hval,hcol⟩ := value' (A:=A) (m:=m) (o:=o) (by rw [ho]; exact hn)

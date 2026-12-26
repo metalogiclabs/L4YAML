@@ -277,9 +277,9 @@ lemma productive_tab {i : String} {s p : ScannerState} {A B : Warrant}
   cases hprod with
   | ordinary ho _ =>
     cases ho with
-    | tag h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp at hh; subst c; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
-    | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at hh; subst c; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
-    | alias h _ => obtain ⟨_,_,rfl⟩ := alias_head h; simp at hh; subst c; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
+    | tag _ _ h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp at hh; subst c; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
+    | anchor _ _ h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at hh; subst c; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
+    | alias _ _ h _ => obtain ⟨_,_,rfl⟩ := alias_head h; simp at hh; subst c; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
     | seq _ _ h _ _ => rw [(seq_source_head_strict h).1] at hh; cases hh; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
     | map _ _ h _ _ => rw [(map_source_head_strict h).1] at hh; cases hh; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
     | single _ _ h _ _ => cases h; cases ‹GLit '\'' q _›; simp at hh; subst c; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
