@@ -248,6 +248,15 @@ jobs:
           grep -F "GrammarStreamClosure.scansAt33' depends on axioms" GrammarStreamClosure.log
           grep -F "StreamCensus.all_guards' depends on axioms" StreamCensus.log
           grep -Fx "leaves=97 paid=87 open=10 refuted=0 scans=37/47 shape=49/49 trace=1/1" StreamCensus.log
+      - name: Rediscover and kernel-check distinctions for the ten residuals
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          lean -DautoImplicit=false --run qualification/StreamTrial.lean | tee StreamTrial.log
+          grep -Fx "suffix collisions=10/10" StreamTrial.log
+          diff -u <(grep '^theorem lost' qualification/StreamDistinctions.lean) <(grep '^theorem lost' StreamTrial.log)
+          lean --root=qualification -DautoImplicit=false qualification/StreamDistinctions.lean | tee StreamDistinctions.log
+          test "$(grep -c "depends on axioms: \[propext, Classical.choice, Quot.sound\]$" StreamDistinctions.log)" = 12
       - uses: actions/upload-artifact@v4
         with:
           name: exact-refusal-local
