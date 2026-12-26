@@ -27,13 +27,14 @@ jobs:
           test -x "$HOME/.elan/bin/lake"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Build original dependencies
-        run: lake build Tests.Guards.Proofs.OwedStepSplit L4YAML.Proofs.Serialization.TraceOf.UniqueFlow L4YAML.Proofs.Serialization.TraceOf.UniqueDoc L4YAML.Parser.Composition Tests.Guards.Proofs.IffGapCensus Tests.Guards.Proofs.OwedHereFlow L4YAML.Proofs.Production.Acceptance.FlowIndicators L4YAML.Proofs.Scanner.StepFacts L4YAML.Proofs.Production.Acceptance.Plain L4YAML.Proofs.Scanner.DirectiveReplay L4YAML.Proofs.Production.Acceptance.BlockIndicators
+        run: lake build Tests.TraceEnum Tests.Guards.Proofs.OwedStepSplit L4YAML.Proofs.Serialization.TraceOf.UniqueFlow L4YAML.Proofs.Serialization.TraceOf.UniqueDoc L4YAML.Parser.Composition Tests.Guards.Proofs.IffGapCensus Tests.Guards.Proofs.OwedHereFlow L4YAML.Proofs.Production.Acceptance.FlowIndicators L4YAML.Proofs.Scanner.StepFacts L4YAML.Proofs.Production.Acceptance.Plain L4YAML.Proofs.Scanner.DirectiveReplay L4YAML.Proofs.Production.Acceptance.BlockIndicators
       - name: Discover successor projection
         run: |
           set -euo pipefail
           lake env lean --run qualification/ReturnDiscovery.lean | tee discovery.log
           grep -F "minimal=[15]" discovery.log
           grep -F "unseen=0 wrong=0" discovery.log
+          lake env lean --run qualification/ReturnSearch.lean | tee search.log
       - name: Check separator-aware flow end obligations
         run: |
           set -euo pipefail
