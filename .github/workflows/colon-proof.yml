@@ -1,0 +1,62 @@
+name: Native colon proof qualification
+on:
+  push:
+    branches: [test/section77-integration]
+    paths: [.github/workflows/colon-proof.yml]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 115
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1c23cfb8ba3ebf98ae21b8f422a678547e34ca28
+          fetch-depth: 0
+      - name: Verify review scope
+        run: |
+          git diff --check 091ba85fec05c76fef80faf12da0d2ed73b4e4b6 HEAD
+          git diff --stat 091ba85fec05c76fef80faf12da0d2ed73b4e4b6 HEAD
+          git diff --exit-code 091ba85fec05c76fef80faf12da0d2ed73b4e4b6 HEAD -- L4YAML/Scanner L4YAML/Parser
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl --retry 5 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check the exact colon obligation
+        run: |
+          set -eo pipefail
+          lake build Tests.Guards.Proofs.TraceSidesCensus 2>&1 | tee sides.log
+          cat > /tmp/Check.lean <<'LEAN'
+          import Tests.Guards.Proofs.TraceSidesCensus
+          open L4YAML.Tests.Guards
+          #print axioms TraceColonRest.sideColonRest_complete
+          #print axioms TraceSidesCensus.colonRest_all
+          LEAN
+          lake env lean /tmp/Check.lean | tee axioms.log
+          if grep -q sorryAx axioms.log; then exit 1; fi
+      - name: Native build
+        run: |
+          set -eo pipefail
+          lake build 2>&1 | tee native.log
+      - name: Census and checks
+        if: always()
+        run: |
+          set -eo pipefail
+          rc=0
+          for cmd in 'census-dashboard -- --diff 091ba85fec05c76fef80faf12da0d2ed73b4e4b6' 'check-closure-log' 'check-serialization-proofs' 'check-theorem-keyword' 'dead-census -- --check'; do
+            lake run $cmd 2>&1 | tee -a checks.log || rc=1
+          done
+          exit "$rc"
+      - name: Adversarial and suite
+        if: always()
+        run: |
+          set -eo pipefail
+          lake exe adversarialinstantiation 2>&1 | tee adversarial.log
+          lake exe suiterunner 2>&1 | tee suite.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: colon-proof
+          path: "*.log"
