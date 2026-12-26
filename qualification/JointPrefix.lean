@@ -60,12 +60,44 @@ theorem History.current {i : String} {s : ScannerState} (h : History i s) : Join
   | start j => exact j
   | next _ _ _ j => exact j
 
+
+/-- At EOF the only outstanding register observation is on the original
+token array, before preprocessing unwinds any indentation. -/
+theorem eof_register {i : String} {s : ScannerState} (hm : Member i)
+    (hist : History i s) (hn : scanNextToken s=.ok none) :
+    (∀ e : ScanError, e.ctorIdx=36 → ¬ EndError s e) ↔ danglingNodePos? s = none := by
+  have path := hist.current.reached
+  have hz := GrammarStreamClosure.stream_eof hm path hn
+  constructor
+  · intro h
+    cases hd : danglingNodePos? s with
+    | none => rfl
+    | some p =>
+      cases hf : s.directivesPresent with
+      | true =>
+        have he : EndError s (.directiveWithoutDocument s.line) := .inr (.inl ⟨hz,hf,rfl⟩)
+        have hx := end_support hm path hz hn he
+        rcases hx with hx | hx <;> cases hx
+      | false =>
+        exact (h (.invalidBareDocument p.line p.col) rfl
+          (.inr (.inr (.inl ⟨hz,hf,by simp [scanLoop_checkDanglingNode,hd]⟩)))).elim
+  · intro hd e hk he
+    rcases he with ⟨hf,_⟩ | ⟨_,_,rfl⟩ | ⟨_,_,ht⟩ | ⟨_,_,_,hv⟩
+    · omega
+    · cases hk
+    · simp [scanLoop_checkDanglingNode,hd] at ht
+    · unfold scanLoop_checkFlowValueIndent at hv
+      split at hv <;> cases hv
+      cases hk
+
+#print axioms eof_register
+
 /-- Only the final state needs a separate proof. Successful steps and
 successful EOF already satisfy all four step checks. -/
 def Terminal : Prop :=
   ∀ i s, Member i → History i s →
     ((∃ e, scanNextToken s=.error e) → Checks s) ∧
-    (scanNextToken s=.ok none → ∀ e : ScanError, e.ctorIdx=36 → ¬ EndError s e)
+    (scanNextToken s=.ok none → danglingNodePos? s = none)
 
 theorem exact_terminal : Section77 ↔ Terminal := by
   rw [exact_remaining_preprocess]
@@ -83,7 +115,9 @@ theorem exact_terminal : Section77 ↔ Terminal := by
         exact (safe e (by simp; omega)).1
       · intro e hk
         exact (safe e (by simp; omega)).1
-    · intro hn e he
+    · intro hn
+      apply (eof_register hm hist hn).mp
+      intro e he
       exact (safe e (by rw [he]; decide)).2 hn (GrammarStreamClosure.stream_eof hm path hn)
   · intro h
     have checks (i : String) (s : ScannerState) (hm : Member i) (path : ScanPrefix i s) :
@@ -111,7 +145,8 @@ theorem exact_terminal : Section77 ↔ Terminal := by
         · exact hc.properties e (by omega)
       · intro hn hz hend
         have := end_support hm path hz hn hend
-        exact (h i s hm (history hm path)).2 hn e (by omega) hend
+        have hist := history hm path
+        exact (eof_register hm hist hn).mpr ((h i s hm hist).2 hn) e (by omega) hend
 
 #print axioms history
 #print axioms exact_terminal
