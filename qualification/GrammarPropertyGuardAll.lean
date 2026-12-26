@@ -178,7 +178,7 @@ lemma boundary_safe {i : String} {s p : ScannerState} {ready : Bool} {q f : Surf
     have hw := warrant_at_marker (.root q) path hb.depth (hb.root rfl).1 hb.aligned
     have hba : AtBoundary i s (RootEnv q) q :=
       ⟨fun o ho => ho.symm ▸ hw,hb.aligned,hb.depth⟩
-    have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) hb.anchor path hb.aligned (hb.root rfl).2)
+    have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2.1 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) hb.anchor path hb.aligned (hb.root rfl).2.1 (hb.root rfl).2.2)
     rcases body_next_safe path hcur (by simp [ScannerState.inFlow,hb.depth]) hp hc with hd|hn
     · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix,hb.hash,bare_end_anchor hbody,.inr hfollow⟩
     · exact hn

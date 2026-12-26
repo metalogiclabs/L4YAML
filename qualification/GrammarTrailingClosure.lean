@@ -292,8 +292,8 @@ lemma boundary_block_safe {i : String} {s p : ScannerState} {ready : Bool} {q f 
     have hba : AtBoundary i s (RootEnv _) _ :=
       ⟨fun o ho => ho.symm ▸ hw,hb.aligned,hb.depth⟩
     have hcur : RCursor i s q r :=
-      .block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (behindMark_suffix i.toList))
-        (WindowEnv.root (hb.suffix.trans (behindMark_suffix i.toList)) hb.anchor path hb.aligned (hb.root rfl).2)
+      .block (m:=none) hba (hb.root rfl).2.1 hlin hb.hash (hb.suffix.trans (behindMark_suffix i.toList))
+        (WindowEnv.root (hb.suffix.trans (behindMark_suffix i.toList)) hb.anchor path hb.aligned (hb.root rfl).2.1 (hb.root rfl).2.2)
     rcases body_block_safe hm hdoc path hp hcur hc with hd|hn
     · exact (doc_follow_block_impossible path hp hd.aligned hfollow hc).elim
     · exact hn

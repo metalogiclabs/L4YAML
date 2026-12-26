@@ -70,7 +70,7 @@ theorem first_seq_preprocess {i : String} {s : ScannerState} {A : Warrant} {q : 
     (hcarry : ∃ e∈s.indents, e.column=(q.col:Int)) :
     TrailingAtStep.Ok false (scanNextToken_preprocess s) := by
   cases hsrc with
-  | first ha hs ht hcol => exact owner_landing_preprocess_safe path hb hh ha ⟨_,hs,ht⟩ hcol hstop
+  | first ha hs ht hcol _ => exact owner_landing_preprocess_safe path hb hh ha ⟨_,hs,ht⟩ hcol hstop
   | later =>
     apply prep_safe_of_frame (bundle_of_prefix path).mono (bundle_of_prefix path).base
     intro t hs hm

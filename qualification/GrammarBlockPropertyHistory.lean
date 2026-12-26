@@ -172,7 +172,7 @@ lemma owner_start_armed {i : String} {s : ScannerState} {b q : SurfPos} {A : War
     have hx : a=x := by cases hstart; rfl
     rw [hx] at hland
     have huv := prefix_same_landing hpath hv (hland.symm.trans hvl)
-    exact huv.symm ▸ hvr
+    exact huv.symm ▸ hvr.1
   | sequence _ | explicitKey _ | explicitValue _ | implicitValue _ _ | emptyValue _ =>
     exact owner_receipt_armed hrec (by intro x h; cases h)
 
@@ -453,7 +453,7 @@ lemma owner_first_state {i : String} {s : ScannerState} {b q a : SurfPos} {A : W
     have hx : a'=x := by cases hstart; rfl
     rw [hx] at hland
     have huv := prefix_same_landing hpath hv (hland.symm.trans hvl)
-    exact huv.symm ▸ hvr
+    exact huv.symm ▸ hvr.1
   | sequence _ | explicitKey _ | explicitValue _ | implicitValue _ _ | emptyValue _ =>
     exact owner_receipt_armed hrec (by intro x h; cases h)
 

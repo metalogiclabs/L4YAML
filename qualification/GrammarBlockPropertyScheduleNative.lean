@@ -154,6 +154,9 @@ lemma colon_key_ready {i : String} {s p : ScannerState} {o : Owner}
   obtain rfl := (Prod.mk.inj (Option.some.inj (Except.ok.inj hv))).1
   exact hposs
 
+def RootTail (s : ScannerState) : Prop :=
+  ∃ v, s.tokens.back?=some v ∧ (v.val=.streamStart ∨ v.val=.documentStart ∨ v.val=.documentEnd)
+
 /-- Source ownership stays inside its current document window. The only
 extra history needed for local explicit-key replay is the source bound of
 each still-licensed explicit question. -/
@@ -164,10 +167,10 @@ structure WindowEnv (i : String) (b : SurfPos) (A : Warrant) : Prop where
   keyBound : ∀ key, A (.explicitKey key) → key.chars.length≤b.chars.length
   valueSource : ∀ x, A (.explicitValue x) → ExplicitValueSource i b x
   rootAnchor : ∀ x, A (.root x) → SourceAnchor i x
-  rootReady : ∀ x, A (.root x) → ∃ u, ScanPrefix i u ∧ skipSep x=skipSep (surf i u) ∧ u.simpleKeyAllowed=true
+  rootReady : ∀ x, A (.root x) → ∃ u, ScanPrefix i u ∧ skipSep x=skipSep (surf i u) ∧ u.simpleKeyAllowed=true ∧ RootTail u
 
 lemma WindowEnv.root {i : String} {b : SurfPos} {s : ScannerState} (h : b.chars<:+i.toList) (ha : SourceAnchor i b)
-    (path : ScanPrefix i s) (hal : skipSep b=skipSep (surf i s)) (hsk : s.simpleKeyAllowed=true) :
+    (path : ScanPrefix i s) (hal : skipSep b=skipSep (surf i s)) (hsk : s.simpleKeyAllowed=true) (htail : RootTail s) :
     WindowEnv i b (fun o => o=.root b) := by
   refine ⟨?_,?_,?_,?_,?_,?_,?_⟩
   · intro o ho; subst o; exact h
@@ -176,7 +179,7 @@ lemma WindowEnv.root {i : String} {b : SurfPos} {s : ScannerState} (h : b.chars<
   · intro key he; cases he
   · intro x he; cases he
   · intro x he; cases he; exact ha
-  · intro x he; cases he; exact ⟨s,path,hal,hsk⟩
+  · intro x he; cases he; exact ⟨s,path,hal,hsk,htail⟩
 
 lemma WindowEnv.add_nonkey {i : String} {b : SurfPos} {A : Warrant} {o : Owner}
     (h : WindowEnv i b A) (ho : OwnerInput i o) (hb : (ownerMark o).chars.length≤b.chars.length) (hck : ColonOwner o → ColonKeyReady i o)

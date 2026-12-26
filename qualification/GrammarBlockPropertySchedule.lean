@@ -142,6 +142,45 @@ lemma MapOrigin.advance {A : Warrant} {n : Nat} {q e r : SurfPos} {ev : List Eve
       (by rw [hr]; exact .next (by rwa [←hcol]) (by rwa [←hcol]) hcurrent he)
       (by rwa [hr]) hlater (by rwa [hr])
 
+/-- Count only actual property heads in an owner preparation. Trivia
+does not spend a slot. This is the exact bound read by nodeSlotAwaited. -/
+inductive CountedPrep (n : Nat) : Nat → SurfPos → SurfPos → Prop where
+  | nil (q : SurfPos) : CountedPrep n 0 q q
+  | trivia {k q r f} : r.chars<:+q.chars → skipSep q=skipSep r → CountedPrep n k r f → CountedPrep n k q f
+  | anchor {k q r f} : n≤q.col → SCNsAnchorProperty q r → CountedPrep n k r f → CountedPrep n (k+1) q f
+  | tag {k q r f} : n≤q.col → SCNsTagProperty q r → TagStop r → CountedPrep n k r f → CountedPrep n (k+1) q f
+
+lemma counted_append {n k l : Nat} {q r f : SurfPos}
+    (h : CountedPrep n k q r) (ht : CountedPrep n l r f) : CountedPrep n (k+l) q f := by
+  induction h with
+  | nil => simpa using ht
+  | trivia hs he _ ih => exact .trivia hs he (ih ht)
+  | anchor hg ha _ ih => simpa [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using CountedPrep.anchor hg ha (ih ht)
+  | tag hg ha hs _ ih => simpa [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using CountedPrep.tag hg ha hs (ih ht)
+
+lemma counted_props {n : Nat} {c : YamlContext} {q r : SurfPos} {ev : List Event}
+    (h : TCNsProperties n c q r ev) (hg : n≤q.col) (he : SafeEnd r) :
+    ∃ k, k≤2 ∧ CountedPrep n k q r := by
+  cases h with
+  | tagFirst _ _ _ _ _ ht hh =>
+    cases hh with
+    | none => exact ⟨1,by decide,.tag hg ht.1 (safeTag ht.1 he) (.nil _)⟩
+    | some _ _ _ hh =>
+      cases hh with
+      | mk _ _ _ _ _ hs ha =>
+        have hg' : n≤_ := sep_ge hs.1 (by have := tag_col ht.1; omega)
+        exact ⟨2,by decide,.tag hg ht.1 (safeTag ht.1 (safeSep hs.1))
+          (.trivia (sSeparate_suffix hs.1) (sep_skip hs.1) (.anchor hg' ha.1 (.nil _)))⟩
+  | anchorFirst _ _ _ _ _ ha hh =>
+    cases hh with
+    | none => exact ⟨1,by decide,.anchor hg ha.1 (.nil _)⟩
+    | some _ _ _ hh =>
+      cases hh with
+      | mk _ _ _ _ _ hs ht =>
+        have hg' : n≤_ := sep_ge hs.1 (by have := anchor_col ha.1; omega)
+        exact ⟨2,by decide,.anchor hg ha.1
+          (.trivia (sSeparate_suffix hs.1) (sep_skip hs.1) (.tag hg' ht.1 (safeTag ht.1 he) (.nil _)))⟩
+
 /-- Exact preceding siblings of a sequence. The indentless case shares
 the mapping's width, and therefore needs the native dash journal as well
 as the collection's original owner. -/
@@ -154,7 +193,7 @@ inductive SeqTrail (n : Nat) (first : SurfPos) : SurfPos → Prop where
 
 inductive SeqOrigin (A : Warrant) (q : SurfPos) : Prop where
   | first {o : Owner} {a : SurfPos} : A o → OwnerStart o a → PrepPlan o.floor a q →
-      o.floor≤q.col+1 → SeqOrigin A q
+      o.floor≤q.col+1 → (∃ k, k≤2 ∧ CountedPrep o.floor k a q) → SeqOrigin A q
   | later {o : Owner} {a first e : SurfPos} : A o → OwnerStart o a → PrepPlan o.floor a first →
       o.floor≤first.col+1 → first.col=q.col → SeqTrail q.col first e →
       SIndent q.col e q →
@@ -164,7 +203,7 @@ inductive SeqOrigin (A : Warrant) (q : SurfPos) : Prop where
 lemma SeqOrigin.weaken {A B : Warrant} {q : SurfPos} (h : SeqOrigin A q)
     (hAB : ∀ o, A o → B o) : SeqOrigin B q := by
   cases h with
-  | first ha hs hp hf => exact .first (hAB _ ha) hs hp hf
+  | first ha hs hp hf hcount => exact .first (hAB _ ha) hs hp hf hcount
   | later ha hs hp hf hc ht hi hprev =>
     obtain ⟨d,a,ev,hd,hcol,hl,hn,he⟩ := hprev
     exact .later (hAB _ ha) hs hp hf hc ht hi ⟨d,a,ev,hAB _ hd,hcol,hl,hn,he⟩
@@ -176,7 +215,7 @@ lemma SeqOrigin.advance {A : Warrant} {n : Nat} {q a e r : SurfPos} {ev : List E
   have hprev : ∃ d a ev, A (.sequence d) ∧ d.col=r.col ∧ GLit '-' d a ∧ GNot SNsChar a ∧ TBlockIndented r.col .blockIn a e ev :=
     ⟨q,a,ev,hkeep,hcol.trans hr.symm,hl,hb,by rwa [hr]⟩
   cases h with
-  | first ha hs hp hf =>
+  | first ha hs hp hf _ =>
     exact .later ha hs hp hf (hcol.trans hr.symm) (by rw [hr]; exact .entry hl hb he) (by rwa [hr]) hprev
   | later ha hs hp hf hfirst htrail hind _ =>
     exact .later ha hs hp hf (hfirst.trans (hcol.trans hr.symm))
@@ -192,21 +231,27 @@ lemma first_seq_origin {A : Warrant} {o : Owner} {n m : Nat} {c : YamlContext}
     prep_single (.trivia ((sIndent_suffix hi).trans (sslComments_suffix hc))
       ((sslComments_skip hc).trans (sindent_skip hi)))
   have hf : o.floor≤a.col+1 := by rwa [ho]
-  apply SeqOrigin.first ha hstart _ hf
+  have hlast' : CountedPrep o.floor 0 r a :=
+    .trivia ((sIndent_suffix hi).trans (sslComments_suffix hc))
+      ((sslComments_skip hc).trans (sindent_skip hi)) (.nil _)
   cases hp with
-  | none => exact hlast
+  | none => exact .first ha hstart hlast hf ⟨0,by decide,hlast'⟩
   | some _ _ _ h =>
     cases h with
     | mk _ mid _ _ _ hs hprop =>
       have hsep : PrepPlan o.floor q mid := by rw [ho]; exact prep_sep hs.1
       have hge := sep_ge hs.1 (by rw [←ho]; exact owner_start_ge hstart)
       have hpp : PrepPlan o.floor mid r := by rw [ho]; exact prep_props hprop hge (safeComments hc)
-      exact prep_join hsep (prep_join hpp hlast)
+      obtain ⟨k,hk,hcnt⟩ := counted_props hprop hge (safeComments hc)
+      have hcnt' : CountedPrep o.floor k mid r := by rwa [ho]
+      exact .first ha hstart (prep_join hsep (prep_join hpp hlast)) hf
+        ⟨k,hk,.trivia (sSeparate_suffix hs.1) (sep_skip hs.1) (by simpa using counted_append hcnt' hlast')⟩
 
 lemma compact_seq_origin {A : Warrant} {o : Owner} {a q : SurfPos} {m : Nat}
     (ha : A o) (hstart : OwnerStart o a) (hi : SIndent m a q) : SeqOrigin A q := by
-  apply SeqOrigin.first ha hstart
-    (prep_single (.trivia (sIndent_suffix hi) (sindent_skip hi)))
+  refine SeqOrigin.first ha hstart
+    (prep_single (.trivia (sIndent_suffix hi) (sindent_skip hi))) ?_
+    ⟨0,by decide,.trivia (sIndent_suffix hi) (sindent_skip hi) (.nil _)⟩
   have hge := owner_start_ge hstart
   have hcol := sindent_col hi
   omega

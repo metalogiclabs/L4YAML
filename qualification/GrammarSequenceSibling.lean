@@ -108,7 +108,7 @@ theorem sequence_preprocess {i : String} {s : ScannerState} {A : Warrant}
     TrailingAtStep.Ok false (scanNextToken_preprocess s) := by
   have hstop := GrammarLicensedExecution.lit_sepStop hcur (by decide)
   cases hsrc with
-  | first ha hs ht hcol => exact owner_landing_preprocess_safe path hb hh ha ⟨_,hs,ht⟩ hcol hstop
+  | first ha hs ht hcol _ => exact owner_landing_preprocess_safe path hb hh ha ⟨_,hs,ht⟩ hcol hstop
   | later ha hs ht hcol hfirst htrail hi hprev =>
     obtain ⟨f,hmem,hwidth,_⟩ := previous_sibling_frame hm hdoc hb henv hendBound hi hcur hprev
     apply prep_safe_of_frame (bundle_of_prefix path).mono (bundle_of_prefix path).base

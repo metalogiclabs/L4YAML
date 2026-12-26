@@ -21,7 +21,7 @@ namespace L4YAML.Tests.Guards.GrammarPropertyStreamRun
 structure RStreamBoundary (i : String) (s : ScannerState) (ready : Bool) (q : SurfPos) : Prop where
   depth : s.flowLevel=0
   aligned : skipSep q=skipSep (surf i s)
-  root : ready=true → NativeFloor s=0 ∧ s.simpleKeyAllowed=true
+  root : ready=true → NativeFloor s=0 ∧ s.simpleKeyAllowed=true ∧ RootTail s
   suffix : q.chars <:+ (behindMark i.toList).chars
   hash : HashReady s
   anchor : SourceAnchor i q
@@ -108,6 +108,54 @@ lemma finish_root {i : String} {s t : ScannerState} {q r : SurfPos}
       omega
     · exact L4YAML.Proofs.LineOpenGuard.scanDocumentEnd_simpleKeyAllowed hd
 
+lemma root_tail_start {i : String} {s t : ScannerState} {q r : SurfPos}
+    (path : ScanPrefix i s) (hz : s.flowLevel=0) (hs : scanNextToken s=.ok (some t))
+    (halign : skipSep q=skipSep (surf i s)) (hm : SCDirectivesEnd q r)
+    (hb : r.chars.head?.all isBlankBool=true) : RootTail t := by
+  cases hm with
+  | mk rest =>
+    obtain ⟨p,c,hp,hcorr,hch⟩ := prepared_boundary path hs halign (by rfl)
+    simp at hch; subst c
+    have hpz : p.flowLevel=0 := by rw [preprocess_preserves_flowLevel _ _ _ hp,hz]
+    have hf : p.inFlow=false := by simp [ScannerState.inFlow,hpz]
+    have hcol : p.col=0 := hcorr.col_eq.symm
+    have hm := marker_start_test hcorr hb
+    have hstr : scanNextToken_dispatchStructural p '-'=.ok (some (scanDocumentStart p)) := by
+      simp [scanNextToken_dispatchStructural,hf,hcol,hm,pure,Except.pure,bind,Except.bind]
+    have hr := actual_structural hp hs (by rw [hstr]; simp)
+    rw [hstr] at hr; cases hr
+    obtain ⟨ends,ds,ht,_,hds⟩ := L4YAML.Proofs.Serialization.TraceOf.DocBridge.scanDocumentStart_tokens p
+    have he : (scanDocumentStart p).tokens=(p.tokens.toList++ends).toArray.push ds := by
+      apply Array.toList_inj.mp
+      simpa [Array.toList_push,List.append_assoc] using ht
+    exact ⟨ds,by rw [he,Array.back?_push],.inr (.inl hds)⟩
+
+lemma root_tail_finish {i : String} {s t : ScannerState} {q r : SurfPos}
+    (path : ScanPrefix i s) (hz : s.flowLevel=0) (hs : scanNextToken s=.ok (some t))
+    (halign : skipSep q=skipSep (surf i s)) (hm : SCDocumentEnd q r)
+    (hb : r.chars.head?.all isBlankBool=true) : RootTail t := by
+  cases hm with
+  | mk rest =>
+    obtain ⟨p,c,hp,hcorr,hch⟩ := prepared_boundary path hs halign (by rfl)
+    simp at hch; subst c
+    have hpz : p.flowLevel=0 := by rw [preprocess_preserves_flowLevel _ _ _ hp,hz]
+    have hf : p.inFlow=false := by simp [ScannerState.inFlow,hpz]
+    have hcol : p.col=0 := hcorr.col_eq.symm
+    have hm := marker_finish_test hcorr hb
+    have hnot : atDocumentStart p=false := by simp [atDocumentStart,peekAt_of_corr hcorr]
+    have hstr : scanNextToken_dispatchStructural p '.'≠.ok none := by
+      simp [scanNextToken_dispatchStructural,hf,hcol,hm,hnot,bind,Except.bind,pure,Except.pure]
+      split <;> simp
+    have hr := actual_structural hp hs hstr
+    have hd : scanDocumentEnd p=.ok t := by
+      simp [scanNextToken_dispatchStructural,hf,hcol,hm,hnot,bind,Except.bind,pure,Except.pure] at hr
+      split at hr <;> simp_all
+    obtain ⟨ends,de,ht,_,hde⟩ := L4YAML.Proofs.Serialization.TraceOf.DocBridge.scanDocumentEnd_tokens p t hd
+    have he : t.tokens=(p.tokens.toList++ends).toArray.push de := by
+      apply Array.toList_inj.mp
+      simpa [Array.toList_push,List.append_assoc] using ht
+    exact ⟨de,by rw [he,Array.back?_push],.inr (.inr hde)⟩
+
 /-- Consume a source boundary or enter the real source body using only
     successful native transitions. A zero-width source operation consumes
     no native token, and the induction continues on the source tail. -/
@@ -142,10 +190,10 @@ theorem step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : Su
     obtain ⟨hz,he⟩ := start_receipt path hb.depth hs hb.aligned hm hblank
     have hw := document_root_grant path hb.depth hs hb.aligned hm hblank rfl
     have hfloor := (warrant_floor_at_custody hw (custody_start (.root _)) he.symm).1
-    exact .boundary ⟨hz,he.symm,fun _ => ⟨hfloor,start_ready path hb.depth hs hb.aligned hm hblank⟩,(scDirectivesEnd_suffix hm).trans hb.suffix,hash_start path hb.depth hs hb.aligned hm hblank,start_marker_anchor hm (hb.suffix.trans (behindMark_suffix i.toList)),.inl hfloor⟩ ht hend
+    exact .boundary ⟨hz,he.symm,fun _ => ⟨hfloor,start_ready path hb.depth hs hb.aligned hm hblank,root_tail_start path hb.depth hs hb.aligned hm hblank⟩,(scDirectivesEnd_suffix hm).trans hb.suffix,hash_start path hb.depth hs hb.aligned hm hblank,start_marker_anchor hm (hb.suffix.trans (behindMark_suffix i.toList)),.inl hfloor⟩ ht hend
   | finish hm hblank ht _ =>
     obtain ⟨hz,he⟩ := finish_receipt path hb.depth hs hb.aligned hm hblank
-    exact .boundary ⟨hz,he.symm,fun _ => finish_root path hb.depth hs hb.aligned hm hblank,
+    exact .boundary ⟨hz,he.symm,fun _ => ⟨(finish_root path hb.depth hs hb.aligned hm hblank).1,(finish_root path hb.depth hs hb.aligned hm hblank).2,root_tail_finish path hb.depth hs hb.aligned hm hblank⟩,
       (scDocumentEnd_suffix hm).trans hb.suffix,hash_finish path hb.depth hs hb.aligned hm hblank,finish_marker_anchor hm (hb.suffix.trans (behindMark_suffix i.toList)),.inl (finish_root path hb.depth hs hb.aligned hm hblank).1⟩ ht hend
   | @body q r f ev hbody hcompleted hfollow ht ih =>
     obtain ⟨k,hlin,_⟩ := hcompleted
@@ -157,7 +205,7 @@ theorem step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : Su
     have hzero : s.inFlow=true → (skipSep (surf i s)).chars.length < q.chars.length := by
       simp [ScannerState.inFlow,hb.depth]
     have hsub := (schedule_suffix hlin).trans hb.suffix
-    rcases step_scheduled_body hm path hdoc hpos hzero (RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) hb.anchor path hb.aligned (hb.root rfl).2)) hs with hd|hcur
+    rcases step_scheduled_body hm path hdoc hpos hzero (RCursor.block (m:=none) hba (hb.root rfl).2.1 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) hb.anchor path hb.aligned (hb.root rfl).2.1 (hb.root rfl).2.2)) hs with hd|hcur
     · exact ih hend ⟨hd.depth,hd.aligned,by simp,hsub,hb.hash,bare_end_anchor hbody,.inr hfollow⟩
     · exact .body hdoc (advance_body path hpos hs) (fun _ => advance_body_inside path hpos hs) hcur ht hend hsub hfollow
   | forget _ ih =>
@@ -187,7 +235,15 @@ lemma stream_seed {i : String} (hm : Member i) : RStreamCursor i (scanSeed i) :=
       repeat' split
       all_goals rfl
     · rfl
-  exact .boundary ⟨(scanSeed_depth0 i).1,he,fun _ => ⟨hf,ha⟩,List.suffix_refl _,hash_seed i,.inl (by unfold behindMark; split <;> rfl),.inl hf⟩ hp rfl
+  have htail : RootTail (scanSeed i) := by
+    have he : (scanSeed i).tokens = ((ScannerState.mk' i).emit .streamStart).tokens := by
+      unfold scanSeed; split
+      · exact consumeBOM_preserves_tokens _
+      · rfl
+    unfold RootTail
+    rw [he]
+    exact ⟨_,rfl,.inl rfl⟩
+  exact .boundary ⟨(scanSeed_depth0 i).1,he,fun _ => ⟨hf,ha,htail⟩,List.suffix_refl _,hash_seed i,.inl (by unfold behindMark; split <;> rfl),.inl hf⟩ hp rfl
 
 theorem stream_cursor {i : String} {s : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) : RStreamCursor i s := by
