@@ -28,9 +28,9 @@ lemma fragment_next {s m : SurfPos} {a b : List Bool} {u v : Role}
     (a = b ∧ RoleRel a u v ∧ skipSep s = skipSep m) ∨ (skipSep s = s ∧ s.chars ≠ []) := by
   cases h with
   | seqOpen h => cases h; exact .inr (by simp [skipSep,skip])
-  | seqClose h => cases h; exact .inr (by simp [skipSep,skip])
+  | seqClose h _ => cases h; exact .inr (by simp [skipSep,skip])
   | mapOpen h => cases h; exact .inr (by simp [skipSep,skip])
-  | mapClose h => cases h; exact .inr (by simp [skipSep,skip])
+  | mapClose h _ => cases h; exact .inr (by simp [skipSep,skip])
   | neutral h hn =>
     cases h with
     | sep h => exact .inl ⟨rfl,RoleRel.rfl' _ _,sep_skip h⟩
@@ -46,8 +46,8 @@ lemma fragment_next {s m : SurfPos} {a b : List Bool} {u v : Role}
         exact .inl ⟨rfl,.inl hnil,gstar_slComment_skip hg⟩
       | bom _ _ _ _ => exact .inr (by simp [skipSep,skip])
     | plain h _ _ => exact .inr (L4YAML.Tests.Guards.GrammarTapeNext.content_starts (plain_contentHead h))
-    | quotedSingle h _ => exact .inr (L4YAML.Tests.Guards.GrammarTapeNext.content_starts (sq_contentHead h))
-    | quotedDouble h => exact .inr (L4YAML.Tests.Guards.GrammarTapeNext.content_starts (dq_contentHead h))
+    | quotedSingle h _ _ => exact .inr (L4YAML.Tests.Guards.GrammarTapeNext.content_starts (sq_contentHead h))
+    | quotedDouble h _ => exact .inr (L4YAML.Tests.Guards.GrammarTapeNext.content_starts (dq_contentHead h))
     | directive h => cases h <;> exact .inr (by simp [skipSep,skip])
     | docStart h => cases h <;> exact .inr (by simp [skipSep,skip])
     | docEnd h => cases h <;> exact .inr (by simp [skipSep,skip])
@@ -55,7 +55,7 @@ lemma fragment_next {s m : SurfPos} {a b : List Bool} {u v : Role}
     | folded h _ => cases h <;> exact .inr (by simp [skipSep,skip])
     | tag h _ => obtain ⟨_,_,rfl⟩ := tag_head h; exact .inr (by simp [skipSep,skip])
     | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; exact .inr (by simp [skipSep,skip])
-    | alias h => obtain ⟨_,_,rfl⟩ := alias_head h; exact .inr (by simp [skipSep,skip])
+    | alias h _ => obtain ⟨_,_,rfl⟩ := alias_head h; exact .inr (by simp [skipSep,skip])
     | dash h => cases h; exact .inr (by simp [skipSep,skip])
     | question h => cases h; exact .inr (by simp [skipSep,skip])
     | colon h _ => cases h; exact .inr (by simp [skipSep,skip])

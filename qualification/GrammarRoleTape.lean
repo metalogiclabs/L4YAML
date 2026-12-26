@@ -1,9 +1,12 @@
 import GrammarFlowFollowTape
+import GrammarOuterTrailing
 open L4YAML L4YAML.Surface L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf
 open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
 open L4YAML.Tests.Guards.GrammarContextTape (inside inside_inFlowCtx)
 open L4YAML.Tests.Guards.GrammarFlowFollowTape (FlowGuard)
+open L4YAML.Tests.Guards.GrammarOuterTrailing
+open L4YAML.Proofs.Acceptance (TrailingOk)
 namespace L4YAML.Tests.Guards.GrammarRoleTape
 
 inductive Role where
@@ -53,13 +56,13 @@ inductive Read (mode : Bool) : SurfPos → SurfPos → Action → Prop where
   | docEnd {s m} : SCDocumentEnd s m → Read mode s m .outside
   | emptyNode {s m} : SENode s m → Read mode s m .trivia
   | plain {n c s m} : SNsPlain n c s m → mode = inside c → FlowGuard n c s m → Read mode s m .plain
-  | quotedSingle {n c s m} : SCSingleQuoted n c s m → NotQuote m → Read mode s m .json
-  | quotedDouble {n c s m} : SCDoubleQuoted n c s m → Read mode s m .json
+  | quotedSingle {n c s m} : SCSingleQuoted n c s m → NotQuote m → OuterEnd mode m → Read mode s m .json
+  | quotedDouble {n c s m} : SCDoubleQuoted n c s m → OuterEnd mode m → Read mode s m .json
   | literal {n s m} : SCLLiteral n s m → BlockScalarEnd (SCLLiteral n) n s m → Read mode s m .outside
   | folded {n s m} : SCLFolded n s m → BlockScalarEnd (SCLFolded n) n s m → Read mode s m .outside
   | tag {s m} : SCNsTagProperty s m → TagStop m → Read mode s m .prop
   | anchor {s m} : SCNsAnchorProperty s m → Read mode s m .prop
-  | alias {s m} : SCNsAliasNode s m → Read mode s m .plain
+  | alias {s m} : SCNsAliasNode s m → OuterEnd mode m → Read mode s m .plain
   | dash {s m} : GLit '-' s m → Read mode s m .dash
   | question {s m} : GLit '?' s m → Read mode s m .question
   | colon {s m} : GLit ':' s m → (mode = false ∨ ColonFollow m.chars) → Read mode s m .colon
@@ -71,11 +74,11 @@ inductive Fragment : SurfPos → SurfPos → List Bool → List Bool → Role �
       Need (!stack.isEmpty) before act → Fragment s m stack stack before (After before act)
   | seqOpen {s m stack before} : GLit '[' s m → Can (!stack.isEmpty) .starter before →
       Fragment s m stack (true::stack) before .fresh
-  | seqClose {s m stack before} : GLit ']' s m →
+  | seqClose {s m stack before} : GLit ']' s m → (stack = [] → TrailingOk m.chars) →
       Fragment s m (true::stack) stack before .json
   | mapOpen {s m stack before} : GLit '{' s m → Can (!stack.isEmpty) .starter before →
       Fragment s m stack (false::stack) before .fresh
-  | mapClose {s m stack before} : GLit '}' s m →
+  | mapClose {s m stack before} : GLit '}' s m → (stack = [] → TrailingOk m.chars) →
       Fragment s m (false::stack) stack before .json
 
 inductive Tape : SurfPos → SurfPos → List Bool → List Bool → Role → Role → Prop where
@@ -156,17 +159,25 @@ lemma oneDash {s m : SurfPos} (h : Read false s m .dash) :
   exact ⟨.mid,.atom (.neutral (stack:=stack) (before:=r) (act:=.dash) (hm.symm ▸ h) hm),rfl⟩
 
 lemma surroundSeq {mode : Bool} {s a b f : SurfPos} (l : GLit '[' s a)
-    (h : Balanced true .fresh .any a b) (r : GLit ']' b f) :
+    (h : Balanced true .fresh .any a b) (r : GLit ']' b f) (htrail : OuterEnd mode f) :
     Balanced mode .starter .json s f := by
   intro stack hm before hbefore
   obtain ⟨after,ha,_⟩ := h (true::stack) rfl .fresh rfl
-  exact ⟨.json,.append (.atom (.seqOpen l (hm.symm ▸ hbefore))) (.append ha (.atom (.seqClose r))),rfl⟩
+  have ht : stack = [] → TrailingOk f.chars := by
+    intro hnil
+    have hz : mode = false := by simp [hnil] at hm; exact hm
+    exact htrail hz (by cases r; simp)
+  exact ⟨.json,.append (.atom (.seqOpen l (hm.symm ▸ hbefore))) (.append ha (.atom (.seqClose r ht))),rfl⟩
 lemma surroundMap {mode : Bool} {s a b f : SurfPos} (l : GLit '{' s a)
-    (h : Balanced true .fresh .any a b) (r : GLit '}' b f) :
+    (h : Balanced true .fresh .any a b) (r : GLit '}' b f) (htrail : OuterEnd mode f) :
     Balanced mode .starter .json s f := by
   intro stack hm before hbefore
   obtain ⟨after,ha,_⟩ := h (false::stack) rfl .fresh rfl
-  exact ⟨.json,.append (.atom (.mapOpen l (hm.symm ▸ hbefore))) (.append ha (.atom (.mapClose r))),rfl⟩
+  have ht : stack = [] → TrailingOk f.chars := by
+    intro hnil
+    have hz : mode = false := by simp [hnil] at hm; exact hm
+    exact htrail hz (by cases r; simp)
+  exact ⟨.json,.append (.atom (.mapOpen l (hm.symm ▸ hbefore))) (.append ha (.atom (.mapClose r ht))),rfl⟩
 
 lemma optSep {mode : Bool} {P : Demand} {Q : SurfPos → SurfPos → Prop}
     (liftP : ∀ {s m}, Q s m → Balanced mode P P s m) {s m} (h : GOpt Q s m) :

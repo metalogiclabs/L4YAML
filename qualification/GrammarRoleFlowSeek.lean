@@ -4,6 +4,8 @@ open L4YAML.Proofs.Serialization.TraceOf
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.CouplingBridge
 open L4YAML.Proofs.FlowSync
+open L4YAML.Proofs.Acceptance
+open L4YAML.Tests.Guards.GrammarOuterTrailing
 open L4YAML.Proofs.FlowAdjacency
 open L4YAML.Tests.Guards.GrammarRoleTape
 open L4YAML.Tests.Guards.GrammarRoleCut
@@ -21,11 +23,11 @@ def FlowChar (c : Char) : Prop := c = '[' ∨ c = ']' ∨ c = '{' ∨ c = '}' �
 inductive Piece : Char → SurfPos → SurfPos → List Bool → List Bool → Role → Role → Prop where
   | openSeq {s m stack before} : GLit '[' s m → Can (!stack.isEmpty) .starter before →
       Piece '[' s m stack (true::stack) before .fresh
-  | closeSeq {s m stack before} : GLit ']' s m →
+  | closeSeq {s m stack before} : GLit ']' s m → (stack = [] → TrailingOk m.chars) →
       Piece ']' s m (true::stack) stack before .json
   | openMap {s m stack before} : GLit '{' s m → Can (!stack.isEmpty) .starter before →
       Piece '{' s m stack (false::stack) before .fresh
-  | closeMap {s m stack before} : GLit '}' s m →
+  | closeMap {s m stack before} : GLit '}' s m → (stack = [] → TrailingOk m.chars) →
       Piece '}' s m (false::stack) stack before .json
   | comma {s m stack before} : GLit ',' s m → (!stack.isEmpty) = true → before ≠ .fresh →
       Piece ',' s m stack stack before .fresh
@@ -67,17 +69,17 @@ lemma read_seek_flow {mode : Bool} {act : Action} {before : Role} {s m q : SurfP
     cases h <;> simp [skipSep,skip] at he <;> subst c <;> simp [FlowChar] at hc
   | docEnd h =>
     cases h <;> simp [skipSep,skip] at he <;> subst c <;> simp [FlowChar] at hc
-  | quotedSingle h _ =>
+  | quotedSingle h _ _ =>
     cases h with
     | mk _ _ _ hl _ _ => cases hl <;> simp [skipSep,skip] at he <;> subst c <;> simp [FlowChar] at hc
-  | quotedDouble h =>
+  | quotedDouble h _ =>
     cases h with
     | mk _ _ _ hl _ _ => cases hl <;> simp [skipSep,skip] at he <;> subst c <;> simp [FlowChar] at hc
   | literal h _ => cases h <;> simp [skipSep,skip] at he <;> subst c <;> simp [FlowChar] at hc
   | folded h _ => cases h <;> simp [skipSep,skip] at he <;> subst c <;> simp [FlowChar] at hc
   | tag h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp [skipSep,skip] at he; subst c; simp [FlowChar] at hc
   | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp [skipSep,skip] at he; subst c; simp [FlowChar] at hc
-  | alias h => obtain ⟨_,_,rfl⟩ := alias_head h; simp [skipSep,skip] at he; subst c; simp [FlowChar] at hc
+  | alias h _ => obtain ⟨_,_,rfl⟩ := alias_head h; simp [skipSep,skip] at he; subst c; simp [FlowChar] at hc
   | dash h => cases h <;> simp [skipSep,skip] at he <;> subst c <;> simp [FlowChar] at hc
   | question h => cases h <;> simp [skipSep,skip] at he <;> subst c <;> simp [FlowChar] at hc
   | colon h _ => cases h <;> simp [skipSep,skip] at he <;> subst c <;> simp [FlowChar] at hc
@@ -105,21 +107,21 @@ lemma fragment_seek {s m q : SurfPos} {a b : List Bool} {u v : Role} {c : Char}
     rw [he] at hq; subst q
     cases h; simp at hch; subst c
     exact .inr (.openSeq (.mk _ _) hr)
-  | seqClose h =>
+  | seqClose h ht =>
     have he : skipSep s = s := by cases h; simp [skipSep,skip]
     rw [he] at hq; subst q
     cases h; simp at hch; subst c
-    exact .inr (.closeSeq (.mk _ _))
+    exact .inr (.closeSeq (.mk _ _) ht)
   | mapOpen h hr =>
     have he : skipSep s = s := by cases h; simp [skipSep,skip]
     rw [he] at hq; subst q
     cases h; simp at hch; subst c
     exact .inr (.openMap (.mk _ _) hr)
-  | mapClose h =>
+  | mapClose h ht =>
     have he : skipSep s = s := by cases h; simp [skipSep,skip]
     rw [he] at hq; subst q
     cases h; simp at hch; subst c
-    exact .inr (.closeMap (.mk _ _))
+    exact .inr (.closeMap (.mk _ _) ht)
 
 theorem tape_seek {s f q : SurfPos} {a b : List Bool} {u v : Role} {c : Char}
     (h : Tape s f a b u v) (hc : FlowChar c) (hq : skipSep s = q) (hch : q.chars.head? = some c) :
@@ -161,25 +163,31 @@ def OuterCloseGuard (s : ScannerState) (c : Char) : Prop :=
 theorem piece_receipt {s : ScannerState} {q r : SurfPos} {a b : List Bool}
     {u v : Role} {c : Char} (h : Piece c q r a b u v)
     (hc : ScannerSurfCorr s q) (hs : agrees s a) (hf : FlowSync s)
-    (hr : RoleRel a (nativeRole s) u) (hv : OuterCloseGuard s c) :
+    (hr : RoleRel a (nativeRole s) u) :
     FlowReceipt s c r b v := by
   cases h with
   | openSeq hl hcan => exact open_seq hc hl hs (starter_agrees hs hf hr hcan)
   | openMap hl hcan => exact open_map hc hl hs (starter_agrees hs hf hr hcan)
-  | closeSeq hl =>
+  | closeSeq hl ht =>
     apply close_seq hc hl hs hf
     have hlev := agreesSize hs hf
     by_cases h1 : s.flowLevel = 1
-    · exact hv.1 rfl h1
+    · have hnil : b = [] := by
+        have := agreesSize hs hf
+        cases b <;> simp_all
+      exact validateFlowClose_from_trailing (scanFlowSequenceEnd_accepts s hc hl).1 (ht hnil)
     · have hpos : 0 < s.flowLevel := by simp_all
       have hnew := L4YAML.Proofs.ScannerFlowCollection.scanFlowSequenceEnd_flowLevel_pos s hpos
       have hne : (scanFlowSequenceEnd s).flowLevel ≠ 0 := by omega
       simp [validateFlowClose,hne,pure,Except.pure]
-  | closeMap hl =>
+  | closeMap hl ht =>
     apply close_map hc hl hs hf
     have hlev := agreesSize hs hf
     by_cases h1 : s.flowLevel = 1
-    · exact hv.2 rfl h1
+    · have hnil : b = [] := by
+        have := agreesSize hs hf
+        cases b <;> simp_all
+      exact validateFlowClose_from_trailing (scanFlowMappingEnd_accepts s hc hl).1 (ht hnil)
     · have hpos : 0 < s.flowLevel := by simp_all
       have hnew := L4YAML.Proofs.ScannerFlowCollection.scanFlowMappingEnd_flowLevel_pos s hpos
       have hne : (scanFlowMappingEnd s).flowLevel ≠ 0 := by omega
@@ -196,7 +204,7 @@ theorem accept_flow_cut {i : String} {s p : ScannerState} {c : Char}
     (path : ScanPrefix i s) (ht : TapeCut i s)
     (hp : scanNextToken_preprocess s = .ok (some (p,c))) (hf : FlowChar c)
     (hg : LandingGuards s p) (hstruct : scanNextToken_dispatchStructural p c = .ok none)
-    (hcontent : ContentGuards p) (hclose : OuterCloseGuard (adOf p) c) :
+    (hcontent : ContentGuards p) :
     ∃ t, Recipe s (some t) ∧ TapeCut i t := by
   obtain ⟨q,col,u,v,hq,hrole,hTape,hreal⟩ := ht
   obtain ⟨sp,hs⟩ := corr_of_prefix path
@@ -237,7 +245,7 @@ theorem accept_flow_cut {i : String} {s p : ScannerState} {c : Char}
           have had : nativeRole (adOf p) = nativeRole p := by unfold adOf nativeRole; split <;> rfl
           exact .inr (had.trans (hprep.trans hx))
     exact consume_flow_receipt path hp hg hstruct hcontent
-      (piece_receipt hpiece hcorr hstack hsyncad hrol hclose) hrest
+      (piece_receipt hpiece hcorr hstack hsyncad hrol) hrest
 
 #print axioms accept_flow_cut
 #print axioms tape_seek

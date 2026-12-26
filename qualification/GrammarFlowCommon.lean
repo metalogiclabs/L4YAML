@@ -35,8 +35,7 @@ theorem accept_inside_flow_cut {i : String} {s p : ScannerState} {c : Char}
     (path : ScanPrefix i s) (ht : TapeCut i s) (hflow : s.inFlow = true)
     (hp : scanNextToken_preprocess s = .ok (some (p,c))) (hc : FlowChar c)
     (hd : p.directivesPresent = false)
-    (hfloor : ¬ (p.currentIndent ≥ 0 ∧ (p.col : Int) ≤ p.currentIndent))
-    (hclose : OuterCloseGuard (adOf p) c) :
+    (hfloor : ¬ (p.currentIndent ≥ 0 ∧ (p.col : Int) ≤ p.currentIndent)) :
     ∃ t, Recipe s (some t) ∧ TapeCut i t := by
   have hf : p.inFlow = true := by
     unfold ScannerState.inFlow at *
@@ -50,7 +49,7 @@ theorem accept_inside_flow_cut {i : String} {s p : ScannerState} {c : Char}
       simp [atDocumentStart,atDocumentEnd,hzero,hpk]
   have hn : c ≠ '%' := by rcases hc with rfl | rfl | rfl | rfl | rfl <;> decide
   exact accept_flow_cut path ht hp hc (inside_landing_guards _ _ hflow)
-    (inside_structural_none hf hfloor hm hn) (inside_content_guards _ hf hd) hclose
+    (inside_structural_none hf hfloor hm hn) (inside_content_guards _ hf hd)
 
 #print axioms accept_inside_flow_cut
 #print axioms inside_landing_guards
