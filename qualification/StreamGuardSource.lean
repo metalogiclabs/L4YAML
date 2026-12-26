@@ -125,12 +125,21 @@ lemma good_tag {p : ScannerState} {q r : SurfPos} (hc : ScannerSurfCorr p q)
 
 def Props (q : SurfPos) (c : Char) : Prop := ∀ p, ScannerSurfCorr p q → Lex p c
 
-lemma other {c : Char} {q : SurfPos} (ha : c≠'&') (hb : c≠'*') (ht : c≠'!') : Props q c :=
-  fun _ _ => ⟨fun h => (ha h).elim,fun h => (hb h).elim,fun h => (ht h).elim⟩
+open L4YAML.Tests.Guards.GrammarTrackedQuoteSeek (QuoteChar QuoteLex)
+open L4YAML.Tests.Guards.GrammarSuccessQuoteUntil
+
+lemma quote {q r : SurfPos} {c : Char} (h : QuoteLex c q r) : Props q c := by
+  intro p hc
+  cases h with
+  | single hg hn => exact ⟨by simp,by simp,by simp,by simp,fun _ => StreamQuotes.single_errors hc hg hn⟩
+  | double hg => exact ⟨by simp,by simp,by simp,fun _ => StreamQuotes.double_errors hc hg,by simp⟩
+
+lemma other {c : Char} {q : SurfPos} (ha : c≠'&') (hb : c≠'*') (ht : c≠'!') (hq : ¬QuoteChar c) : Props q c :=
+  fun _ _ => ⟨fun h => (ha h).elim,fun h => (hb h).elim,fun h => (ht h).elim,fun h => (hq (.inl h)).elim,fun h => (hq (.inr h)).elim⟩
 
 lemma anchor {q r : SurfPos} (h : SCNsAnchorProperty q r) : Props q '&' := by
   intro p hc
-  refine ⟨fun _ => ?_,by simp,by simp⟩
+  refine ⟨fun _ => ?_,by simp,by simp,by simp,by simp⟩
   cases h with
   | mk _ _ _ h1 h2 =>
     obtain ⟨t,_,ht,_⟩ := scanAnchorOrAlias_accepts p true hc (GLit.mk _ _) h1
@@ -139,7 +148,7 @@ lemma anchor {q r : SurfPos} (h : SCNsAnchorProperty q r) : Props q '&' := by
 
 lemma alias_ok {q r : SurfPos} (h : SCNsAliasNode q r) : Props q '*' := by
   intro p hc
-  refine ⟨by simp,fun _ => ?_,by simp⟩
+  refine ⟨by simp,fun _ => ?_,by simp,by simp,by simp⟩
   cases h with
   | mk _ _ _ h1 h2 =>
     obtain ⟨t,_,ht,_⟩ := scanAnchorOrAlias_accepts p false hc (GLit.mk _ _) h1
@@ -147,7 +156,7 @@ lemma alias_ok {q r : SurfPos} (h : SCNsAliasNode q r) : Props q '*' := by
     exact ⟨_,ht⟩
 
 lemma tag {q r : SurfPos} (h : SCNsTagProperty q r) (ht : TagStop r) : Props q '!' :=
-  fun _ hc => ⟨by simp,by simp,fun _ => good_tag hc h ht⟩
+  fun _ hc => ⟨by simp,by simp,fun _ => good_tag hc h ht,by simp,by simp⟩
 
 lemma plain_props {n : Nat} {ctx : YamlContext} {q r : SurfPos} {c : Char}
     (h : SNsPlain n ctx q r) (he : q.chars.head?=some c) : Props q c := by
@@ -155,7 +164,7 @@ lemma plain_props {n : Nat} {ctx : YamlContext} {q r : SurfPos} {c : Char}
   rw [hq] at he
   have hh : d=c := Option.some.inj he
   subst d
-  exact other hf.noAnchor hf.noAlias hf.noTag
+  exact other hf.noAnchor hf.noAlias hf.noTag hf.noQuote
 
 lemma ordinary_props {q r : SurfPos} {c : Char} (ho : Ordinary q r) (he : q.chars.head?=some c) :
     Props q c := by
@@ -165,10 +174,14 @@ lemma ordinary_props {q r : SurfPos} {c : Char} (ho : Ordinary q r) (he : q.char
     subst c; exact tag h ht
   | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at he; subst c; exact anchor h
   | alias h _ => obtain ⟨_,_,rfl⟩ := alias_head h; simp at he; subst c; exact alias_ok h
-  | singleQuote h _ _ => cases h; cases ‹GLit '\'' q _›; simp at he; subst c; exact other (by decide) (by decide) (by decide)
-  | doubleQuote h _ => cases h; cases ‹GLit '"' q _›; simp at he; subst c; exact other (by decide) (by decide) (by decide)
-  | flowSeq h _ _ _ => rw [(seq_source_head_strict h).1] at he; cases he; exact other (by decide) (by decide) (by decide)
-  | flowMap h _ _ _ => rw [(map_source_head_strict h).1] at he; cases he; exact other (by decide) (by decide) (by decide)
+  | singleQuote h hn _ =>
+    have hh : c='\'' := by cases h; cases ‹GLit '\'' q _›; simpa using he.symm
+    subst c; exact quote (.single h hn)
+  | doubleQuote h _ =>
+    have hh : c='"' := by cases h; cases ‹GLit '"' q _›; simpa using he.symm
+    subst c; exact quote (.double h)
+  | flowSeq h _ _ _ => rw [(seq_source_head_strict h).1] at he; cases he; exact other (by decide) (by decide) (by decide) (by simp [QuoteChar])
+  | flowMap h _ _ _ => rw [(map_source_head_strict h).1] at he; cases he; exact other (by decide) (by decide) (by decide) (by simp [QuoteChar])
 
 lemma outside_props {i : String} {s : ScannerState} {c : Char} (h : Outside i s)
     (he : (skipSep (surf i s)).chars.head?=some c) : Props (skipSep (surf i s)) c := by
@@ -176,8 +189,8 @@ lemma outside_props {i : String} {s : ScannerState} {c : Char} (h : Outside i s)
   | done h => rw [h] at he; contradiction
   | directive ha hd =>
     obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hd
-    subst d; rw [←ha] at he; cases he; exact other (by decide) (by decide) (by decide)
-  | start ha hm | finish ha hm => cases hm; rw [←ha] at he; cases he; exact other (by decide) (by decide) (by decide)
+    subst d; rw [←ha] at he; cases he; exact other (by decide) (by decide) (by decide) (by simp [QuoteChar])
+  | start ha hm | finish ha hm => cases hm; rw [←ha] at he; cases he; exact other (by decide) (by decide) (by decide) (by simp [QuoteChar])
   | source doc pos hend hb hp =>
     have hh := hb.aligned
     rw [←hh,skipSep_stop (productive_sepStop hp)] at he ⊢
@@ -185,12 +198,12 @@ lemma outside_props {i : String} {s : ScannerState} {c : Char} (h : Outside i s)
     | ordinary ho => exact ordinary_props ho he
     | nodePlain _ _ hg _ _ => exact (plain_props (n:=_) (ctx:=.flowOut) hg he)
     | keyPlain hg _ => exact (plain_props (n:=0) (ctx:=.blockKey) hg he)
-    | dash hl _ | question hl _ | explicitColon hl _ | emptyColon hl _ => cases hl; cases he; exact other (by decide) (by decide) (by decide)
-    | literal _ _ hg _ | folded _ _ hg _ => cases hg; cases he; exact other (by decide) (by decide) (by decide)
+    | dash hl _ | question hl _ | explicitColon hl _ | emptyColon hl _ => cases hl; cases he; exact other (by decide) (by decide) (by decide) (by simp [QuoteChar])
+    | literal _ _ hg _ | folded _ _ hg _ => cases hg; cases he; exact other (by decide) (by decide) (by decide) (by simp [QuoteChar])
     | implicitPair hk hc _ hl =>
       rcases key_next (original_key_program hk hc) hb (.refl _) with ⟨ht,_⟩ | ⟨_,_,ht,_,hp,_⟩
       · rw [←key_start_stop hk,boundary_same_skip hb ht,skipSep_stop (lit_sepStop hl (by decide))] at he
-        cases hl; cases he; exact other (by decide) (by decide) (by decide)
+        cases hl; cases he; exact other (by decide) (by decide) (by decide) (by simp [QuoteChar])
       · rw [←key_start_stop hk,boundary_same_skip hb ht,skipSep_stop (productive_sepStop (KeyProductive.source (A:=fun _ => True) hp))] at he ⊢
         cases hp with
         | ordinary ho _ => exact ordinary_props ho he
@@ -248,7 +261,9 @@ lemma interior_legal {i : String} {s p : ScannerState} {c : Char} {b e m : SurfP
     · subst c
       obtain ⟨_,_,_,hg,ht⟩ := tag_shape_all src.fragment src.byte
       exact tag hg ht
-    exact other h1 h2 h3
+    by_cases hq : QuoteChar c
+    · exact quote (quote_shape_all src.fragment src.byte hq).2.2.2
+    exact other h1 h2 h3 hq
 
 lemma inside_legal {i : String} {s p : ScannerState} {c : Char}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : c≠'#')
@@ -269,7 +284,7 @@ lemma inside_legal {i : String} {s p : ScannerState} {c : Char}
     · have hs := floor_equal_stack ht hn he
       rw [he,skipSep_stop (lit_sepStop hl (by decide))] at hh
       cases hl; cases hh
-      exact ⟨by simp [Matches,hs],by decide,nonmarker_head hpk (by decide) (by decide),other (by decide) (by decide) (by decide)⟩
+      exact ⟨by simp [Matches,hs],by decide,nonmarker_head hpk (by decide) (by decide),other (by decide) (by decide) (by decide) (by simp [QuoteChar])⟩
     · exact interior_legal path hf hn hp hh hc doc hi (Nat.le_trans hend (glit_suffix hl).length_le) ht he
 
 lemma guard {i : String} {s p : ScannerState} {c : Char}
@@ -295,7 +310,7 @@ lemma lex {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c))) :
     Lex (adOf p) c := by
   by_cases hc : c='#'
-  · subst c; exact ⟨by simp,by simp,by simp⟩
+  · subst c; exact ⟨by simp,by simp,by simp,by simp,by simp⟩
   obtain ⟨hr,hh⟩ := landed path hp hc
   rcases classify_prefix hm path with hi|⟨_,ho⟩
   · have h := (inside_legal path hp hc hi).2.2.2.2
@@ -306,11 +321,10 @@ lemma lex {i : String} {s p : ScannerState} {c : Char}
 open StreamGuardWalk in
 theorem step {i : String} {s : ScannerState} {e : ScanError}
     (hm : Member i) (path : ScanPrefix i s) (he : scanNextToken s=.error e) :
-    e.ctorIdx≠16 ∧ e.ctorIdx≠17 ∧ e.ctorIdx≠18 ∧ e.ctorIdx≠21 ∧ e.ctorIdx≠44 ∧ e.ctorIdx≠45 ∧ e.ctorIdx≠46 := by
+    e.ctorIdx ∉ [2, 3, 4, 5, 6, 16, 17, 18, 21, 23, 44, 45, 46] := by
   have h := (scanNextToken_ok (tc:=true) s (FlowEofLeaf.prefix_keys path).2
     (fun _ _ => guard hm path) (fun _ _ => lex hm path) (fun _ _ _ _ _ => inferInstance)).ok e he
-  cases e <;> first | exact h.elim | exact ⟨Nat.ne_of_beq_eq_false rfl,Nat.ne_of_beq_eq_false rfl,Nat.ne_of_beq_eq_false rfl,Nat.ne_of_beq_eq_false rfl,Nat.ne_of_beq_eq_false rfl,Nat.ne_of_beq_eq_false rfl,Nat.ne_of_beq_eq_false rfl⟩
-
+  cases e <;> first | exact h.elim | simp [ScanError.ctorIdx]
 
 open L4YAML.Tests.Guards.IffGapCensus
 lemma end_support {i : String} {s : ScannerState} {e : ScanError}
@@ -329,19 +343,24 @@ lemma end_support {i : String} {s : ScannerState} {e : ScanError}
     split at hv
     · cases hv; exact .inl rfl
     · cases hv
-theorem paid (k : Nat) (hk : k=16 ∨ k=17 ∨ k=18 ∨ k=21 ∨ k=44 ∨ k=45 ∨ k=46) : ScansAt k := by
+theorem paid (k : Nat) (hk : k ∈ [2, 3, 4, 5, 6, 16, 17, 18, 21, 23, 44, 45, 46]) : ScansAt k := by
   intro i e hr he hm
   obtain ⟨s,path,hx⟩ := refusal_local hr
   rcases hx with hx|⟨hn,hx⟩
-  · obtain ⟨h1,h2,h3,h4,h5,h6,h7⟩ := step hm path hx
-    omega
+  · exact step hm path hx (by rwa [he])
   · have h := end_support hm path (stream_eof hm path hn) hn hx
-    omega
+    rcases h with h|h <;> rw [←he,h] at hk <;> revert hk <;> decide
 
+theorem scansAt2 : ScansAt 2 := paid 2 (by decide)
+theorem scansAt3 : ScansAt 3 := paid 3 (by decide)
+theorem scansAt4 : ScansAt 4 := paid 4 (by decide)
+theorem scansAt5 : ScansAt 5 := paid 5 (by decide)
+theorem scansAt6 : ScansAt 6 := paid 6 (by decide)
 theorem scansAt16 : ScansAt 16 := paid 16 (by decide)
 theorem scansAt17 : ScansAt 17 := paid 17 (by decide)
 theorem scansAt18 : ScansAt 18 := paid 18 (by decide)
 theorem scansAt21 : ScansAt 21 := paid 21 (by decide)
+theorem scansAt23 : ScansAt 23 := paid 23 (by decide)
 theorem scansAt44 : ScansAt 44 := paid 44 (by decide)
 theorem scansAt45 : ScansAt 45 := paid 45 (by decide)
 theorem scansAt46 : ScansAt 46 := paid 46 (by decide)

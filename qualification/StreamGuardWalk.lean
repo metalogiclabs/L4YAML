@@ -1,3 +1,4 @@
+import StreamQuotes
 import Tests.Guards.Proofs.ScanKeyUp
 
 /- Specialize the ScanRaised call walk at four grammar-controlled error sites. -/
@@ -13,6 +14,8 @@ structure Guard (s : ScannerState) (c : Char) : Prop where
   marker : s.inFlow=true → s.col=0 → atDocumentStart s=false ∧ atDocumentEnd s=false
 
 def RaisedBut (b : Bool) : ScanError → Prop
+  | .unterminatedScalar .. | .unterminatedEscape .. | .unknownEscape .. | .invalidHexEscape ..
+  | .unicodeOutOfRange .. | .invalidControlChar ..
   | .emptyAnchorName .. | .emptyVerbatimTagURI .. | .unterminatedVerbatimTag ..
   | .flowEndOutsideFlow .. | .mismatchedFlowClose .. | .blockScalarInFlow .. | .documentMarkerInFlow ..
   | .unterminatedFlowCollection .. | .duplicateTagDirective .. | .expectedToken .. | .nestingDepthExceeded .. | .multipleDocuments ..
@@ -122,25 +125,10 @@ instance skipToContentLoop_ok : streamType% skipToContentLoop := by
   intros; fun_induction skipToContentLoop <;> streamWalk
 instance skipToContent_ok : streamType% skipToContent := by
   intros; unfold skipToContent; streamWalk
-instance parseHexEscape_ok : streamType% parseHexEscape := by
-  intros; unfold parseHexEscape; streamWalk
-instance processEscape_ok : streamType% processEscape := by
-  intros; unfold processEscape; streamWalk
 instance foldQuotedNewlines_ok : streamType% foldQuotedNewlines := by
   intros; unfold foldQuotedNewlines; streamWalk
 instance validateTrailingContent_ok : streamType% validateTrailingContent := by
   intros; unfold validateTrailingContent; streamWalk
-instance collectDoubleQuotedLoop_ok : streamType% collectDoubleQuotedLoop := by
-  intro s content fuel
-  induction fuel generalizing s content with
-  | zero => intros; unfold collectDoubleQuotedLoop; streamWalk
-  | succ n ih => intros; unfold collectDoubleQuotedLoop; streamWalk
-instance scanDoubleQuoted_ok : streamType% scanDoubleQuoted := by
-  intros; unfold scanDoubleQuoted; streamWalk
-instance collectSingleQuotedLoop_ok : streamType% collectSingleQuotedLoop := by
-  intros; fun_induction collectSingleQuotedLoop <;> streamWalk
-instance scanSingleQuoted_ok : streamType% scanSingleQuoted := by
-  intros; unfold scanSingleQuoted; streamWalk
 instance collectPlainScalarLoop_ok : streamType% collectPlainScalarLoop := by
   intros; fun_induction collectPlainScalarLoop <;> streamWalk
   all_goals simp (config := { zetaDelta := true }) only [] at * <;> streamWalk
@@ -219,6 +207,15 @@ structure Lex (s : ScannerState) (c : Char) : Prop where
   alias : c='*' → ∃ t, scanAnchorOrAlias s false=.ok t
   tag : c='!' → ∃ t, scanTag s=.ok t
 
+  double : c='"' → ∀ e, scanDoubleQuoted s=.error e → StreamQuotes.Remaining e
+  single : c='\'' → ∀ e, scanSingleQuoted s=.error e → StreamQuotes.Remaining e
+
+lemma ok_quote {r : Except ScanError ScannerState} (h : ∀ e, r=.error e → StreamQuotes.Remaining e) : Ok tc r := by
+  constructor
+  intro e he
+  have hh := h e he
+  cases e <;> first | exact True.intro | simp [StreamQuotes.Remaining,ScanError.ctorIdx] at hh
+
 lemma ok_success {r : Except ScanError ScannerState} (h : ∃ t, r=.ok t) : Ok tc r := by
   obtain ⟨t,he⟩ := h
   rw [he]; exact ok_ok _
@@ -230,6 +227,8 @@ lemma content_ok (s : ScannerState) (c : Char) (g : Guard s c) (lex : Lex s c) :
     | exact ok_success (lex.anchor (by simp_all))
     | exact ok_success (lex.alias (by simp_all))
     | exact ok_success (lex.tag (by simp_all))
+    | exact ok_quote (lex.double (by simp_all))
+    | exact ok_quote (lex.single (by simp_all))
     | simp_all
 instance scanNextToken_checkFlowValueIndent_ok : streamType% scanNextToken_checkFlowValueIndent := by
   intros; unfold scanNextToken_checkFlowValueIndent; streamWalk

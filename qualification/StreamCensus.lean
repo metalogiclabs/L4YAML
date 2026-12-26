@@ -12,8 +12,8 @@ namespace L4YAML.Tests.Guards.StreamCensus
 actual proved shapes.27, .28 and .41, plus unconditional trace and the stream-derived scanner proofs, without changing upstream guards. -/
 open Meta in
 run_cmd do
-  let payers := leafPayers ++ [("scans.16", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt16), ("scans.17", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt17), ("scans.18", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt18), ("scans.21", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt21), ("scans.44", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt44), ("scans.45", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt45), ("scans.46", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt46), ("scans.33", ``L4YAML.Tests.Guards.GrammarStreamClosure.scansAt33), ("shape.27", ``L4YAML.Tests.Guards.UniversalShape27.shape27), ("shape.28", ``L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_28), ("shape.41", ``L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_41), ("shape.30", ``L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_30), ("shape.36", ``L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_36), ("trace", ``L4YAML.Tests.Guards.KeyContentComplete.traceAll_universal)]
-  let expected := "leaves=97 paid=71 open=26 refuted=0 scans=21/47 shape=49/49 trace=1/1"
+  let payers := leafPayers ++ [("scans.2", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt2), ("scans.3", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt3), ("scans.4", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt4), ("scans.5", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt5), ("scans.6", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt6), ("scans.16", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt16), ("scans.17", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt17), ("scans.18", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt18), ("scans.21", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt21), ("scans.23", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt23), ("scans.44", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt44), ("scans.45", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt45), ("scans.46", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt46), ("scans.33", ``L4YAML.Tests.Guards.GrammarStreamClosure.scansAt33), ("shape.27", ``L4YAML.Tests.Guards.UniversalShape27.shape27), ("shape.28", ``L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_28), ("shape.41", ``L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_41), ("shape.30", ``L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_30), ("shape.36", ``L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_36), ("trace", ``L4YAML.Tests.Guards.KeyContentComplete.traceAll_universal)]
+  let expected := "leaves=97 paid=77 open=20 refuted=0 scans=27/47 shape=49/49 trace=1/1"
   let env ← getEnv
   let some (.inductInfo ii) := env.find? ``ScanError | throwError "IffGapCensus: no `ScanError`"
   let n := ii.ctors.length
@@ -53,9 +53,9 @@ open L4YAML.Tests.Guards.RefusalLocal
 open L4YAML.Scanner
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 
-def residual := remainingScans.filter (fun k => k != 16 && k != 17 && k != 18 && k != 21 && k != 44 && k != 45 && k != 46 && k != 33)
+def residual := remainingScans.filter (fun k => k != 2 && k != 3 && k != 4 && k != 5 && k != 6 && k != 16 && k != 17 && k != 18 && k != 21 && k != 23 && k != 44 && k != 45 && k != 46 && k != 33)
 
-example : residual.length=26 ∧ residual.Nodup := by decide
+example : residual.length=20 ∧ residual.Nodup := by decide
 
 theorem section77 : Section77 ↔ ∀ k, k ∈ residual → ScansAt k := by
   rw [section77_iff_scanner UniversalShape27.shape27 UniversalParserPaid.shapeAt_28
@@ -66,6 +66,16 @@ theorem section77 : Section77 ↔ ∀ k, k ∈ residual → ScansAt k := by
   · intro h k hk
     by_cases he : k=33
     · subst k; exact GrammarStreamClosure.scansAt33
+    by_cases h2 : k=2
+    · subst k; exact StreamGuardSource.scansAt2
+    by_cases h3 : k=3
+    · subst k; exact StreamGuardSource.scansAt3
+    by_cases h4 : k=4
+    · subst k; exact StreamGuardSource.scansAt4
+    by_cases h5 : k=5
+    · subst k; exact StreamGuardSource.scansAt5
+    by_cases h6 : k=6
+    · subst k; exact StreamGuardSource.scansAt6
     by_cases h16 : k=16
     · subst k; exact StreamGuardSource.scansAt16
     by_cases h17 : k=17
@@ -74,13 +84,15 @@ theorem section77 : Section77 ↔ ∀ k, k ∈ residual → ScansAt k := by
     · subst k; exact StreamGuardSource.scansAt18
     by_cases h21 : k=21
     · subst k; exact StreamGuardSource.scansAt21
+    by_cases h23 : k=23
+    · subst k; exact StreamGuardSource.scansAt23
     by_cases h44 : k=44
     · subst k; exact StreamGuardSource.scansAt44
     by_cases h45 : k=45
     · subst k; exact StreamGuardSource.scansAt45
     by_cases h46 : k=46
     · subst k; exact StreamGuardSource.scansAt46
-    exact h k (List.mem_filter.mpr ⟨hk,by simp [he,h16,h17,h18,h21,h44,h45,h46]⟩)
+    exact h k (List.mem_filter.mpr ⟨hk,by simp [he,h2,h3,h4,h5,h6,h16,h17,h18,h21,h23,h44,h45,h46]⟩)
 
 def LocalGuard (k : Nat) := ∀ i s e, Member i → ScanPrefix i s → ScanError.ctorIdx e=k →
   scanNextToken s≠.error e ∧ (scanNextToken s=.ok none → s.flowLevel=0 → ¬EndError s e)
