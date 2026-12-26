@@ -169,7 +169,7 @@ theorem native_layout {i : String} {s : ScannerState} (hm : Member i) (path : Sc
   | body _ _ _ hcur _ _ _ =>
     cases hcur with
     | block hb _ _ _ _ _ => simp [ScannerState.inFlow,hb.depth] at hf
-    | flow _ _ hLayout _ _ _ => exact ⟨_,hLayout⟩
+    | flow _ _ hLayout _ _ _ => exact ⟨_,hLayout.1⟩
     | key _ _ _ hb _ _ _ _ _ _ _ _ => simp [ScannerState.inFlow,hb.depth] at hf
     | keyFlow _ _ _ _ _ hLayout _ _ _ _ _ _ _ _ => exact ⟨_,hLayout⟩
 

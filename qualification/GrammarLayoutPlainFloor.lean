@@ -119,7 +119,7 @@ theorem member_flow_plain_accept {i : String} {s p : ScannerState} {c : Char}
     cases hcur with
     | block hb _ _ _ _ _ => simp [ScannerState.inFlow,hb.depth] at hf
     | flow _ _ hLayout ht _ _ =>
-      exact flow_plain_accept path hf hLayout hdoc hpos (schedule_suffix ht).length_le hp hblock hcan
+      exact flow_plain_accept path hf hLayout.1 hdoc hpos (schedule_suffix ht).length_le hp hblock hcan
     | key _ _ _ hb _ _ _ _ _ _ _ _ => simp [ScannerState.inFlow,hb.depth] at hf
     | keyFlow hk hc hl hcut henv hLayout hpark hline hprog ht _ _ _ _ =>
       have he := Nat.le_trans (Nat.le_trans (schedule_suffix ht).length_le (glit_suffix hl).length_le)

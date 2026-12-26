@@ -43,12 +43,12 @@ lemma floor_close_kind {i : String} {s p : ScannerState} {m r : SurfPos}
     obtain ⟨a,ha⟩ := corr_of_prefix path
     obtain ⟨landing,hcorr,hskip⟩ := land_skip ha hp
     have hland : skipSep q=landing := by
-      rw [hq,surf_of_corr (prefix_input path) ha,hskip,prep_noncomment_stop hp hcorr hhash]
+      rw [hq.1,surf_of_corr (prefix_input path) ha,hskip,prep_noncomment_stop hp hcorr hhash]
     have hhead := (peek_eq_head_of_corr hcorr).symm.trans (preprocess_peek_eq s p c hp)
     have hflow : FlowChar c := hc.elim (fun he => .inr (.inl he)) (fun he => .inr (.inr (.inr (.inl he))))
     rcases L4YAML.Tests.Guards.GrammarOwnedFlowSeek.seek ht hflow hland hhead with
       ⟨_,_,_,he,_,_⟩|⟨r',k',x,y,qs,ls,es,_,hpiece,_,_,_,_,_,_⟩
-    · exact (hend (hq.symm.trans (hland.trans he.symm))).elim
+    · exact (hend (hq.1.symm.trans (hland.trans he.symm))).elim
     · generalize heq : s.flowStack.toList.reverse = stack at hpiece
       rcases hc with rfl|rfl
       · cases hpiece with | closeSeq hl _ =>

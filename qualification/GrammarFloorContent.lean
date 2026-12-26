@@ -51,7 +51,8 @@ theorem preserve_floor_content {i : String} {s p t : ScannerState} {c : Char} {q
     (hrest : Tape r e s.flowStack.toList.reverse endStack y v ps endPS nextLive nextEx minDepth locked)
     (hdelta : Delta s.flowLevel q u live nextLive) (hex : ExplicitDelta s.flowLevel q u ex nextEx)
     (hd : scanNextToken_dispatchContent p c = .ok t)
-    (hcorr : ScannerSurfCorr t landed) (hskip : skipSep r = skipSep landed) (hout : nativeRole t=y) (hreal' : LastTokenReal t.tokens)
+    (hcorr : ScannerSurfCorr t landed) (hskip : skipSep r = skipSep landed)
+    (hcom : r=landed ∨ L4YAML.Proofs.ScannerCoupling.CommentOk t) (hout : nativeRole t=y) (hreal' : LastTokenReal t.tokens)
     (hnot : y ≠ .fresh) (hQuestion : ¬ QuestionHead q)
     (hs : scanNextToken s=.ok (some t)) : FloorUntil i t e endStack endPS minDepth locked := by
   have hf' : p.inFlow = true := by
@@ -73,7 +74,7 @@ theorem preserve_floor_content {i : String} {s p t : ScannerState} {c : Char} {q
       (L4YAML.Proofs.ScannerFlowStack.preprocess_preserves_flowStack _ _ _ hp)
   have heAligned := L4YAML.Tests.Guards.GrammarExplicitOriginAlignment.aligned_content hExplicit hex hQuestion hf hp hd
   refine ⟨r,y,v,ps,nextLive,nextEx,ks,active,?_,Or.inr hout,?_,htsync,ha,heAligned,fun _ => hreal',?_⟩
-  · rw [surf_of_corr (prefix_input (.step path hs)) hcorr]; exact hskip
+  · rw [surf_of_corr (prefix_input (.step path hs)) hcorr]; exact ⟨hskip,hcom⟩
   · rwa [hstk]
   · intro _ he
     exact False.elim (hnot (hout.symm.trans he))

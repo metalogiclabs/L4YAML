@@ -68,7 +68,7 @@ theorem floor_value_ready {i : String} {s p : ScannerState} {e : SurfPos}
     | nil => cases hhead
     | cons x r => simp at hhead; subst x; simp [skipSep,skip]
   have hland : skipSep q = landing := by
-    rw [hq,surf_of_corr (prefix_input path) hs,hskip,hstop]
+    rw [hq.1,surf_of_corr (prefix_input path) hs,hskip,hstop]
   have hsync := (L4YAML.Tests.Guards.FlowEofLeaf.prefix_keys path).1
   have hnonempty : s.flowStack.toList.reverse ≠ [] := by
     have hh := L4YAML.Tests.Guards.GrammarRoleFlowSeek.flow_agrees (s:=s) (a:=s.flowStack.toList.reverse) rfl hsync
@@ -89,7 +89,7 @@ theorem floor_value_ready {i : String} {s p : ScannerState} {e : SurfPos}
     · exact .inl (by unfold SourceColonFollower; rwa [peekAt_of_corr hcl] at he)
     · exact .inr (hrole'.symm.trans he)
   rcases L4YAML.Tests.Guards.GrammarOwnedColonCut.next hTape with ⟨hzero,_,_,hempty,_,_⟩ | ⟨r,k,x,y,rs,nextLive,nextEx,hrel,hn,hfrag,hrest,hdelta,hex,hquiet,hnotes,henotes,hown⟩
-  · exact (hnend (hq.symm.trans hempty)).elim
+  · exact (hnend (hq.1.symm.trans hempty)).elim
   · have he := hrel.resolve_left hnonempty
     subst x
     rw [hland] at hfrag hdelta hex hown

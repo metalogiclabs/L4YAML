@@ -132,7 +132,7 @@ lemma ordinary_cases {q r : SurfPos} (h : Ordinary q r) : SimpleOrdinary q r ∨
 
 lemma KeyProductive.source {q r : SurfPos} {A : Warrant} (h : KeyProductive q r) : Productive A A q r := by
   cases h with
-  | ordinary ho _ => exact .ordinary ho
+  | ordinary ho _ _ => exact .ordinary ho
   | plain hg hf => exact .keyPlain hg hf
 
 lemma key_start_stop {key colon : SurfPos} {ev : List Event} (h : TImplicitKey key colon ev) :
@@ -166,7 +166,7 @@ theorem step_key_boundary {i : String} {s t : ScannerState} {b e : SurfPos} {A :
     have hmode := mode_trivia hm (boundary_same_skip hb hba) hkey haStop
     have hrl := Nat.le_trans (Nat.le_trans htaille hclen) (key_suffix hrest).length_le
     cases hprod with
-    | ordinary ho hsp =>
+    | ordinary ho hsp _ =>
       rcases ordinary_cases ho with ho|ho
       · obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp ho hs
         exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail

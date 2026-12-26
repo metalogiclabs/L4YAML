@@ -53,7 +53,7 @@ theorem step_scheduled_key {i : String} {s t : ScannerState} {b e : SurfPos} {A 
     have hmode := mode_trivia hm (boundary_same_skip hb hba) hkey haStop
     have hrl := Nat.le_trans (Nat.le_trans htaille hclen) (key_suffix hrest).length_le
     cases hprod with
-    | ordinary ho hsp =>
+    | ordinary ho hsp _ =>
       rcases ordinary_cases ho with ho|ho
       · obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp ho hs
         exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail

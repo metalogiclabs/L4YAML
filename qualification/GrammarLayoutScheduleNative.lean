@@ -27,11 +27,11 @@ def EntryOriginIn (i : String) (A : Warrant) (q : SurfPos) : Prop :=
 inductive SProductive (i : String) : Warrant → Warrant → Option SurfPos → Option SurfPos → SurfPos → SurfPos → Prop where
   | ordinary {A m q r} : ValueOrdinary A q r → HashBoundary r → SProductive i A A m (some r) q r
   | nodePlain {A m o q r e} : A o → Custody o q → SNsPlainMultiLine o.floor .flowOut q r →
-      SSLComments r e → OwnerFollow o.floor e → SProductive i A A m (some r) q r
+      SSLComments r e → OwnerFollow o.floor e → TopOrigin o q → SProductive i A A m (some r) q r
   | literal {A m o q r} : A o → Custody o q → SCLLiteral o.floor q r →
-      BlockScalarEnd (SCLLiteral o.floor) o.floor q r → SProductive i A A m none q r
+      BlockScalarEnd (SCLLiteral o.floor) o.floor q r → TopOrigin o q → SProductive i A A m none q r
   | folded {A m o q r} : A o → Custody o q → SCLFolded o.floor q r →
-      BlockScalarEnd (SCLFolded o.floor) o.floor q r → SProductive i A A m none q r
+      BlockScalarEnd (SCLFolded o.floor) o.floor q r → TopOrigin o q → SProductive i A A m none q r
   | dash {A m q r} : EntryOriginIn i A q → Ready m q → GLit '-' q r → blankHead r.chars=true →
       SProductive i A (add A (.sequence q)) m none q r
   | question {A m q r} : EntryOriginIn i A q → Ready m q → GLit '?' q r → BlockQuestionAt r →
@@ -59,9 +59,9 @@ lemma next_scheduled {i : String} {s : ScannerState} {A B : Warrant} {m n : Opti
   | nil => exact .inl ⟨hb,hp,henv⟩
   | trivia _ he => exact .inl ⟨hb.trivia he,hp,henv⟩
   | ordinary h hbnd => exact .inr ⟨_,_,_,_,_,_,hb,hp,.ordinary h hbnd,hsrc,henv,.nil⟩
-  | nodePlain ha hc hg hcom hf => exact .inr ⟨_,_,_,_,_,_,hb,hp,.nodePlain ha hc hg hcom hf,hsrc,henv,.nil⟩
-  | literal ha hc hg he => exact .inr ⟨_,_,_,_,_,_,hb,hp,.literal ha hc hg he,hsrc,henv,.nil⟩
-  | folded ha hc hg he => exact .inr ⟨_,_,_,_,_,_,hb,hp,.folded ha hc hg he,hsrc,henv,.nil⟩
+  | nodePlain ha hc hg hcom hf htop => exact .inr ⟨_,_,_,_,_,_,hb,hp,.nodePlain ha hc hg hcom hf htop,hsrc,henv,.nil⟩
+  | literal ha hc hg he htop => exact .inr ⟨_,_,_,_,_,_,hb,hp,.literal ha hc hg he htop,hsrc,henv,.nil⟩
+  | folded ha hc hg he htop => exact .inr ⟨_,_,_,_,_,_,hb,hp,.folded ha hc hg he htop,hsrc,henv,.nil⟩
   | dash hor hr hl hblank => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.dash ⟨_,hor,hsrc,henv⟩ hr hl hblank,hor.suffix.trans hsrc,henv,.nil⟩
   | question hor hr hl hf => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.question ⟨_,hor,hsrc,henv⟩ hr hl hf,hor.suffix.trans hsrc,henv,.nil⟩
   | explicitColon hor hr hl hf htab => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.explicitColon ⟨_,hor,hsrc,henv⟩ hr hl hf htab,hor.suffix.trans hsrc,henv,.nil⟩
@@ -80,9 +80,9 @@ lemma SProductive.source {i : String} {A B : Warrant} {m n : Option SurfPos} {q 
     (h : SProductive i A B m n q r) : Productive A B q r := by
   cases h with
   | ordinary h _ => exact .ordinary h.source
-  | nodePlain ha hcu h hc hf => exact .nodePlain ha hcu h hc hf
-  | literal ha hcu h he => exact .literal ha hcu h he
-  | folded ha hcu h he => exact .folded ha hcu h he
+  | nodePlain ha hcu h hc hf _ => exact .nodePlain ha hcu h hc hf
+  | literal ha hcu h he _ => exact .literal ha hcu h he
+  | folded ha hcu h he _ => exact .folded ha hcu h he
   | dash _ _ h hb => exact .dash h hb
   | question _ _ h hb => exact .question h hb
   | explicitColon _ _ h hb _ => exact .explicitColon h hb
@@ -94,9 +94,9 @@ lemma SProductive.suffix {i : String} {A B : Warrant} {m n : Option SurfPos} {q 
     (h : SProductive i A B m n q r) : r.chars <:+ q.chars := by
   cases h with
   | ordinary h _ => exact ordinary_suffix h.source
-  | nodePlain _ _ hg _ _ => exact snsPlainMultiLine_suffix hg
-  | literal _ _ hg _ => exact sclLiteral_suffix hg
-  | folded _ _ hg _ => exact sclFolded_suffix hg
+  | nodePlain _ _ hg _ _ _ => exact snsPlainMultiLine_suffix hg
+  | literal _ _ hg _ _ => exact sclLiteral_suffix hg
+  | folded _ _ hg _ _ => exact sclFolded_suffix hg
   | dash _ _ hl _ | question _ _ hl _ | explicitColon _ _ hl _ _ | emptyColon _ _ hl _ _ => exact glit_suffix hl
   | implicitPair _ _ hk _ _ hl => exact (glit_suffix hl).trans (implicit_key_line hk).suffix
 #print axioms next_scheduled

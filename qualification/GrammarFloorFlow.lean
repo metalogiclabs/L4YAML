@@ -56,7 +56,7 @@ theorem accept_floor_flow {i : String} {s p : ScannerState} {e : SurfPos} {c : C
     (hg : LandingGuards s p) (hstruct : scanNextToken_dispatchStructural p c = .ok none)
     (hcontent : ContentGuards p) :
     ∃ t, Recipe s (some t) ∧ NativeLiteralReceipt p t c ∧ FloorUntil i t e endStack endPS minDepth locked := by
-  obtain ⟨q,u,v,ps,live,ex,ks,o,hq,hrole,hTape,hphase,hAlign,hExplicit,hreal,hfresh⟩ := ht
+  obtain ⟨q,u,v,ps,live,ex,ks,o,⟨hq,_⟩,hrole,hTape,hphase,hAlign,hExplicit,hreal,hfresh⟩ := ht
   obtain ⟨sp,hs⟩ := corr_of_prefix path
   obtain ⟨landing,hcl,hskip⟩ := land_skip hs hp
   have hpk := L4YAML.Proofs.ScannerCorrectness.preprocess_peek_eq s p c hp
@@ -131,7 +131,7 @@ theorem accept_floor_flow {i : String} {s p : ScannerState} {e : SurfPos} {c : C
       have hi := L4YAML.Proofs.FlowIndentStable.dispatchFlowIndicators_preserves_indents hd
       have had : (adOf p).indents=p.indents := by unfold adOf; split <;> rfl
       exact ⟨landing,r,hcl,hl,htcorr,hi.trans had⟩
-    · rw [surf_of_corr (prefix_input (.step path hrecipe.run)) htcorr]
+    · rw [surf_of_corr (prefix_input (.step path hrecipe.run)) htcorr]; exact ⟨rfl,.inl rfl⟩
     · rw [htstack]
       exact hrest
     · intro _ he

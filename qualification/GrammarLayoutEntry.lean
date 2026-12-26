@@ -1,3 +1,4 @@
+import StreamShield
 import GrammarLayoutNativeStep
 import GrammarLayoutScheduleNative
 import GrammarLayoutKeyProgram
@@ -28,7 +29,7 @@ lemma owned_prepared_floor {i : String} {s p : ScannerState} {A : Warrant} {o : 
 lemma seq_value {i : String} {s t : ScannerState} {A : Warrant} {o : Owner} {q f : SurfPos} {ev : List Event}
     (path : ScanPrefix i s) (hb : AtBoundary i s A q) (ha : A o) (hcu : Custody o q)
     (h : TFlowSequence o.floor .flowOut q f ev) (he : L4YAML.Tests.Guards.GrammarOwnedColonGrammar.SafeEnd f)
-    (ht : TrailingEnd f) (hs : scanNextToken s=.ok (some t)) : NativeLayout i t f := by
+    (ht : TrailingEnd f) (hs : scanNextToken s=.ok (some t)) : NativeLayout i t f ∧ StreamShield.Protected t := by
   have htail : L4YAML.Proofs.Acceptance.TrailingOk f.chars := ht (by cases h <;> (have hh := glit_col (show GLit ']' _ f from by assumption); omega))
   obtain ⟨a,ho,hl⟩ := seq_inside h htail
   obtain ⟨p,c,hp,hcorr,hh⟩ := productive_native_landing path hb (.ordinary (.flowSeq h rfl he ht)) hs
@@ -37,12 +38,15 @@ lemma seq_value {i : String} {s t : ScannerState} {A : Warrant} {o : Owner} {q f
   subst c
   have hcol := custody_ge hcu
   have hacol := glit_col ho
-  exact init_seq path hb.depth hp hs hcorr ho hl (by omega) (owned_prepared_floor hb ha hcu hcorr hp)
+  have hi := owned_prepared_floor hb ha hcu hcorr hp
+  have hpcol := hcorr.col_eq
+  exact ⟨init_seq path hb.depth hp hs hcorr ho hl (by omega) hi,
+    StreamShield.start path hp hs hb.depth (.inl rfl) (by omega)⟩
 
 lemma map_value {i : String} {s t : ScannerState} {A : Warrant} {o : Owner} {q f : SurfPos} {ev : List Event}
     (path : ScanPrefix i s) (hb : AtBoundary i s A q) (ha : A o) (hcu : Custody o q)
     (h : TFlowMapping o.floor .flowOut q f ev) (he : L4YAML.Tests.Guards.GrammarOwnedColonGrammar.SafeEnd f)
-    (ht : TrailingEnd f) (hs : scanNextToken s=.ok (some t)) : NativeLayout i t f := by
+    (ht : TrailingEnd f) (hs : scanNextToken s=.ok (some t)) : NativeLayout i t f ∧ StreamShield.Protected t := by
   have htail : L4YAML.Proofs.Acceptance.TrailingOk f.chars := ht (by cases h <;> (have hh := glit_col (show GLit '}' _ f from by assumption); omega))
   obtain ⟨a,ho,hl⟩ := map_inside h htail
   obtain ⟨p,c,hp,hcorr,hh⟩ := productive_native_landing path hb (.ordinary (.flowMap h rfl he ht)) hs
@@ -51,7 +55,10 @@ lemma map_value {i : String} {s t : ScannerState} {A : Warrant} {o : Owner} {q f
   subst c
   have hcol := custody_ge hcu
   have hacol := glit_col ho
-  exact init_map path hb.depth hp hs hcorr ho hl (by omega) (owned_prepared_floor hb ha hcu hcorr hp)
+  have hi := owned_prepared_floor hb ha hcu hcorr hp
+  have hpcol := hcorr.col_eq
+  exact ⟨init_map path hb.depth hp hs hcorr ho hl (by omega) hi,
+    StreamShield.start path hp hs hb.depth (.inr rfl) (by omega)⟩
 
 lemma seq_key {i : String} {s t : ScannerState} {A : Warrant} {q f : SurfPos} {ev : List Event}
     (path : ScanPrefix i s) (hb : AtBoundary i s A q)

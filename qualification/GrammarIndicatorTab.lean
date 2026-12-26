@@ -284,8 +284,8 @@ lemma productive_tab {i : String} {s p : ScannerState} {A B : Warrant}
     | map _ _ h _ _ => rw [(map_source_head_strict h).1] at hh; cases hh; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
     | single _ _ h _ _ => cases h; cases ‹GLit '\'' q _›; simp at hh; subst c; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
     | double _ _ h _ => cases h; cases ‹GLit '"' q _›; simp at hh; subst c; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
-  | nodePlain _ _ h _ _ => exact block_plain_tab hcorr hh (ctx:=.flowOut) h (ad_noflow hf) rfl
-  | literal _ _ h _ | folded _ _ h _ => cases h; simp at hh; subst c; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
+  | nodePlain _ _ h _ _ _ => exact block_plain_tab hcorr hh (ctx:=.flowOut) h (ad_noflow hf) rfl
+  | literal _ _ h _ _ | folded _ _ h _ _ => cases h; simp at hh; subst c; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
   | dash hor _ hl hb' =>
     have he : q.chars.head?=some '-' := by cases hl; rfl
     rw [he] at hh; cases hh

@@ -1,3 +1,4 @@
+import GrammarBorrowedWhite
 import GrammarFloorContent
 import GrammarFloorFlow
 import GrammarFloorColon
@@ -99,6 +100,21 @@ open L4YAML.Tests.Guards.GrammarSuccessQuoteUntil L4YAML.Tests.Guards.GrammarSuc
 open L4YAML.Tests.Guards.GrammarSuccessAnchorUntil L4YAML.Tests.Guards.GrammarFlowSuccessfulPart
 open L4YAML.Tests.Guards.GrammarLicensedExecution
 namespace L4YAML.Tests.Guards.GrammarFloorReplay
+lemma borrowed {i : String} {s p t : ScannerState} {c : Char} {q r a : SurfPos} {n : Nat} {ctx : YamlContext}
+    (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
+    (hs : scanNextToken s=.ok (some t)) (hc : ScannerSurfCorr p q) (hg : SNsPlain n ctx q r)
+    (ht : ScannerSurfCorr t a) (hw : GStar SSWhite r a) :
+    r=a ∨ L4YAML.Proofs.ScannerCoupling.CommentOk t := by
+  by_cases he : r=a
+  · exact .inl he
+  obtain ⟨pre,hpre,_⟩ := hc.input_prefix
+  have hi := (L4YAML.Proofs.TabIndentBridge.preprocess_input hp).trans (prefix_input path)
+  rw [hi] at hpre
+  apply Or.inr
+  apply L4YAML.Tests.Guards.GrammarBorrowedWhite.borrowed_comment_ok ht _ hw he
+  rw [prefix_input (.step path hs)]
+  exact (L4YAML.Proofs.SurfaceSpan.snsPlain_suffix hg).trans ⟨pre,hpre.symm⟩
+
 theorem preserve_floor_plain {i : String} {s p t : ScannerState} {c : Char} {e : SurfPos} {n : Nat} {ctx : YamlContext}
     {endStack endPS : List Bool} {minDepth : Nat} {locked : Bool}
     (path : ScanPrefix i s) (hf : s.inFlow=true)
@@ -119,12 +135,12 @@ theorem preserve_floor_plain {i : String} {s p t : ScannerState} {c : Char} {e :
     have hout : nativeRole t=.yaml := role_after_push htoks (by simp)
     have hreal' : LastTokenReal t.tokens := by rw [htoks]; exact lastTokenReal_push (by simp)
     exact preserve_floor_content path hf hp src.corr src.role src.phaseSync src.align src.explicitAlign
-      (src.real hf) (src.fresh hf) hrest src.delta src.explicitDelta hd hcorr (gstar_sswhite_skip hw) hout hreal' (by decide) hQuestion hs
+      (src.real hf) (src.fresh hf) hrest src.delta src.explicitDelta hd hcorr (gstar_sswhite_skip hw) (borrowed path hp hs src.corr hg hcorr hw) hout hreal' (by decide) hQuestion hs
   · have hh : p.peek?=some c := L4YAML.Proofs.ScannerCorrectness.preprocess_peek_eq s p c hp
     obtain ⟨u,landed,hw,hd',hcorr,hout,hreal'⟩ := native_flow_key_plain hf' src.corr hh hg hstop (fun _ => hboundary)
     rw [hd] at hd'; cases hd'
     exact preserve_floor_content path hf hp src.corr src.role src.phaseSync src.align src.explicitAlign
-      (src.real hf) (src.fresh hf) hrest src.delta src.explicitDelta hd hcorr (gstar_sswhite_skip hw) hout hreal' (by decide) hQuestion hs
+      (src.real hf) (src.fresh hf) hrest src.delta src.explicitDelta hd hcorr (gstar_sswhite_skip hw) (borrowed path hp hs src.corr hg hcorr hw) hout hreal' (by decide) hQuestion hs
 
 theorem preserve_floor_quote {i : String} {s p t : ScannerState} {c : Char} {z : SurfPos}
     {endStack endPS : List Bool} {minDepth : Nat} {locked : Bool}
@@ -149,7 +165,7 @@ theorem preserve_floor_quote {i : String} {s p t : ScannerState} {c : Char} {z :
     have he := Option.some.inj (src.byte.symm.trans hq'.1)
     rcases hq with rfl|rfl <;> contradiction
   exact preserve_floor_content path hf hp src.corr src.role src.phaseSync src.align src.explicitAlign
-    (src.real hf) (src.fresh hf) hrest src.delta src.explicitDelta hd hcorr rfl hout hreal (by decide) hquestion hs
+    (src.real hf) (src.fresh hf) hrest src.delta src.explicitDelta hd hcorr rfl (.inl rfl) hout hreal (by decide) hquestion hs
 
 theorem preserve_floor_anchor {i : String} {s p t : ScannerState} {z : SurfPos}
     {endStack endPS : List Bool} {minDepth : Nat} {locked : Bool}
@@ -167,7 +183,7 @@ theorem preserve_floor_anchor {i : String} {s p t : ScannerState} {z : SurfPos}
   have hquestion : ¬ QuestionHead src.landing := by
     intro h; have he := Option.some.inj (src.byte.symm.trans h.1); contradiction
   exact preserve_floor_content path hf hp src.corr src.role src.phaseSync src.align src.explicitAlign
-    (src.real hf) (src.fresh hf) hrest src.delta src.explicitDelta hd hct rfl hout hreal (by decide) hquestion hs
+    (src.real hf) (src.fresh hf) hrest src.delta src.explicitDelta hd hct rfl (.inl rfl) hout hreal (by decide) hquestion hs
 
 theorem preserve_floor_alias {i : String} {s p t : ScannerState} {z : SurfPos}
     {endStack endPS : List Bool} {minDepth : Nat} {locked : Bool}
@@ -185,7 +201,7 @@ theorem preserve_floor_alias {i : String} {s p t : ScannerState} {z : SurfPos}
   have hquestion : ¬ QuestionHead src.landing := by
     intro h; have he := Option.some.inj (src.byte.symm.trans h.1); contradiction
   exact preserve_floor_content path hf hp src.corr src.role src.phaseSync src.align src.explicitAlign
-    (src.real hf) (src.fresh hf) hrest src.delta src.explicitDelta hd hct rfl hout hreal (by decide) hquestion hs
+    (src.real hf) (src.fresh hf) hrest src.delta src.explicitDelta hd hct rfl (.inl rfl) hout hreal (by decide) hquestion hs
 
 theorem preserve_floor_tag {i : String} {s p t : ScannerState} {z : SurfPos}
     {endStack endPS : List Bool} {minDepth : Nat} {locked : Bool}
@@ -203,7 +219,7 @@ theorem preserve_floor_tag {i : String} {s p t : ScannerState} {z : SurfPos}
   have hquestion : ¬ QuestionHead src.landing := by
     intro h; have he := Option.some.inj (src.byte.symm.trans h.1); contradiction
   exact preserve_floor_content path hf hp src.corr src.role src.phaseSync src.align src.explicitAlign
-    (src.real hf) (src.fresh hf) hrest src.delta src.explicitDelta hd hct rfl hout hreal (by decide) hquestion hs
+    (src.real hf) (src.fresh hf) hrest src.delta src.explicitDelta hd hct rfl (.inl rfl) hout hreal (by decide) hquestion hs
 
 theorem accept_floor_indicator {i : String} {s p : ScannerState} {c : Char} {e : SurfPos}
     {endStack endPS : List Bool} {minDepth : Nat} {locked : Bool}

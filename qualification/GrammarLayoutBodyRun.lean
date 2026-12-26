@@ -27,7 +27,7 @@ namespace L4YAML.Tests.Guards.GrammarLayoutBodyRun
 inductive RCursor (i : String) (s : ScannerState) (b e : SurfPos) : Prop where
   | block {A m n q} : AtBoundary i s A q → NativePhase i s m →
       Schedule A (RootEnv b) m n q e → HashReady s → q.chars <:+ i.toList → SourceEnv i A → RCursor i s b e
-  | flow {A n r} : CollectionCut i s r → NativeEnv i s A → NativeLayout i s r →
+  | flow {A n r} : CollectionCut i s r → NativeEnv i s A → (NativeLayout i s r ∧ StreamShield.Protected s) →
       Schedule A (RootEnv b) (some r) n r e → HashBoundary r → SourceEnv i A → RCursor i s b e
   | key {A n key q colon after ev} : TImplicitKey key colon ev → colonAt colon=true →
       GLit ':' colon after → AtBoundary i s A q → KeyMode s key q →
@@ -121,7 +121,7 @@ theorem step_scheduled_productive {i : String} {s t : ScannerState} {b e : SurfP
     | map ha hc h he ht =>
       obtain ⟨hcut,hnenv⟩ := enter_collection path hb (.map h rfl he ht) hs
       exact .flow hcut hnenv (map_value path hb ha hc h he ht hs) htail hbound henv
-  | nodePlain ha hc hg hcomment hfollow =>
+  | nodePlain ha hc hg hcomment hfollow _ =>
     obtain ⟨p,c,hp,hcorr,hh⟩ := productive_native_landing path hb (.nodePlain ha hc hg hcomment hfollow) hs
     have hq := (skipSep_stop (plain_multi_sepStop hg)).symm.trans hb.aligned
     have hfree := body_free path hdoc hpos hp hcorr hq (plain_multi_strict hg) hend
@@ -129,7 +129,7 @@ theorem step_scheduled_productive {i : String} {s t : ScannerState} {b e : SurfP
     exact .block (run_plain_atom path hb ha hc hg hcomment hfollow hcorr hp hs hfree hscan)
       (plain_owned_phase path (hb.env _ ha) hc hb.aligned hcorr hp hs hg hcomment hfollow hfree hscan) htail
       (hash_node_plain path (hb.env _ ha) hc hb.aligned hcorr hp hs hg hcomment hfollow hfree hscan) hrsub henv
-  | literal ha hc hg hsrc =>
+  | literal ha hc hg hsrc _ =>
     obtain ⟨p,c,hp,hcorr,hh⟩ := productive_native_landing path hb (.literal ha hc hg hsrc) hs
     have hq : q.chars.head?=some '|' := by cases hg; rfl
     have he : c='|' := Option.some.inj (hh.symm.trans hq)
@@ -137,7 +137,7 @@ theorem step_scheduled_productive {i : String} {s t : ScannerState} {b e : SurfP
     have hd := scalar_dispatch hb.depth hp hs (.inl rfl)
     exact RCursor.block (m:=none) (run_scalar_atom path hb ha hc hsrc hcorr hp hs (.inl rfl) hd)
       (L4YAML.Proofs.StreamAccum.dispatchContent_blockScalar_ska (.inl rfl) hd) htail (hash_scalar (.inl rfl) hd) hrsub henv
-  | folded ha hc hg hsrc =>
+  | folded ha hc hg hsrc _ =>
     obtain ⟨p,c,hp,hcorr,hh⟩ := productive_native_landing path hb (.folded ha hc hg hsrc) hs
     have hq : q.chars.head?=some '>' := by cases hg; rfl
     have he : c='>' := Option.some.inj (hh.symm.trans hq)
@@ -198,7 +198,7 @@ theorem step_scheduled_body {i : String} {s t : ScannerState} {b e : SurfPos}
       obtain ⟨pre,hpre,_⟩ := hcorr.input_prefix
       have hsub : _ <:+ i.toList := ⟨pre,by rw [←prefix_input (.step path hs),hpre]⟩
       exact .inr (.block hb (phase_corr (.step path hs) hcorr) ht (from_boundary hcorr hbound) hsub hsourceEnv)
-    · exact .inr (.flow hc he (L4YAML.Tests.Guards.GrammarLayoutNativeStep.step hm path hf hLayout hdoc hpos (schedule_suffix ht).length_le hs) ht hbound hsourceEnv)
+    · exact .inr (.flow hc he ⟨L4YAML.Tests.Guards.GrammarLayoutNativeStep.step hm path hf hLayout.1 hdoc hpos (schedule_suffix ht).length_le hs, StreamShield.protected_step path hf (collection_depth (.step path hs) hc) hLayout.2 hs⟩ ht hbound hsourceEnv)
   | key hk hc hl hb hm hline hprog ht hhash hkeysrc hsourceEnv hor =>
     exact .inr (step_scheduled_key path hdoc hpos hk hc hl hb hm hline hprog ht hkeysrc hsourceEnv hor hs)
   | keyFlow hk hc hl hcut henv hLayout hp hline hprog ht hbound hkeysrc hsourceEnv hor =>

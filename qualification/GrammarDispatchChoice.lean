@@ -156,8 +156,8 @@ lemma productive_choice {i : String} {s p : ScannerState} {A B : Warrant} {m n :
     | map _ _ h _ _ => rw [(map_source_head_strict h).1] at hh; cases hh; exact flow_choice _ (by decide)
     | single _ _ h _ _ => cases h; cases ‹GLit '\'' q _›; simp at hh; subst c; exact .content (by simp)
     | double _ _ h _ => cases h; cases ‹GLit '"' q _›; simp at hh; subst c; exact .content (by simp)
-  | nodePlain _ _ h _ _ => exact plain_choice hcorr (ctx:=.flowOut) h hh (ad_noflow hf)
-  | literal _ _ h _ | folded _ _ h _ => cases h; simp at hh; subst c; exact .content (by simp)
+  | nodePlain _ _ h _ _ _ => exact plain_choice hcorr (ctx:=.flowOut) h hh (ad_noflow hf)
+  | literal _ _ h _ _ | folded _ _ h _ _ => cases h; simp at hh; subst c; exact .content (by simp)
   | dash _ _ hl hb =>
     have he : q.chars.head?=some '-' := by cases hl; rfl
     rw [he] at hh; cases hh; exact indicator_choice hcorr hf hl hb (.inl rfl)
@@ -234,7 +234,7 @@ lemma body_next_choice {i : String} {s p : ScannerState} {b e : SurfPos} {c : Ch
     · exact .inl hd
     · exact .inr (productive_choice path hp hba hprod hc)
   | flow ht _ hl _ _ _ =>
-    exact .inr (flow_selected_choice path (by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega) hl hp)
+    exact .inr (flow_selected_choice path (by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega) hl.1 hp)
   | key hk hcolon hl hb hm hline hprog ht hhash hkeysrc henv _ =>
     rcases key_next hprog hb hline with ⟨hbc,hlin⟩|⟨a,r,hba,hlin,hprod,hrest⟩
     · have hstop := skipSep_stop (lit_sepStop hl (by decide))

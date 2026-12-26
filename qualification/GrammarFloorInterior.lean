@@ -79,7 +79,7 @@ lemma floor_equal_stack {i : String} {s : ScannerState} {m : SurfPos}
     (h : FloorUntil i s m endStack endPS minDepth locked)
     (hf : s.flowStack.toList.reverse≠[])
     (he : skipSep (surf i s)=skipSep m) : s.flowStack.toList.reverse=endStack := by
-  obtain ⟨q,u,v,ps,live,ex,ks,o,hq,_,ht,_,_,_,_,_⟩ := h
+  obtain ⟨q,u,v,ps,live,ex,ks,o,⟨hq,_⟩,_,ht,_,_,_,_,_⟩ := h
   have he' := hq.trans he
   rcases L4YAML.Tests.Guards.GrammarOwnedColonCut.next ht with ⟨hz,_,_,_,_,_⟩ |
     ⟨r,k,x,y,rs,nextLive,nextEx,hrel,hn,hfrag,hrest,hdelta,hex,hquiet,hnotes,henotes,hown⟩
@@ -100,7 +100,7 @@ lemma floor_eof_impossible {i : String} {s : ScannerState} {r m : SurfPos}
     (path : ScanPrefix i s) (hs : scanNextToken s=.ok none)
     (h : FloorUntil i s m endStack endPS minDepth locked)
     (hl : GLit c m r) (hsep : ¬(c=' ' ∨ c='\t') ∧ ¬(c='\n' ∨ c='\r') ∧ c≠'#') : False := by
-  obtain ⟨q,u,v,ps,live,ex,ks,o,hq,_,ht,_,_,_,_,_⟩ := h
+  obtain ⟨q,u,v,ps,live,ex,ks,o,⟨hq,_⟩,_,ht,_,_,_,_,_⟩ := h
   have hx := L4YAML.Tests.Guards.RefusalEndReceipt.exhausted_of_scan_none path hs
   unfold L4YAML.Tests.Guards.RefusalFlowEnd.Exhausted at hx
   rw [←hq] at hx
@@ -147,7 +147,7 @@ lemma enter_floor_seq {i : String} {s p t : ScannerState} {q a m : SurfPos}
   have hex := (L4YAML.Tests.Guards.GrammarLiveFlowKey.live_prefix (.step path hs)).explicitSize
   refine ⟨endPS,locked,a,.fresh,v,[false,false],[],[],_,none,?_,Or.inr hrole,?_,
     hphase,halign,ExplicitAligned.seed hex,fun _ => hreal,?_⟩
-  · rw [surf_of_corr (prefix_input (.step path hs)) hcor]
+  · rw [surf_of_corr (prefix_input (.step path hs)) hcor]; exact ⟨rfl,.inl rfl⟩
   · rwa [hstack']
   · intro _ _; exact ⟨rfl,rfl⟩
 
@@ -181,7 +181,7 @@ lemma enter_floor_map {i : String} {s p t : ScannerState} {q a m : SurfPos}
   have hex := (L4YAML.Tests.Guards.GrammarLiveFlowKey.live_prefix (.step path hs)).explicitSize
   refine ⟨endPS,locked,a,.fresh,v,[false,false],[],[],_,none,?_,Or.inr hrole,?_,
     hphase,halign,ExplicitAligned.seed hex,fun _ => hreal,?_⟩
-  · rw [surf_of_corr (prefix_input (.step path hs)) hcor]
+  · rw [surf_of_corr (prefix_input (.step path hs)) hcor]; exact ⟨rfl,.inl rfl⟩
   · rwa [hstack']
   · intro _ _; exact ⟨rfl,rfl⟩
 

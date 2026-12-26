@@ -92,6 +92,38 @@ lemma compact_map_custody {o : Owner} {a q : SurfPos} {m : Nat}
   | succ n cs col q h =>
     exact custody_step (custody_start hstart) (.sep (c:=.flowOut)
       (SSeparateLines.inline _ _ _ (.whites _ _ (.mk _ _ _ (.space _ _) (SIndent_gives_GStar_SSWhite h)))))
+
+/-- Exact origin of the stream-level tab guard and the final separator.
+The guard's start can precede a property run, whereas the separator
+starts after that run. Both are suffixes of the original owner custody. -/
+def TopOrigin (o : Owner) (q : SurfPos) : Prop :=
+  ∃ a start gap c, Custody o a ∧ start.chars <:+ a.chars ∧
+    gap.chars <:+ start.chars ∧ SSeparate o.floor c gap q ∧
+    TopTabOk o.floor start q
+
+lemma top_origin_direct {o : Owner} {q r : SurfPos} {c : YamlContext}
+    (hcu : Custody o q) (hsep : SSeparate o.floor c q r)
+    (ht : TopTabOk o.floor q r) : TopOrigin o r :=
+  ⟨q,q,q,c,hcu,List.suffix_rfl,List.suffix_rfl,hsep,ht⟩
+
+lemma top_origin_props {o : Owner} {q b r : SurfPos} {c : YamlContext} {ev : List Event}
+    (hcu : Custody o q) (hp : TCNsProperties o.floor c q b ev)
+    (hs : SSeparate o.floor c b r) (ht : TopTabOk o.floor b r) :
+    TopOrigin o r :=
+  ⟨q,b,b,c,hcu,tprops_suffix hp,List.suffix_rfl,hs,ht⟩
+
+lemma top_origin_scalar {o : Owner} {n : Nat} {c : YamlContext} {q b r : SurfPos} {ev : List Event}
+    (ho : o.floor=n) (hcu : Custody o q)
+    (hs : SSeparate n c q b)
+    (hp : TOpt (TSeq (TCNsProperties n c) (Lift (SSeparate n c))) b r ev)
+    (ht : TopTabOk n q r) : TopOrigin o r := by
+  cases hp with
+  | none => exact top_origin_direct hcu (by rwa [ho]) (by rwa [ho])
+  | some _ _ _ h =>
+    cases h with
+    | mk _ _ _ _ _ hp hsep =>
+      exact ⟨q,q,_,c,hcu,List.suffix_rfl,(tprops_suffix hp).trans (sSeparate_suffix hs),
+        by rw [ho]; exact hsep.1,by rwa [ho]⟩
 /-- The original owner-licensed source program augmented with one exact
     entry-renewal phase. This phase is not an independent guess about the
     scanner: every entry is required to follow a producer or a break. -/
@@ -100,11 +132,11 @@ inductive Schedule : Warrant → Warrant → Option SurfPos → Option SurfPos �
   | trivia {A m q r} : r.chars <:+ q.chars → skipSep q=skipSep r → Schedule A A m m q r
   | ordinary {A m q r} : ValueOrdinary A q r → HashBoundary r → Schedule A A m (some r) q r
   | nodePlain {A m o q r e} : A o → Custody o q → SNsPlainMultiLine o.floor .flowOut q r →
-      SSLComments r e → OwnerFollow o.floor e → Schedule A A m (some r) q r
+      SSLComments r e → OwnerFollow o.floor e → TopOrigin o q → Schedule A A m (some r) q r
   | literal {A m o q r} : A o → Custody o q → SCLLiteral o.floor q r →
-      BlockScalarEnd (SCLLiteral o.floor) o.floor q r → Schedule A A m none q r
+      BlockScalarEnd (SCLLiteral o.floor) o.floor q r → TopOrigin o q → Schedule A A m none q r
   | folded {A m o q r} : A o → Custody o q → SCLFolded o.floor q r →
-      BlockScalarEnd (SCLFolded o.floor) o.floor q r → Schedule A A m none q r
+      BlockScalarEnd (SCLFolded o.floor) o.floor q r → TopOrigin o q → Schedule A A m none q r
   | dash {A m a q r} : EntryOrigin A a q → Ready m q → GLit '-' q r → blankHead r.chars=true →
       Schedule A (add A (.sequence q)) m none a r
   | question {A m a q r} : EntryOrigin A a q → Ready m q → GLit '?' q r → BlockQuestionAt r →
@@ -128,9 +160,9 @@ lemma erase {A B : Warrant} {m n : Option SurfPos} {q r : SurfPos} (h : Schedule
   | nil => exact .nil
   | trivia hs he => exact .trivia hs he
   | ordinary h _ => exact .ordinary h.source
-  | nodePlain ha hc hp hcom hfollow => exact .nodePlain ha hc hp hcom hfollow
-  | literal ha hc hl he => exact .literal ha hc hl he
-  | folded ha hc hl he => exact .folded ha hc hl he
+  | nodePlain ha hc hp hcom hfollow _ => exact .nodePlain ha hc hp hcom hfollow
+  | literal ha hc hl he _ => exact .literal ha hc hl he
+  | folded ha hc hl he _ => exact .folded ha hc hl he
   | dash hor _ hl hb => exact .append (.trivia hor.suffix hor.skip) (.dash hl hb)
   | question hor _ hl hb => exact .append (.trivia hor.suffix hor.skip) (.question hl hb)
   | explicitColon hor _ hl hb _ => exact .append (.trivia hor.suffix hor.skip) (.explicitColon hl hb)
@@ -194,9 +226,9 @@ lemma propsSep' {A : Warrant} {m : Option SurfPos} {o : Owner} {n : Nat} {c : Ya
 
 lemma content' {A : Warrant} {m : Option SurfPos} {o : Owner} {q r e : SurfPos} {ev : List Event}
     (h : TFlowContent o.floor .flowOut q r ev) (hcu : Custody o q) (ha : A o)
-    (hc : SSLComments r e) (hf : OwnerFollow o.floor e) : Local A m (some r) q r ∧ 0<r.col := by
+    (hc : SSLComments r e) (hf : OwnerFollow o.floor e) (htop : TopOrigin o q) : Local A m (some r) q r ∧ 0<r.col := by
   cases h with
-  | plain _ _ _ _ h => exact ⟨.nodePlain ha hcu h hc hf,L4YAML.Proofs.StreamAccum.plainMultiLine_col_pos h⟩
+  | plain _ _ _ _ h => exact ⟨.nodePlain ha hcu h hc hf htop,L4YAML.Proofs.StreamAccum.plainMultiLine_col_pos h⟩
   | flowSeq =>
     rename_i h
     refine ⟨.ordinary (.seq ha hcu h (safeComments hc) (sslcomments_trailing hc)) (hash_comments hc),?_⟩
@@ -214,12 +246,12 @@ lemma content' {A : Warrant} {m : Option SurfPos} {o : Owner} {q r e : SurfPos} 
 
 lemma value' {A : Warrant} {m : Option SurfPos} {o : Owner} {q r e : SurfPos} {ev : List Event}
     (h : TFlowNode o.floor .flowOut q r ev) (hcu : Custody o q) (ha : A o)
-    (hc : SSLComments r e) (hf : OwnerFollow o.floor e) : Local A m (some r) q r ∧ 0<r.col := by
+    (hc : SSLComments r e) (hf : OwnerFollow o.floor e) (htop : TopOrigin o q) : Local A m (some r) q r ∧ 0<r.col := by
   cases h with
   | alias _ _ _ _ _ h => exact ⟨.ordinary (.alias ha hcu h.1 (sslcomments_trailing hc)) (hash_comments hc),L4YAML.Proofs.StreamAccum.aliasNode_col_pos h.1⟩
-  | content _ _ _ _ _ h => exact content' h hcu ha hc hf
-  | propsContent _ _ _ _ _ _ _ _ hp hs _ h =>
-    obtain ⟨hv,hcol⟩ := content' (A:=A) (m:=some _) h (custody_step hcu (.propertiesSep hp hs)) ha hc hf
+  | content _ _ _ _ _ h => exact content' h hcu ha hc hf htop
+  | propsContent _ _ _ _ _ _ _ _ hp hs htab h =>
+    obtain ⟨hv,hcol⟩ := content' (A:=A) (m:=some _) h (custody_step hcu (.propertiesSep hp hs)) ha hc hf (top_origin_props hcu hp hs (htab rfl))
     exact ⟨.append (properties' hp rfl hcu ha (safeSep hs) (hash_sep hs)).1 (.append (sep' hs) hv),hcol⟩
   | propsEmpty _ _ _ _ _ hp => exact properties' hp rfl hcu ha (safeComments hc) (hash_comments hc)
 
@@ -245,25 +277,25 @@ mutual
 theorem scheduled_node {A : Warrant} {n c q r ev} :
     TBlockNode n c q r ev → ∀ o : Owner, o.floor=n → OwnerStart o q → A o →
       OwnerFollow n r → ∀ m, Ready m q → Completed A m q r
-  | .blockLiteral _ _ _ _ _ _ _ hs hp _ hl he, o, ho, hstart, hperm, hf, m, hr => by
+  | .blockLiteral _ _ _ _ _ _ _ hs hp htab hl he, o, ho, hstart, hperm, hf, m, hr => by
     obtain ⟨k,hprops⟩ := propsSep' (A:=A) (m:=m) hp ho (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hperm
     exact ⟨none,.append (sep' hs) (.append hprops (.literal hperm
       (custody_optProps ho (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hp)
-      (by rw [ho]; exact hl) (by rw [ho]; exact he))),ready_seed _⟩
-  | .blockFolded _ _ _ _ _ _ _ hs hp _ hl he, o, ho, hstart, hperm, hf, m, hr => by
+      (by rw [ho]; exact hl) (by rw [ho]; exact he) (top_origin_scalar ho (custody_start hstart) hs hp htab))),ready_seed _⟩
+  | .blockFolded _ _ _ _ _ _ _ hs hp htab hl he, o, ho, hstart, hperm, hf, m, hr => by
     obtain ⟨k,hprops⟩ := propsSep' (A:=A) (m:=m) hp ho (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hperm
     exact ⟨none,.append (sep' hs) (.append hprops (.folded hperm
       (custody_optProps ho (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hp)
-      (by rw [ho]; exact hl) (by rw [ho]; exact he))),ready_seed _⟩
+      (by rw [ho]; exact hl) (by rw [ho]; exact he) (top_origin_scalar ho (custody_start hstart) hs hp htab))),ready_seed _⟩
   | .blockSeq _ _ n' _ _ _ _ _ _ hp hc he, o, ho, hstart, hperm, hf, m, hr =>
     sequence_done (sepProps_comments' hp hc ho (custody_start hstart) hperm hr) (fun k hready =>
       scheduled_seq he (sslcomments_atLine hc) (follow_mono hf (floor_seq_le n n' c)) k hready)
   | .blockMap _ _ n' _ _ _ _ _ _ hp hc he, o, ho, hstart, hperm, hf, m, hr =>
     sequence_done (sepProps_comments' hp hc ho (custody_start hstart) hperm hr) (fun k hready =>
       scheduled_map he (sslcomments_atLine hc) (fun _ hi => .first hperm (first_map_custody ho hstart hp hc hi (by omega))) (follow_mono hf (by omega)) k hready)
-  | .flowInBlock _ _ _ _ _ _ _ hs _ hn hc, o, ho, hstart, hperm, hf, m, hr => by
+  | .flowInBlock _ _ _ _ _ _ _ hs htab hn hc, o, ho, hstart, hperm, hf, m, hr => by
     obtain ⟨hval,hcol⟩ := value' (A:=A) (m:=m) (o:=o) (by rw [ho]; exact hn)
-      (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hperm hc (by rw [ho]; exact hf)
+      (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hperm hc (by rw [ho]; exact hf) (top_origin_direct (custody_start hstart) (by rwa [ho]) (by rwa [ho]))
     exact ⟨_,.append (sep' hs) (.append hval (comments' hc)),ready_comments hc hcol⟩
   | .emptyNode _ _ _ _ hc, o, ho, hstart, hperm, hf, m, hr =>
     ⟨m,comments' hc,ready_suffix hr (sslComments_suffix hc)⟩
