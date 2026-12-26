@@ -13,6 +13,7 @@ open L4YAML.Tests.Guards.GrammarAtomicBoundary L4YAML.Tests.Guards.GrammarDocume
 open L4YAML.Tests.Guards.GrammarNativeSuccessAdvance
 open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedHere L4YAML.Tests.Guards.RefusalLocal
 open L4YAML.Tests.Guards.OwedSeedPrice (behindMark)
+open L4YAML.Tests.Guards.GrammarHashReady L4YAML.Tests.Guards.GrammarHashReceipts
 namespace L4YAML.Tests.Guards.GrammarLayoutStreamRun
 
 structure RStreamBoundary (i : String) (s : ScannerState) (ready : Bool) (q : SurfPos) : Prop where
@@ -20,6 +21,7 @@ structure RStreamBoundary (i : String) (s : ScannerState) (ready : Bool) (q : Su
   aligned : skipSep q=skipSep (surf i s)
   root : ready=true → NativeFloor s=0 ∧ s.simpleKeyAllowed=true
   suffix : q.chars <:+ (behindMark i.toList).chars
+  hash : HashReady s
 
 inductive RStreamCursor (i : String) (s : ScannerState) : Prop where
   | boundary {ready q f} : RStreamBoundary i s ready q → RStreamPlan ready q f → f.chars=[] →
@@ -89,20 +91,20 @@ theorem step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : Su
       simp [skipSep, hend, skip]
     exact (exhausted_no_success path he hs).elim
   | trivia hsub he _ ih =>
-    exact ih hend ⟨hb.depth,he.symm.trans hb.aligned,hb.root,hsub.trans hb.suffix⟩
-  | directive hm ht _ =>
+    exact ih hend ⟨hb.depth,he.symm.trans hb.aligned,hb.root,hsub.trans hb.suffix,hb.hash⟩
+  | directive hm _ ht _ =>
     obtain ⟨hz,he⟩ := directive_receipt path hb.depth hs hb.aligned hm
     exact .boundary ⟨hz,he.symm,by simp,
-      (slDirective_suffix hm).trans hb.suffix⟩ ht hend
+      (slDirective_suffix hm).trans hb.suffix,hash_directive path hb.depth hs hb.aligned hm⟩ ht hend
   | start hm hblank ht _ =>
     obtain ⟨hz,he⟩ := start_receipt path hb.depth hs hb.aligned hm hblank
     have hw := document_root_grant path hb.depth hs hb.aligned hm hblank rfl
     have hfloor := (warrant_floor_at_custody hw (custody_start (.root _)) he.symm).1
-    exact .boundary ⟨hz,he.symm,fun _ => ⟨hfloor,start_ready path hb.depth hs hb.aligned hm hblank⟩,(scDirectivesEnd_suffix hm).trans hb.suffix⟩ ht hend
+    exact .boundary ⟨hz,he.symm,fun _ => ⟨hfloor,start_ready path hb.depth hs hb.aligned hm hblank⟩,(scDirectivesEnd_suffix hm).trans hb.suffix,hash_start path hb.depth hs hb.aligned hm hblank⟩ ht hend
   | finish hm hblank ht _ =>
     obtain ⟨hz,he⟩ := finish_receipt path hb.depth hs hb.aligned hm hblank
     exact .boundary ⟨hz,he.symm,fun _ => finish_root path hb.depth hs hb.aligned hm hblank,
-      (scDocumentEnd_suffix hm).trans hb.suffix⟩ ht hend
+      (scDocumentEnd_suffix hm).trans hb.suffix,hash_finish path hb.depth hs hb.aligned hm hblank⟩ ht hend
   | @body q r f ev hbody hcompleted ht ih =>
     obtain ⟨k,hlin,_⟩ := hcompleted
     have hdoc : DocumentWindow i q r := ⟨hb.suffix,⟨ev,hbody⟩⟩
@@ -113,11 +115,11 @@ theorem step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : Su
     have hzero : s.inFlow=true → (skipSep (surf i s)).chars.length < q.chars.length := by
       simp [ScannerState.inFlow,hb.depth]
     have hsub := (schedule_suffix hlin).trans hb.suffix
-    rcases step_scheduled_body hm path hdoc hpos hzero (RCursor.block (m:=none) hba (hb.root rfl).2 hlin) hs with hd|hcur
-    · exact ih hend ⟨hd.depth,hd.aligned,by simp,hsub⟩
+    rcases step_scheduled_body hm path hdoc hpos hzero (RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash) hs with hd|hcur
+    · exact ih hend ⟨hd.depth,hd.aligned,by simp,hsub,hb.hash⟩
     · exact .body hdoc (advance_body path hpos hs) (fun _ => advance_body_inside path hpos hs) hcur ht hend hsub
   | forget _ ih =>
-    exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix⟩
+    exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash⟩
 
 theorem stream_step {i : String} {s t : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) (h : RStreamCursor i s)
@@ -126,7 +128,7 @@ theorem stream_step {i : String} {s t : ScannerState}
   | boundary hb hp he => exact step_boundary hm path hs hp he hb
   | body hdoc hpos hinside hcur ht he hsub =>
     rcases step_scheduled_body hm path hdoc hpos hinside hcur hs with hd|hnext
-    · exact step_boundary hm path hs ht he ⟨hd.depth,hd.aligned,by simp,hsub⟩
+    · exact step_boundary hm path hs ht he ⟨hd.depth,hd.aligned,by simp,hsub,cursor_hash path hcur hd.depth⟩
     · exact .body hdoc (advance_body path hpos hs) (fun _ => advance_body_inside path hpos hs) hnext ht he hsub
 
 lemma stream_seed {i : String} (hm : Member i) : RStreamCursor i (scanSeed i) := by
@@ -143,7 +145,7 @@ lemma stream_seed {i : String} (hm : Member i) : RStreamCursor i (scanSeed i) :=
       repeat' split
       all_goals rfl
     · rfl
-  exact .boundary ⟨(scanSeed_depth0 i).1,he,fun _ => ⟨hf,ha⟩,List.suffix_refl _⟩ hp rfl
+  exact .boundary ⟨(scanSeed_depth0 i).1,he,fun _ => ⟨hf,ha⟩,List.suffix_refl _,hash_seed i⟩ hp rfl
 
 theorem stream_cursor {i : String} {s : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) : RStreamCursor i s := by
@@ -165,10 +167,27 @@ theorem native_layout {i : String} {s : ScannerState} (hm : Member i) (path : Sc
   | boundary hb _ _ => simp [ScannerState.inFlow,hb.depth] at hf
   | body _ _ _ hcur _ _ _ =>
     cases hcur with
-    | block hb _ _ => simp [ScannerState.inFlow,hb.depth] at hf
-    | flow _ _ hLayout _ => exact ⟨_,hLayout⟩
-    | key _ _ _ hb _ _ _ _ => simp [ScannerState.inFlow,hb.depth] at hf
-    | keyFlow _ _ _ _ _ hLayout _ _ _ _ => exact ⟨_,hLayout⟩
+    | block hb _ _ _ => simp [ScannerState.inFlow,hb.depth] at hf
+    | flow _ _ hLayout _ _ => exact ⟨_,hLayout⟩
+    | key _ _ _ hb _ _ _ _ _ => simp [ScannerState.inFlow,hb.depth] at hf
+    | keyFlow _ _ _ _ _ hLayout _ _ _ _ _ => exact ⟨_,hLayout⟩
+
+theorem member_block_hash {i : String} {s : ScannerState} (hm : Member i)
+    (path : ScanPrefix i s) (hz : s.flowLevel=0) : HashReady s := by
+  cases stream_cursor hm path with
+  | boundary hb _ _ => exact hb.hash
+  | body _ _ _ hcur _ _ _ => exact cursor_hash path hcur hz
+
+theorem member_preprocess_nonhash {i : String} {s p : ScannerState} {c : Char}
+    (hm : Member i) (path : ScanPrefix i s)
+    (hp : scanNextToken_preprocess s=.ok (some (p,c))) : c≠'#' := by
+  by_cases hfl : s.inFlow=true
+  · obtain ⟨r,hl⟩ := native_layout hm path hfl
+    exact (L4YAML.Tests.Guards.GrammarLayoutNativeCut.layout_prepared path hfl hl hp).1
+  · intro he; subst c
+    exact prep_no_hash path (member_block_hash hm path (by simpa [ScannerState.inFlow] using hfl)) hp
+
+#print axioms member_preprocess_nonhash
 
 /-- Exact original scan-error leaf 33, universally and without entry-policy assumptions. -/
 theorem leaf33_universal :

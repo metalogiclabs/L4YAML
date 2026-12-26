@@ -1,4 +1,5 @@
 import GrammarLayoutEntry
+import GrammarHashReceipts
 open L4YAML L4YAML.Surface L4YAML.Scanner L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
@@ -19,21 +20,22 @@ open L4YAML.Tests.Guards.GrammarRenewalNative (NativePhase phase_ready phase_cor
 open L4YAML.Tests.Guards.GrammarLayoutNativeCut L4YAML.Tests.Guards.GrammarLayoutEntry
 open L4YAML.Tests.Guards.GrammarBlockOwnerNative
 open L4YAML.Proofs.ScannerCorrectness L4YAML.Proofs.FlowSync
+open L4YAML.Tests.Guards.HashBoundarySource L4YAML.Tests.Guards.GrammarHashReady L4YAML.Tests.Guards.GrammarHashReceipts
 namespace L4YAML.Tests.Guards.GrammarLayoutBodyRun
 
 inductive RCursor (i : String) (s : ScannerState) (b e : SurfPos) : Prop where
   | block {A m n q} : AtBoundary i s A q → NativePhase i s m →
-      Schedule A (RootEnv b) m n q e → RCursor i s b e
+      Schedule A (RootEnv b) m n q e → HashReady s → RCursor i s b e
   | flow {A n r} : CollectionCut i s r → NativeEnv i s A → NativeLayout i s r →
-      Schedule A (RootEnv b) (some r) n r e → RCursor i s b e
+      Schedule A (RootEnv b) (some r) n r e → HashBoundary r → RCursor i s b e
   | key {A n key q colon after ev} : TImplicitKey key colon ev → colonAt colon=true →
       GLit ':' colon after → AtBoundary i s A q → KeyMode s key q →
       LineSpan key q → KeyProgram q colon →
-      Schedule (add A (.implicitValue key colon)) (RootEnv b) none n after e → RCursor i s b e
+      Schedule (add A (.implicitValue key colon)) (RootEnv b) none n after e → HashReady s → RCursor i s b e
   | keyFlow {A n key r colon after ev} : TImplicitKey key colon ev → colonAt colon=true →
       GLit ':' colon after → CollectionCut i s r → NativeEnv i s A → NativeLayout i s r → Parked s 0 key →
       LineSpan key r → KeyProgram r colon →
-      Schedule (add A (.implicitValue key colon)) (RootEnv b) none n after e → RCursor i s b e
+      Schedule (add A (.implicitValue key colon)) (RootEnv b) none n after e → HashBoundary r → RCursor i s b e
 
 theorem step_scheduled_key {i : String} {s t : ScannerState} {b e : SurfPos} {A : Warrant}
     {key q colon after : SurfPos} {ev : List Event} {n : Option SurfPos}
@@ -51,40 +53,40 @@ theorem step_scheduled_key {i : String} {s t : ScannerState} {b e : SurfPos} {A 
     obtain ⟨p,hp,hcorr,hd⟩ := actual_colon_receipt path hbc hl hc hs
     have hact := mode_prepare hmode hbc.depth hp hcorr hlin
     exact RCursor.block (m:=none) (run_original_implicit_colon path hbc hp hs hcorr hl hd hact hk)
-      (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed hd) htail
+      (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed hd) htail (hash_colon (ad_corr hcorr) hl hc hd)
   · have haStop := skipSep_stop (productive_sepStop (KeyProductive.source (A:=A) hprod))
     have hmode := mode_trivia hm (boundary_same_skip hb hba) hkey haStop
     have hrl := Nat.le_trans (Nat.le_trans htaille hclen) (key_suffix hrest).length_le
     cases hprod with
-    | ordinary ho hsp =>
+    | ordinary ho hsp hbound =>
       cases ho with
       | tag h ht =>
         obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp (.tag h ht) hs
-        exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail
+        exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail (hash_simple path hba (.tag h ht) hs hbound)
       | anchor h =>
         obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp (.anchor h) hs
-        exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail
+        exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail (hash_simple path hba (.anchor h) hs hbound)
       | alias h ht =>
         obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp (.alias h ht) hs
-        exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail
+        exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail (hash_simple path hba (.alias h ht) hs hbound)
       | single h hn ht =>
         obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp (.singleQuote h hn ht) hs
-        exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail
+        exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail (hash_simple path hba (.singleQuote h hn ht) hs hbound)
       | double h ht =>
         obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp (.doubleQuote h ht) hs
-        exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail
+        exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail (hash_simple path hba (.doubleQuote h ht) hs hbound)
       | seq h he ht =>
         obtain ⟨hcut,henv,hpark⟩ := enter_key_collection path hba hmode hlin (.seq h rfl he ht) hs
-        exact .keyFlow hk hc hl hcut henv (seq_key path hba h he ht hs) hpark (hlin.trans hsp) hrest htail
+        exact .keyFlow hk hc hl hcut henv (seq_key path hba h he ht hs) hpark (hlin.trans hsp) hrest htail hbound
       | map h he ht =>
         obtain ⟨hcut,henv,hpark⟩ := enter_key_collection path hba hmode hlin (.map h rfl he ht) hs
-        exact .keyFlow hk hc hl hcut henv (map_key path hba h he ht hs) hpark (hlin.trans hsp) hrest htail
+        exact .keyFlow hk hc hl hcut henv (map_key path hba h he ht hs) hpark (hlin.trans hsp) hrest htail hbound
     | plain hg hf =>
       obtain ⟨p,c,hp,hcorr,hh⟩ := productive_native_landing path hba (.keyPlain hg hf) hs
       have hqa : a=skipSep (surf i s) := haStop.symm.trans hba.aligned
       have hfree := body_free path hdoc hpos hp hcorr hqa (plain_one_strict hg) hrl
       obtain ⟨ha,hh⟩ := run_key_plain_held path hba hmode hlin hg hf hfree hs
-      exact .key hk hc hl ha (.held hh) (hlin.trans (plain_one hg)) hrest htail
+      exact .key hk hc hl ha (.held hh) (hlin.trans (plain_one hg)) hrest htail (hash_key_plain path hba hg hf hfree hs)
 
 theorem step_scheduled_productive {i : String} {s t : ScannerState} {b e : SurfPos}
     {A B : Warrant} {m n k : Option SurfPos} {q r : SurfPos}
@@ -94,29 +96,29 @@ theorem step_scheduled_productive {i : String} {s t : ScannerState} {b e : SurfP
     (hs : scanNextToken s=.ok (some t)) : RCursor i t b e := by
   have hend := (schedule_suffix htail).length_le
   cases hprod with
-  | ordinary ho =>
+  | ordinary ho hbound =>
     cases ho with
     | tag h hs' =>
       obtain ⟨p,c,hp,hc,hd,hct,_,_⟩ := simple_ordinary_receipt path hb (.tag h hs') hs
-      exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail
+      exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail (from_boundary hct hbound)
     | anchor h =>
       obtain ⟨p,c,hp,hc,hd,hct,_,_⟩ := simple_ordinary_receipt path hb (.anchor h) hs
-      exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail
+      exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail (from_boundary hct hbound)
     | alias h ht =>
       obtain ⟨p,c,hp,hc,hd,hct,_,_⟩ := simple_ordinary_receipt path hb (.alias h ht) hs
-      exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail
+      exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail (from_boundary hct hbound)
     | single _ _ h hn ht =>
       obtain ⟨p,c,hp,hc,hd,hct,_,_⟩ := simple_ordinary_receipt path hb (.singleQuote h hn ht) hs
-      exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail
+      exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail (from_boundary hct hbound)
     | double _ _ h ht =>
       obtain ⟨p,c,hp,hc,hd,hct,_,_⟩ := simple_ordinary_receipt path hb (.doubleQuote h ht) hs
-      exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail
+      exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail (from_boundary hct hbound)
     | seq ha hc h he ht =>
       obtain ⟨hcut,henv⟩ := enter_collection path hb (.seq h rfl he ht) hs
-      exact .flow hcut henv (seq_value path hb ha hc h he ht hs) htail
+      exact .flow hcut henv (seq_value path hb ha hc h he ht hs) htail hbound
     | map ha hc h he ht =>
       obtain ⟨hcut,henv⟩ := enter_collection path hb (.map h rfl he ht) hs
-      exact .flow hcut henv (map_value path hb ha hc h he ht hs) htail
+      exact .flow hcut henv (map_value path hb ha hc h he ht hs) htail hbound
   | nodePlain ha hc hg hcomment hfollow =>
     obtain ⟨p,c,hp,hcorr,hh⟩ := productive_native_landing path hb (.nodePlain ha hc hg hcomment hfollow) hs
     have hq := (skipSep_stop (plain_multi_sepStop hg)).symm.trans hb.aligned
@@ -124,6 +126,7 @@ theorem step_scheduled_productive {i : String} {s t : ScannerState} {b e : SurfP
     have hscan := actual_plain_scan hb.depth hp hs hcorr (ctx:=.flowOut) hg hfree
     exact .block (run_plain_atom path hb ha hc hg hcomment hfollow hcorr hp hs hfree hscan)
       (plain_owned_phase path (hb.env _ ha) hc hb.aligned hcorr hp hs hg hcomment hfollow hfree hscan) htail
+      (hash_node_plain path (hb.env _ ha) hc hb.aligned hcorr hp hs hg hcomment hfollow hfree hscan)
   | literal ha hc hg hsrc =>
     obtain ⟨p,c,hp,hcorr,hh⟩ := productive_native_landing path hb (.literal ha hc hg hsrc) hs
     have hq : q.chars.head?=some '|' := by cases hg; rfl
@@ -131,7 +134,7 @@ theorem step_scheduled_productive {i : String} {s t : ScannerState} {b e : SurfP
     subst c
     have hd := scalar_dispatch hb.depth hp hs (.inl rfl)
     exact RCursor.block (m:=none) (run_scalar_atom path hb ha hc hsrc hcorr hp hs (.inl rfl) hd)
-      (L4YAML.Proofs.StreamAccum.dispatchContent_blockScalar_ska (.inl rfl) hd) htail
+      (L4YAML.Proofs.StreamAccum.dispatchContent_blockScalar_ska (.inl rfl) hd) htail (hash_scalar (.inl rfl) hd)
   | folded ha hc hg hsrc =>
     obtain ⟨p,c,hp,hcorr,hh⟩ := productive_native_landing path hb (.folded ha hc hg hsrc) hs
     have hq : q.chars.head?=some '>' := by cases hg; rfl
@@ -139,7 +142,7 @@ theorem step_scheduled_productive {i : String} {s t : ScannerState} {b e : SurfP
     subst c
     have hd := scalar_dispatch hb.depth hp hs (.inr rfl)
     exact RCursor.block (m:=none) (run_scalar_atom path hb ha hc hsrc hcorr hp hs (.inr rfl) hd)
-      (L4YAML.Proofs.StreamAccum.dispatchContent_blockScalar_ska (.inr rfl) hd) htail
+      (L4YAML.Proofs.StreamAccum.dispatchContent_blockScalar_ska (.inr rfl) hd) htail (hash_scalar (.inr rfl) hd)
   | dash hr hl hblank =>
     obtain ⟨p,c,hp,hc,hh⟩ := productive_native_landing path hb (.dash hl hblank) hs
     have hq : q.chars='-'::r.chars := by cases hl; rfl
@@ -147,7 +150,7 @@ theorem step_scheduled_productive {i : String} {s t : ScannerState} {b e : SurfP
     subst c
     have hd := dispatch_dash hb.depth hp hs hc hq hblank
     exact RCursor.block (m:=none) (run_dash_atom path hb hp hs hc hl hd)
-      (L4YAML.Proofs.PreprocessIndentStable.scanBlockEntry_simpleKeyAllowed hd) htail
+      (L4YAML.Proofs.PreprocessIndentStable.scanBlockEntry_simpleKeyAllowed hd) htail (hash_dash (ad_corr hc) hl hblank hd)
   | question hr hl hf =>
     obtain ⟨p,c,hp,hc,hh⟩ := productive_native_landing path hb (.question hl hf) hs
     have hq : q.chars='?'::r.chars := by cases hl; rfl
@@ -156,17 +159,17 @@ theorem step_scheduled_productive {i : String} {s t : ScannerState} {b e : SurfP
     have hblank : blankHead r.chars=true := by cases hl; exact blankBool_head hf.2
     have hd := dispatch_question hb.depth hp hs hc hq hblank
     exact RCursor.block (m:=none) (run_question_atom path hb hp hs hc hl hd)
-      (L4YAML.Proofs.PreprocessIndentStable.scanKey_simpleKeyAllowed hd) htail
+      (L4YAML.Proofs.PreprocessIndentStable.scanKey_simpleKeyAllowed hd) htail (hash_question (ad_corr hc) hl hblank hd)
   | explicitColon hr hl hf =>
     obtain ⟨p,hp,hcorr,hd⟩ := actual_colon_receipt path hb hl hf hs
     have hready := phase_ready path hphase hr (by cases hl; simp)
     exact RCursor.block (m:=none) (run_effective_direct_colon path hb hp hs hcorr hl hd (renewed_direct hb.depth hready hp hcorr)).1
-      (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed hd) htail
+      (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed hd) htail (hash_colon (ad_corr hcorr) hl hf hd)
   | emptyColon hr hl hf =>
     obtain ⟨p,hp,hcorr,hd⟩ := actual_colon_receipt path hb hl hf hs
     have hready := phase_ready path hphase hr (by cases hl; simp)
     exact RCursor.block (m:=none) (run_effective_direct_colon path hb hp hs hcorr hl hd (renewed_direct hb.depth hready hp hcorr)).2
-      (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed hd) htail
+      (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed hd) htail (hash_colon (ad_corr hcorr) hl hf hd)
   | implicitPair hr hk hc hplan hl =>
     have hready := phase_ready path hphase hr (by
       have hlen := (implicit_key_requirements hk).2.2
@@ -182,33 +185,42 @@ theorem step_scheduled_body {i : String} {s t : ScannerState} {b e : SurfPos}
     (h : RCursor i s b e) (hs : scanNextToken s=.ok (some t)) :
     AtBoundary i s (RootEnv b) e ∨ RCursor i t b e := by
   cases h with
-  | block hb hphase hlin =>
+  | block hb hphase hlin hhash =>
     rcases next_scheduled hlin hb hphase with ⟨hd,_⟩|⟨C,D,k,l,a,r,hba,hpa,hprod,hrest⟩
     · exact .inl hd
     · exact .inr (step_scheduled_productive path hdoc hpos hba hpa hprod hrest hs)
-  | flow hcut henv hLayout ht =>
+  | flow hcut henv hLayout ht hbound =>
     have hf : s.inFlow=true := by have hp := collection_depth path hcut; simp [ScannerState.inFlow]; omega
     rcases step_collection path hcut henv hdoc (hinside hf) (schedule_suffix ht).length_le hs with hb|⟨hc,he⟩
     · have hcorr := collection_close_corr path hcut hdoc (hinside hf) (schedule_suffix ht).length_le hs hb.depth
-      exact .inr (.block hb (phase_corr (.step path hs) hcorr) ht)
-    · exact .inr (.flow hc he (L4YAML.Tests.Guards.GrammarLayoutNativeStep.step hm path hf hLayout hdoc hpos (schedule_suffix ht).length_le hs) ht)
-  | key hk hc hl hb hm hline hprog ht =>
+      exact .inr (.block hb (phase_corr (.step path hs) hcorr) ht (from_boundary hcorr hbound))
+    · exact .inr (.flow hc he (L4YAML.Tests.Guards.GrammarLayoutNativeStep.step hm path hf hLayout hdoc hpos (schedule_suffix ht).length_le hs) ht hbound)
+  | key hk hc hl hb hm hline hprog ht hhash =>
     exact .inr (step_scheduled_key path hdoc hpos hk hc hl hb hm hline hprog ht hs)
-  | keyFlow hk hc hl hcut henv hLayout hp hline hprog ht =>
+  | keyFlow hk hc hl hcut henv hLayout hp hline hprog ht hbound =>
     have hf : s.inFlow=true := by have hp := collection_depth path hcut; simp [ScannerState.inFlow]; omega
     have he := Nat.le_trans (Nat.le_trans (schedule_suffix ht).length_le (glit_suffix hl).length_le)
       (key_suffix hprog).length_le
     rcases step_key_collection path hcut henv hp hline hdoc (hinside hf) he hs with ⟨hb,hh⟩|⟨hc',he',hp'⟩
-    · exact .inr (.key hk hc hl hb (.held hh) hline hprog ht)
-    · exact .inr (.keyFlow hk hc hl hc' he' (L4YAML.Tests.Guards.GrammarLayoutNativeStep.step hm path hf hLayout hdoc hpos he hs) hp' hline hprog ht)
+    · have hcorr := collection_close_corr path hcut hdoc (hinside hf) he hs hb.depth
+      exact .inr (.key hk hc hl hb (.held hh) hline hprog ht (from_boundary hcorr hbound))
+    · exact .inr (.keyFlow hk hc hl hc' he' (L4YAML.Tests.Guards.GrammarLayoutNativeStep.step hm path hf hLayout hdoc hpos he hs) hp' hline hprog ht hbound)
 
 theorem scheduled_body_eof {i : String} {s : ScannerState} {b e : SurfPos}
     (path : ScanPrefix i s) (h : RCursor i s b e) (hs : scanNextToken s=.ok none) : s.flowLevel=0 := by
   cases h with
-  | block hb _ _ => exact hb.depth
-  | flow ht _ _ _ => exact (collection_eof_impossible path ht hs).elim
-  | key _ _ _ hb _ _ _ _ => exact hb.depth
-  | keyFlow _ _ _ ht _ _ _ _ _ _ => exact (collection_eof_impossible path ht hs).elim
+  | block hb _ _ _ => exact hb.depth
+  | flow ht _ _ _ _ => exact (collection_eof_impossible path ht hs).elim
+  | key _ _ _ hb _ _ _ _ _ => exact hb.depth
+  | keyFlow _ _ _ ht _ _ _ _ _ _ _ => exact (collection_eof_impossible path ht hs).elim
+
+lemma cursor_hash {i : String} {s : ScannerState} {b e : SurfPos}
+    (path : ScanPrefix i s) (hcur : RCursor i s b e) (hz : s.flowLevel=0) : HashReady s := by
+  cases hcur with
+  | block _ _ _ h => exact h
+  | key _ _ _ _ _ _ _ _ h => exact h
+  | flow hcut _ _ _ _ => have h := collection_depth path hcut; omega
+  | keyFlow _ _ _ hcut _ _ _ _ _ _ _ => have h := collection_depth path hcut; omega
 
 #print axioms step_scheduled_body
 #print axioms scheduled_body_eof

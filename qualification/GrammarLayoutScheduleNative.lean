@@ -18,9 +18,10 @@ open L4YAML.Tests.Guards.GrammarBlockSuccessfulPart L4YAML.Tests.Guards.GrammarD
 open L4YAML.Tests.Guards.GrammarAtomicBoundary L4YAML.Tests.Guards.FlowPlainExactMarker
 open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedHere L4YAML.Tests.Guards.RefusalLocal
 open L4YAML.Tests.Guards.GrammarRenewalNative (NativePhase)
+open L4YAML.Tests.Guards.HashBoundarySource
 namespace L4YAML.Tests.Guards.GrammarLayoutScheduleNative
 inductive SProductive : Warrant → Warrant → Option SurfPos → Option SurfPos → SurfPos → SurfPos → Prop where
-  | ordinary {A m q r} : ValueOrdinary A q r → SProductive A A m (some r) q r
+  | ordinary {A m q r} : ValueOrdinary A q r → HashBoundary r → SProductive A A m (some r) q r
   | nodePlain {A m o q r e} : A o → Custody o q → SNsPlainMultiLine o.floor .flowOut q r →
       SSLComments r e → OwnerFollow o.floor e → SProductive A A m (some r) q r
   | literal {A m o q r} : A o → Custody o q → SCLLiteral o.floor q r →
@@ -47,7 +48,7 @@ lemma next_scheduled {i : String} {s : ScannerState} {A B : Warrant} {m n : Opti
   induction h with
   | nil => exact .inl ⟨hb,hp⟩
   | trivia _ he => exact .inl ⟨hb.trivia he,hp⟩
-  | ordinary h => exact .inr ⟨_,_,_,_,_,_,hb,hp,.ordinary h,.nil⟩
+  | ordinary h hbnd => exact .inr ⟨_,_,_,_,_,_,hb,hp,.ordinary h hbnd,.nil⟩
   | nodePlain ha hc hg hcom hf => exact .inr ⟨_,_,_,_,_,_,hb,hp,.nodePlain ha hc hg hcom hf,.nil⟩
   | literal ha hc hg he => exact .inr ⟨_,_,_,_,_,_,hb,hp,.literal ha hc hg he,.nil⟩
   | folded ha hc hg he => exact .inr ⟨_,_,_,_,_,_,hb,hp,.folded ha hc hg he,.nil⟩

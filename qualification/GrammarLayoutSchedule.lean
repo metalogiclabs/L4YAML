@@ -1,4 +1,5 @@
 import GrammarEntryRenewal
+import HashBoundarySource
 open L4YAML.Tests.Guards.GrammarLicensedDispatch (SimpleOrdinary)
 open L4YAML L4YAML.Surface L4YAML.Scanner L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
@@ -9,6 +10,7 @@ open L4YAML.Tests.Guards.GrammarBlockOwnerLicense
 open L4YAML.Tests.Guards.GrammarOwnedColonGrammar
 open L4YAML.Tests.Guards.GrammarOuterTrailing
 open L4YAML.Tests.Guards.GrammarLicensedExecution
+open L4YAML.Tests.Guards.HashBoundarySource
 namespace L4YAML.Tests.Guards.GrammarLayoutSchedule
 
 /-- none: a real source producer arms the key; some a: a completed
@@ -63,7 +65,7 @@ lemma ValueOrdinary.source {A : Warrant} {q r : SurfPos} (h : ValueOrdinary A q 
 inductive Schedule : Warrant → Warrant → Option SurfPos → Option SurfPos → SurfPos → SurfPos → Prop where
   | nil {A m q} : Schedule A A m m q q
   | trivia {A m q r} : r.chars <:+ q.chars → skipSep q=skipSep r → Schedule A A m m q r
-  | ordinary {A m q r} : ValueOrdinary A q r → Schedule A A m (some r) q r
+  | ordinary {A m q r} : ValueOrdinary A q r → HashBoundary r → Schedule A A m (some r) q r
   | nodePlain {A m o q r e} : A o → Custody o q → SNsPlainMultiLine o.floor .flowOut q r →
       SSLComments r e → OwnerFollow o.floor e → Schedule A A m (some r) q r
   | literal {A m o q r} : A o → Custody o q → SCLLiteral o.floor q r →
@@ -92,7 +94,7 @@ lemma erase {A B : Warrant} {m n : Option SurfPos} {q r : SurfPos} (h : Schedule
   induction h with
   | nil => exact .nil
   | trivia hs he => exact .trivia hs he
-  | ordinary h => exact .ordinary h.source
+  | ordinary h _ => exact .ordinary h.source
   | nodePlain ha hc hp hcom hfollow => exact .nodePlain ha hc hp hcom hfollow
   | literal ha hc hl he => exact .literal ha hc hl he
   | folded ha hc hl he => exact .folded ha hc hl he
@@ -116,26 +118,26 @@ lemma comments' {A : Warrant} {m : Option SurfPos} {q r : SurfPos}
     (h : SSLComments q r) : Local A m m q r := .trivia (sslComments_suffix h) (sslComments_skip h)
 
 lemma properties' {A : Warrant} {m : Option SurfPos} {n : Nat} {c : YamlContext} {q r : SurfPos} {ev : List Event}
-    (h : TCNsProperties n c q r ev) (he : SafeEnd r) : Local A m (some r) q r ∧ 0<r.col := by
+    (h : TCNsProperties n c q r ev) (he : SafeEnd r) (hb : HashBoundary r) : Local A m (some r) q r ∧ 0<r.col := by
   cases h with
   | tagFirst _ _ _ _ _ ht hh =>
     cases hh with
     | none =>
-      exact ⟨.ordinary (.tag ht.1 (safeTag ht.1 he)),by have := L4YAML.Proofs.StreamAccum.tagProperty_col_lt ht.1; omega⟩
+      exact ⟨.ordinary (.tag ht.1 (safeTag ht.1 he)) hb,by have := L4YAML.Proofs.StreamAccum.tagProperty_col_lt ht.1; omega⟩
     | some _ _ _ hh =>
       cases hh with
       | mk _ _ _ _ _ hs ha =>
-        exact ⟨.append (.ordinary (.tag ht.1 (safeTag ht.1 (safeSep hs.1))))
-          (.append (sep' hs.1) (.ordinary (.anchor ha.1))),
+        exact ⟨.append (.ordinary (.tag ht.1 (safeTag ht.1 (safeSep hs.1))) (hash_sep hs.1))
+          (.append (sep' hs.1) (.ordinary (.anchor ha.1) hb)),
           by have := L4YAML.Proofs.StreamAccum.anchorProperty_col_lt ha.1; omega⟩
   | anchorFirst _ _ _ _ _ ha hh =>
     cases hh with
-    | none => exact ⟨.ordinary (.anchor ha.1),by have := L4YAML.Proofs.StreamAccum.anchorProperty_col_lt ha.1; omega⟩
+    | none => exact ⟨.ordinary (.anchor ha.1) hb,by have := L4YAML.Proofs.StreamAccum.anchorProperty_col_lt ha.1; omega⟩
     | some _ _ _ hh =>
       cases hh with
       | mk _ _ _ _ _ hs ht =>
-        exact ⟨.append (.ordinary (.anchor ha.1)) (.append (sep' hs.1)
-          (.ordinary (.tag ht.1 (safeTag ht.1 he)))),
+        exact ⟨.append (.ordinary (.anchor ha.1) (hash_sep hs.1)) (.append (sep' hs.1)
+          (.ordinary (.tag ht.1 (safeTag ht.1 he)) hb)),
           by have := L4YAML.Proofs.StreamAccum.tagProperty_col_lt ht.1; omega⟩
 
 lemma sepProps_comments' {A : Warrant} {m : Option SurfPos} {n : Nat} {c : YamlContext} {q r f : SurfPos} {ev : List Event}
@@ -145,7 +147,7 @@ lemma sepProps_comments' {A : Warrant} {m : Option SurfPos} {n : Nat} {c : YamlC
   | none => exact ⟨m,comments' hc,ready_suffix hr (sslComments_suffix hc)⟩
   | some _ _ _ h =>
     cases h with | mk _ _ _ _ _ hs hp =>
-      obtain ⟨hprop,hcol⟩ := properties' (A:=A) (m:=m) hp (safeComments hc)
+      obtain ⟨hprop,hcol⟩ := properties' (A:=A) (m:=m) hp (safeComments hc) (hash_comments hc)
       exact ⟨_,.append (sep' hs.1) (.append hprop (comments' hc)),ready_comments hc hcol⟩
 
 lemma propsSep' {A : Warrant} {m : Option SurfPos} {n : Nat} {c : YamlContext} {q r : SurfPos} {ev : List Event}
@@ -155,7 +157,7 @@ lemma propsSep' {A : Warrant} {m : Option SurfPos} {n : Nat} {c : YamlContext} {
   | none => exact ⟨m,.nil⟩
   | some _ _ _ h =>
     cases h with | mk _ _ _ _ _ hp hs =>
-      exact ⟨_,.append (properties' hp (safeSep hs.1)).1 (sep' hs.1)⟩
+      exact ⟨_,.append (properties' hp (safeSep hs.1) (hash_sep hs.1)).1 (sep' hs.1)⟩
 
 lemma content' {A : Warrant} {m : Option SurfPos} {o : Owner} {q r e : SurfPos} {ev : List Event}
     (h : TFlowContent o.floor .flowOut q r ev) (hcu : Custody o q) (ha : A o)
@@ -164,29 +166,29 @@ lemma content' {A : Warrant} {m : Option SurfPos} {o : Owner} {q r e : SurfPos} 
   | plain _ _ _ _ h => exact ⟨.nodePlain ha hcu h hc hf,L4YAML.Proofs.StreamAccum.plainMultiLine_col_pos h⟩
   | flowSeq =>
     rename_i h
-    refine ⟨.ordinary (.seq ha hcu h (safeComments hc) (sslcomments_trailing hc)),?_⟩
+    refine ⟨.ordinary (.seq ha hcu h (safeComments hc) (sslcomments_trailing hc)) (hash_comments hc),?_⟩
     cases h <;> (have hh := glit_col (show GLit ']' _ r from by assumption); omega)
   | flowMap =>
     rename_i h
-    refine ⟨.ordinary (.map ha hcu h (safeComments hc) (sslcomments_trailing hc)),?_⟩
+    refine ⟨.ordinary (.map ha hcu h (safeComments hc) (sslcomments_trailing hc)) (hash_comments hc),?_⟩
     cases h <;> (have hh := glit_col (show GLit '}' _ r from by assumption); omega)
   | singleQ _ _ _ _ h =>
-    refine ⟨.ordinary (.single ha hcu h (safeSingle h (safeComments hc)) (sslcomments_trailing hc)),?_⟩
+    refine ⟨.ordinary (.single ha hcu h (safeSingle h (safeComments hc)) (sslcomments_trailing hc)) (hash_comments hc),?_⟩
     cases h; rename_i hclose; cases hclose; simp
   | doubleQ _ _ _ _ h =>
-    refine ⟨.ordinary (.double ha hcu h (sslcomments_trailing hc)),?_⟩
+    refine ⟨.ordinary (.double ha hcu h (sslcomments_trailing hc)) (hash_comments hc),?_⟩
     cases h; rename_i hclose; cases hclose; simp
 
 lemma value' {A : Warrant} {m : Option SurfPos} {o : Owner} {q r e : SurfPos} {ev : List Event}
     (h : TFlowNode o.floor .flowOut q r ev) (hcu : Custody o q) (ha : A o)
     (hc : SSLComments r e) (hf : OwnerFollow o.floor e) : Local A m (some r) q r ∧ 0<r.col := by
   cases h with
-  | alias _ _ _ _ _ h => exact ⟨.ordinary (.alias h.1 (sslcomments_trailing hc)),L4YAML.Proofs.StreamAccum.aliasNode_col_pos h.1⟩
+  | alias _ _ _ _ _ h => exact ⟨.ordinary (.alias h.1 (sslcomments_trailing hc)) (hash_comments hc),L4YAML.Proofs.StreamAccum.aliasNode_col_pos h.1⟩
   | content _ _ _ _ _ h => exact content' h hcu ha hc hf
   | propsContent _ _ _ _ _ _ _ _ hp hs _ h =>
     obtain ⟨hv,hcol⟩ := content' (A:=A) (m:=some _) h (custody_step hcu (.propertiesSep hp hs)) ha hc hf
-    exact ⟨.append (properties' hp (safeSep hs)).1 (.append (sep' hs) hv),hcol⟩
-  | propsEmpty _ _ _ _ _ hp => exact properties' hp (safeComments hc)
+    exact ⟨.append (properties' hp (safeSep hs) (hash_sep hs)).1 (.append (sep' hs) hv),hcol⟩
+  | propsEmpty _ _ _ _ _ hp => exact properties' hp (safeComments hc) (hash_comments hc)
 
 
 lemma append_done {A : Warrant} {m n : Option SurfPos} {q r f : SurfPos}

@@ -1,4 +1,5 @@
 import GrammarLicensedKeyProgram
+import HashBoundarySource
 open L4YAML.Tests.Guards.GrammarLicensedDispatch (SimpleOrdinary)
 open L4YAML L4YAML.Surface L4YAML.Scanner L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
@@ -14,6 +15,7 @@ open L4YAML.Tests.Guards.GrammarOuterTrailing
 open L4YAML.Tests.Guards.GrammarLicensedExecution
 open L4YAML.Tests.Guards.GrammarBlockOwnerLicense (Warrant)
 open L4YAML.Tests.Guards.RefusalLocal L4YAML.Tests.Guards.GrammarAtomicBoundary
+open L4YAML.Tests.Guards.HashBoundarySource
 namespace L4YAML.Tests.Guards.GrammarLayoutKeyProgram
 
 inductive KeyOrdinary : SurfPos → SurfPos → Prop where
@@ -41,7 +43,7 @@ lemma KeyOrdinary.source {q r : SurfPos} (h : KeyOrdinary q r) : Ordinary q r :=
     occur while the enclosing implicit key is open. -/
 inductive KeyAtom : SurfPos → SurfPos → Prop where
   | trivia {q r} : LineSpan q r → skipSep q=skipSep r → KeyAtom q r
-  | ordinary {q r} : KeyOrdinary q r → LineSpan q r → KeyAtom q r
+  | ordinary {q r} : KeyOrdinary q r → LineSpan q r → HashBoundary r → KeyAtom q r
   | plain {q r} : SNsPlainOneLine .blockKey q r → KeyFollow r → KeyAtom q r
 
 abbrev KeyProgram := GStar KeyAtom
@@ -56,24 +58,24 @@ lemma key_inline {q r : SurfPos} (h : GOpt SSeparateInLine q r) : KeyProgram q r
   | some _ hs => exact key_sep hs
 
 lemma key_properties {q r : SurfPos} {ev : List Event}
-    (h : TCNsProperties 0 .blockKey q r ev) (he : SafeEnd r) : KeyProgram q r := by
+    (h : TCNsProperties 0 .blockKey q r ev) (he : SafeEnd r) (hb : HashBoundary r) : KeyProgram q r := by
   cases h with
   | tagFirst _ _ _ _ _ ht hh =>
     cases hh with
-    | none => exact key_single (.ordinary (.tag ht.1 (safeTag ht.1 he)) (tag ht.1))
+    | none => exact key_single (.ordinary (.tag ht.1 (safeTag ht.1 he)) (tag ht.1) hb)
     | some _ _ _ hh =>
       cases hh with
       | mk _ _ _ _ _ hs ha =>
-        exact key_join (key_single (.ordinary (.tag ht.1 (safeTag ht.1 (safeSep hs.1))) (tag ht.1)))
-          (key_join (key_sep hs.1) (key_single (.ordinary (.anchor ha.1) (anchor ha.1))))
+        exact key_join (key_single (.ordinary (.tag ht.1 (safeTag ht.1 (safeSep hs.1))) (tag ht.1) (hash_sep hs.1)))
+          (key_join (key_sep hs.1) (key_single (.ordinary (.anchor ha.1) (anchor ha.1) hb)))
   | anchorFirst _ _ _ _ _ ha hh =>
     cases hh with
-    | none => exact key_single (.ordinary (.anchor ha.1) (anchor ha.1))
+    | none => exact key_single (.ordinary (.anchor ha.1) (anchor ha.1) hb)
     | some _ _ _ hh =>
       cases hh with
       | mk _ _ _ _ _ hs ht =>
-        exact key_join (key_single (.ordinary (.anchor ha.1) (anchor ha.1)))
-          (key_join (key_sep hs.1) (key_single (.ordinary (.tag ht.1 (safeTag ht.1 he)) (tag ht.1))))
+        exact key_join (key_single (.ordinary (.anchor ha.1) (anchor ha.1) (hash_sep hs.1)))
+          (key_join (key_sep hs.1) (key_single (.ordinary (.tag ht.1 (safeTag ht.1 he)) (tag ht.1) hb)))
 
 lemma key_content_program {q r : SurfPos} {ev : List Event}
     (h : TFlowContent 0 .blockKey q r ev) (hf : KeyFollow r) : KeyProgram q r := by
@@ -84,26 +86,26 @@ lemma key_content_program {q r : SurfPos} {ev : List Event}
   cases h with
   | plain _ _ _ _ h => exact key_single (.plain h hf)
   | flowSeq _ _ _ _ _ h =>
-    exact key_single (.ordinary (.seq h hs (keyfollow_trailing hf)) (flowSequence_line h (.inl rfl)))
+    exact key_single (.ordinary (.seq h hs (keyfollow_trailing hf)) (flowSequence_line h (.inl rfl)) (hash_keyFollow hf))
   | flowMap _ _ _ _ _ h =>
-    exact key_single (.ordinary (.map h hs (keyfollow_trailing hf)) (flowMapping_line h (.inl rfl)))
+    exact key_single (.ordinary (.map h hs (keyfollow_trailing hf)) (flowMapping_line h (.inl rfl)) (hash_keyFollow hf))
   | singleQ _ _ _ _ h =>
-    exact key_single (.ordinary (.single h (safeSingle h hs) (keyfollow_trailing hf)) (single (.inl rfl) h))
+    exact key_single (.ordinary (.single h (safeSingle h hs) (keyfollow_trailing hf)) (single (.inl rfl) h) (hash_keyFollow hf))
   | doubleQ _ _ _ _ h =>
-    exact key_single (.ordinary (.double h (keyfollow_trailing hf)) (double (.inl rfl) h))
+    exact key_single (.ordinary (.double h (keyfollow_trailing hf)) (double (.inl rfl) h) (hash_keyFollow hf))
 
 lemma key_flow_program {q r : SurfPos} {ev : List Event}
     (h : TFlowNode 0 .blockKey q r ev) (hf : KeyFollow r) : KeyProgram q r := by
   cases h with
   | alias _ _ _ _ _ h =>
-    exact key_single (.ordinary (.alias h.1 (keyfollow_trailing hf)) (alias h.1))
+    exact key_single (.ordinary (.alias h.1 (keyfollow_trailing hf)) (alias h.1) (hash_keyFollow hf))
   | content _ _ _ _ _ h => exact key_content_program h hf
   | propsContent _ _ _ _ _ _ _ _ hp hs _ h =>
-    exact key_join (key_properties hp (safeSep hs)) (key_join (key_sep hs) (key_content_program h hf))
+    exact key_join (key_properties hp (safeSep hs) (hash_sep hs)) (key_join (key_sep hs) (key_content_program h hf))
   | propsEmpty _ _ _ _ _ hp =>
     obtain ⟨land,hh,hc⟩ := hf
     obtain ⟨xs,col,rfl,_⟩ := colonAt_shape hc
-    exact key_properties hp (safeOptInline hh (safeColon (.mk xs col)))
+    exact key_properties hp (safeOptInline hh (safeColon (.mk xs col))) (hash_optInline hh (hash_safeColon (.mk xs col)))
 
 theorem original_key_program {q r : SurfPos} {ev : List Event}
     (h : TImplicitKey q r ev) (hc : colonAt r=true) : KeyProgram q r := by
@@ -114,18 +116,18 @@ theorem original_key_program {q r : SurfPos} {ev : List Event}
 lemma key_atom_line {q r : SurfPos} (h : KeyAtom q r) : LineSpan q r := by
   cases h with
   | trivia hs _ => exact hs
-  | ordinary _ hs => exact hs
+  | ordinary _ hs _ => exact hs
   | plain h _ => exact plain_one h
 
 theorem key_program_line {q r : SurfPos} (h : KeyProgram q r) : LineSpan q r :=
   star h (fun _ _ h => key_atom_line h)
 
 inductive KeyProductive : SurfPos → SurfPos → Prop where
-  | ordinary {q r} : KeyOrdinary q r → LineSpan q r → KeyProductive q r
+  | ordinary {q r} : KeyOrdinary q r → LineSpan q r → HashBoundary r → KeyProductive q r
   | plain {q r} : SNsPlainOneLine .blockKey q r → KeyFollow r → KeyProductive q r
 
 lemma KeyProductive.line {q r : SurfPos} (h : KeyProductive q r) : LineSpan q r := by
-  cases h with | ordinary _ h => exact h | plain h _ => exact plain_one h
+  cases h with | ordinary _ h _ => exact h | plain h _ => exact plain_one h
 
 /-- A key's original line span and source-specific native license stay
     aligned while inline zero-token trivia is removed. -/
@@ -138,7 +140,7 @@ theorem key_next {i : String} {s : ScannerState} {A : Warrant} {key q f : SurfPo
   | cons q r f h1 ht ih =>
     cases h1 with
     | trivia hs he => exact ih (hb.trivia he) (hl.trans hs)
-    | ordinary ho hs => exact .inr ⟨q,r,hb,hl,.ordinary ho hs,ht⟩
+    | ordinary ho hs hr => exact .inr ⟨q,r,hb,hl,.ordinary ho hs hr,ht⟩
     | plain hg hf => exact .inr ⟨q,r,hb,hl,.plain hg hf,ht⟩
 
 
@@ -148,7 +150,7 @@ lemma key_suffix {q r : SurfPos} (h : KeyProgram q r) : r.chars <:+ q.chars :=
 lemma KeyProductive.source {A : Warrant} {q r : SurfPos} (h : KeyProductive q r) :
     Productive A A q r := by
   cases h with
-  | ordinary h _ => exact .ordinary h.source
+  | ordinary h _ _ => exact .ordinary h.source
   | plain h hf => exact .keyPlain h hf
 
 #print axioms original_key_program

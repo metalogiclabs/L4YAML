@@ -21,7 +21,7 @@ namespace L4YAML.Tests.Guards.GrammarLayoutStreamPlan
 inductive RStreamPlan : Bool → SurfPos → SurfPos → Prop where
   | nil {ready q} : RStreamPlan ready q q
   | trivia {ready q r f} : r.chars <:+ q.chars → skipSep q=skipSep r → RStreamPlan ready r f → RStreamPlan ready q f
-  | directive {ready q r f} : SLDirective q r → RStreamPlan false r f → RStreamPlan ready q f
+  | directive {ready q r f} : SLDirective q r → q.col=0 → RStreamPlan false r f → RStreamPlan ready q f
   | start {ready q r f} : SCDirectivesEnd q r → r.chars.head?.all isBlankBool=true → RStreamPlan true r f → RStreamPlan ready q f
   | finish {ready q r f} : SCDocumentEnd q r → r.chars.head?.all isBlankBool=true → RStreamPlan true r f → RStreamPlan ready q f
   | body {q r f ev} : TLBareDocument q r ev → Completed (RootEnv q) none q r → RStreamPlan false r f → RStreamPlan true q f
@@ -33,19 +33,33 @@ lemma weaken_ready {ready : Bool} {q f : SurfPos} (h : RStreamPlan false q f) :
   · exact h
   · exact .forget h
 
+lemma directive_end {q r : SurfPos} (h : SLDirective q r) : AtLine r := by
+  cases h <;> exact sslcomments_atLine (by assumption)
+
+lemma directive_col {q r : SurfPos} (h : SLDirective q r) (ha : AtLine q) : q.col=0 := by
+  rcases ha with hq|hq
+  · exact hq
+  · cases h <;> simp at hq
+
+lemma directives_tail_end {q r : SurfPos} {ev : List Event}
+    (h : TStar TLOtherDirective q r ev) (ha : AtLine q) : AtLine r := by
+  induction h with
+  | nil => exact ha
+  | cons _ _ _ _ _ hd _ ih => exact ih (directive_end hd.1.1)
+
 lemma add_directives_tail {ready : Bool} {q r f : SurfPos} {ev : List Event}
-    (h : TStar TLOtherDirective q r ev) (ht : RStreamPlan false r f) : RStreamPlan ready q f := by
+    (h : TStar TLOtherDirective q r ev) (ha : AtLine q) (ht : RStreamPlan false r f) : RStreamPlan ready q f := by
   induction h generalizing ready with
   | nil => exact weaken_ready ht
-  | cons _ _ _ _ _ hd _ ih => exact .directive hd.1.1 (ih ht)
+  | cons _ _ _ _ _ hd _ ih => exact .directive hd.1.1 (directive_col hd.1.1 ha) (ih (directive_end hd.1.1) ht)
 
 lemma add_directives {ready : Bool} {q r f : SurfPos} {ev : List Event}
-    (h : TLDirectiveRun q r ev) (ht : RStreamPlan false r f) : RStreamPlan ready q f := by
+    (h : TLDirectiveRun q r ev) (ha : AtLine q) (ht : RStreamPlan false r f) : RStreamPlan ready q f := by
   cases h with
   | plain _ _ _ hp =>
-    cases hp with | mk _ _ _ _ _ hd hr => exact .directive hd.1.1 (add_directives_tail hr ht)
+    cases hp with | mk _ _ _ _ _ hd hr => exact .directive hd.1.1 (directive_col hd.1.1 ha) (add_directives_tail hr (directive_end hd.1.1) ht)
   | yaml _ _ _ _ _ _ _ h1 h2 h3 =>
-    exact add_directives_tail h1 (.directive h2.1.1 (add_directives_tail h3 ht))
+    exact add_directives_tail h1 ha (.directive h2.1.1 (directive_col h2.1.1 (directives_tail_end h1 ha)) (add_directives_tail h3 (directive_end h2.1.1) ht))
 
 lemma add_explicit_body {q r f : SurfPos} {ev : List Event} (h : TLExplicitBody q r ev)
     (hf : DocFollow (skipSep r)) (ht : RStreamPlan false r f) : RStreamPlan true q f := by
@@ -61,7 +75,7 @@ lemma add_explicit_doc {ready : Bool} {q r f : SurfPos} {ev : List Event}
     have hcol : m.col≠0 := by cases hm; simp
     exact .start hm (explicit_blank hb hcol) (add_explicit_body hb hf ht)
 
-lemma add_any_doc {q r f : SurfPos} {ev : List Event} (h : TLAnyDocument q r ev)
+lemma add_any_doc {q r f : SurfPos} {ev : List Event} (h : TLAnyDocument q r ev) (ha : AtLine q)
     (hf : DocFollow (skipSep r)) (ht : RStreamPlan false r f) : RStreamPlan true q f := by
   cases h with
   | bare _ _ _ hb => exact .body hb (original_document_schedule hb hf) ht
@@ -70,7 +84,7 @@ lemma add_any_doc {q r f : SurfPos} {ev : List Event} (h : TLAnyDocument q r ev)
     cases hd with
     | mk _ _ s₂ _ _ _ hr hm hb =>
       have hcol : s₂.col≠0 := by cases hm; simp
-      exact add_directives hr (.start hm (explicit_blank hb hcol) (add_explicit_body hb hf ht))
+      exact add_directives hr ha (.start hm (explicit_blank hb hcol) (add_explicit_body hb hf ht))
 
 lemma add_suffix {ready : Bool} {q r f : SurfPos} {ev : List Event}
     (h : TLDocumentSuffix q r ev) (ht : RStreamPlan true r f) : RStreamPlan ready q f := by
@@ -79,14 +93,28 @@ lemma add_suffix {ready : Bool} {q r f : SurfPos} {ev : List Event}
     have hcol : m.col≠0 := by cases hm; simp
     exact .finish hm (comments_blank hc hcol) (.trivia (sslComments_suffix hc) (sslComments_skip hc) ht)
 
+lemma explicit_body_end {q r : SurfPos} {ev : List Event} (h : TLExplicitBody q r ev) : AtLine r := by
+  rcases body_cases h with hb|⟨hc,_⟩
+  · cases hb; exact end_node (by assumption)
+  · exact sslcomments_atLine hc
+lemma explicit_end {q r : SurfPos} {ev : List Event} (h : TLExplicitDocument q r ev) : AtLine r := by
+  cases h; exact explicit_body_end (by assumption)
+lemma any_end {q r : SurfPos} {ev : List Event} (h : TLAnyDocument q r ev) : AtLine r := by
+  cases h with
+  | bare _ _ _ hb => cases hb; exact end_node (by assumption)
+  | explicit _ _ _ he => exact explicit_end he
+  | directive _ _ _ hd => cases hd; exact explicit_body_end (by assumption)
+
 lemma chain_stream {ready : Bool} {q r : SurfPos} {ev : List Event} (h : Chain ready q r ev)
-    (hf : r.chars=[]) : RStreamPlan ready q r := by
+    (hf : r.chars=[]) (ha : AtLine q) : RStreamPlan ready q r := by
   induction h with
   | nil => exact .nil
-  | skip _ _ _ _ _ hc _ ih => exact .trivia (slComment_suffix hc) (slComment_skip hc) (ih hf)
-  | suffix _ _ _ _ _ _ hs _ ih => exact add_suffix hs (ih hf)
-  | explicit _ _ _ _ _ _ hx ht ih => exact add_explicit_doc hx (chain_follow ht rfl hf) (ih hf)
-  | doc _ _ _ _ _ hd ht ih => exact add_any_doc hd (chain_follow ht rfl hf) (ih hf)
+  | skip _ _ _ _ _ hc _ ih => exact .trivia (slComment_suffix hc) (slComment_skip hc) (ih hf (slcomment_atLine hc))
+  | suffix _ _ m _ _ _ hs _ ih =>
+    have he : AtLine m := by cases hs; exact sslcomments_atLine (by assumption)
+    exact add_suffix hs (ih hf he)
+  | explicit _ _ _ _ _ _ hx ht ih => exact add_explicit_doc hx (chain_follow ht rfl hf) (ih hf (explicit_end hx))
+  | doc _ _ _ _ _ hd ht ih => exact add_any_doc hd ha (chain_follow ht rfl hf) (ih hf (any_end hd))
 
 lemma prepend_comments {ready : Bool} {q r f : SurfPos} (h : GStar SLComment q r)
     (ht : RStreamPlan ready r f) : RStreamPlan ready q f := by
@@ -101,7 +129,7 @@ theorem original_scheduled_stream {i : String} {ev : List Event} (h : TraceOf i 
   have hch := k (.nil false _)
   have hm := L4YAML.Tests.Guards.OwedSeedClosure.seed_mark _ _ _ _ hpre hch rfl
   -- Chain begins with its real first document readiness.
-  exact ⟨col,prepend_comments hm (chain_stream hch rfl)⟩
+  exact ⟨col,prepend_comments hm (chain_stream hch rfl (line_comments_atLine hm (.inl (by unfold behindMark; split <;> rfl))))⟩
 
 #print axioms original_scheduled_stream
 end L4YAML.Tests.Guards.GrammarLayoutStreamPlan

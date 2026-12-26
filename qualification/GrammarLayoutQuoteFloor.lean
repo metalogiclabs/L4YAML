@@ -52,7 +52,7 @@ lemma key_safe {i : String} {s p : ScannerState} {A : Warrant} {q r : SurfPos} {
   have hcorr := ad_corr (prepared_corr path hp hb.aligned hstop (not_hash hc))
   cases hprod with
   | plain hg _ => exact (plain_not_quote (n:=0) (ctx:=.blockKey) hg hh hc).elim
-  | ordinary ho _ =>
+  | ordinary ho _ _ =>
     cases ho with
     | tag h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp at hh; subst c; simp [QuoteChar] at hc
     | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at hh; subst c; simp [QuoteChar] at hc
@@ -73,7 +73,7 @@ lemma key_safe {i : String} {s p : ScannerState} {A : Warrant} {q r : SurfPos} {
 lemma source {A B : Warrant} {m n : Option SurfPos} {q r : SurfPos}
     (h : SProductive A B m n q r) : Productive A B q r := by
   cases h with
-  | ordinary h => exact .ordinary h.source
+  | ordinary h _ => exact .ordinary h.source
   | nodePlain ha hcu h hc hf => exact .nodePlain ha hcu h hc hf
   | literal ha hcu h he => exact .literal ha hcu h he
   | folded ha hcu h he => exact .folded ha hcu h he
@@ -90,7 +90,7 @@ lemma productive_safe {i : String} {s p : ScannerState} {A B : Warrant} {m n : O
   have hh := prepared_head path hp hb.aligned hstop (not_hash hc)
   have hcorr := prepared_corr path hp hb.aligned hstop (not_hash hc)
   cases hprod with
-  | ordinary ho =>
+  | ordinary ho _ =>
     cases ho with
     | tag h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp at hh; subst c; simp [QuoteChar] at hc
     | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at hh; subst c; simp [QuoteChar] at hc
@@ -165,19 +165,19 @@ lemma body_next_safe {i : String} {s p : ScannerState} {b e : SurfPos} {c : Char
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : QuoteChar c) :
     AtBoundary i s (RootEnv b) e ∨ Safe p c := by
   cases hcur with
-  | block hb hphase hlin =>
+  | block hb hphase hlin hhash =>
     rcases next_scheduled hlin hb hphase with ⟨hd,_⟩|⟨_,_,_,_,_,_,hba,_,hprod,_⟩
     · exact .inl hd
     · exact .inr (productive_safe path hp hba hprod hc)
-  | flow ht _ hl _ =>
+  | flow ht _ hl _ _ =>
     exact .inr (flow_safe path (by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega) hl hp hc)
-  | key hk hcolon hl hb hm hline hprog ht =>
+  | key hk hcolon hl hb hm hline hprog ht hhash =>
     rcases key_next hprog hb hline with ⟨hbc,hlin⟩|⟨a,r,hba,hlin,hprod,hrest⟩
     · have hstop := skipSep_stop (lit_sepStop hl (by decide))
       have hh := prepared_head path hp hbc.aligned hstop (not_hash hc)
       cases hl; simp at hh; subst c; simp [QuoteChar] at hc
     · exact .inr (key_safe path hp hba hprod hc)
-  | keyFlow _ _ _ ht _ hLayout _ _ _ _ =>
+  | keyFlow _ _ _ ht _ hLayout _ _ _ _ _ =>
     exact .inr (flow_safe path (by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega) hLayout hp hc)
 
 lemma boundary_safe {i : String} {s p : ScannerState} {ready : Bool} {q f : SurfPos} {c : Char}
@@ -189,8 +189,8 @@ lemma boundary_safe {i : String} {s p : ScannerState} {ready : Bool} {q f : Surf
     have hs : skipSep q=q := by cases q; simp_all [skipSep,skip]
     have hh := prepared_head path hp hb.aligned hs (not_hash hc)
     rw [hend] at hh; cases hh
-  | trivia hsub he _ ih => exact ih hend ⟨hb.depth,he.symm.trans hb.aligned,hb.root,hsub.trans hb.suffix⟩
-  | directive hm _ _ =>
+  | trivia hsub he _ ih => exact ih hend ⟨hb.depth,he.symm.trans hb.aligned,hb.root,hsub.trans hb.suffix,hb.hash⟩
+  | directive hm _ _ _ =>
     obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hm
     subst d
     have hh := prepared_head path hp hb.aligned (by rfl) (not_hash hc)
@@ -208,11 +208,11 @@ lemma boundary_safe {i : String} {s p : ScannerState} {ready : Bool} {q f : Surf
     have hw := warrant_at_marker (.root q) path hb.depth (hb.root rfl).1 hb.aligned
     have hba : AtBoundary i s (RootEnv q) q :=
       ⟨fun o ho => ho.symm ▸ hw,hb.aligned,hb.depth⟩
-    have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin
+    have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash
     rcases body_next_safe path hcur hp hc with hd|hn
-    · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix⟩
+    · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix,hb.hash⟩
     · exact hn
-  | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix⟩
+  | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash⟩
 
 theorem member_quote_safe {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s)
@@ -221,7 +221,7 @@ theorem member_quote_safe {i : String} {s p : ScannerState} {c : Char}
   | boundary hb ht he => exact boundary_safe path hp ht he hb hc
   | body _ _ _ hcur ht he hsub =>
     rcases body_next_safe path hcur hp hc with hd|hn
-    · exact boundary_safe path hp ht he ⟨hd.depth,hd.aligned,by simp,hsub⟩ hc
+    · exact boundary_safe path hp ht he ⟨hd.depth,hd.aligned,by simp,hsub,cursor_hash path hcur hd.depth⟩ hc
     · exact hn
 #print axioms member_quote_safe
 end L4YAML.Tests.Guards.GrammarLayoutQuoteFloor
