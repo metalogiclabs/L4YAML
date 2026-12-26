@@ -21,7 +21,7 @@ namespace L4YAML.Tests.Guards.GrammarRoute
 /-- Every native prefix has an original producer, even if the next step fails. -/
 inductive Outside (i : String) (s : ScannerState) : Prop where
   | done : (skipSep (surf i s)).chars=[] → Outside i s
-  | directive {q r} : skipSep q=skipSep (surf i s) → SLDirective q r → Outside i s
+  | directive {q r} : skipSep q=skipSep (surf i s) → SLDirective q r → s.allowDirectives=true → Outside i s
   | start {q r} : skipSep q=skipSep (surf i s) → SCDirectivesEnd q r → Outside i s
   | finish {q r} : skipSep q=skipSep (surf i s) → SCDocumentEnd q r → Outside i s
   | source {A B q r b e} : DocumentWindow i b e → InBody i s b → e.chars.length≤r.chars.length →

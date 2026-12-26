@@ -1,3 +1,4 @@
+import StreamTag
 import L4YAML.Proofs.Production.Acceptance.Properties
 import GrammarStreamClosure
 import StreamGuardWalk
@@ -32,13 +33,13 @@ namespace L4YAML.Tests.Guards.StreamGuardSource
 def BlockHead (c : Char) : Prop := c≠']' ∧ c≠'}' ∧ c≠','
 
 lemma plain_head {n : Nat} {ctx : YamlContext} {q r : SurfPos} {c : Char}
-    (h : SNsPlain n ctx q r) (he : q.chars.head?=some c) : BlockHead c ∧ (c≠'|' ∧ c≠'>') := by
+    (h : SNsPlain n ctx q r) (he : q.chars.head?=some c) : BlockHead c ∧ ((c≠'|' ∧ c≠'>') ∧ c≠'%') := by
   obtain ⟨d,rest,hq,hf⟩ := plain_facts h
   rw [hq] at he
   have hh : d=c := Option.some.inj he
   subst d
   exact ⟨⟨hf.noFlow.2.1,hf.noFlow.2.2.2.1,hf.noFlow.2.2.2.2⟩,
-    fun h => hf.noScalar (.inl h),fun h => hf.noScalar (.inr h)⟩
+    ⟨fun h => hf.noScalar (.inl h),fun h => hf.noScalar (.inr h)⟩,hf.noDirective⟩
 
 lemma ordinary_head {q r : SurfPos} {c : Char} (ho : Ordinary q r) (he : q.chars.head?=some c) :
     BlockHead c := by
@@ -55,7 +56,7 @@ lemma outside_head {i : String} {s : ScannerState} {c : Char} (h : Outside i s)
     (he : (skipSep (surf i s)).chars.head?=some c) : BlockHead c := by
   cases h with
   | done h => rw [h] at he; contradiction
-  | directive ha hd =>
+  | directive ha hd had =>
     obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hd
     subst d; rw [←ha] at he; cases he; simp [BlockHead]
   | start ha hm | finish ha hm => cases hm; rw [←ha] at he; cases he; simp [BlockHead]
@@ -98,31 +99,6 @@ lemma maximum_char {q : SurfPos} {P : Char → Prop} (h : GNot (GChar P) q) :
     cases hd
     exact gnot_head h
 
-lemma good_tag {p : ScannerState} {q r : SurfPos} (hc : ScannerSurfCorr p q)
-    (h : SCNsTagProperty q r) (ht : TagStop r) : ∃ t, scanTag p=.ok t := by
-  obtain ⟨rest,col,rfl⟩ := tag_head h
-  have ha := advance_corr hc (by decide) (by decide)
-  have hpk := peek_eq_head_of_corr ha
-  by_cases hv : rest.head?=some '<'
-  · cases rest with
-    | nil => cases hv
-    | cons c cs =>
-      cases hv
-      have ok : TagOk ⟨'!'::'<'::cs,col⟩ r := by
-        cases h with
-        | verbatim _ _ _ _ _ hl hu hg he => exact .verbatim _ _ _ _ _ hl hu hg he
-        | named => exact absurd (gplus_head ‹GPlus (GChar isWordCharProp) _ _›) not_word_lt
-        | nonSpecific => simp [TagStop] at ht
-        | primary => exact absurd (gplus_head ‹GPlus (GChar isTagCharProp) _ _›) not_tag_lt
-      obtain ⟨t,_,_,hr,_⟩ := scanTag_accepts p hc ok
-      exact ⟨_,hr⟩
-  · have hn : p.advance.peek?≠some '<' := by rw [hpk]; exact hv
-    simp only [scanTag]
-    split
-    · contradiction
-    · exact ⟨_,rfl⟩
-    · exact ⟨_,rfl⟩
-
 def Props (q : SurfPos) (c : Char) : Prop := ∀ p, ScannerSurfCorr p q → Lex p c
 
 open L4YAML.Tests.Guards.GrammarTrackedQuoteSeek (QuoteChar QuoteLex)
@@ -156,7 +132,7 @@ lemma alias_ok {q r : SurfPos} (h : SCNsAliasNode q r) : Props q '*' := by
     exact ⟨_,ht⟩
 
 lemma tag {q r : SurfPos} (h : SCNsTagProperty q r) (ht : TagStop r) : Props q '!' :=
-  fun _ hc => ⟨by simp,by simp,fun _ => good_tag hc h ht,by simp,by simp⟩
+  fun _ hc => ⟨by simp,by simp,fun _ => StreamTag.good hc h ht,by simp,by simp⟩
 
 lemma plain_props {n : Nat} {ctx : YamlContext} {q r : SurfPos} {c : Char}
     (h : SNsPlain n ctx q r) (he : q.chars.head?=some c) : Props q c := by
@@ -198,7 +174,7 @@ lemma outside_props {i : String} {s p : ScannerState} {c : Char}
     (he : (skipSep (surf i s)).chars.head?=some c) : Props (skipSep (surf i s)) c := by
   cases h with
   | done h => rw [h] at he; contradiction
-  | directive ha hd =>
+  | directive ha hd had =>
     obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hd
     subst d; rw [←ha] at he; cases he; exact other (by decide) (by decide) (by decide) (by simp [QuoteChar])
   | start ha hm | finish ha hm => cases hm; rw [←ha] at he; cases he; exact other (by decide) (by decide) (by decide) (by simp [QuoteChar])
@@ -241,7 +217,7 @@ lemma inner_match {i : String} {s : ScannerState} {c : Char} {m : SurfPos}
   · exact piece_match hpiece
 
 def Legal (s p : ScannerState) (c : Char) :=
-  Matches s.flowStack.toList.reverse c ∧ (c≠'|' ∧ c≠'>') ∧ atDocumentBoundary p=false ∧ Props (skipSep (surf s.input s)) c
+  Matches s.flowStack.toList.reverse c ∧ ((c≠'|' ∧ c≠'>') ∧ c≠'%') ∧ atDocumentBoundary p=false ∧ Props (skipSep (surf s.input s)) c
 
 lemma interior_legal {i : String} {s p : ScannerState} {c : Char} {b e m : SurfPos}
     {a ps : List Bool} {l : Bool} (path : ScanPrefix i s) (hf : s.inFlow=true)
@@ -303,7 +279,7 @@ lemma inside_legal {i : String} {s p : ScannerState} {c : Char}
     · exact interior_legal path hf hn hp hh hc doc hi (Nat.le_trans hend (glit_suffix hl).length_le) ht he
 
 lemma ordinary_no_block {q r : SurfPos} {c : Char} (ho : Ordinary q r) (he : q.chars.head?=some c) :
-    (c≠'|' ∧ c≠'>') := by
+    ((c≠'|' ∧ c≠'>') ∧ c≠'%') := by
   cases ho with
   | tag h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp at he; subst c; simp
   | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at he; subst c; simp
@@ -318,27 +294,28 @@ open L4YAML.Tests.Guards.GrammarBlockOwnerNative (NativeFloor)
 
 lemma outside_block {i : String} {s p : ScannerState} {c : Char} (h : Outside i s)
     (hp0 : scanNextToken_preprocess s=.ok (some (p,c))) (corr : ScannerSurfCorr p (skipSep (surf i s)))
-    (he : (skipSep (surf i s)).chars.head?=some c) : (c≠'|' ∧ c≠'>') ∨ StreamBlock.Safe (adOf p) := by
+    (he : (skipSep (surf i s)).chars.head?=some c) : (c='%' → s.allowDirectives=true) ∧ ((c≠'|' ∧ c≠'>') ∨ StreamBlock.Safe (adOf p)) := by
   cases h with
   | done h => rw [h] at he; contradiction
-  | directive ha hd =>
+  | directive ha hd had =>
     obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hd
-    subst d; rw [←ha] at he; cases he; simp
+    subst d; rw [←ha] at he; cases he; simp [had]
   | start ha hm | finish ha hm => cases hm; rw [←ha] at he; cases he; simp
   | source doc pos hend hb hp =>
     have hh := hb.aligned
     rw [←hh,skipSep_stop (productive_sepStop hp)] at he corr
     cases hp with
-    | ordinary ho => left; exact ordinary_no_block ho he
-    | nodePlain _ _ hg _ _ => left; exact (plain_head (n:=_) (ctx:=.flowOut) hg he).2
-    | keyPlain hg _ => left; exact (plain_head (n:=0) (ctx:=.blockKey) hg he).2
+    | ordinary ho => have ha := ordinary_no_block ho he; exact ⟨fun h => (ha.2 h).elim,.inl ha.1⟩
+    | nodePlain _ _ hg _ _ => have ha := (plain_head (n:=_) (ctx:=.flowOut) hg he).2; exact ⟨fun h => (ha.2 h).elim,.inl ha.1⟩
+    | keyPlain hg _ => have ha := (plain_head (n:=0) (ctx:=.blockKey) hg he).2; exact ⟨fun h => (ha.2 h).elim,.inl ha.1⟩
     | dash hl _ | question hl _ | explicitColon hl _ | emptyColon hl _ => cases hl; cases he; simp
     | literal hw hc hg hs | folded hw hc hg hs =>
-      right
       have heq := (prepared_floor_at_custody (hb.env _ hw) hc hh corr hp0).1
       obtain ⟨m,hm,_⟩ := hs
       rw [←heq] at hm
       cases hg
+      cases he
+      refine ⟨by simp,.inr ?_⟩
       exact StreamBlock.block (ad_corr corr) (by decide) ‹SCBBlockHeader _ _› hm
     | implicitPair hk hc _ hl =>
       rcases key_next (original_key_program hk hc) hb (.refl _) with ⟨ht,_⟩ | ⟨_,_,ht,_,hp,_⟩
@@ -346,8 +323,8 @@ lemma outside_block {i : String} {s p : ScannerState} {c : Char} (h : Outside i 
         cases hl; cases he; simp
       · rw [←key_start_stop hk,boundary_same_skip hb ht,skipSep_stop (productive_sepStop (KeyProductive.source (A:=fun _ => True) hp))] at he
         cases hp with
-        | ordinary ho _ => left; exact ordinary_no_block ho he
-        | plain hg _ => left; exact (plain_head (n:=0) (ctx:=.blockKey) hg he).2
+        | ordinary ho _ => have ha := ordinary_no_block ho he; exact ⟨fun h => (ha.2 h).elim,.inl ha.1⟩
+        | plain hg _ => have ha := (plain_head (n:=0) (ctx:=.blockKey) hg he).2; exact ⟨fun h => (ha.2 h).elim,.inl ha.1⟩
 
 
 lemma block_guard {i : String} {s p : ScannerState} {c : Char}
@@ -360,8 +337,18 @@ lemma block_guard {i : String} {s p : ScannerState} {c : Char}
     · exact (hb.elim h1 h2).elim
     · exact h
   rcases classify_prefix hm path with hi|⟨_,ho⟩
-  · exact .inl (inside_legal path hp hn hi).2.2.1
-  · exact outside_block ho hp hc hh
+  · exact .inl (inside_legal path hp hn hi).2.2.1.1
+  · exact (outside_block ho hp hc hh).2
+
+lemma allow_guard {i : String} {s p : ScannerState} {c : Char}
+    (hm : Member i) (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
+    (h : c='%') : p.allowDirectives=true := by
+  subst c
+  obtain ⟨hc,hh⟩ := landed path hp (by decide)
+  rw [L4YAML.Proofs.ScannerAllowDirectives.preprocess_preserves_allowDirectives _ _ _ hp]
+  rcases classify_prefix hm path with hi|⟨_,ho⟩
+  · exact ((inside_legal path hp (by decide) hi).2.2.1.2 rfl).elim
+  · exact (outside_block ho hp hc hh).1 rfl
 
 lemma guard {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c))) : Guard p c := by
@@ -377,7 +364,7 @@ lemma guard {i : String} {s p : ScannerState} {c : Char}
       rw [L4YAML.Proofs.ScannerFlowStack.preprocess_preserves_flowStack _ _ _ hp]
       simp
     exact ⟨fun _ => hz ▸ hne,fun h => hh.trans (ht.1 h),fun h => hh.trans (ht.2 h),
-      fun _ => hsc,fun _ _ => by simpa [atDocumentBoundary] using hb⟩
+      fun _ => hsc.1,fun _ _ => by simpa [atDocumentBoundary] using hb⟩
   · obtain ⟨ha,hb,hc'⟩ := outside_head h (landed path hp hc).2
     have hf := native_outside hzero hp
     exact ⟨by simp [ha,hb,hc'],by simp [ha],by simp [hb],by simp [hf],by simp [hf]⟩
@@ -397,10 +384,12 @@ lemma lex {i : String} {s p : ScannerState} {c : Char}
 open StreamGuardWalk in
 theorem step {i : String} {s : ScannerState} {e : ScanError}
     (hm : Member i) (path : ScanPrefix i s) (he : scanNextToken s=.error e) :
-    e.ctorIdx ∉ [2, 3, 4, 5, 6, 7, 14, 16, 17, 18, 21, 23, 40, 44, 45, 46] := by
-  have h := (scanNextToken_ok (tc:=true) s (FlowEofLeaf.prefix_keys path).2
-    (fun _ _ => guard hm path) (fun _ _ => block_guard hm path) (fun _ _ => lex hm path) (fun _ _ _ _ _ => inferInstance)).ok e he
+    e.ctorIdx ∉ [2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 38, 40, 44, 45, 46] := by
+  have h := (scanNextToken_ok (tc:=false) s (FlowEofLeaf.prefix_keys path).2
+    (fun _ _ => guard hm path) (fun _ _ => allow_guard hm path) (fun _ _ hp h => by subst_vars; exact fun _ => DirectiveLine.line_38 hm.1 path hp)
+    (fun _ _ => block_guard hm path) (fun _ _ => lex hm path) (fun _ _ _ _ _ => inferInstance)).ok e he
   cases e <;> first | exact h.elim | simp [ScanError.ctorIdx]
+  all_goals cases h
 
 open L4YAML.Tests.Guards.IffGapCensus
 lemma end_support {i : String} {s : ScannerState} {e : ScanError}
@@ -419,7 +408,7 @@ lemma end_support {i : String} {s : ScannerState} {e : ScanError}
     split at hv
     · cases hv; exact .inl rfl
     · cases hv
-theorem paid (k : Nat) (hk : k ∈ [2, 3, 4, 5, 6, 7, 14, 16, 17, 18, 21, 23, 40, 44, 45, 46]) : ScansAt k := by
+theorem paid (k : Nat) (hk : k ∈ [2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 38, 40, 44, 45, 46]) : ScansAt k := by
   intro i e hr he hm
   obtain ⟨s,path,hx⟩ := refusal_local hr
   rcases hx with hx|⟨hn,hx⟩
@@ -433,7 +422,9 @@ theorem scansAt4 : ScansAt 4 := paid 4 (by decide)
 theorem scansAt5 : ScansAt 5 := paid 5 (by decide)
 theorem scansAt6 : ScansAt 6 := paid 6 (by decide)
 theorem scansAt7 : ScansAt 7 := paid 7 (by decide)
+theorem scansAt38 : ScansAt 38 := paid 38 (by decide)
 theorem scansAt40 : ScansAt 40 := paid 40 (by decide)
+theorem scansAt12 : ScansAt 12 := paid 12 (by decide)
 theorem scansAt14 : ScansAt 14 := paid 14 (by decide)
 theorem scansAt16 : ScansAt 16 := paid 16 (by decide)
 theorem scansAt17 : ScansAt 17 := paid 17 (by decide)

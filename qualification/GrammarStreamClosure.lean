@@ -1,3 +1,4 @@
+import L4YAML.Proofs.Scanner.DirectiveRuns
 import GrammarRouteSource
 open L4YAML L4YAML.Surface L4YAML.Scanner L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
@@ -18,23 +19,23 @@ namespace L4YAML.Tests.Guards.GrammarStreamClosure
 /-- The stream retains the original document readiness flag. A body can
     start only at the fresh native root; after a completed body a real
     document separator must reset that root before another bare body. -/
-inductive StreamPlan : Bool → SurfPos → SurfPos → Prop where
-  | nil {ready q} : StreamPlan ready q q
-  | trivia {ready q r f} : r.chars <:+ q.chars → skipSep q=skipSep r → StreamPlan ready r f → StreamPlan ready q f
-  | directive {q r f} : SLDirective q r → StreamPlan false r f → StreamPlan false q f
-  | start {ready q r f} : SCDirectivesEnd q r → r.chars.head?.all isBlankBool=true → StreamPlan true r f → StreamPlan ready q f
-  | finish {ready q r f} : SCDocumentEnd q r → r.chars.head?.all isBlankBool=true → StreamPlan true r f → StreamPlan ready q f
-  | body {q r f ev} : TLBareDocument q r ev → GrammarRoute.LocalPlan (RootEnv q) q r → StreamPlan false r f → StreamPlan true q f
-  | forget {q f} : StreamPlan false q f → StreamPlan true q f
+inductive StreamPlan : Bool → Bool → SurfPos → SurfPos → Prop where
+  | nil {ready allow q} : StreamPlan ready allow q q
+  | trivia {ready allow q r f} : r.chars <:+ q.chars → skipSep q=skipSep r → StreamPlan ready allow r f → StreamPlan ready allow q f
+  | directive {q r f} : SLDirective q r → StreamPlan false true r f → StreamPlan false true q f
+  | start {ready allow q r f} : SCDirectivesEnd q r → r.chars.head?.all isBlankBool=true → StreamPlan true false r f → StreamPlan ready allow q f
+  | finish {ready allow q r f} : SCDocumentEnd q r → r.chars.head?.all isBlankBool=true → StreamPlan true true r f → StreamPlan ready allow q f
+  | body {allow q r f ev} : TLBareDocument q r ev → GrammarRoute.LocalPlan (RootEnv q) q r → StreamPlan false false r f → StreamPlan true allow q f
+  | forget {allow q f} : StreamPlan false allow q f → StreamPlan true allow q f
 
 lemma add_directives_tail {q r f : SurfPos} {ev : List Event}
-    (h : TStar TLOtherDirective q r ev) (ht : StreamPlan false r f) : StreamPlan false q f := by
+    (h : TStar TLOtherDirective q r ev) (ht : StreamPlan false true r f) : StreamPlan false true q f := by
   induction h with
   | nil => exact ht
   | cons _ _ _ _ _ hd _ ih => exact .directive hd.1.1 (ih ht)
 
 lemma add_directives {q r f : SurfPos} {ev : List Event}
-    (h : TLDirectiveRun q r ev) (ht : StreamPlan false r f) : StreamPlan false q f := by
+    (h : TLDirectiveRun q r ev) (ht : StreamPlan false true r f) : StreamPlan false true q f := by
   cases h with
   | plain _ _ _ hp =>
     cases hp with | mk _ _ _ _ _ hd hr => exact .directive hd.1.1 (add_directives_tail hr ht)
@@ -42,21 +43,21 @@ lemma add_directives {q r f : SurfPos} {ev : List Event}
     exact add_directives_tail h1 (.directive h2.1.1 (add_directives_tail h3 ht))
 
 lemma add_explicit_body {q r f : SurfPos} {ev : List Event} (h : TLExplicitBody q r ev)
-    (hf : DocFollow (skipSep r)) (ht : StreamPlan false r f) : StreamPlan true q f := by
+    (hf : DocFollow (skipSep r)) (ht : StreamPlan false false r f) : StreamPlan true false q f := by
   rcases body_cases h with hb|⟨hc,_⟩
   · exact .body hb (bare_document_run hb hf) ht
   · exact .trivia (sslComments_suffix hc) (sslComments_skip hc) (.forget ht)
 
 lemma add_explicit_doc {ready : Bool} {q r f : SurfPos} {ev : List Event}
     (h : TLExplicitDocument q r ev) (hf : DocFollow (skipSep r))
-    (ht : StreamPlan false r f) : StreamPlan ready q f := by
+    (ht : StreamPlan false false r f) : StreamPlan ready ready q f := by
   cases h with
   | withContent _ m _ _ hm hb =>
     have hcol : m.col≠0 := by cases hm; simp
     exact .start hm (explicit_blank hb hcol) (add_explicit_body hb hf ht)
 
 lemma add_any_doc {q r f : SurfPos} {ev : List Event} (h : TLAnyDocument q r ev)
-    (hf : DocFollow (skipSep r)) (ht : StreamPlan false r f) : StreamPlan true q f := by
+    (hf : DocFollow (skipSep r)) (ht : StreamPlan false false r f) : StreamPlan true true q f := by
   cases h with
   | bare _ _ _ hb => exact .body hb (bare_document_run hb hf) ht
   | explicit _ _ _ he => exact add_explicit_doc he hf ht
@@ -67,14 +68,14 @@ lemma add_any_doc {q r f : SurfPos} {ev : List Event} (h : TLAnyDocument q r ev)
       exact .forget (add_directives hr (.start hm (explicit_blank hb hcol) (add_explicit_body hb hf ht)))
 
 lemma add_suffix {ready : Bool} {q r f : SurfPos} {ev : List Event}
-    (h : TLDocumentSuffix q r ev) (ht : StreamPlan true r f) : StreamPlan ready q f := by
+    (h : TLDocumentSuffix q r ev) (ht : StreamPlan true true r f) : StreamPlan ready ready q f := by
   cases h with
   | mk _ m _ hm hc =>
     have hcol : m.col≠0 := by cases hm; simp
     exact .finish hm (comments_blank hc hcol) (.trivia (sslComments_suffix hc) (sslComments_skip hc) ht)
 
 lemma chain_stream {ready : Bool} {q r : SurfPos} {ev : List Event} (h : Chain ready q r ev)
-    (hf : r.chars=[]) : StreamPlan ready q r := by
+    (hf : r.chars=[]) : StreamPlan ready ready q r := by
   induction h with
   | nil => exact .nil
   | skip _ _ _ _ _ hc _ ih => exact .trivia (slComment_suffix hc) (slComment_skip hc) (ih hf)
@@ -83,13 +84,13 @@ lemma chain_stream {ready : Bool} {q r : SurfPos} {ev : List Event} (h : Chain r
   | doc _ _ _ _ _ hd ht ih => exact add_any_doc hd (chain_follow ht rfl hf) (ih hf)
 
 lemma prepend_comments {ready : Bool} {q r f : SurfPos} (h : GStar SLComment q r)
-    (ht : StreamPlan ready r f) : StreamPlan ready q f := by
+    (ht : StreamPlan ready ready r f) : StreamPlan ready ready q f := by
   induction h with
   | nil => exact ht
   | cons _ _ _ hc _ ih => exact .trivia (slComment_suffix hc) (slComment_skip hc) (ih ht)
 
 theorem original_ready_stream {i : String} {ev : List Event} (h : TraceOf i ev) :
-    ∃ col, StreamPlan true (behindMark i.toList) ⟨[],col⟩ := by
+    ∃ col, StreamPlan true true (behindMark i.toList) ⟨[],col⟩ := by
   obtain ⟨col,ht⟩ := h
   obtain ⟨s₀,hpre,k⟩ := stream_chain ht
   have hch := k (.nil false _)
@@ -101,7 +102,7 @@ lemma finish_root {i : String} {s t : ScannerState} {q r : SurfPos}
     (path : ScanPrefix i s) (hz : s.flowLevel=0) (hs : scanNextToken s=.ok (some t))
     (hstart : skipSep q=skipSep (surf i s)) (hm : SCDocumentEnd q r)
     (hb : r.chars.head?.all isBlankBool=true) :
-    NativeFloor t=0 ∧ t.simpleKeyAllowed=true := by
+    NativeFloor t=0 ∧ t.simpleKeyAllowed=true ∧ t.allowDirectives=true := by
   cases hm with
   | mk rest =>
     obtain ⟨p,c,hp,hcorr,hch⟩ := prepared_boundary path hs hstart (by rfl)
@@ -121,7 +122,7 @@ lemma finish_root {i : String} {s t : ScannerState} {q r : SurfPos}
       split at hr <;> simp_all
     have hn := L4YAML.Proofs.ColFloor.scanDocumentEnd_currentIndent_neg hd
       (L4YAML.Proofs.IndentStackBase.preprocess_base hp (bundle_of_prefix path).base)
-    exact ⟨by unfold NativeFloor; omega,L4YAML.Proofs.LineOpenGuard.scanDocumentEnd_simpleKeyAllowed hd⟩
+    exact ⟨by unfold NativeFloor; omega,L4YAML.Proofs.LineOpenGuard.scanDocumentEnd_simpleKeyAllowed hd,(L4YAML.Proofs.DirectiveRuns.scanDocumentEnd_fields _ _ hd).2.2.1⟩
 
 theorem start_root {i : String} {s t : ScannerState} {q r : SurfPos}
     (path : ScanPrefix i s) (hz : s.flowLevel=0) (hs : scanNextToken s=.ok (some t))
@@ -147,37 +148,45 @@ theorem start_root {i : String} {s t : ScannerState} {q r : SurfPos}
 
 /-- An unclassified prefix gives a finite route. Execute the source program
 along that route, releasing local owners at every document boundary. -/
-theorem no_route {i : String} {s z : ScannerState} {q f : SurfPos} {ready : Bool}
-    (plan : StreamPlan ready q f) (route : Route i s z) (hz : s.flowLevel=0)
+theorem no_route {i : String} {s z : ScannerState} {q f : SurfPos} {ready allow : Bool}
+    (plan : StreamPlan ready allow q f) (route : Route i s z) (hz : s.flowLevel=0)
     (ha : skipSep q=skipSep (surf i s)) (hp : q.chars <:+ (behindMark i.toList).chars)
-    (hr : ready=true → NativeFloor s=0 ∧ s.simpleKeyAllowed=true) (hend : f.chars=[]) : False := by
+    (hr : ready=true → NativeFloor s=0 ∧ s.simpleKeyAllowed=true) (had : allow=true → s.allowDirectives=true) (hend : f.chars=[]) : False := by
   induction plan generalizing s with
   | nil =>
     obtain ⟨_,hs,_⟩ := route.next hz (.done (by rw [←ha]; simp [skipSep,skip,hend]))
     exact exhausted_no_success route.path (by rw [←ha]; simp [skipSep,skip,hend]) hs
-  | forget _ ih => exact ih route hz ha hp (by simp) hend
-  | trivia hs he _ ih => exact ih route hz (he.symm.trans ha) (hs.trans hp) hr hend
+  | forget _ ih => exact ih route hz ha hp (by simp) had hend
+  | trivia hs he _ ih => exact ih route hz (he.symm.trans ha) (hs.trans hp) hr had hend
   | directive hd _ ih =>
-    obtain ⟨_,hs,ht⟩ := route.next hz (.directive ha hd)
+    obtain ⟨_,hs,ht⟩ := route.next hz (.directive ha hd (had rfl))
     obtain ⟨hz',ha'⟩ := directive_receipt route.path hz hs ha hd
-    exact ih ht hz' ha'.symm ((slDirective_suffix hd).trans hp) (by simp) hend
+    refine ih ht hz' ha'.symm ((slDirective_suffix hd).trans hp) (by simp) (fun _ => ?_) hend
+    obtain ⟨d,cs,col,rfl,he⟩ := directive_head hd
+    subst d
+    obtain ⟨p,c,hp0,_,hch⟩ := prepared_boundary route.path hs ha (by rfl)
+    simp at hch; subst c
+    have hstep := directive_step hp0 hs (by rwa [preprocess_preserves_flowLevel _ _ _ hp0])
+    exact (L4YAML.Proofs.DirectiveRuns.scanDirective_fields _ _ hstep).2.2.trans
+      (L4YAML.Proofs.ScannerAllowDirectives.scanDirective_allowDirectives hstep)
   | start hm hb _ ih =>
     obtain ⟨_,hs,ht⟩ := route.next hz (.start ha hm)
     obtain ⟨hz',ha'⟩ := start_receipt route.path hz hs ha hm hb
     exact ih ht hz' ha'.symm ((scDirectivesEnd_suffix hm).trans hp)
-      (fun _ => start_root route.path hz hs ha hm hb) hend
+      (fun _ => start_root route.path hz hs ha hm hb) (by simp) hend
   | finish hm hb _ ih =>
     obtain ⟨_,hs,ht⟩ := route.next hz (.finish ha hm)
     obtain ⟨hz',ha'⟩ := finish_receipt route.path hz hs ha hm hb
     exact ih ht hz' ha'.symm ((scDocumentEnd_suffix hm).trans hp)
-      (fun _ => finish_root route.path hz hs ha hm hb) hend
-  | @body q r f ev hd run _ ih =>
+      (fun _ => ⟨(finish_root route.path hz hs ha hm hb).1,(finish_root route.path hz hs ha hm hb).2.1⟩)
+      (fun _ => (finish_root route.path hz hs ha hm hb).2.2) hend
+  | @body _ q r f ev hd run _ ih =>
     obtain ⟨hf,hk⟩ := hr rfl
     have hw := warrant_at_marker (.root q) route.path hz hf ha
     have hb : AtBoundary i s (RootEnv q) q := ⟨fun o ho => ho.symm ▸ hw,ha,hz⟩
     have doc : DocumentWindow i q r := ⟨hp,ev,hd⟩
     obtain ⟨_,rt,_,ht,_⟩ := run.go route doc (initial_body ha) hb (.inl hk) (Nat.le_refl _)
-    exact ih rt ht.depth ht.aligned (run.sub.trans hp) (by simp) hend
+    exact ih rt ht.depth ht.aligned (run.sub.trans hp) (by simp) (by simp) hend
 
 theorem classify_prefix {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)
     : Inside i s ∨ (s.flowLevel=0 ∧ Outside i s) := by
@@ -194,7 +203,11 @@ theorem classify_prefix {i : String} {s : ScannerState} (hm : Member i) (path : 
     | step _ hs ih => exact segment_trans ih (.cons hs (.nil _))
   have rt : Route i (scanSeed i) s := ⟨.seed,seg,stop,bad⟩
   apply no_route plan rt (scanSeed_depth0 i).1
-    (by rw [L4YAML.Tests.Guards.OwedSeedClosure.seed_surf i]) (List.suffix_refl _) _ rfl
+    (by rw [L4YAML.Tests.Guards.OwedSeedClosure.seed_surf i]) (List.suffix_refl _) _ (by
+      intro _; unfold scanSeed; split
+      · simp only [ScannerState.consumeBOM,ScannerState.advance]; repeat' split
+        all_goals rfl
+      · rfl) rfl
   intro _
   unfold NativeFloor scanSeed
   split

@@ -15,13 +15,13 @@ structure Guard (s : ScannerState) (c : Char) : Prop where
   marker : s.inFlow=true → s.col=0 → atDocumentStart s=false ∧ atDocumentEnd s=false
 
 def RaisedBut (b : Bool) : ScanError → Prop
-  | .expectedNewline .. | .blockScalarIndentMismatch .. | .documentMarkerInScalar .. | .unterminatedScalar .. | .unterminatedEscape .. | .unknownEscape .. | .invalidHexEscape ..
+  | .directiveAfterContent .. | .expectedNewline .. | .blockScalarIndentMismatch .. | .documentMarkerInScalar .. | .unterminatedScalar .. | .unterminatedEscape .. | .unknownEscape .. | .invalidHexEscape ..
   | .unicodeOutOfRange .. | .invalidControlChar ..
   | .emptyAnchorName .. | .emptyVerbatimTagURI .. | .unterminatedVerbatimTag ..
   | .flowEndOutsideFlow .. | .mismatchedFlowClose .. | .blockScalarInFlow .. | .documentMarkerInFlow ..
   | .unterminatedFlowCollection .. | .duplicateTagDirective .. | .expectedToken .. | .nestingDepthExceeded .. | .multipleDocuments ..
   | .duplicateAnchor .. | .undeclaredTagHandle .. | .fuelExhausted .. | .sameLineExplicitValue .. => False
-  | .trailingContentAfterDocEnd .. => b = true
+  | .malformedUriEscape .. => b = true
   | _ => True
 
 /-- The constructors `scan` returns at most. -/
@@ -62,10 +62,6 @@ elab "streamType% " f:ident : term => do
   forallTelescope ci.type fun xs _ => do
     mkForallFVars xs (← mkAppM ``Ok #[(← getLocalDeclFromUserName `tc).toExpr, mkAppN (mkConst c) xs])
 
-lemma propErr_raised (c : Char) (s : ScannerState) (r : Except ScanError ScannerState) :
-    RaisedBut tc (propertyScanErr c s r) := by
-  unfold propertyScanErr; split <;> exact True.intro
-
 open Lean Elab Tactic Meta in
 /-- a `have` at the head of the goal's term: a join point is cut out, any other value is put in -/
 elab "streamHave" : tactic => liftMetaTactic fun g => do
@@ -95,7 +91,7 @@ macro "streamWalk" : tactic => `(tactic| (
     | streamHave
     | (with_reducible exact ok_ok _)
     | (with_reducible exact ok_pure _)
-    | ((with_reducible refine ok_err ?_) <;> first | exact True.intro | exact propErr_raised _ _ _)
+    | ((with_reducible refine ok_err ?_) <;> first | exact True.intro | exact rfl)
     | ((with_reducible refine ok_throw ?_) <;> first | exact True.intro | exact rfl)
     | (with_reducible assumption)
     | (with_reducible infer_instance)
@@ -122,12 +118,19 @@ instance scanPlainScalar_ok : streamType% scanPlainScalar := by
 
 instance scanYamlDirective_ok : streamType% scanYamlDirective := by
   intros; unfold scanYamlDirective; streamWalk
-instance scanTagDirective_ok : streamType% scanTagDirective := by
-  intros; unfold scanTagDirective; streamWalk
-instance scanDirective_ok : streamType% scanDirective := by
-  intros; unfold scanDirective; streamWalk
-/-- The one site of `trailingContentAfterDocEnd`: at `b = true` only. -/
-instance scanDocumentEnd_ok (s : ScannerState) : Ok true (scanDocumentEnd s) := by
+instance scanTagDirective_ok (s p : ScannerState) (pos : YamlPos) : Ok true (scanTagDirective s p pos) := by
+   unfold scanTagDirective; streamWalk
+lemma scanDirective_raw (s : ScannerState) (ha : s.allowDirectives=true) : Ok true (scanDirective s) := by
+  unfold scanDirective; rw [ha]; simp only [Bool.not_true,Bool.false_eq_true,↓reduceIte]; streamWalk
+lemma scanDirective_ok (s : ScannerState) (ha : s.allowDirectives=true)
+    (hx : ∀ e, scanDirective s=.error e → e.ctorIdx≠38) : Ok tc (scanDirective s) := by
+  constructor
+  intro e he
+  have hh := (scanDirective_raw s ha).ok e he
+  have hn := hx e he
+  cases e <;> first | exact hh | exact (hn rfl).elim
+
+instance scanDocumentEnd_ok (s : ScannerState) : Ok tc (scanDocumentEnd s) := by
   intros; unfold scanDocumentEnd; streamWalk
 instance scanBlockEntryValidate_ok : streamType% scanBlockEntryValidate := by
   intros; unfold scanBlockEntryValidate; streamWalk
@@ -161,11 +164,12 @@ instance scanNextToken_preprocess_ok : streamType% scanNextToken_preprocess := b
   intros; unfold scanNextToken_preprocess; streamWalk
 /-- The marker dispatch calls `scanDocumentEnd` at column 0 on a `...` only: its caller answers for that call. -/
 lemma scanNextToken_dispatchStructural_ok (s : ScannerState) (c : Char)
-    (g : Guard s c) (hD : s.col = 0 → atDocumentEnd s = true → Ok tc (scanDocumentEnd s)) :
+    (g : Guard s c) (ha : c='%' → s.allowDirectives=true)
+    (hx : c='%' → ∀ e, scanDirective s=.error e → e.ctorIdx≠38) (_hD : s.col = 0 → atDocumentEnd s = true → Ok tc (scanDocumentEnd s)) :
     Ok tc (scanNextToken_dispatchStructural s c) := by
   unfold scanNextToken_dispatchStructural; streamWalk
-  all_goals first | exact hD (by simp_all) (by simp_all) | skip
-  all_goals have hm := g.marker; simp_all
+  all_goals first | exact _hD (by simp_all) (by simp_all) | skip
+  all_goals first | exact scanDirective_ok _ (ha (by simp_all)) (hx (by simp_all)) | (have hm := g.marker; simp_all)
 lemma flow_ok (s : ScannerState) (c : Char) (g : Guard s c) : Ok tc (scanNextToken_dispatchFlowIndicators s c) := by
   obtain ⟨hd,hs,hm,_,_⟩ := g
   unfold scanNextToken_dispatchFlowIndicators; streamWalk
@@ -179,7 +183,7 @@ instance validateAliasClose_ok : streamType% validateAliasClose := by
 structure Lex (s : ScannerState) (c : Char) : Prop where
   anchor : c='&' → ∃ t, scanAnchorOrAlias s true=.ok t
   alias : c='*' → ∃ t, scanAnchorOrAlias s false=.ok t
-  tag : c='!' → ∃ t, scanTag s=.ok t
+  tag : c='!' → (∃ t, scanTag s=.ok t) ∧ propertyScanEscapesOk (scanTag s)=true
 
   double : c='"' → ∀ e, scanDoubleQuoted s=.error e → StreamQuotes.Remaining e
   single : c='\'' → ∀ e, scanSingleQuoted s=.error e → StreamQuotes.Remaining e
@@ -208,7 +212,8 @@ lemma content_ok (s : ScannerState) (c : Char) (g : Guard s c) (lex : Lex s c)
     | exact block_ok (hb (by simp_all))
     | exact ok_success (lex.anchor (by simp_all))
     | exact ok_success (lex.alias (by simp_all))
-    | exact ok_success (lex.tag (by simp_all))
+    | exact ok_success (lex.tag (by simp_all)).1
+    | (apply ok_err; unfold propertyScanErr; rw [(lex.tag (by simp_all)).2]; exact True.intro)
     | exact ok_quote (lex.double (by simp_all))
     | exact ok_quote (lex.single (by simp_all))
     | simp_all
@@ -229,6 +234,8 @@ instance scanNextToken_checkAdjacentValue_ok : streamType% scanNextToken_checkAd
 /-- One step from a `KeyUp` state: the `:` dispatch reads a `Saved` one. -/
 lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
     (hg : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) → Guard p c)
+    (ha : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) → c='%' → p.allowDirectives=true)
+    (hx : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) → c='%' → ∀ e, scanDirective p=.error e → e.ctorIdx≠38)
     (hb : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) → c='|' ∨ c='>' →
       StreamBlock.Safe (if p.allowDirectives then {p with allowDirectives:=false, documentEverStarted:=true} else p))
     (hl : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) →
@@ -243,7 +250,7 @@ lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
     obtain ⟨s2, c⟩ := p
     have := scanNextToken_dispatchBlockIndicators_ok (tc := tc) _ c (saved_dispatch hr hK).2
     have g := hg s2 c hr
-    have := scanNextToken_dispatchStructural_ok s2 c g (hD s2 c hr)
+    have := scanNextToken_dispatchStructural_ok s2 c g (ha s2 c hr) (hx s2 c hr) (hD s2 c hr)
     let p := if s2.allowDirectives then { s2 with allowDirectives := false, documentEverStarted := true } else s2
     have gp : Guard p c := by
       unfold p
