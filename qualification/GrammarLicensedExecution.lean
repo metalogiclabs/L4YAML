@@ -311,6 +311,94 @@ theorem run_key_plain_atom {i : String} {s p t : ScannerState} {A : Warrant} {q 
   exact h.advance hs (by rw [surf_of_corr (prefix_input (.step path hs)) hcorr]; exact (gstar_sswhite_skip hw).symm)
     (by rw [scanPlainScalar_preserves_flowLevel _ _ hd,hadz])
 
+open L4YAML.CharPredicates
+open L4YAML.Tests.Guards.OwedSeedPrice (behindMark)
+
+inductive LinearDocumentPiece : SurfPos → SurfPos → Prop where
+  | trivia {q r} : r.chars <:+ q.chars → skipSep q=skipSep r → LinearDocumentPiece q r
+  | directive {q r} : SLDirective q r → LinearDocumentPiece q r
+  | start {q r} : SCDirectivesEnd q r → r.chars.head?.all isBlankBool=true → LinearDocumentPiece q r
+  | finish {q r} : SCDocumentEnd q r → r.chars.head?.all isBlankBool=true → LinearDocumentPiece q r
+  | body {q r ev} : TLBareDocument q r ev → DocFollow (skipSep r) →
+      Linear (fun o => o=.root q) (fun o => o=.root q) q r → LinearDocumentPiece q r
+
+/-- The full original stream, not a selected finite example or an arbitrary
+tape, compiles to the actual sequential license program. -/
+theorem original_stream_linear {i : String} {ev : List Event} (h : TraceOf i ev) :
+    ∃ col, GStar LinearDocumentPiece (behindMark i.toList) ⟨[],col⟩ := by
+  obtain ⟨col,hp⟩ := original_stream_licensed h
+  refine ⟨col,gstar_mono (fun q r h => ?_) hp⟩
+  cases h with
+  | trivia hs he => exact .trivia hs he
+  | directive hd => exact .directive hd
+  | start hm hb => exact .start hm hb
+  | finish hm hb => exact .finish hm hb
+  | body hb hf hl => exact .body hb hf (linearize hl)
+
+/-- At document boundaries the next body receives a root grant, not
+historical owners from the preceding YAML document. -/
+theorem boundary_after_document_start {i : String} {s t : ScannerState} {q r body : SurfPos}
+    (path : ScanPrefix i s) (hz : s.flowLevel=0) (hs : scanNextToken s=.ok (some t))
+    (hstart : skipSep q=skipSep (surf i s)) (hm : SCDirectivesEnd q r)
+    (hb : r.chars.head?.all isBlankBool=true) (hbody : skipSep body=skipSep r) :
+    AtBoundary i t (fun o => o=.root body) body := by
+  have hw := document_root_grant path hz hs hstart hm hb hbody
+  have he := start_receipt path hz hs hstart hm hb
+  exact ⟨fun o ho => ho.symm ▸ hw,hbody.trans he.2.symm,he.1⟩
+
+lemma plain_first_sepStop {c : YamlContext} {q r : SurfPos} (h : SNsPlainFirst c q r) :
+    SepStop q := by
+  cases h with
+  | nonIndicator ch rest col hsafe hind =>
+    apply nsP_sepStop
+    exact ⟨ch,rest,col,rfl,plainSafe_nsChar hsafe,fun he => by subst ch; exact hind (by decide)⟩
+  | dashSafe | colonSafe | questionSafe => simp [SepStop]
+
+lemma plain_one_sepStop {c : YamlContext} {q r : SurfPos} (h : SNsPlainOneLine c q r) :
+    SepStop q := by
+  cases h with | mk _ _ hf _ => exact plain_first_sepStop hf
+
+lemma plain_multi_sepStop {n : Nat} {c : YamlContext} {q r : SurfPos}
+    (h : SNsPlainMultiLine n c q r) : SepStop q := by
+  cases h with | mk _ _ hf _ => exact plain_one_sepStop hf
+
+lemma lit_sepStop {c : Char} {q r : SurfPos} (h : GLit c q r)
+    (hn : ¬(c=' ' ∨ c='\t') ∧ ¬(c='\n' ∨ c='\r') ∧ c≠'#') : SepStop q := by
+  cases h; exact hn
+
+lemma ordinary_sepStop {q r : SurfPos} (h : Ordinary q r) : SepStop q := by
+  cases h with
+  | tag ht _ => obtain ⟨_,_,rfl⟩ := tag_head ht; simp [SepStop]
+  | anchor ha => cases ha; simp [SepStop]
+  | alias ha _ => cases ha; simp [SepStop]
+  | singleQuote h _ _ => cases h; exact lit_sepStop (by assumption : GLit '\'' _ _) (by decide)
+  | doubleQuote h _ => cases h; exact lit_sepStop (by assumption : GLit '"' _ _) (by decide)
+  | flowSeq h _ _ _ => cases h <;> exact lit_sepStop (by assumption : GLit '[' _ _) (by decide)
+  | flowMap h _ _ _ => cases h <;> exact lit_sepStop (by assumption : GLit '{' _ _) (by decide)
+
+theorem productive_sepStop {A B : Warrant} {q r : SurfPos} (h : Productive A B q r) : SepStop q := by
+  cases h with
+  | ordinary h => exact ordinary_sepStop h
+  | keyPlain h _ => exact plain_one_sepStop h
+  | nodePlain _ _ h _ _ => exact plain_multi_sepStop h
+  | literal _ _ h _ => cases h; simp [SepStop]
+  | folded _ _ h _ => cases h; simp [SepStop]
+  | dash h _ => exact lit_sepStop h (by decide)
+  | question h _ => exact lit_sepStop h (by decide)
+  | explicitColon h _ | emptyColon h _ => exact lit_sepStop h (by decide)
+  | implicitPair h _ _ _ => exact nsP_sepStop ((key_head h).mono (fun _ _ => flowP_ns))
+
+/-- The next productive source atom is at the actual prepared native
+landing. Separator skipping cannot silently select a different producer. -/
+theorem productive_native_landing {i : String} {s t : ScannerState} {A B : Warrant} {q r : SurfPos}
+    (path : ScanPrefix i s) (h : AtBoundary i s A q) (ha : Productive A B q r)
+    (hs : scanNextToken s=.ok (some t)) :
+    ∃ p c, scanNextToken_preprocess s=.ok (some (p,c)) ∧ ScannerSurfCorr p q ∧ q.chars.head?=some c :=
+  prepared_boundary path hs h.aligned (skipSep_stop (productive_sepStop ha))
+
+#print axioms productive_native_landing
+#print axioms original_stream_linear
+#print axioms boundary_after_document_start
 #print axioms run_dash_atom
 #print axioms run_effective_direct_colon
 #print axioms run_original_implicit_colon

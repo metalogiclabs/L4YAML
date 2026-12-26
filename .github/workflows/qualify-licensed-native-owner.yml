@@ -206,6 +206,8 @@ jobs:
           grep -F "plain_endpoint_from_warrant" GrammarBlockPlainOwnedReplay.log
           grep -F "original_implicit_colon_grant" GrammarBlockKeySource.log
           grep -F "next_productive" GrammarLicensedExecution.log
+          grep -F "original_stream_linear" GrammarLicensedExecution.log
+          grep -F "productive_native_landing" GrammarLicensedExecution.log
           grep -F "run_original_implicit_colon" GrammarLicensedExecution.log
           grep -F "run_effective_direct_colon" GrammarLicensedExecution.log
           grep -F "local_flow_with_env" GrammarLicensedFlow.log
