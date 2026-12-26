@@ -62,8 +62,8 @@ theorem loss42 : Loss 42 := by
   decide +kernel
 #print axioms loss42
 
-theorem all_loss (k : Nat) (hk : k ∈ residual) : Loss k := by
-  have he : residual = [0,19,25,26,30,36,41,42] := by decide
+theorem all_loss (k : Nat) (hk : k ∈ (residual ++ [42])) : Loss k := by
+  have he : residual ++ [42] = [0,19,25,26,30,36,41,42] := by decide
   rw [he] at hk
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hk
   rcases hk with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
@@ -76,7 +76,7 @@ theorem all_loss (k : Nat) (hk : k ∈ residual) : Loss k := by
   exact loss41
   exact loss42
 
-theorem necessary (k : Nat) (hk : k ∈ residual) :
+theorem necessary (k : Nat) (hk : k ∈ (residual ++ [42])) :
     ¬∃ f : ScannerState → Bool, ∀ x n s, snapshot k x n = some s → (f s=true ↔ result x=some k) := by
   obtain ⟨x,y,n,j,_,⟨hx,_,ha,hb⟩,h⟩ := all_loss k hk
   have hn : (snapshot k x n).isSome=true := by

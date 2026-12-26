@@ -1,3 +1,4 @@
+import StreamFresh
 import StreamLanding
 import StreamGuardSource
 import GrammarStreamClosure
@@ -13,8 +14,8 @@ namespace L4YAML.Tests.Guards.StreamCensus
 actual proved shapes.27, .28 and .41, plus unconditional trace and the stream-derived scanner proofs, without changing upstream guards. -/
 open Meta in
 run_cmd do
-  let payers := leafPayers ++ [("scans.1", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt1), ("scans.2", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt2), ("scans.3", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt3), ("scans.4", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt4), ("scans.5", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt5), ("scans.6", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt6), ("scans.7", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt7), ("scans.12", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt12), ("scans.14", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt14), ("scans.16", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt16), ("scans.17", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt17), ("scans.18", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt18), ("scans.20", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt20), ("scans.21", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt21), ("scans.22", ``L4YAML.Tests.Guards.StreamLanding.scansAt22), ("scans.23", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt23), ("scans.24", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt24), ("scans.32", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt32), ("scans.34", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt34), ("scans.35", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt35), ("scans.38", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt38), ("scans.40", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt40), ("scans.44", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt44), ("scans.45", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt45), ("scans.46", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt46), ("scans.33", ``L4YAML.Tests.Guards.GrammarStreamClosure.scansAt33), ("shape.27", ``L4YAML.Tests.Guards.UniversalShape27.shape27), ("shape.28", ``L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_28), ("shape.41", ``L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_41), ("shape.30", ``L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_30), ("shape.36", ``L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_36), ("trace", ``L4YAML.Tests.Guards.KeyContentComplete.traceAll_universal)]
-  let expected := "leaves=97 paid=89 open=8 refuted=0 scans=39/47 shape=49/49 trace=1/1"
+  let payers := leafPayers ++ [("scans.1", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt1), ("scans.2", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt2), ("scans.3", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt3), ("scans.4", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt4), ("scans.5", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt5), ("scans.6", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt6), ("scans.7", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt7), ("scans.12", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt12), ("scans.14", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt14), ("scans.16", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt16), ("scans.17", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt17), ("scans.18", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt18), ("scans.20", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt20), ("scans.21", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt21), ("scans.22", ``L4YAML.Tests.Guards.StreamLanding.scansAt22), ("scans.23", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt23), ("scans.24", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt24), ("scans.32", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt32), ("scans.34", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt34), ("scans.35", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt35), ("scans.38", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt38), ("scans.40", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt40), ("scans.42", ``L4YAML.Tests.Guards.StreamLast.scansAt42), ("scans.44", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt44), ("scans.45", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt45), ("scans.46", ``L4YAML.Tests.Guards.StreamGuardSource.scansAt46), ("scans.33", ``L4YAML.Tests.Guards.GrammarStreamClosure.scansAt33), ("shape.27", ``L4YAML.Tests.Guards.UniversalShape27.shape27), ("shape.28", ``L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_28), ("shape.41", ``L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_41), ("shape.30", ``L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_30), ("shape.36", ``L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_36), ("trace", ``L4YAML.Tests.Guards.KeyContentComplete.traceAll_universal)]
+  let expected := "leaves=97 paid=90 open=7 refuted=0 scans=40/47 shape=49/49 trace=1/1"
   let env ← getEnv
   let some (.inductInfo ii) := env.find? ``ScanError | throwError "IffGapCensus: no `ScanError`"
   let n := ii.ctors.length
@@ -54,9 +55,9 @@ open L4YAML.Tests.Guards.RefusalLocal
 open L4YAML.Scanner
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 
-def residual := remainingScans.filter (fun k => k != 1 && k != 2 && k != 3 && k != 4 && k != 5 && k != 6 && k != 7 && k != 12 && k != 14 && k != 16 && k != 17 && k != 18 && k != 20 && k != 21 && k != 22 && k != 23 && k != 24 && k != 32 && k != 34 && k != 35 && k != 38 && k != 40 && k != 44 && k != 45 && k != 46 && k != 33)
+def residual := remainingScans.filter (fun k => k != 1 && k != 2 && k != 3 && k != 4 && k != 5 && k != 6 && k != 7 && k != 12 && k != 14 && k != 16 && k != 17 && k != 18 && k != 20 && k != 21 && k != 22 && k != 23 && k != 24 && k != 32 && k != 34 && k != 35 && k != 38 && k != 40 && k != 42 && k != 44 && k != 45 && k != 46 && k != 33)
 
-example : residual.length=8 ∧ residual.Nodup := by decide
+example : residual.length=7 ∧ residual.Nodup := by decide
 
 theorem section77 : Section77 ↔ ∀ k, k ∈ residual → ScansAt k := by
   rw [section77_iff_scanner UniversalShape27.shape27 UniversalParserPaid.shapeAt_28
@@ -111,13 +112,15 @@ theorem section77 : Section77 ↔ ∀ k, k ∈ residual → ScansAt k := by
     · subst k; exact StreamGuardSource.scansAt38
     by_cases h40 : k=40
     · subst k; exact StreamGuardSource.scansAt40
+    by_cases h42 : k=42
+    · subst k; exact StreamLast.scansAt42
     by_cases h44 : k=44
     · subst k; exact StreamGuardSource.scansAt44
     by_cases h45 : k=45
     · subst k; exact StreamGuardSource.scansAt45
     by_cases h46 : k=46
     · subst k; exact StreamGuardSource.scansAt46
-    exact h k (List.mem_filter.mpr ⟨hk,by simp [he,h1,h2,h3,h4,h5,h6,h7,h12,h14,h16,h17,h18,h20,h21,h22,h23,h24,h32,h34,h35,h38,h40,h44,h45,h46]⟩)
+    exact h k (List.mem_filter.mpr ⟨hk,by simp [he,h1,h2,h3,h4,h5,h6,h7,h12,h14,h16,h17,h18,h20,h21,h22,h23,h24,h32,h34,h35,h38,h40,h42,h44,h45,h46]⟩)
 
 def LocalGuard (k : Nat) := ∀ i s e, Member i → ScanPrefix i s → ScanError.ctorIdx e=k →
   scanNextToken s≠.error e ∧ (scanNextToken s=.ok none → s.flowLevel=0 → ¬EndError s e)
