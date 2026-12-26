@@ -1,3 +1,4 @@
+import StreamBlock
 import StreamQuotes
 import Tests.Guards.Proofs.ScanKeyUp
 
@@ -14,7 +15,7 @@ structure Guard (s : ScannerState) (c : Char) : Prop where
   marker : s.inFlow=true → s.col=0 → atDocumentStart s=false ∧ atDocumentEnd s=false
 
 def RaisedBut (b : Bool) : ScanError → Prop
-  | .unterminatedScalar .. | .unterminatedEscape .. | .unknownEscape .. | .invalidHexEscape ..
+  | .expectedNewline .. | .blockScalarIndentMismatch .. | .documentMarkerInScalar .. | .unterminatedScalar .. | .unterminatedEscape .. | .unknownEscape .. | .invalidHexEscape ..
   | .unicodeOutOfRange .. | .invalidControlChar ..
   | .emptyAnchorName .. | .emptyVerbatimTagURI .. | .unterminatedVerbatimTag ..
   | .flowEndOutsideFlow .. | .mismatchedFlowClose .. | .blockScalarInFlow .. | .documentMarkerInFlow ..
@@ -61,22 +62,6 @@ elab "streamType% " f:ident : term => do
   forallTelescope ci.type fun xs _ => do
     mkForallFVars xs (← mkAppM ``Ok #[(← getLocalDeclFromUserName `tc).toExpr, mkAppN (mkConst c) xs])
 
-lemma autoLoop_raised (fuel : Nat) : ∀ (probe : ScannerState) (a b m ie : Nat) (e : ScanError),
-    (autoDetectBlockScalarIndentLoop probe a b m fuel ie).2.2.2 = some e → RaisedBut tc e := by
-  induction fuel with
-  | zero => intro probe a b m ie e h; unfold autoDetectBlockScalarIndentLoop at h; split at h <;> cases h
-  | succ n ih =>
-    intro probe a b m ie e h
-    unfold autoDetectBlockScalarIndentLoop at h
-    dsimp only at h
-    repeat' split at h
-    all_goals first | (cases h; done) | (cases h; exact True.intro) | exact ih _ _ _ _ _ _ h
-
-lemma auto_raised {s : ScannerState} {m ie : Nat} {e : ScanError}
-    (h : (autoDetectBlockScalarIndent s m ie).2 = some e) : RaisedBut tc e := by
-  unfold autoDetectBlockScalarIndent at h
-  exact autoLoop_raised _ _ _ _ _ _ _ h
-
 lemma propErr_raised (c : Char) (s : ScannerState) (r : Except ScanError ScannerState) :
     RaisedBut tc (propertyScanErr c s r) := by
   unfold propertyScanErr; split <;> exact True.intro
@@ -110,7 +95,7 @@ macro "streamWalk" : tactic => `(tactic| (
     | streamHave
     | (with_reducible exact ok_ok _)
     | (with_reducible exact ok_pure _)
-    | ((with_reducible refine ok_err ?_) <;> first | exact True.intro | exact auto_raised ‹_› | exact propErr_raised _ _ _)
+    | ((with_reducible refine ok_err ?_) <;> first | exact True.intro | exact propErr_raised _ _ _)
     | ((with_reducible refine ok_throw ?_) <;> first | exact True.intro | exact rfl)
     | (with_reducible assumption)
     | (with_reducible infer_instance)
@@ -134,18 +119,7 @@ instance collectPlainScalarLoop_ok : streamType% collectPlainScalarLoop := by
   all_goals simp (config := { zetaDelta := true }) only [] at * <;> streamWalk
 instance scanPlainScalar_ok : streamType% scanPlainScalar := by
   intros; unfold scanPlainScalar; streamWalk
-instance scanBlockScalarConsumeNewline_ok : streamType% scanBlockScalarConsumeNewline := by
-  intros; unfold scanBlockScalarConsumeNewline; streamWalk
-instance scanBlockScalarBody_ok : streamType% scanBlockScalarBody := by
-  intros; unfold scanBlockScalarBody; streamWalk
-  all_goals
-    refine ok_err ?_
-    rename_i h
-    split at h
-    · cases h
-    · exact auto_raised (congrArg Prod.snd h)
-instance scanBlockScalar_ok : streamType% scanBlockScalar := by
-  intros; unfold scanBlockScalar; streamWalk
+
 instance scanYamlDirective_ok : streamType% scanYamlDirective := by
   intros; unfold scanYamlDirective; streamWalk
 instance scanTagDirective_ok : streamType% scanTagDirective := by
@@ -220,10 +194,18 @@ lemma ok_success {r : Except ScanError ScannerState} (h : ∃ t, r=.ok t) : Ok t
   obtain ⟨t,he⟩ := h
   rw [he]; exact ok_ok _
 
-lemma content_ok (s : ScannerState) (c : Char) (g : Guard s c) (lex : Lex s c) : Ok tc (scanNextToken_dispatchContent s c) := by
+lemma block_ok {s : ScannerState} (h : StreamBlock.Safe s) : Ok tc (scanBlockScalar s) := by
+  constructor
+  intro e he
+  have hh := h e he
+  cases e <;> first | exact True.intro | cases hh
+
+lemma content_ok (s : ScannerState) (c : Char) (g : Guard s c) (lex : Lex s c)
+    (hb : c='|' ∨ c='>' → StreamBlock.Safe s) : Ok tc (scanNextToken_dispatchContent s c) := by
   have hn := g.scalar
   unfold scanNextToken_dispatchContent; streamWalk
   all_goals first
+    | exact block_ok (hb (by simp_all))
     | exact ok_success (lex.anchor (by simp_all))
     | exact ok_success (lex.alias (by simp_all))
     | exact ok_success (lex.tag (by simp_all))
@@ -247,6 +229,8 @@ instance scanNextToken_checkAdjacentValue_ok : streamType% scanNextToken_checkAd
 /-- One step from a `KeyUp` state: the `:` dispatch reads a `Saved` one. -/
 lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
     (hg : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) → Guard p c)
+    (hb : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) → c='|' ∨ c='>' →
+      StreamBlock.Safe (if p.allowDirectives then {p with allowDirectives:=false, documentEverStarted:=true} else p))
     (hl : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) →
       Lex (if p.allowDirectives then {p with allowDirectives:=false, documentEverStarted:=true} else p) c)
     (hD : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) → p.col = 0 → atDocumentEnd p = true →
@@ -267,7 +251,7 @@ lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
       · exact ⟨g.depth,g.seq,g.map,g.scalar,g.marker⟩
       · exact g
     have hf := flow_ok (tc:=tc) p c gp
-    have hc := content_ok (tc:=tc) p c gp (hl s2 c hr)
+    have hc := content_ok (tc:=tc) p c gp (hl s2 c hr) (hb s2 c hr)
     unfold p at hf hc
     streamWalk
 

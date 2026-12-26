@@ -78,16 +78,24 @@ lemma gstar_slEmpty {n : Nat} {c : YamlContext} {a m : SurfPos} (h : GStar (SLEm
 
 end Stable
 
-inductive Valid : Bool → SurfPos → Prop where
-  | double {q r} : DQCharOk q r → Valid true r → Valid true q
-  | single {q r} : SQCharOk q r → Valid false r → Valid false q
-  | newline {m c cs col} : isLineBreakBool c=true → Valid m ⟨cs,0⟩ → Valid m ⟨c::cs,col⟩
-  | escaped {c cs col} : isLineBreakBool c=true → Valid true ⟨c::cs,col+1⟩ →
-      Valid true ⟨'\\'::c::cs,col⟩
-  | dq {cs col} : Valid true ⟨'"'::cs,col⟩
-  | sq {cs col} : cs.head?≠some '\'' → Valid false ⟨'\''::cs,col⟩
+inductive Valid (z : SurfPos) : Bool → SurfPos → Prop where
+  | double {q r} : DQCharOk q r → Valid z true r → Valid z true q
+  | single {q r} : SQCharOk q r → Valid z false r → Valid z false q
+  | newline {m c cs col} : isLineBreakBool c=true → Valid z m ⟨cs,0⟩ → Valid z m ⟨c::cs,col⟩
+  | escaped {c cs col} : isLineBreakBool c=true → Valid z true ⟨c::cs,col+1⟩ →
+      Valid z true ⟨'\\'::c::cs,col⟩
+  | dq {cs col} : z.chars.length ≤ cs.length → Valid z true ⟨'"'::cs,col⟩
+  | sq {cs col} : z.chars.length ≤ cs.length → cs.head?≠some '\'' → Valid z false ⟨'\''::cs,col⟩
 
-lemma stable (m : Bool) : Stable (Valid m) := by
+open L4YAML.Tests.Guards.FlowPlainExactMarker
+variable {z : SurfPos}
+
+lemma bound {m : Bool} {q : SurfPos} (h : Valid z m q) : z.chars.length < q.chars.length := by
+  induction h with
+  | double ha _ ih | single ha _ ih => exact Nat.lt_trans ih ha.length_lt
+  | _ => simp_all only [List.length_cons] <;> omega
+
+lemma stable (z : SurfPos) (m : Bool) : Stable (Valid z m) := by
   constructor
   · intro cs col
     apply propext
@@ -134,57 +142,66 @@ lemma stable (m : Bool) : Stable (Valid m) := by
 
 lemma folded {m : Bool} {n : Nat} {q a b r : SurfPos} (hl : SBBreak q a)
     (he : GStar (SLEmpty n .flowIn) a b) (hp : SFlowLinePrefix n b r) :
-    Valid m q=Valid m r :=
-  ((stable m).sbbreak hl).trans (((stable m).gstar_slEmpty he).trans ((stable m).flowLinePrefix hp))
+    Valid z m q=Valid z m r :=
+  ((stable z m).sbbreak hl).trans (((stable z m).gstar_slEmpty he).trans ((stable z m).flowLinePrefix hp))
 
-lemma double_break {n : Nat} {q r : SurfPos} (h : SSDoubleBreak n q r) (ht : Valid true r) : Valid true q := by
+lemma double_break {n : Nat} {q r : SurfPos} (h : SSDoubleBreak n q r) (ht : Valid z true r) : Valid z true q := by
   cases h with
-  | flowFold _ _ _ hl he hp => rwa [folded hl he hp]
+  | flowFold _ _ _ hl he hp => rwa [folded (z:=z) hl he hp]
   | escaped _ h =>
     cases h with
     | mk _ _ _ _ _ hw hs hl he hp =>
-      rw [(stable true).gstar_sswhite hw]
-      rw [←folded hl he hp] at ht
+      rw [(stable z true).gstar_sswhite hw]
+      rw [←folded (z:=z) hl he hp] at ht
       cases hs; cases hl <;> exact .escaped (by decide) ht
 
-lemma double_line {q r : SurfPos} (h : SNbDoubleOneLine q r) (ht : Valid true r) : Valid true q := by
+lemma double_line {q r : SurfPos} (h : SNbDoubleOneLine q r) (ht : Valid z true r) : Valid z true q := by
   induction h with
   | nil => exact ht
   | cons _ _ _ h _ ih => exact .double (dq_char_ok h) (ih ht)
 
-lemma double_multi {q r : SurfPos} {n : Nat} (h : SNbDoubleMultiLine n q r) (ht : Valid true r) : Valid true q := by
+lemma double_multi {q r : SurfPos} {n : Nat} (h : SNbDoubleMultiLine n q r) (ht : Valid z true r) : Valid z true q := by
   induction h with
   | single _ _ h => exact double_line h ht
   | multi _ _ _ _ _ h hl _ ih => exact double_line h (double_break hl (ih ht))
 
-lemma double_text {q r : SurfPos} {n : Nat} {ctx : YamlContext} (h : SNbDoubleText n ctx q r) (ht : Valid true r) : Valid true q := by
+lemma double_text {q r : SurfPos} {n : Nat} {ctx : YamlContext} (h : SNbDoubleText n ctx q r) (ht : Valid z true r) : Valid z true q := by
   cases ctx <;> first | exact double_line h ht | exact double_multi h ht
 
-lemma single_line {q r : SurfPos} (h : SNbSingleOneLine q r) (ht : Valid false r) : Valid false q := by
+lemma single_line {q r : SurfPos} (h : SNbSingleOneLine q r) (ht : Valid z false r) : Valid z false q := by
   induction h with
   | nil => exact ht
   | cons _ _ _ h _ ih => exact .single (sq_char_ok h) (ih ht)
 
-lemma single_multi {q r : SurfPos} {n : Nat} (h : SNbSingleMultiLine n q r) (ht : Valid false r) : Valid false q := by
+lemma single_multi {q r : SurfPos} {n : Nat} (h : SNbSingleMultiLine n q r) (ht : Valid z false r) : Valid z false q := by
   induction h with
   | single _ _ h => exact single_line h ht
-  | multi _ _ _ _ _ _ h hl he hp _ ih => apply single_line h; rw [folded hl he hp]; exact ih ht
+  | multi _ _ _ _ _ _ h hl he hp _ ih => apply single_line h; rw [folded (z:=z) hl he hp]; exact ih ht
 
-lemma single_text {q r : SurfPos} {n : Nat} {ctx : YamlContext} (h : SNbSingleText n ctx q r) (ht : Valid false r) : Valid false q := by
+lemma single_text {q r : SurfPos} {n : Nat} {ctx : YamlContext} (h : SNbSingleText n ctx q r) (ht : Valid z false r) : Valid z false q := by
   cases ctx <;> first | exact single_line h ht | exact single_multi h ht
 
 
 lemma fold_progress {m : Bool} {s u : ScannerState} {q : SurfPos} {c : Char} {f : String}
     (hc : ScannerSurfCorr s q) (hp : s.peek?=some c) (hl : isLineBreakBool c=true)
-    (hf : foldQuotedNewlines s=.ok (f,u)) (hv : Valid m q) :
-    ∃ r, ScannerSurfCorr u r ∧ Valid m r ∧ r.chars.length<q.chars.length := by
+    (hf : foldQuotedNewlines s=.ok (f,u)) (hv : Valid z m q) (free : SForbiddenFree q z) :
+    ∃ r, ScannerSurfCorr u r ∧ Valid z m r ∧ r.chars.length<q.chars.length ∧ SForbiddenFree r z ∧ atDocumentBoundary u=false := by
   obtain ⟨a,b,r,h1,h2,h3,hr⟩ := L4YAML.Proofs.ScalarProduction.foldQuotedNewlines_prod s q c hc hp hl hf
-  rw [folded h1 h2 h3] at hv
+  rw [folded (z:=z) h1 h2 h3] at hv
   have hlt : a.chars.length<q.chars.length := by cases h1 <;> simp <;> omega
-  exact ⟨r,hr,hv,Nat.lt_of_le_of_lt ((sFlowLinePrefix_suffix h3).trans
-    (gstar_suffix (fun _ _ => sLEmpty_suffix) h2)).length_le hlt⟩
+  have sa := sbBreak_suffix h1
+  have sb := (gstar_suffix (fun _ _ => sLEmpty_suffix) h2).trans sa
+  have sr := (sFlowLinePrefix_suffix h3).trans sb
+  have lt := Nat.lt_of_le_of_lt ((sFlowLinePrefix_suffix h3).trans
+    (gstar_suffix (fun _ _ => sLEmpty_suffix) h2)).length_le hlt
+  have ga := sbBreak_ls h1 q.chars (List.suffix_refl _) (by intro _ _ hh; omega)
+  have gb := gstar_ls sLEmpty_ls (fun _ _ => sLEmpty_suffix) h2 q.chars sa ga
+  have gr := sFlowLinePrefix_ls h3 q.chars sb gb
+  have hm := marker_free_inside free sr gr lt (bound hv)
+  obtain ⟨pre,hpre⟩ := sr
+  exact ⟨r,hr,hv,lt,free.restrict hpre.symm hm,boundary_false hr hm⟩
 
-def Remaining (e : ScanError) : Prop := e.ctorIdx=0 ∨ e.ctorIdx=14 ∨ e.ctorIdx=20 ∨ e.ctorIdx=30
+def Remaining (e : ScanError) : Prop := e.ctorIdx=0 ∨ e.ctorIdx=20 ∨ e.ctorIdx=30
 
 lemma fold_error {s : ScannerState} {e : ScanError} (h : foldQuotedNewlines s=.error e) : Remaining e := by
   unfold foldQuotedNewlines at h
@@ -194,7 +211,7 @@ lemma fold_error {s : ScannerState} {e : ScanError} (h : foldQuotedNewlines s=.e
   all_goals rename_i he; cases he; exact .inl rfl
 
 lemma double_loop {s : ScannerState} {q : SurfPos} {e : ScanError} {fuel : Nat}
-    (hc : ScannerSurfCorr s q) (hv : Valid true q) (hf : q.chars.length<fuel)
+    (hc : ScannerSurfCorr s q) (hv : Valid z true q) (free : SForbiddenFree q z) (hf : q.chars.length<fuel)
     (v : String) (start : YamlPos) (flow : Bool) (ind : Int) (iend pl : Nat)
     (h : collectDoubleQuotedLoop s v fuel start flow ind iend pl=.error e) : Remaining e := by
   induction fuel generalizing s q v pl with
@@ -204,7 +221,8 @@ lemma double_loop {s : ScannerState} {q : SurfPos} {e : ScanError} {fuel : Nat}
     | double ha ht =>
       obtain ⟨_,_,_,he,hc',_⟩ := collectDoubleQuotedLoop_step s ha hc v fuel start flow ind iend pl
       rw [he] at h
-      exact ih hc' ht (by have := ha.length_lt; omega) _ _ h
+      obtain ⟨_,hp⟩ := snbDoubleChar_suffix ha.toSNbDoubleChar
+      exact ih hc' ht (free.restrict hp.symm (by cases ha <;> simp)) (by have := ha.length_lt; omega) _ _ h
     | dq => rw [collectDoubleQuotedLoop,(peek_of_corr hc).1] at h; contradiction
     | @newline _ c cs col hl ht =>
       have hp := (peek_of_corr hc).1
@@ -216,14 +234,15 @@ lemma double_loop {s : ScannerState} {q : SurfPos} {e : ScanError} {fuel : Nat}
       | error e' => rw [he] at h; cases h; exact fold_error he
       | ok a =>
         obtain ⟨f,u⟩ := a
-        obtain ⟨r,hr,hv',hlt⟩ := fold_progress hc hp hl he (.newline hl ht)
+        obtain ⟨r,hr,hv',hlt,fr,hm⟩ := fold_progress hc hp hl he (.newline hl ht) free
         rw [he] at h
+        unfold atDocumentBoundary at hm
         simp only at h
         split at h
-        · cases h; exact .inr (.inl rfl)
+        · simp_all
         split at h
-        · cases h; exact .inr (.inr (.inl rfl))
-        exact ih hr hv' (by omega) _ _ h
+        · cases h; exact .inr (.inl rfl)
+        exact ih hr hv' fr (by omega) _ _ h
     | @escaped c cs col hl ht =>
       have ha := advance_corr hc (by decide) (by decide)
       have hp := (peek_of_corr ha).1
@@ -232,17 +251,18 @@ lemma double_loop {s : ScannerState} {q : SurfPos} {e : ScanError} {fuel : Nat}
       | error e' => rw [he] at h; cases h; exact fold_error he
       | ok a =>
         obtain ⟨f,u⟩ := a
-        obtain ⟨r,hr,hv',hlt⟩ := fold_progress ha hp hl he ht
+        obtain ⟨r,hr,hv',hlt,fr,hm⟩ := fold_progress ha hp hl he ht (free.restrict (p:=['\\']) rfl (by simp))
         rw [he] at h
+        unfold atDocumentBoundary at hm
         simp only at h
         split at h
-        · cases h; exact .inr (.inl rfl)
+        · simp_all
         split at h
-        · cases h; exact .inr (.inr (.inl rfl))
-        exact ih hr hv' (by simp at hlt hf; omega) _ _ h
+        · cases h; exact .inr (.inl rfl)
+        exact ih hr hv' fr (by simp at hlt hf; omega) _ _ h
 
 lemma single_loop {s : ScannerState} {q : SurfPos} {e : ScanError} {fuel : Nat}
-    (hc : ScannerSurfCorr s q) (hv : Valid false q) (hf : q.chars.length<fuel)
+    (hc : ScannerSurfCorr s q) (hv : Valid z false q) (free : SForbiddenFree q z) (hf : q.chars.length<fuel)
     (v : String) (start : YamlPos) (flow : Bool) (ind : Int) (iend : Nat)
     (h : collectSingleQuotedLoop s v fuel start flow ind iend=.error e) : Remaining e := by
   induction fuel generalizing s q v with
@@ -252,8 +272,9 @@ lemma single_loop {s : ScannerState} {q : SurfPos} {e : ScanError} {fuel : Nat}
     | single ha ht =>
       obtain ⟨_,_,he,hc',_⟩ := collectSingleQuotedLoop_step s ha hc v fuel start flow ind iend
       rw [he] at h
-      exact ih hc' ht (by have := ha.length_lt; omega) _ h
-    | sq hn =>
+      obtain ⟨_,hp⟩ := snbSingleChar_suffix ha.toSNbSingleChar
+      exact ih hc' ht (free.restrict hp.symm (by cases ha <;> simp)) (by have := ha.length_lt; omega) _ h
+    | sq _ hn =>
       have ha := advance_corr hc (by decide) (by decide)
       rw [collectSingleQuotedLoop,(peek_of_corr hc).1] at h
       have hn' : s.advance.peek?≠some '\'' := by rw [peek_eq_head_of_corr ha]; exact hn
@@ -268,36 +289,38 @@ lemma single_loop {s : ScannerState} {q : SurfPos} {e : ScanError} {fuel : Nat}
       | error e' => rw [he] at h; cases h; exact fold_error he
       | ok a =>
         obtain ⟨f,u⟩ := a
-        obtain ⟨r,hr,hv',hlt⟩ := fold_progress hc hp hl he (.newline hl ht)
+        obtain ⟨r,hr,hv',hlt,fr,hm⟩ := fold_progress hc hp hl he (.newline hl ht) free
         rw [he] at h
+        unfold atDocumentBoundary at hm
         simp only at h
         split at h
-        · cases h; exact .inr (.inl rfl)
+        · simp_all
         split at h
-        · cases h; exact .inr (.inr (.inl rfl))
-        exact ih hr hv' (by omega) _ h
+        · cases h; exact .inr (.inl rfl)
+        exact ih hr hv' fr (by omega) _ h
 
 lemma trail_error {s : ScannerState} {n : Nat} {e : ScanError}
     (h : validateTrailingContent s n=.error e) : Remaining e := by
   simp only [validateTrailingContent] at h
   repeat' split at h
-  all_goals cases h <;> exact .inr (.inr (.inr rfl))
+  all_goals cases h <;> exact .inr (.inr rfl)
 
 theorem double_errors {n : Nat} {ctx : YamlContext} {s : ScannerState} {q r : SurfPos}
     (hc : ScannerSurfCorr s q) (hg : SCDoubleQuoted n ctx q r)
-    (e : ScanError) (h : scanDoubleQuoted s=.error e) : Remaining e := by
+    (free : SForbiddenFree q r) (e : ScanError) (h : scanDoubleQuoted s=.error e) : Remaining e := by
   cases hg with
   | mk _ _ _ h1 ht h2 =>
+    generalize hz : r = y at free
     cases h1; cases h2
     have ha := advance_corr hc (by decide) (by decide)
-    have hv := double_text (ctx:=ctx) (n:=n) ht .dq
+    have hv := double_text (ctx:=ctx) (n:=n) ht (Valid.dq (z:=y) (by subst y; exact Nat.le_refl _))
     have hf := fuel_of_corr ha
     rw [(keeps_advance s).2.1] at hf
     unfold scanDoubleQuoted at h
     simp only [bind,Except.bind] at h
     split at h
     · rename_i he; cases h
-      exact double_loop ha hv hf _ _ _ _ _ _ he
+      exact double_loop ha hv (free.restrict (p:=['"']) rfl (by simp)) hf _ _ _ _ _ _ he
     · repeat' split at h
       all_goals cases h
       all_goals exact trail_error (by assumption)
@@ -306,19 +329,20 @@ theorem double_errors {n : Nat} {ctx : YamlContext} {s : ScannerState} {q r : Su
 
 theorem single_errors {n : Nat} {ctx : YamlContext} {s : ScannerState} {q r : SurfPos}
     (hc : ScannerSurfCorr s q) (hg : SCSingleQuoted n ctx q r) (hn : NotQuote r)
-    (e : ScanError) (h : scanSingleQuoted s=.error e) : Remaining e := by
+    (free : SForbiddenFree q r) (e : ScanError) (h : scanSingleQuoted s=.error e) : Remaining e := by
   cases hg with
   | mk _ _ _ h1 ht h2 =>
+    generalize hz : r = y at free
     cases h1; cases h2
     have ha := advance_corr hc (by decide) (by decide)
-    have hv := single_text (ctx:=ctx) (n:=n) ht (.sq (notQuote_head hn))
+    have hv := single_text (ctx:=ctx) (n:=n) ht (Valid.sq (z:=y) (by subst y; exact Nat.le_refl _) (notQuote_head hn))
     have hf := fuel_of_corr ha
     rw [(keeps_advance s).2.1] at hf
     unfold scanSingleQuoted at h
     simp only [bind,Except.bind] at h
     split at h
     · rename_i he; cases h
-      exact single_loop ha hv hf _ _ _ _ _ he
+      exact single_loop ha hv (free.restrict (p:=['\'']) rfl (by simp)) hf _ _ _ _ _ he
     · repeat' split at h
       all_goals cases h
       all_goals exact trail_error (by assumption)

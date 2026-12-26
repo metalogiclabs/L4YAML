@@ -128,11 +128,11 @@ def Props (q : SurfPos) (c : Char) : Prop := ∀ p, ScannerSurfCorr p q → Lex 
 open L4YAML.Tests.Guards.GrammarTrackedQuoteSeek (QuoteChar QuoteLex)
 open L4YAML.Tests.Guards.GrammarSuccessQuoteUntil
 
-lemma quote {q r : SurfPos} {c : Char} (h : QuoteLex c q r) : Props q c := by
+lemma quote {q r : SurfPos} {c : Char} (h : QuoteLex c q r) (free : SForbiddenFree q r) : Props q c := by
   intro p hc
   cases h with
-  | single hg hn => exact ⟨by simp,by simp,by simp,by simp,fun _ => StreamQuotes.single_errors hc hg hn⟩
-  | double hg => exact ⟨by simp,by simp,by simp,fun _ => StreamQuotes.double_errors hc hg,by simp⟩
+  | single hg hn => exact ⟨by simp,by simp,by simp,by simp,fun _ => StreamQuotes.single_errors hc hg hn free⟩
+  | double hg => exact ⟨by simp,by simp,by simp,fun _ => StreamQuotes.double_errors hc hg free,by simp⟩
 
 lemma other {c : Char} {q : SurfPos} (ha : c≠'&') (hb : c≠'*') (ht : c≠'!') (hq : ¬QuoteChar c) : Props q c :=
   fun _ _ => ⟨fun h => (ha h).elim,fun h => (hb h).elim,fun h => (ht h).elim,fun h => (hq (.inl h)).elim,fun h => (hq (.inr h)).elim⟩
@@ -167,7 +167,8 @@ lemma plain_props {n : Nat} {ctx : YamlContext} {q r : SurfPos} {c : Char}
   exact other hf.noAnchor hf.noAlias hf.noTag hf.noQuote
 
 lemma ordinary_props {q r : SurfPos} {c : Char} (ho : Ordinary q r) (he : q.chars.head?=some c) :
-    Props q c := by
+    (r.chars.length<q.chars.length → SForbiddenFree q r) → Props q c := by
+  intro fr
   cases ho with
   | tag h ht =>
     have heq : c='!' := by obtain ⟨_,_,rfl⟩ := tag_head h; simpa using he.symm
@@ -176,14 +177,24 @@ lemma ordinary_props {q r : SurfPos} {c : Char} (ho : Ordinary q r) (he : q.char
   | alias h _ => obtain ⟨_,_,rfl⟩ := alias_head h; simp at he; subst c; exact alias_ok h
   | singleQuote h hn _ =>
     have hh : c='\'' := by cases h; cases ‹GLit '\'' q _›; simpa using he.symm
-    subst c; exact quote (.single h hn)
+    subst c; apply quote (.single h hn); apply fr
+    cases h with
+    | mk _ _ _ hl ht hr =>
+      have hh := ((glit_suffix hr).trans (snbSingleText_suffix ht)).length_le
+      cases hl; simp only [List.length_cons] at *; omega
   | doubleQuote h _ =>
     have hh : c='"' := by cases h; cases ‹GLit '"' q _›; simpa using he.symm
-    subst c; exact quote (.double h)
+    subst c; apply quote (.double h); apply fr
+    cases h with
+    | mk _ _ _ hl ht hr =>
+      have hh := ((glit_suffix hr).trans (snbDoubleText_suffix ht)).length_le
+      cases hl; simp only [List.length_cons] at *; omega
   | flowSeq h _ _ _ => rw [(seq_source_head_strict h).1] at he; cases he; exact other (by decide) (by decide) (by decide) (by simp [QuoteChar])
   | flowMap h _ _ _ => rw [(map_source_head_strict h).1] at he; cases he; exact other (by decide) (by decide) (by decide) (by simp [QuoteChar])
 
-lemma outside_props {i : String} {s : ScannerState} {c : Char} (h : Outside i s)
+lemma outside_props {i : String} {s p : ScannerState} {c : Char}
+    (path : ScanPrefix i s) (prep : scanNextToken_preprocess s=.ok (some (p,c)))
+    (corr : ScannerSurfCorr p (skipSep (surf i s))) (h : Outside i s)
     (he : (skipSep (surf i s)).chars.head?=some c) : Props (skipSep (surf i s)) c := by
   cases h with
   | done h => rw [h] at he; contradiction
@@ -193,20 +204,24 @@ lemma outside_props {i : String} {s : ScannerState} {c : Char} (h : Outside i s)
   | start ha hm | finish ha hm => cases hm; rw [←ha] at he; cases he; exact other (by decide) (by decide) (by decide) (by simp [QuoteChar])
   | source doc pos hend hb hp =>
     have hh := hb.aligned
-    rw [←hh,skipSep_stop (productive_sepStop hp)] at he ⊢
+    have eq := (skipSep_stop (productive_sepStop hp)).symm.trans hh
+    rw [←eq] at he corr ⊢
     cases hp with
-    | ordinary ho => exact ordinary_props ho he
+    | ordinary ho => exact ordinary_props ho he (fun lt => body_free path doc pos prep corr eq lt hend)
     | nodePlain _ _ hg _ _ => exact (plain_props (n:=_) (ctx:=.flowOut) hg he)
     | keyPlain hg _ => exact (plain_props (n:=0) (ctx:=.blockKey) hg he)
     | dash hl _ | question hl _ | explicitColon hl _ | emptyColon hl _ => cases hl; cases he; exact other (by decide) (by decide) (by decide) (by simp [QuoteChar])
     | literal _ _ hg _ | folded _ _ hg _ => cases hg; cases he; exact other (by decide) (by decide) (by decide) (by simp [QuoteChar])
     | implicitPair hk hc _ hl =>
-      rcases key_next (original_key_program hk hc) hb (.refl _) with ⟨ht,_⟩ | ⟨_,_,ht,_,hp,_⟩
+      rcases key_next (original_key_program hk hc) hb (.refl _) with ⟨ht,_⟩ | ⟨_,_,ht,_,hp,rest⟩
       · rw [←key_start_stop hk,boundary_same_skip hb ht,skipSep_stop (lit_sepStop hl (by decide))] at he
         cases hl; cases he; exact other (by decide) (by decide) (by decide) (by simp [QuoteChar])
-      · rw [←key_start_stop hk,boundary_same_skip hb ht,skipSep_stop (productive_sepStop (KeyProductive.source (A:=fun _ => True) hp))] at he ⊢
+      · have eq2 := (skipSep_stop (productive_sepStop (KeyProductive.source (A:=fun _ => True) hp))).symm.trans ht.aligned
+        have eq3 := eq.trans eq2.symm
+        rw [eq3] at he corr ⊢
+        have le := Nat.le_trans (Nat.le_trans hend (glit_suffix hl).length_le) (key_suffix rest).length_le
         cases hp with
-        | ordinary ho _ => exact ordinary_props ho he
+        | ordinary ho _ => exact ordinary_props ho he (fun lt => body_free path doc pos prep corr eq2 lt le)
         | plain hg _ => exact (plain_props (n:=0) (ctx:=.blockKey) hg he)
 
 def Matches (stack : List Bool) (c : Char) :=
@@ -262,7 +277,7 @@ lemma interior_legal {i : String} {s p : ScannerState} {c : Char} {b e m : SurfP
       obtain ⟨_,_,_,hg,ht⟩ := tag_shape_all src.fragment src.byte
       exact tag hg ht
     by_cases hq : QuoteChar c
-    · exact quote (quote_shape_all src.fragment src.byte hq).2.2.2
+    · exact quote (quote_shape_all src.fragment src.byte hq).2.2.2 hfree
     exact other h1 h2 h3 hq
 
 lemma inside_legal {i : String} {s p : ScannerState} {c : Char}
@@ -286,6 +301,67 @@ lemma inside_legal {i : String} {s p : ScannerState} {c : Char}
       cases hl; cases hh
       exact ⟨by simp [Matches,hs],by decide,nonmarker_head hpk (by decide) (by decide),other (by decide) (by decide) (by decide) (by simp [QuoteChar])⟩
     · exact interior_legal path hf hn hp hh hc doc hi (Nat.le_trans hend (glit_suffix hl).length_le) ht he
+
+lemma ordinary_no_block {q r : SurfPos} {c : Char} (ho : Ordinary q r) (he : q.chars.head?=some c) :
+    (c≠'|' ∧ c≠'>') := by
+  cases ho with
+  | tag h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp at he; subst c; simp
+  | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at he; subst c; simp
+  | alias h _ => obtain ⟨_,_,rfl⟩ := alias_head h; simp at he; subst c; simp
+  | singleQuote h _ _ => cases h; cases ‹GLit '\'' q _›; simp at he; subst c; simp
+  | doubleQuote h _ => cases h; cases ‹GLit '"' q _›; simp at he; subst c; simp
+  | flowSeq h _ _ _ => rw [(seq_source_head_strict h).1] at he; cases he; simp
+  | flowMap h _ _ _ => rw [(map_source_head_strict h).1] at he; cases he; simp
+
+open L4YAML.Tests.Guards.GrammarBlockOwnerWarrant
+open L4YAML.Tests.Guards.GrammarBlockOwnerNative (NativeFloor)
+
+lemma outside_block {i : String} {s p : ScannerState} {c : Char} (h : Outside i s)
+    (hp0 : scanNextToken_preprocess s=.ok (some (p,c))) (corr : ScannerSurfCorr p (skipSep (surf i s)))
+    (he : (skipSep (surf i s)).chars.head?=some c) : (c≠'|' ∧ c≠'>') ∨ StreamBlock.Safe (adOf p) := by
+  cases h with
+  | done h => rw [h] at he; contradiction
+  | directive ha hd =>
+    obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hd
+    subst d; rw [←ha] at he; cases he; simp
+  | start ha hm | finish ha hm => cases hm; rw [←ha] at he; cases he; simp
+  | source doc pos hend hb hp =>
+    have hh := hb.aligned
+    rw [←hh,skipSep_stop (productive_sepStop hp)] at he corr
+    cases hp with
+    | ordinary ho => left; exact ordinary_no_block ho he
+    | nodePlain _ _ hg _ _ => left; exact (plain_head (n:=_) (ctx:=.flowOut) hg he).2
+    | keyPlain hg _ => left; exact (plain_head (n:=0) (ctx:=.blockKey) hg he).2
+    | dash hl _ | question hl _ | explicitColon hl _ | emptyColon hl _ => cases hl; cases he; simp
+    | literal hw hc hg hs | folded hw hc hg hs =>
+      right
+      have heq := (prepared_floor_at_custody (hb.env _ hw) hc hh corr hp0).1
+      obtain ⟨m,hm,_⟩ := hs
+      rw [←heq] at hm
+      cases hg
+      exact StreamBlock.block (ad_corr corr) (by decide) ‹SCBBlockHeader _ _› hm
+    | implicitPair hk hc _ hl =>
+      rcases key_next (original_key_program hk hc) hb (.refl _) with ⟨ht,_⟩ | ⟨_,_,ht,_,hp,_⟩
+      · rw [←key_start_stop hk,boundary_same_skip hb ht,skipSep_stop (lit_sepStop hl (by decide))] at he
+        cases hl; cases he; simp
+      · rw [←key_start_stop hk,boundary_same_skip hb ht,skipSep_stop (productive_sepStop (KeyProductive.source (A:=fun _ => True) hp))] at he
+        cases hp with
+        | ordinary ho _ => left; exact ordinary_no_block ho he
+        | plain hg _ => left; exact (plain_head (n:=0) (ctx:=.blockKey) hg he).2
+
+
+lemma block_guard {i : String} {s p : ScannerState} {c : Char}
+    (hm : Member i) (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
+    (hb : c='|' ∨ c='>') : StreamBlock.Safe (adOf p) := by
+  have hn : c≠'#' := by rcases hb with rfl|rfl <;> decide
+  obtain ⟨hc,hh⟩ := landed path hp hn
+  suffices (c≠'|' ∧ c≠'>') ∨ StreamBlock.Safe (adOf p) by
+    rcases this with ⟨h1,h2⟩|h
+    · exact (hb.elim h1 h2).elim
+    · exact h
+  rcases classify_prefix hm path with hi|⟨_,ho⟩
+  · exact .inl (inside_legal path hp hn hi).2.2.1
+  · exact outside_block ho hp hc hh
 
 lemma guard {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c))) : Guard p c := by
@@ -316,14 +392,14 @@ lemma lex {i : String} {s p : ScannerState} {c : Char}
   · have h := (inside_legal path hp hc hi).2.2.2.2
     rw [prefix_input path] at h
     exact h _ (ad_corr hr)
-  · exact outside_props ho hh _ (ad_corr hr)
+  · exact outside_props path hp hr ho hh _ (ad_corr hr)
 
 open StreamGuardWalk in
 theorem step {i : String} {s : ScannerState} {e : ScanError}
     (hm : Member i) (path : ScanPrefix i s) (he : scanNextToken s=.error e) :
-    e.ctorIdx ∉ [2, 3, 4, 5, 6, 16, 17, 18, 21, 23, 44, 45, 46] := by
+    e.ctorIdx ∉ [2, 3, 4, 5, 6, 7, 14, 16, 17, 18, 21, 23, 40, 44, 45, 46] := by
   have h := (scanNextToken_ok (tc:=true) s (FlowEofLeaf.prefix_keys path).2
-    (fun _ _ => guard hm path) (fun _ _ => lex hm path) (fun _ _ _ _ _ => inferInstance)).ok e he
+    (fun _ _ => guard hm path) (fun _ _ => block_guard hm path) (fun _ _ => lex hm path) (fun _ _ _ _ _ => inferInstance)).ok e he
   cases e <;> first | exact h.elim | simp [ScanError.ctorIdx]
 
 open L4YAML.Tests.Guards.IffGapCensus
@@ -343,7 +419,7 @@ lemma end_support {i : String} {s : ScannerState} {e : ScanError}
     split at hv
     · cases hv; exact .inl rfl
     · cases hv
-theorem paid (k : Nat) (hk : k ∈ [2, 3, 4, 5, 6, 16, 17, 18, 21, 23, 44, 45, 46]) : ScansAt k := by
+theorem paid (k : Nat) (hk : k ∈ [2, 3, 4, 5, 6, 7, 14, 16, 17, 18, 21, 23, 40, 44, 45, 46]) : ScansAt k := by
   intro i e hr he hm
   obtain ⟨s,path,hx⟩ := refusal_local hr
   rcases hx with hx|⟨hn,hx⟩
@@ -356,6 +432,9 @@ theorem scansAt3 : ScansAt 3 := paid 3 (by decide)
 theorem scansAt4 : ScansAt 4 := paid 4 (by decide)
 theorem scansAt5 : ScansAt 5 := paid 5 (by decide)
 theorem scansAt6 : ScansAt 6 := paid 6 (by decide)
+theorem scansAt7 : ScansAt 7 := paid 7 (by decide)
+theorem scansAt40 : ScansAt 40 := paid 40 (by decide)
+theorem scansAt14 : ScansAt 14 := paid 14 (by decide)
 theorem scansAt16 : ScansAt 16 := paid 16 (by decide)
 theorem scansAt17 : ScansAt 17 := paid 17 (by decide)
 theorem scansAt18 : ScansAt 18 := paid 18 (by decide)
