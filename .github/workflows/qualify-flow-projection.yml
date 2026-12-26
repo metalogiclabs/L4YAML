@@ -12,6 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          submodules: recursive
       - name: Verify original source is unchanged
         run: |
           set -euo pipefail
@@ -226,6 +227,10 @@ jobs:
           lean --root=qualification -o qualification/ReturnOracle.olean qualification/ReturnOracle.lean
           lean --run qualification/ReturnObserve.lean | tee observations.log
           grep -Fx 'checked=7673 scalarSteps=13016 differentFloor=1143 mismatches=0 noJoint=0 nonKey=0' observations.log
+          test "$(git -C yaml-test-suite rev-parse HEAD)" = 478062b90533880678b1c9243891957c0f2a1b2b
+          python3 qualification/return-suite.py > scalar-suite.json
+          lean --run qualification/ReturnExplore.lean scalar-suite.json | tee scalar-suite.log
+          grep -Fx 'N=406 bad=0 checked=202 scalarSteps=757 differentFloor=214 mismatches=0 noJoint=0 nonKey=0' scalar-suite.log
           lean --run qualification/ReturnExplore.lean | tee extended.log
           grep -Fx 'N=116640 bad=0 checked=39801 scalarSteps=63214 differentFloor=6046 mismatches=0 noJoint=0 nonKey=0' extended.log
       - uses: actions/upload-artifact@v4
