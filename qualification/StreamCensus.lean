@@ -1,0 +1,89 @@
+import GrammarStreamClosure
+import Section77Residual
+import UniversalParserPaid
+import CompleteParserCensus
+import KeyContentComplete
+open Lean Elab Command
+open L4YAML
+open L4YAML.Tests.Guards.IffGapCensus
+namespace L4YAML.Tests.Guards.StreamCensus
+/- Exact upstream leaf census rerun on the original payer list plus the
+actual proved shapes.27, .28 and .41, plus unconditional trace, without changing upstream guards. -/
+open Meta in
+run_cmd do
+  let payers := leafPayers ++ [("scans.33", ``L4YAML.Tests.Guards.GrammarStreamClosure.scansAt33), ("shape.27", ``L4YAML.Tests.Guards.UniversalShape27.shape27), ("shape.28", ``L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_28), ("shape.41", ``L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_41), ("shape.30", ``L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_30), ("shape.36", ``L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_36), ("trace", ``L4YAML.Tests.Guards.KeyContentComplete.traceAll_universal)]
+  let expected := "leaves=97 paid=64 open=33 refuted=0 scans=14/47 shape=49/49 trace=1/1"
+  let env ← getEnv
+  let some (.inductInfo ii) := env.find? ``ScanError | throwError "IffGapCensus: no `ScanError`"
+  let n := ii.ctors.length
+  if n != errorCtors then
+    throwError "IffGapCensus: `errorCtors` is {errorCtors}, `ScanError` has {n} constructors"
+  let ks := List.range n
+  let leaves : List (String × String × Expr) :=
+    ks.map (fun k => (s!"scans.{k}", "scans", mkApp (mkConst ``ScansAt) (mkNatLit k))) ++
+    [("shape.props", "shape", mkConst ``ShapeProps), ("shape.blocks", "shape", mkConst ``ShapeBlocks)] ++
+    ks.map (fun k => (s!"shape.{k}", "shape", mkApp (mkConst ``ShapeAt) (mkNatLit k))) ++
+    [("trace", "trace", mkConst ``TraceAll)]
+  let stated (tag : String) (l : String) (d : Name) (neg : Bool) : CommandElabM Unit := do
+    let some (_, _, p) := leaves.find? (·.1 == l) | throwError "IffGapCensus: `{l}` is not a leaf"
+    let some ci := env.find? d | throwError "IffGapCensus: {tag} `{d}` of `{l}` is not declared"
+    let want := if neg then mkApp (mkConst ``Not) p else p
+    unless ← liftTermElabM (isDefEq ci.type want) do
+      throwError "IffGapCensus: {tag} `{d}` does not state `{l}`"
+    if (← liftCoreM (collectAxioms d)).contains ``sorryAx then
+      throwError "IffGapCensus: {tag} `{d}` of `{l}` depends on `sorryAx`"
+  for (l, d) in payers do stated "payer" l d false
+  for (l, d) in leafRefuters do stated "refuter" l d true
+  if let some (l, _) := payers.find? fun (l, _) => leafRefuters.any (·.1 == l) then
+    throwError "IffGapCensus: `{l}` is both paid and refuted"
+  let paidOf (leg : String) := (leaves.filter fun (l, g, _) => g == leg && payers.any (·.1 == l)).length
+  let ofLeg (leg : String) := (leaves.filter (·.2.1 == leg)).length
+  let paid := (leaves.filter fun (l, _, _) => payers.any (·.1 == l)).length
+  let refuted := (leaves.filter fun (l, _, _) => leafRefuters.any (·.1 == l)).length
+  let per := " ".intercalate (["scans", "shape", "trace"].map fun g => s!"{g}={paidOf g}/{ofLeg g}")
+  let got := s!"leaves={leaves.length} paid={paid} open={leaves.length - paid} refuted={refuted} {per}"
+  if got != expected then
+    throwError "IffGapCensus leaves moved.\nexpected: {expected}\ngot:      {got}"
+
+  logInfo got
+
+open L4YAML.Tests.Guards.Section77Residual
+open L4YAML.Tests.Guards.RefusalLocal
+open L4YAML.Scanner
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+
+def residual := remainingScans.filter (· != 33)
+
+example : residual.length=33 ∧ residual.Nodup := by decide
+
+theorem section77 : Section77 ↔ ∀ k, k ∈ residual → ScansAt k := by
+  rw [section77_iff_scanner UniversalShape27.shape27 UniversalParserPaid.shapeAt_28
+    CompleteParserCensus.shapeAt_30 CompleteParserCensus.shapeAt_36
+    UniversalParserPaid.shapeAt_41 KeyContentComplete.traceAll_universal,scanner_iff_remaining]
+  constructor
+  · exact fun h k hk => h k (List.mem_filter.mp hk).1
+  · intro h k hk
+    by_cases he : k=33
+    · subst k; exact GrammarStreamClosure.scansAt33
+    exact h k (List.mem_filter.mpr ⟨hk,by simp [he]⟩)
+
+def LocalGuard (k : Nat) := ∀ i s e, Member i → ScanPrefix i s → ScanError.ctorIdx e=k →
+  scanNextToken s≠.error e ∧ (scanNextToken s=.ok none → s.flowLevel=0 → ¬EndError s e)
+
+theorem each (k : Nat) : ScansAt k ↔ LocalGuard k := by
+  constructor
+  · intro h i s e hm path he
+    exact ⟨fun hs => h i e (site_implies_refusal ⟨s,path,.inl hs⟩) he hm,
+      fun hn _ hd => h i e (site_implies_refusal ⟨s,path,.inr ⟨hn,hd⟩⟩) he hm⟩
+  · intro h i e hs he hm
+    obtain ⟨s,path,hx⟩ := refusal_local hs
+    rcases hx with hx|⟨hn,hx⟩
+    · exact (h i s e hm path he).1 hx
+    · exact (h i s e hm path he).2 hn (GrammarStreamClosure.stream_eof hm path hn) hx
+
+theorem all_guards : Section77 ↔ ∀ k, k ∈ residual → LocalGuard k :=
+  section77.trans ⟨fun h k hk => (each k).mp (h k hk),fun h k hk => (each k).mpr (h k hk)⟩
+
+#print axioms section77
+#print axioms all_guards
+end L4YAML.Tests.Guards.StreamCensus
