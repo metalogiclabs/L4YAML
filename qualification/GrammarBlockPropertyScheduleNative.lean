@@ -1,5 +1,6 @@
 import GrammarBlockPropertySchedule
 import GrammarRenewalNative
+import GrammarNativeSuccessAdvance
 open L4YAML L4YAML.Surface L4YAML.Scanner L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
@@ -20,6 +21,8 @@ open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedHere L4YAML.Tests
 open L4YAML.Tests.Guards.GrammarRenewalNative (NativePhase)
 open L4YAML.Tests.Guards.HashBoundarySource L4YAML.Tests.Guards.GrammarEntryOrigin
 open L4YAML.Tests.Guards.GrammarDocumentWindow
+open L4YAML.Tests.Guards.GrammarNativeSuccessAdvance
+open L4YAML.Proofs.StreamAccum (preprocess_some_peek)
 namespace L4YAML.Tests.Guards.GrammarBlockPropertyScheduleNative
 /-- Every selected entry now proves its indentation start belongs to the original input. -/
 def EntryOriginIn (i : String) (A : Warrant) (q : SurfPos) : Prop :=
@@ -94,12 +97,70 @@ def ownerMark : Owner → SurfPos
   | .root q | .sequence q | .explicitKey q | .explicitValue q | .emptyValue q => q
   | .implicitValue _ q => q
 
+def ColonOwner : Owner → Prop
+  | .explicitValue _ | .implicitValue _ _ | .emptyValue _ => True
+  | _ => False
+
+def ColonKeyReady (i : String) (o : Owner) : Prop :=
+  ∀ u p, ScanPrefix i u → scanNextToken_preprocess u=.ok (some (p,':')) →
+    ScannerSurfCorr p (ownerMark o) → p.simpleKey.possible=true
+
+lemma reach_skip_length {i : String} {s t : ScannerState} (hp : ScanPrefix i s)
+    (h : ScanReach s t) : (skipSep (surf i t)).chars.length≤(skipSep (surf i s)).chars.length := by
+  induction h with
+  | refl => exact Nat.le_refl _
+  | head hs _ ih => exact Nat.le_trans (ih (.step hp hs)) (Nat.le_of_lt (native_success_advance hp hs).2)
+
+lemma same_skip_prefix {i : String} {s t : ScannerState}
+    (hs : ScanPrefix i s) (ht : ScanPrefix i t)
+    (he : skipSep (surf i s)=skipSep (surf i t)) : s=t := by
+  have key : ∀ a b, ScanPrefix i a → ScanReach a b →
+      (skipSep (surf i a)).chars.length=(skipSep (surf i b)).chars.length → a=b := by
+    intro a b hp hreach hlen
+    cases hreach with
+    | refl => rfl
+    | head hstep htail =>
+      have hl := (native_success_advance hp hstep).2
+      have hle := reach_skip_length (.step hp hstep) htail
+      omega
+  rcases hs.reach ht with h|h
+  · exact key _ _ hs h (congrArg (fun q => q.chars.length) he)
+  · exact (key _ _ ht h (congrArg (fun q => q.chars.length) he.symm)).symm
+
+lemma prepared_source {i : String} {s p : ScannerState} {q : SurfPos}
+    (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,':')))
+    (hc : ScannerSurfCorr p q) : skipSep (surf i s)=q := by
+  obtain ⟨x,hcx⟩ := corr_of_prefix path
+  obtain ⟨y,hcy,hy⟩ := land_skip hcx hp
+  have hyq := surf_of_corr (L4YAML.Proofs.TabIndentBridge.preprocess_input hp |>.trans (prefix_input path)) hcy
+  have hkq := surf_of_corr (L4YAML.Proofs.TabIndentBridge.preprocess_input hp |>.trans (prefix_input path)) hc
+  have he : y=q := hyq.symm.trans hkq
+  rw [surf_of_corr (prefix_input path) hcx,hy,he]
+  apply skipSep_stop
+  have hhead : q.chars.head?=some ':' := by rw [←peek_eq_head_of_corr hc]; exact preprocess_some_peek hp
+  obtain ⟨cs,col⟩ := q
+  cases cs with
+  | nil => simp at hhead
+  | cons c cs => simp at hhead; subst c; simp [SepStop]
+
+lemma colon_key_ready {i : String} {s p : ScannerState} {o : Owner}
+    (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,':')))
+    (hc : ScannerSurfCorr p (ownerMark o)) (hposs : p.simpleKey.possible=true) :
+    ColonKeyReady i o := by
+  intro u v hu hv hcv
+  have he := same_skip_prefix path hu ((prepared_source path hp hc).trans (prepared_source hu hv hcv).symm)
+  subst u
+  rw [hp] at hv
+  obtain rfl := (Prod.mk.inj (Option.some.inj (Except.ok.inj hv))).1
+  exact hposs
+
 /-- Source ownership stays inside its current document window. The only
 extra history needed for local explicit-key replay is the source bound of
 each still-licensed explicit question. -/
 structure WindowEnv (i : String) (b : SurfPos) (A : Warrant) : Prop where
   source : SourceEnv i A
   ownerBound : ∀ o, A o → (ownerMark o).chars.length≤b.chars.length
+  colonKey : ∀ o, A o → ColonOwner o → ColonKeyReady i o
   keyBound : ∀ key, A (.explicitKey key) → key.chars.length≤b.chars.length
   valueSource : ∀ x, A (.explicitValue x) → ExplicitValueSource i b x
   rootAnchor : ∀ x, A (.root x) → SourceAnchor i x
@@ -108,22 +169,27 @@ structure WindowEnv (i : String) (b : SurfPos) (A : Warrant) : Prop where
 lemma WindowEnv.root {i : String} {b : SurfPos} {s : ScannerState} (h : b.chars<:+i.toList) (ha : SourceAnchor i b)
     (path : ScanPrefix i s) (hal : skipSep b=skipSep (surf i s)) (hsk : s.simpleKeyAllowed=true) :
     WindowEnv i b (fun o => o=.root b) := by
-  refine ⟨?_,?_,?_,?_,?_,?_⟩
+  refine ⟨?_,?_,?_,?_,?_,?_,?_⟩
   · intro o ho; subst o; exact h
   · intro o ho; subst o; exact Nat.le_refl _
+  · intro o ho h; subst o; cases h
   · intro key he; cases he
   · intro x he; cases he
   · intro x he; cases he; exact ha
   · intro x he; cases he; exact ⟨s,path,hal,hsk⟩
 
 lemma WindowEnv.add_nonkey {i : String} {b : SurfPos} {A : Warrant} {o : Owner}
-    (h : WindowEnv i b A) (ho : OwnerInput i o) (hb : (ownerMark o).chars.length≤b.chars.length)
+    (h : WindowEnv i b A) (ho : OwnerInput i o) (hb : (ownerMark o).chars.length≤b.chars.length) (hck : ColonOwner o → ColonKeyReady i o)
     (hne : ∀ key, o≠.explicitKey key) (hnv : ∀ x, o≠.explicitValue x) (hnr : ∀ x, o≠.root x) : WindowEnv i b (add A o) := by
-  refine ⟨h.source.add ho,?_,?_,?_,?_,?_⟩
+  refine ⟨h.source.add ho,?_,?_,?_,?_,?_,?_⟩
   · intro o' ha
     rcases ha with ha|rfl
     · exact h.ownerBound _ ha
     · exact hb
+  · intro o' ha hc
+    rcases ha with ha|rfl
+    · exact h.colonKey _ ha hc
+    · exact hck hc
   · intro key ha
     rcases ha with ha|he
     · exact h.keyBound key ha
@@ -145,11 +211,15 @@ lemma WindowEnv.add_nonkey {i : String} {b : SurfPos} {A : Warrant} {o : Owner}
 lemma WindowEnv.add_key {i : String} {b key : SurfPos} {A : Warrant}
     (h : WindowEnv i b A) (ho : key.chars<:+i.toList)
     (hb : key.chars.length≤b.chars.length) : WindowEnv i b (add A (.explicitKey key)) := by
-  refine ⟨h.source.add ho,?_,?_,?_,?_,?_⟩
+  refine ⟨h.source.add ho,?_,?_,?_,?_,?_,?_⟩
   · intro o' ha
     rcases ha with ha|rfl
     · exact h.ownerBound _ ha
     · exact hb
+  · intro o' ha hc
+    rcases ha with ha|rfl
+    · exact h.colonKey _ ha hc
+    · cases hc
   · intro k ha
     rcases ha with ha|he
     · exact h.keyBound k ha
@@ -170,12 +240,16 @@ lemma WindowEnv.add_key {i : String} {b key : SurfPos} {A : Warrant}
 
 lemma WindowEnv.add_value {i : String} {b x : SurfPos} {A : Warrant}
     (h : WindowEnv i b A) (ho : x.chars<:+i.toList) (hb : x.chars.length≤b.chars.length)
-    (hv : ExplicitValueSource i b x) : WindowEnv i b (add A (.explicitValue x)) := by
-  refine ⟨h.source.add ho,?_,?_,?_,?_,?_⟩
+    (hck : ColonKeyReady i (.explicitValue x)) (hv : ExplicitValueSource i b x) : WindowEnv i b (add A (.explicitValue x)) := by
+  refine ⟨h.source.add ho,?_,?_,?_,?_,?_,?_⟩
   · intro o' ha
     rcases ha with ha|rfl
     · exact h.ownerBound _ ha
     · exact hb
+  · intro o' ha hc
+    rcases ha with ha|rfl
+    · exact h.colonKey _ ha hc
+    · exact hck
   · intro k ha
     rcases ha with ha|he
     · exact h.keyBound k ha
@@ -196,7 +270,7 @@ lemma WindowEnv.add_value {i : String} {b x : SurfPos} {A : Warrant}
 
 lemma WindowEnv.release {i : String} {b : SurfPos} {A B : Warrant}
     (h : WindowEnv i b A) (ha : ∀ o, B o → A o) : WindowEnv i b B :=
-  ⟨h.source.release ha,fun o ho => h.ownerBound o (ha _ ho),fun k hk => h.keyBound k (ha _ hk),fun x hx => h.valueSource x (ha _ hx),fun x hx => h.rootAnchor x (ha _ hx),fun x hx => h.rootReady x (ha _ hx)⟩
+  ⟨h.source.release ha,fun o ho => h.ownerBound o (ha _ ho),fun o ho hc => h.colonKey o (ha _ ho) hc,fun k hk => h.keyBound k (ha _ hk),fun x hx => h.valueSource x (ha _ hx),fun x hx => h.rootAnchor x (ha _ hx),fun x hx => h.rootReady x (ha _ hx)⟩
 
 lemma next_scheduled_window {base : SurfPos} {floor : Nat} {i : String} {s : ScannerState} {A B : Warrant} {m n : Option SurfPos} {q r : SurfPos}
     (h : Schedule A B m n q r floor) (hb : AtBoundary i s A q) (hp : NativePhase i s m)

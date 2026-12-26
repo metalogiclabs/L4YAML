@@ -63,9 +63,10 @@ theorem previous_sibling_frame {i : String} {s : ScannerState} {A : Warrant}
     obtain ⟨n,hlin,_⟩ := scheduled_indented (A:=W) (floor:=q.col+1) hbody (.sequence d)
       (by simp [Owner.floor,hdcol]) (.sequence hl) (.sequence _) rfl (Nat.le_refl _) haCol hfollow none (ready_seed _)
     have hwin : WindowEnv i b W := by
-      refine ⟨?_,?_,?_,?_,?_,?_⟩
+      refine ⟨?_,?_,?_,?_,?_,?_,?_⟩
       · intro o ho; change o=.sequence d at ho; subst o; exact hdInput
       · intro o ho; change o=.sequence d at ho; subst o; exact hdBound
+      · intro o ho hh; change o=.sequence d at ho; subst o; cases hh
       · intro k hk; change Owner.explicitKey k=Owner.sequence d at hk; cases hk
       · intro k hk; change Owner.explicitValue k=Owner.sequence d at hk; cases hk
       · intro k hk; change Owner.root k=Owner.sequence d at hk; cases hk

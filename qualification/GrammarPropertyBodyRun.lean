@@ -67,7 +67,7 @@ theorem step_scheduled_key {floor : Nat} {target : Warrant} {docEnd : SurfPos} {
     obtain ⟨p,hp,hcorr,hd⟩ := actual_colon_receipt path hbc hl hc hs
     have hact := mode_prepare hmode hbc.depth hp hcorr hlin
     exact RCursor.block (m:=none) (run_original_implicit_colon path hbc hp hs hcorr hl hd hact hk)
-      (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed hd) htail (hash_colon (ad_corr hcorr) hl hc hd) ((glit_suffix hl).trans (hlin.suffix.trans hkeysrc)) (henv.add_nonkey ⟨hkeysrc,hlin.suffix.trans hkeysrc⟩ (mark_in_body hbc hpos hcolstop) (by intro k he; cases he) (by intro k he; cases he) (by intro k he; cases he))
+      (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed hd) htail (hash_colon (ad_corr hcorr) hl hc hd) ((glit_suffix hl).trans (hlin.suffix.trans hkeysrc)) (henv.add_nonkey ⟨hkeysrc,hlin.suffix.trans hkeysrc⟩ (mark_in_body hbc hpos hcolstop) (fun _ => colon_key_ready path hp hcorr hact.possible) (by intro k he; cases he) (by intro k he; cases he) (by intro k he; cases he))
   · have haStop := skipSep_stop (productive_sepStop (KeyProductive.source (A:=A) hprod))
     have hmode := mode_trivia hm (boundary_same_skip hb hba) hkey haStop
     have hrl := Nat.le_trans (Nat.le_trans htaille hclen) (key_suffix hrest).length_le
@@ -168,7 +168,7 @@ theorem step_scheduled_productive {floor : Nat} {target : Warrant} {docEnd : Sur
     subst c
     have hd := dispatch_dash hb.depth hp hs hc hq hblank
     exact RCursor.block (m:=none) (run_dash_atom path hb hp hs hc hl hd)
-      (L4YAML.Proofs.PreprocessIndentStable.scanBlockEntry_simpleKeyAllowed hd) htail (hash_dash (ad_corr hc) hl hblank hd) hrsub (henv.add_nonkey hinput (mark_in_body hb hpos (skipSep_stop (lit_sepStop hl (by decide)))) (by intro k he; cases he) (by intro k he; cases he) (by intro k he; cases he))
+      (L4YAML.Proofs.PreprocessIndentStable.scanBlockEntry_simpleKeyAllowed hd) htail (hash_dash (ad_corr hc) hl hblank hd) hrsub (henv.add_nonkey hinput (mark_in_body hb hpos (skipSep_stop (lit_sepStop hl (by decide)))) (by intro h; cases h) (by intro k he; cases he) (by intro k he; cases he) (by intro k he; cases he))
   | question hor hr hl hf hmap _ =>
     obtain ⟨p,c,hp,hc,hh⟩ := productive_native_landing path hb (.question hl hf) hs
     have hq : q.chars='?'::r.chars := by cases hl; rfl
@@ -186,14 +186,16 @@ theorem step_scheduled_productive {floor : Nat} {target : Warrant} {docEnd : Sur
   | explicitColon hor hr hl hf _ hlink _ =>
     obtain ⟨p,hp,hcorr,hd⟩ := actual_colon_receipt path hb hl hf hs
     have hready := phase_ready path hphase hr (by cases hl; simp)
+    have hact := mode_prepare (.fresh rfl hready) hb.depth hp hcorr (.refl _)
     exact RCursor.block (m:=none) (run_effective_direct_colon path hb hp hs hcorr hl hd (renewed_direct hb.depth hready hp hcorr)).1
-      (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed hd) htail (hash_colon (ad_corr hcorr) hl hf hd) hrsub (henv.add_value hinput (mark_in_body hb hpos (skipSep_stop (lit_sepStop hl (by decide)))) ⟨docEnd,s,p,A,m,r,hdoc,path,hp,hcorr,hb,hphase,hr,hl,
+      (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed hd) htail (hash_colon (ad_corr hcorr) hl hf hd) hrsub (henv.add_value hinput (mark_in_body hb hpos (skipSep_stop (lit_sepStop hl (by decide)))) (colon_key_ready path hp hcorr hact.possible) ⟨docEnd,s,p,A,m,r,hdoc,path,hp,hcorr,hb,hphase,hr,hl,
         henv.source,hlink,hf,henv.keyBound,Nat.le_trans hend (glit_suffix hl).length_le⟩)
   | emptyColon hor hr hl hf _ _ =>
     obtain ⟨p,hp,hcorr,hd⟩ := actual_colon_receipt path hb hl hf hs
     have hready := phase_ready path hphase hr (by cases hl; simp)
+    have hact := mode_prepare (.fresh rfl hready) hb.depth hp hcorr (.refl _)
     exact RCursor.block (m:=none) (run_effective_direct_colon path hb hp hs hcorr hl hd (renewed_direct hb.depth hready hp hcorr)).2
-      (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed hd) htail (hash_colon (ad_corr hcorr) hl hf hd) hrsub (henv.add_nonkey hinput (mark_in_body hb hpos (skipSep_stop (lit_sepStop hl (by decide)))) (by intro k he; cases he) (by intro k he; cases he) (by intro k he; cases he))
+      (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed hd) htail (hash_colon (ad_corr hcorr) hl hf hd) hrsub (henv.add_nonkey hinput (mark_in_body hb hpos (skipSep_stop (lit_sepStop hl (by decide)))) (fun _ => colon_key_ready path hp hcorr hact.possible) (by intro k he; cases he) (by intro k he; cases he) (by intro k he; cases he))
   | implicitPair hor hr hk hc hplan hl hmap hfloor =>
     have hready := phase_ready path hphase hr (by
       have hlen := (implicit_key_requirements hk).2.2
