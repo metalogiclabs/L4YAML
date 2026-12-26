@@ -237,6 +237,79 @@ theorem entry_cannot_bad_tab {i : String} {s : ScannerState} {A : Warrant} {q : 
     exact bad_before_spaces hb (by rwa [←hpi]) (.inr ⟨before,c,he,hn1,hn2⟩)
 
 #print axioms entry_cannot_bad_tab
+
+open L4YAML.Proofs.SurfaceSpan
+lemma span_no_break {a z : SurfPos} {c : Char} {r : List Char}
+    (h : KeyOneLine a z) (hc : L4YAML.CharPredicates.isLineBreakBool c = true)
+    (ha : c::r <:+ a.chars) (hz : z.chars <:+ r) : False := by
+  obtain ⟨P,hP⟩ := ha
+  obtain ⟨R,hR⟩ := hz
+  have ht : a.chars = (P ++ c::R) ++ z.chars := by rw [←hP,←hR]; simp
+  unfold KeyOneLine at h
+  rw [ht,List.length_append,show (P ++ c::R).length + z.chars.length - z.chars.length = (P ++ c::R).length by omega] at h
+  rw [List.take_append_of_le_length (by omega : (P ++ c::R).length ≤ (P ++ c::R).length),List.take_length] at h
+  have hmem : c ∈ P ++ c::R := by simp
+  have hbad := List.all_eq_true.mp h c hmem
+  rw [hc] at hbad; cases hbad
+
+lemma break_no_key {a z u v : SurfPos} (h : KeyOneLine a z)
+    (hu : u.chars <:+ a.chars) (hv : z.chars <:+ v.chars)
+    (hb : SBBreak u v) : False := by
+  cases hb with
+  | crLf r col => exact span_no_break h (c:='\r') rfl hu (hv.trans (List.suffix_cons '\n' _))
+  | cr r col => exact span_no_break h (c:='\r') rfl hu hv
+  | lf r col => exact span_no_break h (c:='\n') rfl hu hv
+
+
+
+/-- No failed tab check can occur within a same-line separator from a
+state that already consumed content. A recursive preprocessing step would
+have crossed a real break and contradict the original single-line span. -/
+theorem same_line_loop_no_tab {s : ScannerState} {q : SurfPos} {fuel : Nat} {e : ScanError}
+    (hc : ScannerSurfCorr s q) (hn : s.needIndentCheck=false)
+    (hl : KeyOneLine q (skipSep q)) :
+    skipToContentLoop s fuel≠.error e := by
+  intro he
+  cases fuel with
+  | zero => simp [skipToContentLoop] at he
+  | succ f =>
+    unfold skipToContentLoop at he
+    dsimp only [] at he
+    split at he
+    · rename_i er hw
+      unfold skipToContentWs at hw
+      simp [hn] at hw
+    · rename_i w hw
+      obtain ⟨a,hwhite,hca⟩ := skipToContentWs_ok_corr s q w hc hw
+      obtain ⟨b,hcomment,hcb,_⟩ := skipToContentComment_corr w a hca
+      split at he
+      · rename_i c hpeek
+        split at he
+        · rename_i hb
+          obtain ⟨z,hbreak,_,_⟩ := consumeNewline_break_prod _ b c hcb hpeek hb
+          have hskip := (gstar_sswhite_skip hwhite).trans (optText_comment_skip hcomment (.break _ _ hbreak))
+          have hsub : b.chars<:+q.chars := (gopt_suffix (fun _ _ h => scNbCommentText_suffix h) hcomment).trans
+            (L4YAML.Proofs.Serialization.TraceOf.ContentBridge.GStar_SSWhite_suffix hwhite)
+          have hz : (skipSep q).chars<:+z.chars := by
+            rw [hskip]
+            exact skip_suffix _ _ _
+          exact (break_no_key hl hsub hz hbreak).elim
+        · simp at he
+      · simp at he
+
+theorem same_line_preprocess_no_tab {s : ScannerState} {q : SurfPos} {l c : Nat}
+    (hc : ScannerSurfCorr s q) (hn : s.needIndentCheck=false)
+    (hl : KeyOneLine q (skipSep q)) :
+    scanNextToken_preprocess s≠.error (.tabInIndentation l c) := by
+  intro he
+  unfold scanNextToken_preprocess at he
+  cases h : skipToContent s with
+  | error e => exact same_line_loop_no_tab hc hn hl h
+  | ok w =>
+    simp only [bind,Except.bind,h] at he
+    repeat' split at he <;> simp_all [pure,Except.pure]
+
+#print axioms same_line_preprocess_no_tab
 #print axioms bad_preprocess
 #print axioms bad_ws
 end L4YAML.Tests.Guards.GrammarBadTabLanding

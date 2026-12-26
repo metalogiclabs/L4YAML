@@ -221,6 +221,47 @@ theorem bad_tab_triggers_top {i : String} {s : ScannerState} {start mid q : Surf
   exact lineTabLed_of_split (by rw [hws] at hpre; simpa [List.append_assoc] using hpre.symm)
     (by omega) hall (by rw [he]; simp [ht])
 
+
+lemma flow_prefix_whites {n : Nat} {a q : SurfPos} (h : SFlowLinePrefix n a q) :
+    GStar SSWhite a q := by
+  cases h with
+  | mk _ _ hi ho =>
+    exact GStar_trans (SIndent_gives_GStar_SSWhite hi) (L4YAML.Proofs.Acceptance.GOpt_sepInLine_to_gstar ho)
+
+/-- The stream-level grammar guard excludes a native bad tab on every
+comment-delimited separation, and on inline separation that begins at
+column zero. Only inline gaps already following real content remain for
+the actual scanner's needIndentCheck phase proof. -/
+theorem bad_tab_top_inline_frontier {i : String} {s : ScannerState} {start gap q : SurfPos}
+    (hin : s.input=i) (hs : start.chars<:+i.toList)
+    (hgap : gap.chars<:+start.chars) (htop : TopTabOk 0 start q)
+    (hsep : SSeparateLines 0 gap q) (hn : s.currentIndent<0)
+    (hb : BadTab s q) : 0<gap.col ∧ SSeparateInLine gap q := by
+  have hbad := hb.stream hn
+  cases hsep with
+  | inline _ h =>
+    refine ⟨?_,h⟩
+    by_cases hz : gap.col=0
+    · have hled := bad_tab_triggers_top hin hs hgap hz (whites_of_separateInLine h) hb
+      rw [htop rfl hled] at hbad
+      cases hbad
+    · omega
+  | commented _ _ hc hp =>
+    rename_i mid
+    have hline := sslcomments_atLine hc
+    have hz : mid.col=0 := by
+      rcases hline with he|he
+      · exact he
+      · have hsub := (GStar_SSWhite_suffix (flow_prefix_whites hp)).length_le
+        rw [he] at hsub
+        have hzero : q.chars.length=0 := by simpa using hsub
+        exact (hb.headNonempty (List.eq_nil_of_length_eq_zero hzero)).elim
+    have hled := bad_tab_triggers_top hin hs ((sslComments_suffix hc).trans hgap) hz
+      (flow_prefix_whites hp) hb
+    rw [htop rfl hled] at hbad
+    cases hbad
+
+#print axioms bad_tab_top_inline_frontier
 #print axioms bad_tab_triggers_top
 #print axioms custody_tab_floor
 #print axioms bad_tab_at_floor_false
