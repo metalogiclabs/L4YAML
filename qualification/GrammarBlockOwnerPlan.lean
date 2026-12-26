@@ -77,7 +77,7 @@ lemma owner_start_ge {o : Owner} {q : SurfPos} (h : OwnerStart o q) : o.floor≤
 
 inductive PrepStep (n : Nat) : SurfPos → SurfPos → Prop where
   | sep {c q r} : SSeparate n c q r → PrepStep n q r
-  | propertiesSep {c q m r ev} : TCNsProperties n c q m ev → SSeparate n c m r → PrepStep n q r
+  | propertiesSep {c d q m r ev} : TCNsProperties n c q m ev → SSeparate n d m r → PrepStep n q r
 
 def Custody (o : Owner) (q : SurfPos) : Prop :=
   ∃ s, OwnerStart o s ∧ GStar (PrepStep o.floor) s q

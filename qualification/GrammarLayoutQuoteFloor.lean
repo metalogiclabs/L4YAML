@@ -110,7 +110,7 @@ lemma productive_safe {i : String} {s p : ScannerState} {A B : Warrant} {m n : O
       exact fun e he => ⟨L4YAML.Tests.Guards.QuotedFloorWalk.dq_dispatch (ad_corr hcorr) hpk h hcol hfloor he, L4YAML.Tests.Guards.QuotedTabWalk.dq_dispatch (ad_corr hcorr) hpk h hcol hfloor he⟩
   | nodePlain _ _ h _ _ => exact (plain_not_quote (ctx:=.flowOut) h hh hc).elim
   | literal _ _ h _ | folded _ _ h _ => cases h; simp at hh; subst c; simp [QuoteChar] at hc
-  | dash _ _ h _ | question _ _ h _ | explicitColon _ _ h _ | emptyColon _ _ h _ => cases h; simp at hh; subst c; simp [QuoteChar] at hc
+  | dash _ _ h _ | question _ _ h _ | explicitColon _ _ h _ _ | emptyColon _ _ h _ _ => cases h; simp at hh; subst c; simp [QuoteChar] at hc
   | implicitPair _ _ hk hcol hplan hl =>
     rcases key_next (original_key_program hk hcol) hb (LineSpan.refl _) with ⟨hbc,hlin⟩|⟨a,b,hba,hlin,hkey,hrest⟩
     · have hstop := skipSep_stop (lit_sepStop hl (by decide))
@@ -160,13 +160,13 @@ lemma body_next_safe {i : String} {s p : ScannerState} {b e : SurfPos} {c : Char
     · exact .inr (productive_safe path hp hba hprod hc)
   | flow ht _ hl _ _ _ =>
     exact .inr (flow_safe path (by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega) hl hp hc)
-  | key hk hcolon hl hb hm hline hprog ht hhash hkeysrc henv =>
+  | key hk hcolon hl hb hm hline hprog ht hhash hkeysrc henv _ =>
     rcases key_next hprog hb hline with ⟨hbc,hlin⟩|⟨a,r,hba,hlin,hprod,hrest⟩
     · have hstop := skipSep_stop (lit_sepStop hl (by decide))
       have hh := prepared_head path hp hbc.aligned hstop (not_hash hc)
       cases hl; simp at hh; subst c; simp [QuoteChar] at hc
     · exact .inr (key_safe path hp hba hprod hc)
-  | keyFlow _ _ _ ht _ hLayout _ _ _ _ _ _ _ =>
+  | keyFlow _ _ _ ht _ hLayout _ _ _ _ _ _ _ _ =>
     exact .inr (flow_safe path (by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega) hLayout hp hc)
 
 lemma boundary_safe {i : String} {s p : ScannerState} {ready : Bool} {q f : SurfPos} {c : Char}

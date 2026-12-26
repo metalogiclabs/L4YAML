@@ -19,6 +19,8 @@ structure Origin (i : String) (k : SimpleKeyState) (key : SurfPos) : Prop where
   line : KeyAt i k key
   offset : CharsFromOffset i k.pos.offset key.chars
   column : k.pos.col=key.col
+  sourcePrefix : ∃ pre, i.toList=pre++key.chars ∧
+    listByteSize pre=k.pos.offset ∧ ColAt k.pos.col pre
 
 abbrev Active (s : ScannerState) (key : SurfPos) := Origin s.input s.simpleKey key
 def Held (s : ScannerState) (key : SurfPos) : Prop := Active s key ∧ s.simpleKeyAllowed=false
@@ -27,21 +29,23 @@ lemma origin_transport {i j : String} {k k' : SimpleKeyState} {key : SurfPos}
     (h : Origin i k key) (hi : j=i) (hp : k'.possible=k.possible) (hpos : k'.pos=k.pos) :
     Origin j k' key := by
   subst j
-  refine ⟨hp.trans h.possible,?_,?_,?_⟩
+  refine ⟨hp.trans h.possible,?_,?_,?_,?_⟩
   · obtain ⟨pre,hpre,hline,hcr⟩ := h.line
     exact ⟨pre,hpre,by rwa [hpos],hcr⟩
   · rw [hpos]; exact h.offset
   · rw [hpos]; exact h.column
+  · rw [hpos]; exact h.sourcePrefix
 
 lemma origin_at_cursor {p : ScannerState} {key : SurfPos}
     (hc : ScannerSurfCorr p key) (hpos : p.simpleKey.pos=p.currentPos)
     (hposs : p.simpleKey.possible=true) : Active p key := by
-  obtain ⟨pre,hpre,_⟩ := hc.input_prefix
+  obtain ⟨pre,hpre,hbytes⟩ := hc.input_prefix
   have h := hc.line_col pre hpre
-  refine ⟨hposs,⟨pre,hpre,?_,h.2.2.2.2.1⟩,?_,?_⟩
+  refine ⟨hposs,⟨pre,hpre,?_,h.2.2.2.2.1⟩,?_,?_,?_⟩
   · rw [hpos]; exact h.2.2.2.1.symm
   · rw [hpos]; exact hc.chars_from
   · rw [hpos]; exact hc.col_eq.symm
+  · exact ⟨pre,hpre,by simpa [hpos,ScannerState.currentPos] using hbytes,by simpa [hpos,ScannerState.currentPos] using h.2.2.2.2.2⟩
 
 theorem fresh_block_origin {s p : ScannerState} {key : SurfPos} {c : Char}
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : ScannerSurfCorr p key)

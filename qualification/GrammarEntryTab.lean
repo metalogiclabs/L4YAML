@@ -1,10 +1,12 @@
 import GrammarLayoutScheduleNative
+import GrammarEntryLineTab
 import L4YAML.Proofs.Coupling.TabIndentBridge
 open L4YAML L4YAML.Surface L4YAML.Scanner L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.SurfaceSpan L4YAML.Proofs.TabIndentBridge
 open L4YAML.Tests.Guards.GrammarBlockOwnerPlan L4YAML.Tests.Guards.GrammarBlockOwnerLicense
 open L4YAML.Tests.Guards.GrammarEntryOrigin L4YAML.Tests.Guards.GrammarLayoutScheduleNative
+open L4YAML.Tests.Guards.GrammarBlockKeyOrigin
 namespace L4YAML.Tests.Guards.GrammarEntryTab
 
 /-- The exact physical indentation run is bounded by the start of a line
@@ -146,5 +148,75 @@ theorem entry_no_tab {i : String} {A : Warrant} {p : ScannerState} {q : SurfPos}
     rw [←hbytes]
     exact tabLoop_spaces_false p.input _ _ _ _ hpre hend
 
+
+theorem entry_no_line_tab {i : String} {A : Warrant} {p : ScannerState} {q : SurfPos}
+    (hc : ScannerSurfCorr p q) (hin : p.input=i)
+    (hor : EntryOriginIn i A q) (hq : q.chars≠[]) : p.tabInLineIndent=false := by
+  obtain ⟨a,ho,ha,henv⟩ := hor
+  cases ho with
+  | line hline hi =>
+    rename_i n
+    obtain ⟨pre,hpre,hbytes,hcol⟩ := source_before hc hin ha hi
+    have hz : a.col=0 := by
+      rcases hline with h|h
+      · exact h
+      · exact (hq (by have he := indent_chars hi; rw [h] at he; simp at he; exact he.2)).elim
+    have hn : p.col=n := by rw [←hc.col_eq,sindent_col hi,hz]; simp
+    have hend : EndsNonWhite pre := line_before_spaces rfl (hn ▸ hcol)
+    unfold ScannerState.tabInLineIndent
+    rw [←hbytes]
+    exact L4YAML.Tests.Guards.GrammarEntryLineTab.lineTabLoop_spaces_false p.input _ _ _ _ hpre hend
+  | compact hown hstart hcomp hi =>
+    rename_i n
+    obtain ⟨pre,hpre,hbytes,hcol⟩ := source_before hc hin ha hi
+    obtain ⟨before,c,hc',hn1,hn2⟩ := compact_prefix henv hown hstart hcomp
+    have hsplit : i.toList=(pre++a.chars) := by
+      rw [←hin,indent_chars hi]; simpa [List.append_assoc] using hpre
+    have he : pre=before++[c] := List.append_cancel_right (by rw [←hsplit,hc',List.append_assoc]; rfl)
+    have hend : EndsNonWhite pre := .inr ⟨before,c,he,hn1,hn2⟩
+    unfold ScannerState.tabInLineIndent
+    rw [←hbytes]
+    exact L4YAML.Tests.Guards.GrammarEntryLineTab.lineTabLoop_spaces_false p.input _ _ _ _ hpre hend
+
+
+
+/-- A saved key is not a synthetic scanner state. Its original byte prefix
+and physical column are recorded at reservation, then transported unchanged.
+The same source entry witness is therefore sufficient for the exact saved
+offset checked at a later colon. -/
+theorem saved_origin_no_tab {i : String} {A : Warrant} {k : SimpleKeyState} {q : SurfPos}
+    (h : Origin i k q) (hor : EntryOriginIn i A q) (hq : q.chars≠[]) :
+    ScannerState.hasTabInPrecedingWhitespaceLoop i k.pos.offset k.pos.offset=false := by
+  obtain ⟨pre,hpre,hbytes,hcol⟩ := h.sourcePrefix
+  obtain ⟨a,ho,ha,henv⟩ := hor
+  cases ho with
+  | line hline hi =>
+    rename_i n
+    obtain ⟨before,hbefore⟩ := ha
+    have hs : i.toList=before++List.replicate n ' '++q.chars := by
+      rw [←hbefore,indent_chars hi,List.append_assoc]
+    have he : pre=before++List.replicate n ' ' := List.append_cancel_right (hpre.symm.trans hs)
+    have hz : a.col=0 := by
+      rcases hline with h0|h0
+      · exact h0
+      · exact (hq (by have hh := indent_chars hi; rw [h0] at hh; simp at hh; exact hh.2)).elim
+    have hn : k.pos.col=n := by rw [h.column,sindent_col hi,hz]; simp
+    have hend : EndsNonWhite before := line_before_spaces rfl (by simpa [he,hn] using hcol)
+    rw [←hbytes,he]
+    exact tabLoop_spaces_false i _ _ _ _ hs hend
+  | compact hown hstart hcomp hi =>
+    rename_i n
+    obtain ⟨before,hbefore⟩ := ha
+    have hs : i.toList=before++List.replicate n ' '++q.chars := by
+      rw [←hbefore,indent_chars hi,List.append_assoc]
+    have he : pre=before++List.replicate n ' ' := List.append_cancel_right (hpre.symm.trans hs)
+    obtain ⟨prior,c,hc,hn1,hn2⟩ := compact_prefix henv hown hstart hcomp
+    have hbefore' : before=prior++[c] := List.append_cancel_right (by rw [hbefore,hc,List.append_assoc]; rfl)
+    have hend : EndsNonWhite before := .inr ⟨prior,c,hbefore',hn1,hn2⟩
+    rw [←hbytes,he]
+    exact tabLoop_spaces_false i _ _ _ _ hs hend
+
+#print axioms saved_origin_no_tab
+#print axioms entry_no_line_tab
 #print axioms entry_no_tab
 end L4YAML.Tests.Guards.GrammarEntryTab
