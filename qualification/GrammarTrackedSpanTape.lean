@@ -20,56 +20,78 @@ def KeyHead (s : SurfPos) : Prop :=
   s.chars.head? = some '*' ∨ s.chars.head? = some '&' ∨ s.chars.head? = some '!' ∨
   ∃ c, FlowCtx c ∧ ContentHead c s
 
-inductive Tape : SurfPos → SurfPos → List Bool → List Bool → Role → Role →
-    List Bool → List Bool → List Origin → Nat → Prop where
-  | nil {s stack r ps floor} (hf : floor ≤ stack.length := by simp) : Tape s s stack stack r r ps ps [] floor
-  | atom {s m a b r u ps qs floor} : Fragment s m a b r u ps qs →
-      (ha : floor ≤ a.length := by simp) → (hb : floor ≤ b.length := by simp) → Tape s m a b r u ps qs [] floor
-  | append {s m f a b c r u v ps qs rs live floor} :
-      Tape s m a b r u ps qs live floor → Tape m f b c u v qs rs [] floor → Tape s f a c r v ps rs live floor
-  | pending {origin k f : SurfPos} {owner : List Bool} {u v w : Role}
-      {ps qs rs : List Bool} {floor : Nat} :
-      u = .fresh → owner ≠ [] → KeyHead origin → skipSep origin = origin → k.chars <:+ origin.chars → KeyOneLine origin k → GLit ':' k f →
-      Tape origin k owner owner u v ps qs [] owner.length →
-      Tape k f owner owner v w qs rs [] owner.length →
-      (hf : floor ≤ owner.length := by simp) → Tape origin f owner owner u w ps rs [] floor
-  | started {origin s k f : SurfPos} {stack owner : List Bool} {u v w : Role}
-      {ps qs rs : List Bool} {live : List Origin} {floor : Nat} :
-      owner ≠ [] → skipSep origin = origin → k.chars <:+ origin.chars → KeyOneLine origin k → GLit ':' k f →
-      Tape s k stack owner u v ps qs live owner.length →
-      Tape k f owner owner v w qs rs [] owner.length →
-      (hf : floor ≤ owner.length := by simp) → Tape s f stack owner u w ps rs (⟨owner.length,origin,k⟩::live) floor
+/-- An enclosing key body is quiet at its own collection depth; nested
+collections may have independent entry separators and value indicators. -/
+def QuietAt (floor : Nat) (a b : List Bool) (u v : Role) (ps qs : List Bool) : Prop :=
+  a.length = floor → a = b → ps = qs ∧ (v = .fresh → u = .fresh)
 
-lemma Tape.lower {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {ls : List Origin} {floor low : Nat}
-    (h : Tape s f a b u v ps qs ls floor) (hf : low ≤ floor) : Tape s f a b u v ps qs ls low := by
+inductive Tape : SurfPos → SurfPos → List Bool → List Bool → Role → Role →
+    List Bool → List Bool → List Origin → Nat → Bool → Prop where
+  | nil {s stack r ps floor lock} (hf : floor ≤ stack.length := by simp) : Tape s s stack stack r r ps ps [] floor lock
+  | atom {s m a b r u ps qs floor lock} : Fragment s m a b r u ps qs →
+      (ha : floor ≤ a.length := by simp) → (hb : floor ≤ b.length := by simp) →
+      (hq : lock = true → QuietAt floor a b r u ps qs := by simp [QuietAt]) → Tape s m a b r u ps qs [] floor lock
+  | append {s m f a b c r u v ps qs rs live floor lock} :
+      Tape s m a b r u ps qs live floor lock → Tape m f b c u v qs rs [] floor lock → Tape s f a c r v ps rs live floor lock
+  | pending {origin k f : SurfPos} {owner : List Bool} {u v w : Role}
+      {ps qs rs : List Bool} {floor : Nat} {lock : Bool} :
+      u = .fresh → owner ≠ [] → KeyHead origin → skipSep origin = origin → k.chars <:+ origin.chars → KeyOneLine origin k → GLit ':' k f →
+      Tape origin k owner owner u v ps qs [] owner.length true →
+      Tape k f owner owner v w qs rs [] owner.length false →
+      (hf : floor ≤ owner.length := by simp) → (hq : lock = true → floor < owner.length := by simp) →
+      Tape origin f owner owner u w ps rs [] floor lock
+  | started {origin s k f : SurfPos} {stack owner : List Bool} {u v w : Role}
+      {ps qs rs : List Bool} {live : List Origin} {floor : Nat} {lock : Bool} :
+      owner ≠ [] → skipSep origin = origin → k.chars <:+ origin.chars → KeyOneLine origin k → GLit ':' k f →
+      Tape s k stack owner u v ps qs live owner.length true →
+      Tape k f owner owner v w qs rs [] owner.length false →
+      (hf : floor ≤ owner.length := by simp) → (hq : lock = true → floor < owner.length := by simp) →
+      Tape s f stack owner u w ps rs (⟨owner.length,origin,k⟩::live) floor lock
+
+lemma Tape.lower {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {ls : List Origin} {floor low : Nat} {lock lock' : Bool}
+    (h : Tape s f a b u v ps qs ls floor lock) (hf : low ≤ floor)
+    (hq : lock' = true → lock = true ∨ low < floor) : Tape s f a b u v ps qs ls low lock' := by
   induction h with
   | nil h => exact .nil (Nat.le_trans hf h)
-  | atom h ha hb => exact .atom h (Nat.le_trans hf ha) (Nat.le_trans hf hb)
-  | append _ _ ih1 ih2 => exact .append (ih1 hf) (ih2 hf)
-  | pending hrole hne hkey h1 h2 h3 h4 hl hr hfloor _ _ => exact .pending hrole hne hkey h1 h2 h3 h4 hl hr (Nat.le_trans hf hfloor)
-  | started hne h1 h2 h3 h4 hl hr hfloor _ _ => exact .started hne h1 h2 h3 h4 hl hr (Nat.le_trans hf hfloor)
+  | atom h ha hb hq0 =>
+    refine .atom h (Nat.le_trans hf ha) (Nat.le_trans hf hb) ?_
+    intro hl heq hab
+    rcases hq hl with hlock | hlt
+    · exact hq0 hlock (by omega) hab
+    · omega
+  | append _ _ ih1 ih2 => exact .append (ih1 hf hq) (ih2 hf hq)
+  | pending hrole hne hkey h1 h2 h3 h4 hl hr hfloor hquiet _ _ =>
+    refine .pending hrole hne hkey h1 h2 h3 h4 hl hr (Nat.le_trans hf hfloor) ?_
+    intro he; rcases hq he with ht | ht
+    · exact Nat.lt_of_le_of_lt hf (hquiet ht)
+    · omega
+  | started hne h1 h2 h3 h4 hl hr hfloor hquiet _ _ =>
+    refine .started hne h1 h2 h3 h4 hl hr (Nat.le_trans hf hfloor) ?_
+    intro he; rcases hq he with ht | ht
+    · exact Nat.lt_of_le_of_lt hf (hquiet ht)
+    · omega
 
-lemma Tape.bounds {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {ls : List Origin} {floor : Nat}
-    (h : Tape s f a b u v ps qs ls floor) : floor ≤ a.length ∧ floor ≤ b.length := by
+lemma Tape.bounds {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {ls : List Origin} {floor : Nat} {lock : Bool}
+    (h : Tape s f a b u v ps qs ls floor lock) : floor ≤ a.length ∧ floor ≤ b.length := by
   induction h with
   | nil h => exact ⟨h,h⟩
-  | atom _ ha hb => exact ⟨ha,hb⟩
+  | atom _ ha hb _ => exact ⟨ha,hb⟩
   | append _ _ ih1 ih2 => exact ⟨ih1.1,ih2.2⟩
-  | pending _ _ _ _ _ _ _ _ _ hf _ _ => exact ⟨hf,hf⟩
-  | started _ _ _ _ _ _ _ hf ih _ => exact ⟨Nat.le_trans hf ih.1,hf⟩
+  | pending _ _ _ _ _ _ _ _ _ hf _ _ _ => exact ⟨hf,hf⟩
+  | started _ _ _ _ _ _ _ hf _ ih _ => exact ⟨Nat.le_trans hf ih.1,hf⟩
 
 /-- The source proof imposes each live owner's depth as a lower bound on
 its remaining key; every retained origin still carries the original span. -/
-theorem Tape.live_bounds {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {ls : List Origin} {floor : Nat}
-    (h : Tape s f a b u v ps qs ls floor) : ∀ n ∈ ls,
+theorem Tape.live_bounds {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {ls : List Origin} {floor : Nat} {lock : Bool}
+    (h : Tape s f a b u v ps qs ls floor lock) : ∀ n ∈ ls,
       floor ≤ n.depth ∧ 0 < n.depth ∧ n.depth ≤ a.length ∧ n.colon.chars.head? = some ':' ∧
       n.colon.chars <:+ n.start.chars ∧ KeyOneLine n.start n.colon := by
   induction h with
   | nil _ => simp
-  | atom _ _ _ => simp
+  | atom _ _ _ _ => simp
   | append _ _ ih1 _ => exact ih1
   | pending _ _ _ _ _ _ _ _ _ _ _ _ => simp
-  | @started origin s k f a b u v w ps qs rs live floor hne hhead hspan hline hcol hl hr hfloor ih1 ih2 =>
+  | @started origin s k f a b u v w ps qs rs live floor lock hne hhead hspan hline hcol hl hr hfloor hquiet ih1 ih2 =>
     intro n hn
     rcases List.mem_cons.mp hn with rfl | hn
     · refine ⟨hfloor,?_,hl.bounds.1,?_,hspan,hline⟩
@@ -81,7 +103,7 @@ theorem Tape.live_bounds {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {l
 abbrev Balanced (mode : Bool) (e : Effect) (pre post : Demand) (s m : SurfPos) :=
   ∀ stack, (!stack.isEmpty) = mode → ∀ before, Can mode pre before →
     ∀ p ps, Domain e p →
-    ∃ after q, Tape s m stack stack before after (p::ps) (q::ps) [] stack.length ∧ Can mode post after ∧ Rel e p q
+    ∃ after q, Tape s m stack stack before after (p::ps) (q::ps) [] stack.length (e == .quiet) ∧ Can mode post after ∧ Rel e p q
 
 lemma weaken {mode : Bool} {e : Effect} {P Q R S : Demand} {s m : SurfPos}
     (h : Balanced mode e P Q s m)
@@ -98,7 +120,9 @@ lemma seq {mode : Bool} {e₁ e₂ : Effect} {P Q R : Demand} {s m f : SurfPos}
   intro stack hm r hr p ps hd
   obtain ⟨u,q,hu,hqu,hrel⟩ := h stack hm r hr p ps (comp_domain_left _ _ _ hd)
   obtain ⟨v,t,hv,hsv,hrel'⟩ := h' stack hm u hqu q ps (comp_domain_right _ _ _ _ hd hrel)
-  exact ⟨v,t,.append hu hv,hsv,comp_rel _ _ _ _ _ hd hrel hrel'⟩
+  have hq : (comp e₁ e₂ == .quiet) = true → (e₁ == .quiet) = true ∧ (e₂ == .quiet) = true := by
+    cases e₁ <;> cases e₂ <;> decide
+  exact ⟨v,t,.append (hu.lower (Nat.le_refl _) (fun h => .inl (hq h).1)) (hv.lower (Nat.le_refl _) (fun h => .inl (hq h).2)),hsv,comp_rel _ _ _ _ _ hd hrel hrel'⟩
 
 /-- Composition of the original key grammar and the colon grammar records
 the exact original key-start witness; no scanner result is used. -/
@@ -122,7 +146,7 @@ lemma entryify {mode : Bool} {e : Effect} {P Q : Demand} {s m : SurfPos}
   have hp : p = false := hd
   subst p
   obtain ⟨v,q,hv,hsv,_⟩ := h stack hm r hr false ps he
-  exact ⟨v,q,hv,hsv,rfl⟩
+  exact ⟨v,q,hv.lower (Nat.le_refl _) (by intro h; contradiction),hsv,rfl⟩
 
 lemma oneSep {mode : Bool} {P : Demand} {s m : SurfPos} (h : Read mode s m .trivia) :
     Balanced mode .quiet P P s m := by
@@ -193,7 +217,7 @@ lemma surroundSeq {mode : Bool} {e : Effect} {s a b f : SurfPos} (l : GLit '[' s
     intro hnil
     have hz : mode = false := by simp [hnil] at hm; exact hm
     exact htrail hz (by cases r; simp)
-  exact ⟨.json,p,.append (.atom (.seqOpen l (hm.symm ▸ hbefore))) (.append (ha.lower (by simp)) (.atom (.seqClose r ht))),rfl,rfl⟩
+  exact ⟨.json,p,.append (.atom (.seqOpen l (hm.symm ▸ hbefore))) (.append (ha.lower (by simp) (fun _ => .inr (by simp))) (.atom (.seqClose r ht))),rfl,rfl⟩
 lemma surroundMap {mode : Bool} {e : Effect} {s a b f : SurfPos} (l : GLit '{' s a)
     (h : Balanced true e .fresh .any a b) (r : GLit '}' b f) (htrail : OuterEnd mode f)
     (he : Domain e false := by simp [Domain,comp]) :
@@ -204,7 +228,7 @@ lemma surroundMap {mode : Bool} {e : Effect} {s a b f : SurfPos} (l : GLit '{' s
     intro hnil
     have hz : mode = false := by simp [hnil] at hm; exact hm
     exact htrail hz (by cases r; simp)
-  exact ⟨.json,p,.append (.atom (.mapOpen l (hm.symm ▸ hbefore))) (.append (ha.lower (by simp)) (.atom (.mapClose r ht))),rfl,rfl⟩
+  exact ⟨.json,p,.append (.atom (.mapOpen l (hm.symm ▸ hbefore))) (.append (ha.lower (by simp) (fun _ => .inr (by simp))) (.atom (.mapClose r ht))),rfl,rfl⟩
 
 lemma optSep {mode : Bool} {P : Demand} {Q : SurfPos → SurfPos → Prop}
     (liftP : ∀ {s m}, Q s m → Balanced mode .quiet P P s m) {s m} (h : GOpt Q s m) :

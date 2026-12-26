@@ -196,6 +196,22 @@ lemma aligned_close_map {s p : ScannerState} {c : Char} {ks : Array (Option Surf
   have hl' := L4YAML.Proofs.ScannerFlowCollection.scanFlowMappingEnd_flowLevel_pos p (by omega)
   exact pop_alignment h hd (by rw [hl',hl]; exact hbound) hs (hl'.trans (by rw [hl])) (close_map hsize hpark)
 
+/-- Active reset is safe precisely when the original residual grammar has
+no live origin at that depth. Suspended keys retain their actual receipts. -/
+theorem aligned_reset {s t : ScannerState} {ks : Array (Option SurfPos)} {o : Option SurfPos}
+    {old new : List Origin} {q : SurfPos} {role : Role}
+    (h : Aligned s ks o old) (hd : Delta s.flowLevel q role old new)
+    (hbound : ∀ n ∈ new, n.depth < s.flowLevel)
+    (hl : t.flowLevel = s.flowLevel) (hk : t.simpleKeyStack = s.simpleKeyStack)
+    (he : t.explicitKeyStack = s.explicitKeyStack) (hi : t.input = s.input) : Aligned t ks none new := by
+  refine ⟨reset h.ledger hl hk he hi,?_,?_⟩
+  · intro n hn he
+    have := hbound n hn
+    omega
+  · intro n hn _
+    exact h.parked_next hd n hn (hbound n hn)
+
+#print axioms aligned_reset
 #print axioms aligned_close_seq
 #print axioms aligned_close_map
 #print axioms aligned_content
