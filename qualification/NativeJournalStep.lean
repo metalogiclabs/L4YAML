@@ -7,7 +7,7 @@ namespace L4YAML.Tests.Guards.NativeJournalStep
 
 /-- The anchor set is unaffected by cursor motion and lexical name collection. -/
 lemma advance_anchors (s : ScannerState) : s.advance.definedAnchors=s.definedAnchors := by
-  unfold ScannerState.advance
+  simp only [ScannerState.advance]
   repeat' split
   all_goals rfl
 
@@ -65,7 +65,7 @@ theorem anchor_extends {env : Env} {s t : ScannerState}
     Agrees {env with anchors := collectedName s :: env.anchors} t := by
   intro name
   rw [anchor_journal hd]
-  simp only [List.mem_cons,Array.toList_push,List.mem_append,List.mem_singleton]
+  simp only [List.mem_cons,Array.toList_push,List.mem_append,List.not_mem_nil,or_false]
   rw [ha name]
   exact or_comm
 
