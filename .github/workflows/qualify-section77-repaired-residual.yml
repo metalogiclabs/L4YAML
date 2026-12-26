@@ -1,0 +1,339 @@
+name: Requalify Section 7.7 after flow-comment scanner repair
+on:
+  push:
+    branches: [proof/qualified-section77-repaired-residual]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact original source and proof artifacts
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD
+          git diff --exit-code 84c6080f04d369d0fe23b7a35df74a371939c9ca HEAD -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
+          test "$(git hash-object qualification/BlockParserFloor.lean)" = f3fe6388f8dddadca059c350e61232b8146b9f53
+          test "$(git hash-object qualification/LineBoundClosure.lean)" = 165517064d8222b9a6411ef00411a015586f7daa
+          test "$(git hash-object qualification/TopDepthBasis.lean)" = c69ea28ffa34d036b8cea0a2cd00b4ed8b320fdd
+          test "$(git hash-object qualification/TopKeyTransport.lean)" = d119577baa4ee874ce14b383993b403bf5f4594a
+          test "$(git hash-object qualification/TopBlockClosure.lean)" = c228f27c01f829b2f7025811f0b0651b7a276bfe
+          test "$(git hash-object qualification/TokenLines.lean)" = 7dc7e7d145401d9702c21a794006bd16780c538d
+          test "$(git hash-object qualification/ParserFloor.lean)" = 0b1a5ce29d70c7d1623ad31f165e79935e33dd93
+          test "$(git hash-object qualification/DocumentRaised.lean)" = 4248e9bde9a320572b95a7bd91d9b9179113f1f1
+          test "$(git hash-object qualification/S0Closure.lean)" = 49ac320b5a254f81a8d89b83f94d8329f6a76dab
+          test "$(git hash-object qualification/EntrySiteClosure.lean)" = 8d4945e94fdafa560754e05f0b3b1c3f59d427df
+          test "$(git hash-object qualification/TrailingFrontier.lean)" = 494e728f9c7cc607a196c0f558d47906679979bd
+          test "$(git hash-object qualification/KeySiteCoordinateReduction.lean)" = 609a74872d8bc9a4a8e5a8ef0e139c2fd3259b7f
+          test "$(git hash-object qualification/FlowFollowGate.lean)" = 435f4f5ffab42796a6e0bebb5d3f9800b5336b14
+          test "$(git hash-object qualification/TypedFlowClosure.lean)" = 75ccb3312238f2c8d4c37c81fb99e53fd2033815
+          test "$(git hash-object qualification/FlowFollowTransport.lean)" = efb6569bfdb3dc833448f1372fa17ae37d0ae269
+          test "$(git hash-object qualification/AllBlockTop.lean)" = 9966e88ea244fe66aa54ef380c88a1236243cc4d
+          test "$(git hash-object qualification/FlowInterior.lean)" = 11f83d4b70382a89a0d5163beaeed4279e932ecd
+          test "$(git hash-object qualification/FlowLoopNoSeparator.lean)" = 2ea3cd4b7ae2aea36ff424c11702ee63caf75270
+          test "$(git hash-object qualification/DocumentProgress.lean)" = 06f0c3c52d86e2ef6f3660589a963e32672f9a9c
+          test "$(git hash-object qualification/InitialExpect.lean)" = 67306c0e82d32b3fd8da6226ae4d3ea14eedc3de
+          test "$(git hash-object qualification/FlowCloseReduction.lean)" = 177d6d412a07b0fa569467687dba4e7c8d17bded
+          test "$(git hash-object qualification/TypedStackSpan.lean)" = 3b2127e1b0e705a869351bc6f029cb7588c504f5
+          test "$(git hash-object qualification/FlowEndpointReduction.lean)" = 761e9c225b971d594959d69ff9d0bec572343fac
+          test "$(git hash-object qualification/TypedDepthBridge.lean)" = 9a47f3233ef3cda150edc0d488144a5e6daeb20c
+          test "$(git hash-object qualification/FlowCloserType.lean)" = d7e19171839a456a4c676aec24fa44fa2108433c
+          test "$(git hash-object qualification/FlowFloorPayer.lean)" = c8551200131f9ead2390bdcb1569171dbc3ed616
+          test "$(git hash-object qualification/FlowNodeEnd.lean)" = b473e8a4446d87df47cfd9aa0cc33cadcce3b214
+          test "$(git hash-object qualification/FlowAlphabet.lean)" = 5741abb10fc7a38a73e526642a5a5d896f94aa02
+          test "$(git hash-object qualification/FlowNodeFollower.lean)" = 3ccd8057142ff3f37e66ca418ffbeaab2ac5262a
+          test "$(git hash-object qualification/FlowPropertyLayout.lean)" = 56dd01dd4a8b070b67db5f6cf34af5cc69b71f4f
+          test "$(git hash-object qualification/FlowPropertyTransport.lean)" = d96bb6cb06b30d699d0c90cf0bdb79711e136d67
+          test "$(git hash-object qualification/FlowEntryReduction.lean)" = a70b864d30dc109168bec6de7ddc76df172e3a2b
+          test "$(git hash-object qualification/FlowKeyOrigin.lean)" = a1f5333ab36ca90644ba04a8b57199f1a74aa5de
+          test "$(git hash-object qualification/FlowKeyCarrier.lean)" = 779080f64b5c4ee72543727ac857553ca820961a
+          test "$(git hash-object qualification/FlowKeyPrevious.lean)" = 5568026737bd2c580f41d85837ab2ffad2cf3b2f
+          test "$(git hash-object qualification/FlowNodeNoKey.lean)" = 53a4fbc270e1021fbfad01beb7e677c8638385af
+          test "$(git hash-object qualification/FlowNodeSpan.lean)" = a685bf0590502b5166b0e8db156c7cfd7b8c854f
+          test "$(git hash-object qualification/FlowValueReduction.lean)" = ef5249ba5f0f5aa87d921b06d71bd5f85a08f980
+          test "$(git hash-object qualification/FlowValueWitness.lean)" = 312175bb281e6af5c55f0e06a4da6f9264a66f44
+          test "$(git hash-object qualification/BlockOpeningFollower.lean)" = b0fe32a25396cfdac23639a07e66cf0c65d65fa5
+          test "$(git hash-object qualification/ImplicitValueGate.lean)" = dc81ccecbb2e51fd00cf10325a5d13f1b0137df0
+          test "$(git hash-object qualification/FrozenBlockPrefix.lean)" = 7d16cb749ed2323525484df2f1ec495dc28344e4
+          test "$(git hash-object qualification/ValueProducerOrigin.lean)" = c41845c817ed007f5f7b2b8f93abad204b631cca
+          test "$(git hash-object qualification/ValueStampPersistence.lean)" = d6c0125961a4a9bd7d1693c34d69abeafe8fcc3f
+          test "$(git hash-object qualification/BlockStartOrigin.lean)" = fae2d19941eac1e2b0961983bbe147aa16cda18f
+          test "$(git hash-object qualification/PendingLineOrigin.lean)" = 24fff6ac7e37348ccde15c85978eadf334590f6d
+          test "$(git hash-object qualification/KeyProducerOrigin.lean)" = 4569000c9afd13b4b1e3a886e4c37a15e8ef6f12
+          test "$(git hash-object qualification/FrozenKeyPrefix.lean)" = d1684287ae0e94e5ab92e9a5ad653026661a463f
+          test "$(git hash-object qualification/BlockOwnerSpan.lean)" = c3c1a741d61053923dabc7cad90d17f004ab7451
+          test "$(git hash-object qualification/ValueOwnerReceipt.lean)" = 66ed6a33bcab3eb6d6582af52184a9ef5426f5f9
+          test "$(git hash-object qualification/PropertyProducerOrigin.lean)" = c6f7b9efae290ecd53e9add7d7dde0804485af33
+          test "$(git hash-object qualification/ScannerOrder.lean)" = 0659edb9e7ec6c76795e0985bd6838acf9e781fe
+          test "$(git hash-object qualification/PropertyIndentFloor.lean)" = 1c5927eb917731acafba9dadd68e1a3eaffecff6
+          test "$(git hash-object qualification/ExplicitLineClosure.lean)" = 5cb3d4f5dd343a0a37ad4c260a55dc32e97f7d62
+          test "$(git hash-object qualification/TopBlockPayer.lean)" = 246cba17cd57d129c9844ca25e0d2f15775c073d
+          test "$(git hash-object qualification/NarrowFrontier.lean)" = 9b31c119bc2f4af47fa36863ae0a4472d27f5efa
+          test "$(git hash-object qualification/PropertySiteFloor.lean)" = 20b693be58624e133da890e3ac28fb428bb57db4
+          test "$(git hash-object qualification/AtLevelPropertyGuard.lean)" = be7cd3a52139d763eba82322bdb558d0f09b2ba2
+          test "$(git hash-object qualification/PropertyOrder.lean)" = 40fdc0c989ce88648857949ca31c6e72fb16ff8c
+          test "$(git hash-object qualification/CrossedPropertyGuard.lean)" = b374496cf59f71a4b0d6f85b61ac9c6c05ee17f9
+          test "$(git hash-object qualification/DanglingContentRelay.lean)" = 51ca54a0fa5763d63e630f6757db1c014da4de32
+          test "$(git hash-object qualification/DanglingStepCases.lean)" = d97a545541133df70b4f3c96b4680e45e0a22f71
+          test "$(git hash-object qualification/PropertyReservation.lean)" = cd01319d9bb79dd45aedc1b5f881d2615a06b1f1
+          test "$(git hash-object qualification/CompletedDanglingColon.lean)" = 091b48b5a79930ce2ca38e455d037c428420575c
+          test "$(git hash-object qualification/DanglingFlowRelay.lean)" = 5fa5407ca351a28b04d4e6a66321de3a453de5b2
+          test "$(git hash-object qualification/ReservationMarks.lean)" = 7dcb36eaa66efec4989e5871ee3330c251d12e83
+          test "$(git hash-object qualification/CompletedParkFacts.lean)" = 86503b69306b1bc0ac33f9a49f259658a3db68dc
+          test "$(git hash-object qualification/CompletedGapRefutation.lean)" = c5a0fbc602a630f1b34f7973544b05559edaf249
+          test "$(git hash-object qualification/FlowGapRefutation.lean)" = 19b9bb0b276c40a72d23fd2cb879863419ef11f2
+          test "$(git hash-object qualification/PropertyParkRefutation.lean)" = f650a7799665fcad225098d5863bc3110bf50ba1
+          test "$(git hash-object qualification/FirstPropertyClosure.lean)" = e139d48d79a6858d87821dfdf1eb4af8555a4ba1
+          test "$(git hash-object qualification/SecondPropertyClosure.lean)" = 8296ce53d8ddb93100bca30098fec9cd7abf49e4
+          test "$(git hash-object qualification/RootBoundaryGuards.lean)" = 0a05dbde46404d47fdf1ed349532cb07d8af7c2e
+          test "$(git hash-object qualification/ShapeFrontierAll.lean)" = d13b282f2185f9eb3fe2801e5d9d0c8e89137eb1
+          test "$(git hash-object qualification/UniversalShape27.lean)" = b909937466b2e143ffbe0040a3a2f724f4f856e8
+          test "$(git hash-object qualification/FuelClosure.lean)" = f7123ccd45d4038026ade63763e43bc4eb0a4414
+          test "$(git hash-object qualification/AliasFrontier.lean)" = a61bb421788f807300498c3966130352c2ea6acf
+          test "$(git hash-object qualification/UniversalParserPaid.lean)" = c481a49b68584ba0ee02964471696a900077bf02
+          test "$(git hash-object qualification/BoundaryOnlyFrontier.lean)" = ba72a3c1031de97de1761f483dcd881b426a25eb
+          test "$(git hash-object qualification/BlockLoopStops.lean)" = 71d1268bbcce48c268470b5b897c88425a74a94e
+          test "$(git hash-object qualification/RootDepthBasis.lean)" = 7f90771aaf9430a89fdc112b2a40810b3f72359b
+          test "$(git hash-object qualification/RootBlockExit.lean)" = 514a01742867925c06e19b93c3f5a1130c4c96c4
+          test "$(git hash-object qualification/PreRootBlockEnd.lean)" = 90868dc691145614834e821a719bfaef32c07641
+          test "$(git hash-object qualification/DispatchRootEnd.lean)" = 23479d05278c43e6bfb1016198e55b495dd0873c
+          test "$(git hash-object qualification/RawRootBlockFollower.lean)" = c838dea2d2b12578d10d2398d84ee7a28155cfea
+          test "$(git hash-object qualification/FilteredRootBlockFollower.lean)" = 9c06e0f43e94bf00694360b09d3014bf76116f6f
+          test "$(git hash-object qualification/RootAtomNext.lean)" = a01036e9bd2ce9cde9c33b630d80645787a046a1
+          test "$(git hash-object qualification/LiveRootReservation.lean)" = 24f60cfee2725b8fd29f3ab4297596448ec498b7
+          test "$(git hash-object qualification/RootAtomColon.lean)" = c9a2e2a864022ea6f334c5e02027460e546435fc
+          test "$(git hash-object qualification/RootAtomProducer.lean)" = 33ed4202358c002e5ecef18998b61223e7111d65
+          test "$(git hash-object qualification/RootAtomTransition.lean)" = c3be52955cce67ec72100760aa036a116a0e07f8
+          test "$(git hash-object qualification/ActualBlockTopLanding.lean)" = 60da4872bb96a6d86bd230b12c6abc510a56810e
+          test "$(git hash-object qualification/ActualRearmedBodyMarker.lean)" = bee743187d203c1d8cbd55f6a367c09f5284313f
+          test "$(git hash-object qualification/ActualBlockLineStart.lean)" = dc2894403e0c40dbca67b29b8fa3e1170a658889
+          test "$(git hash-object qualification/ResolvedSiblingPair.lean)" = fe5e543e5390ee67d4ae954e0b68c88c295f3ae5
+          test "$(git hash-object qualification/ActualSiblingPair.lean)" = 142a2973cce53220e53f166c7d08d049bfb10b4f
+          test "$(git hash-object qualification/ActualPropertySibling.lean)" = 46676313a641aba69bd2d18a36ae269da9165818
+          test "$(git hash-object qualification/ActualFlowSibling.lean)" = b353fd129327e3f5a1f68cf23f8cf53c6c42dd80
+          test "$(git hash-object qualification/ActualIndicatorSibling.lean)" = 74c1ac7f7a41e73d866d7379e17056e46f6b5cde
+          test "$(git hash-object qualification/ActualAtomFollower.lean)" = 07996a0614d8005bf69dd4c5e2a12eb0267e3067
+          test "$(git hash-object qualification/ActualUnwindLanding.lean)" = 77501423bebe33d05ccfba37e75d3f0f7e912237
+          test "$(git hash-object qualification/ActualUnwindFollower.lean)" = be26fafe63e400815b90c70b917f24cf6a2f4973
+          test "$(git hash-object qualification/RawRootAtomFollower.lean)" = 530d77d310bb55c9f5dffe8eefbd354f40f1b5dd
+          test "$(git hash-object qualification/FilteredRootAtomFollower.lean)" = 460253416d046d95043e4b80124b99059ed659be
+          test "$(git hash-object qualification/RootAtomicParser.lean)" = a014cf0a12f3b4173515712d728ee14d01ee10d2
+          test "$(git hash-object qualification/RootIndicatorExclusion.lean)" = 7a2fd2f5685978fe6bbbcc6e1055bd601becfe85
+          test "$(git hash-object qualification/RootEntryDepth.lean)" = ee11b965b908281f72234ad93400c3769170e142
+          test "$(git hash-object qualification/ActualBlockOwner.lean)" = 9f281686dd4faaf19ced164f1c2eae4e78c6f9a4
+          test "$(git hash-object qualification/ActualIndentlessReceipt.lean)" = 366a7f06d8a6dcd1c43474c7a0cbd04bbc4bcb66
+          test "$(git hash-object qualification/ActualBalanceComposition.lean)" = e3f89187b5254e43cd5d40761136e95b1abfd74b
+          test "$(git hash-object qualification/ActualMappingChild.lean)" = 24b551796e5ae4d2be3237fda2cabea2c8fd235f
+          test "$(git hash-object qualification/ActualContentBalance.lean)" = 994a77f110fec8fb36df6f1d7b48de5649226fc6
+          test "$(git hash-object qualification/ActualMappingKey.lean)" = c2086a591dd581c23a6d35178d3e2ad3e75b7b01
+          test "$(git hash-object qualification/ActualMapFlag.lean)" = 89aeb037f7ef625455ff9be3b60ddf422397ff17
+          test "$(git hash-object qualification/ActualClosedSpan.lean)" = b2c9f2d9a31e06b5b5f1927715a3f50f16461a45
+          test "$(git hash-object qualification/ActualMapNodeClosure.lean)" = 7a49ad12fc47e1382546a74f14b11c1bd852c6a2
+          test "$(git hash-object qualification/RootSavedGap.lean)" = 35da3ed44d666286fa49346f098367d9fe96bc0f
+          test "$(git hash-object qualification/RootPropertyRun.lean)" = bff6ee650e180d9539942474b68868a40bf6df6c
+          test "$(git hash-object qualification/RootHeadDepth.lean)" = c3c250ac1fca2c3f28832a66e4584ff54157a4e5
+          test "$(git hash-object qualification/RawAliasOrigin.lean)" = d4410db2a41ba949e8c7950ddcdbfa3423df81a9
+          test "$(git hash-object qualification/RootAliasGuard.lean)" = f8a1023db27aab07706a873b78a049a0b4986347
+          test "$(git hash-object qualification/AliasColonContinuation.lean)" = 84c60125a4295b7c6bac629a61c31009bdcea3de
+          test "$(git hash-object qualification/AliasDispatchColon.lean)" = c1db213f6c945bb294d4ff55a44fd92cd0a1579e
+          test "$(git hash-object qualification/RootAliasDepth.lean)" = 33c0e2e13c82463743f3b1447b52e126bc0c2ab2
+          test "$(git hash-object qualification/RootAliasPredecessor.lean)" = 4af58f0df9bc6dabdaba83c30c9775f3e02a8d27
+          test "$(git hash-object qualification/RootPropertyParserDepth.lean)" = ec633289a9e4366654a081f6d745743a1a33dd21
+          test "$(git hash-object qualification/RootAliasClosure.lean)" = 225d39d6a9c0a9bdf64b9114ce82f0bdfb144f7c
+          test "$(git hash-object qualification/RootFlowEntryDepth.lean)" = d47d4a353ce02ef0ddafa3bf06e049a87294a806
+          test "$(git hash-object qualification/RootStreamStartUniqueness.lean)" = 57d181ae13f76efa7dfb1fd558cbd01cf78c71fb
+          test "$(git hash-object qualification/RootParserReduction.lean)" = c634774ef30322933681a31494292d185b75c43d
+          test "$(git hash-object qualification/RootBlockBalanceReduction.lean)" = 9b982f7b7530ed5e4745e86f05242343f8ae0d29
+          test "$(git hash-object qualification/ActualParserFrontier.lean)" = ea87bc3be246825d948a0ab6ff37ef3eabf6d711
+          test "$(git hash-object qualification/ActualChildProbe.lean)" = 18c11f6ce32ab5eb999674866db2e1ba14648d0b
+          test "$(git hash-object qualification/MapFlagProbe.lean)" = 1700285bb6086ade1bf33706d1a206eb34ae6c1e
+          test "$(git hash-object qualification/ActualPropertyFrontier.lean)" = 95a18bf5856d84582996600c602a77475aee5b9c
+          test "$(git hash-object qualification/PropertySeparationProbe.lean)" = b49203bb7510bc8ce1092d0282c716b9957ef3d4
+          test "$(git hash-object qualification/ActualAliasSeparation.lean)" = c339503bf09c1e8dca6c313a13756d974e6eb0db
+          test "$(git hash-object qualification/ActualTripleSeparation.lean)" = b3dadb32111490bd747b0be1bb8b408a53e7f5ae
+          test "$(git hash-object qualification/CompleteParserCensus.lean)" = 41e9a086b13c3fd92fbd91a4104985ecc91f2d70
+          test "$(git hash-object qualification/CompleteTraceParserCensus.lean)" = e20d2b81d1ae1765c2fd152f758b727e3a7eb322
+          test "$(git hash-object qualification/CloseKeyRoute.lean)" = d0916582417bba2a805b4a3af35473afff2ec995
+          test "$(git hash-object qualification/TraceIndicatorRoute.lean)" = 6254156d9bfecb9487c0e0aec517a50848446bb6
+          test "$(git hash-object qualification/IndicatorCounterexample.lean)" = 2b0a5eeab1cb5cdb9bb90690b20258f4a006e08e
+          test "$(git hash-object qualification/PropertySeqAtRoute.lean)" = 2b2a44917e90d6b98ebd2191ad723c0b142f1c1f
+          test "$(git hash-object qualification/PropertySequenceWitness.lean)" = 6988912cb0508024211f3e8758e1d291228bc930
+          test "$(git hash-object qualification/PropertyRouteCarrier.lean)" = 4d170a637890409935a93826b78c888ce64680bf
+          test "$(git hash-object qualification/RepairedTraceCut.lean)" = 6830e2cc72d2e3407b256aeba7e47a916f347422
+          test "$(git hash-object qualification/DoublePropertyWitness.lean)" = 01ee4510561f31c8c0ebcd199adc665ee17fefed
+          test "$(git hash-object qualification/PropertyOriginFold.lean)" = cdda540782458336047629bd9e8ef3b4c0893038
+          test "$(git hash-object qualification/IndicatorKindClosure.lean)" = 842552d070369afa1042f6ded0f5c6f289e63bb2
+          test "$(git hash-object qualification/PropertySingleOrigin.lean)" = 3f7553482cacd396cf9e0f930083f6860d32d0a5
+          test "$(git hash-object qualification/PropertyDoubleOrigin.lean)" = 1caba96045448e86346e6bd1e3349fbd8ee0284f
+          test "$(git hash-object qualification/CompactIndicatorWitness.lean)" = 07dd57f629c0c6aeaec7545ee5dc6abdbc367273
+          test "$(git hash-object qualification/ContentFrontierClosure.lean)" = 3bc7ee5fff04322396c0dd607d02e7ae3a2ada30
+          test "$(git hash-object qualification/AliasBoundedTransport.lean)" = 6284c96f9b3d6710895f700427cc93c3f0c9e367
+          test "$(git hash-object qualification/ContentComplete806.lean)" = f30746b0e76cc747f13c59d1a89970231ba13e17
+          test "$(git hash-object qualification/KeyDemandFrontier.lean)" = 4b70d1ac88eeb1df55a535929bb08c3059934b4c
+          test "$(git hash-object qualification/KeySeqGate.lean)" = 1092854c17f708aa19ac1b7489edb282ad7dab59
+          test "$(git hash-object qualification/KeyWhiteGate.lean)" = cace9af1767a2cf1fde9ac31da0500168041ba21
+          test "$(git hash-object qualification/FreshWhiteComplete.lean)" = 091cd53bba657fe53b485b501ff8fa1e73dc3a5b
+          test "$(git hash-object qualification/FinishedParkGate.lean)" = 385db2d94bae4bb96b6387a6b9aac5e3ff3855d6
+          test "$(git hash-object qualification/FlowMarkerGate.lean)" = de233230610b8cf83077ca735156df62ce3bb8e3
+          test "$(git hash-object qualification/FreshFlowComplete.lean)" = 19f4a0ffe64f1dbf96dbd9505eebe6a82f885823
+          test "$(git hash-object qualification/FutureKeyOrigin.lean)" = 54f921b4e5020b639e978f9bf705f4dd042c84f8
+          test "$(git hash-object qualification/InheritedPropertyGate.lean)" = fe3f60f17fc05031cdd4d198e0f10dafc4b2e68f
+          test "$(git hash-object qualification/InheritedRunComplete.lean)" = e1dcd221c6a7e30140ef1064ef920b6b51dea7b2
+          test "$(git hash-object qualification/KeyCloseComplete.lean)" = 631fa4f7d90d056498aefb8027e11d62fc877bde
+          test "$(git hash-object qualification/KeyAheadComplete.lean)" = 09161932ba4d2923fe8eb4bb875be57980c9d979
+          test "$(git hash-object qualification/KeyContentComplete.lean)" = b3d9eb633503b3bf351a95ff9fe8da9cda10497d
+          test "$(git hash-object qualification/CrossLineParentPropertyCorrected.lean)" = c4fdd038e09f1d2cbd8e9d2d67aadd38f2dd8358
+          test "$(git hash-object qualification/TraceColonRest.lean)" = 160255af9fc99d017ca8fbbee25fa3badb709134
+          test "$(git hash-object qualification/TraceSidesCensus.lean)" = 54a681f9857cc3c567e0e1a75a30a5ff3ea5a935
+          test "$(git hash-object qualification/landed-universal-trace.patch)" = 9ba0205d187fb3d9786dfa6ba4e4e5d6d1592b3f
+          test "$(git hash-object qualification/flow-plain-separator-candidate-v5-proof.patch)" = b1efef8d32d26a380ffd90ed94eed7d05289c596
+          git apply --check qualification/flow-plain-separator-candidate-v5-proof.patch
+          git apply qualification/flow-plain-separator-candidate-v5-proof.patch
+          git apply --check qualification/landed-universal-trace.patch
+          git apply qualification/landed-universal-trace.patch
+          test "$(git hash-object L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean)" = d6299d2ee32eeb272293a4975437e369c4bf2fcc
+          cp qualification/TraceColonRest.lean Tests/Guards/Proofs/TraceColonRest.lean
+          cp qualification/TraceSidesCensus.lean Tests/Guards/Proofs/TraceSidesCensus.lean
+          git diff --check
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl --retry 5 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          test -x "$HOME/.elan/bin/lake"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build original dependencies
+        run: lake build Tests.Guards.Proofs.PositionalStepAssembly Tests.Guards.Proofs.OwedHere Tests.Guards.Proofs.IffGapCensus L4YAML.Proofs.Scanner.DocStartLiveInv L4YAML.Proofs.Scanner.FlowReplay Tests.Guards.Proofs.OwedStart L4YAML.Proofs.Scanner.KeySlot Tests.Guards.Proofs.OwedAliasRest Tests.Guards.Proofs.DirectiveWithoutDocument Tests.Guards.Proofs.OwedFlowOpen Tests.Guards.Proofs.TraceSidesCensus Tests.Guards.Proofs.OwedStepSplit
+      - name: Verify actual unconditional trace theorem and axiom dependencies
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          for f in CloseKeyRoute TraceIndicatorRoute IndicatorCounterexample PropertySeqAtRoute PropertySequenceWitness PropertyRouteCarrier RepairedTraceCut PropertyOriginFold DoublePropertyWitness IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin CompactIndicatorWitness ContentFrontierClosure AliasBoundedTransport ContentComplete806 KeyDemandFrontier KeySeqGate KeyWhiteGate FreshWhiteComplete FinishedParkGate FlowMarkerGate FreshFlowComplete FutureKeyOrigin InheritedPropertyGate InheritedRunComplete KeyCloseComplete KeyAheadComplete KeyContentComplete CrossLineParentPropertyCorrected; do
+            if ! lean --root=qualification -o "qualification/$f.olean" "qualification/$f.lean" > "$f.log" 2>&1; then
+              cat "$f.log"
+              exit 1
+            fi
+            cat "$f.log"
+            ! grep -q sorryAx "$f.log"
+          done
+          grep -F "left_missing_kind_refuted' depends on axioms" IndicatorKindClosure.log
+          grep -F "right_indicator_residue_refuted' depends on axioms" IndicatorKindClosure.log
+          grep -F "single_property_origin' depends on axioms" PropertySingleOrigin.log
+          grep -F "double_property_origin' depends on axioms" PropertyDoubleOrigin.log
+          grep -F "property_origin_complete' depends on axioms" PropertyDoubleOrigin.log
+          grep -F "indicator_frontier_origin_closed' depends on axioms" PropertyDoubleOrigin.log
+          grep -F "traceAll_of_content_and_key' depends on axioms" PropertyDoubleOrigin.log
+          grep -F "trace_both_compact_controls' depends on axioms" CompactIndicatorWitness.log
+          grep -F "content_left_residue_refuted' depends on axioms" ContentFrontierClosure.log
+          grep -F "content_owed_only_alias' depends on axioms" ContentFrontierClosure.log
+          grep -F "content_rest_iff_alias' depends on axioms" ContentFrontierClosure.log
+          grep -F "traceAll_of_alias_and_key' depends on axioms" ContentFrontierClosure.log
+          grep -F "alias_on_prop_transport_actual' depends on axioms" ContentComplete806.log
+          grep -F "sideContentRest_complete_806' depends on axioms" ContentComplete806.log
+          grep -F "traceAll_of_key_only_806' depends on axioms" ContentComplete806.log
+          grep -F "content_demand_same_line' depends on axioms" KeyDemandFrontier.log
+          grep -F "close_demand_landing' depends on axioms" KeyDemandFrontier.log
+          grep -F "remaining_key_demand_iff_route' depends on axioms" KeyDemandFrontier.log
+          grep -F "traceAll_of_route_only' depends on axioms" KeyDemandFrontier.log
+          awk "/traceAll_of_key_only_806' depends on axioms:/{f=1; sub(/^.*depends on axioms: /,\"\")} f {print; if (/\\]/) exit}" ContentComplete806.log > prior.axioms
+          awk "/traceAll_of_route_only' depends on axioms:/{f=1; sub(/^.*depends on axioms: /,\"\")} f {print; if (/\\]/) exit}" KeyDemandFrontier.log > final.axioms
+          test -s prior.axioms
+          test -s final.axioms
+          diff -u prior.axioms final.axioms
+          grep -F "inherited_colon_no_seq_column' depends on axioms" KeySeqGate.log
+          grep -F "content_demand_route_reduced' depends on axioms" KeySeqGate.log
+          grep -F "close_demand_route_reduced' depends on axioms" KeySeqGate.log
+          grep -F "demanded_white_run_fresh' depends on axioms" KeyWhiteGate.log
+          grep -F "fresh_content_demand_not_owed' depends on axioms" FinishedParkGate.log
+          grep -F "fresh_content_key_carrier' depends on axioms" FinishedParkGate.log
+          grep -F "fresh_flow_open_not_owed' depends on axioms" FreshFlowComplete.log
+          grep -F "owed_close_not_fresh' depends on axioms" FreshFlowComplete.log
+          grep -F "future_fresh_property_clear' depends on axioms" FutureKeyOrigin.log
+          grep -F "inherited_prep_origin' depends on axioms" InheritedPropertyGate.log
+          grep -F "first_actual_clear' depends on axioms" CrossLineParentPropertyCorrected.log
+          grep -F "global_full_not_line_full' depends on axioms" CrossLineParentPropertyCorrected.log
+          grep -F "actual_trace' depends on axioms" CrossLineParentPropertyCorrected.log
+          grep -F "corrected_run_not_owed' depends on axioms" CrossLineParentPropertyCorrected.log
+          grep -F "future_property_clear' depends on axioms" InheritedRunComplete.log
+          grep -F "owed_close_refuted' depends on axioms" KeyCloseComplete.log
+          grep -F "owed_ahead_refuted' depends on axioms" KeyAheadComplete.log
+          grep -F "owed_content_refuted' depends on axioms" KeyContentComplete.log
+          grep -F "remaining_key_demand_all' depends on axioms" KeyContentComplete.log
+          grep -F "traceAll_universal' depends on axioms" KeyContentComplete.log
+          awk "/traceAll_universal' depends on axioms:/{f=1; sub(/^.*depends on axioms: /,\"\")} f {print; if (/\\]/) exit}" KeyContentComplete.log > universal.axioms
+          test -s universal.axioms
+          diff -u prior.axioms universal.axioms
+          printf '\nVerified: unconditional TraceAll; same exact 78 dependencies as prior conditional theorem.\n'
+
+      - name: Verify actual nested landing and resolved sibling key
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          for f in BlockParserFloor LineBoundClosure TopDepthBasis TopKeyTransport TopBlockClosure TokenLines ParserFloor DocumentRaised S0Closure EntrySiteClosure TrailingFrontier KeySiteCoordinateReduction FlowFollowGate TypedFlowClosure FlowFollowTransport AllBlockTop FlowInterior FlowLoopNoSeparator DocumentProgress InitialExpect FlowCloseReduction TypedStackSpan FlowEndpointReduction TypedDepthBridge FlowCloserType FlowFloorPayer FlowNodeEnd FlowAlphabet FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness BlockOpeningFollower ImplicitValueGate FrozenBlockPrefix ValueProducerOrigin ValueStampPersistence BlockStartOrigin PendingLineOrigin KeyProducerOrigin FrozenKeyPrefix BlockOwnerSpan ValueOwnerReceipt PropertyProducerOrigin ScannerOrder PropertyIndentFloor ExplicitLineClosure TopBlockPayer NarrowFrontier PropertySiteFloor AtLevelPropertyGuard PropertyOrder CrossedPropertyGuard DanglingContentRelay DanglingStepCases PropertyReservation CompletedDanglingColon DanglingFlowRelay ReservationMarks CompletedParkFacts CompletedGapRefutation FlowGapRefutation PropertyParkRefutation FirstPropertyClosure SecondPropertyClosure RootBoundaryGuards ShapeFrontierAll UniversalShape27 FuelClosure AliasFrontier UniversalParserPaid BoundaryOnlyFrontier BlockLoopStops RootDepthBasis RootBlockExit PreRootBlockEnd DispatchRootEnd RawRootBlockFollower FilteredRootBlockFollower RootAtomNext LiveRootReservation RootAtomColon RootAtomProducer RootAtomTransition ActualBlockTopLanding ActualRearmedBodyMarker ActualBlockLineStart ResolvedSiblingPair ActualSiblingPair ActualPropertySibling ActualFlowSibling ActualIndicatorSibling ActualAtomFollower ActualUnwindLanding ActualUnwindFollower RawRootAtomFollower FilteredRootAtomFollower RootAtomicParser RootIndicatorExclusion RootEntryDepth ActualBlockOwner ActualIndentlessReceipt ActualBalanceComposition ActualMappingChild ActualContentBalance ActualMappingKey ActualMapFlag ActualClosedSpan ActualMapNodeClosure RootSavedGap RootPropertyRun RootHeadDepth RawAliasOrigin RootAliasGuard AliasColonContinuation AliasDispatchColon RootAliasDepth RootAliasPredecessor RootPropertyParserDepth RootAliasClosure RootFlowEntryDepth RootStreamStartUniqueness RootParserReduction RootBlockBalanceReduction ActualParserFrontier ActualPropertyFrontier ActualAliasSeparation ActualTripleSeparation CompleteParserCensus CompleteTraceParserCensus Section77Residual Section77Exact; do
+            lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
+            if grep -E 'sorryAx|declaration uses .sorry.' "$f.log"; then exit 1; fi
+          done
+          grep -F "topLanding_actual' depends on axioms:" ActualBlockTopLanding.log
+          grep -F "unarmed_node_colon_actual' depends on axioms:" ActualBlockTopLanding.log
+          grep -F "rearmed_body_later_line_key' depends on axioms:" ActualRearmedBodyMarker.log
+          grep -F "no_mark_current_line_at_zero' depends on axioms:" ActualBlockLineStart.log
+          grep -F "rearmed_body_from_line_start_key' depends on axioms:" ActualBlockLineStart.log
+          grep -F "final_same_level_pair' depends on axioms:" ResolvedSiblingPair.log
+          grep -F "completed_gap_is_pair' depends on axioms:" ActualSiblingPair.log
+          grep -F "filtered_rearmed_body_follower' depends on axioms:" ActualSiblingPair.log
+          grep -F "actual_ordinary_sibling_follower' depends on axioms:" ActualSiblingPair.log
+          grep -F "actual_content_sibling_follower' depends on axioms:" ActualPropertySibling.log
+          grep -F "actual_flow_sibling_follower' depends on axioms:" ActualFlowSibling.log
+          grep -F "actual_dash_question_follower' depends on axioms:" ActualIndicatorSibling.log
+          grep -F "actual_rearmed_colon_follower' depends on axioms:" ActualIndicatorSibling.log
+          grep -F "actual_unarmed_colon_follower' depends on axioms:" ActualIndicatorSibling.log
+          grep -F "filtered_atom_follower_all' depends on axioms:" ActualAtomFollower.log
+          grep -F "unwind_landing' depends on axioms:" ActualUnwindLanding.log
+          grep -F "unwind_landing_no_mark' depends on axioms:" ActualUnwindLanding.log
+          grep -F "unwind_nonOffer' depends on axioms:" ActualUnwindLanding.log
+          grep -F "last_unwind_follower' depends on axioms:" ActualUnwindFollower.log
+          grep -F "filtered_blockEnd_follower_all' depends on axioms:" ActualUnwindFollower.log
+          grep -F "filtered_value_owner' depends on axioms:" ActualBlockOwner.log
+          grep -F "filtered_entry_receipt' depends on axioms:" ActualBlockOwner.log
+          grep -F "no_entry_after_closed_map_slot' depends on axioms:" ActualIndentlessReceipt.log
+          grep -F "nested_entry_gt' depends on axioms:" ActualIndentlessReceipt.log
+          grep -F "explicit_sequence_balance' depends on axioms:" ActualBalanceComposition.log
+          grep -F "implicit_sequence_balance' depends on axioms:" ActualBalanceComposition.log
+          grep -F "explicit_mapping_balance' depends on axioms:" ActualBalanceComposition.log
+          grep -F "root_balance_from_steps' depends on axioms:" ActualBalanceComposition.log
+          grep -F "value_entry_from_child' depends on axioms:" ActualMappingChild.log
+          grep -F "node_receipt' depends on axioms:" ActualContentBalance.log
+          grep -F "content_receipt' depends on axioms:" ActualContentBalance.log
+          grep -F "mapping_step_from_child' depends on axioms:" ActualMappingKey.log
+          grep -F "key_entry_from_child' depends on axioms:" ActualMappingKey.log
+          grep -F "children_from_empty_head' depends on axioms:" ActualMapNodeClosure.log
+          grep -F "filtered_value_flag_closed' depends on axioms:" ActualMapFlag.log
+          grep -F "completed_span_no_entry' depends on axioms:" ActualClosedSpan.log
+          grep -F "last_two_from_empty_head' depends on axioms:" ActualParserFrontier.log
+          grep -F "empty_head_from_property_separation' depends on axioms:" ActualPropertyFrontier.log
+          grep -F "last_two_from_property_separation' depends on axioms:" ActualPropertyFrontier.log
+          grep -F "filtered_no_prop_alias' depends on axioms:" ActualAliasSeparation.log
+          grep -F "actual_last_two' depends on axioms:" ActualTripleSeparation.log
+          grep -F "leaves=97 paid=62 open=35 refuted=0 scans=13/47 shape=49/49 trace=0/1" CompleteParserCensus.log
+          grep -F "leaves=97 paid=63 open=34 refuted=0 scans=13/47 shape=49/49 trace=1/1" CompleteTraceParserCensus.log
+          grep -F "exact_scanner_target" Section77Exact.log
+          grep -F "exact_remaining_target" Section77Exact.log
+          grep -F "exact_failure_target" Section77Exact.log
+      - name: Native child and map flag discriminating checks
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          lean --run qualification/ActualChildProbe.lean | tee ActualChildProbe.log
+          grep -Fx 'inputs=200000 scanned=15635 checks=62575 successes=62575 refuters=0' ActualChildProbe.log
+          lean --run qualification/MapFlagProbe.lean | tee MapFlagProbe.log
+          grep -Fx 'inputs=200000 scanned=15635 checks=48326 successes=48326 refuters=0' MapFlagProbe.log
+          lean --run qualification/PropertySeparationProbe.lean | tee PropertySeparationProbe.log
+          grep -Fx 'inputs=300000 scanned=23241 checks=13445 successes=13445 refuters=0' PropertySeparationProbe.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alias-property-proof
+          path: "*.log"
