@@ -1,0 +1,401 @@
+import GrammarRoleTape
+open L4YAML L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
+open L4YAML.Tests.Guards.GrammarContextTape (inside inside_inFlowCtx)
+open L4YAML.Tests.Guards.GrammarRoleTape
+open L4YAML.Tests.Guards.GrammarFlowFollowTape (FlowGuard)
+namespace L4YAML.Tests.Guards.GrammarRoleGrammar
+
+/-- Only positive-column boundaries can be the end of a tag or quoted node.
+At such a boundary the original derivation must have excluded a longer lexical
+token. The tape records that evidence instead of re-guessing maximality. -/
+def SafeEnd (p : SurfPos) : Prop := 0 < p.col → TagStop p ∧ NotQuote p
+
+lemma safeSepHead {s : SurfPos} (h : SepHead s) : SafeEnd s := by
+  intro hc
+  refine ⟨sepHead_tagStop h,?_⟩
+  intro r col he
+  cases he
+  simp [SepHead] at h
+
+lemma safeEndShape {s : SurfPos} (h : EndShape s) : SafeEnd s := by
+  intro hc
+  rcases h with hz | hn
+  · omega
+  · obtain ⟨cs,k⟩ := s
+    cases cs with
+    | nil => exact ⟨by simp [TagStop],by intro r col h; cases h⟩
+    | cons x r =>
+      have hbad : x ≠ '!' ∧ x ≠ '<' ∧ x ≠ '\'' := by
+        refine ⟨?_,?_,?_⟩ <;> intro hx <;> subst x <;> exact hn _ (GChar.mk _ _ _ (by decide))
+      exact ⟨⟨hbad.1,hbad.2.1⟩,by intro r' k' he; cases he; exact hbad.2.2 rfl⟩
+
+lemma safeSep {n c s m} (h : SSeparate n c s m) : SafeEnd s :=
+  fun hc => safeSepHead (sep_sepHead h hc) hc
+
+lemma safeComments {s m} (h : SSLComments s m) : SafeEnd s :=
+  fun hc => by
+    rcases sslComments_shape' h with ⟨_, hz⟩ | he
+    · omega
+    · exact safeSepHead he hc
+
+lemma safeInline {s m} (h : SSeparateInLine s m) : SafeEnd s :=
+  safeSep (n:=0) (c:=.blockKey) h
+
+lemma safeIndent {n s m} (h : SIndent n s m) (hs : SafeEnd m) : SafeEnd s := by
+  cases h with
+  | zero => exact hs
+  | succ => exact safeSepHead (by simp [SepHead])
+
+lemma safeOptSep {n c s m} (h : GOpt (SSeparate n c) s m) (hm : SafeEnd m) : SafeEnd s := by
+  cases h with
+  | none => exact hm
+  | some _ h => exact safeSep h
+
+lemma safeOptInline {s m} (h : GOpt SSeparateInLine s m) (hm : SafeEnd m) : SafeEnd s := by
+  cases h with
+  | none => exact hm
+  | some _ h => exact safeInline h
+
+lemma safeLiteral {ch : Char} {s m} (h : GLit ch s m)
+    (hc : ch ≠ '!' ∧ ch ≠ '<' ∧ ch ≠ '\'') : SafeEnd s := by
+  cases h
+  intro _
+  refine ⟨⟨hc.1,hc.2.1⟩,?_⟩
+  intro r col he
+  cases he
+  exact hc.2.2 rfl
+
+lemma safeDash {s m} (h : GLit '-' s m) : SafeEnd s := safeLiteral h (by decide)
+lemma safeQuestion {s m} (h : GLit '?' s m) : SafeEnd s := safeLiteral h (by decide)
+lemma safeColon {s m} (h : GLit ':' s m) : SafeEnd s := safeLiteral h (by decide)
+lemma safeComma {s m} (h : GLit ',' s m) : SafeEnd s := safeLiteral h (by decide)
+lemma safeSeqClose {s m} (h : GLit ']' s m) : SafeEnd s := safeLiteral h (by decide)
+lemma safeMapClose {s m} (h : GLit '}' s m) : SafeEnd s := safeLiteral h (by decide)
+lemma safeBlockLiteral' {n s m} (h : SCLLiteral n s m) : SafeEnd s := by
+  cases h
+  intro _
+  exact ⟨by simp [TagStop], by intro r k he; cases he⟩
+
+lemma safeBlockFolded {n s m} (h : SCLFolded n s m) : SafeEnd s := by
+  cases h
+  intro _
+  exact ⟨by simp [TagStop], by intro r k he; cases he⟩
+
+lemma safeBlockNode {n c s m e} (h : TBlockNode n c s m e) : SafeEnd m := safeEndShape (endNode h)
+lemma safeBlockIndented {n c s m e} (h : TBlockIndented n c s m e) : SafeEnd m := safeEndShape (endIndented h)
+lemma safeBlockMapEntry {n s m e} (h : TBlockMapEntry n s m e) : SafeEnd m := safeEndShape (endMapEntry h)
+lemma safeBlockSeqEntries {n s m e} (h : TBlockSeqEntries n s m e) : SafeEnd m := safeEndShape (endSeqEntries h)
+lemma safeBlockMapEntries {n s m e} (h : TBlockMapEntries n s m e) : SafeEnd m := safeEndShape (endMapEntries h)
+lemma safeCompactSeq {n s m e} (h : TCompactSeq n s m e) : SafeEnd m := safeEndShape (endCompactSeq h)
+lemma safeCompactMap {n s m e} (h : TCompactMap n s m e) : SafeEnd m := safeEndShape (endCompactMap h)
+
+lemma safeTag {s m : SurfPos} (h : SCNsTagProperty s m) (hm : SafeEnd m) : TagStop m :=
+  (hm (by have := tag_col h; omega)).1
+
+lemma safeSingle {n c s m} (h : SCSingleQuoted n c s m) (hm : SafeEnd m) : NotQuote m :=
+  (hm (by cases h; cases ‹GLit '\'' _ m›; simp)).2
+
+macro "safe_boundary" : tactic => `(tactic|
+  first
+    | assumption
+    | exact safeSep (by assumption)
+    | exact safeComments (by assumption)
+    | exact safeInline (by assumption)
+    | exact safeDash (by assumption)
+    | exact safeQuestion (by assumption)
+    | exact safeColon (by assumption)
+    | exact safeComma (by assumption)
+    | exact safeSeqClose (by assumption)
+    | exact safeMapClose (by assumption)
+    | exact safeBlockLiteral' (by assumption)
+    | exact safeBlockFolded (by assumption)
+    | exact safeBlockNode (by assumption)
+    | exact safeBlockIndented (by assumption)
+    | exact safeBlockMapEntry (by assumption)
+    | exact safeBlockSeqEntries (by assumption)
+    | exact safeBlockMapEntries (by assumption)
+    | exact safeCompactSeq (by assumption)
+    | exact safeCompactMap (by assumption)
+    | solve_by_elim (maxDepth := 4) [safeOptSep,safeOptInline,safeIndent,safeDash,safeQuestion,safeColon,safeComma,safeSeqClose,safeMapClose,safeComments,safeSep,safeBlockLiteral',safeBlockFolded,safeBlockNode,safeBlockIndented,safeBlockMapEntry,safeBlockSeqEntries,safeBlockMapEntries,safeCompactSeq,safeCompactMap])
+
+
+lemma props {n c s m ev} (h : TCNsProperties n c s m ev) (hm : SafeEnd m) :
+    Balanced (inside c) .starter .mid s m := by
+  cases h with
+  | tagFirst _ _ _ _ _ h1 h2 =>
+    cases h2 with
+    | none => exact oneProp (.tag h1.1 (safeTag h1.1 hm))
+    | some _ _ _ hu =>
+      cases hu with
+      | mk _ _ _ _ _ hs ha =>
+        exact seq (oneProp (.tag h1.1 (safeTag h1.1 (safeSep hs.1))))
+          (seq (oneSep (P:=.mid) (.sep hs.1))
+            (weaken (R:=.mid) (S:=.mid) (oneProp (.anchor ha.1))))
+  | anchorFirst _ _ _ _ _ h1 h2 =>
+    cases h2 with
+    | none => exact oneProp (.anchor h1.1)
+    | some _ _ _ hu =>
+      cases hu with
+      | mk _ _ _ _ _ hs ht =>
+        exact seq (oneProp (.anchor h1.1))
+          (seq (oneSep (P:=.mid) (.sep hs.1))
+            (weaken (R:=.mid) (S:=.mid) (oneProp (.tag ht.1 (safeTag ht.1 hm)))))
+
+lemma sepProps {n c s m ev} (h : TOpt (TSeq (Lift (SSeparate n c)) (TCNsProperties n c)) s m ev)
+    (hm : SafeEnd m) : Balanced false .any .any s m := by
+  cases h with
+  | none => exact empty
+  | some _ _ _ hu => cases hu with
+    | mk _ _ _ _ _ hs hp =>
+      -- Block grammar properties can carry a context parameter not describing
+      -- the enclosing flow stack. Both property shapes are also legal outside.
+      cases hp with
+      | tagFirst _ _ _ _ _ h1 h2 =>
+        cases h2 with
+        | none => exact seq (oneSep (P:=.any) (.sep hs.1)) (bcast (oneProp (.tag h1.1 (safeTag h1.1 hm))))
+        | some _ _ _ hu =>
+          cases hu with
+          | mk _ _ _ _ _ hs2 ha => exact seq (oneSep (P:=.any) (.sep hs.1)) (seq (bcast (oneProp (.tag h1.1 (safeTag h1.1 (safeSep hs2.1)))))
+                (seq (oneSep (P:=.any) (.sep hs2.1)) (bcast (oneProp (.anchor ha.1)))))
+      | anchorFirst _ _ _ _ _ h1 h2 =>
+        cases h2 with
+        | none => exact seq (oneSep (P:=.any) (.sep hs.1)) (bcast (oneProp (.anchor h1.1)))
+        | some _ _ _ hu =>
+          cases hu with
+          | mk _ _ _ _ _ hs2 ht => exact seq (oneSep (P:=.any) (.sep hs.1)) (seq (bcast (oneProp (.anchor h1.1)))
+                (seq (oneSep (P:=.any) (.sep hs2.1)) (bcast (oneProp (.tag ht.1 (safeTag ht.1 hm))))))
+
+lemma propsSep {n c s m ev} (h : TOpt (TSeq (TCNsProperties n c) (Lift (SSeparate n c))) s m ev) :
+    Balanced false .any .any s m := by
+  cases h with
+  | none => exact empty
+  | some _ _ _ hu => cases hu with
+    | mk _ _ _ _ _ hp hs =>
+      cases hp with
+      | tagFirst _ _ _ _ _ h1 h2 =>
+        cases h2 with
+        | none => exact seq (bcast (oneProp (.tag h1.1 (safeTag h1.1 (safeSep hs.1))))) (oneSep (P:=.any) (.sep hs.1))
+        | some _ _ _ hu => cases hu with
+          | mk _ _ _ _ _ hs2 ha => exact seq (seq (bcast (oneProp (.tag h1.1 (safeTag h1.1 (safeSep hs2.1)))))
+                (seq (oneSep (P:=.any) (.sep hs2.1)) (bcast (oneProp (.anchor ha.1))))) (oneSep (P:=.any) (.sep hs.1))
+      | anchorFirst _ _ _ _ _ h1 h2 =>
+        cases h2 with
+        | none => exact seq (bcast (oneProp (.anchor h1.1))) (oneSep (P:=.any) (.sep hs.1))
+        | some _ _ _ hu => cases hu with
+          | mk _ _ _ _ _ hs2 ht => exact seq (seq (bcast (oneProp (.anchor h1.1)))
+                (seq (oneSep (P:=.any) (.sep hs2.1)) (bcast (oneProp (.tag ht.1 (safeTag ht.1 (safeSep hs.1))))))) (oneSep (P:=.any) (.sep hs.1))
+lemma colon_follow_at {n : Nat} {c : YamlContext} {s m f : SurfPos} {ev : List Event}
+    (h : GLit ':' s m) (ht : Tail n c m f ev) (hf : EFollow n c f) :
+    ColonFollow m.chars := by
+  obtain ⟨rest,k,_,hm,hcf⟩ := colon_follow h ht hf
+  rw [hm]
+  exact hcf
+
+mutual
+lemma tBlockNodeTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} : TBlockNode n c s m ev → SafeEnd m → Balanced false .any .any s m
+  | .blockLiteral _ _ _ _ _ _ _ h0 h1 _ h3 h4, hm => seq (oneSep (P:=.any) (.sep h0)) (seq (propsSep h1) (bcast (oneOutside (.literal h3 h4))))
+  | .blockFolded _ _ _ _ _ _ _ h0 h1 _ h3 h4, hm => seq (oneSep (P:=.any) (.sep h0)) (seq (propsSep h1) (bcast (oneOutside (.folded h3 h4))))
+  | .blockSeq _ _ _ _ _ _ _ _ _ h0 h1 h2, hm => seq (sepProps h0 (by safe_boundary)) (seq (oneSep (P:=.any) (.comments h1)) (tBlockSeqEntriesTape h2 (by safe_boundary)))
+  | .blockMap _ _ _ _ _ _ _ _ _ h0 h1 h2, hm => seq (sepProps h0 (by safe_boundary)) (seq (oneSep (P:=.any) (.comments h1)) (tBlockMapEntriesTape h2 (by safe_boundary)))
+  | .flowInBlock _ _ _ _ _ _ _ h0 _ h2 h3, hm => seq (oneSep (P:=.any) (.sep h0)) (seq (bcast (tFlowNodeTape h2 (by safe_boundary) (by simp [inside]))) (oneSep (P:=.any) (.comments h3)))
+  | .emptyNode _ _ _ _ h0, hm => oneSep (P:=.any) (.comments h0)
+
+lemma tBlockIndentedTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} : TBlockIndented n c s m ev → SafeEnd m → Balanced false .any .any s m
+  | .compactSeq _ _ _ _ _ _ _ h0 h1, hm => seq (oneSep (P:=.any) (.indent h0)) (tCompactSeqTape h1 (by safe_boundary))
+  | .compactMap _ _ _ _ _ _ _ h0 h1, hm => seq (oneSep (P:=.any) (.indent h0)) (tCompactMapTape h1 (by safe_boundary))
+  | .node _ _ _ _ _ h0, hm => tBlockNodeTape h0 (by safe_boundary)
+  | .empty _ _ _ _ h0, hm => oneSep (P:=.any) (.comments h0)
+
+lemma tBlockSeqEntriesTape {n : Nat} {s m : SurfPos} {ev : List Event} : TBlockSeqEntries n s m ev → SafeEnd m → Balanced false .any .any s m
+  | .single _ _ _ _ _ _ _ h0 h1 _ h3, hm => seq (oneSep (P:=.any) (.indent h0)) (seq (bcast (oneDash (.dash h1))) (tBlockIndentedTape h3 (by safe_boundary)))
+  | .cons _ _ _ _ _ _ _ _ h0 h1 _ h3 h4, hm => seq (oneSep (P:=.any) (.indent h0)) (seq (bcast (oneDash (.dash h1))) (seq (tBlockIndentedTape h3 (by safe_boundary)) (tBlockSeqEntriesTape h4 (by safe_boundary))))
+
+lemma tBlockMapEntryTape {n : Nat} {s m : SurfPos} {ev : List Event} : TBlockMapEntry n s m ev → SafeEnd m → Balanced false .any .any s m
+  | .explicit _ _ _ _ _ _ _ _ _ h0 _ h2 h3 h4 _ h6, hm => seq (bcast (oneQuestionBlock (.question h0))) (seq (tBlockIndentedTape h2 (by safe_boundary)) (seq (oneSep (P:=.any) (.indent h3)) (seq (bcast (oneColon (.colon h4 (Or.inl rfl)))) (tBlockIndentedTape h6 (by safe_boundary)))))
+  | .explicitEmpty _ _ _ _ _ h0 _ h2, hm => seq (bcast (oneQuestionBlock (.question h0))) (tBlockIndentedTape h2 (by safe_boundary))
+  | .implicitKeyNode _ _ _ _ _ _ _ h0 h1 h2, hm => seq (tImplicitKeyTape h0 (by safe_boundary)) (seq (bcast (oneColon (.colon h1 (Or.inl rfl)))) (tBlockNodeTape h2 (by safe_boundary)))
+  | .implicitKeyEmpty _ _ _ _ _ _ h0 h1 h2, hm => seq (tImplicitKeyTape h0 (by safe_boundary)) (seq (bcast (oneColon (.colon h1 (Or.inl rfl)))) (oneSep (P:=.any) (.comments h2)))
+  | .emptyKeyNode _ _ _ _ _ h0 h1, hm => seq (bcast (oneColon (.colon h0 (Or.inl rfl)))) (tBlockNodeTape h1 (by safe_boundary))
+  | .emptyKeyEmpty _ _ _ _ h0 h1, hm => seq (bcast (oneColon (.colon h0 (Or.inl rfl)))) (oneSep (P:=.any) (.comments h1))
+
+lemma tBlockMapEntriesTape {n : Nat} {s m : SurfPos} {ev : List Event} : TBlockMapEntries n s m ev → SafeEnd m → Balanced false .any .any s m
+  | .single _ _ _ _ _ h0 h1, hm => seq (oneSep (P:=.any) (.indent h0)) (tBlockMapEntryTape h1 (by safe_boundary))
+  | .cons _ _ _ _ _ _ _ h0 h1 _ h3, hm => seq (oneSep (P:=.any) (.indent h0)) (seq (tBlockMapEntryTape h1 (by safe_boundary)) (tBlockMapEntriesTape h3 (by safe_boundary)))
+
+lemma tCompactSeqTape {n : Nat} {s m : SurfPos} {ev : List Event} : TCompactSeq n s m ev → SafeEnd m → Balanced false .any .any s m
+  | .mk _ _ _ _ _ _ _ h0 _ h2 h3, hm => seq (bcast (oneDash (.dash h0))) (seq (tBlockIndentedTape h2 (by safe_boundary)) (tCompactSeqTailTape h3 (by safe_boundary)))
+
+lemma tCompactSeqTailTape {n : Nat} {s m : SurfPos} {ev : List Event} : TCompactSeqTail n s m ev → SafeEnd m → Balanced false .any .any s m
+  | .nil _ _, hm => empty
+  | .cons _ _ _ _ _ _ _ _ h0 h1 _ h3 h4, hm => seq (oneSep (P:=.any) (.indent h0)) (seq (bcast (oneDash (.dash h1))) (seq (tBlockIndentedTape h3 (by safe_boundary)) (tCompactSeqTailTape h4 (by safe_boundary))))
+
+lemma tCompactMapTape {n : Nat} {s m : SurfPos} {ev : List Event} : TCompactMap n s m ev → SafeEnd m → Balanced false .any .any s m
+  | .mk _ _ _ _ _ _ h0 h1, hm => seq (tBlockMapEntryTape h0 (by safe_boundary)) (tCompactMapTailTape h1 (by safe_boundary))
+
+lemma tCompactMapTailTape {n : Nat} {s m : SurfPos} {ev : List Event} : TCompactMapTail n s m ev → SafeEnd m → Balanced false .any .any s m
+  | .nil _ _, hm => empty
+  | .cons _ _ _ _ _ _ _ h0 _ h2 h3, hm => seq (oneSep (P:=.any) (.indent h0)) (seq (tBlockMapEntryTape h2 (by safe_boundary)) (tCompactMapTailTape h3 (by safe_boundary)))
+
+lemma tImplicitKeyTape {s m : SurfPos} {ev : List Event} : TImplicitKey s m ev → SafeEnd m → Balanced false .any .any s m
+  | .jsonKey _ _ _ _ h0 h1, hm => seq (bcast (tFlowNodeTape h0 (by safe_boundary) (by simp [inside]))) (optSep (P:=.any) (fun h => oneSep (.inlineSep h)) h1)
+  | .yamlKey _ _ _ h0 h1, hm => seq (bcast (onePlain (.plain h0 rfl (by simp [FlowGuard,inside])))) (optSep (P:=.any) (fun h => oneSep (.inlineSep h)) h1)
+
+lemma tFlowNodeTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} : TFlowNode n c s m ev → SafeEnd m → (inside c = true → FStop n c m) → Balanced (inside c) .starter .node s m
+  | .alias _ _ _ _ _ h0, hm, hf => onePlain (.alias h0.1)
+  | .content _ _ _ _ _ h0, hm, hf => tFlowContentTape h0 (by safe_boundary) hf
+  | .propsContent _ _ _ _ _ _ _ _ h0 h1 _ h3, hm, hf => seq (props h0 (by safe_boundary)) (seq (oneSep (P:=.mid) (.sep h1)) (weaken (R:=.mid) (S:=.node) (tFlowContentTape h3 (by safe_boundary) hf)))
+  | .propsEmpty _ _ _ _ _ h0, hm, hf => weaken (R:=.starter) (S:=.node) (props h0 (by safe_boundary))
+
+lemma tFlowContentTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} : TFlowContent n c s m ev → SafeEnd m → (inside c = true → FStop n c m) → Balanced (inside c) .starter .node s m
+  | .plain _ _ _ _ h0, hm, hf => onePlain (.plain h0 rfl (hf))
+  | .flowSeq _ _ _ _ _ h0, hm, hf => weaken (R:=.starter) (S:=.node) (tFlowSequenceTape h0 (by safe_boundary))
+  | .flowMap _ _ _ _ _ h0, hm, hf => weaken (R:=.starter) (S:=.node) (tFlowMappingTape h0 (by safe_boundary))
+  | .singleQ _ _ _ _ h0, hm, hf => weaken (R:=.starter) (S:=.node) (oneJson (.quotedSingle h0 (safeSingle h0 (by safe_boundary))))
+  | .doubleQ _ _ _ _ h0, hm, hf => weaken (R:=.starter) (S:=.node) (oneJson (.quotedDouble h0))
+
+lemma tCFlowJsonContentTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} : TCFlowJsonContent n c s m ev → SafeEnd m → Balanced (inside c) .starter .json s m
+  | .flowSeq _ _ _ _ _ h0, hm => tFlowSequenceTape h0 (by safe_boundary)
+  | .flowMap _ _ _ _ _ h0, hm => tFlowMappingTape h0 (by safe_boundary)
+  | .singleQ _ _ _ _ h0, hm => oneJson (.quotedSingle h0 (safeSingle h0 (by safe_boundary)))
+  | .doubleQ _ _ _ _ h0, hm => oneJson (.quotedDouble h0)
+
+lemma tCFlowJsonNodeTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} : TCFlowJsonNode n c s m ev → SafeEnd m → Balanced (inside c) .starter .json s m
+  | .content _ _ _ _ _ h0, hm => tCFlowJsonContentTape h0 (by safe_boundary)
+  | .propsContent _ _ _ _ _ _ _ _ h0 h1 h2, hm => seq (props h0 (by safe_boundary)) (seq (oneSep (P:=.mid) (.sep h1)) (weaken (R:=.mid) (S:=.json) (tCFlowJsonContentTape h2 (by safe_boundary))))
+
+lemma tFlowSequenceTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} : TFlowSequence n c s m ev → SafeEnd m → Balanced (inside c) .starter .json s m
+  | .empty _ _ _ _ _ _ h0 h1 h2, hm => surroundSeq h0 (weaken (R:=.fresh) (S:=.any) (optSep (P:=.fresh) (fun h => oneSep (.sep h)) h1)) h2
+  | .nonempty _ _ _ _ _ _ _ _ h0 h1 h2 h3, hm => surroundSeq h0 (seq (optSep (P:=.fresh) (fun h => oneSep (.sep h)) h1) (tFlowSeqEntriesTape (inside_inFlowCtx _) h2 (by safe_boundary) (litStop_of_lit h3 (by simp)))) h3
+
+lemma tFlowSeqEntriesTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} (hctx : inside c = true) : TFlowSeqEntries n c s m ev → SafeEnd m → EStop m → Balanced true .fresh .any s m
+  | .single _ _ _ _ _ _ h0 h1, hm, hf => weaken (R:=.fresh) (S:=.any) (seq (tFlowSeqEntryTape hctx h0 (by safe_boundary) ⟨_,h1,hf⟩) (optSep (P:=.node) (fun h => oneSep (.sep h)) h1))
+  | .consMore _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4, hm, hf => seq (tFlowSeqEntryTape hctx h0 (safeOptSep h1 (safeComma h2)) ⟨_,h1,litStop_of_lit h2 (by simp)⟩) (seq (optSep (P:=.node) (fun h => oneSep (.sep h)) h1) (seq (oneComma (.comma h2)) (seq (optSep (P:=.fresh) (fun h => oneSep (.sep h)) h3) (tFlowSeqEntriesTape hctx h4 (by safe_boundary) hf))))
+  | .consEnd _ _ _ _ _ _ _ _ h0 h1 h2 h3, hm, hf => weaken (R:=.fresh) (S:=.any) (seq (tFlowSeqEntryTape hctx h0 (safeOptSep h1 (safeComma h2)) ⟨_,h1,litStop_of_lit h2 (by simp)⟩) (seq (optSep (P:=.node) (fun h => oneSep (.sep h)) h1) (seq (oneComma (.comma h2)) (optSep (P:=.fresh) (fun h => oneSep (.sep h)) h3))))
+
+lemma tFlowSeqEntryTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} (hctx : inside c = true) : TFlowSeqEntry n c s m ev → SafeEnd m → EFollow n c m → Balanced true .fresh .node s m
+  | .node _ _ _ _ _ h0, hm, hf => weaken (R:=.fresh) (S:=.node) (flowcast hctx (tFlowNodeTape h0 (by safe_boundary) (fun _ => efollow_fstop hf)))
+  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 _ h3 h4 h5, hm, hf => seq (weaken (R:=.fresh) (S:=.node) (flowcast hctx (tFlowNodeTape h0 (safeOptSep h1 (safeColon h3)) (fun _ => key_fstop h1 h3 (Or.inr ⟨_,h4,h5⟩) hf)))) (seq (optSep (P:=.node) (fun h => oneSep (.sep h)) h1) (seq (weaken (R:=.node) (S:=.mid) (oneColon (.colon h3 (Or.inr (colon_follow_at h3 (Or.inr ⟨_,h4,h5⟩) hf))))) (seq (oneSep (P:=.mid) (.sep h4)) (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h5 (by safe_boundary) (fun _ => efollow_fstop hf)))))))
+  | .pairEmpty _ _ _ _ _ _ _ h0 h1 _ h3, hm, hf => weaken (R:=.fresh) (S:=.node) (seq (weaken (R:=.fresh) (S:=.node) (flowcast hctx (tFlowNodeTape h0 (safeOptSep h1 (safeColon h3)) (fun _ => key_fstop h1 h3 (Or.inl ⟨rfl,rfl⟩) hf)))) (seq (optSep (P:=.node) (fun h => oneSep (.sep h)) h1) (weaken (R:=.node) (S:=.mid) (oneColon (.colon h3 (Or.inr (colon_follow_at h3 (Or.inl ⟨rfl,rfl⟩) hf)))))))
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 _ h3 h4 h5, hm, hf => seq (weaken (R:=.fresh) (S:=.json) (flowcast hctx (tCFlowJsonNodeTape h0 (safeOptSep h1 (safeColon h3))))) (seq (optSep (P:=.json) (fun h => oneSep (.sep h)) h1) (seq (oneGluedColon (.gluedColon h3)) (seq (optSep (P:=.mid) (fun h => oneSep (.sep h)) h4) (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h5 (by safe_boundary) (fun _ => efollow_fstop hf)))))))
+  | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6, hm, hf => seq (oneQuestion (.question h0)) (seq (oneSep (P:=.mid) (.sep h1)) (seq (weaken (R:=.mid) (S:=.json) (flowcast hctx (tCFlowJsonNodeTape h2 (safeOptSep h3 (safeColon h4))))) (seq (optSep (P:=.json) (fun h => oneSep (.sep h)) h3) (seq (oneGluedColon (.gluedColon h4)) (seq (optSep (P:=.mid) (fun h => oneSep (.sep h)) h5) (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h6 (by safe_boundary) (fun _ => efollow_fstop hf)))))))))
+  | .explicitPairValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6, hm, hf => seq (oneQuestion (.question h0)) (seq (oneSep (P:=.mid) (.sep h1)) (seq (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h2 (safeOptSep h3 (safeColon h4)) (fun _ => key_fstop h3 h4 (Or.inr ⟨_,h5,h6⟩) hf)))) (seq (optSep (P:=.node) (fun h => oneSep (.sep h)) h3) (seq (weaken (R:=.node) (S:=.mid) (oneColon (.colon h4 (Or.inr (colon_follow_at h4 (Or.inr ⟨_,h5,h6⟩) hf))))) (seq (oneSep (P:=.mid) (.sep h5)) (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h6 (by safe_boundary) (fun _ => efollow_fstop hf)))))))))
+  | .explicitPairEmpty _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4, hm, hf => weaken (R:=.fresh) (S:=.node) (seq (oneQuestion (.question h0)) (seq (oneSep (P:=.mid) (.sep h1)) (seq (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h2 (safeOptSep h3 (safeColon h4)) (fun _ => key_fstop h3 h4 (Or.inl ⟨rfl,rfl⟩) hf)))) (seq (optSep (P:=.node) (fun h => oneSep (.sep h)) h3) (weaken (R:=.node) (S:=.mid) (oneColon (.colon h4 (Or.inr (colon_follow_at h4 (Or.inl ⟨rfl,rfl⟩) hf)))))))))
+  | .explicitPairKeyOnly _ _ _ _ _ _ _ h0 h1 h2, hm, hf => seq (oneQuestion (.question h0)) (seq (oneSep (P:=.mid) (.sep h1)) (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h2 (by safe_boundary) (fun _ => efollow_fstop hf)))))
+  | .explicitPairEmptyNodes _ _ _ _ _ h0 h1, hm, hf => weaken (R:=.fresh) (S:=.node) (seq (oneQuestion (.question h0)) (oneSep (P:=.mid) (.sep h1)))
+  | .emptyKeyValue _ _ _ _ _ _ _ h0 h1 h2, hm, hf => seq (weaken (R:=.fresh) (S:=.mid) (oneColon (.colon h0 (Or.inr (colon_follow_at h0 (Or.inr ⟨_,h1,h2⟩) hf))))) (seq (oneSep (P:=.mid) (.sep h1)) (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h2 (by safe_boundary) (fun _ => efollow_fstop hf)))))
+  | .emptyKeyEmpty _ _ _ _ h0, hm, hf => weaken (R:=.fresh) (S:=.node) (weaken (R:=.fresh) (S:=.mid) (oneColon (.colon h0 (Or.inr (colon_follow_at h0 (Or.inl ⟨rfl,rfl⟩) hf)))))
+  | .explicitEmptyKeyValue _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4, hm, hf => seq (oneQuestion (.question h0)) (seq (oneSep (P:=.mid) (.sep h1)) (seq (weaken (R:=.mid) (S:=.mid) (oneColon (.colon h2 (Or.inr (colon_follow_at h2 (Or.inr ⟨_,h3,h4⟩) hf))))) (seq (oneSep (P:=.mid) (.sep h3)) (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h4 (by safe_boundary) (fun _ => efollow_fstop hf)))))))
+  | .explicitEmptyKeyEmpty _ _ _ _ _ _ h0 h1 h2, hm, hf => weaken (R:=.fresh) (S:=.node) (seq (oneQuestion (.question h0)) (seq (oneSep (P:=.mid) (.sep h1)) (weaken (R:=.mid) (S:=.mid) (oneColon (.colon h2 (Or.inr (colon_follow_at h2 (Or.inl ⟨rfl,rfl⟩) hf)))))))
+
+lemma tFlowMappingTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} : TFlowMapping n c s m ev → SafeEnd m → Balanced (inside c) .starter .json s m
+  | .empty _ _ _ _ _ _ h0 h1 h2, hm => surroundMap h0 (weaken (R:=.fresh) (S:=.any) (optSep (P:=.fresh) (fun h => oneSep (.sep h)) h1)) h2
+  | .nonempty _ _ _ _ _ _ _ _ h0 h1 h2 h3, hm => surroundMap h0 (seq (optSep (P:=.fresh) (fun h => oneSep (.sep h)) h1) (tFlowMapEntriesTape (inside_inFlowCtx _) h2 (by safe_boundary) (litStop_of_lit h3 (by simp)))) h3
+
+lemma tFlowMapEntriesTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} (hctx : inside c = true) : TFlowMapEntries n c s m ev → SafeEnd m → EStop m → Balanced true .fresh .any s m
+  | .single _ _ _ _ _ _ h0 h1, hm, hf => weaken (R:=.fresh) (S:=.any) (seq (tFlowMapEntryTape hctx h0 (by safe_boundary) ⟨_,h1,hf⟩) (optSep (P:=.node) (fun h => oneSep (.sep h)) h1))
+  | .consMore _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4, hm, hf => seq (tFlowMapEntryTape hctx h0 (safeOptSep h1 (safeComma h2)) ⟨_,h1,litStop_of_lit h2 (by simp)⟩) (seq (optSep (P:=.node) (fun h => oneSep (.sep h)) h1) (seq (oneComma (.comma h2)) (seq (optSep (P:=.fresh) (fun h => oneSep (.sep h)) h3) (tFlowMapEntriesTape hctx h4 (by safe_boundary) hf))))
+  | .consEnd _ _ _ _ _ _ _ _ h0 h1 h2 h3, hm, hf => weaken (R:=.fresh) (S:=.any) (seq (tFlowMapEntryTape hctx h0 (safeOptSep h1 (safeComma h2)) ⟨_,h1,litStop_of_lit h2 (by simp)⟩) (seq (optSep (P:=.node) (fun h => oneSep (.sep h)) h1) (seq (oneComma (.comma h2)) (optSep (P:=.fresh) (fun h => oneSep (.sep h)) h3))))
+
+lemma tFlowMapEntryTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} (hctx : inside c = true) : TFlowMapEntry n c s m ev → SafeEnd m → EFollow n c m → Balanced true .fresh .node s m
+  | .explicitValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6, hm, hf => seq (oneQuestion (.question h0)) (seq (oneSep (P:=.mid) (.sep h1)) (seq (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h2 (safeOptSep h3 (safeColon h4)) (fun _ => key_fstop h3 h4 (Or.inr ⟨_,h5,h6⟩) hf)))) (seq (optSep (P:=.node) (fun h => oneSep (.sep h)) h3) (seq (weaken (R:=.node) (S:=.mid) (oneColon (.colon h4 (Or.inr (colon_follow_at h4 (Or.inr ⟨_,h5,h6⟩) hf))))) (seq (oneSep (P:=.mid) (.sep h5)) (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h6 (by safe_boundary) (fun _ => efollow_fstop hf)))))))))
+  | .explicitEmpty _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4, hm, hf => weaken (R:=.fresh) (S:=.node) (seq (oneQuestion (.question h0)) (seq (oneSep (P:=.mid) (.sep h1)) (seq (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h2 (safeOptSep h3 (safeColon h4)) (fun _ => key_fstop h3 h4 (Or.inl ⟨rfl,rfl⟩) hf)))) (seq (optSep (P:=.node) (fun h => oneSep (.sep h)) h3) (weaken (R:=.node) (S:=.mid) (oneColon (.colon h4 (Or.inr (colon_follow_at h4 (Or.inl ⟨rfl,rfl⟩) hf)))))))))
+  | .explicitKeyOnly _ _ _ _ _ _ _ h0 h1 h2, hm, hf => seq (oneQuestion (.question h0)) (seq (oneSep (P:=.mid) (.sep h1)) (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h2 (by safe_boundary) (fun _ => efollow_fstop hf)))))
+  | .implicitValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4, hm, hf => seq (weaken (R:=.fresh) (S:=.node) (flowcast hctx (tFlowNodeTape h0 (safeOptSep h1 (safeColon h2)) (fun _ => key_fstop h1 h2 (Or.inr ⟨_,h3,h4⟩) hf)))) (seq (optSep (P:=.node) (fun h => oneSep (.sep h)) h1) (seq (weaken (R:=.node) (S:=.mid) (oneColon (.colon h2 (Or.inr (colon_follow_at h2 (Or.inr ⟨_,h3,h4⟩) hf))))) (seq (oneSep (P:=.mid) (.sep h3)) (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h4 (by safe_boundary) (fun _ => efollow_fstop hf)))))))
+  | .implicitEmpty _ _ _ _ _ _ _ h0 h1 h2, hm, hf => weaken (R:=.fresh) (S:=.node) (seq (weaken (R:=.fresh) (S:=.node) (flowcast hctx (tFlowNodeTape h0 (safeOptSep h1 (safeColon h2)) (fun _ => key_fstop h1 h2 (Or.inl ⟨rfl,rfl⟩) hf)))) (seq (optSep (P:=.node) (fun h => oneSep (.sep h)) h1) (weaken (R:=.node) (S:=.mid) (oneColon (.colon h2 (Or.inr (colon_follow_at h2 (Or.inl ⟨rfl,rfl⟩) hf)))))))
+  | .jsonKeyAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4, hm, hf => seq (weaken (R:=.fresh) (S:=.json) (flowcast hctx (tCFlowJsonNodeTape h0 (safeOptSep h1 (safeColon h2))))) (seq (optSep (P:=.json) (fun h => oneSep (.sep h)) h1) (seq (oneGluedColon (.gluedColon h2)) (seq (optSep (P:=.mid) (fun h => oneSep (.sep h)) h3) (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h4 (by safe_boundary) (fun _ => efollow_fstop hf)))))))
+  | .explicitJsonKeyAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6, hm, hf => seq (oneQuestion (.question h0)) (seq (oneSep (P:=.mid) (.sep h1)) (seq (weaken (R:=.mid) (S:=.json) (flowcast hctx (tCFlowJsonNodeTape h2 (safeOptSep h3 (safeColon h4))))) (seq (optSep (P:=.json) (fun h => oneSep (.sep h)) h3) (seq (oneGluedColon (.gluedColon h4)) (seq (optSep (P:=.mid) (fun h => oneSep (.sep h)) h5) (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h6 (by safe_boundary) (fun _ => efollow_fstop hf)))))))))
+  | .bareKey _ _ _ _ _ h0, hm, hf => weaken (R:=.fresh) (S:=.node) (flowcast hctx (tFlowNodeTape h0 (by safe_boundary) (fun _ => efollow_fstop hf)))
+  | .emptyKeyValue _ _ _ _ _ _ _ h0 h1 h2, hm, hf => seq (weaken (R:=.fresh) (S:=.mid) (oneColon (.colon h0 (Or.inr (colon_follow_at h0 (Or.inr ⟨_,h1,h2⟩) hf))))) (seq (oneSep (P:=.mid) (.sep h1)) (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h2 (by safe_boundary) (fun _ => efollow_fstop hf)))))
+  | .emptyKeyEmpty _ _ _ _ h0, hm, hf => weaken (R:=.fresh) (S:=.node) (weaken (R:=.fresh) (S:=.mid) (oneColon (.colon h0 (Or.inr (colon_follow_at h0 (Or.inl ⟨rfl,rfl⟩) hf)))))
+  | .explicitEmptyNodes _ _ _ _ _ h0 h1, hm, hf => weaken (R:=.fresh) (S:=.node) (seq (oneQuestion (.question h0)) (oneSep (P:=.mid) (.sep h1)))
+  | .explicitEmptyKeyValue _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4, hm, hf => seq (oneQuestion (.question h0)) (seq (oneSep (P:=.mid) (.sep h1)) (seq (weaken (R:=.mid) (S:=.mid) (oneColon (.colon h2 (Or.inr (colon_follow_at h2 (Or.inr ⟨_,h3,h4⟩) hf))))) (seq (oneSep (P:=.mid) (.sep h3)) (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h4 (by safe_boundary) (fun _ => efollow_fstop hf)))))))
+  | .explicitEmptyKeyEmpty _ _ _ _ _ _ h0 h1 h2, hm, hf => weaken (R:=.fresh) (S:=.node) (seq (oneQuestion (.question h0)) (seq (oneSep (P:=.mid) (.sep h1)) (weaken (R:=.mid) (S:=.mid) (oneColon (.colon h2 (Or.inr (colon_follow_at h2 (Or.inl ⟨rfl,rfl⟩) hf)))))))
+
+end
+lemma btopt {P : TRel} (lp : ∀ {s m ev}, P s m ev → Balanced false .any .any s m)
+    {s m ev} (h : TOpt P s m ev) : Balanced false .any .any s m := by
+  cases h with
+  | none => exact empty
+  | some _ _ _ h => exact lp h
+lemma btseq {P Q : TRel} (lp : ∀ {s m ev}, P s m ev → Balanced false .any .any s m)
+    (lq : ∀ {s m ev}, Q s m ev → Balanced false .any .any s m)
+    {s m ev} (h : TSeq P Q s m ev) : Balanced false .any .any s m := by
+  cases h with
+  | mk _ _ _ _ _ h1 h2 => exact seq (lp h1) (lq h2)
+
+lemma gstar {P : SurfPos → SurfPos → Prop} (lp : ∀ {s m}, P s m → Balanced false .any .any s m)
+    {s m} (h : GStar P s m) : Balanced false .any .any s m := by
+  induction h with
+  | nil => exact empty
+  | cons _ _ _ h1 _ ih => exact seq (lp h1) ih
+
+lemma tstar {P : TRel} (lp : ∀ {s m ev}, P s m ev → Balanced false .any .any s m)
+    {s m ev} (h : TStar P s m ev) : Balanced false .any .any s m := by
+  induction h with
+  | nil => exact empty
+  | cons _ _ _ _ _ h1 _ ih => exact seq (lp h1) ih
+
+lemma tplus {P : TRel} (lp : ∀ {s m ev}, P s m ev → Balanced false .any .any s m)
+    {s m ev} (h : TPlus P s m ev) : Balanced false .any .any s m := by
+  cases h with
+  | mk _ _ _ _ _ h1 h2 => exact seq (lp h1) (tstar lp h2)
+
+lemma directiveRun {s m ev} (h : TLDirectiveRun s m ev) : Balanced false .any .any s m := by
+  cases h with
+  | plain _ _ _ hp => exact tplus (fun h => bcast (oneOutside (.directive h.1.1))) hp
+  | yaml _ _ _ _ _ _ _ h1 h2 h3 =>
+    exact seq (tstar (fun h => bcast (oneOutside (.directive h.1.1))) h1)
+      (seq (bcast (oneOutside (.directive h2.1.1))) (tstar (fun h => bcast (oneOutside (.directive h.1.1))) h3))
+
+lemma bareDoc {s m ev} (h : TLBareDocument s m ev) : Balanced false .any .any s m := by
+  cases h with
+  | mk _ _ _ hn _ => exact tBlockNodeTape hn (safeBlockNode hn)
+
+lemma explicitBody {s m ev} (h : TLExplicitBody s m ev) : Balanced false .any .any s m := by
+  cases h with
+  | left _ _ _ hb => exact bareDoc hb
+  | right _ _ _ he => exact btseq (fun h => oneSep (P:=.any) (.emptyNode h.1)) (fun h => oneSep (P:=.any) (.comments h.1)) he
+
+lemma explicitDoc {s m ev} (h : TLExplicitDocument s m ev) : Balanced false .any .any s m := by
+  cases h with
+  | withContent _ _ _ _ hd hb => exact seq (bcast (oneOutside (.docStart hd))) (explicitBody hb)
+
+lemma directiveDoc {s m ev} (h : TLDirectiveDocument s m ev) : Balanced false .any .any s m := by
+  cases h with
+  | mk _ _ _ _ _ _ hr hd hb =>
+    exact seq (directiveRun hr) (seq (bcast (oneOutside (.docStart hd))) (explicitBody hb))
+
+lemma anyDoc {s m ev} (h : TLAnyDocument s m ev) : Balanced false .any .any s m := by
+  cases h with
+  | directive _ _ _ hd => exact directiveDoc hd
+  | explicit _ _ _ he => exact explicitDoc he
+  | bare _ _ _ hb => exact bareDoc hb
+
+lemma suffixDoc {s m ev} (h : TLDocumentSuffix s m ev) : Balanced false .any .any s m := by
+  cases h with
+  | mk _ _ _ hd hc => exact seq (bcast (oneOutside (.docEnd hd))) (oneSep (P:=.any) (.comments hc))
+
+lemma stream {s m ev} (h : TLYamlStream s m ev) : Balanced false .any .any s m := by
+  induction h with
+  | single _ _ _ _ _ _ hp hd hs =>
+    exact seq (bcast (oneOutside (.docPrefix hp))) (seq (btopt anyDoc hd) (tstar suffixDoc hs))
+  | suffixContinue _ _ _ _ _ _ _ _ _ _ _ hs hc hd ht ih =>
+    exact seq ih (seq (tplus suffixDoc hs) (seq (gstar (fun h => oneSep (P:=.any) (.lineComment h)) hc)
+      (seq (btopt anyDoc hd) (tstar suffixDoc ht))))
+  | implicitContinue _ _ _ _ _ _ _ _ _ hc hd ht ih =>
+    exact seq ih (seq (gstar (fun h => oneSep (P:=.any) (.lineComment h)) hc)
+      (seq (btopt explicitDoc hd) (tstar suffixDoc ht)))
+
+/-- The exact source grammar produces a single role-aware tape. In flow,
+a completed node cannot be followed by another node start, and a comma never
+follows an open or comma. These guards are carried by proof constructors. -/
+theorem trace_role_receipt {input : String} {ev : List Event} (h : TraceOf input ev) :
+    ∃ col role, Tape ⟨input.toList,0⟩ ⟨[],col⟩ [] [] .mid role := by
+  obtain ⟨col,h⟩ := h
+  obtain ⟨role,hr,_⟩ := stream h [] rfl .mid trivial
+  exact ⟨col,role,hr⟩
+
+#print axioms trace_role_receipt
+end L4YAML.Tests.Guards.GrammarRoleGrammar
