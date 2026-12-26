@@ -29,7 +29,7 @@ lemma clear_any {s : ScannerState} {p : YamlPos} (h : Clear s p) :
   | false => rfl
   | true =>
     obtain ⟨e,hm,he⟩ := Array.any_eq_true.mp ha
-    exact (h e hm (eq_of_beq he)).elim
+    exact (h _ (Array.getElem_mem hm) (eq_of_beq he)).elim
 
 theorem end_checks {s : ScannerState} (h : danglingNodePos? s=none) :
     (∀ p, Ok false (scanNextToken_checkDanglingNode s p)) ∧
