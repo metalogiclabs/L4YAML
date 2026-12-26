@@ -1,5 +1,10 @@
 import ResolvedSiblingPair
-open L4YAML L4YAML.Scanner L4YAML.CharPredicates
+open L4YAML L4YAML.Scanner L4YAML.CharPredicates L4YAML.Surface
+open L4YAML.Proofs.CouplingBridge
+open L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.PreprocessProduction
+open L4YAML.Proofs.DirectiveRuns
+open L4YAML.Tests.Guards.RootAtomTransition
 open L4YAML.Proofs.StreamAccum
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.ScannerCorrectness L4YAML.Proofs.ScannerCorrectness.ScanHelpers
@@ -284,6 +289,215 @@ theorem filtered_rearmed_body_follower {input : String} {raw : Array PT}
     rw [filter_skip_placeholder hp] at he
     exact .inr he
 
+private lemma preprocess_allowed_of_line_eq {sc p : ScannerState} {c : Char}
+    (hp : scanNextToken_preprocess sc = .ok (some (p, c))) (hl : p.line = sc.line) :
+    p.simpleKeyAllowed = sc.simpleKeyAllowed := by
+  obtain ⟨u, w, hw, hs, hu⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim hp
+  have hlu : u.line = w.line := by
+    rcases hu with rfl | rfl
+    · rfl
+    · exact unwindIndents_preserves_line _ _
+  have hlw : w.line = sc.line := by
+    rw [← hlu, ← hl, hs, L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_line,
+      L4YAML.Proofs.PropsRunLineCoupling.saveSimpleKey_line]
+  have haw : w.simpleKeyAllowed = sc.simpleKeyAllowed := by
+    unfold skipToContent at hw
+    exact skipToContentLoop_allowed_of_line_eq _ hw hlw
+  rw [hs, L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_simpleKeyAllowed, saveSimpleKey_allowed]
+  rcases hu with rfl | rfl
+  · exact haw
+  · show (unwindIndents w w.col).simpleKeyAllowed = sc.simpleKeyAllowed
+    rw [L4YAML.Proofs.EntryBoundaryLayout.unwindIndents_preserves_simpleKeyAllowed, haw]
+
+
+private lemma content_flag_implies_blockScalar {sc s' : ScannerState} {c : Char}
+    (h : scanNextToken_dispatchContent sc c = .ok s') (ha : s'.simpleKeyAllowed = true) :
+    c = '|' ∨ c = '>' := by
+  by_cases hbs : c = '|' ∨ c = '>'
+  · exact hbs
+  exfalso
+  unfold scanNextToken_dispatchContent at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  split at h
+  · split at h
+    · cases h
+    · split at h
+      · cases h
+      · rename_i t ht
+        have he := Except.ok.inj h
+        subst s'
+        exact Bool.noConfusion ((L4YAML.Proofs.EntryBoundaryLayout.scanAnchorOrAlias_simpleKeyAllowed_false ht).symm.trans ha)
+  · split at h
+    · split at h
+      · cases h
+      · split at h
+        · cases h
+        · split at h
+          · cases h
+          · rename_i t ht
+            split at h
+            · cases h
+            · have he := Except.ok.inj h
+              subst s'
+              exact Bool.noConfusion ((L4YAML.Proofs.EntryBoundaryLayout.scanAnchorOrAlias_simpleKeyAllowed_false ht).symm.trans ha)
+    · split at h
+      · split at h
+        · cases h
+        · exact Bool.noConfusion ((L4YAML.Proofs.EntryBoundaryLayout.scanTag_simpleKeyAllowed_false h).symm.trans ha)
+      · split at h
+        · rename_i hc
+          exact hbs (by simpa using hc)
+        · split at h
+          · split at h
+            · cases h
+            · rename_i t ht
+              split at h <;> (have he := Except.ok.inj h; subst s')
+              all_goals exact Bool.noConfusion ((scanDoubleQuoted_simpleKeyAllowed_false ht).symm.trans ha)
+          · split at h
+            · split at h
+              · cases h
+              · rename_i t ht
+                split at h <;> (have he := Except.ok.inj h; subst s')
+                all_goals exact Bool.noConfusion ((scanSingleQuoted_simpleKeyAllowed_false ht).symm.trans ha)
+            · split at h
+              · exact Bool.noConfusion ((scanPlainScalar_simpleKeyAllowed_false h).symm.trans ha)
+              · cases h
+
+
+lemma content_not_offline {p q : ScannerState} {c : Char}
+    (h : scanNextToken_dispatchContent p c = .ok q) : ¬ OffLine c := by
+  intro hc
+  have hn : ¬ (c = '-' ∨ c = '?' ∨ c = ':') := by
+    rintro (rfl | rfl | rfl) <;> exact (by unfold OffLine; decide : ¬ OffLine _) hc
+  have ne (x : Char) (hx : ¬ OffLine x) : c ≠ x := fun e => hx (e ▸ hc)
+  have ha := ne '&' (by unfold OffLine; decide)
+  have hb := ne '*' (by unfold OffLine; decide)
+  have ht := ne '!' (by unfold OffLine; decide)
+  have hl := ne '|' (by unfold OffLine; decide)
+  have hf := ne '>' (by unfold OffLine; decide)
+  have hd := ne '"' (by unfold OffLine; decide)
+  have hs := ne '\'' (by unfold OffLine; decide)
+  have hplain : canStartPlainScalarBool c (p.peekAt? 1) p.inFlow = false := by
+    unfold canStartPlainScalarBool
+    rw [if_neg hn]
+    rcases hc with hnp | hbo
+    · simp [hnp]
+    · simp [hbo]
+  simp [scanNextToken_dispatchContent,ha,hb,ht,hl,hf,hd,hs,hplain] at h
+
+/-- The real completed-node park can only be rearmed off its line or
+at column zero.  A block scalar's exceptional positive-column park is
+at an invalid continuation or EOF, not a new content head. -/
+lemma rearmed_content_off_line {input : String} {s p q : ScannerState} {c : Char}
+    (path : ScanPrefix input s) (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
+    (hstep : scanNextToken s = .ok (some q)) (hf : s.flowLevel = 0)
+    (hn : NodeLast s) (ha : p.simpleKeyAllowed = true) (hG : BlockGate p c)
+    (hC : ContentStep p q c) : s.line < p.line ∨ s.col = 0 := by
+  by_cases hline : s.line < p.line
+  · exact .inl hline
+  by_cases hzero : s.col = 0
+  · exact .inr hzero
+  exfalso
+  have hbad : p.line ≤ s.line ∧ s.col ≠ 0 := ⟨by omega,hzero⟩
+  obtain ⟨sp,hcorr⟩ := corr_of_prefix path
+  have hcol : sp.col ≠ 0 := by rw [hcorr.col_eq]; exact hbad.2
+  obtain ⟨mid,ws,land,hcases,hws,hcom,hcp,hland,_⟩ := preprocess_some_ssl_comments_anyCol s sp p c hcorr hpre
+  have hpk := preprocess_peek_eq s p c hpre
+  have he : land = ws := hland.resolve_right (by rw [hpk]; simp)
+  subst land
+  have hin := L4YAML.Proofs.TabIndentBridge.preprocess_input hpre
+  have hw : GStar SSWhite sp ws := by
+    rcases hcases with ⟨hssl,_,_,_⟩ | ⟨rfl,_,_,_,_⟩
+    · exfalso
+      rcases hssl with hssl | ⟨_,a,b,hCT,hB,hstar⟩
+      · exact (line_lt_of_crossed hcorr hcp hin hpk hssl hws).elim (fun h => by omega) hbad.2
+      · have hsuf := (gstar_suffix (fun _ _ => sswhite_suffix) hws).trans
+          (gstar_suffix (fun _ _ => slComment_suffix) hstar)
+        have hbreak := breakOrEnd_extend_left (scNbCommentText_suffix hCT) (sbComment_breakOrEnd hB)
+        rcases breakOrEnd_extend_right hsuf hbreak with hb | hend
+        · exact not_breakBetween_of_line hcorr hcp hin hbad.1 hb
+        · have hh := peek_eq_head_of_corr hcp
+          change ws.chars = [] at hend
+          rw [hpk,hend] at hh
+          cases hh
+    · exact hws
+  have hline : p.line = s.line := by
+    obtain ⟨pp,cc,n,hp,hP,_⟩ := actual_halves path hstep
+    rw [hpre] at hp
+    obtain ⟨rfl,rfl⟩ := Prod.mk.inj (Option.some.inj (Except.ok.inj hp))
+    have := hP.line
+    omega
+  have hflag := (preprocess_allowed_of_line_eq hpre hline).symm.trans ha
+  have hoff := content_not_offline hC.2.2
+  have hpos : 0 < p.col := by
+    obtain ⟨w,_,hcol',_⟩ := whites_bytes hw
+    rw [←hcp.col_eq,hcol']; omega
+  have hnw := nonstructural_no_ws hpre hstep hpos
+  have hNW : ¬(c = ' ' ∨ c = '\t') := by rintro (rfl | rfl) <;> cases hnw
+  have hhead := head_of_peek hcp hpk
+  cases path with
+  | seed =>
+    obtain ⟨t,ht,hv⟩ := hn
+    unfold scanSeed at ht
+    split at ht
+    · simp only [ScannerState.consumeBOM,ScannerState.advance] at ht
+      repeat' split at ht
+      all_goals
+        simp [ScannerState.emit,ScannerState.mk'] at ht
+        subst ht
+        rcases hv with hv | hv | hv <;> cases hv
+    · simp [ScannerState.emit,ScannerState.mk'] at ht
+      subst ht
+      rcases hv with hv | hv | hv <;> cases hv
+  | @step prev s old hs =>
+    obtain ⟨r,d,hpr,hkind⟩ := step_kind hs
+    rcases hkind with ⟨_,_,_,hd⟩ | hm | ⟨_,hflow⟩ | ⟨_,hb⟩ | ⟨_,_,hc⟩
+    · have hdp := L4YAML.Proofs.ScanStrictCoupling.scanDirective_directivesPresent hd
+      have hno := nodeLast_allow_false (.step old hs) hn
+      have hh := (dirInv_of_prefix (.step old hs)).2.dpAD hdp
+      rw [hno] at hh; cases hh
+    · rcases hm with ⟨_,rfl⟩ | ⟨_,hd⟩
+      · exact (not_nodeLast_docStart _ hn)
+      · obtain ⟨t,ht,h⟩ := hn
+        obtain ⟨E,de,htk,_,hde⟩ := L4YAML.Proofs.Serialization.TraceOf.DocBridge.scanDocumentEnd_tokens r s hd
+        have he : t = de := by
+          have h2 : s.tokens.toList.getLast? = some de := by rw [htk]; simp
+          have h3 : s.tokens.back? = s.tokens.toList.getLast? := by simp [Array.back?,List.getLast?_eq_getElem?]
+          rw [h3,h2] at ht; exact (Option.some.inj ht).symm
+        subst he
+        rw [hde] at h
+        rcases h with h | h | h <;> cases h
+    · rcases L4YAML.Proofs.StepFacts.flow_elim hflow with
+        ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,he⟩
+      · have := L4YAML.Proofs.ScannerContracts.scanFlowSequenceStart_flowLevel (adOf r); omega
+      · cases hflag
+      · have := L4YAML.Proofs.ScannerContracts.scanFlowMappingStart_flowLevel (adOf r); omega
+      · cases hflag
+      · have hfl := scanFlowEntry_preserves_flowLevel _ _ he
+        have hfa := flow_dispatch_open hflow (by omega : (adOf r).flowLevel = 0)
+        omega
+    · exact TPendingNode.not_nodeLast_dispatchBlock hb.2 hn
+    · have hbs := content_flag_implies_blockScalar hc.2.2 hflag
+      rcases dispatchContent_blockScalar_restOffLine hbs hcorr.end_eq hc.2.2 with hz | hr
+      · exact hbad.2 hz
+      · exact hoff ((hr.to_surface hcorr).across_whites hw hhead hNW)
+
+/-- No supplied line or mark condition: the actual scanner and its
+successful continuation determine the filtered follower. -/
+theorem actual_ordinary_sibling_follower {input : String} {raw : Array PT}
+    {s p q : ScannerState} {c : Char} (path : ScanPrefix input s)
+    (hraw : scan input = .ok raw) (hf : s.flowLevel = 0) (hn : NodeLast s)
+    (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
+    (hstep : scanNextToken s = .ok (some q)) (hG : BlockGate p c)
+    (hC : ContentStep p q c) (ha : p.simpleKeyAllowed = true)
+    (hAmp : c ≠ '&') (hTag : c ≠ '!') :
+    let f := L4YAML.Proofs.TokenGrammar.tok (raw.filter keep) (countBefore raw.toList keep s.tokens.size)
+    f = some .blockEnd ∨ f = some .key :=
+  filtered_rearmed_body_follower path hraw hf hn hpre hstep hG hC ha hAmp hTag
+    (rearmed_content_off_line path hpre hstep hf hn ha hG hC)
+
+#print axioms actual_ordinary_sibling_follower
+#print axioms rearmed_content_off_line
 #print axioms filtered_rearmed_body_follower
 #print axioms rearmed_body_follower
 #print axioms completed_gap_is_pair
