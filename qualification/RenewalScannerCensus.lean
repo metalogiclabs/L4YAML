@@ -2,6 +2,7 @@ import NoBlockCloseAtStep
 import QuoteLexicalAtStep
 import PropertyLexicalAtStep
 import TagEscapeAtStep
+import QuoteMarkerAtStep
 open Lean Elab Command
 open L4YAML
 open L4YAML.Tests.Guards.IffGapCensus
@@ -10,8 +11,8 @@ namespace L4YAML.Tests.Guards.RenewalScannerCensus
 actual proved shapes.27, .28 and .41, plus unconditional trace, without changing upstream guards. -/
 open Meta in
 run_cmd do
-  let payers := leafPayers ++ [("scans.33", ``L4YAML.Tests.Guards.GrammarRenewalStreamRun.leaf33_universal), ("scans.16", ``L4YAML.Tests.Guards.NoBlockCloseAtStep.leaf16_universal), ("scans.17", ``L4YAML.Tests.Guards.NoBlockCloseAtStep.leaf17_universal), ("scans.18", ``L4YAML.Tests.Guards.NoBlockCloseAtStep.leaf18_universal), ("scans.21", ``L4YAML.Tests.Guards.NoBlockCloseAtStep.leaf21_universal), ("scans.2", ``L4YAML.Tests.Guards.QuoteLexicalAtStep.leaf2_universal), ("scans.3", ``L4YAML.Tests.Guards.GrammarRenewalQuote.leaf3_universal), ("scans.4", ``L4YAML.Tests.Guards.GrammarRenewalQuote.leaf4_universal), ("scans.5", ``L4YAML.Tests.Guards.GrammarRenewalQuote.leaf5_universal), ("scans.6", ``L4YAML.Tests.Guards.GrammarRenewalQuote.leaf6_universal), ("scans.23", ``L4YAML.Tests.Guards.QuoteLexicalAtStep.leaf23_universal), ("scans.44", ``L4YAML.Tests.Guards.PropertyLexicalAtStep.leaf44_universal), ("scans.45", ``L4YAML.Tests.Guards.PropertyLexicalAtStep.leaf45_universal), ("scans.46", ``L4YAML.Tests.Guards.PropertyLexicalAtStep.leaf46_universal), ("scans.7", ``L4YAML.Tests.Guards.PropertyLexicalAtStep.leaf7_universal), ("scans.12", ``L4YAML.Tests.Guards.PropertyLexicalAtStep.leaf12_universal), ("scans.38", ``L4YAML.Tests.Guards.TagEscapeAtStep.leaf38_universal)]
-  let expected := "leaves=97 paid=74 open=23 refuted=0 scans=30/47 shape=44/49 trace=0/1"
+  let payers := leafPayers ++ [("scans.33", ``L4YAML.Tests.Guards.GrammarRenewalStreamRun.leaf33_universal), ("scans.16", ``L4YAML.Tests.Guards.NoBlockCloseAtStep.leaf16_universal), ("scans.17", ``L4YAML.Tests.Guards.NoBlockCloseAtStep.leaf17_universal), ("scans.18", ``L4YAML.Tests.Guards.NoBlockCloseAtStep.leaf18_universal), ("scans.21", ``L4YAML.Tests.Guards.NoBlockCloseAtStep.leaf21_universal), ("scans.2", ``L4YAML.Tests.Guards.QuoteLexicalAtStep.leaf2_universal), ("scans.3", ``L4YAML.Tests.Guards.GrammarRenewalQuote.leaf3_universal), ("scans.4", ``L4YAML.Tests.Guards.GrammarRenewalQuote.leaf4_universal), ("scans.5", ``L4YAML.Tests.Guards.GrammarRenewalQuote.leaf5_universal), ("scans.6", ``L4YAML.Tests.Guards.GrammarRenewalQuote.leaf6_universal), ("scans.23", ``L4YAML.Tests.Guards.QuoteLexicalAtStep.leaf23_universal), ("scans.44", ``L4YAML.Tests.Guards.PropertyLexicalAtStep.leaf44_universal), ("scans.45", ``L4YAML.Tests.Guards.PropertyLexicalAtStep.leaf45_universal), ("scans.46", ``L4YAML.Tests.Guards.PropertyLexicalAtStep.leaf46_universal), ("scans.7", ``L4YAML.Tests.Guards.PropertyLexicalAtStep.leaf7_universal), ("scans.12", ``L4YAML.Tests.Guards.PropertyLexicalAtStep.leaf12_universal), ("scans.38", ``L4YAML.Tests.Guards.TagEscapeAtStep.leaf38_universal), ("scans.14", ``L4YAML.Tests.Guards.QuoteMarkerAtStep.leaf14_universal)]
+  let expected := "leaves=97 paid=75 open=22 refuted=0 scans=31/47 shape=44/49 trace=0/1"
   let env ← getEnv
   let some (.inductInfo ii) := env.find? ``ScanError | throwError "IffGapCensus: no `ScanError`"
   let n := ii.ctors.length
