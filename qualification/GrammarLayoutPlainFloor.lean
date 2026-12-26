@@ -18,6 +18,7 @@ open L4YAML.Tests.Guards.GrammarPlainDispatchAccept L4YAML.Tests.Guards.GrammarP
 open L4YAML.Tests.Guards.GrammarAlignedEntryPhase (adOf_flow_prep)
 open L4YAML.Tests.Guards.FlowPlainExactMarker
 open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedHere L4YAML.Tests.Guards.RefusalLocal
+open L4YAML.Tests.Guards.GrammarEntryOrigin
 namespace L4YAML.Tests.Guards.GrammarLayoutPlainFloor
 
 lemma colon_not_content {p : ScannerState} (hc : isValueCandidate p=true)
@@ -116,11 +117,11 @@ theorem member_flow_plain_accept {i : String} {s p : ScannerState} {c : Char}
   | boundary hb _ _ => simp [ScannerState.inFlow,hb.depth] at hf
   | body hdoc hpos hinside hcur ht he hsub =>
     cases hcur with
-    | block hb _ _ _ => simp [ScannerState.inFlow,hb.depth] at hf
-    | flow _ _ hLayout ht _ =>
+    | block hb _ _ _ _ _ => simp [ScannerState.inFlow,hb.depth] at hf
+    | flow _ _ hLayout ht _ _ =>
       exact flow_plain_accept path hf hLayout hdoc hpos (schedule_suffix ht).length_le hp hblock hcan
-    | key _ _ _ hb _ _ _ _ _ => simp [ScannerState.inFlow,hb.depth] at hf
-    | keyFlow hk hc hl hcut henv hLayout hpark hline hprog ht _ =>
+    | key _ _ _ hb _ _ _ _ _ _ _ => simp [ScannerState.inFlow,hb.depth] at hf
+    | keyFlow hk hc hl hcut henv hLayout hpark hline hprog ht _ _ _ =>
       have he := Nat.le_trans (Nat.le_trans (schedule_suffix ht).length_le (glit_suffix hl).length_le)
         (key_suffix hprog).length_le
       exact flow_plain_accept path hf hLayout hdoc hpos he hp hblock hcan

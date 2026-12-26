@@ -21,11 +21,11 @@ open L4YAML.Tests.Guards.GrammarFloorUntil L4YAML.Tests.Guards.GrammarFloorInter
 open L4YAML.Tests.Guards.GrammarAcceptancePlan L4YAML.Tests.Guards.GrammarNativeLanding
 open L4YAML.Tests.Guards.GrammarRenewalQuote (prepared_corr)
 open L4YAML.Tests.Guards.GrammarRenewalBlockHead (prepared_head)
-open L4YAML.Tests.Guards.GrammarLayoutQuoteFloor (source)
 open L4YAML.Tests.Guards.GrammarAlignedEntryPhase (adOf_flow_prep)
 open L4YAML.Tests.Guards.GrammarBlockPlainSource L4YAML.Tests.Guards.GrammarPlainAcceptance
 open L4YAML.Tests.Guards.GrammarAtomicBoundary L4YAML.Tests.Guards.GrammarLiveFlowKey
 open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedHere L4YAML.Tests.Guards.RefusalLocal
+open L4YAML.Tests.Guards.GrammarEntryOrigin
 namespace L4YAML.Tests.Guards.GrammarDispatchChoice
 
 /-- The grammar identifies the native dispatch arm without assuming that its
@@ -141,8 +141,8 @@ lemma key_choice {i : String} {s p : ScannerState} {A : Warrant} {q r : SurfPos}
 
 lemma productive_choice {i : String} {s p : ScannerState} {A B : Warrant} {m n : Option SurfPos} {q r : SurfPos} {c : Char}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
-    (hb : AtBoundary i s A q) (hprod : SProductive A B m n q r) (hc : c≠'#') : Choice p c := by
-  have hs := skipSep_stop (productive_sepStop (source hprod))
+    (hb : AtBoundary i s A q) (hprod : SProductive i A B m n q r) (hc : c≠'#') : Choice p c := by
+  have hs := skipSep_stop (productive_sepStop hprod.source)
   have hh := prepared_head path hp hb.aligned hs hc
   have hcorr := prepared_corr path hp hb.aligned hs hc
   have hf : p.inFlow=false := by simp [ScannerState.inFlow,preprocess_preserves_flowLevel _ _ _ hp,hb.depth]
@@ -158,18 +158,18 @@ lemma productive_choice {i : String} {s p : ScannerState} {A B : Warrant} {m n :
     | double _ _ h _ => cases h; cases ‹GLit '"' q _›; simp at hh; subst c; exact .content (by simp)
   | nodePlain _ _ h _ _ => exact plain_choice hcorr (ctx:=.flowOut) h hh (ad_noflow hf)
   | literal _ _ h _ | folded _ _ h _ => cases h; simp at hh; subst c; exact .content (by simp)
-  | dash _ hl hb =>
+  | dash _ _ hl hb =>
     have he : q.chars.head?=some '-' := by cases hl; rfl
     rw [he] at hh; cases hh; exact indicator_choice hcorr hf hl hb (.inl rfl)
-  | question _ hl hb =>
+  | question _ _ hl hb =>
     have he : q.chars.head?=some '?' := by cases hl; rfl
     rw [he] at hh; cases hh
     exact indicator_choice hcorr hf hl (by cases hl; exact blankBool_head hb.2) (.inr (.inl rfl))
-  | explicitColon _ hl hcol | emptyColon _ hl hcol =>
+  | explicitColon _ _ hl hcol | emptyColon _ _ hl hcol =>
     have he : q.chars.head?=some ':' := by cases hl; rfl
     rw [he] at hh; cases hh
     exact indicator_choice hcorr hf hl (colon_literal_blank hl hcol) (.inr (.inr rfl))
-  | implicitPair _ hk hcol hplan hl =>
+  | implicitPair _ _ hk hcol hplan hl =>
     rcases key_next (original_key_program hk hcol) hb (LineSpan.refl _) with ⟨hbc,hlin⟩|⟨a,b,hba,hlin,hkey,hrest⟩
     · have hstop := skipSep_stop (lit_sepStop hl (by decide))
       have he := prepared_head path hp hbc.aligned hstop hc
@@ -229,13 +229,13 @@ lemma body_next_choice {i : String} {s p : ScannerState} {b e : SurfPos} {c : Ch
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : c≠'#') :
     AtBoundary i s (RootEnv b) e ∨ Choice p c := by
   cases hcur with
-  | block hb hphase hlin hhash =>
-    rcases next_scheduled hlin hb hphase with ⟨hd,_⟩|⟨_,_,_,_,_,_,hba,_,hprod,_⟩
+  | block hb hphase hlin hhash hsrc henv =>
+    rcases next_scheduled hlin hb hphase hsrc henv with ⟨hd,_,_⟩|⟨_,_,_,_,_,_,hba,_,hprod,_,_,_⟩
     · exact .inl hd
     · exact .inr (productive_choice path hp hba hprod hc)
-  | flow ht _ hl _ _ =>
+  | flow ht _ hl _ _ _ =>
     exact .inr (flow_selected_choice path (by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega) hl hp)
-  | key hk hcolon hl hb hm hline hprog ht hhash =>
+  | key hk hcolon hl hb hm hline hprog ht hhash hkeysrc henv =>
     rcases key_next hprog hb hline with ⟨hbc,hlin⟩|⟨a,r,hba,hlin,hprod,hrest⟩
     · have hstop := skipSep_stop (lit_sepStop hl (by decide))
       have hh := prepared_head path hp hbc.aligned hstop hc
@@ -244,7 +244,7 @@ lemma body_next_choice {i : String} {s p : ScannerState} {b e : SurfPos} {c : Ch
       cases hl; simp at hh; subst c
       exact .inr (indicator_choice hcorr hf (.mk _ _) (colon_literal_blank (.mk _ _) hcolon) (.inr (.inr rfl)))
     · exact .inr (key_choice path hp hba hprod hc)
-  | keyFlow _ _ _ ht _ hLayout _ _ _ _ _ =>
+  | keyFlow _ _ _ ht _ hLayout _ _ _ _ _ _ _ =>
     exact .inr (flow_selected_choice path (by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega) hLayout hp)
 
 lemma boundary_choice {i : String} {s p : ScannerState} {ready : Bool} {q f : SurfPos} {c : Char}
@@ -299,7 +299,7 @@ lemma boundary_choice {i : String} {s p : ScannerState} {ready : Bool} {q f : Su
     have hw := warrant_at_marker (.root q) path hb.depth (hb.root rfl).1 hb.aligned
     have hba : AtBoundary i s (RootEnv q) q :=
       ⟨fun o ho => ho.symm ▸ hw,hb.aligned,hb.depth⟩
-    have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash
+    have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (fun o ho => by change o=Owner.root q at ho; subst o; exact (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)))
     rcases body_next_choice path hcur hp hc with hd|hn
     · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix,hb.hash⟩
     · exact hn

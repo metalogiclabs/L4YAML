@@ -13,6 +13,7 @@ open L4YAML.Tests.Guards.GrammarLicensedDispatch
 open L4YAML.Tests.Guards.GrammarAcceptancePlan
 open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedHere L4YAML.Tests.Guards.RefusalLocal
 
+open L4YAML.Tests.Guards.GrammarEntryOrigin
 namespace L4YAML.Tests.Guards.LayoutFlowGuard
 
 lemma adjacency_sep {p : ScannerState} {c : Char} (h : c=',' ∨ c=']' ∨ c='}') :

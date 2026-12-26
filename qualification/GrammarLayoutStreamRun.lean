@@ -14,6 +14,7 @@ open L4YAML.Tests.Guards.GrammarNativeSuccessAdvance
 open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedHere L4YAML.Tests.Guards.RefusalLocal
 open L4YAML.Tests.Guards.OwedSeedPrice (behindMark)
 open L4YAML.Tests.Guards.GrammarHashReady L4YAML.Tests.Guards.GrammarHashReceipts
+open L4YAML.Tests.Guards.GrammarEntryOrigin
 namespace L4YAML.Tests.Guards.GrammarLayoutStreamRun
 
 structure RStreamBoundary (i : String) (s : ScannerState) (ready : Bool) (q : SurfPos) : Prop where
@@ -115,7 +116,7 @@ theorem step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : Su
     have hzero : s.inFlow=true → (skipSep (surf i s)).chars.length < q.chars.length := by
       simp [ScannerState.inFlow,hb.depth]
     have hsub := (schedule_suffix hlin).trans hb.suffix
-    rcases step_scheduled_body hm path hdoc hpos hzero (RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash) hs with hd|hcur
+    rcases step_scheduled_body hm path hdoc hpos hzero (RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (fun o ho => by change o=Owner.root q at ho; subst o; exact (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)))) hs with hd|hcur
     · exact ih hend ⟨hd.depth,hd.aligned,by simp,hsub,hb.hash⟩
     · exact .body hdoc (advance_body path hpos hs) (fun _ => advance_body_inside path hpos hs) hcur ht hend hsub
   | forget _ ih =>
@@ -167,10 +168,10 @@ theorem native_layout {i : String} {s : ScannerState} (hm : Member i) (path : Sc
   | boundary hb _ _ => simp [ScannerState.inFlow,hb.depth] at hf
   | body _ _ _ hcur _ _ _ =>
     cases hcur with
-    | block hb _ _ _ => simp [ScannerState.inFlow,hb.depth] at hf
-    | flow _ _ hLayout _ _ => exact ⟨_,hLayout⟩
-    | key _ _ _ hb _ _ _ _ _ => simp [ScannerState.inFlow,hb.depth] at hf
-    | keyFlow _ _ _ _ _ hLayout _ _ _ _ _ => exact ⟨_,hLayout⟩
+    | block hb _ _ _ _ _ => simp [ScannerState.inFlow,hb.depth] at hf
+    | flow _ _ hLayout _ _ _ => exact ⟨_,hLayout⟩
+    | key _ _ _ hb _ _ _ _ _ _ _ => simp [ScannerState.inFlow,hb.depth] at hf
+    | keyFlow _ _ _ _ _ hLayout _ _ _ _ _ _ _ => exact ⟨_,hLayout⟩
 
 theorem member_block_hash {i : String} {s : ScannerState} (hm : Member i)
     (path : ScanPrefix i s) (hz : s.flowLevel=0) : HashReady s := by
