@@ -4,6 +4,7 @@ import GrammarEntryOrigin
 open L4YAML.Tests.Guards.GrammarLicensedDispatch (SimpleOrdinary)
 open L4YAML L4YAML.Surface L4YAML.Scanner L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TraceOf.ContentBridge
 open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
 open L4YAML.Proofs.SurfaceSpan
 open L4YAML.Tests.Guards.GrammarBlockOwnerPlan
@@ -99,31 +100,33 @@ starts after that run. Both are suffixes of the original owner custody. -/
 def TopOrigin (o : Owner) (q : SurfPos) : Prop :=
   ∃ a start gap c, Custody o a ∧ start.chars <:+ a.chars ∧
     gap.chars <:+ start.chars ∧ SSeparate o.floor c gap q ∧
-    TopTabOk o.floor start q
+    TopTabOk o.floor start q ∧
+    (OwnerStart o gap ∨ ∃ p, Custody o p ∧ LastNonWhite p gap)
 
 lemma top_origin_direct {o : Owner} {q r : SurfPos} {c : YamlContext}
-    (hcu : Custody o q) (hsep : SSeparate o.floor c q r)
+    (hstart : OwnerStart o q) (hsep : SSeparate o.floor c q r)
     (ht : TopTabOk o.floor q r) : TopOrigin o r :=
-  ⟨q,q,q,c,hcu,List.suffix_rfl,List.suffix_rfl,hsep,ht⟩
+  ⟨q,q,q,c,custody_start hstart,List.suffix_rfl,List.suffix_rfl,hsep,ht,.inl hstart⟩
 
 lemma top_origin_props {o : Owner} {q b r : SurfPos} {c : YamlContext} {ev : List Event}
     (hcu : Custody o q) (hp : TCNsProperties o.floor c q b ev)
     (hs : SSeparate o.floor c b r) (ht : TopTabOk o.floor b r) :
     TopOrigin o r :=
-  ⟨q,b,b,c,hcu,tprops_suffix hp,List.suffix_rfl,hs,ht⟩
+  ⟨q,b,b,c,hcu,tprops_suffix hp,List.suffix_rfl,hs,ht,.inr ⟨q,hcu,props_last hp⟩⟩
 
 lemma top_origin_scalar {o : Owner} {n : Nat} {c : YamlContext} {q b r : SurfPos} {ev : List Event}
-    (ho : o.floor=n) (hcu : Custody o q)
+    (ho : o.floor=n) (hstart : OwnerStart o q)
     (hs : SSeparate n c q b)
     (hp : TOpt (TSeq (TCNsProperties n c) (Lift (SSeparate n c))) b r ev)
     (ht : TopTabOk n q r) : TopOrigin o r := by
   cases hp with
-  | none => exact top_origin_direct hcu (by rwa [ho]) (by rwa [ho])
+  | none => exact top_origin_direct hstart (by rwa [ho]) (by rwa [ho])
   | some _ _ _ h =>
     cases h with
     | mk _ _ _ _ _ hp hsep =>
-      exact ⟨q,q,_,c,hcu,List.suffix_rfl,(tprops_suffix hp).trans (sSeparate_suffix hs),
-        by rw [ho]; exact hsep.1,by rwa [ho]⟩
+      exact ⟨q,q,_,c,custody_start hstart,List.suffix_rfl,(tprops_suffix hp).trans (sSeparate_suffix hs),
+        by rw [ho]; exact hsep.1,by rwa [ho],.inr ⟨b,
+          custody_step (custody_start hstart) (by rw [ho]; exact .sep hs),props_last hp⟩⟩
 /-- The value marker owns its real earlier question and the complete
 original key body, rather than merely sharing its indentation. -/
 def ExplicitColonLink (A : Warrant) (colon : SurfPos) : Prop :=
@@ -287,12 +290,12 @@ theorem scheduled_node {floor : Nat} {A : Warrant} {n c q r ev} :
     obtain ⟨k,hprops⟩ := propsSep' (A:=A) (m:=m) hp ho (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hperm (by rwa [ho])
     exact ⟨none,.append (sep' hs) (.append hprops (.literal hperm
       (custody_optProps ho (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hp)
-      (by rw [ho]; exact hl) (by rw [ho]; exact he) (top_origin_scalar ho (custody_start hstart) hs hp htab) (Nat.le_trans (show floor≤o.floor by rwa [ho]) (custody_ge (custody_optProps ho (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hp))))),ready_seed _⟩
+      (by rw [ho]; exact hl) (by rw [ho]; exact he) (top_origin_scalar ho hstart hs hp htab) (Nat.le_trans (show floor≤o.floor by rwa [ho]) (custody_ge (custody_optProps ho (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hp))))),ready_seed _⟩
   | .blockFolded _ _ _ _ _ _ _ hs hp htab hl he, o, ho, hstart, hperm, hfloor, hf, m, hr => by
     obtain ⟨k,hprops⟩ := propsSep' (A:=A) (m:=m) hp ho (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hperm (by rwa [ho])
     exact ⟨none,.append (sep' hs) (.append hprops (.folded hperm
       (custody_optProps ho (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hp)
-      (by rw [ho]; exact hl) (by rw [ho]; exact he) (top_origin_scalar ho (custody_start hstart) hs hp htab) (Nat.le_trans (show floor≤o.floor by rwa [ho]) (custody_ge (custody_optProps ho (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hp))))),ready_seed _⟩
+      (by rw [ho]; exact hl) (by rw [ho]; exact he) (top_origin_scalar ho hstart hs hp htab) (Nat.le_trans (show floor≤o.floor by rwa [ho]) (custody_ge (custody_optProps ho (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hp))))),ready_seed _⟩
   | .blockSeq _ _ n' _ _ _ _ _ _ hp hc he, o, ho, hstart, hperm, hfloor, hf, m, hr =>
     sequence_done (sepProps_comments' hp hc ho (custody_start hstart) hperm (by rwa [ho]) hr) (fun k hready =>
       scheduled_seq he (sslcomments_atLine hc) (by have := floor_seq_le n n' c; omega) (follow_mono hf (floor_seq_le n n' c)) k hready)
@@ -301,7 +304,7 @@ theorem scheduled_node {floor : Nat} {A : Warrant} {n c q r ev} :
       scheduled_map he (sslcomments_atLine hc) (fun _ hi => .first hperm (first_map_custody ho hstart hp hc hi (by omega))) (by omega) (follow_mono hf (by omega)) k hready)
   | .flowInBlock _ _ _ _ _ _ _ hs htab hn hc, o, ho, hstart, hperm, hfloor, hf, m, hr => by
     obtain ⟨hval,hcol⟩ := value' (A:=A) (m:=m) (o:=o) (by rw [ho]; exact hn)
-      (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hperm hc (by rw [ho]; exact hf) (top_origin_direct (custody_start hstart) (by rwa [ho]) (by rwa [ho])) (by rwa [ho])
+      (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hperm hc (by rw [ho]; exact hf) (top_origin_direct hstart (by rwa [ho]) (by rwa [ho])) (by rwa [ho])
     exact ⟨_,.append (sep' hs) (.append hval (comments' hc)),ready_comments hc hcol⟩
   | .emptyNode _ _ _ _ hc, o, ho, hstart, hperm, hfloor, hf, m, hr =>
     ⟨m,comments' hc,ready_suffix hr (sslComments_suffix hc)⟩

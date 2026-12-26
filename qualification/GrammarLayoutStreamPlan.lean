@@ -20,7 +20,7 @@ namespace L4YAML.Tests.Guards.GrammarLayoutStreamPlan
     document separator must reset that root before another bare body. -/
 inductive RStreamPlan : Bool → SurfPos → SurfPos → Prop where
   | nil {ready q} : RStreamPlan ready q q
-  | trivia {ready q r f} : r.chars <:+ q.chars → skipSep q=skipSep r → RStreamPlan ready r f → RStreamPlan ready q f
+  | trivia {ready q r f} : r.chars <:+ q.chars → skipSep q=skipSep r → AtLine r → RStreamPlan ready r f → RStreamPlan ready q f
   | directive {ready q r f} : SLDirective q r → q.col=0 → RStreamPlan false r f → RStreamPlan ready q f
   | start {ready q r f} : SCDirectivesEnd q r → r.chars.head?.all isBlankBool=true → RStreamPlan true r f → RStreamPlan ready q f
   | finish {ready q r f} : SCDocumentEnd q r → r.chars.head?.all isBlankBool=true → RStreamPlan true r f → RStreamPlan ready q f
@@ -65,7 +65,7 @@ lemma add_explicit_body {q r f : SurfPos} {ev : List Event} (h : TLExplicitBody 
     (hf : DocFollow (skipSep r)) (ht : RStreamPlan false r f) : RStreamPlan true q f := by
   rcases body_cases h with hb|⟨hc,_⟩
   · exact .body hb (original_document_schedule hb hf) ht
-  · exact .trivia (sslComments_suffix hc) (sslComments_skip hc) (.forget ht)
+  · exact .trivia (sslComments_suffix hc) (sslComments_skip hc) (sslcomments_atLine hc) (.forget ht)
 
 lemma add_explicit_doc {ready : Bool} {q r f : SurfPos} {ev : List Event}
     (h : TLExplicitDocument q r ev) (hf : DocFollow (skipSep r))
@@ -91,7 +91,7 @@ lemma add_suffix {ready : Bool} {q r f : SurfPos} {ev : List Event}
   cases h with
   | mk _ m _ hm hc =>
     have hcol : m.col≠0 := by cases hm; simp
-    exact .finish hm (comments_blank hc hcol) (.trivia (sslComments_suffix hc) (sslComments_skip hc) ht)
+    exact .finish hm (comments_blank hc hcol) (.trivia (sslComments_suffix hc) (sslComments_skip hc) (sslcomments_atLine hc) ht)
 
 lemma explicit_body_end {q r : SurfPos} {ev : List Event} (h : TLExplicitBody q r ev) : AtLine r := by
   rcases body_cases h with hb|⟨hc,_⟩
@@ -109,7 +109,7 @@ lemma chain_stream {ready : Bool} {q r : SurfPos} {ev : List Event} (h : Chain r
     (hf : r.chars=[]) (ha : AtLine q) : RStreamPlan ready q r := by
   induction h with
   | nil => exact .nil
-  | skip _ _ _ _ _ hc _ ih => exact .trivia (slComment_suffix hc) (slComment_skip hc) (ih hf (slcomment_atLine hc))
+  | skip _ _ _ _ _ hc _ ih => exact .trivia (slComment_suffix hc) (slComment_skip hc) (slcomment_atLine hc) (ih hf (slcomment_atLine hc))
   | suffix _ _ m _ _ _ hs _ ih =>
     have he : AtLine m := by cases hs; exact sslcomments_atLine (by assumption)
     exact add_suffix hs (ih hf he)
@@ -120,7 +120,7 @@ lemma prepend_comments {ready : Bool} {q r f : SurfPos} (h : GStar SLComment q r
     (ht : RStreamPlan ready r f) : RStreamPlan ready q f := by
   induction h with
   | nil => exact ht
-  | cons _ _ _ hc _ ih => exact .trivia (slComment_suffix hc) (slComment_skip hc) (ih ht)
+  | cons _ _ _ hc _ ih => exact .trivia (slComment_suffix hc) (slComment_skip hc) (slcomment_atLine hc) (ih ht)
 
 theorem original_scheduled_stream {i : String} {ev : List Event} (h : TraceOf i ev) :
     ∃ col, RStreamPlan true (behindMark i.toList) ⟨[],col⟩ := by

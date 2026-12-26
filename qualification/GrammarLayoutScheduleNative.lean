@@ -86,6 +86,10 @@ def ExplicitValueSource (i : String) (b x : SurfPos) : Prop :=
     (∀ key, A (.explicitKey key) → key.chars.length≤b.chars.length) ∧
     docEnd.chars.length≤x.chars.length
 
+/-- Root and property origins are never arbitrary splits of indentation. -/
+def SourceAnchor (i : String) (q : SurfPos) : Prop :=
+  q.col=0 ∨ q.chars=[] ∨ ∃ pre c, i.toList=pre++c::q.chars ∧ isWhiteSpaceBool c=false
+
 /-- Source ownership stays inside its current document window. The only
 extra history needed for local explicit-key replay is the source bound of
 each still-licensed explicit question. -/
@@ -93,18 +97,20 @@ structure WindowEnv (i : String) (b : SurfPos) (A : Warrant) : Prop where
   source : SourceEnv i A
   keyBound : ∀ key, A (.explicitKey key) → key.chars.length≤b.chars.length
   valueSource : ∀ x, A (.explicitValue x) → ExplicitValueSource i b x
+  rootAnchor : ∀ x, A (.root x) → SourceAnchor i x
 
-lemma WindowEnv.root {i : String} {b : SurfPos} (h : b.chars<:+i.toList) :
+lemma WindowEnv.root {i : String} {b : SurfPos} (h : b.chars<:+i.toList) (ha : SourceAnchor i b) :
     WindowEnv i b (fun o => o=.root b) := by
-  refine ⟨?_,?_,?_⟩
+  refine ⟨?_,?_,?_,?_⟩
   · intro o ho; subst o; exact h
   · intro key he; cases he
   · intro x he; cases he
+  · intro x he; cases he; exact ha
 
 lemma WindowEnv.add_nonkey {i : String} {b : SurfPos} {A : Warrant} {o : Owner}
     (h : WindowEnv i b A) (ho : OwnerInput i o)
-    (hne : ∀ key, o≠.explicitKey key) (hnv : ∀ x, o≠.explicitValue x) : WindowEnv i b (add A o) := by
-  refine ⟨h.source.add ho,?_,?_⟩
+    (hne : ∀ key, o≠.explicitKey key) (hnv : ∀ x, o≠.explicitValue x) (hnr : ∀ x, o≠.root x) : WindowEnv i b (add A o) := by
+  refine ⟨h.source.add ho,?_,?_,?_⟩
   · intro key ha
     rcases ha with ha|he
     · exact h.keyBound key ha
@@ -114,10 +120,15 @@ lemma WindowEnv.add_nonkey {i : String} {b : SurfPos} {A : Warrant} {o : Owner}
     · exact h.valueSource x ha
     · exact (hnv x he.symm).elim
 
+  · intro x ha
+    rcases ha with ha|he
+    · exact h.rootAnchor x ha
+    · exact (hnr x he.symm).elim
+
 lemma WindowEnv.add_key {i : String} {b key : SurfPos} {A : Warrant}
     (h : WindowEnv i b A) (ho : key.chars<:+i.toList)
     (hb : key.chars.length≤b.chars.length) : WindowEnv i b (add A (.explicitKey key)) := by
-  refine ⟨h.source.add ho,?_,?_⟩
+  refine ⟨h.source.add ho,?_,?_,?_⟩
   · intro k ha
     rcases ha with ha|he
     · exact h.keyBound k ha
@@ -127,10 +138,15 @@ lemma WindowEnv.add_key {i : String} {b key : SurfPos} {A : Warrant}
     · exact h.valueSource x ha
     · cases he
 
+  · intro x ha
+    rcases ha with ha|he
+    · exact h.rootAnchor x ha
+    · cases he
+
 lemma WindowEnv.add_value {i : String} {b x : SurfPos} {A : Warrant}
     (h : WindowEnv i b A) (ho : x.chars<:+i.toList)
     (hv : ExplicitValueSource i b x) : WindowEnv i b (add A (.explicitValue x)) := by
-  refine ⟨h.source.add ho,?_,?_⟩
+  refine ⟨h.source.add ho,?_,?_,?_⟩
   · intro k ha
     rcases ha with ha|he
     · exact h.keyBound k ha
@@ -140,9 +156,14 @@ lemma WindowEnv.add_value {i : String} {b x : SurfPos} {A : Warrant}
     · exact h.valueSource y ha
     · obtain rfl := Owner.explicitValue.inj he; exact hv
 
+  · intro x ha
+    rcases ha with ha|he
+    · exact h.rootAnchor x ha
+    · cases he
+
 lemma WindowEnv.release {i : String} {b : SurfPos} {A B : Warrant}
     (h : WindowEnv i b A) (ha : ∀ o, B o → A o) : WindowEnv i b B :=
-  ⟨h.source.release ha,fun k hk => h.keyBound k (ha _ hk),fun x hx => h.valueSource x (ha _ hx)⟩
+  ⟨h.source.release ha,fun k hk => h.keyBound k (ha _ hk),fun x hx => h.valueSource x (ha _ hx),fun x hx => h.rootAnchor x (ha _ hx)⟩
 
 lemma next_scheduled_window {base : SurfPos} {floor : Nat} {i : String} {s : ScannerState} {A B : Warrant} {m n : Option SurfPos} {q r : SurfPos}
     (h : Schedule A B m n q r floor) (hb : AtBoundary i s A q) (hp : NativePhase i s m)

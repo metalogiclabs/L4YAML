@@ -154,7 +154,7 @@ lemma boundary_property_marker {i : String} {s p : ScannerState} {ready : Bool} 
     have hs : skipSep q=q := by cases q; simp_all [skipSep,skip]
     have hh := prepared_head path hp hb.aligned hs hc
     rw [hend] at hh; cases hh
-  | trivia hsub he _ ih => exact ih hend ⟨hb.depth,he.symm.trans hb.aligned,hb.root,hsub.trans hb.suffix,hb.hash⟩
+  | trivia hsub he hline _ ih => exact ih hend ⟨hb.depth,he.symm.trans hb.aligned,hb.root,hsub.trans hb.suffix,hb.hash,atLine_anchor hline⟩
   | directive hm hz _ _ =>
     obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hm
     subst d
@@ -181,11 +181,11 @@ lemma boundary_property_marker {i : String} {s p : ScannerState} {ready : Bool} 
     have hba : AtBoundary i s (RootEnv q) q := ⟨fun o ho => ho.symm ▸ hw,hb.aligned,hb.depth⟩
     have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash
       (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList))
-      (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)))
+      (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) hb.anchor)
     rcases body_property_marker path hcur hp hc with hd|hn
-    · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix,hb.hash⟩
+    · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix,hb.hash,bare_end_anchor hbody⟩
     · exact hn
-  | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash⟩
+  | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash,hb.anchor⟩
 
 /-- Two of the three reasons for scanner leaf 25's rejection are
 universally excluded on all actual original grammar members. -/
@@ -196,9 +196,9 @@ theorem member_property_marker {i : String} {s p : ScannerState} {c : Char}
   have hc := member_preprocess_nonhash hm path hp
   cases stream_cursor hm path with
   | boundary hb ht he => exact boundary_property_marker path hp ht he hb hc hstruct
-  | body _ _ _ hcur ht he hsub =>
+  | body hdoc _ _ hcur ht he hsub =>
     rcases body_property_marker path hcur hp hc with hd|hn
-    · exact boundary_property_marker path hp ht he ⟨hd.depth,hd.aligned,by simp,hsub,cursor_hash path hcur hd.depth⟩ hc hstruct
+    · exact boundary_property_marker path hp ht he ⟨hd.depth,hd.aligned,by simp,hsub,cursor_hash path hcur hd.depth,doc_window_end_anchor hdoc⟩ hc hstruct
     · exact hn
 
 open L4YAML.Tests.Guards.StreamSites L4YAML.Tests.Guards.StreamGuardWalk
@@ -401,7 +401,7 @@ lemma boundary_dq_stamp {i : String} {s p : ScannerState} {ready : Bool} {q f : 
     have hs : skipSep q=q := by cases q; simp_all [skipSep,skip]
     have hh := prepared_head path hp hb.aligned hs hc
     rw [hend] at hh; cases hh
-  | trivia hsub he _ ih => exact ih hend ⟨hb.depth,he.symm.trans hb.aligned,hb.root,hsub.trans hb.suffix,hb.hash⟩
+  | trivia hsub he hline _ ih => exact ih hend ⟨hb.depth,he.symm.trans hb.aligned,hb.root,hsub.trans hb.suffix,hb.hash,atLine_anchor hline⟩
   | directive hm hz _ _ =>
     obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hm
     subst d
@@ -428,11 +428,11 @@ lemma boundary_dq_stamp {i : String} {s p : ScannerState} {ready : Bool} {q f : 
     have hba : AtBoundary i s (RootEnv q) q := ⟨fun o ho => ho.symm ▸ hw,hb.aligned,hb.depth⟩
     have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash
       (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList))
-      (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)))
+      (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) hb.anchor)
     rcases body_dq_stamp hm path hcur hp hc with hd|hn
-    · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix,hb.hash⟩
+    · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix,hb.hash,bare_end_anchor hbody⟩
     · exact hn
-  | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash⟩
+  | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash,hb.anchor⟩
 
 /-- Two of the three reasons for scanner leaf 25's rejection are
 universally excluded on all actual original grammar members. -/
@@ -443,9 +443,9 @@ theorem member_dq_stamp {i : String} {s p : ScannerState} {c : Char}
   have hc := member_preprocess_nonhash hm path hp
   cases stream_cursor hm path with
   | boundary hb ht he => exact boundary_dq_stamp hm path hp ht he hb hc hstruct
-  | body _ _ _ hcur ht he hsub =>
+  | body hdoc _ _ hcur ht he hsub =>
     rcases body_dq_stamp hm path hcur hp hc with hd|hn
-    · exact boundary_dq_stamp hm path hp ht he ⟨hd.depth,hd.aligned,by simp,hsub,cursor_hash path hcur hd.depth⟩ hc hstruct
+    · exact boundary_dq_stamp hm path hp ht he ⟨hd.depth,hd.aligned,by simp,hsub,cursor_hash path hcur hd.depth,doc_window_end_anchor hdoc⟩ hc hstruct
     · exact hn
 
 /-- Scanner leaf 25 is universally excluded, without assuming leaf 26. -/
@@ -579,7 +579,7 @@ lemma boundary_colon_stamp {i : String} {s p : ScannerState} {ready : Bool} {q f
     have hs : skipSep q=q := by cases q; simp_all [skipSep,skip]
     have hh := prepared_head path hp hb.aligned hs hc
     rw [hend] at hh; cases hh
-  | trivia hsub he _ ih => exact ih hend ⟨hb.depth,he.symm.trans hb.aligned,hb.root,hsub.trans hb.suffix,hb.hash⟩
+  | trivia hsub he hline _ ih => exact ih hend ⟨hb.depth,he.symm.trans hb.aligned,hb.root,hsub.trans hb.suffix,hb.hash,atLine_anchor hline⟩
   | directive hm hz _ _ =>
     obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hm
     subst d
@@ -606,11 +606,11 @@ lemma boundary_colon_stamp {i : String} {s p : ScannerState} {ready : Bool} {q f
     have hba : AtBoundary i s (RootEnv q) q := ⟨fun o ho => ho.symm ▸ hw,hb.aligned,hb.depth⟩
     have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash
       (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList))
-      (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)))
+      (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) hb.anchor)
     rcases body_colon_stamp hm path hcur hp with hd|hn
-    · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix,hb.hash⟩
+    · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix,hb.hash,bare_end_anchor hbody⟩
     · exact hn
-  | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash⟩
+  | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash,hb.anchor⟩
 
 
 theorem member_colon_stamp {i : String} {s p : ScannerState} {c : Char}
@@ -620,9 +620,9 @@ theorem member_colon_stamp {i : String} {s p : ScannerState} {c : Char}
   have hc := member_preprocess_nonhash hm path hp
   cases stream_cursor hm path with
   | boundary hb ht he => exact boundary_colon_stamp hm path hp ht he hb hc hstruct
-  | body _ _ _ hcur ht he hsub =>
+  | body hdoc _ _ hcur ht he hsub =>
     rcases body_colon_stamp hm path hcur hp with hd|hn
-    · exact boundary_colon_stamp hm path hp ht he ⟨hd.depth,hd.aligned,by simp,hsub,cursor_hash path hcur hd.depth⟩ hc hstruct
+    · exact boundary_colon_stamp hm path hp ht he ⟨hd.depth,hd.aligned,by simp,hsub,cursor_hash path hcur hd.depth,doc_window_end_anchor hdoc⟩ hc hstruct
     · exact hn
 
 theorem stamp_closed : StampOnly := by

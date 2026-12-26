@@ -23,6 +23,34 @@ structure RStreamBoundary (i : String) (s : ScannerState) (ready : Bool) (q : Su
   root : ready=true → NativeFloor s=0 ∧ s.simpleKeyAllowed=true
   suffix : q.chars <:+ (behindMark i.toList).chars
   hash : HashReady s
+  anchor : SourceAnchor i q
+
+lemma atLine_anchor {i : String} {q : SurfPos} (h : AtLine q) : SourceAnchor i q :=
+  h.imp id (fun e => .inl e)
+
+lemma bare_end_anchor {i : String} {q r : SurfPos} {ev : List Event}
+    (h : TLBareDocument q r ev) : SourceAnchor i r := by
+  cases h
+  exact atLine_anchor (end_node (by assumption))
+
+lemma doc_window_end_anchor {i : String} {b e : SurfPos}
+    (h : DocumentWindow i b e) : SourceAnchor i e := by
+  obtain ⟨ev,hdoc⟩ := h.body
+  exact bare_end_anchor hdoc
+
+lemma start_marker_anchor {i : String} {q r : SurfPos}
+    (h : SCDirectivesEnd q r) (hs : q.chars<:+i.toList) : SourceAnchor i r := by
+  cases h
+  obtain ⟨pre,hpre⟩ := hs
+  right; right
+  exact ⟨pre++['-','-'],'-',by simpa [List.append_assoc] using hpre.symm,by decide⟩
+
+lemma finish_marker_anchor {i : String} {q r : SurfPos}
+    (h : SCDocumentEnd q r) (hs : q.chars<:+i.toList) : SourceAnchor i r := by
+  cases h
+  obtain ⟨pre,hpre⟩ := hs
+  right; right
+  exact ⟨pre++['.','.'],'.',by simpa [List.append_assoc] using hpre.symm,by decide⟩
 
 inductive RStreamCursor (i : String) (s : ScannerState) : Prop where
   | boundary {ready q f} : RStreamBoundary i s ready q → RStreamPlan ready q f → f.chars=[] →
@@ -91,21 +119,21 @@ theorem step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : Su
       rw [←hb.aligned]
       simp [skipSep, hend, skip]
     exact (exhausted_no_success path he hs).elim
-  | trivia hsub he _ ih =>
-    exact ih hend ⟨hb.depth,he.symm.trans hb.aligned,hb.root,hsub.trans hb.suffix,hb.hash⟩
+  | trivia hsub he hline _ ih =>
+    exact ih hend ⟨hb.depth,he.symm.trans hb.aligned,hb.root,hsub.trans hb.suffix,hb.hash,atLine_anchor hline⟩
   | directive hm _ ht _ =>
     obtain ⟨hz,he⟩ := directive_receipt path hb.depth hs hb.aligned hm
     exact .boundary ⟨hz,he.symm,by simp,
-      (slDirective_suffix hm).trans hb.suffix,hash_directive path hb.depth hs hb.aligned hm⟩ ht hend
+      (slDirective_suffix hm).trans hb.suffix,hash_directive path hb.depth hs hb.aligned hm,atLine_anchor (directive_end hm)⟩ ht hend
   | start hm hblank ht _ =>
     obtain ⟨hz,he⟩ := start_receipt path hb.depth hs hb.aligned hm hblank
     have hw := document_root_grant path hb.depth hs hb.aligned hm hblank rfl
     have hfloor := (warrant_floor_at_custody hw (custody_start (.root _)) he.symm).1
-    exact .boundary ⟨hz,he.symm,fun _ => ⟨hfloor,start_ready path hb.depth hs hb.aligned hm hblank⟩,(scDirectivesEnd_suffix hm).trans hb.suffix,hash_start path hb.depth hs hb.aligned hm hblank⟩ ht hend
+    exact .boundary ⟨hz,he.symm,fun _ => ⟨hfloor,start_ready path hb.depth hs hb.aligned hm hblank⟩,(scDirectivesEnd_suffix hm).trans hb.suffix,hash_start path hb.depth hs hb.aligned hm hblank,start_marker_anchor hm (hb.suffix.trans (behindMark_suffix i.toList))⟩ ht hend
   | finish hm hblank ht _ =>
     obtain ⟨hz,he⟩ := finish_receipt path hb.depth hs hb.aligned hm hblank
     exact .boundary ⟨hz,he.symm,fun _ => finish_root path hb.depth hs hb.aligned hm hblank,
-      (scDocumentEnd_suffix hm).trans hb.suffix,hash_finish path hb.depth hs hb.aligned hm hblank⟩ ht hend
+      (scDocumentEnd_suffix hm).trans hb.suffix,hash_finish path hb.depth hs hb.aligned hm hblank,finish_marker_anchor hm (hb.suffix.trans (behindMark_suffix i.toList))⟩ ht hend
   | @body q r f ev hbody hcompleted ht ih =>
     obtain ⟨k,hlin,_⟩ := hcompleted
     have hdoc : DocumentWindow i q r := ⟨hb.suffix,⟨ev,hbody⟩⟩
@@ -116,11 +144,11 @@ theorem step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : Su
     have hzero : s.inFlow=true → (skipSep (surf i s)).chars.length < q.chars.length := by
       simp [ScannerState.inFlow,hb.depth]
     have hsub := (schedule_suffix hlin).trans hb.suffix
-    rcases step_scheduled_body hm path hdoc hpos hzero (RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)))) hs with hd|hcur
-    · exact ih hend ⟨hd.depth,hd.aligned,by simp,hsub,hb.hash⟩
+    rcases step_scheduled_body hm path hdoc hpos hzero (RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) hb.anchor)) hs with hd|hcur
+    · exact ih hend ⟨hd.depth,hd.aligned,by simp,hsub,hb.hash,bare_end_anchor hbody⟩
     · exact .body hdoc (advance_body path hpos hs) (fun _ => advance_body_inside path hpos hs) hcur ht hend hsub
   | forget _ ih =>
-    exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash⟩
+    exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash,hb.anchor⟩
 
 theorem stream_step {i : String} {s t : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) (h : RStreamCursor i s)
@@ -129,7 +157,7 @@ theorem stream_step {i : String} {s t : ScannerState}
   | boundary hb hp he => exact step_boundary hm path hs hp he hb
   | body hdoc hpos hinside hcur ht he hsub =>
     rcases step_scheduled_body hm path hdoc hpos hinside hcur hs with hd|hnext
-    · exact step_boundary hm path hs ht he ⟨hd.depth,hd.aligned,by simp,hsub,cursor_hash path hcur hd.depth⟩
+    · exact step_boundary hm path hs ht he ⟨hd.depth,hd.aligned,by simp,hsub,cursor_hash path hcur hd.depth,doc_window_end_anchor hdoc⟩
     · exact .body hdoc (advance_body path hpos hs) (fun _ => advance_body_inside path hpos hs) hnext ht he hsub
 
 lemma stream_seed {i : String} (hm : Member i) : RStreamCursor i (scanSeed i) := by
@@ -146,7 +174,7 @@ lemma stream_seed {i : String} (hm : Member i) : RStreamCursor i (scanSeed i) :=
       repeat' split
       all_goals rfl
     · rfl
-  exact .boundary ⟨(scanSeed_depth0 i).1,he,fun _ => ⟨hf,ha⟩,List.suffix_refl _,hash_seed i⟩ hp rfl
+  exact .boundary ⟨(scanSeed_depth0 i).1,he,fun _ => ⟨hf,ha⟩,List.suffix_refl _,hash_seed i,.inl (by unfold behindMark; split <;> rfl)⟩ hp rfl
 
 theorem stream_cursor {i : String} {s : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) : RStreamCursor i s := by

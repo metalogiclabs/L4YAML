@@ -88,6 +88,67 @@ lemma bad_ws {s : ScannerState} {q : SurfPos} {e : ScanError}
   · simp at he
 
 
+lemma bad_ws_source {s : ScannerState} {q : SurfPos} {e : ScanError}
+    (hc : ScannerSurfCorr s q) (he : skipToContentWs s=.error e) :
+    ∃ r, skipSep q=r ∧ BadTab s r ∧ GStar SSWhite q r ∧ s.needIndentCheck=true := by
+  unfold skipToContentWs at he
+  dsimp only [] at he
+  split at he
+  · rename_i hnic
+    split at he
+    · rename_i hbad
+      split at he
+      · rename_i htab
+        split at he
+        · simp at he
+        · rename_i c hnotHash hpeek
+          split at he
+          · simp at he
+          · rename_i hnobreak
+            split at he
+            · simp at he
+            · rename_i hstream
+              obtain ⟨n,a,ha,hca⟩ := skipSpaces_corr s q hc
+              obtain ⟨r,hw,hcr⟩ := skipWhitespace_corr (skipSpaces s) a hca
+              have htab' : a.chars.head?=some '\t' := (peek_eq_head_of_corr hca).symm.trans htab
+              have hhead : r.chars.head?=some c := (peek_eq_head_of_corr hcr).symm.trans hpeek
+              have hnw := skipWhitespace_peek_not_ws (skipSpaces s) c hpeek
+              have hnot : ¬(c=' ' ∨ c='\t') := by
+                intro h; rcases h with rfl|rfl <;> cases hnw
+              have hnb : ¬(c='\n' ∨ c='\r') := by
+                intro h; rcases h with rfl|rfl <;> simp [isLineBreakBool,isLineFeedBool,isCarriageReturnBool] at hnobreak
+              have hhash : c≠'#' := by intro h; subst c; exact hnotHash rfl
+              have hstop : SepStop r := by
+                obtain ⟨cs,col⟩ := r
+                cases cs with
+                | nil => simp at hhead
+                | cons d tl => simp at hhead; subst d; exact ⟨hnot,hnb,hhash⟩
+              have hflow : (skipSpaces s).inFlow=s.inFlow := by unfold ScannerState.inFlow; rw [skipSpaces_preserves_flowLevel]
+              have hci := (keeps_skipSpacesLoop (s.inputEnd-s.offset) s).currentIndent
+              change (skipSpaces s).currentIndent=s.currentIndent at hci
+              have hzone : (s.inFlow=false ∧ s.currentIndent<0) ∨ (a.col:Int)≤s.currentIndent := by
+                rw [hflow,hci,←hca.col_eq] at hbad
+                simpa using hbad
+              obtain ⟨pre,hpre,_⟩ := hca.input_prefix
+              have hsub : a.chars<:+s.input.toList := ⟨pre,by rw [←spaces_input s,hpre]⟩
+              refine ⟨r,(sindent_skip ha).trans ((gstar_sswhite_skip hw).trans (skipSep_stop hstop)),
+                ⟨(by intro hn; simp [hn] at hhead),hstop,⟨_,hcr,(skipWhitespace_input _).trans (spaces_input s)⟩,⟨a,hsub,hw,htab',hzone⟩,?_⟩,?_,hnic⟩
+              · intro hneg
+                rw [hci] at hstream
+                obtain ⟨cs,col⟩ := r
+                cases cs with
+                | nil => simp at hhead
+                | cons d tl =>
+                  simp at hhead; subst d
+                  simp [tabNextOk,hhash,beq_iff_eq] at *
+                  simp_all
+              · exact GStar_trans (SIndent_gives_GStar_SSWhite ha) hw
+        · simp at he
+      · simp at he
+    · simp at he
+  · simp at he
+
+
 lemma BadTab.transport {s t : ScannerState} {r : SurfPos} (h : BadTab t r)
     (hi : t.input=s.input) (hc : t.currentIndent=s.currentIndent)
     (hf : t.inFlow=s.inFlow) : BadTab s r := by

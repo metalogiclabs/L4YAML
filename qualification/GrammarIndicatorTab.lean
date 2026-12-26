@@ -373,7 +373,7 @@ lemma boundary_tab {i : String} {s p : ScannerState} {ready : Bool} {q f : SurfP
     have hs : skipSep q=q := by cases q; simp_all [skipSep,skip]
     have hh := prepared_head path hp hb.aligned hs hc
     rw [hend] at hh; cases hh
-  | trivia hsub he _ ih => exact ih hend ⟨hb.depth,he.symm.trans hb.aligned,hb.root,hsub.trans hb.suffix,hb.hash⟩
+  | trivia hsub he hline _ ih => exact ih hend ⟨hb.depth,he.symm.trans hb.aligned,hb.root,hsub.trans hb.suffix,hb.hash,atLine_anchor hline⟩
   | directive hm hz _ _ =>
     obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hm
     subst d
@@ -399,11 +399,11 @@ lemma boundary_tab {i : String} {s p : ScannerState} {ready : Bool} {q f : SurfP
     have hw := warrant_at_marker (.root q) path hb.depth (hb.root rfl).1 hb.aligned
     have hba : AtBoundary i s (RootEnv q) q :=
       ⟨fun o ho => ho.symm ▸ hw,hb.aligned,hb.depth⟩
-    have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)))
+    have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) hb.anchor)
     rcases body_next_tab (tc:=tc) path hcur hp hc with hd|hn
-    · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix,hb.hash⟩
+    · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix,hb.hash,bare_end_anchor hbody⟩
     · exact hn
-  | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash⟩
+  | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash,hb.anchor⟩
 
 /-- Every reachable native member dispatch protects all block indicator
 tab guards from the original source, including parked implicit keys. -/
@@ -415,9 +415,9 @@ theorem member_indicator_tab {i : String} {s p : ScannerState} {c : Char}
   have hc := member_preprocess_nonhash hm path hp
   cases stream_cursor hm path with
   | boundary hb ht he => exact boundary_tab path hp ht he hb hc hstruct
-  | body _ _ _ hcur ht he hsub =>
+  | body hdoc _ _ hcur ht he hsub =>
     rcases body_next_tab (tc:=tc) path hcur hp hc with hd|hn
-    · exact boundary_tab path hp ht he ⟨hd.depth,hd.aligned,by simp,hsub,cursor_hash path hcur hd.depth⟩ hc hstruct
+    · exact boundary_tab path hp ht he ⟨hd.depth,hd.aligned,by simp,hsub,cursor_hash path hcur hd.depth,doc_window_end_anchor hdoc⟩ hc hstruct
     · exact hn
 
 #print axioms member_indicator_tab

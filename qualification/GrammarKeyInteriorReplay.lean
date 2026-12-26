@@ -218,7 +218,8 @@ theorem explicit_colon_from_source_body {i : String} {s p : ScannerState} {A : W
     have hcur : RCursor i t b e (key.col+1) W := .block hba hphase0 hlin hhash
       ((glit_suffix hq).trans hkeyInput) ⟨(fun o ho => by change o=.explicitKey key at ho; subst o; exact hkeyInput),
         (fun k hk => by change Owner.explicitKey k=Owner.explicitKey key at hk; obtain rfl := Owner.explicitKey.inj hk; exact hkeyBound _ ha),
-        (fun x hx => by change Owner.explicitValue x=Owner.explicitKey key at hx; cases hx)⟩
+        (fun x hx => by change Owner.explicitValue x=Owner.explicitKey key at hx; cases hx),
+        (fun x hx => by change Owner.root x=Owner.explicitKey key at hx; cases hx)⟩
     have hpos : (skipSep (surf i t)).chars.length<b.chars.length := by
       have hlt := (native_success_advance hu hstep).2
       have hsame : key=skipSep (surf i u) := by
