@@ -1,0 +1,170 @@
+import GrammarBlockOwnerLicense
+import GrammarBlockCustody
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScannerCorrectness L4YAML.Proofs.FlowSync
+open L4YAML.Tests.Guards.GrammarBlockOwnerPlan L4YAML.Tests.Guards.GrammarBlockOwnerNative
+open L4YAML.Tests.Guards.GrammarBlockCustody L4YAML.Tests.Guards.GrammarBlockScalarSuccess
+open L4YAML.Tests.Guards.GrammarBlockSuccessfulPart
+open L4YAML.Tests.Guards.GrammarAtomicBoundary
+open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedHere L4YAML.Tests.Guards.RefusalLocal
+namespace L4YAML.Tests.Guards.GrammarBlockOwnerWarrant
+
+lemma owner_start_unique {o : Owner} {a b : SurfPos} (ha : OwnerStart o a)
+    (hb : OwnerStart o b) : a=b := by
+  cases ha <;> cases hb <;> first | rfl | apply glit_det <;> assumption
+
+lemma segment_trans {s u t : ScannerState} (h : Segment s u) (ht : Segment u t) : Segment s t := by
+  induction h with
+  | nil => exact ht
+  | cons hs _ ih => exact .cons hs (ih ht)
+
+/-- A license has an actual earlier scanner state at the precise source
+producer. The receipt can be kept over subsequent native scanning; floor
+transport is permitted only along the original source custody path. -/
+def NativeWarrant (i : String) (s : ScannerState) (o : Owner) : Prop :=
+  ∃ a u, OwnerStart o a ∧ ScanPrefix i u ∧ Segment u s ∧
+    u.flowLevel=0 ∧ NativeFloor u=o.floor ∧ skipSep a=skipSep (surf i u)
+
+lemma warrant_at_marker {i : String} {s : ScannerState} {o : Owner} {a : SurfPos}
+    (ha : OwnerStart o a) (path : ScanPrefix i s) (hz : s.flowLevel=0)
+    (hf : NativeFloor s=o.floor) (he : skipSep a=skipSep (surf i s)) :
+    NativeWarrant i s o := ⟨a,s,ha,path,.nil _,hz,hf,he⟩
+
+lemma warrant_forward {i : String} {s t : ScannerState} {o : Owner}
+    (h : NativeWarrant i s o) (ht : Segment s t) : NativeWarrant i t o := by
+  obtain ⟨a,u,ha,hp,hs,hz,hf,he⟩ := h
+  exact ⟨a,u,ha,hp,segment_trans hs ht,hz,hf,he⟩
+
+theorem warrant_floor_at_custody {i : String} {s : ScannerState} {o : Owner} {q : SurfPos}
+    (hw : NativeWarrant i s o) (hc : Custody o q)
+    (he : skipSep q=skipSep (surf i s)) :
+    NativeFloor s=o.floor ∧ s.flowLevel=0 := by
+  obtain ⟨a,u,ha,hp,hs,hz,hf,he'⟩ := hw
+  exact custody_transports_native_floor hc hp hs hz hf
+    (fun b hb => by rw [←owner_start_unique ha hb]; exact he') he
+
+theorem prepared_floor_at_custody {i : String} {s p : ScannerState} {o : Owner} {q : SurfPos} {c : Char}
+    (hw : NativeWarrant i s o) (hc : Custody o q)
+    (he : skipSep q=skipSep (surf i s)) (hcorr : ScannerSurfCorr p q)
+    (hp : scanNextToken_preprocess s=.ok (some (p,c))) :
+    NativeFloor (adOf p)=o.floor ∧ s.flowLevel=0 := by
+  obtain ⟨hf,hz⟩ := warrant_floor_at_custody hw hc he
+  have hq := custody_ge hc
+  have hcol : s.currentIndent≤(p.col:Int) := by
+    rw [←hcorr.col_eq]
+    unfold NativeFloor at hf
+    omega
+  constructor
+  · unfold NativeFloor at *
+    rw [adOf_preserves_indent,preprocess_keeps_owner hp hcol]
+    exact hf
+  · exact hz
+
+/-- Exact scalar endpoint from the earlier native producer and original
+source custody. No externally supplied native-floor equality is needed. -/
+theorem scalar_endpoint_from_warrant {i : String} {s p t : ScannerState} {o : Owner}
+    {q r : SurfPos} {c : Char} {P : SurfPos → SurfPos → Prop}
+    (path : ScanPrefix i s) (hw : NativeWarrant i s o) (hc : Custody o q)
+    (he : skipSep q=skipSep (surf i s)) (hcorr : ScannerSurfCorr p q)
+    (hp : scanNextToken_preprocess s=.ok (some (p,c)))
+    (hs : scanNextToken s=.ok (some t))
+    (hchar : ScalarHeader c) (hsrc : BlockScalarEnd P o.floor q r)
+    (hd : scanNextToken_dispatchContent (adOf p) c=.ok t) :
+    skipSep (surf i t)=skipSep r ∧ t.flowLevel=0 := by
+  obtain ⟨hf,hz⟩ := prepared_floor_at_custody hw hc he hcorr hp
+  obtain ⟨m,hm,hskip⟩ := receipt_from_source_floor hsrc hf.symm
+  obtain ⟨rr,hcr⟩ := corr_of_prefix (.step path hs)
+  have hcorr' := L4YAML.Proofs.StreamAccum.corr_of_allowDirectives_update hcorr
+  have hpk : (adOf p).peek?=some c := by rw [adOf_peek]; exact preprocess_peek_eq s p c hp
+  have hb := L4YAML.Proofs.IndentStackBase.preprocess_base hp (bundle_of_prefix path).base
+  have hb' : L4YAML.Proofs.IndentStackBase.SentinelBase (adOf p) := by
+    unfold adOf; split <;> exact hb
+  have hlo := currentIndent_ge_of_base hb' hcorr'
+  have hstop := dispatchContent_blockScalar_at hcorr' hcr hpk hchar hlo hd
+  rw [hm] at hstop
+  cases hstop
+  constructor
+  · rw [surf_of_corr (prefix_input (.step path hs)) hcr]
+    exact hskip
+  · rw [dispatchContent_preserves_flowLevel _ _ _ hd,adOf_flowLevel,preprocess_preserves_flowLevel _ _ _ hp]
+    exact hz
+
+/-- A concrete sequence marker creates the native owner receipt at its
+actual source endpoint. -/
+theorem sequence_grant {i : String} {s p t : ScannerState} {q r : SurfPos}
+    (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,'-')))
+    (hs : scanNextToken s=.ok (some t)) (hcorr : ScannerSurfCorr p q)
+    (hz : p.flowLevel=0) (hl : GLit '-' q r) (hd : scanBlockEntry (adOf p)=.ok t) :
+    NativeWarrant i t (.sequence q) := by
+  have hcorr' := L4YAML.Proofs.StreamAccum.corr_of_allowDirectives_update hcorr
+  have hpk : (adOf p).peek?=some '-' := by rw [adOf_peek]; exact preprocess_peek_eq s p '-' hp
+  obtain ⟨rr,hl',hr⟩ := L4YAML.Proofs.StructureProduction.scanBlockEntry_prod _ _ hcorr' hpk _ hd
+  have hrr := glit_det hl' hl
+  subst rr
+  have hf : p.inFlow=false := by simp [ScannerState.inFlow,hz]
+  refine warrant_at_marker (.sequence hl) (.step path hs) ?_ (sequence_native_floor path hp hcorr hf hd) ?_
+  · rw [scanBlockEntry_preserves_flowLevel _ _ hd,adOf_flowLevel]; exact hz
+  · rw [surf_of_corr (prefix_input (.step path hs)) hr]
+
+theorem question_grant {i : String} {s p t : ScannerState} {q r : SurfPos}
+    (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,'?')))
+    (hs : scanNextToken s=.ok (some t)) (hcorr : ScannerSurfCorr p q)
+    (hz : p.flowLevel=0) (hl : GLit '?' q r) (hd : scanKey (adOf p)=.ok t) :
+    NativeWarrant i t (.explicitKey q) := by
+  have hcorr' := L4YAML.Proofs.StreamAccum.corr_of_allowDirectives_update hcorr
+  have hpk : (adOf p).peek?=some '?' := by rw [adOf_peek]; exact preprocess_peek_eq s p '?' hp
+  obtain ⟨rr,hl',hr⟩ := L4YAML.Proofs.StructureProduction.scanKey_prod _ _ hcorr' hpk _ hd
+  have hrr := glit_det hl' hl
+  subst rr
+  have hf : p.inFlow=false := by simp [ScannerState.inFlow,hz]
+  refine warrant_at_marker (.explicitKey hl) (.step path hs) ?_ (question_native_floor path hp hcorr hf hd) ?_
+  · rw [scanKey_preserves_flowLevel _ _ hd,adOf_flowLevel]; exact hz
+  · rw [surf_of_corr (prefix_input (.step path hs)) hr]
+
+theorem colon_grant {i : String} {s p t : ScannerState} {q r : SurfPos} {o : Owner}
+    (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,':')))
+    (hs : scanNextToken s=.ok (some t)) (hcorr : ScannerSurfCorr p q)
+    (hz : p.flowLevel=0) (hl : GLit ':' q r) (hd : scanValue (adOf p)=.ok t)
+    (ho : OwnerStart o r) (hf : NativeFloor t=o.floor) : NativeWarrant i t o := by
+  have hcorr' := L4YAML.Proofs.StreamAccum.corr_of_allowDirectives_update hcorr
+  have hpk : (adOf p).peek?=some ':' := by rw [adOf_peek]; exact preprocess_peek_eq s p ':' hp
+  obtain ⟨rr,hl',hr⟩ := L4YAML.Proofs.StructureProduction.scanValue_prod _ _ hcorr' hpk _ hd
+  have hrr := glit_det hl' hl
+  subst rr
+  refine warrant_at_marker ho (.step path hs) ?_ hf ?_
+  · rw [scanValue_preserves_flowLevel _ _ hd,adOf_flowLevel]; exact hz
+  · rw [surf_of_corr (prefix_input (.step path hs)) hr]
+
+theorem direct_colon_grants {i : String} {s p t : ScannerState} {q r : SurfPos}
+    (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,':')))
+    (hs : scanNextToken s=.ok (some t)) (hcorr : ScannerSurfCorr p q)
+    (hz : p.flowLevel=0) (hl : GLit ':' q r) (hd : scanValue (adOf p)=.ok t)
+    (hready : p.simpleKey.possible=true → p.simpleKey.pos.col=p.col) :
+    NativeWarrant i t (.explicitValue q) ∧ NativeWarrant i t (.emptyValue q) := by
+  have hf : p.inFlow=false := by simp [ScannerState.inFlow,hz]
+  have hfloor := direct_colon_native_floor path hp hcorr hf hready hd
+  exact ⟨colon_grant path hp hs hcorr hz hl hd (.explicitValue hl) hfloor,
+    colon_grant path hp hs hcorr hz hl hd (.emptyValue hl) hfloor⟩
+
+theorem implicit_colon_grant {i : String} {s p t : ScannerState} {q r key : SurfPos}
+    (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,':')))
+    (hs : scanNextToken s=.ok (some t)) (hcorr : ScannerSurfCorr p q)
+    (hz : p.flowLevel=0) (hl : GLit ':' q r) (hd : scanValue (adOf p)=.ok t)
+    (hkeycol : key.col≤q.col)
+    (hpos : p.simpleKey.possible=true) (hline : p.simpleKey.pos.line=p.line)
+    (hbehind : p.simpleKey.pos.offset≠p.offset) (hkey : p.simpleKey.pos.col=key.col) :
+    NativeWarrant i t (.implicitValue key q) := by
+  have hf : p.inFlow=false := by simp [ScannerState.inFlow,hz]
+  exact colon_grant path hp hs hcorr hz hl hd (.implicitValue hl hkeycol)
+    (implicit_colon_native_floor path hp hf hpos hline hbehind hkey hd)
+
+#print axioms sequence_grant
+#print axioms question_grant
+#print axioms direct_colon_grants
+#print axioms implicit_colon_grant
+#print axioms scalar_endpoint_from_warrant
+#print axioms owner_start_unique
+#print axioms warrant_floor_at_custody
+#print axioms prepared_floor_at_custody
+end L4YAML.Tests.Guards.GrammarBlockOwnerWarrant
