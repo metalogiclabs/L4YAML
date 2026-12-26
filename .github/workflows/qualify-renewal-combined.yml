@@ -50,7 +50,7 @@ jobs:
             lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
             ! grep -q sorryAx "$f.log"
           done
-          grep -F "leaves=97 paid=66 open=31 refuted=0 scans=16/47 shape=49/49 trace=1/1" RenewalCombinedCensus.log
+          grep -F "leaves=97 paid=68 open=29 refuted=0 scans=18/47 shape=49/49 trace=1/1" RenewalCombinedCensus.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

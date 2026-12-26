@@ -224,7 +224,9 @@ jobs:
           grep -F "leaf33_universal" GrammarRenewalStreamRun.log
           grep -F "leaf16_universal" NoBlockCloseAtStep.log
           grep -F "leaf17_universal" NoBlockCloseAtStep.log
-          grep -F "leaves=97 paid=60 open=37 refuted=0 scans=16/47 shape=44/49 trace=0/1" RenewalScannerCensus.log
+          grep -F "leaf18_universal" NoBlockCloseAtStep.log
+          grep -F "leaf21_universal" NoBlockCloseAtStep.log
+          grep -F "leaves=97 paid=62 open=35 refuted=0 scans=18/47 shape=44/49 trace=0/1" RenewalScannerCensus.log
           grep -F "run_original_implicit_colon" GrammarLicensedExecution.log
           grep -F "run_effective_direct_colon" GrammarLicensedExecution.log
           grep -F "local_flow_with_env" GrammarLicensedFlow.log

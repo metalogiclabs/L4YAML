@@ -10,8 +10,8 @@ namespace L4YAML.Tests.Guards.RenewalCombinedCensus
 actual proved shapes.27, .28 and .41, plus unconditional trace, without changing upstream guards. -/
 open Meta in
 run_cmd do
-  let payers := leafPayers ++ [("shape.27", ``L4YAML.Tests.Guards.UniversalShape27.shape27), ("shape.28", ``L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_28), ("shape.41", ``L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_41), ("shape.30", ``L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_30), ("shape.36", ``L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_36), ("trace", ``L4YAML.Tests.Guards.KeyContentComplete.traceAll_universal), ("scans.33", ``L4YAML.Tests.Guards.GrammarRenewalStreamRun.leaf33_universal), ("scans.16", ``L4YAML.Tests.Guards.NoBlockCloseAtStep.leaf16_universal), ("scans.17", ``L4YAML.Tests.Guards.NoBlockCloseAtStep.leaf17_universal)]
-  let expected := "leaves=97 paid=66 open=31 refuted=0 scans=16/47 shape=49/49 trace=1/1"
+  let payers := leafPayers ++ [("shape.27", ``L4YAML.Tests.Guards.UniversalShape27.shape27), ("shape.28", ``L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_28), ("shape.41", ``L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_41), ("shape.30", ``L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_30), ("shape.36", ``L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_36), ("trace", ``L4YAML.Tests.Guards.KeyContentComplete.traceAll_universal), ("scans.33", ``L4YAML.Tests.Guards.GrammarRenewalStreamRun.leaf33_universal), ("scans.16", ``L4YAML.Tests.Guards.NoBlockCloseAtStep.leaf16_universal), ("scans.17", ``L4YAML.Tests.Guards.NoBlockCloseAtStep.leaf17_universal), ("scans.18", ``L4YAML.Tests.Guards.NoBlockCloseAtStep.leaf18_universal), ("scans.21", ``L4YAML.Tests.Guards.NoBlockCloseAtStep.leaf21_universal)]
+  let expected := "leaves=97 paid=68 open=29 refuted=0 scans=18/47 shape=49/49 trace=1/1"
   let env ← getEnv
   let some (.inductInfo ii) := env.find? ``ScanError | throwError "IffGapCensus: no `ScanError`"
   let n := ii.ctors.length

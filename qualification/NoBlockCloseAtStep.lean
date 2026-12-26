@@ -24,7 +24,7 @@ open L4YAML.Tests.Guards.RefusalLocal L4YAML.Tests.Guards.IffGapCensus
     `sameLineExplicitValue`; and, at `b = false`, not `trailingContentAfterDocEnd`, which `scanDocumentEnd`
     alone raises (item 899: the walk is shared, a caller answers for that one site). -/
 def RaisedBut (b : Bool) : ScanError → Prop
-  | .flowEndOutsideFlow .. | .mismatchedFlowClose .. | .unterminatedFlowCollection .. | .duplicateTagDirective .. | .expectedToken .. | .nestingDepthExceeded .. | .multipleDocuments ..
+  | .flowEndOutsideFlow .. | .mismatchedFlowClose .. | .blockScalarInFlow .. | .documentMarkerInFlow .. | .unterminatedFlowCollection .. | .duplicateTagDirective .. | .expectedToken .. | .nestingDepthExceeded .. | .multipleDocuments ..
   | .duplicateAnchor .. | .undeclaredTagHandle .. | .fuelExhausted .. | .sameLineExplicitValue .. => False
   | .trailingContentAfterDocEnd .. => b = true
   | _ => True
@@ -214,10 +214,14 @@ instance scanNextToken_preprocess_ok : close_ok_type% scanNextToken_preprocess :
   intros; unfold scanNextToken_preprocess; close_okw
 /-- The marker dispatch calls `scanDocumentEnd` at column 0 on a `...` only: its caller answers for that call. -/
 lemma scanNextToken_dispatchStructural_ok (s : ScannerState) (c : Char)
-    (hD : s.col = 0 → atDocumentEnd s = true → Ok tc (scanDocumentEnd s)) :
+    (hD : s.col = 0 → atDocumentEnd s = true → Ok tc (scanDocumentEnd s))
+    (hF : s.inFlow=true → atDocumentBoundary s=false) :
     Ok tc (scanNextToken_dispatchStructural s c) := by
   unfold scanNextToken_dispatchStructural; close_okw
-  all_goals exact hD (by simp_all) (by simp_all)
+  all_goals first
+    | exact hD (by simp_all) (by simp_all)
+    | (have hmark := hF (by simp_all)
+       exact False.elim (by simp_all [atDocumentBoundary]))
 lemma scanNextToken_dispatchFlowIndicators_ok (s : ScannerState) (c : Char)
     (hc : s.flowLevel=0 → ¬CloserOrComma c)
     (hm : s.flowLevel≠0 → (c=']' ∨ c='}') → s.flowStack.back?=some (c==']')) : Ok tc (scanNextToken_dispatchFlowIndicators s c) := by
@@ -235,8 +239,10 @@ lemma scanNextToken_dispatchBlockIndicators_ok (s : ScannerState) (c : Char) (hS
   unfold scanNextToken_dispatchBlockIndicators; close_okw
 instance validateAliasClose_ok : close_ok_type% validateAliasClose := by
   intros; unfold validateAliasClose; close_okw
-instance scanNextToken_dispatchContent_ok : close_ok_type% scanNextToken_dispatchContent := by
-  intros; unfold scanNextToken_dispatchContent; close_okw
+lemma scanNextToken_dispatchContent_ok (s : ScannerState) (c : Char)
+    (hS : s.inFlow=true → ¬(c='|' ∨ c='>')) : Ok tc (scanNextToken_dispatchContent s c) := by
+  unfold scanNextToken_dispatchContent; close_okw
+  all_goals exact False.elim (hS (by simp_all) (by simp_all))
 instance scanNextToken_checkFlowValueIndent_ok : close_ok_type% scanNextToken_checkFlowValueIndent := by
   intros; unfold scanNextToken_checkFlowValueIndent; close_okw
 instance scanLoop_checkFlowValueIndent_ok : close_ok_type% scanLoop_checkFlowValueIndent := by
@@ -257,7 +263,9 @@ lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
       Ok tc (scanDocumentEnd p))
     (hC : ∀ p c, scanNextToken_preprocess s = .ok (some (p,c)) → p.flowLevel=0 → ¬CloserOrComma c)
     (hM : ∀ p c, scanNextToken_preprocess s = .ok (some (p,c)) → p.flowLevel≠0 →
-        (c=']' ∨ c='}') → p.flowStack.back?=some (c==']')) : Ok tc (scanNextToken s) := by
+        (c=']' ∨ c='}') → p.flowStack.back?=some (c==']'))
+    (hS : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) → p.inFlow=true → ¬(c='|' ∨ c='>'))
+    (hF : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) → p.inFlow=true → atDocumentBoundary p=false) : Ok tc (scanNextToken s) := by
   unfold scanNextToken
   refine ok_bind_eq inferInstance fun r hr => ?_
   cases r with
@@ -265,13 +273,16 @@ lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
   | some p =>
     obtain ⟨s2, c⟩ := p
     have := scanNextToken_dispatchBlockIndicators_ok (tc := tc) _ c (saved_dispatch hr hK).2
-    have := scanNextToken_dispatchStructural_ok s2 c (hD s2 c hr)
+    have := scanNextToken_dispatchStructural_ok s2 c (hD s2 c hr) (hF s2 c hr)
     have hclose : Ok tc (scanNextToken_dispatchFlowIndicators (adOf s2) c) :=
       scanNextToken_dispatchFlowIndicators_ok _ _ (fun hz => hC s2 c hr (by rwa [adOf_flowLevel] at hz))
         (fun hz hc => by
           have hstack : (adOf s2).flowStack=s2.flowStack := by unfold adOf; split <;> rfl
           rw [hstack]
           exact hM s2 c hr (by rwa [adOf_flowLevel] at hz) hc)
+    have hcontent : Ok tc (scanNextToken_dispatchContent (adOf s2) c) :=
+      scanNextToken_dispatchContent_ok _ _ (fun hz => hS s2 c hr (by
+        unfold adOf at hz; split at hz <;> exact hz))
     close_okw
 
 
@@ -292,8 +303,22 @@ theorem leaf16_universal : ScansAt 16 := by
       intro p c hp hz hc
       have hz' : s.flowLevel≠0 := by rwa [preprocess_preserves_flowLevel _ _ _ hp] at hz
       exact correct_native_closer hm path hz' hp hc
+    have hS : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) → p.inFlow=true → ¬(c='|' ∨ c='>') := by
+      intro p c hp hf
+      have hz : s.flowLevel≠0 := by
+        have he := preprocess_preserves_flowLevel _ _ _ hp
+        simp [ScannerState.inFlow] at hf
+        omega
+      exact no_flow_block_scalar hm path hz hp
+    have hF : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) → p.inFlow=true → atDocumentBoundary p=false := by
+      intro p c hp hf
+      have hz : s.flowLevel≠0 := by
+        have he := preprocess_preserves_flowLevel _ _ _ hp
+        simp [ScannerState.inFlow] at hf
+        omega
+      exact no_flow_marker hm path hz hp
     have hr := (scanNextToken_ok (tc:=true) s
-      (L4YAML.Tests.Guards.FlowEofLeaf.prefix_keys path).2 (fun _ _ _ _ _ => inferInstance) hC hM).ok e h
+      (L4YAML.Tests.Guards.FlowEofLeaf.prefix_keys path).2 (fun _ _ _ _ _ => inferInstance) hC hM hS hF).ok e h
     have hn : e.ctorIdx≠16 := by cases e <;> first | exact hr.elim | exact Nat.ne_of_beq_eq_false rfl
     exact hn he
   · rcases hend with ⟨_,rfl⟩|⟨_,_,rfl⟩|⟨_,_,hh⟩|⟨_,_,_,hh⟩
@@ -320,8 +345,22 @@ theorem leaf17_universal : ScansAt 17 := by
       intro p c hp hz hc
       have hz' : s.flowLevel≠0 := by rwa [preprocess_preserves_flowLevel _ _ _ hp] at hz
       exact correct_native_closer hm path hz' hp hc
+    have hS : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) → p.inFlow=true → ¬(c='|' ∨ c='>') := by
+      intro p c hp hf
+      have hz : s.flowLevel≠0 := by
+        have he := preprocess_preserves_flowLevel _ _ _ hp
+        simp [ScannerState.inFlow] at hf
+        omega
+      exact no_flow_block_scalar hm path hz hp
+    have hF : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) → p.inFlow=true → atDocumentBoundary p=false := by
+      intro p c hp hf
+      have hz : s.flowLevel≠0 := by
+        have he := preprocess_preserves_flowLevel _ _ _ hp
+        simp [ScannerState.inFlow] at hf
+        omega
+      exact no_flow_marker hm path hz hp
     have hr := (scanNextToken_ok (tc:=true) s
-      (L4YAML.Tests.Guards.FlowEofLeaf.prefix_keys path).2 (fun _ _ _ _ _ => inferInstance) hC hM).ok e h
+      (L4YAML.Tests.Guards.FlowEofLeaf.prefix_keys path).2 (fun _ _ _ _ _ => inferInstance) hC hM hS hF).ok e h
     have hn : e.ctorIdx≠17 := by cases e <;> first | exact hr.elim | exact Nat.ne_of_beq_eq_false rfl
     exact hn he
   · rcases hend with ⟨_,rfl⟩|⟨_,_,rfl⟩|⟨_,_,hh⟩|⟨_,_,_,hh⟩
@@ -334,7 +373,93 @@ theorem leaf17_universal : ScansAt 17 := by
       have hn : e.ctorIdx≠17 := by cases e <;> first | exact hr.elim | exact Nat.ne_of_beq_eq_false rfl
       exact hn he
 
+theorem leaf18_universal : ScansAt 18 := by
+  intro i e hs he hm
+  obtain ⟨s,path,h⟩ := refusal_local hs
+  rcases h with h|⟨h,hend⟩
+  · have hC : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) →
+        p.flowLevel=0 → ¬CloserOrComma c := by
+      intro p c hp hz
+      have hz' : s.flowLevel=0 := by rwa [preprocess_preserves_flowLevel _ _ _ hp] at hz
+      exact no_block_closer hm path hz' hp
+    have hM : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) →
+        p.flowLevel≠0 → (c=']' ∨ c='}') → p.flowStack.back?=some (c==']') := by
+      intro p c hp hz hc
+      have hz' : s.flowLevel≠0 := by rwa [preprocess_preserves_flowLevel _ _ _ hp] at hz
+      exact correct_native_closer hm path hz' hp hc
+    have hS : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) → p.inFlow=true → ¬(c='|' ∨ c='>') := by
+      intro p c hp hf
+      have hz : s.flowLevel≠0 := by
+        have he := preprocess_preserves_flowLevel _ _ _ hp
+        simp [ScannerState.inFlow] at hf
+        omega
+      exact no_flow_block_scalar hm path hz hp
+    have hF : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) → p.inFlow=true → atDocumentBoundary p=false := by
+      intro p c hp hf
+      have hz : s.flowLevel≠0 := by
+        have he := preprocess_preserves_flowLevel _ _ _ hp
+        simp [ScannerState.inFlow] at hf
+        omega
+      exact no_flow_marker hm path hz hp
+    have hr := (scanNextToken_ok (tc:=true) s
+      (L4YAML.Tests.Guards.FlowEofLeaf.prefix_keys path).2 (fun _ _ _ _ _ => inferInstance) hC hM hS hF).ok e h
+    have hn : e.ctorIdx≠18 := by cases e <;> first | exact hr.elim | exact Nat.ne_of_beq_eq_false rfl
+    exact hn he
+  · rcases hend with ⟨_,rfl⟩|⟨_,_,rfl⟩|⟨_,_,hh⟩|⟨_,_,_,hh⟩
+    · exact (Nat.ne_of_beq_eq_false rfl : (ScanError.unterminatedFlowCollection '[' s.line).ctorIdx ≠ 18) he
+    · exact (Nat.ne_of_beq_eq_false rfl : (ScanError.directiveWithoutDocument s.line).ctorIdx ≠ 18) he
+    · have hr := (scanLoop_checkDanglingNode_ok (tc:=true) s).ok e hh
+      have hn : e.ctorIdx≠18 := by cases e <;> first | exact hr.elim | exact Nat.ne_of_beq_eq_false rfl
+      exact hn he
+    · have hr := (scanLoop_checkFlowValueIndent_ok (tc:=true) s).ok e hh
+      have hn : e.ctorIdx≠18 := by cases e <;> first | exact hr.elim | exact Nat.ne_of_beq_eq_false rfl
+      exact hn he
+
+theorem leaf21_universal : ScansAt 21 := by
+  intro i e hs he hm
+  obtain ⟨s,path,h⟩ := refusal_local hs
+  rcases h with h|⟨h,hend⟩
+  · have hC : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) →
+        p.flowLevel=0 → ¬CloserOrComma c := by
+      intro p c hp hz
+      have hz' : s.flowLevel=0 := by rwa [preprocess_preserves_flowLevel _ _ _ hp] at hz
+      exact no_block_closer hm path hz' hp
+    have hM : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) →
+        p.flowLevel≠0 → (c=']' ∨ c='}') → p.flowStack.back?=some (c==']') := by
+      intro p c hp hz hc
+      have hz' : s.flowLevel≠0 := by rwa [preprocess_preserves_flowLevel _ _ _ hp] at hz
+      exact correct_native_closer hm path hz' hp hc
+    have hS : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) → p.inFlow=true → ¬(c='|' ∨ c='>') := by
+      intro p c hp hf
+      have hz : s.flowLevel≠0 := by
+        have he := preprocess_preserves_flowLevel _ _ _ hp
+        simp [ScannerState.inFlow] at hf
+        omega
+      exact no_flow_block_scalar hm path hz hp
+    have hF : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) → p.inFlow=true → atDocumentBoundary p=false := by
+      intro p c hp hf
+      have hz : s.flowLevel≠0 := by
+        have he := preprocess_preserves_flowLevel _ _ _ hp
+        simp [ScannerState.inFlow] at hf
+        omega
+      exact no_flow_marker hm path hz hp
+    have hr := (scanNextToken_ok (tc:=true) s
+      (L4YAML.Tests.Guards.FlowEofLeaf.prefix_keys path).2 (fun _ _ _ _ _ => inferInstance) hC hM hS hF).ok e h
+    have hn : e.ctorIdx≠21 := by cases e <;> first | exact hr.elim | exact Nat.ne_of_beq_eq_false rfl
+    exact hn he
+  · rcases hend with ⟨_,rfl⟩|⟨_,_,rfl⟩|⟨_,_,hh⟩|⟨_,_,_,hh⟩
+    · exact (Nat.ne_of_beq_eq_false rfl : (ScanError.unterminatedFlowCollection '[' s.line).ctorIdx ≠ 21) he
+    · exact (Nat.ne_of_beq_eq_false rfl : (ScanError.directiveWithoutDocument s.line).ctorIdx ≠ 21) he
+    · have hr := (scanLoop_checkDanglingNode_ok (tc:=true) s).ok e hh
+      have hn : e.ctorIdx≠21 := by cases e <;> first | exact hr.elim | exact Nat.ne_of_beq_eq_false rfl
+      exact hn he
+    · have hr := (scanLoop_checkFlowValueIndent_ok (tc:=true) s).ok e hh
+      have hn : e.ctorIdx≠21 := by cases e <;> first | exact hr.elim | exact Nat.ne_of_beq_eq_false rfl
+      exact hn he
+
 #print axioms leaf16_universal
 #print axioms leaf17_universal
+#print axioms leaf18_universal
+#print axioms leaf21_universal
 #print axioms scanNextToken_ok
 end L4YAML.Tests.Guards.NoBlockCloseAtStep
