@@ -34,7 +34,7 @@ jobs:
           test -x "$HOME/.elan/bin/lake"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Build original dependencies
-        run: lake build Tests.Guards.Proofs.DoubleQuotedWalk L4YAML.Proofs.Scanner.DirectiveRuns L4YAML.Proofs.Production.Acceptance.BlockScalar L4YAML.Proofs.Production.Acceptance.Properties L4YAML.Proofs.Scanner.ScalarWalkColFloor L4YAML.Proofs.Production.ScalarFoldAt Tests.TraceEnum Tests.Guards.Proofs.OwedStepSplit L4YAML.Proofs.Serialization.TraceOf.UniqueFlow L4YAML.Proofs.Serialization.TraceOf.UniqueDoc L4YAML.Parser.Composition Tests.Guards.Proofs.IffGapCensus Tests.Guards.Proofs.OwedHereFlow L4YAML.Proofs.Production.Acceptance.FlowIndicators L4YAML.Proofs.Scanner.StepFacts L4YAML.Proofs.Production.Acceptance.Plain L4YAML.Proofs.Scanner.DirectiveReplay L4YAML.Proofs.Production.Acceptance.BlockIndicators Tests.Guards.Proofs.PositionalStepAssembly Tests.Guards.Proofs.OwedHere Tests.Guards.Proofs.IffGapCensus L4YAML.Proofs.Scanner.DocStartLiveInv L4YAML.Proofs.Scanner.FlowReplay Tests.Guards.Proofs.OwedStart L4YAML.Proofs.Scanner.KeySlot Tests.Guards.Proofs.OwedAliasRest Tests.Guards.Proofs.DirectiveWithoutDocument Tests.Guards.Proofs.OwedFlowOpen Tests.Guards.Proofs.TraceSidesCensus Tests.Guards.Proofs.OwedStepSplit
+        run: lake build L4YAML.Proofs.Output.EmitterScannability.ScanSteps Tests.Guards.Proofs.DoubleQuotedWalk L4YAML.Proofs.Scanner.DirectiveRuns L4YAML.Proofs.Production.Acceptance.BlockScalar L4YAML.Proofs.Production.Acceptance.Properties L4YAML.Proofs.Scanner.ScalarWalkColFloor L4YAML.Proofs.Production.ScalarFoldAt Tests.TraceEnum Tests.Guards.Proofs.OwedStepSplit L4YAML.Proofs.Serialization.TraceOf.UniqueFlow L4YAML.Proofs.Serialization.TraceOf.UniqueDoc L4YAML.Parser.Composition Tests.Guards.Proofs.IffGapCensus Tests.Guards.Proofs.OwedHereFlow L4YAML.Proofs.Production.Acceptance.FlowIndicators L4YAML.Proofs.Scanner.StepFacts L4YAML.Proofs.Production.Acceptance.Plain L4YAML.Proofs.Scanner.DirectiveReplay L4YAML.Proofs.Production.Acceptance.BlockIndicators Tests.Guards.Proofs.PositionalStepAssembly Tests.Guards.Proofs.OwedHere Tests.Guards.Proofs.IffGapCensus L4YAML.Proofs.Scanner.DocStartLiveInv L4YAML.Proofs.Scanner.FlowReplay Tests.Guards.Proofs.OwedStart L4YAML.Proofs.Scanner.KeySlot Tests.Guards.Proofs.OwedAliasRest Tests.Guards.Proofs.DirectiveWithoutDocument Tests.Guards.Proofs.OwedFlowOpen Tests.Guards.Proofs.TraceSidesCensus Tests.Guards.Proofs.OwedStepSplit
       - name: Verify all shape and trace payers on the same source
         run: |
           set -euo pipefail
@@ -273,6 +273,8 @@ jobs:
           test "$(grep -c "depends on axioms: \[propext, Classical.choice, Quot.sound\]$" StreamMemory.log)" = 9
           lean -DautoImplicit=false --run qualification/StreamSweep.lean | tee StreamSweep.log
           grep -F "tested 144704 candidates 0" StreamSweep.log
+      - name: Combine owner and stream proofs and verify both remaining tab sites
+        run: bash qualification/check-stream-tabs.sh
       - uses: actions/upload-artifact@v4
         with:
           name: exact-refusal-local
