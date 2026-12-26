@@ -160,6 +160,53 @@ lemma compact_dq_no_stamp {i : String} {t : ScannerState} {o : Owner} (hr : Owne
       rw [StreamStamp.scanKey_preserves_implicitValueLine _ _ hd,hl]
       intro he; simp [he] at hh
 
+/-- The last unsolved compact history case has an exact native
+criterion: the successful colon must not be classified as implicit. -/
+lemma value_no_stamp_iff {s t : ScannerState} (hd : scanValue s=.ok t)
+    (hnf : s.inFlow=false) (hpk : s.peek?=some ':') :
+    t.implicitValueLine≠some t.line ↔ ¬StreamStamp.Writes s := by
+  have hguard := (scanValue_ok_sameLine_false hd hnf).1
+  have hclear : s.implicitValueLine≠some s.line := by intro h; simp [h] at hguard
+  have hl := scanValue_line hpk hd
+  have hc : (scanValueClearKey s).implicitValueLine=s.implicitValueLine :=
+    (scanValueClearKey_sameLine_reads s).1
+  rw [hl]
+  unfold scanValue at hd
+  simp only [bind,Except.bind] at hd
+  repeat' split at hd
+  all_goals first | cases hd | (simp only [Except.ok.injEq] at hd; subst t)
+  all_goals simp only [advance_preserves_implicitValueLine,emit_preserves_implicitValueLine,
+    StreamStamp.scanValuePrepare_preserves_implicitValueLine,hc]
+  all_goals simp_all [StreamStamp.Writes]
+
+/-- Every compact explicit-value entry reduces to the single
+classification bit of the actual preceding native colon, not an
+arbitrary hypothetical scanner state. -/
+theorem compact_explicit_stamp_frontier {i : String} {s p : ScannerState} {A : Warrant}
+    {x a q : SurfPos} {n : Nat} {c : Char}
+    (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : ScannerSurfCorr p q)
+    (hb : AtBoundary i s A q) (ha : A (.explicitValue x))
+    (hstart : OwnerStart (.explicitValue x) a) (hi : SIndent n a q) :
+    ∃ u v, ScanPrefix i u ∧ scanNextToken_preprocess u=.ok (some (v,':')) ∧
+      scanNextToken u=.ok (some s) ∧ ScannerSurfCorr v x ∧
+      v.flowLevel=0 ∧ scanValue (adOf v)=.ok s ∧
+      ((adOf p).implicitValueLine≠some (adOf p).line ↔ ¬StreamStamp.Writes (adOf v)) := by
+  have hrec := compact_entry_receipt hb ha hstart hi
+  have hcorr := compact_marker_corr hrec hstart (by constructor)
+  have hl := indent_same_line hcorr hc (L4YAML.Proofs.TabIndentBridge.preprocess_input hp) hi
+  have hpre := preprocess_preserves_implicitValueLine s p c hp
+  have hfield : (adOf p).implicitValueLine=s.implicitValueLine := by unfold adOf; split <;> exact hpre
+  have hpl : (adOf p).line=p.line := by unfold adOf; split <;> rfl
+  cases hrec with
+  | explicitValue path hv hs hx hz hd =>
+    rename_i u v
+    refine ⟨u,v,path,hv,hs,hx,hz,hd,?_⟩
+    rw [hfield,hpl,hl]
+    have hnf : (adOf v).inFlow=false := by
+      unfold ScannerState.inFlow; rw [adOf_flowLevel,hz]; rfl
+    have hpk : (adOf v).peek?=some ':' := by rw [adOf_peek]; exact preprocess_peek_eq _ _ _ hv
+    exact value_no_stamp_iff hd hnf hpk
+
 lemma compact_no_doc {i : String} {t : ScannerState} {o : Owner}
     (hr : OwnerReceipt i t o) (ho : CompactOwner o) :
     t.docStartLine≠some t.line := by
@@ -236,4 +283,6 @@ theorem compact_dq_entry_no_stamp {i : String} {s p : ScannerState} {A : Warrant
 #print axioms line_entry_no_implicit_stamp
 #print axioms line_entry_no_doc_marker
 #print axioms compact_entry_no_doc_marker
+#print axioms value_no_stamp_iff
+#print axioms compact_explicit_stamp_frontier
 end L4YAML.Tests.Guards.GrammarLineStamp

@@ -53,6 +53,7 @@ jobs:
           grep -F "compact_dq_entry_no_stamp" GrammarLineStamp.log
           grep -F "line_entry_no_doc_marker" GrammarLineStamp.log
           grep -F "compact_entry_no_doc_marker" GrammarLineStamp.log
+          grep -F "compact_explicit_stamp_frontier" GrammarLineStamp.log
           grep -F "productive_bad_tab_frontier" GrammarPreprocessTab.log
       - uses: actions/upload-artifact@v4
         if: always()
