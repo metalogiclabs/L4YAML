@@ -1,5 +1,7 @@
 import GrammarReceiptTape
 import GrammarTapeNext
+import GrammarTapeAlias
+import GrammarTapeAnchor
 import L4YAML.Proofs.Serialization.TraceOf.LeafBridge
 import L4YAML.Proofs.Scanner.AnchorReplay
 open L4YAML L4YAML.Surface L4YAML.CharPredicates
@@ -422,6 +424,140 @@ theorem original_member_journal {i : String} (hm : Member i) :
   have hbal := join (gstar (fun h => one (.lineComment h)) hmark) (chain_events hch)
   exact ⟨col,ev,by simpa using hbal [],hw⟩
 
+/-- Event-aware alias seek: skipped source fragments cannot introduce
+an alias or an anchor. The original lexical alias is retained verbatim. -/
+lemma neutral_seek_alias {s m q : SurfPos} {ev : List Event} (h : Neutral s m ev)
+    (hq : skipSep s=q) (hch : q.chars.head?=some '*') :
+    (skipSep m=q ∧ Virtual ev) ∨
+      (SCNsAliasNode q m ∧ ev=aliasEvents (span q m)) := by
+  have he : (skipSep s).chars.head?=some '*' := hq ▸ hch
+  cases h with
+  | sep h => exact .inl ⟨(sep_skip h).symm.trans hq,by simp [Virtual]⟩
+  | inlineSep h => exact .inl ⟨(sepInLine_skip h).symm.trans hq,by simp [Virtual]⟩
+  | indent h => exact .inl ⟨(sindent_skip h).symm.trans hq,by simp [Virtual]⟩
+  | comments h => exact .inl ⟨(sslComments_skip h).symm.trans hq,by simp [Virtual]⟩
+  | lineComment h => exact .inl ⟨(slComment_skip h).symm.trans hq,by simp [Virtual]⟩
+  | emptyNode h => cases h; exact .inl ⟨hq,by simp [Virtual]⟩
+  | begin => exact .inl ⟨hq,by simp [Virtual]⟩
+  | docPrefix h =>
+    cases h with
+    | comments _ _ h => exact .inl ⟨(gstar_slComment_skip h).symm.trans hq,by simp [Virtual]⟩
+    | bom _ _ _ _ => simp [skipSep,skip] at he
+  | plain h =>
+    rw [skipSep_stop (contentHead_sepStop (plain_contentHead h))] at he
+    obtain ⟨_,hf,_⟩ := plain_steps h
+    cases hf with
+    | nonIndicator ch rest col _ hi =>
+      simp at he; subst ch; exact (hi (by decide)).elim
+    | dashSafe _ _ _ _ => simp at he
+    | colonSafe _ _ _ _ => simp at he
+    | questionSafe _ _ _ _ => simp at he
+  | directive h => cases h.1 <;> simp [skipSep,skip] at he
+  | docStart h | docStartSilent h | docEnd h => cases h <;> simp [skipSep,skip] at he
+  | quotedSingle h _ => cases h with | mk _ _ _ hl _ _ => cases hl; simp [skipSep,skip] at he
+  | quotedDouble h => cases h with | mk _ _ _ hl _ _ => cases hl; simp [skipSep,skip] at he
+  | literal h _ => cases h <;> simp [skipSep,skip] at he
+  | folded h _ => cases h <;> simp [skipSep,skip] at he
+  | tag h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp [skipSep,skip] at he
+  | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp [skipSep,skip] at he
+  | alias h =>
+    obtain ⟨rest,k,rfl⟩ := alias_head h
+    have hs : skipSep ⟨'*' :: rest,k⟩=⟨'*' :: rest,k⟩ := by simp [skipSep,skip]
+    rw [hs] at hq; subst q
+    exact .inr ⟨h,rfl⟩
+  | dash h | question h | colon h | comma h => cases h; simp [skipSep,skip] at he
+
+/-- Event-aware anchor seek: skipped source fragments cannot introduce
+an anchor or an alias. The original lexical anchor is retained verbatim. -/
+lemma neutral_seek_anchor {s m q : SurfPos} {ev : List Event} (h : Neutral s m ev)
+    (hq : skipSep s=q) (hch : q.chars.head?=some '&') :
+    (skipSep m=q ∧ Virtual ev) ∨
+      (SCNsAnchorProperty q m ∧ ev=anchorEvents (span q m)) := by
+  have he : (skipSep s).chars.head?=some '&' := hq ▸ hch
+  cases h with
+  | sep h => exact .inl ⟨(sep_skip h).symm.trans hq,by simp [Virtual]⟩
+  | inlineSep h => exact .inl ⟨(sepInLine_skip h).symm.trans hq,by simp [Virtual]⟩
+  | indent h => exact .inl ⟨(sindent_skip h).symm.trans hq,by simp [Virtual]⟩
+  | comments h => exact .inl ⟨(sslComments_skip h).symm.trans hq,by simp [Virtual]⟩
+  | lineComment h => exact .inl ⟨(slComment_skip h).symm.trans hq,by simp [Virtual]⟩
+  | emptyNode h => cases h; exact .inl ⟨hq,by simp [Virtual]⟩
+  | begin => exact .inl ⟨hq,by simp [Virtual]⟩
+  | docPrefix h =>
+    cases h with
+    | comments _ _ h => exact .inl ⟨(gstar_slComment_skip h).symm.trans hq,by simp [Virtual]⟩
+    | bom _ _ _ _ => simp [skipSep,skip] at he
+  | plain h =>
+    rw [skipSep_stop (contentHead_sepStop (plain_contentHead h))] at he
+    obtain ⟨_,hf,_⟩ := plain_steps h
+    cases hf with
+    | nonIndicator ch rest col _ hi =>
+      simp at he; subst ch; exact (hi (by decide)).elim
+    | dashSafe _ _ _ _ => simp at he
+    | colonSafe _ _ _ _ => simp at he
+    | questionSafe _ _ _ _ => simp at he
+  | directive h => cases h.1 <;> simp [skipSep,skip] at he
+  | docStart h | docStartSilent h | docEnd h => cases h <;> simp [skipSep,skip] at he
+  | quotedSingle h _ => cases h with | mk _ _ _ hl _ _ => cases hl; simp [skipSep,skip] at he
+  | quotedDouble h => cases h with | mk _ _ _ hl _ _ => cases hl; simp [skipSep,skip] at he
+  | literal h _ => cases h <;> simp [skipSep,skip] at he
+  | folded h _ => cases h <;> simp [skipSep,skip] at he
+  | tag h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp [skipSep,skip] at he
+  | alias h => obtain ⟨_,_,rfl⟩ := alias_head h; simp [skipSep,skip] at he
+  | anchor h =>
+    obtain ⟨rest,k,rfl⟩ := anchor_head h
+    have hs : skipSep ⟨'&' :: rest,k⟩=⟨'&' :: rest,k⟩ := by simp [skipSep,skip]
+    rw [hs] at hq; subst q
+    exact .inr ⟨h,rfl⟩
+  | dash h | question h | colon h | comma h => cases h; simp [skipSep,skip] at he
+
+theorem tape_seek_alias {s f q : SurfPos} {a b : List Bool} {ev : List Event} (h : Tape s f a b ev)
+    (hq : skipSep s=q) (hch : q.chars.head?=some '*') :
+    (a=b ∧ skipSep f=q ∧ Virtual ev) ∨
+    ∃ r before after, ev=before++aliasEvents (span q r)++after ∧ Virtual before ∧
+      SCNsAliasNode q r ∧ Tape r f a b after := by
+  induction h with
+  | nil => exact .inl ⟨rfl,hq,by simp [Virtual]⟩
+  | atom h =>
+    rcases neutral_seek_alias h hq hch with ⟨hh,hv⟩|⟨hd,he⟩
+    · exact .inl ⟨rfl,hh,hv⟩
+    · exact .inr ⟨_,[],[],by simpa using he,by simp [Virtual],hd,.nil⟩
+  | seqOpen h | seqClose h | mapOpen h | mapClose h =>
+    cases h
+    simp [skipSep,skip] at hq
+    subst q
+    simp at hch
+  | append hl hr ih1 ih2 =>
+    rcases ih1 hq with ⟨rfl,hm,hv⟩|⟨r,bef,aft,he,hv,hd,ht⟩
+    · rcases ih2 hm with ⟨rfl,hf,hv'⟩|⟨r,bef,aft,he,hv',hd,ht⟩
+      · exact .inl ⟨rfl,hf,hv.append hv'⟩
+      · exact .inr ⟨r,_,aft,by rw [he]; simp [List.append_assoc],hv.append hv',hd,ht⟩
+    · exact .inr ⟨r,bef,_,by rw [he]; simp [List.append_assoc],hv,hd,.append ht hr⟩
+
+#print axioms tape_seek_alias
+theorem tape_seek_anchor {s f q : SurfPos} {a b : List Bool} {ev : List Event} (h : Tape s f a b ev)
+    (hq : skipSep s=q) (hch : q.chars.head?=some '&') :
+    (a=b ∧ skipSep f=q ∧ Virtual ev) ∨
+    ∃ r before after, ev=before++anchorEvents (span q r)++after ∧ Virtual before ∧
+      SCNsAnchorProperty q r ∧ Tape r f a b after := by
+  induction h with
+  | nil => exact .inl ⟨rfl,hq,by simp [Virtual]⟩
+  | atom h =>
+    rcases neutral_seek_anchor h hq hch with ⟨hh,hv⟩|⟨hd,he⟩
+    · exact .inl ⟨rfl,hh,hv⟩
+    · exact .inr ⟨_,[],[],by simpa using he,by simp [Virtual],hd,.nil⟩
+  | seqOpen h | seqClose h | mapOpen h | mapClose h =>
+    cases h
+    simp [skipSep,skip] at hq
+    subst q
+    simp at hch
+  | append hl hr ih1 ih2 =>
+    rcases ih1 hq with ⟨rfl,hm,hv⟩|⟨r,bef,aft,he,hv,hd,ht⟩
+    · rcases ih2 hm with ⟨rfl,hf,hv'⟩|⟨r,bef,aft,he,hv',hd,ht⟩
+      · exact .inl ⟨rfl,hf,hv.append hv'⟩
+      · exact .inr ⟨r,_,aft,by rw [he]; simp [List.append_assoc],hv.append hv',hd,ht⟩
+    · exact .inr ⟨r,bef,_,by rw [he]; simp [List.append_assoc],hv,hd,.append ht hr⟩
+
+#print axioms tape_seek_anchor
 #print axioms original_member_journal
 #print axioms next
 #print axioms original_stream_events
