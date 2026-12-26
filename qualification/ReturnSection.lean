@@ -1,3 +1,4 @@
+import ReturnScalar
 import ReturnOneStep
 import CompleteTraceParserCensus
 import ReturnFrontier
@@ -28,5 +29,12 @@ lemma one_step (h : ReturnLookahead.Openers) : Section77 ↔ Checks ∧
     UniversalParserPaid.shapeAt_41 KeyContentComplete.traceAll_universal).trans (ReturnOneStep.all34 h)
 
 #print axioms one_step
+lemma zero_depth_scalars (h : ReturnScalar.Scalars) : Section77 ↔ Checks ∧
+    ∀ k, k ∈ remainingScans → k≠33 → ReturnOneStep.NextAt k :=
+  (section77_iff_scanner UniversalShape27.shape27 UniversalParserPaid.shapeAt_28
+    CompleteParserCensus.shapeAt_30 CompleteParserCensus.shapeAt_36
+    UniversalParserPaid.shapeAt_41 KeyContentComplete.traceAll_universal).trans (ReturnScalar.all34 h)
+
 #print axioms stable_frontier
+#print axioms zero_depth_scalars
 end L4YAML.Tests.Guards.ReturnSection
