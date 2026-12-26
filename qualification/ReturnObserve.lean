@@ -1,0 +1,64 @@
+import ReturnOracle
+open Tests.ReturnOracle L4YAML L4YAML.Surface L4YAML.Scanner
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf
+
+def slots (events : List Event) := events.filterMap fun
+  | .defineAnchor a => if a.startsWith "@" then some (a.splitOn "/") else none
+  | _ => none
+
+def captureSpans (i : String) : List (String × Nat × Nat × Nat × Bool) := Id.run do
+  let mut s := (ScannerState.mk' i).emit .streamStart
+  let mut vals := []
+  for _ in [:i.utf8ByteSize+1] do
+    let .ok (some t) := scanNextToken s | break
+    let .ok (some (p,c)) := scanNextToken_preprocess s | break
+    if s.flowLevel == 0 && (scanNextToken t).isOk then
+      let kind := match t.tokens.back? with
+        | some ⟨_, .scalar _ .plain, _⟩ => "@plain"
+        | some ⟨_, .scalar _ _, _⟩ => if c == '|' || c == '>' then "@block" else ""
+        | _ => ""
+      if kind != "" && t.tokens.size > s.tokens.size then
+        let endp := skipSep ⟨i.toList.drop t.offset,t.col⟩
+        vals := (kind,(p.currentIndent + 1).toNat,i.length-p.offset,endp.chars.length,decide (t.line>p.line)) :: vals
+    s := t
+  return vals
+
+def main : IO Unit := do
+  let mut checked := 0
+  let mut ct := 0
+  let mut unequal := 0
+  let mut noJoint := 0
+  let mut nonKey := 0
+  let mut mismatch := 0
+  let mut report := #[]
+  for pre in ["","- ","a: ","- k: ","a:\n  ","a:\n- ","--- ","? ","? a\n: ","a: b\nc: "," b: ","- - ","a: &p ","!t "] do
+    for x in ["x","x: y","-","?","x:y","[z]","|","|1","|2-",">",">2","+v","? x","- x","x # hi","x\n"] do
+      for w in ["\n","\n ","\n  ","\n   ","\n    ","\n\n  ","\n\t","\r\n ","\n # x\n  "] do
+        for y in ["[","{","[x]","x","a: [x]","- [x]","x\n  [","[\n]",": x","---\n[",""] do
+          let i := pre++x++w++y
+          let vals := captureSpans i
+          if vals.isEmpty then continue
+          let es := traces i
+          if es.isEmpty || !(es.all fun ev => wf (ev.filter fun e => (slots [e]).isEmpty)) then continue
+          checked := checked+1
+          let all := es.flatMap slots
+          if !(es.any fun events => vals.all fun (k,_,b,e,_) =>
+              (slots events).any fun z => z[2]? == some (toString b) && z[3]? == some (toString e) &&
+                (z[0]? == some k || (k=="@plain" && z[0]? == some "@key"))) then
+            noJoint := noJoint+1
+          for (k,n,b,e,multi) in vals do
+            ct := ct+1
+            let matches' := all.filter fun z => z[2]? == some (toString b) && z[3]? == some (toString e) &&
+              (z[0]? == some k || (k=="@plain" && z[0]? == some "@key"))
+            let eq := matches'.any fun z => z[1]? == some (toString n)
+            if matches'.isEmpty then
+              mismatch := mismatch+1
+              if mismatch ≤ 10 then IO.println s!"miss {repr i} {repr (k,n,b,e,multi)} {repr all}"
+            else if !eq then
+              if matches'.any (fun z => z[0]? != some "@key") then nonKey := nonKey+1
+              unequal := unequal+1
+              let label := s!"{k}/{multi}/{(matches'.head?.getD [])[0]?}"
+              if !report.contains label then
+                report := report.push label
+                IO.println s!"floor {repr i} {repr (k,n,b,e,multi)} {repr matches'}"
+  IO.println s!"checked={checked} scalarSteps={ct} differentFloor={unequal} mismatches={mismatch} noJoint={noJoint} nonKey={nonKey}"
