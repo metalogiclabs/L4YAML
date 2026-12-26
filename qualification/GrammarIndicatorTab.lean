@@ -295,7 +295,7 @@ lemma productive_tab {i : String} {s p : ScannerState} {A B : Warrant}
     rw [he] at hh; cases hh
     exact lift_question (question_tab_ok (ad_corr hcorr) hl
       (entry_no_tab (ad_corr hcorr) hin hor (by cases hl; simp)) hfollow.1)
-  | explicitColon hor hr hl hcol htab =>
+  | explicitColon hor hr hl hcol htab _ =>
     have he : q.chars.head?=some ':' := by cases hl; rfl
     rw [he] at hh; cases hh
     exact lift_colon (direct_value_tab path hp hcorr hb hphase hr hor hl (fun _ => htab))

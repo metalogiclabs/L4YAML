@@ -36,7 +36,7 @@ inductive SProductive (i : String) : Warrant → Warrant → Option SurfPos → 
       SProductive i A (add A (.sequence q)) m none q r
   | question {A m q r} : EntryOriginIn i A q → Ready m q → GLit '?' q r → BlockQuestionAt r →
       SProductive i A (add A (.explicitKey q)) m none q r
-  | explicitColon {A m q r} : EntryOriginIn i A q → Ready m q → GLit ':' q r → colonAt q=true → NoTabAt r →
+  | explicitColon {A m q r} : EntryOriginIn i A q → Ready m q → GLit ':' q r → colonAt q=true → NoTabAt r → ExplicitColonLink A q →
       SProductive i A (add A (.explicitValue q)) m none q r
   | implicitPair {A m key q r ev} : EntryOriginIn i A key → Ready m key → TImplicitKey key q ev → colonAt q=true →
       Licensed A A key q → GLit ':' q r →
@@ -64,7 +64,7 @@ lemma next_scheduled {i : String} {s : ScannerState} {A B : Warrant} {m n : Opti
   | folded ha hc hg he htop => exact .inr ⟨_,_,_,_,_,_,hb,hp,.folded ha hc hg he htop,hsrc,henv,.nil⟩
   | dash hor hr hl hblank => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.dash ⟨_,hor,hsrc,henv⟩ hr hl hblank,hor.suffix.trans hsrc,henv,.nil⟩
   | question hor hr hl hf => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.question ⟨_,hor,hsrc,henv⟩ hr hl hf,hor.suffix.trans hsrc,henv,.nil⟩
-  | explicitColon hor hr hl hf htab => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.explicitColon ⟨_,hor,hsrc,henv⟩ hr hl hf htab,hor.suffix.trans hsrc,henv,.nil⟩
+  | explicitColon hor hr hl hf htab hlink => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.explicitColon ⟨_,hor,hsrc,henv⟩ hr hl hf htab hlink,hor.suffix.trans hsrc,henv,.nil⟩
   | implicitPair hor hr hk hc hplan hl => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.implicitPair ⟨_,hor,hsrc,henv⟩ hr hk hc hplan hl,hor.suffix.trans hsrc,henv,.nil⟩
   | emptyColon hor hr hl hf hmap => exact .inr ⟨_,_,_,_,_,_,hb.trivia hor.skip,hp,.emptyColon ⟨_,hor,hsrc,henv⟩ hr hl hf hmap,hor.suffix.trans hsrc,henv,.nil⟩
   | append hfirst ht ih1 ih2 =>
@@ -85,7 +85,7 @@ lemma SProductive.source {i : String} {A B : Warrant} {m n : Option SurfPos} {q 
   | folded ha hcu h he _ => exact .folded ha hcu h he
   | dash _ _ h hb => exact .dash h hb
   | question _ _ h hb => exact .question h hb
-  | explicitColon _ _ h hb _ => exact .explicitColon h hb
+  | explicitColon _ _ h hb _ _ => exact .explicitColon h hb
   | emptyColon _ _ h hb _ => exact .emptyColon h hb
   | implicitPair _ _ hk hc hp hl => exact .implicitPair hk hc hp hl
 
@@ -97,7 +97,7 @@ lemma SProductive.suffix {i : String} {A B : Warrant} {m n : Option SurfPos} {q 
   | nodePlain _ _ hg _ _ _ => exact snsPlainMultiLine_suffix hg
   | literal _ _ hg _ _ => exact sclLiteral_suffix hg
   | folded _ _ hg _ _ => exact sclFolded_suffix hg
-  | dash _ _ hl _ | question _ _ hl _ | explicitColon _ _ hl _ _ | emptyColon _ _ hl _ _ => exact glit_suffix hl
+  | dash _ _ hl _ | question _ _ hl _ | explicitColon _ _ hl _ _ _ | emptyColon _ _ hl _ _ => exact glit_suffix hl
   | implicitPair _ _ hk _ _ hl => exact (glit_suffix hl).trans (implicit_key_line hk).suffix
 #print axioms next_scheduled
 end L4YAML.Tests.Guards.GrammarLayoutScheduleNative

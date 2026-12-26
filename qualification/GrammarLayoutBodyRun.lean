@@ -162,7 +162,7 @@ theorem step_scheduled_productive {i : String} {s t : ScannerState} {b e : SurfP
     have hd := dispatch_question hb.depth hp hs hc hq hblank
     exact RCursor.block (m:=none) (run_question_atom path hb hp hs hc hl hd)
       (L4YAML.Proofs.PreprocessIndentStable.scanKey_simpleKeyAllowed hd) htail (hash_question (ad_corr hc) hl hblank hd) hrsub (henv.add hinput)
-  | explicitColon hor hr hl hf _ =>
+  | explicitColon hor hr hl hf _ _ =>
     obtain ⟨p,hp,hcorr,hd⟩ := actual_colon_receipt path hb hl hf hs
     have hready := phase_ready path hphase hr (by cases hl; simp)
     exact RCursor.block (m:=none) (run_effective_direct_colon path hb hp hs hcorr hl hd (renewed_direct hb.depth hready hp hcorr)).1

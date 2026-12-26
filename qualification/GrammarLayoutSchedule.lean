@@ -124,6 +124,13 @@ lemma top_origin_scalar {o : Owner} {n : Nat} {c : YamlContext} {q b r : SurfPos
     | mk _ _ _ _ _ hp hsep =>
       exact ⟨q,q,_,c,hcu,List.suffix_rfl,(tprops_suffix hp).trans (sSeparate_suffix hs),
         by rw [ho]; exact hsep.1,by rwa [ho]⟩
+/-- The value marker owns its real earlier question and the complete
+original key body, rather than merely sharing its indentation. -/
+def ExplicitColonLink (A : Warrant) (colon : SurfPos) : Prop :=
+  ∃ key a b ev, A (.explicitKey key) ∧ GLit '?' key a ∧
+    TBlockIndented key.col .blockOut a b ev ∧ SIndent key.col b colon ∧
+    key.col=colon.col
+
 /-- The original owner-licensed source program augmented with one exact
     entry-renewal phase. This phase is not an independent guess about the
     scanner: every entry is required to follow a producer or a break. -/
@@ -141,7 +148,7 @@ inductive Schedule : Warrant → Warrant → Option SurfPos → Option SurfPos �
       Schedule A (add A (.sequence q)) m none a r
   | question {A m a q r} : EntryOrigin A a q → Ready m q → GLit '?' q r → BlockQuestionAt r →
       Schedule A (add A (.explicitKey q)) m none a r
-  | explicitColon {A m a q r} : EntryOrigin A a q → Ready m q → GLit ':' q r → colonAt q=true → NoTabAt r →
+  | explicitColon {A m a q r} : EntryOrigin A a q → Ready m q → GLit ':' q r → colonAt q=true → NoTabAt r → ExplicitColonLink A q →
       Schedule A (add A (.explicitValue q)) m none a r
   | implicitPair {A m a key q r ev} : EntryOrigin A a key → Ready m key → TImplicitKey key q ev → colonAt q=true →
       Licensed A A key q → GLit ':' q r →
@@ -165,7 +172,7 @@ lemma erase {A B : Warrant} {m n : Option SurfPos} {q r : SurfPos} (h : Schedule
   | folded ha hc hl he _ => exact .folded ha hc hl he
   | dash hor _ hl hb => exact .append (.trivia hor.suffix hor.skip) (.dash hl hb)
   | question hor _ hl hb => exact .append (.trivia hor.suffix hor.skip) (.question hl hb)
-  | explicitColon hor _ hl hb _ => exact .append (.trivia hor.suffix hor.skip) (.explicitColon hl hb)
+  | explicitColon hor _ hl hb _ _ => exact .append (.trivia hor.suffix hor.skip) (.explicitColon hl hb)
   | implicitPair hor _ hk hc hplan hl => exact .append (.trivia hor.suffix hor.skip) (.implicitPair hk hc hplan hl)
   | emptyColon hor _ hl hb _ => exact .append (.trivia hor.suffix hor.skip) (.emptyColon hl hb)
   | append _ _ ih1 ih2 => exact .append ih1 ih2
@@ -341,10 +348,11 @@ theorem scheduled_mapEntry {A : Warrant} {n a q r ev} :
     have hs₄ : s₄.col=n+1 := by cases hc; simp_all
     have hstop := next_colon hi hc hs₂
     have hvcol := colonAt_iff.mpr (colon_ind_blank hc hb)
-    exact sequence_done (use_done (.question hor hr hl hq)
-      (scheduled_indented hk (.explicitKey q) (by simp [Owner.floor,hcol]) (.explicitKey hl) (.explicitKey _) (.inr rfl) hs₁ hstop none (ready_seed _)))
-      (fun k hready => use_done (.explicitColon (.line hs₂ hi) (ready_suffix hready (sIndent_suffix hi)) hc hvcol hb.1)
-        (scheduled_indented hv (.explicitValue s₃) (by simp [Owner.floor,hs₃]) (.explicitValue hc) (.explicitValue _) (.inr rfl) hs₄ hf none (ready_seed _)))
+    exact use_done (.question hor hr hl hq)
+      (sequence_done (scheduled_indented hk (.explicitKey q) (by simp [Owner.floor,hcol]) (.explicitKey hl) (.explicitKey _) (.inr rfl) hs₁ hstop none (ready_seed _))
+        (fun k hready => use_done (.explicitColon (.line hs₂ hi) (ready_suffix hready (sIndent_suffix hi)) hc hvcol hb.1
+          ⟨q,s₁,s₂,_,.inr rfl,hl,by rwa [hcol],by rwa [hcol],hcol.trans hs₃.symm⟩)
+          (scheduled_indented hv (.explicitValue s₃) (by simp [Owner.floor,hs₃]) (.explicitValue hc) (.explicitValue _) (.inr rfl) hs₄ hf none (ready_seed _))))
   | .explicitEmpty _ _ s₁ _ _ hl hq hk, hor, hmap, hcol, hf, m, hr => by
     have hs₁ : s₁.col=n+1 := by cases hl; simp_all
     exact use_done (.question hor hr hl hq)

@@ -88,7 +88,7 @@ theorem productive_bad_tab_frontier {i : String} {s : ScannerState} {A B : Warra
   have hstop := productive_sepStop h.source
   cases h with
   | ordinary ho _ => exact (ordinary_preprocess_tab path hb ho henv l c he).elim
-  | dash hor _ _ _ | question hor _ _ _ | explicitColon hor _ _ _ _ | emptyColon hor _ _ _ _ | implicitPair hor _ _ _ _ _ =>
+  | dash hor _ _ _ | question hor _ _ _ | explicitColon hor _ _ _ _ _ | emptyColon hor _ _ _ _ | implicitPair hor _ _ _ _ _ =>
     exact (entry_preprocess_tab path hb hstop hor l c he).elim
   | nodePlain ha hcu _ _ _ _ | literal ha hcu _ _ _ | folded ha hcu _ _ _ =>
     have hfloor := (warrant_floor_at_custody (hb.env _ ha) hcu hb.aligned).1
