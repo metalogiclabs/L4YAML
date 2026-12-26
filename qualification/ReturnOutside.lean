@@ -2,7 +2,7 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import ReturnImplicit
+import ReturnRollback
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
 open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.Acceptance
 open L4YAML.Proofs.ScalarCoupling L4YAML.Proofs.ScalarProduction
@@ -130,10 +130,11 @@ lemma collectPlainScalarLoop_nextLines {inFlow : Bool} {n : Nat} {sp sp' : SurfP
     ∀ (sc : ScannerState) (content : String) (contentIndent fuel ie : Nat) (sp'' : SurfPos)
       (hadWhite : Bool),
       ScannerSurfCorr sc sp → sc.inputEnd = ie → (n : Int) > sc.currentIndent →
-      (inFlow = false → contentIndent ≤ n) → sp.col > 0 →
+      (inFlow = false → contentIndent ≤ n) →
+      (inFlow = false → contentIndent = (max 0 (sc.currentIndent+1)).toNat) → sp.col > 0 →
       GStar SSWhite sp' sp'' →
       (PlainStopOk inFlow hadWhite sp''.chars ∨
-        (inFlow = false ∧ PlainBreakStopOk n contentIndent sp'') ∨
+        (inFlow = false ∧ ReturnRollback.Stop n contentIndent sp'') ∨
         (inFlow = true ∧ PlainFlowBreakStopOk n sp'')) →
       (hadWhite = true → sp''.chars.length < sp'.chars.length) →
       sp.chars.length < fuel →
@@ -143,7 +144,7 @@ lemma collectPlainScalarLoop_nextLines {inFlow : Bool} {n : Nat} {sp sp' : SurfP
         content.length ≤ result.content.length := by
   induction hnext with
   | nil s =>
-    intro sc content ci fuel ie sp'' hw hcorr hie hfloor hci hcol hwhite hstop hhw hfuel
+    intro sc content ci fuel ie sp'' hw hcorr hie hfloor hci hciEq hcol hwhite hstop hhw hfuel
     obtain ⟨sc₃, spaces₃, k₃, heq₃, hc₃, hk₃, hl₃, hs₃⟩ :=
       collectPlainScalarLoop_whites hwhite sc content "" inFlow ci ie hcorr hcol
     obtain ⟨f, hF⟩ : ∃ f, fuel = (f + 1) + k₃ := ⟨fuel - k₃ - 1, by omega⟩
@@ -158,11 +159,11 @@ lemma collectPlainScalarLoop_nextLines {inFlow : Bool} {n : Nat} {sp sp' : SurfP
     · subst hf
       have hie' : ie = sc₃.inputEnd := by rw [← hie, hk₃.2.1]
       subst hie'
-      exact collectPlainScalarLoop_breakStop sc₃ hc₃ hbrk hfloor₃ (hci rfl) f content spaces₃
+      exact ReturnRollback.rewind sc₃ hc₃ hbrk hfloor₃ (hci rfl) (by rw [hk₃.currentIndent]; exact hciEq rfl) f content spaces₃
     · subst hf
       exact collectPlainScalarLoop_flowBreakStop sc₃ ie hc₃ hbrk hfloor₃ f content spaces₃
   | cons s₁ s₂ s₃ hstep _ ih =>
-    intro sc content ci fuel ie sp'' hw hcorr hie hfloor hci hcol hwhite hstop hhw hfuel
+    intro sc content ci fuel ie sp'' hw hcorr hie hfloor hci hciEq hcol hwhite hstop hhw hfuel
     obtain ⟨_, s_ws, t₁, t₂, t₃, t₄, hws, hb, hblank, hpre, hhash, hdoc, hch, hent⟩ := hstep
     obtain ⟨scw, spaces', kw, heqw, hcw, hkw, hlw, _⟩ :=
       collectPlainScalarLoop_whites hws sc content "" inFlow ci ie hcorr hcol
@@ -200,7 +201,7 @@ lemma collectPlainScalarLoop_nextLines {inFlow : Bool} {n : Nat} {sp sp' : SurfP
       ih sc₂ content₂ ci (fuel - kw - 2 - k₂) ie sp'' hw hc₂
         (by rw [hk₂.2.1, hkc.2.1, hk'.2.1, hkw.2.1, hie])
         (by rw [((hkw.trans hk').trans (hkc.trans hk₂)).currentIndent]; exact hfloor)
-        hci (by omega) hwhite hstop hhw (by omega)
+        hci (by rw [((hkw.trans hk').trans (hkc.trans hk₂)).currentIndent]; exact hciEq) (by omega) hwhite hstop hhw (by omega)
     have hX : (content ++ folded ++ "" ++ String.singleton c).length =
         (content ++ folded).length + 1 := by
       simp [String.length_append]
@@ -214,7 +215,7 @@ lemma collectPlainScalarLoop_nextLines {inFlow : Bool} {n : Nat} {sp sp' : SurfP
 
 /-- Multi-line plain-scalar converse, `[135]` narrowed, both contexts: a `PlainOneLineOk` first
     line, `PlainNextLineOk` continuation lines, the trailing white run, then an in-line
-    `PlainStopOk` stop or a break the scanner rolls back to (`PlainBreakStopOk` in block context,
+    `PlainStopOk` stop or a break the scanner rolls back to (`ReturnRollback.Stop` in block context,
     `PlainFlowBreakStopOk` in flow context).  `hfloor`/`hci`: the continuation floor `n` clears
     the current indent and, in block context, the scanner's content indent (`"a\n b"` under
     indent 1 refutes the converse; in flow context it is a hard `underIndentedScalar`). -/
@@ -225,7 +226,7 @@ lemma scanPlainScalar_accepts_multi (sc : ScannerState) {n : Nat} {sp sp₁ sp' 
     (hnext : GStar (PlainNextLineOk sc.inFlow n) sp₁ sp')
     (hwhite : GStar SSWhite sp' sp'')
     (hstop : PlainStopOk sc.inFlow hadWhite sp''.chars ∨
-      (sc.inFlow = false ∧ PlainBreakStopOk n (max 0 (sc.currentIndent + 1)).toNat sp'') ∨
+      (sc.inFlow = false ∧ ReturnRollback.Stop n (max 0 (sc.currentIndent + 1)).toNat sp'') ∨
       (sc.inFlow = true ∧ PlainFlowBreakStopOk n sp''))
     (hhw : hadWhite = true → sp''.chars.length < sp'.chars.length)
     (hdoc : sc.col = 0 → atDocumentBoundary sc = false)
@@ -247,7 +248,7 @@ lemma scanPlainScalar_accepts_multi (sc : ScannerState) {n : Nat} {sp sp₁ sp' 
       (if sc.inFlow then sc.col else (max 0 (sc.currentIndent + 1)).toNat) sc.inputEnd hc₁
       (by omega)
   have hstop' : PlainStopOk sc.inFlow hadWhite sp''.chars ∨
-      (sc.inFlow = false ∧ PlainBreakStopOk n
+      (sc.inFlow = false ∧ ReturnRollback.Stop n
         (if sc.inFlow then sc.col else (max 0 (sc.currentIndent + 1)).toNat) sp'') ∨
       (sc.inFlow = true ∧ PlainFlowBreakStopOk n sp'') := by
     rcases hstop with h | ⟨hf, h⟩ | h
@@ -259,7 +260,7 @@ lemma scanPlainScalar_accepts_multi (sc : ScannerState) {n : Nat} {sp sp₁ sp' 
       (if sc.inFlow then sc.col else (max 0 (sc.currentIndent + 1)).toNat)
       ((sc.inputEnd - sc.offset + 1) * 2 - (k₂ + 1)) sc.inputEnd sp'' hadWhite hc₂
       (hk₁.trans hk₂).2.1 (by rw [(hk₁.trans hk₂).currentIndent]; exact hfloor)
-      (fun hf => by rw [hf]; simpa using hci hf) (by omega) hwhite hstop' hhw (by omega)
+      (fun hf => by rw [hf]; simpa using hci hf) (by intro hf; rw [(hk₁.trans hk₂).currentIndent,hf]; simp) (by omega) hwhite hstop' hhw (by omega)
   simp only at hcr hkr
   have hk := hk₁.trans (hk₂.trans hkr)
   have hloop : collectPlainScalarLoop sc "" "" ((sc.inputEnd - sc.offset + 1) * 2)
@@ -332,7 +333,7 @@ lemma outside_scalar {n : Nat} {q f z : SurfPos} (sc : ScannerState)
     (hflow : sc.inFlow=false) (hcorr : ScannerSurfCorr sc q)
     (hder : SNsPlain n .flowOut q f) (hwhite : GStar SSWhite f z)
     (hw : Bool) (hhw : hw=true → z.chars.length < f.chars.length)
-    (hstop : PlainStopOk false hw z.chars ∨ PlainBreakStopOk n (max 0 (sc.currentIndent+1)).toNat z)
+    (hstop : PlainStopOk false hw z.chars ∨ ReturnRollback.Stop n (max 0 (sc.currentIndent+1)).toNat z)
     (hfloor : (n : Int)>sc.currentIndent)
     (hfree : SForbiddenFree q f) :
     ∃ t content, scanPlainScalar sc=.ok t ∧ ScannerSurfCorr t z ∧

@@ -107,7 +107,7 @@ def SourcePlain (p : ScannerState) (_ : Char) (q r : SurfPos) : Prop :=
     ((∃ n, SNsPlain n .blockKey q r ∧ KeyFollow r) ∨
      ∃ n z, ∃ w : String, SNsPlain n .flowOut q r ∧ (n : Int)>p.currentIndent ∧
        GStar SSWhite r z ∧ ((!w.isEmpty)=true → z.chars.length < r.chars.length) ∧
-       (MaximalAt w z ∨ PlainBreakStopOk n (max 0 (p.currentIndent+1)).toNat z))
+       (MaximalAt w z ∨ ReturnRollback.Stop n (max 0 (p.currentIndent+1)).toNat z))
 
 lemma selected (h : Select scanPlainScalar SourcePlain) : Select scanPlainScalar Plain := by
   intro i hm s p t c path hz ht hp hn hd hs out ho

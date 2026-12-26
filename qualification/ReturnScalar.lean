@@ -171,9 +171,20 @@ lemma at_scalar {i : String} {s p t : ScannerState} {c : Char}
   · simp [hstack']
   · simp [ScannerState.inFlow,hz']
 
-lemma transport (h : Scalars) {i : String} {s t : ScannerState} {out : Option ScannerState}
+def Landing (i : String) (p t : ScannerState) : Prop :=
+    ∃ q x r k y v, ScannerSurfCorr p q ∧ skipSep x=q ∧ skipSep r≠q ∧ Neutral x r ∧
+      Tape r ⟨[],k⟩ [] [] y v [false] [false] [] [] 0 true ∧ skipSep r=skipSep (surf i t)
+
+def Gap (i : String) (s t : ScannerState) : Prop :=
+  s.flowLevel=0 ∧ ∃ p c, scanNextToken_preprocess s=.ok (some (p,c)) ∧
+    scanNextToken_dispatchContent (adOf p) c=.ok t ∧
+    (scanBlockScalar (adOf p)=.ok t ∨ scanPlainScalar (adOf p)=.ok t) ∧
+    ¬ Landing i p t
+
+lemma transport_unless_gap {i : String} {s t : ScannerState} {out : Option ScannerState}
     (hm : Member i) (path : ScanPrefix i s) (ht : OwnedCut i s)
-    (hn : scanNextToken s=.ok (some t)) (hnext : scanNextToken t=.ok out) : OwnedCut i t := by
+    (hn : scanNextToken s=.ok (some t)) (hnext : scanNextToken t=.ok out)
+    (hgap : ¬ Gap i s t) : OwnedCut i t := by
   obtain ⟨p,c,hp,hkind⟩ := step_kind hn
   obtain ⟨k,hu⟩ := unpack ht
   have he := before_end (k:=k) path hn
@@ -215,14 +226,22 @@ lemma transport (h : Scalars) {i : String} {s t : ScannerState} {out : Option Sc
     · have hs : scanBlockScalar (adOf p)=.ok t := by
         rcases hl with rfl|rfl <;> cases hb' : scanBlockScalar (adOf p) <;>
           simp [scanNextToken_dispatchContent,hf,hb'] at hct <;> rw [hct]
-      exact h.2 i hm s p t c path hz ht hp hn hct hs out hnext
+      exact Classical.byContradiction (fun h => hgap ⟨hz,p,c,hp,hct,.inl hs,h⟩)
     · obtain ⟨h1,h2⟩ := not_or.mp hl
       have hs : scanPlainScalar (adOf p)=.ok t := by
         simp [scanNextToken_dispatchContent,ha,hb,hg,h1,h2,hdq,hsq] at hct
         split at hct
         · exact hct
         · cases hct
-      exact h.1 i hm s p t c path hz ht hp hn hct hs out hnext
+      exact Classical.byContradiction (fun h => hgap ⟨hz,p,c,hp,hct,.inr hs,h⟩)
+
+lemma transport (h : Scalars) {i : String} {s t : ScannerState} {out : Option ScannerState}
+    (hm : Member i) (path : ScanPrefix i s) (ht : OwnedCut i s)
+    (hn : scanNextToken s=.ok (some t)) (hnext : scanNextToken t=.ok out) : OwnedCut i t := by
+  apply transport_unless_gap hm path ht hn hnext
+  rintro ⟨hz,p,c,hp,hd,hs|hs,hl⟩
+  · exact hl (h.2 i hm s p t c path hz ht hp hn hd hs out hnext)
+  · exact hl (h.1 i hm s p t c path hz ht hp hn hd hs out hnext)
 
 lemma covered_prefix (h : Scalars) {i : String} {s : ScannerState} {out : Option ScannerState}
     (hm : Member i) (path : ScanPrefix i s) (hn : scanNextToken s=.ok out) : OwnedCut i s := by

@@ -45,7 +45,7 @@ def Plain (p : ScannerState) (_c : Char) (q r : SurfPos) : Prop :=
     ((∃ n, SNsPlain n .blockKey q r ∧ KeyFollow r) ∨
      ∃ n z hw, SNsPlain n .flowOut q r ∧ (n : Int)>p.currentIndent ∧
        GStar SSWhite r z ∧ (hw=true → z.chars.length < r.chars.length) ∧
-       (PlainStopOk false hw z.chars ∨ PlainBreakStopOk n (max 0 (p.currentIndent+1)).toNat z))
+       (PlainStopOk false hw z.chars ∨ ReturnRollback.Stop n (max 0 (p.currentIndent+1)).toNat z))
 
 def Block (p : ScannerState) (c : Char) (q r : SurfPos) : Prop :=
   let n := (max 0 (p.currentIndent+1)).toNat

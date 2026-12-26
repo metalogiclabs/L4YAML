@@ -6,7 +6,7 @@ def slots (events : List Event) := events.filterMap fun
   | .defineAnchor a => if a.startsWith "@" then some (a.splitOn "/") else none
   | _ => none
 
-def captureSpans (i : String) : List (String × Nat × Nat × Nat × Bool) := Id.run do
+def captureSpans (i : String) : List (String × Nat × Nat × Nat × Bool × Bool) := Id.run do
   let mut s := (ScannerState.mk' i).emit .streamStart
   let mut vals := []
   for _ in [:i.utf8ByteSize+1] do
@@ -19,7 +19,8 @@ def captureSpans (i : String) : List (String × Nat × Nat × Nat × Bool) := Id
         | _ => ""
       if kind != "" && t.tokens.size > s.tokens.size then
         let endp := skipSep ⟨i.toList.drop t.offset,t.col⟩
-        vals := (kind,(p.currentIndent + 1).toNat,i.length-p.offset,endp.chars.length,decide (t.line>p.line)) :: vals
+        vals := (kind,(p.currentIndent + 1).toNat,i.length-p.offset,endp.chars.length,decide (t.line>p.line),
+          endp.chars.isEmpty || endp.col < (p.currentIndent+1).toNat || (endp.col==0 && docBoundaryAt endp.chars)) :: vals
     s := t
   return vals
 
@@ -51,11 +52,13 @@ def main : IO Unit := do
               seen := seen.push er.ctorIdx
               IO.println s!"error {er.ctorIdx} {repr i}"
           let all := es.flatMap slots
-          if !(es.any fun events => vals.all fun (k,_,b,e,_) =>
+          if !(es.any fun events => vals.all fun (k,n,b,e,_,exitOk) =>
               (slots events).any fun z => z[2]? == some (toString b) && z[3]? == some (toString e) &&
-                (z[0]? == some k || (k=="@plain" && z[0]? == some "@key"))) then
+                ((z[0]? == some k && z[1]? == some (toString n) && (k=="@block" || exitOk)) ||
+                 (k=="@plain" && z[0]? == some "@key" && (i.toList.drop (i.length-e)).head? == some ':'))) then
             noJoint := noJoint+1
-          for (k,n,b,e,multi) in vals do
+            if noJoint ≤ 10 then IO.println s!"noSource {repr i} {repr vals} {repr all}"
+          for (k,n,b,e,multi,_) in vals do
             ct := ct+1
             let matches' := all.filter fun z => z[2]? == some (toString b) && z[3]? == some (toString e) &&
               (z[0]? == some k || (k=="@plain" && z[0]? == some "@key"))
