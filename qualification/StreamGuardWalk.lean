@@ -15,7 +15,7 @@ structure Guard (s : ScannerState) (c : Char) : Prop where
   marker : s.inFlow=true → s.col=0 → atDocumentStart s=false ∧ atDocumentEnd s=false
 
 def RaisedBut (b : Bool) : ScanError → Prop
-  | .directiveAfterContent .. | .expectedNewline .. | .blockScalarIndentMismatch .. | .documentMarkerInScalar .. | .unterminatedScalar .. | .unterminatedEscape .. | .unknownEscape .. | .invalidHexEscape ..
+  | .invalidFlowEntry .. | .directiveAfterContent .. | .expectedNewline .. | .blockScalarIndentMismatch .. | .documentMarkerInScalar .. | .unterminatedScalar .. | .unterminatedEscape .. | .unknownEscape .. | .invalidHexEscape ..
   | .unicodeOutOfRange .. | .invalidControlChar ..
   | .emptyAnchorName .. | .emptyVerbatimTagURI .. | .unterminatedVerbatimTag ..
   | .flowEndOutsideFlow .. | .mismatchedFlowClose .. | .blockScalarInFlow .. | .documentMarkerInFlow ..
@@ -142,24 +142,20 @@ instance scanKey_ok : streamType% scanKey := by
   intros; unfold scanKey; streamWalk
 /-- `sameLineExplicitValue`'s guard, refuted by the caller (item 836): a pending `?` with no saved key,
     outside flow, is not on this line. -/
-lemma scanValueValidate_ok (s : ScannerState)
+lemma scanValueValidate_ok (s : ScannerState) (hz : s.inFlow=false)
     (hl : ∀ ek, s.explicitKeyLine = some ek → s.simpleKey.possible = false → s.inFlow = false →
       s.line ≠ ek) : Ok tc (scanValueValidate s) := by
   unfold scanValueValidate; streamWalk
-  all_goals exact absurd (by simp_all) (hl _ ‹_› (by simp_all) (by simp_all))
+  all_goals first | exact absurd (by simp_all) (hl _ ‹_› (by simp_all) (by simp_all)) | simp_all
 instance scanValueIndentTabCheck_ok : streamType% scanValueIndentTabCheck := by
   intros; unfold scanValueIndentTabCheck; streamWalk
 instance scanValueTabCheck_ok : streamType% scanValueTabCheck := by
   intros; unfold scanValueTabCheck; streamWalk
-lemma scanValue_ok (s : ScannerState) (hS : Saved s) : Ok tc (scanValue s) := by
-  have := scanValueValidate_ok (tc := tc) _ (clearKey_line hS)
+lemma scanValue_ok (s : ScannerState) (hz : s.inFlow=false) (hS : Saved s) : Ok tc (scanValue s) := by
+  have := scanValueValidate_ok (tc := tc) _ (by unfold ScannerState.inFlow at *; rw [L4YAML.Proofs.Acceptance.scanValueClearKey_flowLevel]; exact hz) (clearKey_line hS)
   unfold scanValue; streamWalk
 instance validateFlowClose_ok : streamType% validateFlowClose := by
   intros; unfold validateFlowClose; streamWalk
-instance scanFlowEntry_ok : streamType% scanFlowEntry := by
-  intros; unfold scanFlowEntry; streamWalk
-instance scanNextToken_checkFlowAdjacency_ok : streamType% scanNextToken_checkFlowAdjacency := by
-  intros; unfold scanNextToken_checkFlowAdjacency; streamWalk
 instance scanNextToken_preprocess_ok : streamType% scanNextToken_preprocess := by
   intros; unfold scanNextToken_preprocess; streamWalk
 /-- The marker dispatch calls `scanDocumentEnd` at column 0 on a `...` only: its caller answers for that call. -/
@@ -170,13 +166,27 @@ lemma scanNextToken_dispatchStructural_ok (s : ScannerState) (c : Char)
   unfold scanNextToken_dispatchStructural; streamWalk
   all_goals first | exact _hD (by simp_all) (by simp_all) | skip
   all_goals first | exact scanDirective_ok _ (ha (by simp_all)) (hx (by simp_all)) | (have hm := g.marker; simp_all)
-lemma flow_ok (s : ScannerState) (c : Char) (g : Guard s c) : Ok tc (scanNextToken_dispatchFlowIndicators s c) := by
+lemma ok_success_unit {r : Except ScanError Unit} (h : r=.ok ()) : Ok tc r := by rw [h]; exact ok_ok _
+
+lemma flow_ok (s : ScannerState) (c : Char) (g : Guard s c)
+    (h : s.inFlow=false ∨ c=']' ∨ c='}') : Ok tc (scanNextToken_dispatchFlowIndicators s c) := by
+  have ha : scanNextToken_checkFlowAdjacency s c=.ok () := by
+    rcases h with h|rfl|rfl
+    · simp [scanNextToken_checkFlowAdjacency,h]
+    all_goals unfold scanNextToken_checkFlowAdjacency; split <;> try rfl
+    all_goals split <;> simp
+  have := ok_success_unit (tc:=tc) ha
   obtain ⟨hd,hs,hm,_,_⟩ := g
+  have hn : c≠',' := by
+    intro he; subst c; have := hd (.inr (.inr rfl)); simp [ScannerState.inFlow] at h; omega
   unfold scanNextToken_dispatchFlowIndicators; streamWalk
   all_goals simp_all
-lemma scanNextToken_dispatchBlockIndicators_ok (s : ScannerState) (c : Char) (hS : Saved s) :
+lemma scanNextToken_dispatchBlockIndicators_ok (s : ScannerState) (c : Char) (hS : Saved s)
+    (h : s.inFlow=false ∨ c=']' ∨ c='}') :
     Ok tc (scanNextToken_dispatchBlockIndicators s c) := by
-  have := scanValue_ok (tc := tc) s hS
+  rcases h with h|rfl|rfl
+  case inr.inl | inr.inr => simp [scanNextToken_dispatchBlockIndicators]; exact ok_pure _
+  have := scanValue_ok (tc := tc) s h hS
   unfold scanNextToken_dispatchBlockIndicators; streamWalk
 instance validateAliasClose_ok : streamType% validateAliasClose := by
   intros; unfold validateAliasClose; streamWalk
@@ -232,7 +242,14 @@ instance scanLoop_checkDanglingNode_ok : streamType% scanLoop_checkDanglingNode 
 instance scanNextToken_checkAdjacentValue_ok : streamType% scanNextToken_checkAdjacentValue := by
   intros; unfold scanNextToken_checkAdjacentValue; streamWalk
 /-- One step from a `KeyUp` state: the `:` dispatch reads a `Saved` one. -/
+def Clear (p : ScannerState) (c : Char) : Prop :=
+  p.inFlow=false ∨ c=']' ∨ c='}' ∨
+    (scanNextToken_dispatchFlowIndicators p c=.ok none ∧ scanNextToken_dispatchBlockIndicators p c=.ok none)
+
 lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
+    (hclear : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) →
+      scanNextToken_dispatchStructural p c=.ok none →
+      Clear (if p.allowDirectives then {p with allowDirectives:=false, documentEverStarted:=true} else p) c)
     (hg : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) → Guard p c)
     (ha : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) → c='%' → p.allowDirectives=true)
     (hx : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) → c='%' → ∀ e, scanDirective p=.error e → e.ctorIdx≠38)
@@ -248,19 +265,33 @@ lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
   | none => streamWalk
   | some p =>
     obtain ⟨s2, c⟩ := p
-    have := scanNextToken_dispatchBlockIndicators_ok (tc := tc) _ c (saved_dispatch hr hK).2
     have g := hg s2 c hr
-    have := scanNextToken_dispatchStructural_ok s2 c g (ha s2 c hr) (hx s2 c hr) (hD s2 c hr)
+    have hstr := scanNextToken_dispatchStructural_ok s2 c g (ha s2 c hr) (hx s2 c hr) (hD s2 c hr)
     let p := if s2.allowDirectives then { s2 with allowDirectives := false, documentEverStarted := true } else s2
     have gp : Guard p c := by
       unfold p
       split
       · exact ⟨g.depth,g.seq,g.map,g.scalar,g.marker⟩
       · exact g
-    have hf := flow_ok (tc:=tc) p c gp
     have hc := content_ok (tc:=tc) p c gp (hl s2 c hr) (hb s2 c hr)
-    unfold p at hf hc
-    streamWalk
+    refine ok_bind inferInstance fun _ => ?_
+    refine ok_bind inferInstance fun _ => ?_
+    refine ok_bind_eq hstr fun x hx => ?_
+    cases x with
+    | some => streamWalk
+    | none =>
+      have hs : Clear p c := hclear s2 c hr hx
+      have pair : Ok tc (scanNextToken_dispatchFlowIndicators p c) ∧ Ok tc (scanNextToken_dispatchBlockIndicators p c) := by
+        by_cases h : p.inFlow=false ∨ c=']' ∨ c='}'
+        · exact ⟨flow_ok p c gp h,scanNextToken_dispatchBlockIndicators_ok p c (saved_dispatch hr hK).2 h⟩
+        rcases hs with hz|h1|h2|⟨h1,h2⟩
+        · exact (h (.inl hz)).elim
+        · exact (h (.inr (.inl h1))).elim
+        · exact (h (.inr (.inr h2))).elim
+        · rw [h1,h2]; exact ⟨ok_ok _,ok_ok _⟩
+      obtain ⟨hf,hb'⟩ := pair
+      unfold p at hf hb' hc
+      streamWalk
 
 #print axioms scanNextToken_ok
 end L4YAML.Tests.Guards.StreamGuardWalk

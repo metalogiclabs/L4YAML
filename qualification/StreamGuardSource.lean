@@ -1,3 +1,4 @@
+import StreamIndicators
 import StreamTag
 import L4YAML.Proofs.Production.Acceptance.Properties
 import GrammarStreamClosure
@@ -211,7 +212,7 @@ lemma inner_match {i : String} {s : ScannerState} {c : Char} {m : SurfPos}
     {a ps : List Bool} {l : Bool} (ht : FloorUntil i s m a ps 1 l)
     (he : skipSep (surf i s)≠skipSep m) (hh : (skipSep (surf i s)).chars.head?=some c)
     (hf : FlowChar c) : Matches s.flowStack.toList.reverse c := by
-  obtain ⟨q,u,v,ps',live,ex,ks,o,hq,_,hTape,_⟩ := ht
+  obtain ⟨q,u,v,ps',live,ex,ks,o,⟨hq,_⟩,_,hTape,_⟩ := ht
   rcases seek hTape hf hq hh with ⟨_,_,_,hempty,_,_⟩ | ⟨_,_,_,_,_,_,_,_,hpiece,_⟩
   · exact (he hempty.symm).elim
   · exact piece_match hpiece
@@ -384,8 +385,9 @@ lemma lex {i : String} {s p : ScannerState} {c : Char}
 open StreamGuardWalk in
 theorem step {i : String} {s : ScannerState} {e : ScanError}
     (hm : Member i) (path : ScanPrefix i s) (he : scanNextToken s=.error e) :
-    e.ctorIdx ∉ [2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 38, 40, 44, 45, 46] := by
+    e.ctorIdx ∉ [2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 34, 38, 40, 44, 45, 46] := by
   have h := (scanNextToken_ok (tc:=false) s (FlowEofLeaf.prefix_keys path).2
+    (fun _ _ => StreamIndicators.clear hm path he)
     (fun _ _ => guard hm path) (fun _ _ => allow_guard hm path) (fun _ _ hp h => by subst_vars; exact fun _ => DirectiveLine.line_38 hm.1 path hp)
     (fun _ _ => block_guard hm path) (fun _ _ => lex hm path) (fun _ _ _ _ _ => inferInstance)).ok e he
   cases e <;> first | exact h.elim | simp [ScanError.ctorIdx]
@@ -408,7 +410,7 @@ lemma end_support {i : String} {s : ScannerState} {e : ScanError}
     split at hv
     · cases hv; exact .inl rfl
     · cases hv
-theorem paid (k : Nat) (hk : k ∈ [2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 38, 40, 44, 45, 46]) : ScansAt k := by
+theorem paid (k : Nat) (hk : k ∈ [2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 34, 38, 40, 44, 45, 46]) : ScansAt k := by
   intro i e hr he hm
   obtain ⟨s,path,hx⟩ := refusal_local hr
   rcases hx with hx|⟨hn,hx⟩
@@ -422,6 +424,7 @@ theorem scansAt4 : ScansAt 4 := paid 4 (by decide)
 theorem scansAt5 : ScansAt 5 := paid 5 (by decide)
 theorem scansAt6 : ScansAt 6 := paid 6 (by decide)
 theorem scansAt7 : ScansAt 7 := paid 7 (by decide)
+theorem scansAt34 : ScansAt 34 := paid 34 (by decide)
 theorem scansAt38 : ScansAt 38 := paid 38 (by decide)
 theorem scansAt40 : ScansAt 40 := paid 40 (by decide)
 theorem scansAt12 : ScansAt 12 := paid 12 (by decide)

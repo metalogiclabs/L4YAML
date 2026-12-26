@@ -25,7 +25,7 @@ namespace L4YAML.Tests.Guards.GrammarFloorUntil
 def FloorUntil (i : String) (s : ScannerState) (e : SurfPos)
     (endStack endPS : List Bool) (minDepth : Nat) (locked : Bool) : Prop :=
   ∃ q before after ps live ex ks o,
-    skipSep q = skipSep (surf i s) ∧
+    (skipSep q = skipSep (surf i s) ∧ (q = surf i s ∨ L4YAML.Proofs.ScannerCoupling.CommentOk s)) ∧
     RoleRel s.flowStack.toList.reverse (nativeRole s) before ∧
     Tape q e s.flowStack.toList.reverse endStack before after ps endPS live ex minDepth locked ∧
     Sync s ps (activeMark s) ∧ Aligned s ks o live ∧ ExplicitAligned s ex ∧
@@ -71,7 +71,7 @@ theorem floor_source_step {i : String} {s p : ScannerState} {c : Char} {e : Surf
     (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hhash : c ≠ '#') :
     Nonempty (FloorSourceStep i s p c e endStack endPS minDepth locked) := by
-  obtain ⟨q,u,v,ps,live,ex,ks,o,hq,hrole,hTape,hphase,hAlign,hExplicit,hreal,hfresh⟩ := ht
+  obtain ⟨q,u,v,ps,live,ex,ks,o,⟨hq,_⟩,hrole,hTape,hphase,hAlign,hExplicit,hreal,hfresh⟩ := ht
   obtain ⟨sp,hs⟩ := corr_of_prefix path
   obtain ⟨landing,hcl,hskip⟩ := land_skip hs hp
   have hpk := L4YAML.Proofs.ScannerCorrectness.preprocess_peek_eq s p c hp
@@ -104,7 +104,7 @@ theorem floor_native_depth {i : String} {s : ScannerState} {e : SurfPos}
     {endStack endPS : List Bool} {minDepth : Nat} {locked : Bool}
     (path : ScanPrefix i s) (h : FloorUntil i s e endStack endPS minDepth locked) :
     minDepth≤s.flowLevel := by
-  obtain ⟨q,u,v,ps,live,ex,ks,o,hq,hrole,hTape,hrest⟩ := h
+  obtain ⟨q,u,v,ps,live,ex,ks,o,⟨hq,_⟩,hrole,hTape,hrest⟩ := h
   have hlen := hTape.erase.bounds.1
   have hsync := (L4YAML.Tests.Guards.FlowEofLeaf.prefix_keys path).1
   have hl : s.flowStack.toList.reverse.length=s.flowLevel := by simp [hsync.1]

@@ -49,7 +49,7 @@ theorem accept_floor_question {i : String} {s p : ScannerState} {e : SurfPos}
     (hb : (p.peekAt? 1).all isBlankBool = true)
     (hfloor : ¬ (p.currentIndent ≥ 0 ∧ (p.col : Int) ≤ p.currentIndent)) :
     ∃ t, Recipe s (some t) ∧ NativeLiteralReceipt p t '?' ∧ FloorUntil i t e endStack endPS minDepth locked := by
-  obtain ⟨q,u,v,ps,live,ex,ks,o,hq,hrole,hTape,hphase,hAlign,hExplicit,hreal,hfresh⟩ := ht
+  obtain ⟨q,u,v,ps,live,ex,ks,o,⟨hq,_⟩,hrole,hTape,hphase,hAlign,hExplicit,hreal,hfresh⟩ := ht
   obtain ⟨sp,hs⟩ := corr_of_prefix path
   obtain ⟨landing,hcl,hskip⟩ := land_skip hs hp
   have hpk := L4YAML.Proofs.ScannerCorrectness.preprocess_peek_eq s p '?' hp
@@ -134,7 +134,7 @@ theorem accept_floor_question {i : String} {s p : ScannerState} {e : SurfPos}
     refine ⟨t,hrecipe,?_,r,.mid,v,ps,nextLive,nextEx,ks,none,?_,Or.inr hnrole,?_,htSync,ha,heAligned,fun _ => hrreal,?_⟩
     · exact ⟨landing,r,hcl,hpiece,hcorr,
         L4YAML.Proofs.FlowIndentStable.dispatchBlockIndicators_preserves_indents hpf hd⟩
-    · rw [surf_of_corr (prefix_input (.step path hrecipe.run)) hcorr]
+    · rw [surf_of_corr (prefix_input (.step path hrecipe.run)) hcorr]; exact ⟨rfl,.inl rfl⟩
     · rw [hstk]; exact hrest
     · intro _ he; rw [hnrole] at he; contradiction
 
