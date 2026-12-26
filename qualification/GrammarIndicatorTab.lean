@@ -275,7 +275,7 @@ lemma productive_tab {i : String} {s p : ScannerState} {A B : Warrant}
   have hf : p.inFlow=false := by simp [ScannerState.inFlow,L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hp,hb.depth]
   have hin := prepared_input path hp
   cases hprod with
-  | ordinary ho _ =>
+  | ordinary ho _ _ =>
     cases ho with
     | tag _ _ h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp at hh; subst c; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
     | anchor _ _ h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at hh; subst c; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
@@ -284,27 +284,27 @@ lemma productive_tab {i : String} {s p : ScannerState} {A B : Warrant}
     | map _ _ h _ _ => rw [(map_source_head_strict h).1] at hh; cases hh; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
     | single _ _ h _ _ => cases h; cases ‹GLit '\'' q _›; simp at hh; subst c; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
     | double _ _ h _ => cases h; cases ‹GLit '"' q _›; simp at hh; subst c; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
-  | nodePlain _ _ h _ _ _ => exact block_plain_tab hcorr hh (ctx:=.flowOut) h (ad_noflow hf) rfl
-  | literal _ _ h _ _ | folded _ _ h _ _ => cases h; simp at hh; subst c; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
-  | dash hor _ hl hb' =>
+  | nodePlain _ _ h _ _ _ _ => exact block_plain_tab hcorr hh (ctx:=.flowOut) h (ad_noflow hf) rfl
+  | literal _ _ h _ _ _ | folded _ _ h _ _ _ => cases h; simp at hh; subst c; exact nonindicator_tab_ok _ _ (by decide) (by decide) (by decide)
+  | dash hor _ hl hb' _ =>
     have he : q.chars.head?=some '-' := by cases hl; rfl
     rw [he] at hh; cases hh
     exact lift_dash (dash_tab_ok _ (entry_no_tab (ad_corr hcorr) hin hor (by cases hl; simp)))
-  | question hor _ hl hfollow =>
+  | question hor _ hl hfollow _ =>
     have he : q.chars.head?=some '?' := by cases hl; rfl
     rw [he] at hh; cases hh
     exact lift_question (question_tab_ok (ad_corr hcorr) hl
       (entry_no_tab (ad_corr hcorr) hin hor (by cases hl; simp)) hfollow.1)
-  | explicitColon hor hr hl hcol htab _ =>
+  | explicitColon hor hr hl hcol htab _ _ =>
     have he : q.chars.head?=some ':' := by cases hl; rfl
     rw [he] at hh; cases hh
     exact lift_colon (direct_value_tab path hp hcorr hb hphase hr hor hl (fun _ => htab))
-  | emptyColon hor hr hl hcol hmap =>
+  | emptyColon hor hr hl hcol hmap _ =>
     have he : q.chars.head?=some ':' := by cases hl; rfl
     rw [he] at hh; cases hh
     exact lift_colon (direct_value_tab path hp hcorr hb hphase hr hor hl
       (map_origin_post_tab hp hcorr hb hl hmap))
-  | implicitPair hor hr hk hcol hplan hl =>
+  | implicitPair hor hr hk hcol hplan hl _ =>
     rcases key_next (original_key_program hk hcol) hb (LineSpan.refl _) with ⟨hbc,hlin⟩|⟨a,b,hba,hlin,hkey,hrest⟩
     · have hstop := skipSep_stop (lit_sepStop hl (by decide))
       have he := prepared_head path hp hbc.aligned hstop hc
@@ -342,7 +342,7 @@ lemma body_next_tab {i : String} {s p : ScannerState} {b e : SurfPos} {c : Char}
     AtBoundary i s (RootEnv b) e ∨ Ok tc (scanNextToken_dispatchBlockIndicators (adOf p) c) := by
   cases hcur with
   | block hb hphase hlin hhash hsrc henv =>
-    rcases next_scheduled hlin hb hphase hsrc henv with ⟨hd,_,_⟩|⟨_,_,_,_,_,_,hba,hpa,hprod,hsub,_,_⟩
+    rcases next_scheduled hlin hb hphase hsrc henv.source with ⟨hd,_,_⟩|⟨_,_,_,_,_,_,hba,hpa,hprod,hsub,_,_⟩
     · exact .inl hd
     · exact .inr (productive_tab path hp hba hpa hprod hsub hc)
   | flow ht _ hLayout _ _ _ =>
@@ -399,7 +399,7 @@ lemma boundary_tab {i : String} {s p : ScannerState} {ready : Bool} {q f : SurfP
     have hw := warrant_at_marker (.root q) path hb.depth (hb.root rfl).1 hb.aligned
     have hba : AtBoundary i s (RootEnv q) q :=
       ⟨fun o ho => ho.symm ▸ hw,hb.aligned,hb.depth⟩
-    have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (fun o ho => by change o=Owner.root q at ho; subst o; exact (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)))
+    have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)))
     rcases body_next_tab (tc:=tc) path hcur hp hc with hd|hn
     · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix,hb.hash⟩
     · exact hn

@@ -116,7 +116,7 @@ theorem step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : Su
     have hzero : s.inFlow=true → (skipSep (surf i s)).chars.length < q.chars.length := by
       simp [ScannerState.inFlow,hb.depth]
     have hsub := (schedule_suffix hlin).trans hb.suffix
-    rcases step_scheduled_body hm path hdoc hpos hzero (RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (fun o ho => by change o=Owner.root q at ho; subst o; exact (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)))) hs with hd|hcur
+    rcases step_scheduled_body hm path hdoc hpos hzero (RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)))) hs with hd|hcur
     · exact ih hend ⟨hd.depth,hd.aligned,by simp,hsub,hb.hash⟩
     · exact .body hdoc (advance_body path hpos hs) (fun _ => advance_body_inside path hpos hs) hcur ht hend hsub
   | forget _ ih =>

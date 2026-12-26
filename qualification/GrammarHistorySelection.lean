@@ -1,4 +1,5 @@
 import GrammarExplicitHistory
+import GrammarKeyInteriorReplay
 import StreamTabSites
 import GrammarIndicatorTab
 import GrammarDispatchChoice
@@ -93,7 +94,7 @@ lemma productive_property_marker {i : String} {s p : ScannerState} {A B : Warran
   have hcorr := prepared_corr path hp hb.aligned hs hc
   have hf : p.inFlow=false := by simp [ScannerState.inFlow,L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hp,hb.depth]
   cases hprod with
-  | ordinary ho _ =>
+  | ordinary ho _ _ =>
     cases ho with
     | tag _ _ h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp at hh; subst c; exact nonDQ (by decide) (by decide)
     | anchor _ _ h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at hh; subst c; exact nonDQ (by decide) (by decide)
@@ -102,16 +103,16 @@ lemma productive_property_marker {i : String} {s p : ScannerState} {A B : Warran
     | map _ _ h _ _ => rw [(map_source_head_strict h).1] at hh; cases hh; exact nonDQ (by decide) (by decide)
     | single _ _ h _ _ => cases h; cases ‹GLit '\'' q _›; simp at hh; subst c; exact nonDQ (by decide) (by decide)
     | double _ _ h _ => cases h; cases ‹GLit '"' q _›; simp at hh; subst c; exact nonDQ (by decide) (by decide)
-  | nodePlain _ _ h _ _ _ => exact plain_source_not_DQ hcorr (ctx:=.flowOut) h hh (ad_noflow hf) rfl
-  | literal _ _ h _ _ | folded _ _ h _ _ => cases h; simp at hh; subst c; exact nonDQ (by decide) (by decide)
-  | dash hor _ hl _ | question hor _ hl _ =>
+  | nodePlain _ _ h _ _ _ _ => exact plain_source_not_DQ hcorr (ctx:=.flowOut) h hh (ad_noflow hf) rfl
+  | literal _ _ h _ _ _ | folded _ _ h _ _ _ => cases h; simp at hh; subst c; exact nonDQ (by decide) (by decide)
+  | dash hor _ hl _ _ | question hor _ hl _ _ =>
     intro _ _
     exact entry_property_marker_clear path hp hcorr hb hstop hor (by cases hl; simp)
-  | explicitColon _ _ hl _ _ _ | emptyColon _ _ hl _ _ =>
+  | explicitColon _ _ hl _ _ _ _ | emptyColon _ _ hl _ _ _ =>
     have he : q.chars.head?=some ':' := by cases hl; rfl
     rw [he] at hh; cases hh
     exact nonDQ (by decide) (by decide)
-  | implicitPair hor hr hk hcol hplan hl =>
+  | implicitPair hor hr hk hcol hplan hl _ =>
     rcases key_next (original_key_program hk hcol) hb (LineSpan.refl _) with ⟨hbc,hlin⟩|⟨a,b,hba,hlin,hkey,hrest⟩
     · have hstop := skipSep_stop (GrammarLicensedExecution.lit_sepStop hl (by decide))
       have he := prepared_head path hp hbc.aligned hstop hc
@@ -126,7 +127,7 @@ lemma body_property_marker {i : String} {s p : ScannerState} {b e : SurfPos} {c 
     AtBoundary i s (RootEnv b) e ∨ PropertyMarker p c := by
   cases hcur with
   | block hb hphase hlin hhash hsrc henv =>
-    rcases next_scheduled hlin hb hphase hsrc henv with ⟨hd,_,_⟩|⟨_,_,_,_,_,_,hba,_,hprod,_,_,_⟩
+    rcases next_scheduled hlin hb hphase hsrc henv.source with ⟨hd,_,_⟩|⟨_,_,_,_,_,_,hba,_,hprod,_,_,_⟩
     · exact .inl hd
     · exact .inr (productive_property_marker path hp hba hprod hc)
   | flow ht _ hl _ _ _ =>
@@ -180,7 +181,7 @@ lemma boundary_property_marker {i : String} {s p : ScannerState} {ready : Bool} 
     have hba : AtBoundary i s (RootEnv q) q := ⟨fun o ho => ho.symm ▸ hw,hb.aligned,hb.depth⟩
     have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash
       (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList))
-      (fun o ho => by change o=Owner.root q at ho; subst o; exact hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList))
+      (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)))
     rcases body_property_marker path hcur hp hc with hd|hn
     · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix,hb.hash⟩
     · exact hn
@@ -201,6 +202,8 @@ theorem member_property_marker {i : String} {s p : ScannerState} {c : Char}
     · exact hn
 
 open L4YAML.Tests.Guards.StreamSites L4YAML.Tests.Guards.StreamGuardWalk
+open L4YAML.Tests.Guards.StreamGuardSource L4YAML.Tests.Guards.IffGapCensus L4YAML.Tests.Guards.ScanKeyUp
+open L4YAML.Tests.Guards.GrammarStreamClosure
 open L4YAML.Tests.Guards.Section77Residual
 
 def StampOnly : Prop :=
@@ -265,6 +268,207 @@ theorem entry_stamp_failure_origin {i : String} {s p : ScannerState} {A : Warran
         intro h
         exact (hiff.mpr h) hstamp
       exact ⟨x,u,v,ha,hu,hv,hs,hvx,hz,hd,hwrite⟩
+
+
+/-- No source entry can inherit an implicit value stamp: on a physical
+line the original indentation rules exclude it, and after a compact
+explicit value its certified source key excludes the wrong stamp. -/
+lemma entry_stamp_clear {i : String} {s p : ScannerState} {A : Warrant}
+    {b q : SurfPos} {c : Char}
+    (hm : Member i) (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
+    (hc : ScannerSurfCorr p q) (hb : AtBoundary i s A q) (hstop : SepStop q)
+    (hor : EntryOriginIn i A q) (hq : q.chars≠[]) (henv : WindowEnv i b A) :
+    (adOf p).implicitValueLine≠some (adOf p).line := by
+  intro hstamp
+  obtain ⟨x,u,v,ha,hu,hv,_,hvx,_,_,hw⟩ := entry_stamp_failure_origin path hp hc hb hstop hor hq hstamp
+  exact (GrammarKeyInteriorReplay.explicit_value_source_no_write hm hu hv hvx (henv.valueSource x ha)) hw
+
+def DQStamp (p : ScannerState) (c : Char) : Prop :=
+  (adOf p).inFlow=false → DQ p c → (adOf p).implicitValueLine≠some (adOf p).line
+
+lemma nonDQ_stamp {p : ScannerState} {c : Char} (hd : c≠'-') (hq : c≠'?') : DQStamp p c := by
+  intro _ h
+  rcases h with ⟨h,_⟩|⟨h,_⟩
+  · exact (hd h).elim
+  · exact (hq h).elim
+
+lemma plain_dq_stamp {p : ScannerState} {c : Char}
+    (hf : (adOf p).inFlow=false)
+    (hcan : canStartPlainScalarBool c ((adOf p).peekAt? 1) (adOf p).inFlow=true) : DQStamp p c := by
+  intro _ h
+  rcases h with ⟨rfl,hd⟩|⟨rfl,hq,_,_⟩
+  · cases hn : (adOf p).peekAt? 1 with
+    | none => simp [canStartPlainScalarBool,hn] at hcan
+    | some d => simp [isBlockEntryCandidate,hn] at hd; simp [canStartPlainScalarBool,hf,hn,hd,isPlainSafeBool] at hcan; simp [isBlankBool,hcan.1.1.1,hcan.1.1.2] at hd
+  · cases hn : (adOf p).peekAt? 1 with
+    | none => simp [canStartPlainScalarBool,hn] at hcan
+    | some d => simp [isKeyCandidate,hn,hf] at hq; simp [canStartPlainScalarBool,hf,hn,hq,isPlainSafeBool] at hcan; simp [isBlankBool,hcan.1.1.1,hcan.1.1.2] at hq
+
+lemma plain_source_dq_stamp {n : Nat} {ctx : YamlContext} {p : ScannerState} {q r : SurfPos} {c : Char}
+    (hc : ScannerSurfCorr p q) (hg : SNsPlain n ctx q r)
+    (hh : q.chars.head?=some c) (hf : (adOf p).inFlow=false) (hctx : inside ctx=false) :
+    DQStamp p c := by
+  obtain ⟨a,hfirst,_⟩ := plain_steps hg
+  have hn : PlainFirstOk false q a := by
+    cases ctx <;> first | exact block_first_ok (by rfl) hfirst | contradiction
+  exact plain_dq_stamp hf (plain_first_can (ad_corr hc) hf hh hn)
+
+lemma key_dq_stamp {i : String} {s p : ScannerState} {A : Warrant} {q r : SurfPos} {c : Char}
+    (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
+    (hb : AtBoundary i s A q) (hprod : KeyProductive q r) (hc : c≠'#') : DQStamp p c := by
+  have hs := skipSep_stop (productive_sepStop (KeyProductive.source (A:=A) hprod))
+  have hh := prepared_head path hp hb.aligned hs hc
+  have hcorr := prepared_corr path hp hb.aligned hs hc
+  have hf : p.inFlow=false := by simp [ScannerState.inFlow,L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hp,hb.depth]
+  cases hprod with
+  | plain hg _ => exact plain_source_dq_stamp hcorr (n:=0) (ctx:=.blockKey) hg hh (ad_noflow hf) rfl
+  | ordinary ho _ _ =>
+    cases ho with
+    | tag h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp at hh; subst c; exact nonDQ_stamp (by decide) (by decide)
+    | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at hh; subst c; exact nonDQ_stamp (by decide) (by decide)
+    | alias h _ => obtain ⟨_,_,rfl⟩ := alias_head h; simp at hh; subst c; exact nonDQ_stamp (by decide) (by decide)
+    | seq h _ _ => rw [(seq_source_head_strict h).1] at hh; cases hh; exact nonDQ_stamp (by decide) (by decide)
+    | map h _ _ => rw [(map_source_head_strict h).1] at hh; cases hh; exact nonDQ_stamp (by decide) (by decide)
+    | single h _ _ => cases h; cases ‹GLit '\'' q _›; simp at hh; subst c; exact nonDQ_stamp (by decide) (by decide)
+    | double h _ => cases h; cases ‹GLit '"' q _›; simp at hh; subst c; exact nonDQ_stamp (by decide) (by decide)
+
+lemma productive_dq_stamp {i : String} {s p : ScannerState} {A B : Warrant} {m n : Option SurfPos}
+    {b q r : SurfPos} {c : Char} (hm : Member i) (henv : WindowEnv i b A) (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
+    (hb : AtBoundary i s A q) (hprod : SProductive i A B m n q r) (hc : c≠'#') : DQStamp p c := by
+  have hstop := productive_sepStop hprod.source
+  have hs := skipSep_stop hstop
+  have hh := prepared_head path hp hb.aligned hs hc
+  have hcorr := prepared_corr path hp hb.aligned hs hc
+  have hf : p.inFlow=false := by simp [ScannerState.inFlow,L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hp,hb.depth]
+  cases hprod with
+  | ordinary ho _ _ =>
+    cases ho with
+    | tag _ _ h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp at hh; subst c; exact nonDQ_stamp (by decide) (by decide)
+    | anchor _ _ h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at hh; subst c; exact nonDQ_stamp (by decide) (by decide)
+    | alias _ _ h _ => obtain ⟨_,_,rfl⟩ := alias_head h; simp at hh; subst c; exact nonDQ_stamp (by decide) (by decide)
+    | seq _ _ h _ _ => rw [(seq_source_head_strict h).1] at hh; cases hh; exact nonDQ_stamp (by decide) (by decide)
+    | map _ _ h _ _ => rw [(map_source_head_strict h).1] at hh; cases hh; exact nonDQ_stamp (by decide) (by decide)
+    | single _ _ h _ _ => cases h; cases ‹GLit '\'' q _›; simp at hh; subst c; exact nonDQ_stamp (by decide) (by decide)
+    | double _ _ h _ => cases h; cases ‹GLit '"' q _›; simp at hh; subst c; exact nonDQ_stamp (by decide) (by decide)
+  | nodePlain _ _ h _ _ _ _ => exact plain_source_dq_stamp hcorr (ctx:=.flowOut) h hh (ad_noflow hf) rfl
+  | literal _ _ h _ _ _ | folded _ _ h _ _ _ => cases h; simp at hh; subst c; exact nonDQ_stamp (by decide) (by decide)
+  | dash hor _ hl _ _ | question hor _ hl _ _ =>
+    intro _ _
+    exact entry_stamp_clear hm path hp hcorr hb hstop hor (by cases hl; simp) henv
+  | explicitColon _ _ hl _ _ _ _ | emptyColon _ _ hl _ _ _ =>
+    have he : q.chars.head?=some ':' := by cases hl; rfl
+    rw [he] at hh; cases hh
+    exact nonDQ_stamp (by decide) (by decide)
+  | implicitPair hor hr hk hcol hplan hl _ =>
+    rcases key_next (original_key_program hk hcol) hb (LineSpan.refl _) with ⟨hbc,hlin⟩|⟨a,b,hba,hlin,hkey,hrest⟩
+    · have hstop := skipSep_stop (GrammarLicensedExecution.lit_sepStop hl (by decide))
+      have he := prepared_head path hp hbc.aligned hstop hc
+      have hd : c=':' := by cases hl; simpa using he.symm
+      subst c
+      exact nonDQ_stamp (by decide) (by decide)
+    · exact key_dq_stamp path hp hba hkey hc
+
+lemma body_dq_stamp {i : String} {s p : ScannerState} {b e : SurfPos} {c : Char}
+    (hm : Member i) (path : ScanPrefix i s) (hcur : RCursor i s b e)
+    (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : c≠'#') :
+    AtBoundary i s (RootEnv b) e ∨ DQStamp p c := by
+  cases hcur with
+  | block hb hphase hlin hhash hsrc henv =>
+    rcases next_scheduled_window hlin hb hphase hsrc henv with ⟨hd,_,_⟩|⟨_,_,_,_,_,_,hba,_,hprod,_,hw,_⟩
+    · exact .inl hd
+    · exact .inr (productive_dq_stamp hm hw path hp hba hprod hc)
+  | flow ht _ hl _ _ _ =>
+    have hf : s.inFlow=true := by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega
+    exact .inr (fun hn _ => (by have hh := GrammarIndicatorTab.prepared_ad_flow hp hf; rw [hh] at hn; contradiction))
+  | key hk hcolon hl hb hm hline hprog ht hhash hkeysrc henv _ =>
+    rcases key_next hprog hb hline with ⟨hbc,hlin⟩|⟨a,r,hba,hlin,hprod,hrest⟩
+    · have hstop := skipSep_stop (GrammarLicensedExecution.lit_sepStop hl (by decide))
+      have hh := prepared_head path hp hbc.aligned hstop hc
+      have hd : c=':' := by cases hl; simpa using hh.symm
+      subst c
+      exact .inr (nonDQ_stamp (by decide) (by decide))
+    · exact .inr (key_dq_stamp path hp hba hprod hc)
+  | keyFlow _ _ _ ht _ hLayout _ _ _ _ _ _ _ _ =>
+    have hf : s.inFlow=true := by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega
+    exact .inr (fun hn _ => (by have hh := GrammarIndicatorTab.prepared_ad_flow hp hf; rw [hh] at hn; contradiction))
+
+lemma boundary_dq_stamp {i : String} {s p : ScannerState} {ready : Bool} {q f : SurfPos} {c : Char}
+    (hm : Member i) (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
+    (ht : RStreamPlan ready q f) (hend : f.chars=[]) (hb : RStreamBoundary i s ready q)
+    (hc : c≠'#') (hstruct : scanNextToken_dispatchStructural p c=.ok none) : DQStamp p c := by
+  induction ht with
+  | @nil ready q =>
+    have hs : skipSep q=q := by cases q; simp_all [skipSep,skip]
+    have hh := prepared_head path hp hb.aligned hs hc
+    rw [hend] at hh; cases hh
+  | trivia hsub he _ ih => exact ih hend ⟨hb.depth,he.symm.trans hb.aligned,hb.root,hsub.trans hb.suffix,hb.hash⟩
+  | directive hm hz _ _ =>
+    obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hm
+    subst d
+    have hh := prepared_head path hp hb.aligned (by rfl) hc
+    simp at hh; subst c
+    exact nonDQ_stamp (by decide) (by decide)
+  | start hm hblank _ _ =>
+    cases hm
+    have hh := prepared_head path hp hb.aligned (by rfl) hc
+    have hc' := prepared_corr path hp hb.aligned (by rfl) hc
+    simp at hh; subst c
+    have hf : p.inFlow=false := by simp [ScannerState.inFlow,L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hp,hb.depth]
+    have hcol : p.col=0 := hc'.col_eq.symm
+    have hmark := marker_start_test hc' hblank
+    simp [scanNextToken_dispatchStructural,hf,hcol,hmark,pure,Except.pure] at hstruct
+  | finish hm hblank _ _ =>
+    cases hm
+    have hh := prepared_head path hp hb.aligned (by rfl) hc
+    simp at hh; subst c
+    exact nonDQ_stamp (by decide) (by decide)
+  | @body q r f ev hbody hcompleted ht ih =>
+    obtain ⟨k,hlin,_⟩ := hcompleted
+    have hw := warrant_at_marker (.root q) path hb.depth (hb.root rfl).1 hb.aligned
+    have hba : AtBoundary i s (RootEnv q) q := ⟨fun o ho => ho.symm ▸ hw,hb.aligned,hb.depth⟩
+    have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash
+      (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList))
+      (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)))
+    rcases body_dq_stamp hm path hcur hp hc with hd|hn
+    · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix,hb.hash⟩
+    · exact hn
+  | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash⟩
+
+/-- Two of the three reasons for scanner leaf 25's rejection are
+universally excluded on all actual original grammar members. -/
+theorem member_dq_stamp {i : String} {s p : ScannerState} {c : Char}
+    (hm : Member i) (path : ScanPrefix i s)
+    (hp : scanNextToken_preprocess s=.ok (some (p,c)))
+    (hstruct : scanNextToken_dispatchStructural p c=.ok none) : DQStamp p c := by
+  have hc := member_preprocess_nonhash hm path hp
+  cases stream_cursor hm path with
+  | boundary hb ht he => exact boundary_dq_stamp hm path hp ht he hb hc hstruct
+  | body _ _ _ hcur ht he hsub =>
+    rcases body_dq_stamp hm path hcur hp hc with hd|hn
+    · exact boundary_dq_stamp hm path hp ht he ⟨hd.depth,hd.aligned,by simp,hsub,cursor_hash path hcur hd.depth⟩ hc hstruct
+    · exact hn
+
+/-- Scanner leaf 25 is universally excluded, without assuming leaf 26. -/
+theorem scan25 : L4YAML.Tests.Guards.IffGapCensus.ScansAt 25 := by
+  intro i e herr he hm
+  obtain ⟨s,path,hx⟩ := refusal_local herr
+  rcases hx with hx|⟨hn,hx⟩
+  · have hi : IndicatorError e := by unfold IndicatorError; omega
+    obtain ⟨p,c,hr,hb⟩ := (step_split hm path hx).2.2 hi
+    have hz := block_depth hm path hx hr hb
+    rcases site hi hb hz with ⟨_,hg,_,hc⟩|⟨hc,hv,⟨h26,_,hl⟩|⟨h42,hs⟩⟩
+    · have hstamp := member_dq_stamp hm path hr.1 hr.2.2.2.1 hz hg
+      have hprops := member_property_marker hm path hr.1 hr.2.2.2.1 hz hg
+      rcases hc with h|h|h
+      · exact hstamp h
+      · rw [hprops.1] at h; contradiction
+      · rw [hprops.2] at h; contradiction
+    · omega
+    · omega
+  · have := end_support hm path (GrammarLayoutStreamRun.stream_eof hm path hn) hn hx
+    omega
+
+#print axioms scan25
 
 #print axioms entry_stamp_failure_origin
 #print axioms exact_remaining_stamp

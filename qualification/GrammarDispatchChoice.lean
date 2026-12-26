@@ -147,7 +147,7 @@ lemma productive_choice {i : String} {s p : ScannerState} {A B : Warrant} {m n :
   have hcorr := prepared_corr path hp hb.aligned hs hc
   have hf : p.inFlow=false := by simp [ScannerState.inFlow,preprocess_preserves_flowLevel _ _ _ hp,hb.depth]
   cases hprod with
-  | ordinary ho _ =>
+  | ordinary ho _ _ =>
     cases ho with
     | tag _ _ h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp at hh; subst c; exact .content (by simp)
     | anchor _ _ h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at hh; subst c; exact .content (by simp)
@@ -156,20 +156,20 @@ lemma productive_choice {i : String} {s p : ScannerState} {A B : Warrant} {m n :
     | map _ _ h _ _ => rw [(map_source_head_strict h).1] at hh; cases hh; exact flow_choice _ (by decide)
     | single _ _ h _ _ => cases h; cases ‹GLit '\'' q _›; simp at hh; subst c; exact .content (by simp)
     | double _ _ h _ => cases h; cases ‹GLit '"' q _›; simp at hh; subst c; exact .content (by simp)
-  | nodePlain _ _ h _ _ _ => exact plain_choice hcorr (ctx:=.flowOut) h hh (ad_noflow hf)
-  | literal _ _ h _ _ | folded _ _ h _ _ => cases h; simp at hh; subst c; exact .content (by simp)
-  | dash _ _ hl hb =>
+  | nodePlain _ _ h _ _ _ _ => exact plain_choice hcorr (ctx:=.flowOut) h hh (ad_noflow hf)
+  | literal _ _ h _ _ _ | folded _ _ h _ _ _ => cases h; simp at hh; subst c; exact .content (by simp)
+  | dash _ _ hl hb _ =>
     have he : q.chars.head?=some '-' := by cases hl; rfl
     rw [he] at hh; cases hh; exact indicator_choice hcorr hf hl hb (.inl rfl)
-  | question _ _ hl hb =>
+  | question _ _ hl hb _ =>
     have he : q.chars.head?=some '?' := by cases hl; rfl
     rw [he] at hh; cases hh
     exact indicator_choice hcorr hf hl (by cases hl; exact blankBool_head hb.2) (.inr (.inl rfl))
-  | explicitColon _ _ hl hcol _ | emptyColon _ _ hl hcol _ =>
+  | explicitColon _ _ hl hcol _ _ _ | emptyColon _ _ hl hcol _ _ =>
     have he : q.chars.head?=some ':' := by cases hl; rfl
     rw [he] at hh; cases hh
     exact indicator_choice hcorr hf hl (colon_literal_blank hl hcol) (.inr (.inr rfl))
-  | implicitPair _ _ hk hcol hplan hl =>
+  | implicitPair _ _ hk hcol hplan hl _ =>
     rcases key_next (original_key_program hk hcol) hb (LineSpan.refl _) with ⟨hbc,hlin⟩|⟨a,b,hba,hlin,hkey,hrest⟩
     · have hstop := skipSep_stop (lit_sepStop hl (by decide))
       have he := prepared_head path hp hbc.aligned hstop hc
@@ -230,7 +230,7 @@ lemma body_next_choice {i : String} {s p : ScannerState} {b e : SurfPos} {c : Ch
     AtBoundary i s (RootEnv b) e ∨ Choice p c := by
   cases hcur with
   | block hb hphase hlin hhash hsrc henv =>
-    rcases next_scheduled hlin hb hphase hsrc henv with ⟨hd,_,_⟩|⟨_,_,_,_,_,_,hba,_,hprod,_,_,_⟩
+    rcases next_scheduled hlin hb hphase hsrc henv.source with ⟨hd,_,_⟩|⟨_,_,_,_,_,_,hba,_,hprod,_,_,_⟩
     · exact .inl hd
     · exact .inr (productive_choice path hp hba hprod hc)
   | flow ht _ hl _ _ _ =>
@@ -299,7 +299,7 @@ lemma boundary_choice {i : String} {s p : ScannerState} {ready : Bool} {q f : Su
     have hw := warrant_at_marker (.root q) path hb.depth (hb.root rfl).1 hb.aligned
     have hba : AtBoundary i s (RootEnv q) q :=
       ⟨fun o ho => ho.symm ▸ hw,hb.aligned,hb.depth⟩
-    have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (fun o ho => by change o=Owner.root q at ho; subst o; exact (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)))
+    have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)))
     rcases body_next_choice path hcur hp hc with hd|hn
     · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix,hb.hash⟩
     · exact hn

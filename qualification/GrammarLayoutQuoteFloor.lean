@@ -79,7 +79,7 @@ lemma productive_safe {i : String} {s p : ScannerState} {A B : Warrant} {m n : O
   have hh := prepared_head path hp hb.aligned hstop (not_hash hc)
   have hcorr := prepared_corr path hp hb.aligned hstop (not_hash hc)
   cases hprod with
-  | ordinary ho _ =>
+  | ordinary ho _ _ =>
     cases ho with
     | tag _ _ h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp at hh; subst c; simp [QuoteChar] at hc
     | anchor _ _ h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at hh; subst c; simp [QuoteChar] at hc
@@ -108,10 +108,10 @@ lemma productive_safe {i : String} {s p : ScannerState} {A B : Warrant} {m n : O
         omega
       have hpk : (adOf p).peek?=some '"' := by rw [adOf_peek]; exact preprocess_peek_eq _ _ _ hp
       exact fun e he => ⟨L4YAML.Tests.Guards.QuotedFloorWalk.dq_dispatch (ad_corr hcorr) hpk h hcol hfloor he, L4YAML.Tests.Guards.QuotedTabWalk.dq_dispatch (ad_corr hcorr) hpk h hcol hfloor he⟩
-  | nodePlain _ _ h _ _ _ => exact (plain_not_quote (ctx:=.flowOut) h hh hc).elim
-  | literal _ _ h _ _ | folded _ _ h _ _ => cases h; simp at hh; subst c; simp [QuoteChar] at hc
-  | dash _ _ h _ | question _ _ h _ | explicitColon _ _ h _ _ | emptyColon _ _ h _ _ => cases h; simp at hh; subst c; simp [QuoteChar] at hc
-  | implicitPair _ _ hk hcol hplan hl =>
+  | nodePlain _ _ h _ _ _ _ => exact (plain_not_quote (ctx:=.flowOut) h hh hc).elim
+  | literal _ _ h _ _ _ | folded _ _ h _ _ _ => cases h; simp at hh; subst c; simp [QuoteChar] at hc
+  | dash _ _ h _ _ | question _ _ h _ _ | explicitColon _ _ h _ _ _ _ | emptyColon _ _ h _ _ _ => cases h; simp at hh; subst c; simp [QuoteChar] at hc
+  | implicitPair _ _ hk hcol hplan hl _ =>
     rcases key_next (original_key_program hk hcol) hb (LineSpan.refl _) with ⟨hbc,hlin⟩|⟨a,b,hba,hlin,hkey,hrest⟩
     · have hstop := skipSep_stop (lit_sepStop hl (by decide))
       have hhead := prepared_head path hp hbc.aligned hstop (not_hash hc)
@@ -155,7 +155,7 @@ lemma body_next_safe {i : String} {s p : ScannerState} {b e : SurfPos} {c : Char
     AtBoundary i s (RootEnv b) e ∨ Safe p c := by
   cases hcur with
   | block hb hphase hlin hhash hsrc henv =>
-    rcases next_scheduled hlin hb hphase hsrc henv with ⟨hd,_,_⟩|⟨_,_,_,_,_,_,hba,_,hprod,_,_,_⟩
+    rcases next_scheduled hlin hb hphase hsrc henv.source with ⟨hd,_,_⟩|⟨_,_,_,_,_,_,hba,_,hprod,_,_,_⟩
     · exact .inl hd
     · exact .inr (productive_safe path hp hba hprod hc)
   | flow ht _ hl _ _ _ =>
@@ -197,7 +197,7 @@ lemma boundary_safe {i : String} {s p : ScannerState} {ready : Bool} {q f : Surf
     have hw := warrant_at_marker (.root q) path hb.depth (hb.root rfl).1 hb.aligned
     have hba : AtBoundary i s (RootEnv q) q :=
       ⟨fun o ho => ho.symm ▸ hw,hb.aligned,hb.depth⟩
-    have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (fun o ho => by change o=Owner.root q at ho; subst o; exact (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)))
+    have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)))
     rcases body_next_safe path hcur hp hc with hd|hn
     · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix,hb.hash⟩
     · exact hn

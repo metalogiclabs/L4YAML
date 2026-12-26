@@ -27,7 +27,7 @@ theorem explicit_colon_actual_question {i : String} {s p : ScannerState} {A : Wa
     ∃ key u v t, ScanPrefix i u ∧ scanNextToken_preprocess u=.ok (some (v,'?')) ∧
       scanNextToken u=.ok (some t) ∧ ScannerSurfCorr v key ∧ v.flowLevel=0 ∧
       scanKey (adOf v)=.ok t ∧ Segment t s ∧ p.col=v.col ∧ p.line≠v.line := by
-  obtain ⟨key,a,b,ev,ha,hq,hbody,hi,hcol⟩ := hlink
+  obtain ⟨key,a,b,ev,ha,hq,_,hbody,hi,hcol⟩ := hlink
   have hkeyInput : key.chars<:+i.toList := henv _ ha
   have hsrc : b.chars<:+i.toList := (tBlockIndented_suffix hbody).trans ((glit_suffix hq).trans hkeyInput)
   obtain ⟨x,t,hs,ht,hseg,hdepth,hfloor,hland,hr⟩ := hb.env _ ha
@@ -258,7 +258,7 @@ theorem explicit_colon_classification_iff {i : String} {s p : ScannerState} {A :
   constructor
   · exact explicit_requires_mark path hp hnf
   · intro hm
-    obtain ⟨key,a,b,ev,ha,hq,hbody,hi,hcol⟩ := hlink
+    obtain ⟨key,a,b,ev,ha,hq,_,hbody,hi,hcol⟩ := hlink
     have hsrc : b.chars<:+i.toList := (tBlockIndented_suffix hbody).trans ((glit_suffix hq).trans (henv _ ha))
     have hstop := GrammarLicensedExecution.lit_sepStop hl (by decide)
     have hnonempty : q.chars≠[] := by cases hl; simp
@@ -484,8 +484,9 @@ preserve the outer register wholesale; block steps must be strictly
 deeper, including the start of any nested implicit key. -/
 def KeyInteriorStep (col : Int) (s : ScannerState) : Prop :=
   s.inFlow=true ∨ ∃ p c, scanNextToken_preprocess s=.ok (some (p,c)) ∧
-    col<(p.col:Int) ∧ scanNextToken_dispatchStructural p c=.ok none ∧
-    (c=':' → p.simpleKey.possible=true → col<(p.simpleKey.pos.col:Int))
+    (col<(p.col:Int) ∨ (col=(p.col:Int) ∧ c='-' ∧ (p.peekAt? 1).all isBlankBool=true)) ∧
+    scanNextToken_dispatchStructural p c=.ok none ∧
+    (∀ t, scanNextToken_dispatchBlockIndicators (adOf p) c=.ok (some t) → c=':' → p.simpleKey.possible=true → col<(p.simpleKey.pos.col:Int))
 
 lemma key_interior_keeps_mark {i : String} {s t : ScannerState}
     (path : ScanPrefix i s) (h : scanNextToken s=.ok (some t))
@@ -497,9 +498,14 @@ lemma key_interior_keeps_mark {i : String} {s t : ScannerState}
     obtain ⟨hi,hpk⟩ := flow_step_marks h hdepth haz
     unfold MarkLine at hm ⊢
     rwa [hi,hpk]
-  · have hgate : PendingKeys.staleGate (p.col:Int) e.column c (p.peekAt? 1)=false := by
-      simp [PendingKeys.staleGate,show ¬(p.col:Int)≤e.column by omega]
-    have hmp := preprocess_keeps_mark hpre hm (by omega) hgate
+  · have hge : e.column≤(p.col:Int) := by rcases hcol with h|⟨h,_,_⟩ <;> omega
+    have hstrict : c≠'-' → e.column<(p.col:Int) := by
+      intro hn; rcases hcol with h|⟨_,h,_⟩; exact h; exact (hn h).elim
+    have hgate : PendingKeys.staleGate (p.col:Int) e.column c (p.peekAt? 1)=false := by
+      rcases hcol with h|⟨he,hc,hb⟩
+      · simp [PendingKeys.staleGate,show ¬(p.col:Int)≤e.column by omega]
+      · rw [he,hc]; cases hn : p.peekAt? 1 <;> simp_all [PendingKeys.staleGate,PendingKeys.indicatorAt]
+    have hmp := preprocess_keeps_mark hpre hm hge hgate
     obtain ⟨p',c',he,harms⟩ := step_arms h
     rw [hpre] at he
     obtain ⟨rfl,rfl⟩ := Prod.mk.inj (Option.some.inj (Except.ok.inj he))
@@ -523,17 +529,17 @@ lemma key_interior_keeps_mark {i : String} {s t : ScannerState}
       · unfold MarkLine at had ⊢
         rwa [L4YAML.Proofs.FlowIndentStable.dispatchFlowIndicators_preserves_indents hfl,
           dispatchFlowIndicators_preserves_pendingKeys hfl]
-      · rcases L4YAML.Proofs.PropsAdjacent.dispatchBlock_elim hbl with ⟨_,hd⟩|⟨_,hd⟩|⟨hc,hd⟩
+      · rcases L4YAML.Proofs.PropsAdjacent.dispatchBlock_elim hbl with ⟨_,hd⟩|⟨hc,hd⟩|⟨hc,hd⟩
         · exact block_entry_keeps hd hdnf had
-        · exact deeper_key_keeps hd hdnf had hbound (by rwa [hdcol])
+        · exact deeper_key_keeps hd hdnf had hbound (by rw [hdcol]; exact hstrict (by rw [hc]; decide))
         · have hsP := preprocess_sound hpre (bundle_of_prefix path).sound (bundle_of_prefix path).mono
           have hmP := preprocess_mono hpre (bundle_of_prefix path).mono
           have hsD : Sound (adOf p) := hsP.of_eq (by unfold adOf; split <;> rfl) (by unfold adOf; split <;> rfl) (by unfold adOf; split <;> rfl) (by unfold adOf; split <;> rfl) (by unfold adOf; split <;> rfl) (by unfold adOf; split <;> rfl)
           have hmD : Mono (adOf p) := by unfold adOf; split <;> exact hmP
-          apply deeper_value_keeps hd hdnf had hsD hmD (by rwa [hdcol])
+          apply deeper_value_keeps hd hdnf had hsD hmD (by rw [hdcol]; exact hstrict (by rw [hc]; decide))
           intro hposs
           rw [hdk] at hposs ⊢
-          exact hkey hc hposs
+          exact hkey t hbl hc hposs
       · unfold MarkLine at had ⊢
         rwa [L4YAML.Proofs.IndentStackBase.dispatchContent_preserves_indents hco,
           dispatchContent_pendingKeys hco]
