@@ -48,7 +48,7 @@ theorem map_ready {i : String} {s p : ScannerState} {A : Warrant} {q : SurfPos} 
     MapLanding (adOf p) ((adOf p).col:Int) := by
   cases hsrc with
   | first ha hcu => exact .inl (first_map_right hb ha hcu hc hp)
-  | later _ _ _ _ _ h => exact later_map_landing hp hc (hcarry h)
+  | later _ _ _ _ _ h _ => exact later_map_landing hp hc (hcarry h)
 
 /-- First sequence entries can be one column left of the ordinary child
 floor, but never left of the actual native parent's top. -/

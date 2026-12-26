@@ -44,6 +44,13 @@ inductive RCursor (i : String) (s : ScannerState) (b e : SurfPos) (floor : Nat :
       LineSpan key r → KeyProgram key r colon →
       Schedule (add A (.implicitValue key colon)) target none n after e floor → HashBoundary r → key.chars <:+ i.toList → WindowEnv i b A → EntryOriginIn i A key → floor≤key.col → KeyHistory i s A key → RCursor i s b e floor target
 
+lemma mark_in_body {i : String} {s : ScannerState} {A : Warrant} {q b : SurfPos}
+    (hb : AtBoundary i s A q) (hpos : InBody i s b) (hstop : skipSep q=q) : q.chars.length≤b.chars.length := by
+  have he : q=skipSep (surf i s) := hstop.symm.trans hb.aligned
+  rcases hpos with h|h
+  · rw [he,h]; exact Nat.le_refl _
+  · rw [he]; exact Nat.le_of_lt h
+
 theorem step_scheduled_key {floor : Nat} {target : Warrant} {docEnd : SurfPos} {i : String} {s t : ScannerState} {b e : SurfPos} {A : Warrant}
     {key q colon after : SurfPos} {ev : List Event} {n : Option SurfPos}
     (path : ScanPrefix i s) (hdoc : DocumentWindow i b docEnd) (hendoc : docEnd.chars.length≤e.chars.length) (hpos : InBody i s b)
@@ -60,7 +67,7 @@ theorem step_scheduled_key {floor : Nat} {target : Warrant} {docEnd : SurfPos} {
     obtain ⟨p,hp,hcorr,hd⟩ := actual_colon_receipt path hbc hl hc hs
     have hact := mode_prepare hmode hbc.depth hp hcorr hlin
     exact RCursor.block (m:=none) (run_original_implicit_colon path hbc hp hs hcorr hl hd hact hk)
-      (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed hd) htail (hash_colon (ad_corr hcorr) hl hc hd) ((glit_suffix hl).trans (hlin.suffix.trans hkeysrc)) (henv.add_nonkey ⟨hkeysrc,hlin.suffix.trans hkeysrc⟩ (by intro k he; cases he) (by intro k he; cases he) (by intro k he; cases he))
+      (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed hd) htail (hash_colon (ad_corr hcorr) hl hc hd) ((glit_suffix hl).trans (hlin.suffix.trans hkeysrc)) (henv.add_nonkey ⟨hkeysrc,hlin.suffix.trans hkeysrc⟩ (mark_in_body hbc hpos hcolstop) (by intro k he; cases he) (by intro k he; cases he) (by intro k he; cases he))
   · have haStop := skipSep_stop (productive_sepStop (KeyProductive.source (A:=A) hprod))
     have hmode := mode_trivia hm (boundary_same_skip hb hba) hkey haStop
     have hrl := Nat.le_trans (Nat.le_trans htaille hclen) (key_suffix hrest).length_le
@@ -161,7 +168,7 @@ theorem step_scheduled_productive {floor : Nat} {target : Warrant} {docEnd : Sur
     subst c
     have hd := dispatch_dash hb.depth hp hs hc hq hblank
     exact RCursor.block (m:=none) (run_dash_atom path hb hp hs hc hl hd)
-      (L4YAML.Proofs.PreprocessIndentStable.scanBlockEntry_simpleKeyAllowed hd) htail (hash_dash (ad_corr hc) hl hblank hd) hrsub (henv.add_nonkey hinput (by intro k he; cases he) (by intro k he; cases he) (by intro k he; cases he))
+      (L4YAML.Proofs.PreprocessIndentStable.scanBlockEntry_simpleKeyAllowed hd) htail (hash_dash (ad_corr hc) hl hblank hd) hrsub (henv.add_nonkey hinput (mark_in_body hb hpos (skipSep_stop (lit_sepStop hl (by decide)))) (by intro k he; cases he) (by intro k he; cases he) (by intro k he; cases he))
   | question hor hr hl hf hmap _ =>
     obtain ⟨p,c,hp,hc,hh⟩ := productive_native_landing path hb (.question hl hf) hs
     have hq : q.chars='?'::r.chars := by cases hl; rfl
@@ -180,13 +187,13 @@ theorem step_scheduled_productive {floor : Nat} {target : Warrant} {docEnd : Sur
     obtain ⟨p,hp,hcorr,hd⟩ := actual_colon_receipt path hb hl hf hs
     have hready := phase_ready path hphase hr (by cases hl; simp)
     exact RCursor.block (m:=none) (run_effective_direct_colon path hb hp hs hcorr hl hd (renewed_direct hb.depth hready hp hcorr)).1
-      (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed hd) htail (hash_colon (ad_corr hcorr) hl hf hd) hrsub (henv.add_value hinput ⟨docEnd,s,p,A,m,r,hdoc,path,hp,hcorr,hb,hphase,hr,hl,
+      (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed hd) htail (hash_colon (ad_corr hcorr) hl hf hd) hrsub (henv.add_value hinput (mark_in_body hb hpos (skipSep_stop (lit_sepStop hl (by decide)))) ⟨docEnd,s,p,A,m,r,hdoc,path,hp,hcorr,hb,hphase,hr,hl,
         henv.source,hlink,hf,henv.keyBound,Nat.le_trans hend (glit_suffix hl).length_le⟩)
   | emptyColon hor hr hl hf _ _ =>
     obtain ⟨p,hp,hcorr,hd⟩ := actual_colon_receipt path hb hl hf hs
     have hready := phase_ready path hphase hr (by cases hl; simp)
     exact RCursor.block (m:=none) (run_effective_direct_colon path hb hp hs hcorr hl hd (renewed_direct hb.depth hready hp hcorr)).2
-      (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed hd) htail (hash_colon (ad_corr hcorr) hl hf hd) hrsub (henv.add_nonkey hinput (by intro k he; cases he) (by intro k he; cases he) (by intro k he; cases he))
+      (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed hd) htail (hash_colon (ad_corr hcorr) hl hf hd) hrsub (henv.add_nonkey hinput (mark_in_body hb hpos (skipSep_stop (lit_sepStop hl (by decide)))) (by intro k he; cases he) (by intro k he; cases he) (by intro k he; cases he))
   | implicitPair hor hr hk hc hplan hl hmap hfloor =>
     have hready := phase_ready path hphase hr (by
       have hlen := (implicit_key_requirements hk).2.2
