@@ -1,0 +1,178 @@
+import GrammarEntryPhaseTape
+open L4YAML L4YAML.Surface
+open L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Tests.Guards.GrammarOuterTrailing
+open L4YAML.Proofs.Acceptance (TrailingOk)
+open L4YAML.Tests.Guards.GrammarRoleTape (Role Demand Can Action Need After Read)
+open L4YAML.Tests.Guards.GrammarEntryPhaseTape (PhaseAction Fragment Effect Rel Domain comp comp_domain_left comp_domain_right comp_rel)
+namespace L4YAML.Tests.Guards.GrammarTrackedSpanTape
+
+/-- The live list contains only already-started, not yet discharged source
+key spans; the depth is the grammar owner depth, not the current depth. -/
+structure Origin where
+  depth : Nat
+  start : SurfPos
+  colon : SurfPos
+
+inductive Tape : SurfPos → SurfPos → List Bool → List Bool → Role → Role →
+    List Bool → List Bool → List Origin → Prop where
+  | nil {s stack r ps} : Tape s s stack stack r r ps ps []
+  | atom {s m a b r u ps qs} : Fragment s m a b r u ps qs → Tape s m a b r u ps qs []
+  | append {s m f a b c r u v ps qs rs live} :
+      Tape s m a b r u ps qs live → Tape m f b c u v qs rs [] → Tape s f a c r v ps rs live
+  | pending {origin k f : SurfPos} {owner : List Bool} {u v w : Role}
+      {ps qs rs : List Bool} :
+      skipSep origin = origin → k.chars <:+ origin.chars → KeyOneLine origin k → GLit ':' k f →
+      Tape origin k owner owner u v ps qs [] →
+      Tape k f owner owner v w qs rs [] →
+      Tape origin f owner owner u w ps rs []
+  | started {origin s k f : SurfPos} {stack owner : List Bool} {u v w : Role}
+      {ps qs rs : List Bool} {live : List Origin} :
+      skipSep origin = origin → k.chars <:+ origin.chars → KeyOneLine origin k → GLit ':' k f →
+      Tape s k stack owner u v ps qs live →
+      Tape k f owner owner v w qs rs [] →
+      Tape s f stack owner u w ps rs (⟨owner.length,origin,k⟩::live)
+
+abbrev Balanced (mode : Bool) (e : Effect) (pre post : Demand) (s m : SurfPos) :=
+  ∀ stack, (!stack.isEmpty) = mode → ∀ before, Can mode pre before →
+    ∀ p ps, Domain e p →
+    ∃ after q, Tape s m stack stack before after (p::ps) (q::ps) [] ∧ Can mode post after ∧ Rel e p q
+
+lemma weaken {mode : Bool} {e : Effect} {P Q R S : Demand} {s m : SurfPos}
+    (h : Balanced mode e P Q s m)
+    (hp : ∀ r, Can mode R r → Can mode P r := by intro r hr; cases r <;> simp_all [Can])
+    (hq : ∀ r, Can mode Q r → Can mode S r := by intro r hr; cases r <;> simp_all [Can]) :
+    Balanced mode e R S s m := by
+  intro stack hm r hr p ps hd
+  obtain ⟨t,q,ht,hqt,hrel⟩ := h stack hm r (hp _ hr) p ps hd
+  exact ⟨t,q,ht,hq _ hqt,hrel⟩
+
+lemma seq {mode : Bool} {e₁ e₂ : Effect} {P Q R : Demand} {s m f : SurfPos}
+    (h : Balanced mode e₁ P Q s m) (h' : Balanced mode e₂ Q R m f) :
+    Balanced mode (comp e₁ e₂) P R s f := by
+  intro stack hm r hr p ps hd
+  obtain ⟨u,q,hu,hqu,hrel⟩ := h stack hm r hr p ps (comp_domain_left _ _ _ hd)
+  obtain ⟨v,t,hv,hsv,hrel'⟩ := h' stack hm u hqu q ps (comp_domain_right _ _ _ _ hd hrel)
+  exact ⟨v,t,.append hu hv,hsv,comp_rel _ _ _ _ _ hd hrel hrel'⟩
+
+/-- Composition of the original key grammar and the colon grammar records
+the exact original key-start witness; no scanner result is used. -/
+lemma seqKeySpan {P : Demand} {s k m : SurfPos}
+    (h : Balanced true .quiet .fresh P s k)
+    (hhead : skipSep s = s) (hspan : k.chars <:+ s.chars) (hl : KeyOneLine s k) (hcol : GLit ':' k m)
+    (h' : Balanced true .colon P .mid k m) : Balanced true .colon .fresh .mid s m := by
+  intro stack hm before hb p ps hp
+  obtain ⟨u,q,ht,hu,hq⟩ := h stack hm before hb p ps trivial
+  have hq' : q = p := hq
+  subst q
+  obtain ⟨v,r,ht',hv,hr⟩ := h' stack hm u hu p ps hp
+  exact ⟨v,r,.pending hhead hspan hl hcol ht ht',hv,hr⟩
+
+lemma entryify {mode : Bool} {e : Effect} {P Q : Demand} {s m : SurfPos}
+    (h : Balanced mode e P Q s m) (he : Domain e false := by simp [Domain,comp]) :
+    Balanced mode .entry P Q s m := by
+  intro stack hm r hr p ps hd
+  have hp : p = false := hd
+  subst p
+  obtain ⟨v,q,hv,hsv,_⟩ := h stack hm r hr false ps he
+  exact ⟨v,q,hv,hsv,rfl⟩
+
+lemma oneSep {mode : Bool} {P : Demand} {s m : SurfPos} (h : Read mode s m .trivia) :
+    Balanced mode .quiet P P s m := by
+  intro stack hm r hr p ps _
+  exact ⟨r,p,.atom (.neutral (stack:=stack) (before:=r) (act:=.trivia) (hm.symm ▸ h) trivial rfl),hr,rfl⟩
+lemma oneOutside {s m : SurfPos} (h : Read false s m .outside) :
+    Balanced false .quiet .any .mid s m := by
+  intro stack hm r _ p ps _
+  exact ⟨.mid,p,.atom (.neutral (stack:=stack) (before:=r) (act:=.outside) (hm.symm ▸ h) hm rfl),rfl,rfl⟩
+lemma onePlain {mode : Bool} {s m : SurfPos} (h : Read mode s m .plain) :
+    Balanced mode .quiet .starter .node s m := by
+  intro stack hm r hr p ps _
+  refine ⟨.yaml,p,.atom (.neutral (stack:=stack) (before:=r) (act:=.plain) (hm.symm ▸ h) ?_ rfl),by simp [Can],rfl⟩
+  simpa [Need,hm] using hr
+lemma oneJson {mode : Bool} {s m : SurfPos} (h : Read mode s m .json) :
+    Balanced mode .quiet .starter .json s m := by
+  intro stack hm r hr p ps _
+  refine ⟨.json,p,.atom (.neutral (stack:=stack) (before:=r) (act:=.json) (hm.symm ▸ h) ?_ rfl),rfl,rfl⟩
+  simpa [Need,hm] using hr
+lemma oneProp {mode : Bool} {s m : SurfPos} (h : Read mode s m .prop) :
+    Balanced mode .quiet .starter .mid s m := by
+  intro stack hm r hr p ps _
+  refine ⟨.mid,p,.atom (.neutral (stack:=stack) (before:=r) (act:=.prop) (hm.symm ▸ h) ?_ rfl),rfl,rfl⟩
+  simpa [Need,hm] using hr
+lemma oneQuestion {mode : Bool} {s m : SurfPos} (h : Read mode s m .question) :
+    Balanced mode (if mode then .fresh else .quiet) .fresh .mid s m := by
+  cases mode
+  · intro stack hm r hr p ps _
+    exact ⟨.mid,p,.atom (.neutral (stack:=stack) (before:=r) (act:=.question) (hm.symm ▸ h)
+      (Or.inr hr) (by simp [PhaseAction,hm])),rfl,rfl⟩
+  · intro stack hm r hr p ps hd
+    exact ⟨.mid,false,.atom (.neutral (stack:=stack) (before:=r) (act:=.question) (hm.symm ▸ h)
+      (Or.inr hr) (by simp [PhaseAction,hm]; exact hd)),rfl,⟨hd,rfl⟩⟩
+lemma oneQuestionBlock {s m : SurfPos} (h : Read false s m .question) :
+    Balanced false .quiet .any .mid s m := by
+  intro stack hm r _ p ps _
+  exact ⟨.mid,p,.atom (.neutral (stack:=stack) (before:=r) (act:=.question) (hm.symm ▸ h) (Or.inl hm) (by simp [PhaseAction,hm])),rfl,rfl⟩
+lemma oneColon {mode : Bool} {s m : SurfPos} (h : Read mode s m .colon) :
+    Balanced mode (if mode then .colon else .quiet) .any .mid s m := by
+  cases mode
+  · intro stack hm r _ p ps _
+    exact ⟨.mid,p,.atom (.neutral (stack:=stack) (before:=r) (act:=.colon) (hm.symm ▸ h) trivial
+      (by simp [PhaseAction,hm])),rfl,rfl⟩
+  · intro stack hm r _ p ps hd
+    exact ⟨.mid,true,.atom (.neutral (stack:=stack) (before:=r) (act:=.colon) (hm.symm ▸ h) trivial
+      (by simp [PhaseAction,hm]; exact hd)),rfl,⟨hd,rfl⟩⟩
+lemma oneGluedColon {s m : SurfPos} (h : Read true s m .gluedColon) :
+    Balanced true .colon .json .mid s m := by
+  intro stack hm r hr p ps hd
+  exact ⟨.mid,true,.atom (.neutral (stack:=stack) (before:=r) (act:=.gluedColon) (hm.symm ▸ h) ⟨hm,hr⟩
+    (by simp [PhaseAction,hm]; exact hd)),rfl,⟨hd,rfl⟩⟩
+lemma oneComma {s m : SurfPos} (h : Read true s m .comma) :
+    Balanced true .reset .node .fresh s m := by
+  intro stack hm r hr p ps _
+  exact ⟨.fresh,false,.atom (.neutral (stack:=stack) (before:=r) (act:=.comma) (hm.symm ▸ h) ⟨hm,hr⟩ rfl),rfl,rfl⟩
+lemma oneDash {s m : SurfPos} (h : Read false s m .dash) :
+    Balanced false .quiet .any .mid s m := by
+  intro stack hm r _ p ps _
+  exact ⟨.mid,p,.atom (.neutral (stack:=stack) (before:=r) (act:=.dash) (hm.symm ▸ h) hm rfl),rfl,rfl⟩
+
+lemma surroundSeq {mode : Bool} {e : Effect} {s a b f : SurfPos} (l : GLit '[' s a)
+    (h : Balanced true e .fresh .any a b) (r : GLit ']' b f) (htrail : OuterEnd mode f)
+    (he : Domain e false := by simp [Domain,comp]) :
+    Balanced mode .quiet .starter .json s f := by
+  intro stack hm before hbefore p ps _
+  obtain ⟨after,q,ha,_,_⟩ := h (true::stack) rfl .fresh rfl false (p::ps) he
+  have ht : stack = [] → TrailingOk f.chars := by
+    intro hnil
+    have hz : mode = false := by simp [hnil] at hm; exact hm
+    exact htrail hz (by cases r; simp)
+  exact ⟨.json,p,.append (.atom (.seqOpen l (hm.symm ▸ hbefore))) (.append ha (.atom (.seqClose r ht))),rfl,rfl⟩
+lemma surroundMap {mode : Bool} {e : Effect} {s a b f : SurfPos} (l : GLit '{' s a)
+    (h : Balanced true e .fresh .any a b) (r : GLit '}' b f) (htrail : OuterEnd mode f)
+    (he : Domain e false := by simp [Domain,comp]) :
+    Balanced mode .quiet .starter .json s f := by
+  intro stack hm before hbefore p ps _
+  obtain ⟨after,q,ha,_,_⟩ := h (false::stack) rfl .fresh rfl false (p::ps) he
+  have ht : stack = [] → TrailingOk f.chars := by
+    intro hnil
+    have hz : mode = false := by simp [hnil] at hm; exact hm
+    exact htrail hz (by cases r; simp)
+  exact ⟨.json,p,.append (.atom (.mapOpen l (hm.symm ▸ hbefore))) (.append ha (.atom (.mapClose r ht))),rfl,rfl⟩
+
+lemma optSep {mode : Bool} {P : Demand} {Q : SurfPos → SurfPos → Prop}
+    (liftP : ∀ {s m}, Q s m → Balanced mode .quiet P P s m) {s m} (h : GOpt Q s m) :
+    Balanced mode .quiet P P s m := by
+  cases h with
+  | none => exact fun _ _ r hr p _ _ => ⟨r,p,.nil,hr,rfl⟩
+  | some _ h => exact liftP h
+
+lemma flowcast {c : YamlContext} {P Q : Demand} {e : Effect} {s m : SurfPos}
+    (h : L4YAML.Tests.Guards.GrammarContextTape.inside c = true)
+    (p : Balanced (L4YAML.Tests.Guards.GrammarContextTape.inside c) e P Q s m) : Balanced true e P Q s m :=
+  h ▸ p
+lemma bcast {P Q : Demand} {s m : SurfPos} (h : Balanced false .quiet P Q s m)
+    (hp : ∀ r, Can false .any r → Can false P r := by intro r hr; cases r <;> simp_all [Can]) :
+    Balanced false .quiet .any .any s m := weaken h hp (fun _ _ => trivial)
+lemma empty {mode : Bool} {P : Demand} {s : SurfPos} : Balanced mode .quiet P P s s :=
+  fun _ _ r hr p _ _ => ⟨r,p,.nil,hr,rfl⟩
+end L4YAML.Tests.Guards.GrammarTrackedSpanTape
