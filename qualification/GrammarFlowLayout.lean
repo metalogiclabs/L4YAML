@@ -1,5 +1,6 @@
 import L4YAML.Proofs.Serialization.TraceOf.UniqueDoc
 import L4YAML.Proofs.Serialization.TraceOf.UniqueBlock
+import L4YAML.Proofs.Production.PreprocessProduction
 open L4YAML L4YAML.Surface L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
 open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
@@ -281,6 +282,69 @@ lemma key_mapping_open {s f : SurfPos} {ev : List Event}
     ∃ q z, GLit '{' s q ∧ Path (s.col+1) q z ∧ GLit '}' z f := by
   exact mapping_open (embMapping (n':=s.col+1) .key h)
 
+/-- Actual separators retained from the original grammar, including their
+context-specific indentation production. A naked hash is never promoted to
+trivia merely because skipSep would erase it. -/
+abbrev SepPath (n : Nat) := GStar (fun a b => ∃ c, SSeparate n c a b)
+
+theorem path_next_with_sep {n : Nat} {s f : SurfPos} (h : Path n s f) (hs : n ≤ s.col) :
+    (skipSep s=skipSep f ∧ SepPath n s f) ∨
+      ∃ r, n≤(skipSep s).col ∧ SepPath n s (skipSep s) ∧ Edge n (skipSep s) r ∧ Path n r f := by
+  induction h with
+  | nil => exact .inl ⟨rfl,.nil _⟩
+  | cons a b z he ht ih =>
+    cases he with
+    | sep h =>
+      have heq := sep_skip h
+      rcases ih (sep_ge h hs) with ⟨heq',hsep⟩ | ⟨r,hcol,hsep,he,hr⟩
+      · exact .inl ⟨heq.trans heq',.cons _ _ _ ⟨_,h⟩ hsep⟩
+      · rw [heq]; exact .inr ⟨r,hcol,.cons _ _ _ ⟨_,h⟩ hsep,he,hr⟩
+    | lit h hl =>
+      have hs' : skipSep a=a := by cases h; rcases hl with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp [skipSep,skip]
+      rw [hs']; exact .inr ⟨_,hs,.nil _,.lit h hl,ht⟩
+    | plain h =>
+      rw [skipSep_stop (contentHead_sepStop (plain_contentHead h))]
+      exact .inr ⟨_,hs,.nil _,.plain h,ht⟩
+    | dq h =>
+      rw [skipSep_stop (contentHead_sepStop (dq_contentHead h))]
+      exact .inr ⟨_,hs,.nil _,.dq h,ht⟩
+    | sq h =>
+      rw [skipSep_stop (contentHead_sepStop (sq_contentHead h))]
+      exact .inr ⟨_,hs,.nil _,.sq h,ht⟩
+    | tag h =>
+      have heq : skipSep a=a := by obtain ⟨_,_,rfl⟩ := tag_head h; simp [skipSep,skip]
+      rw [heq]; exact .inr ⟨_,hs,.nil _,.tag h,ht⟩
+    | anchor h =>
+      have heq : skipSep a=a := by obtain ⟨_,_,rfl⟩ := anchor_head h; simp [skipSep,skip]
+      rw [heq]; exact .inr ⟨_,hs,.nil _,.anchor h,ht⟩
+    | alias h =>
+      have heq : skipSep a=a := by obtain ⟨_,_,rfl⟩ := alias_head h; simp [skipSep,skip]
+      rw [heq]; exact .inr ⟨_,hs,.nil _,.alias h,ht⟩
+
+/-- Compose original separators into one optional original flow separation.
+This retains the exact indentation spaces, comment lines and inline white
+run, rather than relying on the permissive skipSep mirror. -/
+lemma sep_path_opt {n : Nat} {a b : SurfPos} (h : SepPath n a b) :
+    GOpt (SSeparateLines n) a b := by
+  induction h with
+  | nil => exact .none _
+  | cons a b d h _ ih =>
+    obtain ⟨c,h⟩ := h
+    have hs : SSeparateLines n a b := by
+      cases c <;> first | exact h | exact .inline _ _ _ h
+    cases ih with
+    | none => exact .some _ _ hs
+    | some _ hx => exact .some _ _ (L4YAML.Proofs.PreprocessProduction.SSeparateLines_trans hs hx)
+
+theorem flow_real_separation {n : Nat} {s f : SurfPos} (h : Path n s f) (hs : n≤s.col)
+    (hnot : skipSep s ≠ skipSep f) :
+    GOpt (SSeparateLines n) s (skipSep s) := by
+  rcases path_next_with_sep h hs with ⟨he,_⟩|⟨_,_,hsep,_,_⟩
+  · contradiction
+  · exact sep_path_opt hsep
+
+#print axioms flow_real_separation
+#print axioms path_next_with_sep
 #print axioms key_sequence_open
 #print axioms key_mapping_open
 #print axioms path_before_close
