@@ -74,7 +74,7 @@ theorem step_scheduled_key {floor : Nat} {target : Warrant} {docEnd : SurfPos} {
       | anchor h _ _ =>
         obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp (.anchor h) hs
         exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail (hash_simple path hba (.anchor h) hs hbound) hkeysrc henv hor hfloor hhistNext
-      | alias h ht _ _ =>
+      | alias h ht _ _ _ =>
         obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp (.alias h ht) hs
         exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail (hash_simple path hba (.alias h ht) hs hbound) hkeysrc henv hor hfloor hhistNext
       | single h hn ht =>

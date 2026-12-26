@@ -73,7 +73,7 @@ lemma key_safe {i : String} {s p : ScannerState} {A : Warrant} {key q r colon : 
       cases hlead with
       | first hfirst => exact clear_safe hpf (key_first_clear path hp hb hkey hor hhist hfirst)
       | afterTag hg ht he => exact ⟨fun _ => key_second_tag path hp hb hkey hor hhist hg ht he,by simp,by simp⟩
-    | alias h _ hEnd hfirst =>
+    | alias h _ hEnd hfirst _ =>
       have he : q.chars.head?=some '*' := by obtain ⟨_,_,rfl⟩ := alias_head h; rfl
       rw [he] at hh; cases hh; exact clear_safe hpf (key_first_clear path hp hb hkey hor hhist hfirst)
     | seq h _ _ => rw [(seq_source_head_strict h).1] at hh; simp at hh; subst c; simp [PropertyChar] at hc

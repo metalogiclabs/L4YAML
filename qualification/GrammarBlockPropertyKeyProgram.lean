@@ -29,7 +29,7 @@ inductive KeyLead (key q : SurfPos) : Char → Prop where
 inductive KeyOrdinary (key : SurfPos) : SurfPos → SurfPos → Prop where
   | tag {q r} : SCNsTagProperty q r → TagStop r → SafePropertyEnd false r → KeyLead key q '!' → KeyOrdinary key q r
   | anchor {q r} : SCNsAnchorProperty q r → SafePropertyEnd false r → KeyLead key q '&' → KeyOrdinary key q r
-  | alias {q r} : SCNsAliasNode q r → TrailingEnd r → SafePropertyEnd false r → skipSep key=skipSep q → KeyOrdinary key q r
+  | alias {q r} : SCNsAliasNode q r → TrailingEnd r → SafePropertyEnd false r → skipSep key=skipSep q → KeyFollow r → KeyOrdinary key q r
   | single {q r} : SCSingleQuoted 0 .blockKey q r → NotQuote r → TrailingEnd r → KeyOrdinary key q r
   | double {q r} : SCDoubleQuoted 0 .blockKey q r → TrailingEnd r → KeyOrdinary key q r
   | seq {q r ev} : TFlowSequence 0 .blockKey q r ev → SafeEnd r → TrailingEnd r → KeyOrdinary key q r
@@ -39,7 +39,7 @@ lemma KeyOrdinary.source {key q r : SurfPos} (h : KeyOrdinary key q r) : Ordinar
   cases h with
   | tag h hs _ _ => exact .tag h hs
   | anchor h _ _ => exact .anchor h
-  | alias h ht _ _ => exact .alias h ht
+  | alias h ht _ _ _ => exact .alias h ht
   | single h hn ht => exact .singleQuote h hn ht
   | double h ht => exact .doubleQuote h ht
   | seq h hs ht => exact .flowSeq h rfl hs ht
@@ -106,7 +106,7 @@ lemma key_flow_program {q r : SurfPos} {ev : List Event}
     (h : TFlowNode 0 .blockKey q r ev) (hf : KeyFollow r) : KeyProgram q q r := by
   cases h with
   | alias _ _ _ _ _ h =>
-    exact key_single (.ordinary (.alias h.1 (keyfollow_trailing hf) (property_key_follow hf) rfl) (alias h.1) (hash_keyFollow hf))
+    exact key_single (.ordinary (.alias h.1 (keyfollow_trailing hf) (property_key_follow hf) rfl hf) (alias h.1) (hash_keyFollow hf))
   | content _ _ _ _ _ h => exact key_content_program h hf
   | propsContent _ _ _ _ _ _ _ _ hp hs _ h =>
     exact key_join (key_properties hp (safeSep hs) (hash_sep hs) (property_sep hs)) (key_join (key_sep hs) (key_content_program h hf))
@@ -168,7 +168,7 @@ def KeyOrdinary.erase {key q r : SurfPos} (h : KeyOrdinary key q r) :
   cases h with
   | tag h hs _ _ => exact .tag h hs
   | anchor h _ _ => exact .anchor h
-  | alias h ht _ _ => exact .alias h ht
+  | alias h ht _ _ _ => exact .alias h ht
   | single h hn ht => exact .single h hn ht
   | double h ht => exact .double h ht
   | seq h hs ht => exact .seq h hs ht

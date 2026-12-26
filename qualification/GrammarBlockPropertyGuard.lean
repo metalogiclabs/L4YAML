@@ -81,7 +81,7 @@ lemma key_safe {i : String} {s p : ScannerState} {A : Warrant} {key q r : SurfPo
     | anchor h hEnd _ =>
       have he : q.chars.head?=some '&' := by obtain ⟨_,_,rfl⟩ := anchor_head h; rfl
       rw [he] at hh; cases hh; exact anchor_safe hcorr h hpf hEnd
-    | alias h _ hEnd _ =>
+    | alias h _ hEnd _ _ =>
       have he : q.chars.head?=some '*' := by obtain ⟨_,_,rfl⟩ := alias_head h; rfl
       rw [he] at hh; cases hh; exact alias_safe hcorr h hpf hEnd
     | seq h _ _ => rw [(seq_source_head_strict h).1] at hh; simp at hh; subst c; simp [PropertyChar] at hc
