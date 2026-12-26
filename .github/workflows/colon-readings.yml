@@ -1,0 +1,25 @@
+name: Review native readings
+on:
+  push:
+    branches: [test/colon-rest-gates]
+    paths: [.github/workflows/colon-readings.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: colon-proof
+          run-id: 52015620168
+          github-token: ${{ github.token }}
+      - run: |
+          ls -lh
+          for f in checks.log adversarial.log suite.log tests.log native.log; do
+            echo "$f"
+            test -f "$f" || continue
+            tail -18 "$f" | cut -c1-250
+            grep -E 'FAIL|failed|error:|directed \(|population \(| → |A-orphan' "$f" | tail -40 | cut -c1-300 || true
+          done
