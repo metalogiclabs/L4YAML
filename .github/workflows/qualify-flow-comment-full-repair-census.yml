@@ -1,0 +1,71 @@
+name: Qualify repaired scanner with verified reached-definition census
+on:
+  push:
+    branches: [proof/qualified-flow-comment-full-repair-census]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Verify pinned suite fixtures
+        run: |
+          test "$(git -C yaml-test-suite rev-parse HEAD)" = 478062b90533880678b1c9243891957c0f2a1b2b
+          test -f yaml-test-suite/src/CVW2.yaml
+          test -f yaml-test-suite/src/4WA9.yaml
+      - name: Apply exact repair
+        run: |
+          test "$(git hash-object qualification/flow-plain-separator-candidate-v5.patch)" = 70ce606d03edc1b9b7ac58f66ccb97427938085f
+          git apply --check qualification/flow-plain-separator-candidate-v5.patch
+          git apply qualification/flow-plain-separator-candidate-v5.patch
+          git diff --check
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl --retry 5 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build repository CI targets
+        run: |
+          set -euo pipefail
+          lake build L4YAML suiterunner tryparse tryroundtrip trydump tests demo explicitkeytests flowtests validationtests dumproundtrip rawparsetests specexamples schemadump derivingconsumer scannertests scannerspecexamples adversarialtests mutationtests propertytests productioncoverage limittests flowregressioncheck errorstagediag scalarstagediag l4yaml-fmt aligntest traceenum 2>&1 | tee native-build.log
+          if grep -E 'sorryAx|declaration uses .sorry.' native-build.log; then exit 1; fi
+      - name: Exact repair witness and semantic regression
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          for f in FlowCommentRepairWitness FlowCommentSeparatorTransport FlowCommentRepairCheck; do
+            lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
+            if grep -E 'sorryAx|declaration uses .sorry.' "$f.log"; then exit 1; fi
+          done
+          grep -F repaired_case FlowCommentRepairWitness.log
+          grep -F failed_fold_rewinds FlowCommentSeparatorTransport.log
+      - name: Kernel-check serialization proof profiles
+        run: lake run check-serialization-proofs
+      - name: Native test suites and census
+        run: lake run run-all-tests -- docs/reports
+      - name: Regenerate statistics and enforce proof hygiene
+        run: |
+          set -euo pipefail
+          lake exe collect-stats --emit-lean 2>&1 | tee hygiene-00.log
+          lake run check-theorem-keyword 2>&1 | tee hygiene-01.log
+          lake run check-import-closure 2>&1 | tee hygiene-02.log
+          lake run check-reflection-index 2>&1 | tee hygiene-03.log
+          lake run check-doc-graphs 2>&1 | tee hygiene-04.log
+          lake run check-closure-log 2>&1 | tee hygiene-05.log
+          lake build scripts-check-ledger 2>&1 | tee hygiene-06.log
+          lake run check-scripts-lean 2>&1 | tee hygiene-07.log
+          lake run check-pack-births 2>&1 | tee hygiene-08.log
+          lake run dead-census -- --check 2>&1 | tee hygiene-09.log
+          lake run census-dashboard -- --check --html docs/reports/census-dashboard.html 2>&1 | tee hygiene-10.log
+          lake run check-hygiene -- docs/reports/stats.json 2>&1 | tee hygiene-11.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: repaired-native-qualification
+          path: |
+            *.log
+            docs/reports/
