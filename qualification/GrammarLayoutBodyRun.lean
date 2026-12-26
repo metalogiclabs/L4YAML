@@ -24,7 +24,7 @@ namespace L4YAML.Tests.Guards.GrammarLayoutBodyRun
 inductive RCursor (i : String) (s : ScannerState) (b e : SurfPos) : Prop where
   | block {A m n q} : AtBoundary i s A q → NativePhase i s m →
       Schedule A (RootEnv b) m n q e → RCursor i s b e
-  | flow {A n r} : CollectionCut i s r → NativeEnv i s A → NativeLayout i s r →
+  | flow {A n r} : CollectionCut i s r → NativeEnv i s A → (NativeLayout i s r ∧ StreamShield.Protected s) →
       Schedule A (RootEnv b) (some r) n r e → RCursor i s b e
   | key {A n key q colon after ev} : TImplicitKey key colon ev → colonAt colon=true →
       GLit ':' colon after → AtBoundary i s A q → KeyMode s key q →
@@ -167,7 +167,8 @@ theorem step_scheduled_body {i : String} {s t : ScannerState} {b e : SurfPos}
     rcases step_collection path hcut henv hdoc (hinside hf) (schedule_suffix ht).length_le hs with hb|⟨hc,he⟩
     · have hcorr := collection_close_corr path hcut hdoc (hinside hf) (schedule_suffix ht).length_le hs hb.depth
       exact .inr (.block hb (phase_corr (.step path hs) hcorr) ht)
-    · exact .inr (.flow hc he (L4YAML.Tests.Guards.GrammarLayoutNativeStep.step hm path hf hLayout hdoc hpos (schedule_suffix ht).length_le hs) ht)
+    · exact .inr (.flow hc he ⟨GrammarLayoutNativeStep.step hm path hf hLayout.1 hdoc hpos (schedule_suffix ht).length_le hs,
+        StreamShield.protected_step path hf (collection_depth (.step path hs) hc) hLayout.2 hs⟩ ht)
   | key hk hc hl hb hm hline hprog ht =>
     exact .inr (step_scheduled_key path hdoc hpos hk hc hl hb hm hline hprog ht hs)
   | keyFlow hk hc hl hcut henv hLayout hp hline hprog ht =>

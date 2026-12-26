@@ -225,7 +225,7 @@ lemma body_window {i : String} {s p : ScannerState} {b e : SurfPos} {c : Char}
     rcases next_scheduled hlin hb hphase with ⟨hd,_⟩|⟨_,_,_,_,_,_,hba,_,hprod,hrest⟩
     · exact .inl hd
     · exact .inr (productive_window path hdoc hpos hp hc hba hprod (schedule_suffix hrest).length_le)
-  | flow ht _ hlay htail => exact .inr (collection_window path hdoc hpos (by have := collection_depth path ht; simp [ScannerState.inFlow]; omega) hlay hp hc (schedule_suffix htail).length_le)
+  | flow ht _ hlay htail => exact .inr (collection_window path hdoc hpos (by have := collection_depth path ht; simp [ScannerState.inFlow]; omega) hlay.1 hp hc (schedule_suffix htail).length_le)
   | key hk hcolon hl hb hm hline hprog ht =>
     rcases key_next hprog hb hline with ⟨hbc,hlin⟩|⟨a,r,hba,hlin,hprod,hrest⟩
     · exact .inr (productive_window path hdoc hpos hp hc hbc (.explicitColon (m:=none) (.inl rfl) hl hcolon) (schedule_suffix ht).length_le)

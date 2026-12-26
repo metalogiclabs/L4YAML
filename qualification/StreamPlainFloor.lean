@@ -138,7 +138,7 @@ theorem flow_plain {i : String} {s p : ScannerState} {c : Char}
     cases hcur with
     | block hb' _ _ => simp [ScannerState.inFlow,hb'.depth] at hs
     | key _ _ _ hb' _ _ _ _ => simp [ScannerState.inFlow,hb'.depth] at hs
-    | flow _ _ lay ht => exact selected_plain hm path hs lay hd hpos (schedule_suffix ht).length_le hp hb hc
+    | flow _ _ lay ht => exact selected_plain hm path hs lay.1 hd hpos (schedule_suffix ht).length_le hp hb hc
     | keyFlow _ _ hl _ _ lay _ _ prog ht =>
       exact selected_plain hm path hs lay hd hpos (Nat.le_trans (Nat.le_trans (schedule_suffix ht).length_le
         (glit_suffix hl).length_le) (key_suffix prog).length_le) hp hb hc
