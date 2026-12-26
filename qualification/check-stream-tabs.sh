@@ -3,7 +3,7 @@
 # Only the overlapping module and namespace names differ.
 set -euo pipefail
 owner=719e13784d64028323d78dc8daf2f12e31b60090
-test "$(git rev-parse "$owner^{tree}")" = a8c72e4b3e367a0bf91a0eef9505e13af339c4e9
+test "$(git rev-parse "$owner^{commit}")" = "$owner"
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification):$stage"
