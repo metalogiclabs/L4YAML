@@ -1,0 +1,37 @@
+name: Qualify flow plain separator repaired library and semantic controls
+on:
+  push:
+    branches: [proof/qualified-flow-comment-repair-library]
+permissions:
+  contents: read
+jobs:
+  library:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply isolated repair and proof transports
+        run: git apply qualification/flow-plain-separator-candidate-v4.patch
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl --retry 5 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build all library proofs
+        run: |
+          set -euo pipefail
+          lake build L4YAML 2>&1 | tee library.log
+          if grep -E 'sorryAx|declaration uses .sorry.' library.log; then exit 1; fi
+      - name: Verify repaired case, arbitrary separator transport and native semantic controls
+        run: |
+          set -euo pipefail
+          for f in FlowCommentRepairWitness FlowCommentSeparatorTransport FlowCommentRepairCheck; do
+            lake env lean --root=qualification -DautoImplicit=false qualification/$f.lean 2>&1 | tee "$f.log"
+            if grep -E 'sorryAx|declaration uses .sorry.' "$f.log"; then exit 1; fi
+          done
+          grep -F repaired_case FlowCommentRepairWitness.log
+          grep -F failed_fold_rewinds FlowCommentSeparatorTransport.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: library-and-semantic-qualification-not-full-suite
+          path: "*.log"

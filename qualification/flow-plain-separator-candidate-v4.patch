@@ -1,0 +1,893 @@
+diff --git a/L4YAML/Proofs/Coupling/ScalarCoupling.lean b/L4YAML/Proofs/Coupling/ScalarCoupling.lean
+index 510b09f..d1c109a 100644
+--- a/L4YAML/Proofs/Coupling/ScalarCoupling.lean
++++ b/L4YAML/Proofs/Coupling/ScalarCoupling.lean
+@@ -546,10 +546,11 @@ lemma collectPlainScalarLoop_corr (sc : ScannerState) (sp : SurfPos)
+         · -- isLineBreakBool c
+           split at hok
+           · -- inFlow: foldQuotedNewlines
+-            simp only [bind, Except.bind] at hok
+             split at hok
+-            · exact absurd hok (by simp)
+-            · rename_i fold_result hfold
++            · split at hok
++              · have h := Except.ok.inj hok; subst h; exact ⟨sp, hcorr⟩
++              · cases hok
++            · rename_i folded s_fold hfold
+               obtain ⟨sp_fold, hcorr_fold⟩ := foldQuotedNewlines_corr sc sp hcorr hfold
+               split at hok
+               · have h := Except.ok.inj hok; subst h; exact ⟨sp, hcorr⟩  -- '#' → state = s
+@@ -557,6 +558,7 @@ lemma collectPlainScalarLoop_corr (sc : ScannerState) (sp : SurfPos)
+                 -- item 50: the flow floor's throw contradicts `.ok`
+                 split at hok
+                 · cases hok
++                dsimp only [] at hok
+                 generalize h_loop : collectPlainScalarLoop _ _ "" fuel' inFlow contentIndent inputEnd = cont_result at hok
+                 cases cont_result with
+                 | ok inner_result =>
+diff --git a/L4YAML/Proofs/Production/ScalarFoldAt.lean b/L4YAML/Proofs/Production/ScalarFoldAt.lean
+index ea1bf83..aac7baa 100644
+--- a/L4YAML/Proofs/Production/ScalarFoldAt.lean
++++ b/L4YAML/Proofs/Production/ScalarFoldAt.lean
+@@ -963,10 +963,22 @@ lemma collectPlainScalarLoop_prod_at (n : Nat) (sc : ScannerState) (sp : SurfPos
+           split at hok
+           · -- inFlow = true: the fold's reading at `n` (§3); the landing that
+             -- under-runs is refused by this loop's OWN §8.1 check (item 50's).
+-            simp only [bind, Except.bind] at hok
+             split at hok
+-            · exact absurd hok (by simp)
+-            · rename_i fold_result hfold
++            · split at hok
++              · -- a `#` on the landing ends the walk before the fold
++                have h := Except.ok.inj hok; subst h
++                exact ⟨sp_ent, sp_ent, ⟨c :: rest, sc.col⟩, GStar.nil _,
++                  GStar.nil _, h_ws, hcorr,
++                  (fun _ _ hpk => by
++                    simp only [hpeek, Option.some.injEq] at hpk; subst hpk
++                    first
++                    | (have hlb' : isLineBreakBool '#' = true := by assumption
++                       exact absurd hlb' (by decide))
++                    | (have hps : (!isPlainSafeBool '#' inFlow) = true := by assumption
++                       cases inFlow <;> exact absurd hps (by decide))),
++                  fun _ hlen => absurd hlen (Nat.lt_irrefl _)⟩
++              · contradiction
++            · rename_i folded s_fold hfold
+               split at hok
+               · -- a `#` on the landing ends the walk before the fold
+                 have h := Except.ok.inj hok; subst h
+@@ -981,16 +993,17 @@ lemma collectPlainScalarLoop_prod_at (n : Nat) (sc : ScannerState) (sp : SurfPos
+                        cases inFlow <;> exact absurd hps (by decide))),
+                   fun _ hlen => absurd hlen (Nat.lt_irrefl _)⟩
+               · rename_i hnothash
+-                have hci_fold : fold_result.2.currentIndent = ci := by
++                have hci_fold : s_fold.currentIndent = ci := by
+                   rw [← hci]
+                   exact currentIndent_of_indents_eq
+                     (L4YAML.Proofs.EmitterScannability.foldQuotedNewlines_preserves_indents
+-                      sc fold_result hfold)
++                      sc (folded,s_fold) hfold)
+                 split at hok
+-                · exact absurd hok (by simp)
++                · cases hok
+                 · rename_i h_not_under
+-                  generalize h_loop : collectPlainScalarLoop fold_result.2
+-                      (content ++ fold_result.1) "" fuel' inFlow contentIndent inputEnd
++                  dsimp only [] at hok
++                  generalize h_loop : collectPlainScalarLoop s_fold
++                      (content ++ folded) "" fuel' inFlow contentIndent inputEnd
+                       = cont_result at hok
+                   cases cont_result with
+                   | error e => simp at hok
+@@ -1015,7 +1028,7 @@ lemma collectPlainScalarLoop_prod_at (n : Nat) (sc : ScannerState) (sp : SurfPos
+                           hcorr hpeek hlb hfold (by rw [hci]; exact hnci) with
+                         ⟨sp₁, sp₂, sp_fold, h_sbreak, h_gstar_empty, h_flp, hcorr_fold⟩
+                         | h_under
+-                      · rcases ih fold_result.2 sp_fold (content ++ fold_result.1) ""
++                      · rcases ih s_fold sp_fold (content ++ folded) ""
+                             sp_fold hcorr_fold (GStar.nil _)
+                             (fun _ => rfl)
+                             (fun hpk _ => absurd hpk hnothash) (fun h => by simp at h) hci_fold
+@@ -1039,10 +1052,10 @@ lemma collectPlainScalarLoop_prod_at (n : Nat) (sc : ScannerState) (sp : SurfPos
+                         -- exactly what this branch's own guard refuses.
+                         exfalso
+                         refine h_not_under ?_
+-                        have h1 : (fold_result.2.col : Int) ≤ fold_result.2.currentIndent := by
++                        have h1 : (s_fold.col : Int) ≤ s_fold.currentIndent := by
+                           rw [hci_fold, ← hci]; exact h_under
+-                        have h2 : fold_result.2.currentIndent ≥ 0 := by
+-                          have : (0 : Int) ≤ (fold_result.2.col : Int) := Int.natCast_nonneg _
++                        have h2 : s_fold.currentIndent ≥ 0 := by
++                          have : (0 : Int) ≤ (s_fold.col : Int) := Int.natCast_nonneg _
+                           omega
+                         simp [h1, h2]
+           · -- inFlow = false: block line break at `n` — the arm's own split
+diff --git a/L4YAML/Proofs/Production/ScalarProduction.lean b/L4YAML/Proofs/Production/ScalarProduction.lean
+index 8ddc46e..7cdcce1 100644
+--- a/L4YAML/Proofs/Production/ScalarProduction.lean
++++ b/L4YAML/Proofs/Production/ScalarProduction.lean
+@@ -1874,16 +1874,17 @@ lemma collectPlainScalarLoop_line_le (sc : ScannerState) (content spaces : Strin
+         split at hok
+         · rename_i hlb
+           split at hok
+-          · simp only [bind, Except.bind] at hok
+-            split at hok <;> try contradiction
+-            rename_i fold_result heq
+-            cases fold_result with
+-            | mk folded s_fold =>
++          · split at hok
++            · split at hok
++              · have h := Except.ok.inj hok; subst h; exact Nat.le_refl _
++              · contradiction
++            · rename_i folded s_fold heq
+               split at hok
+               · have h := Except.ok.inj hok; subst h; exact Nat.le_refl _
+               · -- item 50: the flow floor's throw contradicts `.ok`
+                 split at hok
+                 · cases hok
++                dsimp only [] at hok
+                 generalize h_loop : collectPlainScalarLoop s_fold _ "" fuel' inFlow
+                   contentIndent inputEnd = cont_result at hok
+                 cases cont_result with
+@@ -2088,15 +2089,16 @@ lemma collectPlainScalarLoop_terminated_of_fuel (fuel : Nat) :
+           rename_i hbr
+           split at hok
+           · -- flow context: fold
+-            simp only [bind, Except.bind] at hok
+-            split at hok <;> try contradiction
+-            rename_i fold_result heq
+-            cases fold_result with
+-            | mk folded s_fold =>
++            split at hok
++            · split at hok
++              · injection hok with h_eq; subst h_eq; rfl
++              · contradiction
++            · rename_i folded s_fold heq
+               split at hok
+               · injection hok with h_eq; subst h_eq; rfl
+               · split at hok
+                 · cases hok
++                dsimp only [] at hok
+                 generalize h_loop : collectPlainScalarLoop s_fold _ "" fuel' inFlow ci ie
+                   = cont at hok
+                 cases cont with
+@@ -2236,11 +2238,22 @@ lemma collectPlainScalarLoop_prod (sc : ScannerState) (sp : SurfPos)
+         · -- isLineBreakBool c = true
+           split at hok
+           · -- inFlow = true: flow line break (foldQuotedNewlines)
+-            simp only [bind, Except.bind] at hok
+-            split at hok <;> try contradiction
+-            rename_i fold_result heq
+-            cases fold_result with
+-            | mk folded s_fold =>
++            split at hok
++            · split at hok
++              · -- s_fold.peek? = some '#': terminate → state = sc
++                have h := Except.ok.inj hok; subst h
++                exact ⟨sp_ent, sp_ent, ⟨c :: rest, sc.col⟩, GStar.nil _, GStar.nil _,
++                       h_ws, hcorr, (fun _ _ hpk => by
++                         simp only [hpeek, Option.some.injEq] at hpk; subst hpk
++                         first
++                         | (have hlb' : isLineBreakBool '#' = true := by assumption
++                            exact absurd hlb' (by decide))
++                         | (have hps : (!isPlainSafeBool '#' inFlow) = true := by assumption
++                            cases inFlow <;> exact absurd hps (by decide))),
++                       fun _ => rfl,
++                       fun _ hlen => absurd hlen (Nat.lt_irrefl _)⟩
++              · contradiction
++            · rename_i folded s_fold heq
+               split at hok
+               · -- s_fold.peek? = some '#': terminate → state = sc
+                 have h := Except.ok.inj hok; subst h
+@@ -2259,6 +2272,7 @@ lemma collectPlainScalarLoop_prod (sc : ScannerState) (sp : SurfPos)
+                 -- item 50: the flow floor's throw contradicts `.ok`
+                 split at hok
+                 · cases hok
++                dsimp only [] at hok
+                 generalize h_loop : collectPlainScalarLoop s_fold _ "" fuel' inFlow
+                   contentIndent inputEnd = cont_result at hok
+                 cases cont_result with
+diff --git a/L4YAML/Proofs/Production/ScannerPlainScalarValid.lean b/L4YAML/Proofs/Production/ScannerPlainScalarValid.lean
+index 7ed6f9f..efb465c 100644
+--- a/L4YAML/Proofs/Production/ScannerPlainScalarValid.lean
++++ b/L4YAML/Proofs/Production/ScannerPlainScalarValid.lean
+@@ -3268,27 +3268,30 @@ lemma collectPlainScalarLoop_preserves_flowLevel (s : ScannerState) (content spa
+         · -- isLineBreakBool c = true
+           split at h
+           · -- inFlow = true: fold quoted newlines
+-            simp only [bind, Except.bind] at h
+-            split at h <;> try contradiction
+-            rename_i folded_result heq_fold
+-            have h_fl_fold := foldQuotedNewlines_preserves_flowLevel _ _ heq_fold
+             split at h
+-            · -- peek after fold is some '#': terminates → state = s
+-              injection h with h_eq; subst h_eq; rfl
+-            · -- item 50: the flow floor's throw contradicts `.ok`
++            · split at h
++              · injection h with h_eq; subst h_eq; rfl
++              · contradiction
++            · rename_i folded s_fold heq_fold
++              have h_fl_fold := foldQuotedNewlines_preserves_flowLevel _ _ heq_fold
+               split at h
+-              · cases h
+-              generalize h_loop : collectPlainScalarLoop _ _ "" fuel' inFlow contentIndent inputEnd = cont_result at h
+-              cases cont_result with
+-              | ok inner_result =>
+-                dsimp only [] at h
++              · -- peek after fold is some '#': terminates → state = s
++                injection h with h_eq; subst h_eq; rfl
++              · -- item 50: the flow floor's throw contradicts `.ok`
+                 split at h
+-                · -- ≤ prevLen → state = s
+-                  injection h with h_eq; subst h_eq; rfl
+-                · -- > prevLen → use ih
+-                  have h_eq := Except.ok.inj h; subst h_eq
+-                  exact ih _ _ _ h_loop |>.trans h_fl_fold
+-              | error e => simp at h
++                · cases h
++                dsimp only [] at h
++                generalize h_loop : collectPlainScalarLoop _ _ "" fuel' inFlow contentIndent inputEnd = cont_result at h
++                cases cont_result with
++                | ok inner_result =>
++                  dsimp only [] at h
++                  split at h
++                  · -- ≤ prevLen → state = s
++                    injection h with h_eq; subst h_eq; rfl
++                  · -- > prevLen → use ih
++                    have h_eq := Except.ok.inj h; subst h_eq
++                    exact ih _ _ _ h_loop |>.trans h_fl_fold
++                | error e => simp at h
+           · -- inFlow = false: handle block line break
+             split at h
+             · -- handleBlockLineBreak returns none: terminates
+diff --git a/L4YAML/Proofs/Scanner/ColFloor.lean b/L4YAML/Proofs/Scanner/ColFloor.lean
+index 145415d..86b933f 100644
+--- a/L4YAML/Proofs/Scanner/ColFloor.lean
++++ b/L4YAML/Proofs/Scanner/ColFloor.lean
+@@ -986,16 +986,15 @@ lemma collectPlainScalarLoop_flow_inv (fuel : Nat) :
+         split at hok
+         · -- line break, flow context: fold, floor check, recurse
+           split at hok
+-          · generalize hfold : foldQuotedNewlines s = fr at hok
+-            cases fr with
+-            | error e => simp [bind, Except.bind] at hok
+-            | ok p =>
+-              obtain ⟨folded, s_f⟩ := p
+-              simp only [bind, Except.bind] at hok
++          · split at hok
++            · split at hok
++              · have h := Except.ok.inj hok; subst h; exact hinv
++              · cases hok
++            · rename_i folded s_f hfold
+               split at hok
+               · injection hok with h_eq; subst h_eq; exact hinv
+               · split at hok
+-                · simp [throw, throwThe, MonadExceptOf.throw] at hok
++                · cases hok
+                 · rename_i hcheck
+                   simp only [Bool.and_eq_true, decide_eq_true_eq, not_and] at hcheck
+                   have hlt := L4YAML.Proofs.ScalarProduction.foldQuotedNewlines_line_lt hpk (by assumption) hfold
+@@ -1008,6 +1007,7 @@ lemma collectPlainScalarLoop_flow_inv (fuel : Nat) :
+                       · have := hcheck h0; omega
+                       · have : (0 : Int) ≤ (s_f.col : Int) := Int.natCast_nonneg _
+                         omega
++                  dsimp only [] at hok
+                   generalize h_loop :
+                     collectPlainScalarLoop s_f (content ++ folded) "" fuel true ci ie = cont at hok
+                   cases cont with
+diff --git a/L4YAML/Proofs/Scanner/ContentAllowDirectives.lean b/L4YAML/Proofs/Scanner/ContentAllowDirectives.lean
+index 6c2ffb2..1d0d8cb 100644
+--- a/L4YAML/Proofs/Scanner/ContentAllowDirectives.lean
++++ b/L4YAML/Proofs/Scanner/ContentAllowDirectives.lean
+@@ -286,11 +286,11 @@ lemma collectPlainScalarLoop_preserves_allowDirectives (s : ScannerState) (conte
+         · -- isLineBreak c
+           split at h
+           · -- inFlow
+-            simp only [bind, Except.bind] at h
+-            split at h <;> try contradiction
+-            rename_i fold_result heq
+-            cases fold_result with
+-            | mk content_fold s_fold =>
++            split at h
++            · split at h
++              · injection h with h_eq; cases h_eq; rfl
++              · contradiction
++            · rename_i content_fold s_fold heq
+               have h_fold := foldQuotedNewlines_preserves_allowDirectives s s_fold content_fold heq
+               split at h
+               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s
+diff --git a/L4YAML/Proofs/Scanner/DirectiveReplay.lean b/L4YAML/Proofs/Scanner/DirectiveReplay.lean
+index 8f18888..f8a6180 100644
+--- a/L4YAML/Proofs/Scanner/DirectiveReplay.lean
++++ b/L4YAML/Proofs/Scanner/DirectiveReplay.lean
+@@ -439,11 +439,11 @@ lemma collectPlainScalarLoop_sy (s : ScannerState) (content lastLine : String) (
+         rw [ScanHelpers.collectPlainScalar_terminates?_state _ _ _ _ _ _ hterm]
+       · split at h
+         · split at h
+-          · simp only [bind, Except.bind] at h
+-            split at h <;> try contradiction
+-            rename_i fold_result heq
+-            cases fold_result with
+-            | mk content_fold s_fold =>
++          · split at h
++            · split at h
++              · injection h with h_eq; cases h_eq; rfl
++              · contradiction
++            · rename_i content_fold s_fold heq
+               have h_fold := foldQuotedNewlines_sy s s_fold content_fold heq
+               split at h
+               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s
+diff --git a/L4YAML/Proofs/Scanner/ExplicitKeyCoupling.lean b/L4YAML/Proofs/Scanner/ExplicitKeyCoupling.lean
+index 8b2f431..75adee1 100644
+--- a/L4YAML/Proofs/Scanner/ExplicitKeyCoupling.lean
++++ b/L4YAML/Proofs/Scanner/ExplicitKeyCoupling.lean
+@@ -357,11 +357,11 @@ lemma collectPlainScalarLoop_preserves_explicitKeyLine (s : ScannerState) (conte
+         · -- isLineBreak c
+           split at h
+           · -- inFlow
+-            simp only [bind, Except.bind] at h
+-            split at h <;> try contradiction
+-            rename_i fold_result heq
+-            cases fold_result with
+-            | mk content_fold s_fold =>
++            split at h
++            · split at h
++              · injection h with h_eq; cases h_eq; rfl
++              · contradiction
++            · rename_i content_fold s_fold heq
+               have h_fold := foldQuotedNewlines_preserves_explicitKeyLine s s_fold content_fold heq
+               split at h
+               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s
+@@ -1219,11 +1219,11 @@ lemma collectPlainScalarLoop_preserves_explicitKeyCol (s : ScannerState) (conten
+         · -- isLineBreak c
+           split at h
+           · -- inFlow
+-            simp only [bind, Except.bind] at h
+-            split at h <;> try contradiction
+-            rename_i fold_result heq
+-            cases fold_result with
+-            | mk content_fold s_fold =>
++            split at h
++            · split at h
++              · injection h with h_eq; cases h_eq; rfl
++              · contradiction
++            · rename_i content_fold s_fold heq
+               have h_fold := foldQuotedNewlines_preserves_explicitKeyCol s s_fold content_fold heq
+               split at h
+               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s
+diff --git a/L4YAML/Proofs/Scanner/FlowIndentStable.lean b/L4YAML/Proofs/Scanner/FlowIndentStable.lean
+index cc3cbd6..ee1059c 100644
+--- a/L4YAML/Proofs/Scanner/FlowIndentStable.lean
++++ b/L4YAML/Proofs/Scanner/FlowIndentStable.lean
+@@ -213,18 +213,20 @@ lemma collectPlainScalarLoop_preserves_indents (s : ScannerState)
+       · split at h
+         · split at h
+           · -- flow break
+-            simp only [bind, Except.bind] at h
+             split at h
+-            · exact absurd h (by simp)
+-            · rename_i fold_result hfold
++            · split at h
++              · simp only [Except.ok.injEq] at h; subst h; rfl
++              · cases h
++            · rename_i folded s_fold hfold
+               have hf := L4YAML.Proofs.EmitterScannability.foldQuotedNewlines_preserves_indents
+-                s fold_result hfold
++                s (folded,s_fold) hfold
+               split at h
+               · simp only [Except.ok.injEq] at h; subst h; rfl
+               · split at h
+-                · exact absurd h (by simp)
+-                · generalize h_loop : collectPlainScalarLoop fold_result.2
+-                      (content ++ fold_result.1) "" f inFlow contentIndent inputEnd = cont at h
++                · cases h
++                · dsimp only [] at h
++                  generalize h_loop : collectPlainScalarLoop s_fold
++                      (content ++ folded) "" f inFlow contentIndent inputEnd = cont at h
+                   cases cont with
+                   | error e => simp at h
+                   | ok inner =>
+diff --git a/L4YAML/Proofs/Scanner/PendingKeysStable.lean b/L4YAML/Proofs/Scanner/PendingKeysStable.lean
+index 9d7acfe..3e0193b 100644
+--- a/L4YAML/Proofs/Scanner/PendingKeysStable.lean
++++ b/L4YAML/Proofs/Scanner/PendingKeysStable.lean
+@@ -620,18 +620,20 @@ lemma collectPlainScalarLoop_preserves_pendingKeys (s : ScannerState)
+       · split at h
+         · split at h
+           · -- flow break
+-            simp only [bind, Except.bind] at h
+             split at h
+-            · exact absurd h (by simp)
+-            · rename_i fold_result hfold
++            · split at h
++              · simp only [Except.ok.injEq] at h; subst h; rfl
++              · cases h
++            · rename_i folded s_fold hfold
+               have hf := foldQuotedNewlines_preserves_pendingKeys
+-                s fold_result hfold
++                s (folded,s_fold) hfold
+               split at h
+               · simp only [Except.ok.injEq] at h; subst h; rfl
+               · split at h
+-                · exact absurd h (by simp)
+-                · generalize h_loop : collectPlainScalarLoop fold_result.2
+-                      (content ++ fold_result.1) "" f inFlow contentIndent inputEnd = cont at h
++                · cases h
++                · dsimp only [] at h
++                  generalize h_loop : collectPlainScalarLoop s_fold
++                      (content ++ folded) "" f inFlow contentIndent inputEnd = cont at h
+                   cases cont with
+                   | error e => simp at h
+                   | ok inner =>
+diff --git a/L4YAML/Proofs/Scanner/ScannerBound.lean b/L4YAML/Proofs/Scanner/ScannerBound.lean
+index 2fa82bf..f4b99d5 100644
+--- a/L4YAML/Proofs/Scanner/ScannerBound.lean
++++ b/L4YAML/Proofs/Scanner/ScannerBound.lean
+@@ -1547,7 +1547,9 @@ lemma collectPlainScalarLoop_BoundInv {s₀ : ScannerState} (s : ScannerState)
+           · -- inFlow = true: do with foldQuotedNewlines ←
+             simp only [bind, Except.bind, Bind.bind] at hok
+             split at hok  -- foldQuotedNewlines result
+-            · cases hok
++            · split at hok
++              · simp only [Except.ok.injEq] at hok; subst hok; exact h
++              · cases hok
+             · rename_i fld s_fld heq_fold
+               try dsimp only [] at hok
+               split at hok  -- peek? = some '#'
+@@ -1562,7 +1564,7 @@ lemma collectPlainScalarLoop_BoundInv {s₀ : ScannerState} (s : ScannerState)
+                   split at hok
+                   · simp only [Except.ok.injEq] at hok; subst hok; exact h
+                   · simp only [Except.ok.injEq] at hok; subst hok
+-                    exact ih _ _ _ _ (foldQuotedNewlines_BoundInv _ s_fld.2 _ h hend heq_fold) heq_rec
++                    exact ih _ _ _ _ (foldQuotedNewlines_BoundInv _ s_fld _ h hend heq_fold) heq_rec
+                 · cases hok
+           · -- inFlow = false: handleBlockLineBreak
+             try dsimp only [] at hok
+diff --git a/L4YAML/Proofs/Scanner/ScannerCorrectness.lean b/L4YAML/Proofs/Scanner/ScannerCorrectness.lean
+index 9fda5b3..679e4a4 100644
+--- a/L4YAML/Proofs/Scanner/ScannerCorrectness.lean
++++ b/L4YAML/Proofs/Scanner/ScannerCorrectness.lean
+@@ -1612,11 +1612,11 @@ lemma collectPlainScalarLoop_preserves_tokens (s : ScannerState) (content lastLi
+         · -- isLineBreak c
+           split at h
+           · -- inFlow
+-            simp only [bind, Except.bind] at h
+-            split at h <;> try contradiction
+-            rename_i fold_result heq
+-            cases fold_result with
+-            | mk content_fold s_fold =>
++            split at h
++            · split at h
++              · injection h with h_eq; cases h_eq; rfl
++              · contradiction
++            · rename_i content_fold s_fold heq
+               have h_fold := foldQuotedNewlines_preserves_tokens s s_fold content_fold heq
+               split at h
+               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s
+@@ -3615,11 +3615,11 @@ lemma collectPlainScalarLoop_preserves_simpleKey (s : ScannerState) (content las
+         · -- isLineBreak c
+           split at h
+           · -- inFlow
+-            simp only [bind, Except.bind] at h
+-            split at h <;> try contradiction
+-            rename_i fold_result heq
+-            cases fold_result with
+-            | mk content_fold s_fold =>
++            split at h
++            · split at h
++              · injection h with h_eq; cases h_eq; rfl
++              · contradiction
++            · rename_i content_fold s_fold heq
+               have h_fold := foldQuotedNewlines_preserves_simpleKey s s_fold content_fold heq
+               split at h
+               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s
+@@ -4072,11 +4072,11 @@ lemma collectPlainScalarLoop_preserves_implicitValueLine (s : ScannerState) (con
+         · -- isLineBreak c
+           split at h
+           · -- inFlow
+-            simp only [bind, Except.bind] at h
+-            split at h <;> try contradiction
+-            rename_i fold_result heq
+-            cases fold_result with
+-            | mk content_fold s_fold =>
++            split at h
++            · split at h
++              · injection h with h_eq; cases h_eq; rfl
++              · contradiction
++            · rename_i content_fold s_fold heq
+               have h_fold := foldQuotedNewlines_preserves_implicitValueLine s s_fold content_fold heq
+               split at h
+               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s
+@@ -4160,11 +4160,11 @@ lemma collectPlainScalarLoop_preserves_docStartLine (s : ScannerState) (content
+         · -- isLineBreak c
+           split at h
+           · -- inFlow
+-            simp only [bind, Except.bind] at h
+-            split at h <;> try contradiction
+-            rename_i fold_result heq
+-            cases fold_result with
+-            | mk content_fold s_fold =>
++            split at h
++            · split at h
++              · injection h with h_eq; cases h_eq; rfl
++              · contradiction
++            · rename_i content_fold s_fold heq
+               have h_fold := foldQuotedNewlines_preserves_docStartLine s s_fold content_fold heq
+               split at h
+               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s
+@@ -5617,11 +5617,11 @@ lemma collectPlainScalarLoop_preserves_simpleKeyStack (s : ScannerState) (conten
+         · -- isLineBreak c
+           split at h
+           · -- inFlow
+-            simp only [bind, Except.bind] at h
+-            split at h <;> try contradiction
+-            rename_i fold_result heq
+-            cases fold_result with
+-            | mk content_fold s_fold =>
++            split at h
++            · split at h
++              · injection h with h_eq; cases h_eq; rfl
++              · contradiction
++            · rename_i content_fold s_fold heq
+               have h_fold := foldQuotedNewlines_preserves_simpleKeyStack s s_fold content_fold heq
+               split at h
+               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s
+@@ -7050,11 +7050,11 @@ lemma collectPlainScalarLoop_preserves_flowLevel (s : ScannerState) (content las
+         · -- isLineBreak c
+           split at h
+           · -- inFlow
+-            simp only [bind, Except.bind] at h
+-            split at h <;> try contradiction
+-            rename_i fold_result heq
+-            cases fold_result with
+-            | mk content_fold s_fold =>
++            split at h
++            · split at h
++              · injection h with h_eq; cases h_eq; rfl
++              · contradiction
++            · rename_i content_fold s_fold heq
+               have h_fold := foldQuotedNewlines_preserves_flowLevel s s_fold content_fold heq
+               split at h
+               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s
+@@ -9522,11 +9522,11 @@ lemma collectPlainScalarLoop_offset_ge (s : ScannerState) (content spaces : Stri
+         · -- isLineBreak c
+           split at h
+           · -- inFlow
+-            simp only [bind, Except.bind] at h
+-            split at h <;> try contradiction
+-            rename_i fold_result heq
+-            cases fold_result with
+-            | mk folded s_fold =>
++            split at h
++            · split at h
++              · injection h with h_eq; cases h_eq; exact Nat.le_refl _
++              · contradiction
++            · rename_i folded s_fold heq
+               split at h
+               · -- some '#': terminate → state = s
+                 simp only [Except.ok.injEq] at h; subst h
+diff --git a/L4YAML/Proofs/Scanner/ScannerDirectivesPresent.lean b/L4YAML/Proofs/Scanner/ScannerDirectivesPresent.lean
+index c107bbc..dbc9ca3 100644
+--- a/L4YAML/Proofs/Scanner/ScannerDirectivesPresent.lean
++++ b/L4YAML/Proofs/Scanner/ScannerDirectivesPresent.lean
+@@ -664,11 +664,11 @@ lemma collectPlainScalarLoop_preserves_directivesPresent (s : ScannerState) (con
+         · -- isLineBreak c
+           split at h
+           · -- inFlow
+-            simp only [bind, Except.bind] at h
+-            split at h <;> try contradiction
+-            rename_i fold_result heq
+-            cases fold_result with
+-            | mk content_fold s_fold =>
++            split at h
++            · split at h
++              · injection h with h_eq; cases h_eq; rfl
++              · contradiction
++            · rename_i content_fold s_fold heq
+               have h_fold := foldQuotedNewlines_preserves_directivesPresent s s_fold content_fold heq
+               split at h
+               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s
+diff --git a/L4YAML/Proofs/Scanner/ScannerEkStackPreservation.lean b/L4YAML/Proofs/Scanner/ScannerEkStackPreservation.lean
+index fe3bd99..2ec16b2 100644
+--- a/L4YAML/Proofs/Scanner/ScannerEkStackPreservation.lean
++++ b/L4YAML/Proofs/Scanner/ScannerEkStackPreservation.lean
+@@ -358,11 +358,11 @@ lemma collectPlainScalarLoop_preserves_explicitKeyStack (s : ScannerState) (cont
+         · -- isLineBreak c
+           split at h
+           · -- inFlow
+-            simp only [bind, Except.bind] at h
+-            split at h <;> try contradiction
+-            rename_i fold_result heq
+-            cases fold_result with
+-            | mk content_fold s_fold =>
++            split at h
++            · split at h
++              · injection h with h_eq; cases h_eq; rfl
++              · contradiction
++            · rename_i content_fold s_fold heq
+               have h_fold := foldQuotedNewlines_preserves_explicitKeyStack s s_fold content_fold heq
+               split at h
+               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s
+diff --git a/L4YAML/Proofs/Scanner/ScannerFlowStackPreservation.lean b/L4YAML/Proofs/Scanner/ScannerFlowStackPreservation.lean
+index 992619d..99ae8cc 100644
+--- a/L4YAML/Proofs/Scanner/ScannerFlowStackPreservation.lean
++++ b/L4YAML/Proofs/Scanner/ScannerFlowStackPreservation.lean
+@@ -362,11 +362,11 @@ lemma collectPlainScalarLoop_preserves_flowStack (s : ScannerState) (content las
+         · -- isLineBreak c
+           split at h
+           · -- inFlow
+-            simp only [bind, Except.bind] at h
+-            split at h <;> try contradiction
+-            rename_i fold_result heq
+-            cases fold_result with
+-            | mk content_fold s_fold =>
++            split at h
++            · split at h
++              · injection h with h_eq; cases h_eq; rfl
++              · contradiction
++            · rename_i content_fold s_fold heq
+               have h_fold := foldQuotedNewlines_preserves_flowStack s s_fold content_fold heq
+               split at h
+               · injection h with h_eq; cases h_eq; rfl  -- '#' → state = s
+diff --git a/L4YAML/Proofs/Scanner/ScannerPlainContent.lean b/L4YAML/Proofs/Scanner/ScannerPlainContent.lean
+index 9dfa317..2fd6380 100644
+--- a/L4YAML/Proofs/Scanner/ScannerPlainContent.lean
++++ b/L4YAML/Proofs/Scanner/ScannerPlainContent.lean
+@@ -354,11 +354,11 @@ lemma collectPlainScalarLoop_preserves_contentInv
+         · -- isLineBreak c
+           split at h
+           · -- inFlow: flow line break via foldQuotedNewlines
+-            simp only [bind, Except.bind] at h
+-            split at h <;> try contradiction
+-            rename_i fold_result heq
+-            cases fold_result with
+-            | mk folded s_fold =>
++            split at h
++            · split at h
++              · injection h with h_eq; cases h_eq; exact inv
++              · contradiction
++            · rename_i folded s_fold heq
+               split at h
+               · -- s_fold.peek? = some '#' → terminate with state = s
+                 injection h with h_eq; cases h_eq; exact inv
+diff --git a/L4YAML/Proofs/Scanner/ScannerPlainScalar.lean b/L4YAML/Proofs/Scanner/ScannerPlainScalar.lean
+index b52fac0..f7b1643 100644
+--- a/L4YAML/Proofs/Scanner/ScannerPlainScalar.lean
++++ b/L4YAML/Proofs/Scanner/ScannerPlainScalar.lean
+@@ -117,14 +117,17 @@ lemma collectPlainScalarLoop_content_isPrefix
+         exact (terminates_preserves_all _ _ _ _ _ _ hterm).1 ▸ List.prefix_rfl
+       · rename_i hterm; split at h
+         · split at h
+-          · simp only [bind, Except.bind] at h; split at h <;> try contradiction
+-            rename_i fold_result heq; cases fold_result with
+-            | mk folded s_fold =>
++          · split at h
++            · split at h
++              · injection h with h_eq; cases h_eq; exact List.prefix_rfl
++              · contradiction
++            · rename_i folded s_fold heq
+               split at h
+               · injection h with h_eq; cases h_eq; exact List.prefix_rfl
+               · -- item 50: the flow floor's throw contradicts `.ok`
+                 split at h
+                 · contradiction
++                dsimp only [] at h
+                 generalize h_loop : collectPlainScalarLoop s_fold (content ++ folded) "" fuel' inFlow contentIndent inputEnd = cont_result at h
+                 cases cont_result with
+                 | ok inner_result =>
+diff --git a/L4YAML/Proofs/Serialization/TraceOf/ForbiddenFree.lean b/L4YAML/Proofs/Serialization/TraceOf/ForbiddenFree.lean
+index 114445a..8050c5e 100644
+--- a/L4YAML/Proofs/Serialization/TraceOf/ForbiddenFree.lean
++++ b/L4YAML/Proofs/Serialization/TraceOf/ForbiddenFree.lean
+@@ -391,16 +391,17 @@ lemma collectPlainScalarLoop_forbiddenFree (sc : ScannerState) (sp : SurfPos)
+         split at hok
+         · rename_i hlb
+           split at hok
+-          · simp only [bind, Except.bind] at hok
+-            split at hok <;> try contradiction
+-            rename_i fold_result heq
+-            cases fold_result with
+-            | mk folded s_fold =>
++          · split at hok
++            · split at hok
++              · have h := Except.ok.inj hok; subst h; exact stay
++              · contradiction
++            · rename_i folded s_fold heq
+               split at hok
+               · have h := Except.ok.inj hok; subst h; exact stay
+               · split at hok
+                 · cases hok
+-                generalize h_loop : collectPlainScalarLoop s_fold _ "" fuel' inFlow
++                dsimp only [] at hok
++                generalize h_loop : collectPlainScalarLoop s_fold (content ++ folded) "" fuel' inFlow
+                   contentIndent inputEnd = cont_result at hok
+                 cases cont_result with
+                 | ok inner_result =>
+diff --git a/L4YAML/Scanner/IndexedScanner.lean b/L4YAML/Scanner/IndexedScanner.lean
+index 8abb59b..4c210a2 100644
+--- a/L4YAML/Scanner/IndexedScanner.lean
++++ b/L4YAML/Scanner/IndexedScanner.lean
+@@ -1059,6 +1059,15 @@ def quotedScalarErrLoopIx {input : String} (c : IxCursor input)
+   quotedScalarErrLoopIx c.advance isDouble c.pos.line inFlow currentIndent
+     (input.utf8ByteSize + 1)
+ 
++/-- Ungated separator probe corresponding to legacy flowPlainSeparatorAhead.
++The pure collector already rolls back on these boundaries. -/
++def flowPlainSeparatorAheadIx {input : String} (c : IxCursor input) : Bool :=
++  let probe := skipWhitespace (skipBlankLinesLoopIx (consumeLineBreak c) 0 input.utf8ByteSize).1
++  match probe.peek? with
++  | some ch => ch == '#' || ch == ',' || ch == ']' || ch == '}' ||
++      (ch == ':' && colonTerminatesPlain probe true)
++  | none => false
++
+ /-- Strictness walker for a FLOW plain scalar (item 50): reruns
+     `collectPlainScalarLoopIx`'s flow walk and reports the legacy fold
+     errors in legacy order — a tab in the continuation line's indentation
+@@ -1085,14 +1094,14 @@ def plainScalarErrLoopIx {input : String} (c : IxCursor input)
+         -- `quotedScalarErrLoopIx`); legacy's fold stops at such a line.
+         if let some ct :=
+             blankRunTabIx (consumeLineBreak c) currentIndent input.utf8ByteSize then
+-          some (.tabInIndentation ct.pos.line ct.pos.col)
++          if flowPlainSeparatorAheadIx c then none else some (.tabInIndentation ct.pos.line ct.pos.col)
+         else if (((skipSpaces (skipBlankLinesLoopIx (consumeLineBreak c) 0
+               input.utf8ByteSize).1).1.pos.col : Int) ≤ currentIndent)
+             && (match (skipSpaces (skipBlankLinesLoopIx (consumeLineBreak c) 0
+                   input.utf8ByteSize).1).1.peek? with
+                 | some '\t' => true
+                 | _ => false) then
+-          some (.tabInIndentation
++          if flowPlainSeparatorAheadIx c then none else some (.tabInIndentation
+             (skipSpaces (skipBlankLinesLoopIx (consumeLineBreak c) 0
+               input.utf8ByteSize).1).1.pos.line
+             (skipSpaces (skipBlankLinesLoopIx (consumeLineBreak c) 0
+diff --git a/L4YAML/Scanner/Scalar.lean b/L4YAML/Scanner/Scalar.lean
+index acedbcf..4da1db2 100644
+--- a/L4YAML/Scanner/Scalar.lean
++++ b/L4YAML/Scanner/Scalar.lean
+@@ -577,6 +577,23 @@ def collectPlainScalar_handleBlockLineBreak (s : ScannerState)
+       content ++ " "
+     some (content', s_after_sep)
+ 
++/-- Probe a possible separator after a flow plain scalar without applying
++the continuation-line indentation check. A comment or closing indicator
++belongs to the enclosing flow collection, not to the scalar. The probe
++never advances the returned scanner cursor. -/
++def flowPlainSeparatorAhead (s : ScannerState) : Nat → Bool
++  | 0 => false
++  | fuel + 1 =>
++    let probe := skipWhitespace s
++    match probe.peek? with
++    | some c =>
++      if isLineBreakBool c then
++        flowPlainSeparatorAhead (consumeNewline probe) fuel
++      else if c == '#' || c == ',' || c == ']' || c == '}' then true
++      else if c == ':' then (collectPlainScalar_terminates? c probe "" "" true).isSome
++      else false
++    | none => false
++
+ -- Helper: Collect plain scalar content using structural recursion
+ @[yaml_spec "7.3.3" 132 "nb-ns-plain-in-line(c)",
+   yaml_spec "7.3.3" 133 "ns-plain-one-line(c)",
+@@ -595,25 +612,32 @@ def collectPlainScalarLoop (s : ScannerState) (content : String) (spaces : Strin
+       | some result => .ok result
+       | none =>
+         if isLineBreakBool c then
+-          if inFlow then do
+-            let (folded, s_after_fold) ← foldQuotedNewlines s
+-            match s_after_fold.peek? with
+-            | some '#' =>
+-              .ok { content, spaces, state := s, terminated := true }
+-            | _ => do
+-              -- Item 50 §8.1: a flow plain continuation line must clear the
+-              -- enclosing block floor (`[69] s-flow-line-prefix(n)`).
+-              if s_after_fold.currentIndent ≥ 0
+-                  && (s_after_fold.col : Int) ≤ s_after_fold.currentIndent then
+-                throw (.underIndentedScalar .plain s_after_fold.line)
+-              let content' := content ++ folded
+-              let prevLen := content'.length
+-              match collectPlainScalarLoop s_after_fold content' "" fuel' inFlow contentIndent inputEnd with
+-              | .ok result =>
+-                if result.content.length ≤ prevLen then
+-                  .ok { content, spaces, state := s, terminated := true }
+-                else .ok result
+-              | .error e => .error e
++          if inFlow then
++            match foldQuotedNewlines s with
++            | .error e =>
++              -- A failed speculative fold can still be a valid separator.
++              -- Leave its whitespace and comments for scanner preprocessing.
++              if flowPlainSeparatorAhead (consumeNewline s) (inputEnd - s.offset + 1) then
++                .ok { content, spaces, state := s, terminated := true }
++              else .error e
++            | .ok (folded, s_after_fold) =>
++              match s_after_fold.peek? with
++              | some '#' =>
++                .ok { content, spaces, state := s, terminated := true }
++              | _ => do
++                -- Item 50 §8.1: a flow plain continuation line must clear the
++                -- enclosing block floor (`[69] s-flow-line-prefix(n)`).
++                if s_after_fold.currentIndent ≥ 0
++                    && (s_after_fold.col : Int) ≤ s_after_fold.currentIndent then
++                  throw (.underIndentedScalar .plain s_after_fold.line)
++                let content' := content ++ folded
++                let prevLen := content'.length
++                match collectPlainScalarLoop s_after_fold content' "" fuel' inFlow contentIndent inputEnd with
++                | .ok result =>
++                  if result.content.length ≤ prevLen then
++                    .ok { content, spaces, state := s, terminated := true }
++                  else .ok result
++                | .error e => .error e
+           else
+             match collectPlainScalar_handleBlockLineBreak s content contentIndent inputEnd with
+             | none =>
+diff --git a/L4YAML/Scanner/ScalarFast.lean b/L4YAML/Scanner/ScalarFast.lean
+index 1a16c50..52017d9 100644
+--- a/L4YAML/Scanner/ScalarFast.lean
++++ b/L4YAML/Scanner/ScalarFast.lean
+@@ -194,24 +194,29 @@ def collectPlainScalarLoopFast (s : ScannerState) (content : String) (spaces : S
+       | some result => .ok result
+       | none =>
+         if isLineBreakBool c then
+-          if inFlow then do
+-            let (folded, s_after_fold) ← foldQuotedNewlines s
+-            match s_after_fold.peek? with
+-            | some '#' =>
+-              .ok { content, spaces, state := s, terminated := true }
+-            | _ => do
+-              if s_after_fold.currentIndent ≥ 0
+-                  && (s_after_fold.col : Int) ≤ s_after_fold.currentIndent then
+-                throw (.underIndentedScalar .plain s_after_fold.line)
+-              let baseLen := content.length
+-              let content' := content ++ folded
+-              let prevLen := content'.length
+-              match collectPlainScalarLoopFast s_after_fold content' "" fuel' inFlow contentIndent inputEnd with
+-              | .ok result =>
+-                if result.content.length ≤ prevLen then
+-                  .ok { content := String.ofList (result.content.toList.take baseLen), spaces, state := s, terminated := true }
+-                else .ok result
+-              | .error e => .error e
++          if inFlow then
++            match foldQuotedNewlines s with
++            | .error e =>
++              if flowPlainSeparatorAhead (consumeNewline s) (inputEnd - s.offset + 1) then
++                .ok { content, spaces, state := s, terminated := true }
++              else .error e
++            | .ok (folded, s_after_fold) =>
++              match s_after_fold.peek? with
++              | some '#' =>
++                .ok { content, spaces, state := s, terminated := true }
++              | _ => do
++                if s_after_fold.currentIndent ≥ 0
++                    && (s_after_fold.col : Int) ≤ s_after_fold.currentIndent then
++                  throw (.underIndentedScalar .plain s_after_fold.line)
++                let baseLen := content.length
++                let content' := content ++ folded
++                let prevLen := content'.length
++                match collectPlainScalarLoopFast s_after_fold content' "" fuel' inFlow contentIndent inputEnd with
++                | .ok result =>
++                  if result.content.length ≤ prevLen then
++                    .ok { content := String.ofList (result.content.toList.take baseLen), spaces, state := s, terminated := true }
++                  else .ok result
++                | .error e => .error e
+           else
+             let baseLen := content.length
+             match collectPlainScalar_handleBlockLineBreakFast s content contentIndent inputEnd with
+@@ -491,13 +496,16 @@ lemma collectPlainScalarLoop_prefix (fuel : Nat) :
+         exact (terminates_content _ _ _ _ _ _ hterm) ▸ List.prefix_rfl
+       · rename_i hterm; split at h
+         · split at h
+-          · simp only [bind, Except.bind] at h; split at h <;> try contradiction
+-            rename_i fold_result heq; cases fold_result with
+-            | mk folded s_fold =>
++          · split at h
++            · split at h
++              · injection h with h_eq; cases h_eq; exact List.prefix_rfl
++              · contradiction
++            · rename_i folded s_fold heq
+               split at h
+               · injection h with h_eq; cases h_eq; exact List.prefix_rfl
+               · split at h
+                 · contradiction
++                dsimp only [] at h
+                 generalize h_loop : collectPlainScalarLoop s_fold (content ++ folded) "" fuel' inFlow contentIndent inputEnd = cont_result at h
+                 cases cont_result with
+                 | ok inner_result =>
