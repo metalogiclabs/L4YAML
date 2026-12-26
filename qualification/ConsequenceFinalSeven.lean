@@ -2,6 +2,7 @@ import TabPreprocessFrontier
 import GrammarLineStamp
 import StreamTabSites
 
+open L4YAML.Tests.Guards.GrammarFloorInterior (collection_depth)
 open L4YAML L4YAML.Surface L4YAML.Scanner
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.ScannerCorrectness L4YAML.Proofs.FlowSync
