@@ -1,0 +1,64 @@
+name: Qualify repaired scanner with native suite and proof gates
+on:
+  push:
+    branches: [proof/qualified-flow-comment-full-repair]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply exact repair
+        run: |
+          test "$(git hash-object qualification/flow-plain-separator-candidate-v5.patch)" = 70ce606d03edc1b9b7ac58f66ccb97427938085f
+          git apply --check qualification/flow-plain-separator-candidate-v5.patch
+          git apply qualification/flow-plain-separator-candidate-v5.patch
+          git diff --check
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl --retry 5 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build repository CI targets
+        run: |
+          set -euo pipefail
+          lake build L4YAML suiterunner tryparse tryroundtrip trydump tests demo explicitkeytests flowtests validationtests dumproundtrip rawparsetests specexamples schemadump derivingconsumer scannertests scannerspecexamples adversarialtests mutationtests propertytests productioncoverage limittests flowregressioncheck errorstagediag scalarstagediag l4yaml-fmt aligntest traceenum 2>&1 | tee native-build.log
+          if grep -E 'sorryAx|declaration uses .sorry.' native-build.log; then exit 1; fi
+      - name: Exact repair witness and semantic regression
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          for f in FlowCommentRepairWitness FlowCommentSeparatorTransport FlowCommentRepairCheck; do
+            lean --root=qualification -DautoImplicit=false -o "qualification/$f.olean" "qualification/$f.lean" 2>&1 | tee "$f.log"
+            if grep -E 'sorryAx|declaration uses .sorry.' "$f.log"; then exit 1; fi
+          done
+          grep -F repaired_case FlowCommentRepairWitness.log
+          grep -F failed_fold_rewinds FlowCommentSeparatorTransport.log
+      - name: Kernel-check serialization proof profiles
+        run: lake run check-serialization-proofs
+      - name: Native test suites and census
+        run: lake run run-all-tests -- docs/reports
+      - name: Regenerate statistics and enforce proof hygiene
+        run: |
+          set -euo pipefail
+          lake exe collect-stats --emit-lean
+          lake run check-theorem-keyword
+          lake run check-import-closure
+          lake run check-reflection-index
+          lake run check-doc-graphs
+          lake run check-closure-log
+          lake build scripts-check-ledger
+          lake run check-scripts-lean
+          lake run check-pack-births
+          lake run dead-census -- --check
+          lake run census-dashboard -- --check --html docs/reports/census-dashboard.html
+          lake run check-hygiene -- docs/reports/stats.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: repaired-native-qualification
+          path: |
+            *.log
+            docs/reports/
