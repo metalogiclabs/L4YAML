@@ -1,4 +1,5 @@
 import QuotedFloorWalk
+import QuotedTabWalk
 import GrammarLayoutStreamRun
 import GrammarRenewalScalarAccept
 open L4YAML L4YAML.Surface L4YAML.Scanner L4YAML.CharPredicates
@@ -28,7 +29,7 @@ open L4YAML.Tests.Guards.GrammarRenewalNative (NativePhase)
 namespace L4YAML.Tests.Guards.GrammarLayoutQuoteFloor
 
 def Safe (p : ScannerState) (c : Char) : Prop :=
-  ∀ e, scanNextToken_dispatchContent (adOf p) c=.error e → e.ctorIdx≠20
+  ∀ e, scanNextToken_dispatchContent (adOf p) c=.error e → e.ctorIdx≠20 ∧ e.ctorIdx≠0
 
 lemma not_hash {c : Char} (h : QuoteChar c) : c≠'#' := by rcases h with rfl|rfl <;> decide
 lemma plain_not_quote {n : Nat} {ctx : YamlContext} {q r : SurfPos} {c : Char}
@@ -107,7 +108,7 @@ lemma productive_safe {i : String} {s p : ScannerState} {A B : Warrant} {m n : O
         unfold NativeFloor at hf
         omega
       have hpk : (adOf p).peek?=some '\'' := by rw [adOf_peek]; exact preprocess_peek_eq _ _ _ hp
-      exact fun e he => L4YAML.Tests.Guards.QuotedFloorWalk.sq_dispatch (ad_corr hcorr) hpk h hn hcol hfloor he
+      exact fun e he => ⟨L4YAML.Tests.Guards.QuotedFloorWalk.sq_dispatch (ad_corr hcorr) hpk h hn hcol hfloor he, L4YAML.Tests.Guards.QuotedTabWalk.sq_dispatch (ad_corr hcorr) hpk h hn hcol hfloor he⟩
     | double ha hcu h ht =>
       rename_i o
       have he : q.chars.head?=some '"' := by cases h; cases ‹GLit '"' q _›; rfl
@@ -118,7 +119,7 @@ lemma productive_safe {i : String} {s p : ScannerState} {A B : Warrant} {m n : O
         unfold NativeFloor at hf
         omega
       have hpk : (adOf p).peek?=some '"' := by rw [adOf_peek]; exact preprocess_peek_eq _ _ _ hp
-      exact fun e he => L4YAML.Tests.Guards.QuotedFloorWalk.dq_dispatch (ad_corr hcorr) hpk h hcol hfloor he
+      exact fun e he => ⟨L4YAML.Tests.Guards.QuotedFloorWalk.dq_dispatch (ad_corr hcorr) hpk h hcol hfloor he, L4YAML.Tests.Guards.QuotedTabWalk.dq_dispatch (ad_corr hcorr) hpk h hcol hfloor he⟩
   | nodePlain _ _ h _ _ => exact (plain_not_quote (ctx:=.flowOut) h hh hc).elim
   | literal _ _ h _ | folded _ _ h _ => cases h; simp at hh; subst c; simp [QuoteChar] at hc
   | dash _ h _ | question _ h _ | explicitColon _ h _ | emptyColon _ h _ => cases h; simp at hh; subst c; simp [QuoteChar] at hc
@@ -154,11 +155,11 @@ lemma flow_safe {i : String} {s p : ScannerState} {f : SurfPos} {c : Char}
     | quotedSingle h hnot ht =>
       have he : q.chars.head?=some '\'' := by cases h; cases ‹GLit '\'' q _›; rfl
       rw [he] at hbyte; cases hbyte
-      exact fun e he => L4YAML.Tests.Guards.QuotedFloorWalk.sq_dispatch (ad_corr hcorr) (by rwa [had]) h hnot hq hfloor he
+      exact fun e he => ⟨L4YAML.Tests.Guards.QuotedFloorWalk.sq_dispatch (ad_corr hcorr) (by rwa [had]) h hnot hq hfloor he, L4YAML.Tests.Guards.QuotedTabWalk.sq_dispatch (ad_corr hcorr) (by rwa [had]) h hnot hq hfloor he⟩
     | quotedDouble h ht =>
       have he : q.chars.head?=some '"' := by cases h; cases ‹GLit '"' q _›; rfl
       rw [he] at hbyte; cases hbyte
-      exact fun e he => L4YAML.Tests.Guards.QuotedFloorWalk.dq_dispatch (ad_corr hcorr) (by rwa [had]) h hq hfloor he
+      exact fun e he => ⟨L4YAML.Tests.Guards.QuotedFloorWalk.dq_dispatch (ad_corr hcorr) (by rwa [had]) h hq hfloor he, L4YAML.Tests.Guards.QuotedTabWalk.dq_dispatch (ad_corr hcorr) (by rwa [had]) h hq hfloor he⟩
 
 lemma body_next_safe {i : String} {s p : ScannerState} {b e : SurfPos} {c : Char}
     (path : ScanPrefix i s) (hcur : RCursor i s b e)

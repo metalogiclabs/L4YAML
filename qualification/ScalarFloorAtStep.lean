@@ -221,7 +221,7 @@ lemma content_ok {i : String} {s p : ScannerState} {c : Char}
     Ok tc (scanNextToken_dispatchContent (adOf p) c) := by
   by_cases hq : c='"' ∨ c='\''
   · refine ⟨fun e he => ?_⟩
-    have hn := member_quote_safe hm path hp hq e he
+    have hn := (member_quote_safe hm path hp hq e he).1
     cases e <;> first | exact True.intro | exact (hn rfl).elim
   · have hd : c≠'"' := fun h => hq (.inl h)
     have hs : c≠'\'' := fun h => hq (.inr h)

@@ -6,13 +6,13 @@ open L4YAML.Tests.Guards.GrammarFlowLayout
 namespace L4YAML.Tests.Guards.GrammarQuoteFloor
 
 /-- The source retains every consequential column distinction, including
-blank lines and split CRLF. Below the source floor only physical whitespace
+blank lines and split CRLF. Below the source floor only a literal indentation space
 or a line break may occur. No maximal whitespace choice is assumed. -/
 def walk (n col : Nat) : List Char → Option Nat
   | [] => some col
   | c::cs =>
     if isLineBreakBool c then walk n 0 cs
-    else if isWhiteSpaceBool c ∨ n≤col then walk n (col+1) cs
+    else if c=' ' ∨ n≤col then walk n (col+1) cs
     else none
 
 def Span (n : Nat) (a b : SurfPos) : Prop :=
@@ -48,9 +48,6 @@ lemma of_line {n : Nat} {a b : SurfPos} (h : LineSpan a b) (hn : n≤a.col) : Sp
   obtain ⟨p,hp,hw,hcol⟩ := h
   exact ⟨p,hp,by rw [hcol]; exact walk_line hn hw⟩
 
-lemma white (n : Nat) {a b : SurfPos} (h : SSWhite a b) : Span n a b := by
-  cases h <;> exact ⟨[_],rfl,by simp [walk,isLineBreakBool,isLineFeedBool,isCarriageReturnBool,isWhiteSpaceBool,isSpaceBool,isTabBool]⟩
-
 lemma atom {n : Nat} {P : SurfPos → SurfPos → Prop} {a b : SurfPos} (h : GStar P a b)
     (H : ∀ x y, P x y → Span n x y) : Span n a b := by
   induction h with
@@ -60,33 +57,31 @@ lemma atom {n : Nat} {P : SurfPos → SurfPos → Prop} {a b : SurfPos} (h : GSt
 lemma indent (floor : Nat) {n : Nat} {a b : SurfPos} (h : SIndent n a b) : Span floor a b := by
   induction h with
   | zero => exact .refl _ _
-  | succ _ _ _ _ _ ih => exact (white floor (.space _ _)).trans ih
+  | succ _ _ _ _ _ ih => exact (show Span floor _ _ from ⟨[' '],rfl,rfl⟩).trans ih
 
-lemma inline (n : Nat) {a b : SurfPos} (h : SSeparateInLine a b) : Span n a b := by
-  cases h with
-  | startOfLine => exact .refl _ _
-  | whites _ _ hw =>
-    cases hw with | mk _ _ h1 h2 => exact (white n h1).trans (atom h2 fun _ _ => white n)
+lemma inline (n : Nat) {a b : SurfPos} (h : SSeparateInLine a b) (hn : n≤a.col) : Span n a b :=
+  of_line (L4YAML.Tests.Guards.GrammarBlockKeySource.inline h) hn
 
-lemma linePrefix (floor : Nat) {n : Nat} {a b : SurfPos} (h : SFlowLinePrefix n a b) : Span floor a b := by
+lemma linePrefix (floor : Nat) {n : Nat} {a b : SurfPos} (h : SFlowLinePrefix n a b)
+    (hf : floor≤n) : Span floor a b := by
   cases h with | mk _ _ hi hs =>
     cases hs with
     | none => exact indent floor hi
-    | some _ hs => exact (indent floor hi).trans (inline floor hs)
-
+    | some _ hs =>
+      exact (indent floor hi).trans (inline floor hs (by have hc := L4YAML.Proofs.Serialization.TraceOf.sindent_col hi; omega))
 lemma br (n : Nat) {a b : SurfPos} (h : SBBreak a b) : Span n a b := by
   cases h with
   | crLf => exact ⟨['\r','\n'],rfl,rfl⟩
   | cr => exact ⟨['\r'],rfl,rfl⟩
   | lf => exact ⟨['\n'],rfl,rfl⟩
 
-lemma empty (floor : Nat) {n : Nat} {a b : SurfPos} (h : SLEmpty n .flowIn a b) : Span floor a b := by
+lemma empty (floor : Nat) {n : Nat} {a b : SurfPos} (h : SLEmpty n .flowIn a b) (hf : floor≤n) : Span floor a b := by
   cases h with
   | block _ _ _ hc _ _ => contradiction
   | flow _ _ _ _ _ hopt hb =>
     cases hopt with
     | none => exact br floor hb
-    | some _ hs => exact (linePrefix floor hs).trans (br floor hb)
+    | some _ hs => exact (linePrefix floor hs hf).trans (br floor hb)
   | flowLt _ _ _ _ _ hi hb =>
     obtain ⟨_,_,hi⟩ := hi
     exact (indent floor hi).trans (br floor hb)
@@ -99,11 +94,11 @@ lemma sq_one {n : Nat} {a b : SurfPos} (h : SNbSingleOneLine a b) (hn : n≤a.co
 
 lemma dq_break {n : Nat} {a b : SurfPos} (h : SSDoubleBreak n a b) (hn : n≤a.col) : Span n a b := by
   cases h with
-  | flowFold _ _ _ hb he hp => exact ((br n hb).trans (atom he fun _ _ => empty n)).trans (linePrefix n hp)
+  | flowFold _ _ _ hb he hp => exact ((br n hb).trans (atom he fun _ _ h => empty n h (by omega))).trans (linePrefix n hp (by omega))
   | escaped _ he =>
     cases he with | mk _ _ _ _ _ hw hl hb hem hp =>
       have hline := L4YAML.Tests.Guards.GrammarBlockKeySource.star hw (fun _ _ => L4YAML.Tests.Guards.GrammarBlockKeySource.white)
-      exact ((((of_line hline hn).trans (of_line (L4YAML.Tests.Guards.GrammarBlockKeySource.literal hl rfl) (by have := hline.col; omega))).trans (br n hb)).trans (atom hem fun _ _ => empty n)).trans (linePrefix n hp)
+      exact ((((of_line hline hn).trans (of_line (L4YAML.Tests.Guards.GrammarBlockKeySource.literal hl rfl) (by have := hline.col; omega))).trans (br n hb)).trans (atom hem fun _ _ h => empty n h (by omega))).trans (linePrefix n hp (by omega))
 
 lemma dq_multi {n : Nat} {a b : SurfPos} (h : SNbDoubleMultiLine n a b) (hn : n≤a.col) : Span n a b := by
   induction h with
@@ -115,7 +110,7 @@ lemma sq_multi {n : Nat} {a b : SurfPos} (h : SNbSingleMultiLine n a b) (hn : n�
   induction h with
   | single _ _ h => exact sq_one h hn
   | multi _ _ _ _ _ _ h1 hb he hp h2 ih =>
-    exact ((((sq_one h1 hn).trans (br n hb)).trans (atom he fun _ _ => empty n)).trans (linePrefix n hp)).trans
+    exact ((((sq_one h1 hn).trans (br n hb)).trans (atom he fun _ _ h => empty n h (by omega))).trans (linePrefix n hp (by omega))).trans
       (ih (by have := L4YAML.Proofs.Serialization.TraceOf.flowLinePrefix_col hp; omega))
 
 
@@ -152,7 +147,7 @@ lemma walk_unique {n m col k l : Nat} {p : List Char} (h : walk n col p=some k)
     · simp [hb] at h'; exact ih h h'
     · simp only [hb, if_false] at h'
       split at h <;> try contradiction
-      by_cases hm : isWhiteSpaceBool c = true ∨ m ≤ col
+      by_cases hm : c=' ' ∨ m ≤ col
       · rw [if_pos hm] at h'; exact ih h h'
       · simp [hm] at h'
 
@@ -187,9 +182,9 @@ lemma Span.drop {n : Nat} {a b z : SurfPos} (h : Span n a z)
     subst k
     exact ⟨t,ht',by simpa [hx] using hw⟩
 
-lemma Span.head_floor {n : Nat} {a z : SurfPos} {c : Char} (h : Span n a z)
+lemma Span.head_nonspace_floor {n : Nat} {a z : SurfPos} {c : Char} (h : Span n a z)
     (hl : z.chars.length<a.chars.length) (hh : a.chars.head?=some c)
-    (hw : isWhiteSpaceBool c=false) (hb : isLineBreakBool c=false) : n≤a.col := by
+    (hw : c≠' ') (hb : isLineBreakBool c=false) : n≤a.col := by
   obtain ⟨p,he,hwalk⟩ := h
   cases p with
   | nil => simp [he] at hl
@@ -200,9 +195,18 @@ lemma Span.head_floor {n : Nat} {a z : SurfPos} {c : Char} (h : Span n a z)
     simp only [walk,hb,Bool.false_eq_true,if_false,hw,false_or] at hwalk
     split at hwalk <;> simp_all
 
+lemma Span.head_floor {n : Nat} {a z : SurfPos} {c : Char} (h : Span n a z)
+    (hl : z.chars.length<a.chars.length) (hh : a.chars.head?=some c)
+    (hw : isWhiteSpaceBool c=false) (hb : isLineBreakBool c=false) : n≤a.col :=
+  h.head_nonspace_floor hl hh (by intro he; subst c; contradiction) hb
+
+lemma Span.head_tab_floor {n : Nat} {a z : SurfPos} (h : Span n a z)
+    (hl : z.chars.length<a.chars.length) (hh : a.chars.head?=some '\t') : n≤a.col :=
+  h.head_nonspace_floor hl hh (by decide) (by decide)
+
 lemma fold_span {a b c d : SurfPos} (hb : SBBreak a b)
     (he : GStar (SLEmpty 0 .flowIn) b c) (hp : SFlowLinePrefix 0 c d) : Span 0 a d :=
-  ((br 0 hb).trans (atom he fun _ _ => empty 0)).trans (linePrefix 0 hp)
+  ((br 0 hb).trans (atom he fun _ _ h => empty 0 h (by omega))).trans (linePrefix 0 hp (by omega))
 
 #print axioms dq_span
 #print axioms sq_span
