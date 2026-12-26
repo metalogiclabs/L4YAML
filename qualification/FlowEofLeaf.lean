@@ -5,7 +5,6 @@ open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Tests.Guards.ScanKeyUp
 open L4YAML.Proofs.FlowSync
 open L4YAML.Tests.Guards.RefusalLocal
-open L4YAML.Tests.Guards.OwedSeparatorCut
 open L4YAML.Tests.Guards.RefusalEndReceipt
 open L4YAML.Tests.Guards.IffGapCensus
 namespace L4YAML.Tests.Guards.FlowEofLeaf
@@ -39,19 +38,4 @@ lemma end_no_flow_eof {s : ScannerState} {e : ScanError} (h : EndError s e)
   · have hp := (scanLoop_checkFlowValueIndent_ok (tc := true) s).ok e h
     cases e <;> first | exact hp.elim | exact Nat.ne_of_beq_eq_false rfl
 
-/-- Only the grammar cut at a member's actual EOF is needed for this original leaf.
-No global transport of the refuted Owed is assumed. -/
-def MemberFlowEofCut : Prop := ∀ i s, Member i → ScanPrefix i s →
-    scanNextToken s = .ok none → s.flowLevel ≠ 0 → CutCursor i s
-
-lemma leaf33_from_eof_cut (H : MemberFlowEofCut) : ScansAt 33 := by
-  intro i e h he hm
-  obtain ⟨s,path,h⟩ := refusal_local h
-  rcases h with h | ⟨h,hend⟩
-  · exact step_no_flow_eof path h he
-  · by_cases hf : s.flowLevel = 0
-    · exact end_no_flow_eof hend hf he
-    · exact hf (cut_at_eof_closed_flow path h (H i s hm path h hf))
-
-#print axioms leaf33_from_eof_cut
 end L4YAML.Tests.Guards.FlowEofLeaf

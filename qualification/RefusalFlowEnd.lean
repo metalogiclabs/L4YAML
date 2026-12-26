@@ -1,9 +1,11 @@
-import OwedSeparatorCut
+import OwedSeedClosure
+import Tests.Guards.Proofs.OwedStepSplit
+import L4YAML.Parser.Composition
+import L4YAML.Proofs.Serialization.TraceOf.UniqueFlow
 open L4YAML L4YAML.Scanner L4YAML.Surface
 open L4YAML.Proofs.Serialization.TraceOf
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Tests.Guards.OwedStatement
-open L4YAML.Tests.Guards.OwedSeparatorCut
 open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
 namespace L4YAML.Tests.Guards.RefusalFlowEnd
 
@@ -106,43 +108,4 @@ lemma inline_colon_need : NeedsByte (Lift (RSeq (GOpt SSeparateInLine) (GLit ':'
   have hm : Exhausted m := osep_idle (n := 0) (c := .flowKey) a m [] ha ⟨hs,rfl⟩
   exact literal_need (by simp) m b [] hm ⟨hc,rfl⟩
 
-lemma flow_entry_idle {i : String} {s : ScannerState} {n : Nat} {c : YamlContext} {b : Bool} :
-    Idle (FlowEntry n c i s b).1 ∧ NeedsByte (FlowEntry n c i s b).2 := by
-  cases hb : flowExplicitOpen i s <;> cases hj : jsonLast i s <;> cases b <;>
-      cases hv : (realToks s).head?.map (·.val)
-  all_goals try (rename_i v; cases v)
-  all_goals simp [FlowEntry,hv,hb,hj,finished]
-  all_goals first
-    | exact ⟨needs_idle (seq_needs osep_idle (by first | exact seq_entry_need | exact map_entry_need)),
-        seq_needs osep_idle close_need⟩
-    | exact ⟨opt_idle (needs_idle (seq_needs osep_idle node_need)),nope_needs⟩
-    | exact ⟨opt_idle (guard_idle (needs_idle (needs_first inline_colon_need))),nope_needs⟩
-    | exact ⟨opt_idle (needs_idle (seq_needs osep_idle (needs_first (literal_need (by simp))))),nope_needs⟩
-    | exact ⟨alt_idle here_idle (alt_idle (needs_idle (seq_needs osep_idle (needs_first node_need)))
-        (needs_idle colon_need)),nope_needs⟩
-
-lemma inner_need {i : String} {s : ScannerState} {n : Nat} {c : YamlContext} {stack : List Bool} :
-    NeedsByte (FlowInner n c i s stack) := by
-  cases stack with
-  | nil => exact nope_needs
-  | cons b bs =>
-    exact needs_first (alt_needs (seq_needs flow_entry_idle.1 tail_need) flow_entry_idle.2)
-
-lemma flow_head_need {i : String} {s : ScannerState} : NeedsByte (FlowHead i s) :=
-  alt_needs (needs_first inner_need) (needs_first inner_need)
-
-lemma cut_excludes_unclosed_eof {i : String} {s : ScannerState}
-    (hc : CutCursor i s) (hf : s.flowLevel ≠ 0) :
-    ¬ Exhausted (surf i s) := by
-  intro he
-  obtain ⟨q,hq,hs⟩ := cut_same_landing hc
-  have hqend : Exhausted q := by unfold Exhausted; rw [hs]; exact he
-  obtain ⟨fin,ev,h,_⟩ := hq
-  cases h with
-  | mk _ m _ _ _ hh _ =>
-    unfold L4YAML.Tests.Guards.OwedStatement.Head at hh
-    rw [if_neg hf] at hh
-    exact flow_head_need q m _ hqend hh
-
-#print axioms cut_excludes_unclosed_eof
 end L4YAML.Tests.Guards.RefusalFlowEnd
