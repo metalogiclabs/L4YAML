@@ -83,15 +83,15 @@ lemma neutral_seek_anchor {s m q : SurfPos} (h : Neutral s m)
   | directive h => cases h <;> simp [skipSep,skip] at he
   | docStart h => cases h <;> simp [skipSep,skip] at he
   | docEnd h => cases h <;> simp [skipSep,skip] at he
-  | quotedSingle h =>
+  | quotedSingle h _ =>
     cases h with
     | mk _ _ _ hl _ _ => cases hl; simp [skipSep,skip] at he
   | quotedDouble h =>
     cases h with
     | mk _ _ _ hl _ _ => cases hl; simp [skipSep,skip] at he
-  | literal h => cases h <;> simp [skipSep,skip] at he
-  | folded h => cases h <;> simp [skipSep,skip] at he
-  | tag h => obtain ⟨_,_,rfl⟩ := tag_head h; simp [skipSep,skip] at he
+  | literal h _ => cases h <;> simp [skipSep,skip] at he
+  | folded h _ => cases h <;> simp [skipSep,skip] at he
+  | tag h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp [skipSep,skip] at he
   | anchor h =>
     obtain ⟨rest,k,rfl⟩ := anchor_head h
     have hs : skipSep ⟨'&' :: rest,k⟩ = ⟨'&' :: rest,k⟩ := by simp [skipSep,skip]

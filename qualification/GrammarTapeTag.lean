@@ -1,0 +1,179 @@
+import GrammarTapeNext
+import GrammarActualStops
+import L4YAML.Proofs.Serialization.TraceOf.LeafBridge
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.CouplingBridge
+open L4YAML.Proofs.ScalarProduction
+open L4YAML.Proofs.NodeProduction
+open L4YAML.Tests.Guards.GrammarReceiptTape
+open L4YAML.Tests.Guards.GrammarTapeEof
+open L4YAML.Tests.Guards.GrammarTapeNext
+open L4YAML.Tests.Guards.OwedStatement
+open L4YAML.Tests.Guards.OwedHere
+open L4YAML.Tests.Guards.RefusalLocal
+namespace L4YAML.Tests.Guards.GrammarTapeTag
+
+
+lemma dispatch_tag_receipt {s t : ScannerState} {q r : SurfPos}
+    (h : SCNsTagProperty q r) (hm : TagStop r) (hc : ScannerSurfCorr s q)
+    (hpk : s.peek? = some '!') (hd : scanNextToken_dispatchContent s '!' = .ok t) :
+    ScannerSurfCorr t r ∧ t.flowStack = s.flowStack := by
+  have hstack := L4YAML.Proofs.ScannerFlowStack.dispatchContent_preserves_flowStack s '!' t hd
+  have h_esc := L4YAML.Proofs.StructureProduction.propertyScanEscapesOk_of_dispatch hd
+  unfold scanNextToken_dispatchContent at hd
+  simp only [bind, Except.bind, pure, Except.pure] at hd
+  simp at hd
+  split at hd
+  · cases hd
+  · rename_i hg
+    have hfollow : propertyScanFollowerOk (scanTag s) = true := by
+      simp [propertyScanOk] at hg
+      exact hg.2.1
+    cases ht : scanTag s with
+    | error e => simp [ht] at hd
+    | ok u =>
+      simp [ht] at hd
+      subst t
+      rw [ht] at h_esc hfollow
+      obtain ⟨r',_,_,_,hc',hder⟩ := L4YAML.Proofs.Serialization.TraceOf.LeafBridge.scanTag_trace s q hc hpk u ht h_esc
+      have hs := L4YAML.Tests.Guards.GrammarActualStops.tagStop_of_property_follower hc' hfollow
+      have he := tag_det h hder.1 hm hs
+      subst r'
+      exact ⟨hc',hstack⟩
+/-- A tag token in a grammar tape advances the exact native cursor to
+the original grammar's end, without changing the flow stack. -/
+theorem replay_tag_cut {i : String} {s p t : ScannerState} {q r : SurfPos} {col}
+    (path : ScanPrefix i s)
+    (hn : scanNextToken s = .ok (some t))
+    (hp : scanNextToken_preprocess s = .ok (some (p,'!')))
+    (hc : ScannerSurfCorr p q) (hder : SCNsTagProperty q r) (hm : TagStop r)
+    (hrest : Tape r ⟨[],col⟩ s.flowStack.toList.reverse [])
+    (hd : scanNextToken_dispatchContent (adOf p) '!' = .ok t) : TapeCut i t := by
+  have hc' : ScannerSurfCorr (adOf p) q := by unfold adOf; split <;> exact ⟨hc.1,hc.2,hc.3,hc.4,hc.5,hc.6⟩
+  have hpk : (adOf p).peek? = some '!' := by
+    have hpk := L4YAML.Proofs.ScannerCorrectness.preprocess_peek_eq s p '!' hp
+    unfold adOf; split <;> exact hpk
+  obtain ⟨hr,hs⟩ := dispatch_tag_receipt hder hm hc' hpk hd
+  have he : (adOf p).flowStack = p.flowStack := by unfold adOf; split <;> rfl
+  rw [he, L4YAML.Proofs.ScannerFlowStack.preprocess_preserves_flowStack _ _ _ hp] at hs
+  refine ⟨r,col, ?_,?_⟩
+  · rw [surf_of_corr (prefix_input (.step path hn)) hr]
+  · rwa [hs]
+
+#print axioms replay_tag_cut
+
+lemma neutral_seek_tag {s m q : SurfPos} (h : Neutral s m)
+    (hq : skipSep s = q) (hch : q.chars.head? = some '!') :
+    skipSep m = q ∨ (SCNsTagProperty q m ∧ TagStop m) := by
+  have he : (skipSep s).chars.head? = some '!' := hq ▸ hch
+  cases h with
+  | sep h => exact .inl ((sep_skip h).symm.trans hq)
+  | inlineSep h => exact .inl ((sepInLine_skip h).symm.trans hq)
+  | indent h => exact .inl ((sindent_skip h).symm.trans hq)
+  | comments h => exact .inl ((sslComments_skip h).symm.trans hq)
+  | lineComment h => exact .inl ((slComment_skip h).symm.trans hq)
+  | docPrefix h =>
+    cases h with
+    | comments _ _ h => exact .inl ((gstar_slComment_skip h).symm.trans hq)
+    | bom _ _ _ _ => simp [skipSep,skip] at he
+  | emptyNode h => cases h; exact .inl hq
+  | plain h =>
+    rw [skipSep_stop (contentHead_sepStop (plain_contentHead h))] at he
+    obtain ⟨_,hf,_⟩ := plain_steps h
+    cases hf with
+    | nonIndicator ch rest col _ hi =>
+      simp at he; subst ch
+      exact (hi (by decide)).elim
+    | dashSafe _ _ _ _ => simp at he
+    | colonSafe _ _ _ _ => simp at he
+    | questionSafe _ _ _ _ => simp at he
+  | directive h => cases h <;> simp [skipSep,skip] at he
+  | docStart h => cases h <;> simp [skipSep,skip] at he
+  | docEnd h => cases h <;> simp [skipSep,skip] at he
+  | quotedSingle h _ =>
+    cases h with
+    | mk _ _ _ hl _ _ => cases hl; simp [skipSep,skip] at he
+  | quotedDouble h =>
+    cases h with
+    | mk _ _ _ hl _ _ => cases hl; simp [skipSep,skip] at he
+  | literal h _ => cases h <;> simp [skipSep,skip] at he
+  | folded h _ => cases h <;> simp [skipSep,skip] at he
+  | tag h hs =>
+    obtain ⟨rest,k,rfl⟩ := tag_head h
+    have hq' : skipSep ⟨'!' :: rest,k⟩ = ⟨'!' :: rest,k⟩ := by simp [skipSep,skip]
+    rw [hq'] at hq; subst q
+    exact .inr ⟨h,hs⟩
+  | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp [skipSep,skip] at he
+  | alias h => obtain ⟨_,_,rfl⟩ := alias_head h; simp [skipSep,skip] at he
+  | dash h => cases h; simp [skipSep,skip] at he
+  | question h => cases h; simp [skipSep,skip] at he
+  | colon h => cases h; simp [skipSep,skip] at he
+  | comma h => cases h; simp [skipSep,skip] at he
+
+lemma fragment_seek_tag {s m q : SurfPos} {a b : List Bool}
+    (h : Fragment s m a b) (hq : skipSep s = q) (hch : q.chars.head? = some '!') :
+    a = b ∧ (skipSep m = q ∨ (SCNsTagProperty q m ∧ TagStop m)) := by
+  have he : (skipSep s).chars.head? = some '!' := hq ▸ hch
+  cases h with
+  | neutral h => exact ⟨rfl,neutral_seek_tag h hq hch⟩
+  | seqOpen h => cases h; simp [skipSep,skip] at he
+  | seqClose h => cases h; simp [skipSep,skip] at he
+  | mapOpen h => cases h; simp [skipSep,skip] at he
+  | mapClose h => cases h; simp [skipSep,skip] at he
+
+lemma tape_seek_tag {s f q : SurfPos} {a b : List Bool} (h : Tape s f a b)
+    (hq : skipSep s = q) (hch : q.chars.head? = some '!') :
+    (a = b ∧ skipSep f = q) ∨ ∃ r, SCNsTagProperty q r ∧ TagStop r ∧ Tape r f a b := by
+  induction h with
+  | nil => exact .inl ⟨rfl,hq⟩
+  | atom h =>
+    obtain ⟨rfl,hh⟩ := fragment_seek_tag h hq hch
+    rcases hh with hq2 | ⟨hd,hs⟩
+    · exact .inl ⟨rfl,hq2⟩
+    · exact .inr ⟨_,hd,hs,.nil⟩
+  | append hl hr ih1 ih2 =>
+    rcases ih1 hq with ⟨rfl,hm⟩ | ⟨r,hd,hs,ht⟩
+    · exact ih2 hm
+    · exact .inr ⟨r,hd,hs,.append ht hr⟩
+
+lemma native_tag_dispatch {s p t : ScannerState}
+    (hp : scanNextToken_preprocess s = .ok (some (p,'!')))
+    (hn : scanNextToken s = .ok (some t)) : scanNextToken_dispatchContent (adOf p) '!' = .ok t := by
+  obtain ⟨pp,c,hpp,hh⟩ := step_kind hn
+  rw [hp] at hpp
+  obtain ⟨rfl,rfl⟩ := (Prod.mk.inj (Option.some.inj (Except.ok.inj hpp)))
+  rcases hh with ⟨h,_,_,_⟩ | hm | ⟨_,hf⟩ | ⟨hg,hi⟩ | ⟨hg,_,hc⟩
+  · cases h
+  · have hzero : p.peekAt? 0 = p.peek? := rfl
+    have hpk := L4YAML.Proofs.ScannerCorrectness.preprocess_peek_eq s p '!' hp
+    simp [MarkerStep,atDocumentStart,atDocumentEnd,hzero,hpk] at hm
+  · have h := L4YAML.Proofs.FlowAdjacency.peel_flowAdj hf
+    simp [bind, Except.bind, pure, Except.pure] at h
+  · exact ((IndicatorStep.char hi).elim (fun h => by rcases h <;> contradiction) (fun h => by rcases h <;> contradiction))
+  · exact hc.2.2
+
+theorem tape_cut_tag_step {i : String} {s p t : ScannerState}
+    (path : ScanPrefix i s) (ht : TapeCut i s)
+    (hp : scanNextToken_preprocess s = .ok (some (p,'!')))
+    (hn : scanNextToken s = .ok (some t)) : TapeCut i t := by
+  obtain ⟨q,col,hq,ht⟩ := ht
+  obtain ⟨sp,hs⟩ := corr_of_prefix path
+  obtain ⟨landing,hcl,hskip⟩ := land_skip hs hp
+  have hpk := L4YAML.Proofs.ScannerCorrectness.preprocess_peek_eq s p '!' hp
+  have hhead := (L4YAML.Proofs.CouplingBridge.peek_eq_head_of_corr hcl).symm.trans hpk
+  have hstop : skipSep landing = landing := by
+    obtain ⟨chars,k⟩ := landing
+    cases chars with
+    | nil => cases hhead
+    | cons x r => simp at hhead; subst x; simp [skipSep,skip]
+  have hland : skipSep q = landing := by
+    rw [hq,surf_of_corr (prefix_input path) hs,hskip,hstop]
+  rcases tape_seek_tag ht hland hhead with ⟨_,he⟩ | ⟨r,hd,hs,hrest⟩
+  · have hh := congrArg (fun v : SurfPos => v.chars.head?) he
+    simp [skipSep,skip,hhead] at hh
+  · exact replay_tag_cut path hn hp hcl hd hs hrest (native_tag_dispatch hp hn)
+
+#print axioms tape_cut_tag_step
+end L4YAML.Tests.Guards.GrammarTapeTag

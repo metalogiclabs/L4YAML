@@ -36,11 +36,11 @@ lemma neutral_idle {s m : SurfPos} (h : Neutral s m) (he : Exhausted s) : Exhaus
   | docEnd h => cases h <;> simp [skipSep,skip] at he
   | emptyNode h => cases h; exact he
   | plain h => exact (content_not_exhausted (plain_contentHead h) he).elim
-  | quotedSingle h => exact (content_not_exhausted (sq_contentHead h) he).elim
+  | quotedSingle h _ => exact (content_not_exhausted (sq_contentHead h) he).elim
   | quotedDouble h => exact (content_not_exhausted (dq_contentHead h) he).elim
-  | literal h => cases h <;> simp [skipSep,skip] at he
-  | folded h => cases h <;> simp [skipSep,skip] at he
-  | tag h => obtain ⟨_,_,rfl⟩ := tag_head h; simp [skipSep,skip] at he
+  | literal h _ => cases h <;> simp [skipSep,skip] at he
+  | folded h _ => cases h <;> simp [skipSep,skip] at he
+  | tag h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp [skipSep,skip] at he
   | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp [skipSep,skip] at he
   | alias h => obtain ⟨_,_,rfl⟩ := alias_head h; simp [skipSep,skip] at he
   | dash h => cases h <;> simp [skipSep,skip] at he

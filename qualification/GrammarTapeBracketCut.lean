@@ -53,15 +53,15 @@ lemma neutral_transparent_at_bracket {s m q : SurfPos} {c : Char}
     cases h <;> simp [skipSep,skip] at he <;> subst c <;> simp [IsBracket] at hc
   | docEnd h =>
     cases h <;> simp [skipSep,skip] at he <;> subst c <;> simp [IsBracket] at hc
-  | quotedSingle h =>
+  | quotedSingle h _ =>
     cases h with
     | mk _ _ _ hl _ _ => cases hl <;> simp [skipSep,skip] at he <;> subst c <;> simp [IsBracket] at hc
   | quotedDouble h =>
     cases h with
     | mk _ _ _ hl _ _ => cases hl <;> simp [skipSep,skip] at he <;> subst c <;> simp [IsBracket] at hc
-  | literal h => cases h <;> simp [skipSep,skip] at he <;> subst c <;> simp [IsBracket] at hc
-  | folded h => cases h <;> simp [skipSep,skip] at he <;> subst c <;> simp [IsBracket] at hc
-  | tag h => obtain ⟨_,_,rfl⟩ := tag_head h; simp [skipSep,skip] at he; subst c; simp [IsBracket] at hc
+  | literal h _ => cases h <;> simp [skipSep,skip] at he <;> subst c <;> simp [IsBracket] at hc
+  | folded h _ => cases h <;> simp [skipSep,skip] at he <;> subst c <;> simp [IsBracket] at hc
+  | tag h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp [skipSep,skip] at he; subst c; simp [IsBracket] at hc
   | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp [skipSep,skip] at he; subst c; simp [IsBracket] at hc
   | alias h => obtain ⟨_,_,rfl⟩ := alias_head h; simp [skipSep,skip] at he; subst c; simp [IsBracket] at hc
   | dash h => cases h <;> simp [skipSep,skip] at he <;> subst c <;> simp [IsBracket] at hc
