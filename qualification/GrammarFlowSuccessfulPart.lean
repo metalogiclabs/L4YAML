@@ -109,35 +109,40 @@ lemma actual_floor {s p t : ScannerState} {c : Char} (hf : s.inFlow=true)
 /-- Every actual successful in-flow step for the active original bare
 document preserves the exact document cut. The source witness itself
 selects the branch; the native successful step supplies all prior gates. -/
-theorem preserve_inside_body {i : String} {s t : ScannerState} {b e z : SurfPos}
-    (path : ScanPrefix i s) (hf : s.inFlow=true) (ha : ActivePart i s b e z)
+theorem preserve_inside_window {i : String} {s t : ScannerState} {b e : SurfPos}
+    (path : ScanPrefix i s) (hf : s.inFlow=true) (hcut : OwnedUntil i s e)
+    (hbefore : skipSep (surf i s) ≠ skipSep e)
+    (hinside : (skipSep (surf i s)).chars.length < b.chars.length)
     (hdoc : DocumentWindow i b e) (hs : scanNextToken s=.ok (some t)) : OwnedUntil i t e := by
   obtain ⟨p,c,hp⟩ := successful_preprocess hs
   have hhash : c ≠ '#' := by intro he; subst c; exact no_success_hash hp hs
-  obtain ⟨src⟩ := owned_source_step_until path ha.cut hf hp hhash
+  obtain ⟨src⟩ := owned_source_step_until path hcut hf hp hhash
   have hsync := (L4YAML.Tests.Guards.FlowEofLeaf.prefix_keys path).1
   have hn : s.flowStack.toList.reverse≠[] := by
     intro he
     have hh := L4YAML.Tests.Guards.GrammarRoleFlowSeek.flow_agrees (s:=s) (a:=s.flowStack.toList.reverse) rfl hsync
     simp [he,hf] at hh
-  have hbefore := ha.before
   cases classify_flow src.fragment hn src.corr src.byte src.role with
   | indicator hi =>
-    obtain ⟨u,hr,_,ho⟩ := accept_indicator_until path ha.cut hf hp hi (actual_floor hf hp hs)
+    obtain ⟨u,hr,_,ho⟩ := accept_indicator_until path hcut hf hp hi (actual_floor hf hp hs)
     have he := hr.run; rw [hs] at he; cases he; exact ho
-  | quote hq => exact preserve_owned_quote path ha.cut hbefore hp hq hs
-  | anchor he => subst c; exact preserve_owned_anchor path ha.cut hbefore hp hs
-  | alias he => subst c; exact preserve_owned_alias path ha.cut hbefore hp hs
-  | tag he => subst c; exact preserve_owned_tag path ha.cut hbefore hp hs
+  | quote hq => exact preserve_owned_quote path hcut hbefore hp hq hs
+  | anchor he => subst c; exact preserve_owned_anchor path hcut hbefore hp hs
+  | alias he => subst c; exact preserve_owned_alias path hcut hbefore hp hs
+  | tag he => subst c; exact preserve_owned_tag path hcut hbefore hp hs
   | plain hstk hphase hrole hcan hctx hg hstop =>
     have hland : skipSep (surf i s)=src.landing := by
       obtain ⟨sp,hs'⟩ := corr_of_prefix path
       obtain ⟨a,hca,hskip⟩ := land_skip hs' hp
       have he := ScannerSurfCorr_unique hca src.corr
       rw [surf_of_corr (prefix_input path) hs',hskip,he,prep_noncomment_stop hp src.corr hhash]
-    have hinside := ha.inside hf
     rw [hland] at hinside
     exact preserve_flow_plain_success path hf hp src hdoc hinside hstk hphase hrole hcan hctx hg hstop hs
+
+theorem preserve_inside_body {i : String} {s t : ScannerState} {b e z : SurfPos}
+    (path : ScanPrefix i s) (hf : s.inFlow=true) (ha : ActivePart i s b e z)
+    (hdoc : DocumentWindow i b e) (hs : scanNextToken s=.ok (some t)) : OwnedUntil i t e :=
+  preserve_inside_window path hf ha.cut ha.before (ha.inside hf) hdoc hs
 
 #print axioms classify_flow
 #print axioms preserve_inside_body
