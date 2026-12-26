@@ -81,7 +81,7 @@ lemma read_seek_flow {mode : Bool} {act : Action} {before : Role} {s m q : SurfP
   | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp [skipSep,skip] at he; subst c; simp [FlowChar] at hc
   | alias h _ => obtain ⟨_,_,rfl⟩ := alias_head h; simp [skipSep,skip] at he; subst c; simp [FlowChar] at hc
   | dash h => cases h <;> simp [skipSep,skip] at he <;> subst c <;> simp [FlowChar] at hc
-  | question h => cases h <;> simp [skipSep,skip] at he <;> subst c <;> simp [FlowChar] at hc
+  | question h _ => cases h <;> simp [skipSep,skip] at he <;> subst c <;> simp [FlowChar] at hc
   | colon h _ => cases h <;> simp [skipSep,skip] at he <;> subst c <;> simp [FlowChar] at hc
   | gluedColon h => cases h <;> simp [skipSep,skip] at he <;> subst c <;> simp [FlowChar] at hc
   | comma h =>

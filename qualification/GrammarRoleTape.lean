@@ -44,6 +44,9 @@ def After (r : Role) : Action → Role
   | .comma => .fresh
   | _ => .mid
 
+def OrdinaryColonFollow (cs : List Char) : Prop :=
+  ColonFollow cs ∧ cs.head? ≠ some '[' ∧ cs.head? ≠ some '{'
+
 inductive Read (mode : Bool) : SurfPos → SurfPos → Action → Prop where
   | sep {n c s m} : SSeparate n c s m → Read mode s m .trivia
   | inlineSep {s m} : SSeparateInLine s m → Read mode s m .trivia
@@ -64,8 +67,8 @@ inductive Read (mode : Bool) : SurfPos → SurfPos → Action → Prop where
   | anchor {s m} : SCNsAnchorProperty s m → Read mode s m .prop
   | alias {s m} : SCNsAliasNode s m → OuterEnd mode m → Read mode s m .plain
   | dash {s m} : GLit '-' s m → Read mode s m .dash
-  | question {s m} : GLit '?' s m → Read mode s m .question
-  | colon {s m} : GLit ':' s m → (mode = false ∨ ColonFollow m.chars) → Read mode s m .colon
+  | question {s m} : GLit '?' s m → (mode = false ∨ blankHead m.chars = true) → Read mode s m .question
+  | colon {s m} : GLit ':' s m → (mode = false ∨ OrdinaryColonFollow m.chars) → Read mode s m .colon
   | gluedColon {s m} : GLit ':' s m → Read mode s m .gluedColon
   | comma {s m} : GLit ',' s m → Read mode s m .comma
 

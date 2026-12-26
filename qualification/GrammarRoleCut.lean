@@ -57,7 +57,7 @@ lemma fragment_next {s m : SurfPos} {a b : List Bool} {u v : Role}
     | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; exact .inr (by simp [skipSep,skip])
     | alias h _ => obtain ⟨_,_,rfl⟩ := alias_head h; exact .inr (by simp [skipSep,skip])
     | dash h => cases h; exact .inr (by simp [skipSep,skip])
-    | question h => cases h; exact .inr (by simp [skipSep,skip])
+    | question h _ => cases h; exact .inr (by simp [skipSep,skip])
     | colon h _ => cases h; exact .inr (by simp [skipSep,skip])
     | gluedColon h => cases h; exact .inr (by simp [skipSep,skip])
     | comma h => cases h; exact .inr (by simp [skipSep,skip])
