@@ -474,7 +474,7 @@ lemma stream {s m ev} (h : TLYamlStream s m ev) : Balanced false .quiet .any .an
 a completed node cannot be followed by another node start, and a comma never
 follows an open or comma. These guards are carried by proof constructors. -/
 theorem trace_tracked_receipt {input : String} {ev : List Event} (h : TraceOf input ev) :
-    ∃ col role, Tape ⟨input.toList,0⟩ ⟨[],col⟩ [] [] .mid role [false] [false] [] := by
+    ∃ col role, Tape ⟨input.toList,0⟩ ⟨[],col⟩ [] [] .mid role [false] [false] [] 0 := by
   obtain ⟨col,h⟩ := h
   obtain ⟨role,q,hr,_,hq⟩ := stream h [] rfl .mid trivial false [] trivial
   have he : q = false := hq
