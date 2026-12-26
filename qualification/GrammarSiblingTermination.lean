@@ -40,9 +40,10 @@ lemma frame_bare {s p : ScannerState} {c : Char} {q : SurfPos}
     {f : IndentEntry} (hf : f∈s.indents) (hw : f.column=(q.col:Int)) :
     BareDocumentAtStep.Ok false (scanNextToken_checkBareDocument p) := by
   have he : f.column=(p.col:Int) := by rw [hw,←hc.col_eq]
-  have hm := preprocess_keeps_frame hp hf he.le
+  have hm := preprocess_keeps_frame hp hf (by omega)
+  obtain ⟨j,hj,rfl⟩ := Array.mem_iff_getElem.mp hm
   have ha : p.indents.any (fun e => e.column == (p.col:Int)) = true :=
-    Array.any_eq_true.mpr ⟨f,hm,by simp [he]⟩
+    Array.any_eq_true.mpr ⟨j,hj,by simp [he]⟩
   constructor
   intro e herr
   simp [scanNextToken_checkBareDocument,ha] at herr
