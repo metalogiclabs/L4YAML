@@ -44,7 +44,7 @@ theorem bad_block_tab_cut {i : String} {s : ScannerState} (hm : Member i)
   | body hdoc hpos hinside hcur ht hend hsub =>
     cases hcur with
     | block hb hphase hlin _ hinput henv =>
-      rcases next_scheduled hlin hb hphase hinput henv with
+      cases next_scheduled hlin hb hphase hinput henv with
       | inl hd => exact .bodyEnd hd.1
       | inr hp =>
         obtain ⟨C,D,k,n,a,r,hba,hpa,hprod,hsrc,henv,hrest⟩ := hp
