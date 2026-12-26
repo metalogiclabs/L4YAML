@@ -1,3 +1,5 @@
+import GrammarBlockPropertyScheduleNative
+import GrammarBlockPropertyKeyProgram
 import GrammarPropertyLayoutEntry
 import GrammarHashReceipts
 import GrammarKeyStampReplay
@@ -8,7 +10,7 @@ open L4YAML.Proofs.SurfaceSpan L4YAML.Proofs.CouplingBridge
 open L4YAML.Tests.Guards.GrammarBlockOwnerPlan
 open L4YAML.Tests.Guards.GrammarBlockOwnerLicense (Warrant add)
 open L4YAML.Tests.Guards.GrammarLicensedExecution L4YAML.Tests.Guards.GrammarLicensedDispatch
-open L4YAML.Tests.Guards.GrammarLayoutKeyProgram L4YAML.Tests.Guards.GrammarLicensedKeyExec
+open L4YAML.Tests.Guards.GrammarBlockPropertyKeyProgram L4YAML.Tests.Guards.GrammarLicensedKeyExec
 open L4YAML.Tests.Guards.GrammarLicensedKeyProgram (HeldLine)
 open L4YAML.Tests.Guards.GrammarBlockKeySource L4YAML.Tests.Guards.GrammarBlockKeyOrigin
 open L4YAML.Tests.Guards.GrammarFloorInterior L4YAML.Tests.Guards.GrammarDocumentWindow
@@ -16,7 +18,7 @@ open L4YAML.Tests.Guards.GrammarNativeSuccessAdvance L4YAML.Tests.Guards.Grammar
 open L4YAML.Tests.Guards.GrammarAtomicBoundary
 open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedHere L4YAML.Tests.Guards.RefusalLocal
 open L4YAML.Tests.Guards.GrammarLicensedBodyCursor
-open L4YAML.Tests.Guards.GrammarLayoutSchedule L4YAML.Tests.Guards.GrammarEntryRenewal L4YAML.Tests.Guards.GrammarLayoutScheduleNative
+open L4YAML.Tests.Guards.GrammarBlockPropertySchedule L4YAML.Tests.Guards.GrammarEntryRenewal L4YAML.Tests.Guards.GrammarBlockPropertyScheduleNative
 open L4YAML.Tests.Guards.GrammarRenewalNative (NativePhase phase_ready phase_corr plain_owned_phase)
 open L4YAML.Tests.Guards.GrammarPropertyNativeFlow L4YAML.Tests.Guards.GrammarPropertyLayoutEntry
 open L4YAML.Tests.Guards.GrammarBlockOwnerNative
@@ -35,11 +37,11 @@ inductive RCursor (i : String) (s : ScannerState) (b e : SurfPos) (floor : Nat :
       Schedule A target (some r) n r e floor → HashBoundary r → WindowEnv i b A → RCursor i s b e floor target
   | key {A n key q colon after ev} : TImplicitKey key colon ev → colonAt colon=true →
       GLit ':' colon after → AtBoundary i s A q → KeyMode s key q →
-      LineSpan key q → KeyProgram q colon →
+      LineSpan key q → KeyProgram key q colon →
       Schedule (add A (.implicitValue key colon)) target none n after e floor → HashReady s → key.chars <:+ i.toList → WindowEnv i b A → EntryOriginIn i A key → floor≤key.col → KeyHistory i s A key → RCursor i s b e floor target
   | keyFlow {A n key r colon after ev} : TImplicitKey key colon ev → colonAt colon=true →
       GLit ':' colon after → CollectionCut i s r → NativeEnv i s A → FlowReceipt i s r → Parked s 0 key →
-      LineSpan key r → KeyProgram r colon →
+      LineSpan key r → KeyProgram key r colon →
       Schedule (add A (.implicitValue key colon)) target none n after e floor → HashBoundary r → key.chars <:+ i.toList → WindowEnv i b A → EntryOriginIn i A key → floor≤key.col → KeyHistory i s A key → RCursor i s b e floor target
 
 theorem step_scheduled_key {floor : Nat} {target : Warrant} {docEnd : SurfPos} {i : String} {s t : ScannerState} {b e : SurfPos} {A : Warrant}
@@ -47,7 +49,7 @@ theorem step_scheduled_key {floor : Nat} {target : Warrant} {docEnd : SurfPos} {
     (path : ScanPrefix i s) (hdoc : DocumentWindow i b docEnd) (hendoc : docEnd.chars.length≤e.chars.length) (hpos : InBody i s b)
     (hk : TImplicitKey key colon ev) (hc : colonAt colon=true) (hl : GLit ':' colon after)
     (hb : AtBoundary i s A q) (hm : KeyMode s key q) (hline : LineSpan key q)
-    (hprog : KeyProgram q colon) (htail : Schedule (add A (.implicitValue key colon)) target none n after e floor)
+    (hprog : KeyProgram key q colon) (htail : Schedule (add A (.implicitValue key colon)) target none n after e floor)
     (hkeysrc : key.chars <:+ i.toList) (henv : WindowEnv i b A) (hor : EntryOriginIn i A key) (hfloor : floor≤key.col) (hhist : KeyHistory i s A key) (hs : scanNextToken s=.ok (some t)) : RCursor i t b e floor target := by
   have hkey := key_start_stop hk
   have hcolstop := skipSep_stop (lit_sepStop hl (by decide))
@@ -62,17 +64,17 @@ theorem step_scheduled_key {floor : Nat} {target : Warrant} {docEnd : SurfPos} {
   · have haStop := skipSep_stop (productive_sepStop (KeyProductive.source (A:=A) hprod))
     have hmode := mode_trivia hm (boundary_same_skip hb hba) hkey haStop
     have hrl := Nat.le_trans (Nat.le_trans htaille hclen) (key_suffix hrest).length_le
-    have hhistNext := hhist.transport (key_piece_stamp path hba hprod hs)
+    have hhistNext := hhist.transport (key_piece_stamp path hba (key_productive_erase hprod) hs)
     cases hprod with
     | ordinary ho hsp hbound =>
       cases ho with
-      | tag h ht =>
+      | tag h ht _ _ =>
         obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp (.tag h ht) hs
         exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail (hash_simple path hba (.tag h ht) hs hbound) hkeysrc henv hor hfloor hhistNext
-      | anchor h =>
+      | anchor h _ _ =>
         obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp (.anchor h) hs
         exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail (hash_simple path hba (.anchor h) hs hbound) hkeysrc henv hor hfloor hhistNext
-      | alias h ht =>
+      | alias h ht _ _ =>
         obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp (.alias h ht) hs
         exact .key hk hc hl ha (.held hh) (hlin.trans hsp) hrest htail (hash_simple path hba (.alias h ht) hs hbound) hkeysrc henv hor hfloor hhistNext
       | single h hn ht =>
@@ -105,13 +107,13 @@ theorem step_scheduled_productive {floor : Nat} {target : Warrant} {docEnd : Sur
   cases hprod with
   | ordinary ho hbound _ =>
     cases ho with
-    | tag _ _ h hs' =>
+    | tag _ _ h hs' _ _ =>
       obtain ⟨p,c,hp,hc,hd,hct,_,_⟩ := simple_ordinary_receipt path hb (.tag h hs') hs
       exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail (from_boundary hct hbound) hrsub henv
-    | anchor _ _ h =>
+    | anchor _ _ h _ _ =>
       obtain ⟨p,c,hp,hc,hd,hct,_,_⟩ := simple_ordinary_receipt path hb (.anchor h) hs
       exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail (from_boundary hct hbound) hrsub henv
-    | alias _ _ h ht =>
+    | alias _ _ h ht _ _ =>
       obtain ⟨p,c,hp,hc,hd,hct,_,_⟩ := simple_ordinary_receipt path hb (.alias h ht) hs
       exact .block (run_content_boundary path hb hp hs hd hct) (phase_corr (.step path hs) hct) htail (from_boundary hct hbound) hrsub henv
     | single _ _ h hn ht =>

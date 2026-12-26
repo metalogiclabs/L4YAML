@@ -1,4 +1,4 @@
-import GrammarLayoutStreamPlan
+import GrammarBlockPropertyStreamPlan
 import GrammarPropertyBodyRun
 open L4YAML L4YAML.Surface L4YAML.Scanner L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
@@ -6,8 +6,8 @@ open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
 open L4YAML.Proofs.SurfaceSpan L4YAML.Proofs.CouplingBridge
 open L4YAML.Proofs.ScannerCorrectness L4YAML.Proofs.FlowSync
 open L4YAML.Tests.Guards.GrammarLicensedExecution L4YAML.Tests.Guards.GrammarLicensedBodyCursor
-open L4YAML.Tests.Guards.GrammarLayoutStreamPlan L4YAML.Tests.Guards.GrammarPropertyBodyRun
-open L4YAML.Tests.Guards.GrammarLayoutSchedule L4YAML.Tests.Guards.GrammarLayoutScheduleNative
+open L4YAML.Tests.Guards.GrammarBlockPropertyStreamPlan L4YAML.Tests.Guards.GrammarPropertyBodyRun
+open L4YAML.Tests.Guards.GrammarBlockPropertySchedule L4YAML.Tests.Guards.GrammarBlockPropertyScheduleNative
 open L4YAML.Tests.Guards.GrammarBlockOwnerPlan L4YAML.Tests.Guards.GrammarBlockOwnerNative
 open L4YAML.Tests.Guards.GrammarBlockOwnerWarrant L4YAML.Tests.Guards.GrammarBlockCustody
 open L4YAML.Tests.Guards.GrammarAtomicBoundary L4YAML.Tests.Guards.GrammarDocumentWindow
@@ -79,7 +79,7 @@ lemma start_ready {i : String} {s t : ScannerState} {q r : SurfPos}
     rw [hstr] at hr
     cases hr
     exact L4YAML.Proofs.LineOpenGuard.scanDocumentStart_simpleKeyAllowed _
-    
+
 lemma finish_root {i : String} {s t : ScannerState} {q r : SurfPos}
     (path : ScanPrefix i s) (hz : s.flowLevel=0) (hs : scanNextToken s=.ok (some t))
     (halign : skipSep q=skipSep (surf i s)) (hm : SCDocumentEnd q r)
@@ -145,7 +145,7 @@ theorem step_boundary {i : String} {s t : ScannerState} {ready : Bool} {q f : Su
     have hzero : s.inFlow=true → (skipSep (surf i s)).chars.length < q.chars.length := by
       simp [ScannerState.inFlow,hb.depth]
     have hsub := (schedule_suffix hlin).trans hb.suffix
-    rcases step_scheduled_body hm path hdoc hpos hzero (RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) hb.anchor)) hs with hd|hcur
+    rcases step_scheduled_body hm path hdoc hpos hzero (RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) hb.anchor path hb.aligned (hb.root rfl).2)) hs with hd|hcur
     · exact ih hend ⟨hd.depth,hd.aligned,by simp,hsub,hb.hash,bare_end_anchor hbody⟩
     · exact .body hdoc (advance_body path hpos hs) (fun _ => advance_body_inside path hpos hs) hcur ht hend hsub
   | forget _ ih =>
