@@ -543,16 +543,39 @@ def Pending (s : ScannerState) : Prop :=
     scanNextToken_checkDanglingNode s p=.ok () ∧ p.simpleKeyAllowed=true ∧
     (underIndentedFlowValuePos? s).isSome=true
 
+def AtIndicator (s : ScannerState) (e : ScanError) : Prop :=
+  ∃ p c, Reach s p c ∧ scanNextToken_dispatchBlockIndicators (adOf p) c=.error e
+
+lemma indicator_step {s : ScannerState} {e : ScanError} (h : AtIndicator s e) :
+    scanNextToken s=.error e := by
+  obtain ⟨p,c,⟨hp,hd,hv,hs,hn,hb,hf⟩,hi⟩ := h
+  unfold adOf at hi
+  simp only [scanNextToken,hp,bind,Except.bind,hd,hv,hs,hn,hb,hf,hi]
+
 theorem step_split {i : String} {s : ScannerState} {e : ScanError}
     (hm : Member i) (path : ScanPrefix i s) (he : scanNextToken s=.error e) :
-    e.ctorIdx ∉ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 20, 21, 23, 24, 32, 34, 35, 38, 40, 44, 45, 46] ∧ (e.ctorIdx=22 → Pending s) := by
+    e.ctorIdx ∉ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 20, 21, 23, 24, 32, 34, 35, 38, 40, 44, 45, 46] ∧ (e.ctorIdx=22 → Pending s) ∧
+    (IndicatorError e → AtIndicator s e) := by
+  by_cases hat : IndicatorError e ∧ AtIndicator s e
+  · have hh := hat.1
+    unfold IndicatorError at hh
+    refine ⟨?_,fun h => by omega,fun _ => hat.2⟩
+    simp only [List.mem_cons,List.not_mem_nil,or_false]
+    omega
+  have cut : ∀ p c, Reach s p c → ∀ f, scanNextToken_dispatchBlockIndicators (adOf p) c=.error f →
+      IndicatorError f → Scope.strict=Scope.indicator := by
+    intro p c h f hf hi
+    have ha : AtIndicator s f := ⟨p,c,h,hf⟩
+    have eq := Except.error.inj (he.symm.trans (indicator_step ha))
+    subst f
+    exact (hat ⟨hi,ha⟩).elim
   by_cases bad : Pending s
   · obtain ⟨p,c,hp,hd,ha,hv⟩ := bad
     obtain ⟨v,hv⟩ := Option.isSome_iff_exists.mp hv
     have h := he
     simp only [scanNextToken,hp,bind,Except.bind,hd,scanNextToken_checkFlowValueIndent,ha,hv,ite_true] at h
     cases h
-    exact ⟨by simp [ScanError.ctorIdx],fun _ => ⟨p,c,hp,hd,ha,by rw [hv]; rfl⟩⟩
+    exact ⟨by simp [ScanError.ctorIdx],fun _ => ⟨p,c,hp,hd,ha,by rw [hv]; rfl⟩,by simp [IndicatorError,ScanError.ctorIdx]⟩
   have pend : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) →
       scanNextToken_checkDanglingNode s p=.ok () → scanNextToken_checkFlowValueIndent s p=.ok () := by
     intro p c hp hd
@@ -563,7 +586,7 @@ theorem step_split {i : String} {s : ScannerState} {e : ScanError}
       | none => rfl
       | some v => exact (bad ⟨p,c,hp,hd,ha,by rw [hv]; rfl⟩).elim
     · rfl
-  have h := (scanNextToken_ok (tc:=false) s (FlowEofLeaf.prefix_keys path).2
+  have h := (scanNextToken_ok (tc:=.strict) s (FlowEofLeaf.prefix_keys path).2
     (fun _ _ => (StreamFusion.joint hm path).floor) pend
     (fun _ _ => marker hm path)
     (fun _ _ => known hm path he)
@@ -571,8 +594,8 @@ theorem step_split {i : String} {s : ScannerState} {e : ScanError}
     (fun _ _ => guard hm path) (fun _ _ => allow_guard hm path) (fun _ _ hp h => by subst_vars; exact fun _ => DirectiveLine.line_38 hm.1 path hp)
     (fun _ _ => block_guard hm path) (fun _ _ => lex hm path)
     (fun _ _ hp hba => ⟨(StreamQuoteFloor.quotes hm path hp).1,(StreamQuoteFloor.quotes hm path hp).2,
-      fun hf => StreamPlainFloor.flow_plain hm path hp hf hba⟩) (fun _ _ _ _ _ => inferInstance)).ok e he
-  cases e <;> first | exact h.elim | simp [ScanError.ctorIdx]
+      fun hf => StreamPlainFloor.flow_plain hm path hp hf hba⟩) cut (fun _ _ _ _ _ => inferInstance)).ok e he
+  cases e <;> first | exact h.elim | simp [IndicatorError,ScanError.ctorIdx]
   all_goals cases h
 
 theorem step {i : String} {s : ScannerState} {e : ScanError}

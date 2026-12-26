@@ -61,7 +61,7 @@ theorem exact22 : ScansAt 22 ↔ ClosedValue := by
     obtain ⟨s,path,hx⟩ := refusal_local hr
     have j := joint hm path
     rcases hx with hx|⟨hn,hx⟩
-    · obtain ⟨p,c,hp,hd,ha,hv⟩ := (step_split hm path hx).2 he
+    · obtain ⟨p,c,hp,hd,ha,hv⟩ := (step_split hm path hx).2.1 he
       by_cases hz : s.flowLevel=0
       · rw [h i s hm j hz (.inl ⟨p,c,hp,hd,ha⟩)] at hv; cases hv
       · have hf : s.inFlow=true := by simp [ScannerState.inFlow]; omega

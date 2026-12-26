@@ -14,24 +14,27 @@ structure Guard (s : ScannerState) (c : Char) : Prop where
   scalar : s.inFlow=true → c≠'|' ∧ c≠'>'
   marker : s.inFlow=true → s.col=0 → atDocumentStart s=false ∧ atDocumentEnd s=false
 
-def RaisedBut (b : Bool) : ScanError → Prop
+inductive Scope where | directive | indicator | strict
+
+def RaisedBut (b : Scope) : ScanError → Prop
   | .underIndentedScalar .. | .underIndentedFlowContent .. | .unseparatedValue .. | .invalidImplicitKey .. | .contentOnDocumentStartLine .. | .unexpectedChar .. | .invalidFlowEntry .. | .directiveAfterContent .. | .expectedNewline .. | .blockScalarIndentMismatch .. | .documentMarkerInScalar .. | .unterminatedScalar .. | .unterminatedEscape .. | .unknownEscape .. | .invalidHexEscape ..
   | .unicodeOutOfRange .. | .invalidControlChar ..
   | .emptyAnchorName .. | .emptyVerbatimTagURI .. | .unterminatedVerbatimTag ..
   | .flowEndOutsideFlow .. | .mismatchedFlowClose .. | .blockScalarInFlow .. | .documentMarkerInFlow ..
   | .unterminatedFlowCollection .. | .duplicateTagDirective .. | .expectedToken .. | .nestingDepthExceeded .. | .multipleDocuments ..
   | .duplicateAnchor .. | .undeclaredTagHandle .. | .fuelExhausted .. | .sameLineExplicitValue .. => False
-  | .malformedUriEscape .. => b = true
+  | .malformedUriEscape .. => b = .directive
+  | .nestedMappingOnLine .. | .misindentedExplicitValue .. | .sameLineBlockCollection .. => b = .indicator
   | _ => True
 
 /-- The constructors `scan` returns at most. -/
-abbrev Raised : ScanError → Prop := RaisedBut true
+abbrev Raised : ScanError → Prop := RaisedBut .directive
 
 /-- Every error of `r` is `RaisedBut b`.  A class, so the walk finds a callee's lemma by instance. -/
-class Ok (b : Bool) {α : Type} (r : Except ScanError α) : Prop where
+class Ok (b : Scope) {α : Type} (r : Except ScanError α) : Prop where
   ok : ∀ e, r = .error e → RaisedBut b e
 
-variable {tc : Bool}
+variable {tc : Scope}
 
 lemma ok_ok {α : Type} (a : α) : Ok tc (Except.ok a : Except ScanError α) := ⟨fun _ h => by cases h⟩
 lemma ok_pure {α : Type} (a : α) : Ok tc (pure a : Except ScanError α) := ok_ok a
@@ -130,9 +133,9 @@ lemma plain_ok (s : ScannerState) (hf : s.inFlow=false) : Ok tc (scanPlainScalar
 
 instance scanYamlDirective_ok : streamType% scanYamlDirective := by
   intros; unfold scanYamlDirective; streamWalk
-instance scanTagDirective_ok (s p : ScannerState) (pos : YamlPos) : Ok true (scanTagDirective s p pos) := by
+instance scanTagDirective_ok (s p : ScannerState) (pos : YamlPos) : Ok .directive (scanTagDirective s p pos) := by
    unfold scanTagDirective; streamWalk
-lemma scanDirective_raw (s : ScannerState) (ha : s.allowDirectives=true) : Ok true (scanDirective s) := by
+lemma scanDirective_raw (s : ScannerState) (ha : s.allowDirectives=true) : Ok .directive (scanDirective s) := by
   unfold scanDirective; rw [ha]; simp only [Bool.not_true,Bool.false_eq_true,↓reduceIte]; streamWalk
 lemma scanDirective_ok (s : ScannerState) (ha : s.allowDirectives=true)
     (hx : ∀ e, scanDirective s=.error e → e.ctorIdx≠38) : Ok tc (scanDirective s) := by
@@ -140,23 +143,23 @@ lemma scanDirective_ok (s : ScannerState) (ha : s.allowDirectives=true)
   intro e he
   have hh := (scanDirective_raw s ha).ok e he
   have hn := hx e he
-  cases e <;> first | exact hh | exact (hn rfl).elim
+  cases e <;> first | exact hh | (solve | cases hh) | exact (hn rfl).elim
 
 instance scanDocumentEnd_ok (s : ScannerState) : Ok tc (scanDocumentEnd s) := by
   intros; unfold scanDocumentEnd; streamWalk
 instance scanBlockEntryValidate_ok : streamType% scanBlockEntryValidate := by
   intros; unfold scanBlockEntryValidate; streamWalk
-instance scanBlockEntry_ok : streamType% scanBlockEntry := by
+instance scanBlockEntry_ok : ∀ s, Ok .indicator (scanBlockEntry s) := by
   intros; unfold scanBlockEntry; streamWalk
-instance scanKeyValidate_ok : streamType% scanKeyValidate := by
+instance scanKeyValidate_ok : ∀ s, Ok .indicator (scanKeyValidate s) := by
   intros; unfold scanKeyValidate; streamWalk
-instance scanKey_ok : streamType% scanKey := by
+instance scanKey_ok : ∀ s, Ok .indicator (scanKey s) := by
   intros; unfold scanKey; streamWalk
 /-- `sameLineExplicitValue`'s guard, refuted by the caller (item 836): a pending `?` with no saved key,
     outside flow, is not on this line. -/
 lemma scanValueValidate_ok (s : ScannerState) (hm : s.markerOnLine=false ∧ (s.simpleKey.possible=true → s.simpleKey.pos.line=s.line)) (hz : s.inFlow=false)
     (hl : ∀ ek, s.explicitKeyLine = some ek → s.simpleKey.possible = false → s.inFlow = false →
-      s.line ≠ ek) : Ok tc (scanValueValidate s) := by
+      s.line ≠ ek) : Ok .indicator (scanValueValidate s) := by
   obtain ⟨hm,hline⟩ := hm
   have hgl : flowGluedCollectionValue s=false := by simp [flowGluedCollectionValue,hz]
   unfold scanValueValidate; streamWalk
@@ -165,12 +168,12 @@ instance scanValueIndentTabCheck_ok : streamType% scanValueIndentTabCheck := by
   intros; unfold scanValueIndentTabCheck; streamWalk
 instance scanValueTabCheck_ok : streamType% scanValueTabCheck := by
   intros; unfold scanValueTabCheck; streamWalk
-lemma scanValue_ok (s : ScannerState) (hm : s.markerOnLine=false ∧ s.simpleKey.pos.line=s.line) (hz : s.inFlow=false) (hS : Saved s) : Ok tc (scanValue s) := by
+lemma scanValue_ok (s : ScannerState) (hm : s.markerOnLine=false ∧ s.simpleKey.pos.line=s.line) (hz : s.inFlow=false) (hS : Saved s) : Ok .indicator (scanValue s) := by
   have hclear : (scanValueClearKey s).markerOnLine=false ∧ ((scanValueClearKey s).simpleKey.possible=true → (scanValueClearKey s).simpleKey.pos.line=(scanValueClearKey s).line) := by
     unfold scanValueClearKey
     repeat' split
     all_goals exact ⟨hm.1,fun h => by first | exact hm.2 | contradiction⟩
-  have := scanValueValidate_ok (tc := tc) _ hclear (by unfold ScannerState.inFlow at *; rw [L4YAML.Proofs.Acceptance.scanValueClearKey_flowLevel]; exact hz) (clearKey_line hS)
+  have := scanValueValidate_ok _ hclear (by unfold ScannerState.inFlow at *; rw [L4YAML.Proofs.Acceptance.scanValueClearKey_flowLevel]; exact hz) (clearKey_line hS)
   unfold scanValue; streamWalk
 instance validateFlowClose_ok : streamType% validateFlowClose := by
   intros; unfold validateFlowClose; streamWalk
@@ -206,11 +209,11 @@ lemma flow_ok (s : ScannerState) (c : Char) (g : Guard s c)
 lemma scanNextToken_dispatchBlockIndicators_ok (s : ScannerState) (c : Char) (hS : Saved s)
     (h : s.inFlow=false ∨ c=']' ∨ c='}')
     (hm : s.inFlow=false → c=':' → isValueCandidate s=true → s.markerOnLine=false ∧ s.simpleKey.pos.line=s.line) :
-    Ok tc (scanNextToken_dispatchBlockIndicators s c) := by
+    Ok .indicator (scanNextToken_dispatchBlockIndicators s c) := by
   rcases h with h|rfl|rfl
   case inr.inl | inr.inr => simp [scanNextToken_dispatchBlockIndicators]; exact ok_pure _
   by_cases he : c=':' ∧ isValueCandidate s=true
-  · have := scanValue_ok (tc := tc) s (hm h he.1 he.2) h hS
+  · have := scanValue_ok s (hm h he.1 he.2) h hS
     unfold scanNextToken_dispatchBlockIndicators; streamWalk
   unfold scanNextToken_dispatchBlockIndicators; streamWalk
   all_goals simp_all
@@ -306,6 +309,15 @@ def Clear (p : ScannerState) (c : Char) : Prop :=
   p.inFlow=false ∨ c=']' ∨ c='}' ∨
     (scanNextToken_dispatchFlowIndicators p c=.ok none ∧ scanNextToken_dispatchBlockIndicators p c=.ok none ∧ Known p c)
 
+def IndicatorError (e : ScanError) : Prop := e.ctorIdx=25 ∨ e.ctorIdx=26 ∨ e.ctorIdx=42
+
+def Reach (s p : ScannerState) (c : Char) : Prop :=
+  scanNextToken_preprocess s=.ok (some (p,c)) ∧
+  scanNextToken_checkDanglingNode s p=.ok () ∧ scanNextToken_checkFlowValueIndent s p=.ok () ∧
+  scanNextToken_dispatchStructural p c=.ok none ∧ scanNextToken_checkNoPendingDirectives p=.ok () ∧
+  scanNextToken_checkBareDocument p=.ok () ∧
+  scanNextToken_dispatchFlowIndicators (if p.allowDirectives then {p with allowDirectives:=false, documentEverStarted:=true} else p) c=.ok none
+
 lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
     (floor : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) → p.inFlow=true → p.currentIndent < (p.col:Int))
     (pend : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) →
@@ -331,6 +343,9 @@ lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
     (hal : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) →
       let t := if p.allowDirectives then {p with allowDirectives:=false, documentEverStarted:=true} else p
       scanNextToken_dispatchBlockIndicators t c=.ok none → Aligned t c)
+    (hi : ∀ p c, Reach s p c → ∀ e, scanNextToken_dispatchBlockIndicators
+      (if p.allowDirectives then {p with allowDirectives:=false, documentEverStarted:=true} else p) c=.error e →
+        IndicatorError e → tc=.indicator)
     (hD : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) → p.col = 0 → atDocumentEnd p = true →
       Ok tc (scanDocumentEnd p)) : Ok tc (scanNextToken s) := by
   unfold scanNextToken
@@ -355,7 +370,7 @@ lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
     | some => streamWalk
     | none =>
       have hs : Clear p c := hclear s2 c hr hx
-      have pair : Ok tc (scanNextToken_dispatchFlowIndicators p c) ∧ Ok tc (scanNextToken_dispatchBlockIndicators p c) := by
+      have pair : Ok tc (scanNextToken_dispatchFlowIndicators p c) ∧ Ok .indicator (scanNextToken_dispatchBlockIndicators p c) := by
         by_cases h : p.inFlow=false ∨ c=']' ∨ c='}'
         · exact ⟨flow_ok p c gp h,scanNextToken_dispatchBlockIndicators_ok p c (saved_dispatch hr hK).2 h (fun hf he => (hm s2 c hr hx hf he).1)⟩
         rcases hs with hz|h1|h2|⟨h1,h2,_⟩
@@ -364,13 +379,21 @@ lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
         · exact (h (.inr (.inr h2))).elim
         · rw [h1,h2]; exact ⟨ok_ok _,ok_ok _⟩
       obtain ⟨hf,hb'⟩ := pair
-      refine ok_bind inferInstance fun _ => ?_
-      refine ok_bind inferInstance fun _ => ?_
+      refine ok_bind_eq inferInstance fun u hno => ?_
+      cases u
+      refine ok_bind_eq inferInstance fun u hbare => ?_
+      cases u
       refine ok_bind_eq hf fun a hfa => ?_
       cases a with
       | some => streamWalk
       | none =>
-        refine ok_bind_eq hb' fun b hba => ?_
+        have checked : Ok tc (scanNextToken_dispatchBlockIndicators p c) := by
+          constructor
+          intro e he
+          have ho := hb'.ok e he
+          have hn := hi s2 c ⟨hr,hu,pend s2 c hr hu,hx,hno,hbare,hfa⟩ e he
+          cases e <;> first | exact ho | (solve | cases ho) | exact hn (by simp [IndicatorError,ScanError.ctorIdx])
+        refine ok_bind_eq checked fun b hba => ?_
         cases b with
         | some => streamWalk
         | none =>
