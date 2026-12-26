@@ -267,6 +267,31 @@ theorem bare_document_licensed {q r : SurfPos} {ev : List Event}
   cases h with
   | mk _ _ _ hn _ => exact plan_node hn (.root q) rfl (.root _) rfl (.inl hf)
 
+open L4YAML.CharPredicates
+open L4YAML.Tests.Guards.OwedSeedPrice (behindMark)
+
+inductive LicensedDocumentPiece : SurfPos → SurfPos → Prop where
+  | trivia {q r} : r.chars <:+ q.chars → skipSep q=skipSep r → LicensedDocumentPiece q r
+  | directive {q r} : SLDirective q r → LicensedDocumentPiece q r
+  | start {q r} : SCDirectivesEnd q r → r.chars.head?.all isBlankBool=true → LicensedDocumentPiece q r
+  | finish {q r} : SCDocumentEnd q r → r.chars.head?.all isBlankBool=true → LicensedDocumentPiece q r
+  | body {q r ev} : TLBareDocument q r ev → DocFollow (skipSep r) →
+      LocalPlan (fun o => o=.root q) q r → LicensedDocumentPiece q r
+
+/-- Every original stream, including explicit and directive documents, carries
+a fresh source license environment for each genuine bare document body. -/
+theorem original_stream_licensed {i : String} {ev : List Event} (h : TraceOf i ev) :
+    ∃ col, GStar LicensedDocumentPiece (behindMark i.toList) ⟨[],col⟩ := by
+  obtain ⟨col,hp⟩ := original_stream_owner_plan h
+  refine ⟨col,gstar_mono (fun q r h => ?_) hp⟩
+  cases h with
+  | trivia hs he => exact .trivia hs he
+  | directive hd => exact .directive hd
+  | start hm hb => exact .start hm hb
+  | finish hm hb => exact .finish hm hb
+  | body hb hf _ => exact .body hb hf (bare_document_licensed hb hf)
+
+#print axioms original_stream_licensed
 #print axioms bare_document_licensed
 
 end L4YAML.Tests.Guards.GrammarBlockOwnerLicense

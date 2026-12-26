@@ -539,7 +539,7 @@ inductive DocumentPiece : SurfPos → SurfPos → Prop where
   | directive {q r} : SLDirective q r → DocumentPiece q r
   | start {q r} : SCDirectivesEnd q r → r.chars.head?.all isBlankBool=true → DocumentPiece q r
   | finish {q r} : SCDocumentEnd q r → r.chars.head?.all isBlankBool=true → DocumentPiece q r
-  | body {q r ev} : TLBareDocument q r ev → Plan q r → DocumentPiece q r
+  | body {q r ev} : TLBareDocument q r ev → DocFollow (skipSep r) → Plan q r → DocumentPiece q r
 
 abbrev StreamPlan := GStar DocumentPiece
 
@@ -561,7 +561,7 @@ lemma directives {q r : SurfPos} {ev : List Event} (h : TLDirectiveRun q r ev) :
 lemma explicit_body {q r : SurfPos} {ev : List Event} (h : TLExplicitBody q r ev)
     (hf : DocFollow (skipSep r)) : StreamPlan q r := by
   rcases body_cases h with h | ⟨h,_⟩
-  · exact .cons _ _ _ (.body h (bare_document_owner_plan h hf)) (.nil _)
+  · exact .cons _ _ _ (.body h hf (bare_document_owner_plan h hf)) (.nil _)
   · exact .cons _ _ _ (.trivia (sslComments_suffix h) (sslComments_skip h)) (.nil _)
 
 lemma explicit_doc {q r : SurfPos} {ev : List Event} (h : TLExplicitDocument q r ev)
@@ -574,7 +574,7 @@ lemma explicit_doc {q r : SurfPos} {ev : List Event} (h : TLExplicitDocument q r
 lemma any_document {q r : SurfPos} {ev : List Event} (h : TLAnyDocument q r ev)
     (hf : DocFollow (skipSep r)) : StreamPlan q r := by
   cases h with
-  | bare _ _ _ h => exact .cons _ _ _ (.body h (bare_document_owner_plan h hf)) (.nil _)
+  | bare _ _ _ h => exact .cons _ _ _ (.body h hf (bare_document_owner_plan h hf)) (.nil _)
   | explicit _ _ _ h => exact explicit_doc h hf
   | directive _ _ _ h =>
     cases h with

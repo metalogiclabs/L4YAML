@@ -197,6 +197,8 @@ jobs:
           grep -F "original_stream_owner_plan" GrammarBlockOwnerPlan.log
           grep -F "bare_document_owner_plan" GrammarBlockOwnerPlan.log
           grep -F "bare_document_licensed" GrammarBlockOwnerLicense.log
+          grep -F "original_stream_licensed" GrammarBlockOwnerLicense.log
+          grep -F "document_root_grant" GrammarBlockOwnerWarrant.log
           grep -F "custody_transports_native_floor" GrammarBlockCustody.log
           grep -F "scalar_endpoint_from_warrant" GrammarBlockOwnerWarrant.log
           grep -F "implicit_colon_grant" GrammarBlockOwnerWarrant.log

@@ -159,6 +159,54 @@ theorem implicit_colon_grant {i : String} {s p t : ScannerState} {q r key : Surf
   exact colon_grant path hp hs hcorr hz hl hd (.implicitValue hl hkeycol)
     (implicit_colon_native_floor path hp hf hpos hline hbehind hkey hd)
 
+/-- Initial root owner at the exact first real source boundary, including
+a consumed BOM and arbitrary leading source comments. -/
+theorem seed_root_grant {i : String} {q : SurfPos}
+    (he : skipSep q=skipSep (surf i (scanSeed i))) :
+    NativeWarrant i (scanSeed i) (.root q) := by
+  have hf : NativeFloor (scanSeed i)=0 := by
+    unfold scanSeed
+    split
+    · simp only [ScannerState.consumeBOM,ScannerState.advance]
+      repeat' split
+      all_goals rfl
+    · rfl
+  exact warrant_at_marker (.root q) .seed (scanSeed_depth0 i).1 hf he
+
+/-- An actual document-start marker unwinds to the sentinel and grants a
+fresh root license for its source body, with no retained previous owner. -/
+theorem document_root_grant {i : String} {s t : ScannerState} {q r body : SurfPos}
+    (path : ScanPrefix i s) (hz : s.flowLevel=0) (hs : scanNextToken s=.ok (some t))
+    (hstart : skipSep q=skipSep (surf i s)) (hm : SCDirectivesEnd q r)
+    (hb : r.chars.head?.all L4YAML.CharPredicates.isBlankBool=true)
+    (hbody : skipSep body=skipSep r) : NativeWarrant i t (.root body) := by
+  have hend := start_receipt path hz hs hstart hm hb
+  have ht : NativeFloor t=0 := by
+    cases hm with
+    | mk rest =>
+      obtain ⟨p,c,hp,hcorr,hch⟩ := prepared_boundary path hs hstart (by rfl)
+      simp at hch; subst c
+      have hpz : p.flowLevel=0 := by rwa [preprocess_preserves_flowLevel _ _ _ hp]
+      have hf : p.inFlow=false := by simp [ScannerState.inFlow,hpz]
+      have hcol : p.col=0 := hcorr.col_eq.symm
+      have hm := marker_start_test hcorr hb
+      have hstr : scanNextToken_dispatchStructural p '-'=.ok (some (scanDocumentStart p)) := by
+        simp [scanNextToken_dispatchStructural,hf,hcol,hm,pure,Except.pure]
+      have hr := actual_structural hp hs (by rw [hstr]; simp)
+      rw [hstr] at hr
+      cases hr
+      have hu := L4YAML.Proofs.DirectiveRuns.unwindIndents_neg_one_quiet p
+      have hquiet := L4YAML.Proofs.DirectiveRuns.Quiet_of_indents_eq
+        (L4YAML.Proofs.BlockBalance.scanDocumentStart_indents p) hu
+      rcases hquiet with hsize | hle
+      · have hin := (bundle_of_prefix (.step path hs)).base.currentIndent_of_size_le_one hsize
+        simp [NativeFloor,hin]
+      · unfold NativeFloor
+        omega
+  exact warrant_at_marker (.root body) (.step path hs) hend.1 ht (hbody.trans hend.2.symm)
+
+#print axioms document_root_grant
+#print axioms seed_root_grant
 #print axioms sequence_grant
 #print axioms question_grant
 #print axioms direct_colon_grants
