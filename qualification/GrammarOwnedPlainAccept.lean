@@ -96,7 +96,7 @@ theorem replay_owned_plain_key {i : String} {s p : ScannerState} {c : Char} {q r
     (hrest : Tape r ⟨[],col⟩ s.flowStack.toList.reverse [] .yaml v ps [false] nextLive nextEx 0 true)
     (hdelta : Delta s.flowLevel q u live nextLive) (hex : ExplicitDelta s.flowLevel q u ex nextEx) (hcan : Can true .starter u)
     (hg : SNsPlain n .flowKey q r) (hstop : FStop n .flowKey r)
-    (hdoc : p.col=0 → atDocumentBoundary p=false) : ∃ t, Recipe s (some t) ∧ OwnedCut i t := by
+    (hdoc : p.col=0 → atDocumentBoundary p=false) : ∃ t landed, Recipe s (some t) ∧ OwnedCut i t ∧ GStar SSWhite r landed ∧ ScannerSurfCorr t landed := by
   have hf' : p.inFlow=true := by
     unfold ScannerState.inFlow at *
     rw [preprocess_preserves_flowLevel _ _ _ hp]; exact hf
@@ -160,7 +160,8 @@ theorem replay_owned_plain_key {i : String} {s p : ScannerState} {c : Char} {q r
     rw [←peekAt_of_corr hc,hx] at hblank
     simp at hblank
     simp [hblank] at hnot
-  exact ⟨t,replay_owned_content_borrowed path hf hp hc hfloor hrole hphase hAlign hExplicit hreal hfresh hrest hdelta hex hmark hdir hflow hblock hd hcorr (gstar_sswhite_skip hw) hout hreal' (by decide) hQuestion⟩
+  obtain ⟨hr,ho⟩ := replay_owned_content_borrowed path hf hp hc hfloor hrole hphase hAlign hExplicit hreal hfresh hrest hdelta hex hmark hdir hflow hblock hd hcorr (gstar_sswhite_skip hw) hout hreal' (by decide) hQuestion
+  exact ⟨t,landed,hr,ho,hw,hcorr⟩
 
 #print axioms replay_owned_plain_key
 end L4YAML.Tests.Guards.GrammarOwnedPlainAccept
