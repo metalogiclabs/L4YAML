@@ -23,3 +23,10 @@ jobs:
             tail -18 "$f" | cut -c1-250
             grep -E 'FAIL|failed|error:|directed \(|population \(| → |A-orphan' "$f" | tail -40 | cut -c1-300 || true
           done
+      - name: Read measured source diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/metalogiclabs/L4YAML/actions/jobs/160827863265/logs > /tmp/log
+          sed -E 's/^[^ ]+ //' /tmp/log | grep -E '^(diff --git|@@|[+-][^+-]|##\[error\])' | tail -150
+          tail -65 /tmp/log | cut -c1-220
