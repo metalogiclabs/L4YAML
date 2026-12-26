@@ -235,7 +235,7 @@ lemma body_next_choice {i : String} {s p : ScannerState} {b e : SurfPos} {c : Ch
     · exact .inr (productive_choice path hp hba hprod hc)
   | flow ht _ hl _ _ _ =>
     exact .inr (flow_selected_choice path (by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega) hl.1 hp)
-  | key hk hcolon hl hb hm hline hprog ht hhash hkeysrc henv _ =>
+  | key hk hcolon hl hb hm hline hprog ht hhash hkeysrc henv _ _ =>
     rcases key_next hprog hb hline with ⟨hbc,hlin⟩|⟨a,r,hba,hlin,hprod,hrest⟩
     · have hstop := skipSep_stop (lit_sepStop hl (by decide))
       have hh := prepared_head path hp hbc.aligned hstop hc
@@ -244,7 +244,7 @@ lemma body_next_choice {i : String} {s p : ScannerState} {b e : SurfPos} {c : Ch
       cases hl; simp at hh; subst c
       exact .inr (indicator_choice hcorr hf (.mk _ _) (colon_literal_blank (.mk _ _) hcolon) (.inr (.inr rfl)))
     · exact .inr (key_choice path hp hba hprod hc)
-  | keyFlow _ _ _ ht _ hLayout _ _ _ _ _ _ _ _ =>
+  | keyFlow _ _ _ ht _ hLayout _ _ _ _ _ _ _ _ _ =>
     exact .inr (flow_selected_choice path (by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega) hLayout hp)
 
 lemma boundary_choice {i : String} {s p : ScannerState} {ready : Bool} {q f : SurfPos} {c : Char}

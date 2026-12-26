@@ -348,7 +348,7 @@ lemma body_next_tab {i : String} {s p : ScannerState} {b e : SurfPos} {c : Char}
   | flow ht _ hLayout _ _ _ =>
     have hf : s.inFlow=true := by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega
     exact .inr (flow_dispatch_tab_ok _ _ (prepared_ad_flow hp hf))
-  | key hk hcolon hl hb hm hline hprog ht hhash hkeysrc henv hor =>
+  | key hk hcolon hl hb hm hline hprog ht hhash hkeysrc henv hor _ =>
     rcases key_next hprog hb hline with ⟨hbc,hlin⟩|⟨a,r,hba,hlin,hprod,hrest⟩
     · have hstop := skipSep_stop (lit_sepStop hl (by decide))
       have hh := prepared_head path hp hbc.aligned hstop hc
@@ -359,7 +359,7 @@ lemma body_next_tab {i : String} {s p : ScannerState} {b e : SurfPos} {c : Char}
       have ha := mode_prepare hmode hbc.depth hp hcorr hlin
       exact .inr (lift_colon (implicit_value_tab path hp hcorr hk hl ha hor hkeysrc))
     · exact .inr (key_productive_tab path hp hba hprod hc)
-  | keyFlow _ _ _ ht _ hLayout _ _ _ _ _ _ _ _ =>
+  | keyFlow _ _ _ ht _ hLayout _ _ _ _ _ _ _ _ _ =>
     have hf : s.inFlow=true := by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega
     exact .inr (flow_dispatch_tab_ok _ _ (prepared_ad_flow hp hf))
 

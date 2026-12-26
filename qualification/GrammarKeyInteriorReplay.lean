@@ -153,9 +153,9 @@ lemma cursor_interior {floor : Nat} {target : Warrant} {i : String}
     · exact .inr (productive_interior path hs hfloor hba hpa hprod)
   | flow hcut _ _ _ _ _ =>
     exact .inr (.inl (by have h := collection_depth path hcut; simp [ScannerState.inFlow]; omega))
-  | key hk hc hl hb hm hline hprog _ _ _ _ _ hcol =>
+  | key hk hc hl hb hm hline hprog _ _ _ _ _ hcol _ =>
     exact .inr (key_program_interior path hs hfloor hcol hk hc hl hb hm hline hprog)
-  | keyFlow _ _ _ hcut _ _ _ _ _ _ _ _ _ _ _ =>
+  | keyFlow _ _ _ hcut _ _ _ _ _ _ _ _ _ _ _ _ =>
     exact .inr (.inl (by have h := collection_depth path hcut; simp [ScannerState.inFlow]; omega))
 
 lemma segment_not_at_end {i : String} {s u t : ScannerState} {e : SurfPos} {A : Warrant}

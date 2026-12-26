@@ -133,7 +133,7 @@ lemma body_property_marker {i : String} {s p : ScannerState} {b e : SurfPos} {c 
   | flow ht _ hl _ _ _ =>
     have hf : s.inFlow=true := by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega
     exact .inr (fun hn _ => (by have hh := GrammarIndicatorTab.prepared_ad_flow hp hf; rw [hh] at hn; contradiction))
-  | key hk hcolon hl hb hm hline hprog ht hhash hkeysrc henv _ =>
+  | key hk hcolon hl hb hm hline hprog ht hhash hkeysrc henv _ _ =>
     rcases key_next hprog hb hline with ⟨hbc,hlin⟩|⟨a,r,hba,hlin,hprod,hrest⟩
     · have hstop := skipSep_stop (GrammarLicensedExecution.lit_sepStop hl (by decide))
       have hh := prepared_head path hp hbc.aligned hstop hc
@@ -141,7 +141,7 @@ lemma body_property_marker {i : String} {s p : ScannerState} {b e : SurfPos} {c 
       subst c
       exact .inr (nonDQ (by decide) (by decide))
     · exact .inr (key_property_marker path hp hba hprod hc)
-  | keyFlow _ _ _ ht _ hLayout _ _ _ _ _ _ _ _ =>
+  | keyFlow _ _ _ ht _ hLayout _ _ _ _ _ _ _ _ _ =>
     have hf : s.inFlow=true := by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega
     exact .inr (fun hn _ => (by have hh := GrammarIndicatorTab.prepared_ad_flow hp hf; rw [hh] at hn; contradiction))
 
@@ -380,7 +380,7 @@ lemma body_dq_stamp {i : String} {s p : ScannerState} {b e : SurfPos} {c : Char}
   | flow ht _ hl _ _ _ =>
     have hf : s.inFlow=true := by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega
     exact .inr (fun hn _ => (by have hh := GrammarIndicatorTab.prepared_ad_flow hp hf; rw [hh] at hn; contradiction))
-  | key hk hcolon hl hb hm hline hprog ht hhash hkeysrc henv _ =>
+  | key hk hcolon hl hb hm hline hprog ht hhash hkeysrc henv _ _ =>
     rcases key_next hprog hb hline with ⟨hbc,hlin⟩|⟨a,r,hba,hlin,hprod,hrest⟩
     · have hstop := skipSep_stop (GrammarLicensedExecution.lit_sepStop hl (by decide))
       have hh := prepared_head path hp hbc.aligned hstop hc
@@ -388,7 +388,7 @@ lemma body_dq_stamp {i : String} {s p : ScannerState} {b e : SurfPos} {c : Char}
       subst c
       exact .inr (nonDQ_stamp (by decide) (by decide))
     · exact .inr (key_dq_stamp path hp hba hprod hc)
-  | keyFlow _ _ _ ht _ hLayout _ _ _ _ _ _ _ _ =>
+  | keyFlow _ _ _ ht _ hLayout _ _ _ _ _ _ _ _ _ =>
     have hf : s.inFlow=true := by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega
     exact .inr (fun hn _ => (by have hh := GrammarIndicatorTab.prepared_ad_flow hp hf; rw [hh] at hn; contradiction))
 
@@ -468,6 +468,171 @@ theorem scan25 : L4YAML.Tests.Guards.IffGapCensus.ScansAt 25 := by
   · have := end_support hm path (GrammarLayoutStreamRun.stream_eof hm path hn) hn hx
     omega
 
+
+open L4YAML.Tests.Guards.GrammarKeyStampReplay L4YAML.Tests.Guards.GrammarKeyLineWitness
+
+lemma native_same_source_line {v p : ScannerState} {a q : SurfPos}
+    (hv : ScannerSurfCorr v a) (hp : ScannerSurfCorr p q) (hin : p.input=v.input)
+    (hlin : LineSpan a q) : p.line=v.line := by
+  obtain ⟨pre,hpre,_⟩ := hv.input_prefix
+  obtain ⟨mid,hm,hn,_⟩ := hlin
+  have hpc : p.input.toList=(pre++mid)++q.chars := by rw [hin,hpre,hm,List.append_assoc]
+  have h1 := (hv.line_col pre hpre).2.2.2.1
+  have h2 := (hp.line_col _ hpc).2.2.2.1
+  rw [lineBreaks_append_noBreak pre _ hn] at h2
+  omega
+
+lemma held_key_stamp_clear {i : String} {s p : ScannerState} {A : Warrant}
+    {key q b : SurfPos} {c : Char} {ev : List L4YAML.Proofs.Serialization.SerializationWellFormed.Event}
+    {colon : SurfPos}
+    (hm : Member i) (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
+    (hc : ScannerSurfCorr p q) (hk : TImplicitKey key colon ev) (hlin : LineSpan key q)
+    (hor : EntryOriginIn i A key) (henv : WindowEnv i b A) (hhist : KeyHistory i s A key) :
+    (adOf p).implicitValueLine≠some (adOf p).line := by
+  obtain ⟨u,v,d,hu,hv,hcv,hbu,hstamp⟩ := hhist
+  have hstop := nsP_sepStop ((key_head hk).mono (fun _ _ => flowP_ns))
+  have hne : key.chars≠[] := by
+    have hlen := (implicit_key_requirements hk).2.2
+    intro he; rw [he] at hlen; simp at hlen
+  have hclear := entry_stamp_clear hm hu hv hcv hbu hstop hor hne henv
+  have hin := ((L4YAML.Proofs.TabIndentBridge.preprocess_input hp).trans (prefix_input path)).trans
+    ((L4YAML.Proofs.TabIndentBridge.preprocess_input hv).trans (prefix_input hu)).symm
+  have hline := native_same_source_line hcv hc hin hlin
+  have hpre := preprocess_preserves_implicitValueLine _ _ _ hp
+  have hvpre := preprocess_preserves_implicitValueLine _ _ _ hv
+  have hpl : (adOf p).line=p.line := by unfold adOf; split <;> rfl
+  have hvl : (adOf v).line=v.line := by unfold adOf; split <;> rfl
+  have hps : (adOf p).implicitValueLine=s.implicitValueLine := by unfold adOf; split <;> exact hpre
+  have hvs : (adOf v).implicitValueLine=u.implicitValueLine := by unfold adOf; split <;> exact hvpre
+  rw [hps,hstamp,hpl,hline,←hvs,←hvl]
+  exact hclear
+
+def ColonStamp (p : ScannerState) (c : Char) : Prop :=
+  (adOf p).inFlow=false → c=':' → isValueCandidate (adOf p)=true →
+    (adOf p).implicitValueLine≠some (adOf p).line
+
+lemma key_fragment_colon_stamp {i : String} {s p : ScannerState} {A : Warrant} {q r : SurfPos}
+    (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,':')))
+    (hb : AtBoundary i s A q) (hprod : KeyProductive q r)
+    (hsel : isValueCandidate (adOf p)=true) : False := by
+  have hstop := skipSep_stop (productive_sepStop (KeyProductive.source (A:=A) hprod))
+  have hh := prepared_head path hp hb.aligned hstop (by decide)
+  have hcorr := prepared_corr path hp hb.aligned hstop (by decide)
+  cases hprod with
+  | ordinary ho _ _ => exact GrammarBlockColonLine.ordinary_no_colon ho.source hh
+  | plain h _ => exact GrammarBlockColonLine.plain_no_candidate (n:=0) (ctx:=.blockKey) h hh hcorr (native_outside hb.depth hp) hsel
+
+lemma productive_colon_stamp {i : String} {s p : ScannerState} {A B : Warrant}
+    {m n : Option SurfPos} {b q r : SurfPos} {c : Char}
+    (hm : Member i) (henv : WindowEnv i b A) (path : ScanPrefix i s)
+    (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hb : AtBoundary i s A q)
+    (hprod : SProductive i A B m n q r) : ColonStamp p c := by
+  intro hf hchar hsel
+  subst c
+  have hstop := productive_sepStop hprod.source
+  have hh := prepared_head path hp hb.aligned (skipSep_stop hstop) (by decide)
+  have hc := prepared_corr path hp hb.aligned (skipSep_stop hstop) (by decide)
+  cases hprod with
+  | ordinary ho _ _ => exact (GrammarBlockColonLine.ordinary_no_colon ho.source hh).elim
+  | nodePlain _ _ h _ _ _ _ =>
+    exact (GrammarBlockColonLine.plain_no_candidate (ctx:=.flowOut) h hh hc (native_outside hb.depth hp) hsel).elim
+  | literal _ _ h _ _ _ | folded _ _ h _ _ _ => cases h; simp at hh
+  | dash _ _ hl _ _ | question _ _ hl _ _ => cases hl; simp at hh
+  | explicitColon hor _ hl _ _ _ _ | emptyColon hor _ hl _ _ _ =>
+    exact entry_stamp_clear hm path hp hc hb hstop hor (by cases hl; simp) henv
+  | implicitPair hor _ hk _ _ _ _ =>
+    exact entry_stamp_clear hm path hp hc hb hstop hor (by
+      have hlen := (implicit_key_requirements hk).2.2
+      intro h; rw [h] at hlen; simp at hlen) henv
+
+lemma body_colon_stamp {i : String} {s p : ScannerState} {b e : SurfPos} {c : Char}
+    (hm : Member i) (path : ScanPrefix i s) (hcur : RCursor i s b e)
+    (hp : scanNextToken_preprocess s=.ok (some (p,c))) :
+    AtBoundary i s (RootEnv b) e ∨ ColonStamp p c := by
+  cases hcur with
+  | block hb hphase hlin hhash hsrc henv =>
+    rcases next_scheduled_window hlin hb hphase hsrc henv with ⟨hd,_,_⟩|⟨_,_,_,_,_,_,hba,_,hprod,_,hw,_⟩
+    · exact .inl hd
+    · exact .inr (productive_colon_stamp hm hw path hp hba hprod)
+  | flow ht _ hl _ _ _ =>
+    have hf : s.inFlow=true := by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega
+    exact .inr (fun hn _ _ => (by have hh := GrammarIndicatorTab.prepared_ad_flow hp hf; rw [hh] at hn; contradiction))
+  | key hk hcolon hl hb hmode hline hprog ht hhash hkeysrc henv hor _ hhist =>
+    right
+    intro hf hchar hsel
+    subst c
+    rcases key_next hprog hb hline with ⟨hbc,hlin⟩|⟨a,r,hba,hlin,hprod,hrest⟩
+    · have hstop := skipSep_stop (GrammarLicensedExecution.lit_sepStop hl (by decide))
+      have hcorr := prepared_corr path hp hbc.aligned hstop (by decide)
+      exact held_key_stamp_clear hm path hp hcorr hk hlin hor henv hhist
+    · exact (key_fragment_colon_stamp path hp hba hprod hsel).elim
+  | keyFlow _ _ _ ht _ hLayout _ _ _ _ _ _ _ _ _ =>
+    have hf : s.inFlow=true := by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega
+    exact .inr (fun hn _ _ => (by have hh := GrammarIndicatorTab.prepared_ad_flow hp hf; rw [hh] at hn; contradiction))
+
+lemma boundary_colon_stamp {i : String} {s p : ScannerState} {ready : Bool} {q f : SurfPos} {c : Char}
+    (hm : Member i) (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
+    (ht : RStreamPlan ready q f) (hend : f.chars=[]) (hb : RStreamBoundary i s ready q)
+    (hc : c≠'#') (hstruct : scanNextToken_dispatchStructural p c=.ok none) : ColonStamp p c := by
+  induction ht with
+  | @nil ready q =>
+    have hs : skipSep q=q := by cases q; simp_all [skipSep,skip]
+    have hh := prepared_head path hp hb.aligned hs hc
+    rw [hend] at hh; cases hh
+  | trivia hsub he _ ih => exact ih hend ⟨hb.depth,he.symm.trans hb.aligned,hb.root,hsub.trans hb.suffix,hb.hash⟩
+  | directive hm hz _ _ =>
+    obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hm
+    subst d
+    have hh := prepared_head path hp hb.aligned (by rfl) hc
+    simp at hh; subst c
+    exact fun _ he _ => by contradiction
+  | start hm hblank _ _ =>
+    cases hm
+    have hh := prepared_head path hp hb.aligned (by rfl) hc
+    have hc' := prepared_corr path hp hb.aligned (by rfl) hc
+    simp at hh; subst c
+    have hf : p.inFlow=false := by simp [ScannerState.inFlow,L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hp,hb.depth]
+    have hcol : p.col=0 := hc'.col_eq.symm
+    have hmark := marker_start_test hc' hblank
+    simp [scanNextToken_dispatchStructural,hf,hcol,hmark,pure,Except.pure] at hstruct
+  | finish hm hblank _ _ =>
+    cases hm
+    have hh := prepared_head path hp hb.aligned (by rfl) hc
+    simp at hh; subst c
+    exact fun _ he _ => by contradiction
+  | @body q r f ev hbody hcompleted ht ih =>
+    obtain ⟨k,hlin,_⟩ := hcompleted
+    have hw := warrant_at_marker (.root q) path hb.depth (hb.root rfl).1 hb.aligned
+    have hba : AtBoundary i s (RootEnv q) q := ⟨fun o ho => ho.symm ▸ hw,hb.aligned,hb.depth⟩
+    have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash
+      (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList))
+      (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)))
+    rcases body_colon_stamp hm path hcur hp with hd|hn
+    · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix,hb.hash⟩
+    · exact hn
+  | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash⟩
+
+
+theorem member_colon_stamp {i : String} {s p : ScannerState} {c : Char}
+    (hm : Member i) (path : ScanPrefix i s)
+    (hp : scanNextToken_preprocess s=.ok (some (p,c)))
+    (hstruct : scanNextToken_dispatchStructural p c=.ok none) : ColonStamp p c := by
+  have hc := member_preprocess_nonhash hm path hp
+  cases stream_cursor hm path with
+  | boundary hb ht he => exact boundary_colon_stamp hm path hp ht he hb hc hstruct
+  | body _ _ _ hcur ht he hsub =>
+    rcases body_colon_stamp hm path hcur hp with hd|hn
+    · exact boundary_colon_stamp hm path hp ht he ⟨hd.depth,hd.aligned,by simp,hsub,cursor_hash path hcur hd.depth⟩ hc hstruct
+    · exact hn
+
+theorem stamp_closed : StampOnly := by
+  intro i s p c hm path hr hf hd
+  rcases hd with hd|⟨hc,hv⟩
+  · exact member_dq_stamp hm path hr.1 hr.2.2.2.1 hf hd
+  · exact member_colon_stamp hm path hr.1 hr.2.2.2.1 hf hc hv
+
+theorem scan26 : ScansAt 26 := StreamSites.supports (line_history_iff_stamp.mpr stamp_closed) 26 (.inr rfl)
+#print axioms scan26
 #print axioms scan25
 
 #print axioms entry_stamp_failure_origin

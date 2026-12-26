@@ -160,13 +160,13 @@ lemma body_next_safe {i : String} {s p : ScannerState} {b e : SurfPos} {c : Char
     · exact .inr (productive_safe path hp hba hprod hc)
   | flow ht _ hl _ _ _ =>
     exact .inr (flow_safe path (by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega) hl.1 hp hc)
-  | key hk hcolon hl hb hm hline hprog ht hhash hkeysrc henv _ =>
+  | key hk hcolon hl hb hm hline hprog ht hhash hkeysrc henv _ _ =>
     rcases key_next hprog hb hline with ⟨hbc,hlin⟩|⟨a,r,hba,hlin,hprod,hrest⟩
     · have hstop := skipSep_stop (lit_sepStop hl (by decide))
       have hh := prepared_head path hp hbc.aligned hstop (not_hash hc)
       cases hl; simp at hh; subst c; simp [QuoteChar] at hc
     · exact .inr (key_safe path hp hba hprod hc)
-  | keyFlow _ _ _ ht _ hLayout _ _ _ _ _ _ _ _ =>
+  | keyFlow _ _ _ ht _ hLayout _ _ _ _ _ _ _ _ _ =>
     exact .inr (flow_safe path (by have hdep := collection_depth path ht; simp [ScannerState.inFlow]; omega) hLayout hp hc)
 
 lemma boundary_safe {i : String} {s p : ScannerState} {ready : Bool} {q f : SurfPos} {c : Char}
