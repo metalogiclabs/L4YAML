@@ -16,7 +16,7 @@ namespace L4YAML.Tests.Guards.GrammarBlockOwnerPlan
 /-- A value's source floor belongs to a concrete source producer, not to the
 column of the current native cursor or to an arbitrary outside lexical read. -/
 inductive Owner where
-  | root
+  | root (start : SurfPos)
   | sequence (dash : SurfPos)
   | explicitKey (question : SurfPos)
   | explicitValue (colon : SurfPos)
@@ -24,7 +24,7 @@ inductive Owner where
   | emptyValue (colon : SurfPos)
 
 def Owner.floor : Owner → Nat
-  | .root => 0
+  | .root _ => 0
   | .sequence s | .explicitKey s | .explicitValue s | .emptyValue s => s.col+1
   | .implicitValue key _ => key.col+1
 
@@ -57,6 +57,60 @@ lemma sslcomments_atLine {q r : SurfPos} (h : SSLComments q r) : AtLine r := by
   | startOfLine _ _ hh => exact line_comments_atLine hh (.inl rfl)
   | withComment _ _ _ hs hg =>
     exact line_comments_atLine hg (by cases hs <;> exact sbcomment_atLine (by assumption))
+
+/-- The owner is the actual preceding producer, including the original
+implicit key's column.  Preparation may consume only genuine source
+separation and properties, never a different block node. -/
+inductive OwnerStart : Owner → SurfPos → Prop where
+  | root (q) : OwnerStart (.root q) q
+  | sequence {q r} : GLit '-' q r → OwnerStart (.sequence q) r
+  | explicitKey {q r} : GLit '?' q r → OwnerStart (.explicitKey q) r
+  | explicitValue {q r} : GLit ':' q r → OwnerStart (.explicitValue q) r
+  | implicitValue {key q r} : GLit ':' q r → key.col≤q.col → OwnerStart (.implicitValue key q) r
+  | emptyValue {q r} : GLit ':' q r → OwnerStart (.emptyValue q) r
+
+lemma owner_start_ge {o : Owner} {q : SurfPos} (h : OwnerStart o q) : o.floor≤q.col := by
+  cases h with
+  | root => simp [Owner.floor]
+  | sequence h | explicitKey h | explicitValue h | emptyValue h => cases h; simp [Owner.floor]
+  | implicitValue h hk => cases h; simp [Owner.floor] at *; omega
+
+inductive PrepStep (n : Nat) : SurfPos → SurfPos → Prop where
+  | sep {c q r} : SSeparate n c q r → PrepStep n q r
+  | propertiesSep {c q m r ev} : TCNsProperties n c q m ev → SSeparate n c m r → PrepStep n q r
+
+def Custody (o : Owner) (q : SurfPos) : Prop :=
+  ∃ s, OwnerStart o s ∧ GStar (PrepStep o.floor) s q
+
+lemma custody_start {o : Owner} {q : SurfPos} (h : OwnerStart o q) : Custody o q :=
+  ⟨q,h,.nil _⟩
+
+lemma custody_step {o : Owner} {q r : SurfPos} (h : Custody o q)
+    (hs : PrepStep o.floor q r) : Custody o r := by
+  obtain ⟨s,ho,ht⟩ := h
+  exact ⟨s,ho,L4YAML.Proofs.Serialization.TraceOf.gstar_append ht (.cons _ _ _ hs (.nil _))⟩
+
+lemma custody_ge {o : Owner} {q : SurfPos} (h : Custody o q) : o.floor≤q.col := by
+  obtain ⟨s,ho,ht⟩ := h
+  have hg := owner_start_ge ho
+  clear ho
+  induction ht with
+  | nil => exact hg
+  | cons _ _ _ h _ ih =>
+    apply ih
+    cases h with
+    | sep h => exact sep_ge h hg
+    | propertiesSep h hs => exact sep_ge hs (props_ge hg h)
+
+lemma custody_optProps {o : Owner} {n : Nat} {c : YamlContext} {q r : SurfPos} {ev : List Event}
+    (ho : o.floor=n) (hc : Custody o q)
+    (h : TOpt (TSeq (TCNsProperties n c) (Lift (SSeparate n c))) q r ev) : Custody o r := by
+  cases h with
+  | none => exact hc
+  | some _ _ _ h =>
+    cases h with
+    | mk _ _ _ _ _ hp hs =>
+      exact custody_step hc (by rw [ho]; exact .propertiesSep hp hs.1)
 
 /-- Only actual non-scalar leaf/collection producers inhabit this form.
 An arbitrary balanced tape containing a weak plain Read does not. -/
@@ -99,11 +153,11 @@ inductive Piece : SurfPos → SurfPos → Prop where
   | dash {q r} : GLit '-' q r → blankHead r.chars=true → Piece q r
   | question {q r} : GLit '?' q r → BlockQuestionAt r → Piece q r
   | colon {q r} (o : Owner) : ColonOwner o q → GLit ':' q r → colonAt q=true → Piece q r
-  | literal {q r} (o : Owner) : SCLLiteral o.floor q r → BlockScalarEnd (SCLLiteral o.floor) o.floor q r → Piece q r
-  | folded {q r} (o : Owner) : SCLFolded o.floor q r → BlockScalarEnd (SCLFolded o.floor) o.floor q r → Piece q r
+  | literal {q r} (o : Owner) : Custody o q → SCLLiteral o.floor q r → BlockScalarEnd (SCLLiteral o.floor) o.floor q r → Piece q r
+  | folded {q r} (o : Owner) : Custody o q → SCLFolded o.floor q r → BlockScalarEnd (SCLFolded o.floor) o.floor q r → Piece q r
   | plainKey {q r} : SNsPlainOneLine .blockKey q r → KeyFollow r → Piece q r
   | plainNode {q r e} (o : Owner) :
-      SNsPlainMultiLine o.floor .flowOut q r → SSLComments r e → OwnerFollow o.floor e → Piece q r
+      Custody o q → SNsPlainMultiLine o.floor .flowOut q r → SSLComments r e → OwnerFollow o.floor e → Piece q r
 
 abbrev Plan := GStar Piece
 lemma singleton {q r : SurfPos} (h : Piece q r) : Plan q r := .cons _ _ _ h (.nil _)
@@ -155,21 +209,21 @@ lemma plan_propsSep {n : Nat} {c : YamlContext} {q r : SurfPos} {ev : List Event
     cases h with | mk _ _ _ _ _ hp hs => exact join (plan_properties hp (safeSep hs.1)) (sep hs.1)
 
 lemma content_value {o : Owner} {q r e : SurfPos} {ev : List Event}
-    (h : TFlowContent o.floor .flowOut q r ev) (hc : SSLComments r e) (hf : OwnerFollow o.floor e) : Plan q r := by
+    (h : TFlowContent o.floor .flowOut q r ev) (hcu : Custody o q) (hc : SSLComments r e) (hf : OwnerFollow o.floor e) : Plan q r := by
   cases h with
-  | plain _ _ _ _ h => exact singleton (.plainNode o h hc hf)
+  | plain _ _ _ _ h => exact singleton (.plainNode o hcu h hc hf)
   | flowSeq _ _ _ _ _ h => exact singleton (.other (.flowSeq h rfl (safeComments hc) (sslcomments_trailing hc)))
   | flowMap _ _ _ _ _ h => exact singleton (.other (.flowMap h rfl (safeComments hc) (sslcomments_trailing hc)))
   | singleQ _ _ _ _ h => exact singleton (.other (.singleQuote h (safeSingle h (safeComments hc)) (sslcomments_trailing hc)))
   | doubleQ _ _ _ _ h => exact singleton (.other (.doubleQuote h (sslcomments_trailing hc)))
 
 lemma flow_value {o : Owner} {q r e : SurfPos} {ev : List Event}
-    (h : TFlowNode o.floor .flowOut q r ev) (hc : SSLComments r e) (hf : OwnerFollow o.floor e) : Plan q r := by
+    (h : TFlowNode o.floor .flowOut q r ev) (hcu : Custody o q) (hc : SSLComments r e) (hf : OwnerFollow o.floor e) : Plan q r := by
   cases h with
   | alias _ _ _ _ _ h => exact singleton (.other (.alias h.1 (sslcomments_trailing hc)))
-  | content _ _ _ _ _ h => exact content_value h hc hf
+  | content _ _ _ _ _ h => exact content_value h hcu hc hf
   | propsContent _ _ _ _ _ _ _ _ hp hs _ h =>
-    exact join (plan_properties hp (safeSep hs)) (join (sep hs) (content_value h hc hf))
+    exact join (plan_properties hp (safeSep hs)) (join (sep hs) (content_value h (custody_step hcu (.propertiesSep hp hs)) hc hf))
   | propsEmpty _ _ _ _ _ hp => exact plan_properties hp (safeComments hc)
 
 lemma content_key {q r : SurfPos} {ev : List Event}
@@ -322,31 +376,31 @@ lemma floor_seq_le (n m : Nat) (c : YamlContext) :
 -- No native scanner outcome is an hypothesis.
 mutual
 lemma plan_node {n c q r ev} :
-    TBlockNode n c q r ev → ∀ o : Owner, o.floor=n → OwnerFollow n r → Plan q r
-  | .blockLiteral _ _ _ _ _ _ _ hs hp _ hl he, o, ho, hf =>
-    join (sep hs) (join (plan_propsSep hp) (singleton (.literal o (by rw [ho]; exact hl) (by rw [ho]; exact he))))
-  | .blockFolded _ _ _ _ _ _ _ hs hp _ hl he, o, ho, hf =>
-    join (sep hs) (join (plan_propsSep hp) (singleton (.folded o (by rw [ho]; exact hl) (by rw [ho]; exact he))))
-  | .blockSeq _ _ m _ _ _ _ _ _ hp hc he, o, ho, hf =>
+    TBlockNode n c q r ev → ∀ o : Owner, o.floor=n → OwnerStart o q → OwnerFollow n r → Plan q r
+  | .blockLiteral _ _ _ _ _ _ _ hs hp _ hl he, o, ho, hstart, hf =>
+    join (sep hs) (join (plan_propsSep hp) (singleton (.literal o (custody_optProps ho (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hp) (by rw [ho]; exact hl) (by rw [ho]; exact he))))
+  | .blockFolded _ _ _ _ _ _ _ hs hp _ hl he, o, ho, hstart, hf =>
+    join (sep hs) (join (plan_propsSep hp) (singleton (.folded o (custody_optProps ho (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hp) (by rw [ho]; exact hl) (by rw [ho]; exact he))))
+  | .blockSeq _ _ m _ _ _ _ _ _ hp hc he, o, ho, hstart, hf =>
     join (plan_sepProps hp (safeComments hc)) (join (comments hc)
       (plan_seq he (sslcomments_atLine hc) (follow_mono hf (floor_seq_le n m c))))
-  | .blockMap _ _ m _ _ _ _ _ _ hp hc he, o, ho, hf =>
+  | .blockMap _ _ m _ _ _ _ _ _ hp hc he, o, ho, hstart, hf =>
     join (plan_sepProps hp (safeComments hc)) (join (comments hc)
       (plan_map he (sslcomments_atLine hc) (follow_mono hf (by omega))))
-  | .flowInBlock _ _ _ _ _ _ _ hs _ hn hc, o, ho, hf =>
-    join (sep hs) (join (flow_value (o:=o) (by rw [ho]; exact hn) hc (by rw [ho]; exact hf)) (comments hc))
-  | .emptyNode _ _ _ _ hc, o, ho, hf => comments hc
+  | .flowInBlock _ _ _ _ _ _ _ hs _ hn hc, o, ho, hstart, hf =>
+    join (sep hs) (join (flow_value (o:=o) (by rw [ho]; exact hn) (custody_step (custody_start hstart) (by rw [ho]; exact .sep hs)) hc (by rw [ho]; exact hf)) (comments hc))
+  | .emptyNode _ _ _ _ hc, o, ho, hstart, hf => comments hc
 
 lemma plan_indented {n c q r ev} :
-    TBlockIndented n c q r ev → ∀ o : Owner, o.floor=n+1 → q.col=n+1 → OwnerFollow (n+1) r → Plan q r
-  | .compactSeq _ _ m _ _ _ _ hi he, o, ho, hq, hf =>
+    TBlockIndented n c q r ev → ∀ o : Owner, o.floor=n+1 → OwnerStart o q → q.col=n+1 → OwnerFollow (n+1) r → Plan q r
+  | .compactSeq _ _ m _ _ _ _ hi he, o, ho, hstart, hq, hf =>
     join (indent hi) (plan_compactSeq he (by rw [sindent_col hi,hq])
       (follow_mono hf (by omega)))
-  | .compactMap _ _ m _ _ _ _ hi he, o, ho, hq, hf =>
+  | .compactMap _ _ m _ _ _ _ hi he, o, ho, hstart, hq, hf =>
     join (indent hi) (plan_compactMap he (by rw [sindent_col hi,hq])
       (follow_mono hf (by omega)))
-  | .node _ _ _ _ _ hn, o, ho, hq, hf => plan_node hn o ho hf
-  | .empty _ _ _ _ hc, o, ho, hq, hf => comments hc
+  | .node _ _ _ _ _ hn, o, ho, hstart, hq, hf => plan_node hn o ho hstart hf
+  | .empty _ _ _ _ hc, o, ho, hstart, hq, hf => comments hc
 
 lemma plan_seq {n q r ev} :
     TBlockSeqEntries n q r ev → AtLine q → OwnerFollow (n+1) r → Plan q r
@@ -354,13 +408,13 @@ lemma plan_seq {n q r ev} :
     have hs₁ : s₁.col=n := actual_indent_col hi hq (by cases hl; simp)
     have hs₂ : s₂.col=n+1 := by cases hl; simp_all
     exact join (indent hi) (join (singleton (.dash hl (dash_blank hl hn he)))
-      (plan_indented he (.sequence s₁) (by simp [Owner.floor,hs₁]) hs₂ hf))
+      (plan_indented he (.sequence s₁) (by simp [Owner.floor,hs₁]) (.sequence hl) hs₂ hf))
   | .cons _ _ s₁ s₂ m _ _ _ hi hl hn he ht, hq, hf => by
     have hs₁ : s₁.col=n := actual_indent_col hi hq (by cases hl; simp)
     have hs₂ : s₂.col=n+1 := by cases hl; simp_all
     have hm := end_indented he
     exact join (indent hi) (join (singleton (.dash hl (dash_blank hl hn he)))
-      (join (plan_indented he (.sequence s₁) (by simp [Owner.floor,hs₁]) hs₂ (seq_next_follow ht hm))
+      (join (plan_indented he (.sequence s₁) (by simp [Owner.floor,hs₁]) (.sequence hl) hs₂ (seq_next_follow ht hm))
         (plan_seq ht hm hf)))
 
 lemma plan_mapEntry {n q r ev} :
@@ -373,18 +427,18 @@ lemma plan_mapEntry {n q r ev} :
     have hstop := next_colon hi hc hs₂
     have hvcol := colonAt_iff.mpr (colon_ind_blank hc hb)
     exact join (singleton (.question hl hq))
-      (join (plan_indented hk (.explicitKey q) (by simp [Owner.floor,hcol]) hs₁ hstop)
+      (join (plan_indented hk (.explicitKey q) (by simp [Owner.floor,hcol]) (.explicitKey hl) hs₁ hstop)
         (join (indent hi) (join (singleton (.colon (.explicitValue s₃) (.explicitValue _) hc hvcol))
-          (plan_indented hv (.explicitValue s₃) (by simp [Owner.floor,hs₃]) hs₄ hf))))
+          (plan_indented hv (.explicitValue s₃) (by simp [Owner.floor,hs₃]) (.explicitValue hc) hs₄ hf))))
   | .explicitEmpty _ _ s₁ _ _ hl hq hk, hcol, hf => by
     have hs₁ : s₁.col=n+1 := by cases hl; simp_all
     exact join (singleton (.question hl hq))
-      (plan_indented hk (.explicitKey q) (by simp [Owner.floor,hcol]) hs₁ hf)
+      (plan_indented hk (.explicitKey q) (by simp [Owner.floor,hcol]) (.explicitKey hl) hs₁ hf)
   | .implicitKeyNode _ _ s₁ s₂ _ _ _ hk hl hn, hcol, hf => by
     have hc := colonAt_iff.mpr (colon_ind hl (node_sepHead hn (by cases hl; simp)))
     exact join (implicit_key hk hc)
       (join (singleton (.colon (.implicitValue q s₁) (.implicitValue _ _) hl hc))
-        (plan_node hn (.implicitValue q s₁) (by simp [Owner.floor,hcol]) hf))
+        (plan_node hn (.implicitValue q s₁) (by simp [Owner.floor,hcol]) (.implicitValue hl (key_cle hk)) hf))
   | .implicitKeyEmpty _ _ s₁ s₂ _ _ hk hl hc, hcol, hf => by
     have hcol' := colonAt_iff.mpr (colon_ind hl (comments_sepHead hl hc))
     exact join (implicit_key hk hcol')
@@ -392,7 +446,7 @@ lemma plan_mapEntry {n q r ev} :
   | .emptyKeyNode _ _ s₁ _ _ hl hn, hcol, hf => by
     have hc := colonAt_iff.mpr (colon_ind hl (node_sepHead hn (by cases hl; simp)))
     exact join (singleton (.colon (.emptyValue q) (.emptyValue _) hl hc))
-      (plan_node hn (.emptyValue q) (by simp [Owner.floor,hcol]) hf)
+      (plan_node hn (.emptyValue q) (by simp [Owner.floor,hcol]) (.emptyValue hl) hf)
   | .emptyKeyEmpty _ _ s₁ _ hl hc, hcol, hf =>
     join (singleton (.colon (.emptyValue q) (.emptyValue _) hl (colonAt_iff.mpr (colon_ind hl (comments_sepHead hl hc)))))
       (comments hc)
@@ -411,7 +465,7 @@ lemma plan_compactSeq {n q r ev} :
   | .mk _ _ s₁ m _ _ _ hl hn he ht, hq, hf => by
     have hs₁ : s₁.col=n+1 := by cases hl; simp_all
     exact join (singleton (.dash hl (dash_blank hl hn he)))
-      (join (plan_indented he (.sequence q) (by simp [Owner.floor,hq]) hs₁
+      (join (plan_indented he (.sequence q) (by simp [Owner.floor,hq]) (.sequence hl) hs₁
         (compactSeqTail_follow ht (end_indented he) hf))
         (plan_compactSeqTail ht (end_indented he) hf))
 lemma plan_compactSeqTail {n q r ev} :
@@ -421,7 +475,7 @@ lemma plan_compactSeqTail {n q r ev} :
     have hs₁ : s₁.col=n := actual_indent_col hi hq (by cases hl; simp)
     have hs₂ : s₂.col=n+1 := by cases hl; simp_all
     exact join (indent hi) (join (singleton (.dash hl (dash_blank hl hn he)))
-      (join (plan_indented he (.sequence s₁) (by simp [Owner.floor,hs₁]) hs₂
+      (join (plan_indented he (.sequence s₁) (by simp [Owner.floor,hs₁]) (.sequence hl) hs₂
         (compactSeqTail_follow ht (end_indented he) hf))
         (plan_compactSeqTail ht (end_indented he) hf)))
 lemma plan_compactMap {n q r ev} :
@@ -441,7 +495,7 @@ end
 theorem bare_document_owner_plan {q r : SurfPos} {ev : List Event}
     (h : TLBareDocument q r ev) (hf : DocFollow (skipSep r)) : Plan q r := by
   cases h with
-  | mk _ _ _ hn _ => exact plan_node hn .root rfl (.inl hf)
+  | mk _ _ _ hn _ => exact plan_node hn (.root q) rfl (.root _) (.inl hf)
 
 
 lemma ordinary_suffix {q r : SurfPos} (h : Ordinary q r) : r.chars <:+ q.chars := by
@@ -459,10 +513,10 @@ lemma piece_suffix {q r : SurfPos} (h : Piece q r) : r.chars <:+ q.chars := by
   | trivia h _ => exact h
   | other h => exact ordinary_suffix h
   | dash h _ | question h _ | colon _ _ h _ => exact glit_suffix h
-  | literal _ h _ => exact sclLiteral_suffix h
-  | folded _ h _ => exact sclFolded_suffix h
+  | literal _ _ h _ => exact sclLiteral_suffix h
+  | folded _ _ h _ => exact sclFolded_suffix h
   | plainKey h _ => exact snsPlainOneLine_suffix h
-  | plainNode _ h _ _ => exact snsPlainMultiLine_suffix h
+  | plainNode _ _ h _ _ => exact snsPlainMultiLine_suffix h
 
 lemma piece_balanced {q r : SurfPos} (h : Piece q r) (hn : skipSep q≠skipSep r) :
     Balanced false .quiet .any .any q r none := by
@@ -472,10 +526,10 @@ lemma piece_balanced {q r : SurfPos} (h : Piece q r) (hn : skipSep q≠skipSep r
   | dash h _ => exact bcast (oneDash (.dash h))
   | question h _ => exact bcast (oneQuestionBlock (.question h (.inl rfl)))
   | colon _ _ h _ => exact bcast (blockColon (.colon h (.inl rfl)))
-  | literal _ h he => exact bcast (oneOutside (.literal h he))
-  | folded _ h he => exact bcast (oneOutside (.folded h he))
+  | literal _ _ h he => exact bcast (oneOutside (.literal h he))
+  | folded _ _ h he => exact bcast (oneOutside (.folded h he))
   | plainKey h _ => exact bcast (onePlain (.plain (n:=0) (c:=.blockKey) h rfl (by intro h; cases h)))
-  | plainNode o h _ _ => exact bcast (onePlain (.plain (n:=o.floor) (c:=.flowOut) h rfl (by intro h; cases h)))
+  | plainNode o _ h _ _ => exact bcast (onePlain (.plain (n:=o.floor) (c:=.flowOut) h rfl (by intro h; cases h)))
 
 open L4YAML.Tests.Guards.OwedSeedPrice (behindMark)
 open L4YAML.Tests.Guards.GrammarAtomicPlan (explicit_blank comments_blank)
