@@ -48,6 +48,7 @@ local instance scanFlowEntry_safe : ∀ s, Covers NoTab (scanFlowEntry s) := by
   intros; unfold scanFlowEntry; guardWalk
 local instance scanNextToken_dispatchFlowIndicators_safe : ∀ s c, Covers NoTab (scanNextToken_dispatchFlowIndicators s c) := by
   intros; unfold scanNextToken_dispatchFlowIndicators; guardWalk
+  all_goals exact True.intro
 local instance scanNextToken_checkAdjacentValue_safe : ∀ s c, Covers NoTab (scanNextToken_checkAdjacentValue s c) := by
   intros; unfold scanNextToken_checkAdjacentValue; guardWalk
 
