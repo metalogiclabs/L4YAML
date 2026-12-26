@@ -1,4 +1,4 @@
-import GrammarRenewalProperty
+import GrammarDirectiveSource
 
 /-!
 # The constructors `scan` returns (items 788, 792, 836)
@@ -19,13 +19,15 @@ open L4YAML.Tests.Guards.ScanKeyUp L4YAML.Proofs.FlowSync
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Tests.Guards.RefusalLocal L4YAML.Tests.Guards.IffGapCensus
 open L4YAML.Tests.Guards.GrammarRenewalProperty
+open L4YAML.Tests.Guards.GrammarRenewalScalarHeader
+open L4YAML.Tests.Guards.GrammarDirectiveSource
 open L4YAML.Tests.Guards.GrammarBlockOwnerNative
 
 /-- Not one of the six constructors the scanner's source does not raise, not `fuelExhausted`, not
     `sameLineExplicitValue`; and, at `b = false`, not `trailingContentAfterDocEnd`, which `scanDocumentEnd`
     alone raises (item 899: the walk is shared, a caller answers for that one site). -/
 def RaisedBut (b : Bool) : ScanError → Prop
-  | .emptyAnchorName .. | .emptyVerbatimTagURI .. | .unterminatedVerbatimTag .. | .unterminatedFlowCollection .. | .duplicateTagDirective .. | .expectedToken .. | .nestingDepthExceeded .. | .multipleDocuments ..
+  | .expectedNewline .. | .directiveAfterContent .. | .emptyAnchorName .. | .emptyVerbatimTagURI .. | .unterminatedVerbatimTag .. | .unterminatedFlowCollection .. | .duplicateTagDirective .. | .expectedToken .. | .nestingDepthExceeded .. | .multipleDocuments ..
   | .duplicateAnchor .. | .undeclaredTagHandle .. | .fuelExhausted .. | .sameLineExplicitValue .. => False
   | .trailingContentAfterDocEnd .. => b = true
   | _ => True
@@ -156,8 +158,6 @@ instance collectPlainScalarLoop_ok : prop_ok_type% collectPlainScalarLoop := by
   all_goals simp (config := { zetaDelta := true }) only [] at * <;> prop_okw
 instance scanPlainScalar_ok : prop_ok_type% scanPlainScalar := by
   intros; unfold scanPlainScalar; prop_okw
-instance scanBlockScalarConsumeNewline_ok : prop_ok_type% scanBlockScalarConsumeNewline := by
-  intros; unfold scanBlockScalarConsumeNewline; prop_okw
 instance scanBlockScalarBody_ok : prop_ok_type% scanBlockScalarBody := by
   intros; unfold scanBlockScalarBody; prop_okw
   all_goals
@@ -166,14 +166,22 @@ instance scanBlockScalarBody_ok : prop_ok_type% scanBlockScalarBody := by
     split at h
     · cases h
     · exact auto_raised (congrArg Prod.snd h)
-instance scanBlockScalar_ok : prop_ok_type% scanBlockScalar := by
-  intros; unfold scanBlockScalar; prop_okw
+lemma scanBlockScalar_ok (s : ScannerState)
+    (h : ∃ t, scanBlockScalarConsumeNewline
+      (scanBlockScalarSkipComment (skipWhitespace (parseBlockHeaderLoop s.advance .clip none 2).2.2))=.ok t) :
+    Ok tc (scanBlockScalar s) := by
+  obtain ⟨t,ht⟩ := h
+  unfold scanBlockScalar
+  simp only [ht]
+  exact scanBlockScalarBody_ok _ _ _ _ _ _
 instance scanYamlDirective_ok : prop_ok_type% scanYamlDirective := by
   intros; unfold scanYamlDirective; prop_okw
 instance scanTagDirective_ok : prop_ok_type% scanTagDirective := by
   intros; unfold scanTagDirective; prop_okw
-instance scanDirective_ok : prop_ok_type% scanDirective := by
-  intros; unfold scanDirective; prop_okw
+lemma scanDirective_ok (s : ScannerState) (ha : s.allowDirectives=true) : Ok tc (scanDirective s) := by
+  unfold scanDirective
+  simp only [ha,Bool.not_true,Bool.false_eq_true,if_false]
+  prop_okw
 /-- The one site of `trailingContentAfterDocEnd`: at `b = true` only. -/
 instance scanDocumentEnd_ok (s : ScannerState) : Ok true (scanDocumentEnd s) := by
   intros; unfold scanDocumentEnd; prop_okw
@@ -209,10 +217,11 @@ instance scanNextToken_preprocess_ok : prop_ok_type% scanNextToken_preprocess :=
   intros; unfold scanNextToken_preprocess; prop_okw
 /-- The marker dispatch calls `scanDocumentEnd` at column 0 on a `...` only: its caller answers for that call. -/
 lemma scanNextToken_dispatchStructural_ok (s : ScannerState) (c : Char)
-    (hD : s.col = 0 → atDocumentEnd s = true → Ok tc (scanDocumentEnd s)) :
+    (hD : s.col = 0 → atDocumentEnd s = true → Ok tc (scanDocumentEnd s))
+    (hA : c='%' → s.allowDirectives=true) :
     Ok tc (scanNextToken_dispatchStructural s c) := by
   unfold scanNextToken_dispatchStructural; prop_okw
-  all_goals exact hD (by simp_all) (by simp_all)
+  all_goals first | exact hD (by simp_all) (by simp_all) | exact scanDirective_ok _ (hA (by simp_all))
 instance scanNextToken_dispatchFlowIndicators_ok : prop_ok_type% scanNextToken_dispatchFlowIndicators := by
   intros; unfold scanNextToken_dispatchFlowIndicators; prop_okw
 lemma scanNextToken_dispatchBlockIndicators_ok (s : ScannerState) (c : Char) (hS : Saved s) :
@@ -224,7 +233,9 @@ instance validateAliasClose_ok : prop_ok_type% validateAliasClose := by
 lemma scanNextToken_dispatchContent_ok (s : ScannerState) (c : Char)
     (hA : c='&' → ∃ t, scanAnchorOrAlias s true=.ok t)
     (hB : c='*' → ∃ t, scanAnchorOrAlias s false=.ok t)
-    (hT : c='!' → ∃ t, scanTag s=.ok t) : Ok tc (scanNextToken_dispatchContent s c) := by
+    (hT : c='!' → ∃ t, scanTag s=.ok t)
+    (hH : HeaderChar c → ∃ t, scanBlockScalarConsumeNewline
+      (scanBlockScalarSkipComment (skipWhitespace (parseBlockHeaderLoop s.advance .clip none 2).2.2))=.ok t) : Ok tc (scanNextToken_dispatchContent s c) := by
   have success_ok : ∀ r : Except ScanError ScannerState, (∃ t, r=.ok t) → Ok tc r := by
     intro r hr; obtain ⟨t,rfl⟩ := hr; exact ok_ok _
   unfold scanNextToken_dispatchContent; prop_okw
@@ -232,6 +243,7 @@ lemma scanNextToken_dispatchContent_ok (s : ScannerState) (c : Char)
     | exact success_ok _ (hA (by simp_all))
     | exact success_ok _ (hB (by simp_all))
     | exact success_ok _ (hT (by simp_all))
+    | exact scanBlockScalar_ok _ (hH (by simp_all [HeaderChar]))
 instance scanNextToken_checkFlowValueIndent_ok : prop_ok_type% scanNextToken_checkFlowValueIndent := by
   intros; unfold scanNextToken_checkFlowValueIndent; prop_okw
 instance scanLoop_checkFlowValueIndent_ok : prop_ok_type% scanLoop_checkFlowValueIndent := by
@@ -253,7 +265,12 @@ lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
     (hP : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) →
       (c='&' → ∃ t, scanAnchorOrAlias (adOf p) true=.ok t) ∧
       (c='*' → ∃ t, scanAnchorOrAlias (adOf p) false=.ok t) ∧
-      (c='!' → ∃ t, scanTag (adOf p)=.ok t)) : Ok tc (scanNextToken s) := by
+      (c='!' → ∃ t, scanTag (adOf p)=.ok t))
+    (hH : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) → HeaderChar c →
+      ∃ t, scanBlockScalarConsumeNewline
+        (scanBlockScalarSkipComment (skipWhitespace (parseBlockHeaderLoop (adOf p).advance .clip none 2).2.2))=.ok t)
+    (hA : ∀ p, scanNextToken_preprocess s=.ok (some (p,'%')) → p.allowDirectives=true) :
+    Ok tc (scanNextToken s) := by
   unfold scanNextToken
   refine ok_bind_eq inferInstance fun r hr => ?_
   cases r with
@@ -261,19 +278,19 @@ lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
   | some p =>
     obtain ⟨s2, c⟩ := p
     have := scanNextToken_dispatchBlockIndicators_ok (tc := tc) _ c (saved_dispatch hr hK).2
-    have := scanNextToken_dispatchStructural_ok s2 c (hD s2 c hr)
+    have := scanNextToken_dispatchStructural_ok s2 c (hD s2 c hr) (fun he => hA s2 (he ▸ hr))
     obtain ⟨hA,hB,hT⟩ := hP s2 c hr
     have hcontent : Ok tc (scanNextToken_dispatchContent (adOf s2) c) :=
-      scanNextToken_dispatchContent_ok _ _ hA hB hT
+      scanNextToken_dispatchContent_ok _ _ hA hB hT (hH s2 c hr)
     prop_okw
 
 
 lemma excluding_three {e : ScanError} (hr : RaisedBut true e) :
-    e.ctorIdx≠44 ∧ e.ctorIdx≠45 ∧ e.ctorIdx≠46 := by
-  cases e <;> first | exact False.elim hr | exact ⟨Nat.ne_of_beq_eq_false rfl,Nat.ne_of_beq_eq_false rfl,Nat.ne_of_beq_eq_false rfl⟩
+    e.ctorIdx≠7 ∧ e.ctorIdx≠12 ∧ e.ctorIdx≠44 ∧ e.ctorIdx≠45 ∧ e.ctorIdx≠46 := by
+  cases e <;> first | exact False.elim hr | exact ⟨Nat.ne_of_beq_eq_false rfl,Nat.ne_of_beq_eq_false rfl,Nat.ne_of_beq_eq_false rfl,Nat.ne_of_beq_eq_false rfl,Nat.ne_of_beq_eq_false rfl⟩
 
-theorem three_property_leaves : ∀ k, 44≤k → k≤46 → ScansAt k := by
-  intro k hlo hhi i e hs he hm
+theorem five_header_directive_property_leaves : ∀ k, k=7 ∨ k=12 ∨ (44≤k ∧ k≤46) → ScansAt k := by
+  intro k hk i e hs he hm
   obtain ⟨s,path,h⟩ := refusal_local hs
   have hR : RaisedBut true e := by
     rcases h with h|⟨h,hend⟩
@@ -286,7 +303,7 @@ theorem three_property_leaves : ∀ k, 44≤k → k≤46 → ScansAt k := by
         · exact native_property_reads hm path hp hc
         · exact ⟨fun h => (hc (.inl h)).elim,fun h => (hc (.inr (.inl h))).elim,fun h => (hc (.inr (.inr h))).elim⟩
       exact (scanNextToken_ok (tc:=true) s (L4YAML.Tests.Guards.FlowEofLeaf.prefix_keys path).2
-        (fun _ _ _ _ _ => inferInstance) hP).ok e h
+        (fun _ _ _ _ _ => inferInstance) hP (fun _ _ hp hc => native_header_consumes hm path hp hc) (fun _ hp => native_directive_allowed hm path hp)).ok e h
     · rcases hend with ⟨hf,rfl⟩|⟨_,_,rfl⟩|⟨_,_,hh⟩|⟨_,_,_,hh⟩
       · exact False.elim (by
           have hz := L4YAML.Tests.Guards.GrammarRenewalStreamRun.stream_eof hm path h
@@ -294,13 +311,21 @@ theorem three_property_leaves : ∀ k, 44≤k → k≤46 → ScansAt k := by
       · exact True.intro
       · exact (scanLoop_checkDanglingNode_ok (tc:=true) s).ok e hh
       · exact (scanLoop_checkFlowValueIndent_ok (tc:=true) s).ok e hh
-  obtain ⟨h44,h45,h46⟩ := excluding_three hR
+  obtain ⟨h7,h12,h44,h45,h46⟩ := excluding_three hR
   omega
 
+theorem three_property_leaves : ∀ k, 44≤k → k≤46 → ScansAt k :=
+  fun k hlo hhi => five_header_directive_property_leaves k (.inr (.inr ⟨hlo,hhi⟩))
+
+theorem leaf7_universal : ScansAt 7 := five_header_directive_property_leaves 7 (.inl rfl)
+theorem leaf12_universal : ScansAt 12 := five_header_directive_property_leaves 12 (.inr (.inl rfl))
 theorem leaf44_universal : ScansAt 44 := three_property_leaves 44 (by decide) (by decide)
 theorem leaf45_universal : ScansAt 45 := three_property_leaves 45 (by decide) (by decide)
 theorem leaf46_universal : ScansAt 46 := three_property_leaves 46 (by decide) (by decide)
 
+#print axioms five_header_directive_property_leaves
+#print axioms leaf12_universal
+#print axioms leaf7_universal
 #print axioms three_property_leaves
 #print axioms scanNextToken_ok
 end L4YAML.Tests.Guards.PropertyLexicalAtStep
