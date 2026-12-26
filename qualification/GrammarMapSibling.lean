@@ -229,6 +229,84 @@ theorem direct_colon_safe {i : String} {s p : ScannerState} {A : Warrant} {q r :
     apply saved_seq_clear hadmono _ top ht
     rwa [he]
 
+/-- A key's native top cannot drift between fragments. The original source
+map landing carries both its selected key column and the later colon,
+even after nested flow keys and saved-key bookkeeping. -/
+theorem implicit_key_landing {i : String} {s p : ScannerState} {A : Warrant}
+    {key q b docEnd : SurfPos} {c : Char}
+    (hm : Member i) (hdoc : DocumentWindow i b docEnd) (path : ScanPrefix i s)
+    (henv : WindowEnv i b A) (hend : docEnd.chars.length≤q.chars.length)
+    (hstop : SepStop key) (hmap : MapKeyReceipt i s A key) (hl : LineSpan key q)
+    (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : ScannerSurfCorr p q) :
+    MapLanding (adOf p) (key.col:Int) ∧ MapLanding (adOf p) ((adOf p).col:Int) := by
+  obtain ⟨u,p0,c0,hu,hp0,hc0,hb0,ho,hi,hbound⟩ := hmap.prepare path hl hp hc
+  have hdocEnd := Nat.le_trans hend hl.suffix.length_le
+  have hland := source_map_landing hm hdoc hb0 henv hdocEnd hstop ho hp0 hc0
+  have h0 : (adOf p0).indents=p0.indents := by unfold adOf; split <;> rfl
+  have h1 : (adOf p).indents=p.indents := by unfold adOf; split <;> rfl
+  have hci : (adOf p).currentIndent=(adOf p0).currentIndent := by
+    simp [ScannerState.currentIndent,h0,h1,hi]
+  rw [adOf_preserves_col,←hc0.col_eq] at hland
+  have hk : MapLanding (adOf p) (key.col:Int) := by
+    rcases hland with hs|⟨f,hf,hcol,hkind⟩
+    · exact .inl (by rwa [hci])
+    · exact .inr ⟨f,by rw [h1,hi,←h0]; exact hf,hcol,hkind⟩
+  refine ⟨hk,?_⟩
+  have hcol := hl.col
+  by_cases he : q.col=key.col
+  · rw [adOf_preserves_col,←hc.col_eq,he]; exact hk
+  · exact .inl (by rw [adOf_preserves_indent,adOf_preserves_col,←hc.col_eq]; omega)
+
+theorem implicit_key_preprocess {i : String} {s : ScannerState} {A : Warrant}
+    {key q b docEnd : SurfPos}
+    (hm : Member i) (hdoc : DocumentWindow i b docEnd) (path : ScanPrefix i s)
+    (hb : AtBoundary i s A q) (henv : WindowEnv i b A) (hh : HashReady s)
+    (hend : docEnd.chars.length≤q.chars.length)
+    (hkeyStop : SepStop key) (hstop : SepStop q)
+    (hmap : MapKeyReceipt i s A key) (hl : LineSpan key q) :
+    TrailingAtStep.Ok false (scanNextToken_preprocess s) := by
+  obtain ⟨u,p0,c0,hu,hp0,hc0,hb0,ho,hind⟩ := hmap
+  rcases hind with rfl|hi
+  · exact source_map_preprocess hm hdoc path hb0 henv hh (Nat.le_trans hend hl.suffix.length_le) hkeyStop ho
+  · have hnf := native_outside hb0.depth hp0
+    have hbound := prepared_floor hu hp0 hnf
+    rw [adOf_preserves_indent,adOf_preserves_col,←hc0.col_eq] at hbound
+    apply prep_safe_of_no_pop
+    intro t hs hmore
+    obtain ⟨sp,hsp⟩ := corr_of_prefix path
+    have hland := raw_landing hsp hh hs hmore
+    have hq : skipSep sp=q := by
+      have he := hb.aligned
+      rw [surf_of_corr (prefix_input path) hsp] at he
+      rw [←he,skipSep_stop hstop]
+    rw [hq] at hland
+    have hti : t.indents=s.indents := skipToContent_preserves_indents s t hs
+    have hci : t.currentIndent=p0.currentIndent := by simp [ScannerState.currentIndent,hti,hi]
+    rw [hci,←hland.col_eq]
+    have := hl.col
+    omega
+
+/-- The implicit colon's original saved key and cursor both satisfy the
+native sequence-indent guard, after arbitrary original key replay. -/
+theorem implicit_colon_safe {i : String} {s p : ScannerState} {A : Warrant}
+    {key colon b docEnd : SurfPos}
+    (hm : Member i) (hdoc : DocumentWindow i b docEnd) (path : ScanPrefix i s)
+    (hb : AtBoundary i s A colon) (henv : WindowEnv i b A) (hend : docEnd.chars.length≤colon.chars.length)
+    (hkeyStop : SepStop key) (hmap : MapKeyReceipt i s A key) (hl : LineSpan key colon) (hmkey : KeyMode s key colon)
+    (hp : scanNextToken_preprocess s=.ok (some (p,':'))) (hc : ScannerSurfCorr p colon) :
+    TrailingAtStep.Ok false (scanNextToken_dispatchBlockIndicators (adOf p) ':') := by
+  obtain ⟨hkey,hcur⟩ := implicit_key_landing hm hdoc path henv hend hkeyStop hmap hl hp hc
+  have hactive := ad_active (mode_prepare hmkey hb.depth hp hc hl)
+  have hm := L4YAML.Proofs.IndentStackMono.preprocess_mono hp (bundle_of_prefix path).mono
+  have hadmono : L4YAML.Proofs.IndentStackMono.Mono (adOf p) := by unfold adOf; split <;> exact hm
+  apply block_dispatch_safe
+  · intro _ _; exact at_sequence_indent_false hadmono hcur
+  · intro _ _ _ top ht
+    apply saved_seq_clear hadmono _ top ht
+    rwa [hactive.column]
+
+#print axioms implicit_key_landing
+#print axioms implicit_colon_safe
 #print axioms source_map_landing
 #print axioms direct_colon_safe
 #print axioms previous_map_frame

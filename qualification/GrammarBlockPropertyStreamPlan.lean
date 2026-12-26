@@ -24,7 +24,7 @@ inductive RStreamPlan : Bool → SurfPos → SurfPos → Prop where
   | directive {ready q r f} : SLDirective q r → q.col=0 → RStreamPlan false r f → RStreamPlan ready q f
   | start {ready q r f} : SCDirectivesEnd q r → r.chars.head?.all isBlankBool=true → RStreamPlan true r f → RStreamPlan ready q f
   | finish {ready q r f} : SCDocumentEnd q r → r.chars.head?.all isBlankBool=true → RStreamPlan true r f → RStreamPlan ready q f
-  | body {q r f ev} : TLBareDocument q r ev → Completed (RootEnv q) none q r → RStreamPlan false r f → RStreamPlan true q f
+  | body {q r f ev} : TLBareDocument q r ev → Completed (RootEnv q) none q r → DocFollow (skipSep r) → RStreamPlan false r f → RStreamPlan true q f
   | forget {q f} : RStreamPlan false q f → RStreamPlan true q f
 
 lemma weaken_ready {ready : Bool} {q f : SurfPos} (h : RStreamPlan false q f) :
@@ -64,7 +64,7 @@ lemma add_directives {ready : Bool} {q r f : SurfPos} {ev : List Event}
 lemma add_explicit_body {q r f : SurfPos} {ev : List Event} (h : TLExplicitBody q r ev)
     (hf : DocFollow (skipSep r)) (ht : RStreamPlan false r f) : RStreamPlan true q f := by
   rcases body_cases h with hb|⟨hc,_⟩
-  · exact .body hb (original_document_schedule hb hf) ht
+  · exact .body hb (original_document_schedule hb hf) hf ht
   · exact .trivia (sslComments_suffix hc) (sslComments_skip hc) (sslcomments_atLine hc) (.forget ht)
 
 lemma add_explicit_doc {ready : Bool} {q r f : SurfPos} {ev : List Event}
@@ -78,7 +78,7 @@ lemma add_explicit_doc {ready : Bool} {q r f : SurfPos} {ev : List Event}
 lemma add_any_doc {q r f : SurfPos} {ev : List Event} (h : TLAnyDocument q r ev) (ha : AtLine q)
     (hf : DocFollow (skipSep r)) (ht : RStreamPlan false r f) : RStreamPlan true q f := by
   cases h with
-  | bare _ _ _ hb => exact .body hb (original_document_schedule hb hf) ht
+  | bare _ _ _ hb => exact .body hb (original_document_schedule hb hf) hf ht
   | explicit _ _ _ he => exact add_explicit_doc he hf ht
   | directive _ _ _ hd =>
     cases hd with

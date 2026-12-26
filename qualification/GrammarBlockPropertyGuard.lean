@@ -161,7 +161,7 @@ lemma boundary_safe {i : String} {s p : ScannerState} {ready : Bool} {q f : Surf
     have hs : skipSep q=q := by cases q; simp_all [skipSep,skip]
     have hh := prepared_head path hp hb.aligned hs (not_hash hc)
     rw [hend] at hh; cases hh
-  | trivia hsub he hline _ ih => exact ih hend ⟨hb.depth,he.symm.trans hb.aligned,hb.root,hsub.trans hb.suffix,hb.hash,atLine_anchor hline⟩
+  | trivia hsub he hline _ ih => exact ih hend ⟨hb.depth,he.symm.trans hb.aligned,hb.root,hsub.trans hb.suffix,hb.hash,atLine_anchor hline,by rw [←he]; exact hb.landing⟩
   | directive hm _ _ _ =>
     obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hm
     subst d
@@ -175,16 +175,16 @@ lemma boundary_safe {i : String} {s p : ScannerState} {ready : Bool} {q f : Surf
     cases hm
     have hh := prepared_head path hp hb.aligned (by rfl) (not_hash hc)
     simp at hh; subst c; simp [PropertyChar] at hc
-  | @body q r f ev hbody hcompleted ht ih =>
+  | @body q r f ev hbody hcompleted hfollow ht ih =>
     obtain ⟨k,hlin,_⟩ := hcompleted
     have hw := warrant_at_marker (.root q) path hb.depth (hb.root rfl).1 hb.aligned
     have hba : AtBoundary i s (RootEnv q) q :=
       ⟨fun o ho => ho.symm ▸ hw,hb.aligned,hb.depth⟩
     have hcur : RCursor i s q r := RCursor.block (m:=none) hba (hb.root rfl).2 hlin hb.hash (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) (WindowEnv.root (hb.suffix.trans (L4YAML.Tests.Guards.GrammarDocumentWindow.behindMark_suffix i.toList)) hb.anchor path hb.aligned (hb.root rfl).2)
     rcases body_next_safe path hcur (by simp [ScannerState.inFlow,hb.depth]) hp hc with hd|hn
-    · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix,hb.hash,bare_end_anchor hbody⟩
+    · exact ih hend ⟨hd.depth,hd.aligned,by simp,(schedule_suffix hlin).trans hb.suffix,hb.hash,bare_end_anchor hbody,.inr hfollow⟩
     · exact hn
-  | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash,hb.anchor⟩
+  | forget _ ih => exact ih hend ⟨hb.depth,hb.aligned,by simp,hb.suffix,hb.hash,hb.anchor,hb.landing⟩
 
 theorem member_property_follower_ready {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s)
@@ -196,9 +196,9 @@ theorem member_property_follower_ready {i : String} {s p : ScannerState} {c : Ch
   · have hnf : s.inFlow=false := by cases h : s.inFlow <;> simp_all
     cases stream_cursor hm path with
     | boundary hb ht he => exact boundary_safe path hp ht he hb hc
-    | body hdoc _ _ hcur ht he hsub =>
+    | body hdoc _ _ hcur ht he hsub hfollow =>
       rcases body_next_safe path hcur hnf hp hc with hd|hn
-      · exact boundary_safe path hp ht he ⟨hd.depth,hd.aligned,by simp,hsub,cursor_hash path hcur hd.depth,doc_window_end_anchor hdoc⟩ hc
+      · exact boundary_safe path hp ht he ⟨hd.depth,hd.aligned,by simp,hsub,cursor_hash path hcur hd.depth,doc_window_end_anchor hdoc,.inr hfollow⟩ hc
       · exact hn
 #print axioms member_property_follower_ready
 end L4YAML.Tests.Guards.GrammarBlockPropertyGuard
