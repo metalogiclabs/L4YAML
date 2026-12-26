@@ -1,0 +1,7 @@
+train=39 minimal=[63] clauses=[1, 6, 24, 40] test=5125 wrong=0
+1 some (17, 16)
+2 some (22, 20)
+4 some (22, 18)
+8 some (24, 16)
+16 some (24, 8)
+32 some (40, 8)
