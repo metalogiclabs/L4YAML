@@ -76,7 +76,7 @@ lemma outside_head {i : String} {s : ScannerState} {c : Char} (h : Outside i s)
         cases hl; cases he; simp [BlockHead]
       · rw [←key_start_stop hk,boundary_same_skip hb ht,skipSep_stop (productive_sepStop (KeyProductive.source (A:=fun _ => True) hp))] at he
         cases hp with
-        | ordinary ho _ => exact ordinary_head ho he
+        | ordinary ho _ _ => exact ordinary_head ho he
         | plain hg _ => exact (plain_head (n:=0) (ctx:=.blockKey) hg he).1
 
 lemma landed {i : String} {s p : ScannerState} {c : Char}
@@ -198,7 +198,7 @@ lemma outside_props {i : String} {s p : ScannerState} {c : Char}
         rw [eq3] at he corr ⊢
         have le := Nat.le_trans (Nat.le_trans hend (glit_suffix hl).length_le) (key_suffix rest).length_le
         cases hp with
-        | ordinary ho _ => exact ordinary_props ho he (fun lt => body_free path doc pos prep corr eq2 lt le)
+        | ordinary ho _ _ => exact ordinary_props ho he (fun lt => body_free path doc pos prep corr eq2 lt le)
         | plain hg _ => exact (plain_props (n:=0) (ctx:=.blockKey) hg he)
 
 def Matches (stack : List Bool) (c : Char) :=
@@ -324,7 +324,7 @@ lemma outside_block {i : String} {s p : ScannerState} {c : Char} (h : Outside i 
         cases hl; cases he; simp
       · rw [←key_start_stop hk,boundary_same_skip hb ht,skipSep_stop (productive_sepStop (KeyProductive.source (A:=fun _ => True) hp))] at he
         cases hp with
-        | ordinary ho _ => have ha := ordinary_no_block ho he; exact ⟨fun h => (ha.2 h).elim,.inl ha.1⟩
+        | ordinary ho _ _ => have ha := ordinary_no_block ho he; exact ⟨fun h => (ha.2 h).elim,.inl ha.1⟩
         | plain hg _ => have ha := (plain_head (n:=0) (ctx:=.blockKey) hg he).2; exact ⟨fun h => (ha.2 h).elim,.inl ha.1⟩
 
 
@@ -482,7 +482,7 @@ lemma known {i : String} {s p : ScannerState} {c : Char} {e : ScanError}
         cases hl; cases he; exact (no_block_none hf (ad_corr corr) rfl ht (.inr (.inr rfl)) hbl).elim
       · rw [←key_start_stop hk,boundary_same_skip hb ht,skipSep_stop (productive_sepStop (KeyProductive.source (A:=fun _ => True) hp))] at he corr
         cases hp with
-        | ordinary ho _ => exact ordinary_known ho he hfl
+        | ordinary ho _ _ => exact ordinary_known ho he hfl
         | plain hg _ => exact plain_known (n:=0) (ctx:=.blockKey) hf (ad_corr corr) he hg rfl
 
 lemma productive_suffix {A B : Warrant} {q r : SurfPos} (h : Productive A B q r) : r.chars <:+ q.chars := by
@@ -498,8 +498,7 @@ lemma productive_suffix {A B : Warrant} {q r : SurfPos} (h : Productive A B q r)
 lemma marker {i : String} {s p : ScannerState} {c : Char}
     (hm : Member i) (path : ScanPrefix i s)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (_hs : scanNextToken_dispatchStructural p c=.ok none)
-    (hf : (adOf p).inFlow=false) (hcolon : c=':') (hv : isValueCandidate (adOf p)=true) :
-    (adOf p).markerOnLine=false ∧ (adOf p).simpleKey.pos.line=(adOf p).line := by
+    (hf : (adOf p).inFlow=false) (hcolon : c=':') : Colon (adOf p) := by
   subst c
   obtain ⟨corr,he⟩ := landed path hp (by decide)
   rcases classify_prefix hm path with ⟨_,_,_,_,_,_,hcut⟩ | ⟨hz,h⟩
@@ -515,8 +514,10 @@ lemma marker {i : String} {s p : ScannerState} {c : Char}
   | @source A B q r b e doc pos hend hb hprod place =>
     have hq := (skipSep_stop (productive_sepStop hprod)).symm.trans hb.aligned
     rw [←hq] at he corr
-    rcases place with ⟨hw,hkey⟩|ho|⟨n,hg⟩|hne
-    · have hh := StreamMarker.off path doc hp corr hq hw (Nat.le_trans hend (productive_suffix hprod).length_le)
+    have heq := skipSep_stop (productive_sepStop hprod)
+    rcases place with ⟨hw,hkey,hbefore⟩|ho|⟨⟨n,hg⟩,hbefore⟩|hne
+    · refine ⟨fun _ => ?_,hbefore p hp (by rwa [heq])⟩
+      have hh := StreamMarker.off path doc hp corr hq hw (Nat.le_trans hend (productive_suffix hprod).length_le)
       have hk := hkey p hp corr
       unfold adOf; split <;> exact ⟨hh,hk⟩
     · cases ho with
@@ -529,14 +530,15 @@ lemma marker {i : String} {s p : ScannerState} {c : Char}
       | flowMap h _ _ _ => rw [(map_source_head_strict h).1] at he; cases he
 
 
-    · have hk := plain_known (ctx:=.flowOut) hf (ad_corr corr) he hg rfl
+    · refine ⟨fun hv => ?_,hbefore p hp (by rwa [heq])⟩
+      have hk := plain_known (ctx:=.flowOut) hf (ad_corr corr) he hg rfl
       cases hnext : (adOf p).peekAt? 1 <;> simp [Known,canStartPlainScalarBool,isValueCandidate,hnext,hf,isBlankBool] at hk hv
       simp_all
     · exact (hne he).elim
 
 theorem step {i : String} {s : ScannerState} {e : ScanError}
     (hm : Member i) (path : ScanPrefix i s) (he : scanNextToken s=.error e) :
-    e.ctorIdx ∉ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 32, 34, 35, 38, 40, 44, 45, 46] := by
+    e.ctorIdx ∉ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 24, 32, 34, 35, 38, 40, 44, 45, 46] := by
   have h := (scanNextToken_ok (tc:=false) s (FlowEofLeaf.prefix_keys path).2
     (fun _ _ => marker hm path)
     (fun _ _ => known hm path he)
@@ -563,7 +565,7 @@ lemma end_support {i : String} {s : ScannerState} {e : ScanError}
     split at hv
     · cases hv; exact .inl rfl
     · cases hv
-theorem paid (k : Nat) (hk : k ∈ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 32, 34, 35, 38, 40, 44, 45, 46]) : ScansAt k := by
+theorem paid (k : Nat) (hk : k ∈ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 24, 32, 34, 35, 38, 40, 44, 45, 46]) : ScansAt k := by
   intro i e hr he hm
   obtain ⟨s,path,hx⟩ := refusal_local hr
   rcases hx with hx|⟨hn,hx⟩
@@ -578,6 +580,7 @@ theorem scansAt4 : ScansAt 4 := paid 4 (by decide)
 theorem scansAt5 : ScansAt 5 := paid 5 (by decide)
 theorem scansAt6 : ScansAt 6 := paid 6 (by decide)
 theorem scansAt7 : ScansAt 7 := paid 7 (by decide)
+theorem scansAt24 : ScansAt 24 := paid 24 (by decide)
 theorem scansAt32 : ScansAt 32 := paid 32 (by decide)
 theorem scansAt34 : ScansAt 34 := paid 34 (by decide)
 theorem scansAt35 : ScansAt 35 := paid 35 (by decide)

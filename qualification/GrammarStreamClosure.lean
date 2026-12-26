@@ -34,7 +34,7 @@ inductive StreamPlan : Bool → Bool → SurfPos → SurfPos → Prop where
   | directive {q r f} : SLDirective q r → StreamPlan false true r f → StreamPlan false true q f
   | start {ready allow q r f} : SCDirectivesEnd q r → r.chars.head?.all isBlankBool=true → StreamPlan true false r f → StreamPlan ready allow q f
   | finish {ready allow q r f} : SCDocumentEnd q r → r.chars.head?.all isBlankBool=true → StreamPlan true true r f → StreamPlan ready allow q f
-  | body {allow q r f ev} : TLBareDocument q r ev → GrammarRoute.LocalPlan (RootEnv q) q r → StreamPlan false false r f → StreamPlan true allow q f
+  | body {allow q r f ev} : TLBareDocument q r ev → GrammarRoute.StartPlan (RootEnv q) q r → StreamPlan false false r f → StreamPlan true allow q f
   | forget {allow q f} : StreamPlan false allow q f → StreamPlan true allow q f
 
 lemma add_directives_tail {q r f : SurfPos} {ev : List Event}
@@ -214,7 +214,7 @@ theorem no_route {i : String} {s z : ScannerState} {q f : SurfPos} {ready allow 
     have hw := warrant_at_marker (.root q) route.path hz hf ha
     have hb : AtBoundary i s (RootEnv q) q := ⟨fun o ho => ho.symm ▸ hw,ha,hz⟩
     have doc : DocumentWindow i q r := ⟨hp,ev,hd⟩
-    obtain ⟨_,rt,_,ht,gt,_⟩ := run.go route doc (initial_body ha) hb gate hbase (Nat.le_refl _) (.inl hk) (Nat.le_refl _)
+    obtain ⟨_,rt,_,ht,gt,_⟩ := run.go route doc (initial_body ha) hb gate hbase (Nat.le_refl _) ⟨.inl hk,StreamAdjacent.armed hk⟩ (Nat.le_refl _)
     exact ih rt ht.depth ht.aligned (run.sub.trans hp) gt (by simp) (by simp) hend
 
 theorem classify_clean {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)

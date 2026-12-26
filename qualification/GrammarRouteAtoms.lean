@@ -198,7 +198,7 @@ lemma direct {A : Warrant} {q r : SurfPos} (hl : GLit ':' q r) (hc : colonAt q=t
   all_goals
     intro i s z b e rt doc pos hb gate _ _ hm hend
     have fresh := Entry.fresh hm.1 rt.path ((skipSep_stop (lit_sepStop hl (by decide))).symm.trans hb.aligned) (by cases hl; simp)
-    obtain ⟨_,hs,ht⟩ := rt.next hb.depth (.source doc pos hend hb (.explicitColon hl hc) (.inl ⟨hm.2,key_line (.fresh rfl fresh) hb.depth (.refl _)⟩)) (gate.gate (productive_sepStop (A:=A) (.explicitColon hl hc)))
+    obtain ⟨_,hs,ht⟩ := rt.next hb.depth (.source doc pos hend hb (.explicitColon hl hc) (.inl ⟨hm.2,key_line (.fresh rfl fresh) hb.depth (.refl _),StreamAdjacent.fresh fresh hb.depth (skipSep_stop (lit_sepStop hl (by decide)))⟩)) (gate.gate (productive_sepStop (A:=A) (.explicitColon hl hc)))
     obtain ⟨p,hp,hcorr,hd⟩ := actual_colon_receipt rt.path hb hl hc hs
     have hh := run_effective_direct_colon rt.path hb hp hs hcorr hl hd (Entry.direct hm.1 rt.path hb hl hp hcorr)
     refine ⟨_,ht,advance_body rt.path pos hs,?_,clean_colon hcorr hl hd,scanValue_simpleKeyAllowed hd,lit_place hm.2 hl⟩
@@ -260,12 +260,32 @@ lemma plain_ready {i : String} {s p t : ScannerState}
     rw [surf_of_corr (prefix_input (.step path hs)) hcorr',←hcorr'.col_eq,←htot]
     omega
 
+
+open L4YAML.Tests.Guards.GrammarLicensedKeyProgram
+abbrev StartPlan (A : Warrant) (q r : SurfPos) := Run A A q r .start .ready
+
+lemma start_run {A : Warrant} {q r : SurfPos} (h : LocalPlan A q r) : StartPlan A q r :=
+  ⟨h.sub,fun route doc pos hb gate base sub hm => h.go route doc pos hb gate base sub hm.1⟩
+
+lemma armStart {A : Warrant} {q r : SurfPos} (h : StartPlan A q r) : Run A A q r .armed .ready :=
+  ⟨h.sub,fun route doc pos hb gate base sub hm =>
+    h.go route doc pos hb gate base sub ⟨.inl hm.1,StreamAdjacent.armed hm.1⟩⟩
+
+lemma Run.property {A : Warrant} {q r : SurfPos} (h : SimpleOrdinary q r) (hprop : Property q) :
+    Run A A q r .ready .start := by
+  refine ⟨ordinary_suffix h.source,?_⟩
+  intro i s z b e rt doc pos hb gate _ _ _ hend
+  obtain ⟨_,hs,ht⟩ := rt.next hb.depth (.source doc pos hend hb (.ordinary h.source) (.inr (.inl h.source)))
+    (gate.gate (productive_sepStop (A:=A) (.ordinary h.source)))
+  obtain ⟨ha,hc,hr⟩ := ready_simple rt.path hb h hs
+  exact ⟨_,ht,.inr (advance_body_inside rt.path pos hs),ha,hc,hr,StreamAdjacent.property_step rt.path hb h.source hs hprop⟩
+
 lemma Run.nodePlain {A : Warrant} {o : Owner} {q r f : SurfPos} (ha : A o) (hc : Custody o q)
     (hg : SNsPlainMultiLine o.floor .flowOut q r) (hcomment : SSLComments r f)
-    (hfollow : OwnerFollow o.floor f) : LocalPlan A q r := by
+    (hfollow : OwnerFollow o.floor f) : StartPlan A q r := by
   refine ⟨snsPlainMultiLine_suffix hg,?_⟩
-  intro i s z b e rt doc pos hb gate _ _ _ hend
-  obtain ⟨_,hs,ht⟩ := rt.next hb.depth (.source doc pos hend hb (.nodePlain ha hc hg hcomment hfollow) (.inr (.inr (.inl ⟨_,hg⟩)))) (gate.gate (productive_sepStop (A:=A) (.nodePlain ha hc hg hcomment hfollow)))
+  intro i s z b e rt doc pos hb gate _ _ hm hend
+  obtain ⟨_,hs,ht⟩ := rt.next hb.depth (.source doc pos hend hb (.nodePlain ha hc hg hcomment hfollow) (.inr (.inr (.inl ⟨⟨_,hg⟩,hm.2⟩)))) (gate.gate (productive_sepStop (A:=A) (.nodePlain ha hc hg hcomment hfollow)))
   obtain ⟨p,c,hp,hcorr,hh⟩ := productive_native_landing rt.path hb (.nodePlain ha hc hg hcomment hfollow) hs
   have hq := (skipSep_stop (plain_multi_sepStop hg)).symm.trans hb.aligned
   have hfree := body_free rt.path doc pos hp hcorr hq (plain_multi_strict hg) hend

@@ -1,4 +1,5 @@
-import StreamMarker
+import StreamAdjacent
+open L4YAML.Tests.Guards.StreamAdjacent (Before before_trivia)
 open L4YAML L4YAML.Surface L4YAML.Scanner L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
@@ -26,7 +27,7 @@ lemma key_line {s : ScannerState} {key q : SurfPos} (hm : KeyMode s key q) (hz :
   intro p hp hc
   exact reservation_line_of_oneLine (mode_prepare hm hz hp hc hl).line hc hl.suffix.length_le hl.keyLine
 
-def Place (s : ScannerState) (b q r : SurfPos) := (Within b q ∧ KeyLine s q) ∨ Ordinary q r ∨ (∃ n, SNsPlainMultiLine n .flowOut q r) ∨ q.chars.head?≠some ':'
+def Place (s : ScannerState) (b q r : SurfPos) := (Within b q ∧ KeyLine s q ∧ Before s q) ∨ Ordinary q r ∨ ((∃ n, SNsPlainMultiLine n .flowOut q r) ∧ Before s q) ∨ q.chars.head?≠some ':'
 
 lemma transport {b q r : SurfPos} (h : Within b q) (he : q.col+q.chars.length=r.col+r.chars.length) : Within b r := by
   unfold Within at *; rwa [←he]
@@ -91,7 +92,7 @@ lemma key_gate {s : ScannerState} {q r f : SurfPos} (h : Clean s q) (hk : KeyPro
   | cons _ _ _ hh _ ih =>
     cases hh with
     | trivia _ hs _ => exact ih (h.step hs) hl
-    | ordinary ho _ => exact h.gate (ordinary_sepStop ho)
+    | ordinary ho _ _ => exact h.gate (ordinary_sepStop ho)
     | plain hg _ => exact h.gate (plain_one_sepStop hg)
 
 lemma clean_colon {p t : ScannerState} {q r : SurfPos} (hc : ScannerSurfCorr p q)
@@ -131,9 +132,10 @@ lemma Route.next {i : String} {s z : ScannerState} (h : Route i s z) (hz : s.flo
   | cons hs hr => exact ⟨_,hs,.step path hs,hr,stop,bad⟩
 
 inductive Mode where
-  | ready | entry | armed
+  | ready | entry | armed | start
 
 def Needs (m : Mode) (b : SurfPos) (i : String) (s : ScannerState) (q : SurfPos) := match m with
+  | .start => Ready i s q ∧ Before s q
   | .ready => Ready i s q
   | .entry => Entry i s q ∧ Within b q
   | .armed => s.simpleKeyAllowed=true ∧ Within b q
@@ -200,9 +202,9 @@ lemma compactIndent {A : Warrant} {n : Nat} {q r : SurfPos} (hi : SIndent n q r)
   ⟨sIndent_suffix hi,fun route _ pos hb gate _ _ hm _ => ⟨_,route,pos,hb.trivia (sindent_skip hi),gate.step (indShape hi),.inl hm.1,transport hm.2 (by rw [sindent_col hi,sindent_length hi]; omega)⟩⟩
 
 inductive PairCut (i : String) (s : ScannerState) (A : Warrant) (key colon : SurfPos) : Prop where
-  | keyAt {q} : AtBoundary i s A q → Gate s → KeyMode s key q → LineSpan key q → KeyProgram q colon → PairCut i s A key colon
+  | keyAt {q} : AtBoundary i s A q → Gate s → Before s q → KeyMode s key q → LineSpan key q → KeyProgram q colon → PairCut i s A key colon
   | flowAt {r} : CollectionCut i s r → NativeEnv i s A → Parked s 0 key → LineSpan key r →
-      KeyProgram r colon → PairCut i s A key colon
+      KeyFollow r → KeyProgram r colon → PairCut i s A key colon
 
 theorem step_pair {i : String} {s t : ScannerState} {b e : SurfPos} {A : Warrant}
     {key q colon after : SurfPos} {ev : List Event}
@@ -223,13 +225,19 @@ theorem step_pair {i : String} {s t : ScannerState} {b e : SurfPos} {A : Warrant
     have hmode := mode_trivia hm (boundary_same_skip hb hba) hkey haStop
     have hrl := Nat.le_trans (Nat.le_trans htaille hclen) (key_suffix hrest).length_le
     cases hprod with
-    | ordinary ho hsp =>
+    | ordinary ho hsp last =>
       rcases ordinary_cases ho with ho|ho
       · obtain ⟨ha,hh⟩ := run_key_simple path hba hmode hlin hsp ho hs
         obtain ⟨_,_,_,_,_,ht,_,_⟩ := simple_ordinary_receipt path hba ho hs
-        exact .inr (.keyAt ha (key_gate (clean_corr ht) hrest hl) (.held hh) (hlin.trans hsp) hrest)
+        have pre : Before t r := last.elim (StreamAdjacent.property_step path hba ho.source hs) (fun h => StreamAdjacent.follow h ha.depth)
+        exact .inr (.keyAt ha (key_gate (clean_corr ht) hrest hl) pre (.held hh) (hlin.trans hsp) hrest)
       · obtain ⟨hcut,henv,hpark⟩ := enter_key_collection path hba hmode hlin ho hs
-        exact .inr (.flowAt hcut henv hpark (hlin.trans hsp) hrest)
+        have hf : KeyFollow r := by
+          rcases last with h|h
+          · have he := ho.head_strict.1
+            unfold Property at h; rcases he with he|he <;> simp [he] at h
+          · exact h
+        exact .inr (.flowAt hcut henv hpark (hlin.trans hsp) hf hrest)
     | plain hg hf =>
       obtain ⟨p,c,hp,hcorr,hh⟩ := productive_native_landing path hba (.keyPlain hg hf) hs
       have hqa : a=skipSep (surf i s) := haStop.symm.trans hba.aligned
@@ -239,7 +247,7 @@ theorem step_pair {i : String} {s t : ScannerState} {b e : SurfPos} {A : Warrant
       have hflow := ad_noflow (native_outside hba.depth hp)
       obtain ⟨land,hw,hct⟩ := GrammarBlockPlainReplay.exact_plain_endpoint hflow (ad_corr hcorr) hfree (plain_one_strict hg) hscan (.key hg hf)
       have hg' := clean_white path hp hs hcorr (snsPlainOneLine_suffix hg) hct hw
-      exact .inr (.keyAt ha (key_gate hg' hrest hl) (.held hh) (hlin.trans (plain_one hg)) hrest)
+      exact .inr (.keyAt ha (key_gate hg' hrest hl) (StreamAdjacent.follow hf ha.depth) (.held hh) (hlin.trans (plain_one hg)) hrest)
 
 lemma finish_pair {i : String} {s z : ScannerState} {A : Warrant} {key colon after b e : SurfPos} {ev : List Event}
     (route : Route i s z) (doc : DocumentWindow i b e) (pos : InBody i s b)
@@ -251,16 +259,16 @@ lemma finish_pair {i : String} {s z : ScannerState} {A : Warrant} {key colon aft
   induction rest with
   | nil =>
     cases h with
-    | keyAt hb gate mode hl' hp =>
+    | keyAt hb gate pre mode hl' hp =>
       apply False.elim
       refine bad hb.depth ?_ gate
       rcases key_next hp hb hl' with ⟨hbc,hline⟩|⟨_,_,ha,hspan,hp,ht⟩
       · have hmode := mode_trivia mode (boundary_same_skip hb hbc) (key_start_stop hk) (skipSep_stop (lit_sepStop hl (by decide)))
-        exact .source doc pos hend hbc (.explicitColon hl hc) (.inl ⟨transport hw (span_total hline),key_line hmode hb.depth hline⟩)
+        exact .source doc pos hend hbc (.explicitColon hl hc) (.inl ⟨transport hw (span_total hline),key_line hmode hb.depth hline,before_trivia pre (boundary_same_skip hb hbc)⟩)
       · have hmode := mode_trivia mode (boundary_same_skip hb ha) (key_start_stop hk) (skipSep_stop (productive_sepStop (KeyProductive.source (A:=A) hp)))
         exact .source doc pos (Nat.le_trans (Nat.le_trans hend (glit_suffix hl).length_le)
-          (key_suffix ht).length_le) ha (KeyProductive.source hp) (.inl ⟨transport hw (span_total hspan),key_line hmode hb.depth hspan⟩)
-    | flowAt h _ _ _ hp =>
+          (key_suffix ht).length_le) ha (KeyProductive.source hp) (.inl ⟨transport hw (span_total hspan),key_line hmode hb.depth hspan,before_trivia pre (boundary_same_skip hb ha)⟩)
+    | flowAt h _ _ _ _ hp =>
       have hf : _ := collection_depth path h
       exact (stop ⟨_,_,_,doc,hi (by simp [ScannerState.inFlow]; omega),
         Nat.le_trans (Nat.le_trans hend (glit_suffix hl).length_le) (key_suffix hp).length_le,h⟩).elim
@@ -268,15 +276,15 @@ lemma finish_pair {i : String} {s z : ScannerState} {A : Warrant} {key colon aft
     have ht := advance_body_inside path pos hs
     refine Or.elim (a:=AtBoundary i u (add A (.implicitValue key colon)) after ∧ Clean u after ∧ u.simpleKeyAllowed=true) (b:=PairCut i u A key colon) ?_ ?_ ?_
     · cases h with
-      | keyAt hb _ hm hline hp => exact step_pair path doc pos hk hc hl hb hm hline hp hend hs
-      | flowAt h he hpark hline hp =>
+      | keyAt hb _ _ hm hline hp => exact step_pair path doc pos hk hc hl hb hm hline hp hend hs
+      | flowAt h he hpark hline hfoll hp =>
         have hf : s.inFlow=true := by have := collection_depth path h; simp [ScannerState.inFlow]; omega
         have hlen := Nat.le_trans (Nat.le_trans hend (glit_suffix hl).length_le) (key_suffix hp).length_le
         right
         rcases step_key_collection path h he hpark hline doc (hi hf) hlen hs with ⟨hb,hh⟩|⟨h',he',hp'⟩
         · have hcorr := collection_close_corr path h doc (hi hf) hlen hs hb.depth
-          exact .keyAt hb (key_gate (clean_corr hcorr) hp hl) (.held hh) hline hp
-        · exact .flowAt h' he' hp' hline hp
+          exact .keyAt hb (key_gate (clean_corr hcorr) hp hl) (StreamAdjacent.follow hfoll hb.depth) (.held hh) hline hp
+        · exact .flowAt h' he' hp' hline hfoll hp
     · exact fun ⟨hb,hg,ha⟩ => ⟨_,⟨.step path hs,hr,stop,bad⟩,.inr ht,hb,hg,ha,lit_place (transport hw (span_total (implicit_key_line hk))) hl⟩
     · exact fun h' => ih (.inr ht) h' (fun _ => ht) (.step path hs) stop bad
 
@@ -290,7 +298,7 @@ lemma Run.implicitPair {A : Warrant} {key colon after : SurfPos} {ev : List Even
     simpa using hh
   have hf := Entry.fresh hm.1 route.path ((key_start_stop hk).symm.trans hb.aligned) hh
   exact finish_pair route doc pos hk hc hl hm.2 hend
-    (.keyAt hb (fun hp => Classical.byContradiction (fun hn => hh (gate hp hn).1)) (.fresh rfl hf) (.refl _) (original_key_program hk hc))
+    (.keyAt hb (fun hp => Classical.byContradiction (fun hn => hh (gate hp hn).1)) (StreamAdjacent.fresh hf hb.depth (key_start_stop hk)) (.fresh rfl hf) (.refl _) (original_key_program hk hc))
     (by simp [ScannerState.inFlow,hb.depth])
 
 #print axioms Run.implicitPair
