@@ -14,6 +14,12 @@ structure Origin where
   start : SurfPos
   colon : SurfPos
 
+/-- Actual implicit key starters, preserving the grammar's guarded plain
+first-character rule, not just its first byte. -/
+def KeyHead (s : SurfPos) : Prop :=
+  s.chars.head? = some '*' ∨ s.chars.head? = some '&' ∨ s.chars.head? = some '!' ∨
+  ∃ c, FlowCtx c ∧ ContentHead c s
+
 inductive Tape : SurfPos → SurfPos → List Bool → List Bool → Role → Role →
     List Bool → List Bool → List Origin → Nat → Prop where
   | nil {s stack r ps floor} (hf : floor ≤ stack.length := by simp) : Tape s s stack stack r r ps ps [] floor
@@ -23,7 +29,7 @@ inductive Tape : SurfPos → SurfPos → List Bool → List Bool → Role → Ro
       Tape s m a b r u ps qs live floor → Tape m f b c u v qs rs [] floor → Tape s f a c r v ps rs live floor
   | pending {origin k f : SurfPos} {owner : List Bool} {u v w : Role}
       {ps qs rs : List Bool} {floor : Nat} :
-      u = .fresh → owner ≠ [] → skipSep origin = origin → k.chars <:+ origin.chars → KeyOneLine origin k → GLit ':' k f →
+      u = .fresh → owner ≠ [] → KeyHead origin → skipSep origin = origin → k.chars <:+ origin.chars → KeyOneLine origin k → GLit ':' k f →
       Tape origin k owner owner u v ps qs [] owner.length →
       Tape k f owner owner v w qs rs [] owner.length →
       (hf : floor ≤ owner.length := by simp) → Tape origin f owner owner u w ps rs [] floor
@@ -40,7 +46,7 @@ lemma Tape.lower {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {ls : List
   | nil h => exact .nil (Nat.le_trans hf h)
   | atom h ha hb => exact .atom h (Nat.le_trans hf ha) (Nat.le_trans hf hb)
   | append _ _ ih1 ih2 => exact .append (ih1 hf) (ih2 hf)
-  | pending hrole hne h1 h2 h3 h4 hl hr hfloor _ _ => exact .pending hrole hne h1 h2 h3 h4 hl hr (Nat.le_trans hf hfloor)
+  | pending hrole hne hkey h1 h2 h3 h4 hl hr hfloor _ _ => exact .pending hrole hne hkey h1 h2 h3 h4 hl hr (Nat.le_trans hf hfloor)
   | started hne h1 h2 h3 h4 hl hr hfloor _ _ => exact .started hne h1 h2 h3 h4 hl hr (Nat.le_trans hf hfloor)
 
 lemma Tape.bounds {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {ls : List Origin} {floor : Nat}
@@ -49,7 +55,7 @@ lemma Tape.bounds {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {ls : Lis
   | nil h => exact ⟨h,h⟩
   | atom _ ha hb => exact ⟨ha,hb⟩
   | append _ _ ih1 ih2 => exact ⟨ih1.1,ih2.2⟩
-  | pending _ _ _ _ _ _ _ _ hf _ _ => exact ⟨hf,hf⟩
+  | pending _ _ _ _ _ _ _ _ _ hf _ _ => exact ⟨hf,hf⟩
   | started _ _ _ _ _ _ _ hf ih _ => exact ⟨Nat.le_trans hf ih.1,hf⟩
 
 /-- The source proof imposes each live owner's depth as a lower bound on
@@ -62,7 +68,7 @@ theorem Tape.live_bounds {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {l
   | nil _ => simp
   | atom _ _ _ => simp
   | append _ _ ih1 _ => exact ih1
-  | pending _ _ _ _ _ _ _ _ _ _ _ => simp
+  | pending _ _ _ _ _ _ _ _ _ _ _ _ => simp
   | @started origin s k f a b u v w ps qs rs live floor hne hhead hspan hline hcol hl hr hfloor ih1 ih2 =>
     intro n hn
     rcases List.mem_cons.mp hn with rfl | hn
@@ -98,7 +104,7 @@ lemma seq {mode : Bool} {e₁ e₂ : Effect} {P Q R : Demand} {s m f : SurfPos}
 the exact original key-start witness; no scanner result is used. -/
 lemma seqKeySpan {P : Demand} {s k m : SurfPos}
     (h : Balanced true .quiet .fresh P s k)
-    (hhead : skipSep s = s) (hspan : k.chars <:+ s.chars) (hl : KeyOneLine s k) (hcol : GLit ':' k m)
+    (hkey : KeyHead s) (hhead : skipSep s = s) (hspan : k.chars <:+ s.chars) (hl : KeyOneLine s k) (hcol : GLit ':' k m)
     (h' : Balanced true .colon P .mid k m) : Balanced true .colon .fresh .mid s m := by
   intro stack hm before hb p ps hp
   obtain ⟨u,q,ht,hu,hq⟩ := h stack hm before hb p ps trivial
@@ -107,7 +113,7 @@ lemma seqKeySpan {P : Demand} {s k m : SurfPos}
   obtain ⟨v,r,ht',hv,hr⟩ := h' stack hm u hu p ps hp
   have hb' : before = .fresh := by simpa [Can] using hb
   have hn : stack ≠ [] := by intro hz; simp [hz] at hm
-  exact ⟨v,r,.pending hb' hn hhead hspan hl hcol ht ht',hv,hr⟩
+  exact ⟨v,r,.pending hb' hn hkey hhead hspan hl hcol ht ht',hv,hr⟩
 
 lemma entryify {mode : Bool} {e : Effect} {P Q : Demand} {s m : SurfPos}
     (h : Balanced mode e P Q s m) (he : Domain e false := by simp [Domain,comp]) :

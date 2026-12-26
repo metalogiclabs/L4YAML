@@ -1,6 +1,7 @@
 import GrammarTrackedSpanGrammar
 import GrammarOriginLedger
 open L4YAML L4YAML.Surface
+open L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf
 open L4YAML.Tests.Guards.GrammarTrackedSpanTape
 open L4YAML.Tests.Guards.GrammarRoleTape (Role)
@@ -12,7 +13,7 @@ namespace L4YAML.Tests.Guards.GrammarTrackedSpanCut
 and current collection depth, or discharge an origin at its own colon.
 All other live origins remain in the remaining derivation. -/
 def Delta (depth : Nat) (q : SurfPos) (role : Role) (before after : List Origin) : Prop :=
-  (∀ n ∈ after, n ∈ before ∨ (n.depth = depth ∧ n.start = q ∧ role = .fresh)) ∧
+  (∀ n ∈ after, n ∈ before ∨ (n.depth = depth ∧ n.start = q ∧ role = .fresh ∧ KeyHead q)) ∧
   (∀ n ∈ before, n ∈ after ∨ (n.depth = depth ∧ n.colon = q))
 
 lemma Delta.same (d : Nat) (q : SurfPos) (role : Role) (xs : List Origin) : Delta d q role xs xs :=
@@ -28,11 +29,11 @@ lemma Delta.keep {d q role xs ys} (h : Delta d q role xs ys) (n : Origin) : Delt
     · exact .inl (by simp [h])
     · exact .inr h
 lemma Delta.start {d q role ys} (h : Delta d q role [] ys) (n : Origin)
-    (hd : n.depth=d) (hq : n.start=q) (hr : role = .fresh) : Delta d q role [] (n::ys) := by
+    (hd : n.depth=d) (hq : n.start=q) (hr : role = .fresh) (hh : KeyHead q) : Delta d q role [] (n::ys) := by
   refine ⟨?_,fun _ h => by simp at h⟩
   intro x hx
   rcases List.mem_cons.mp hx with rfl | hx
-  · exact .inr ⟨hd,hq,hr⟩
+  · exact .inr ⟨hd,hq,hr,hh⟩
   · exact h.1 x hx
 lemma Delta.finish {d q role ys} (h : Delta d q role [] ys) (n : Origin)
     (hd : n.depth=d) (hq : n.colon=q) : Delta d q role [n] ys := by
@@ -76,7 +77,7 @@ theorem next {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {live : List O
       · rw [←hskip] at hn hf hd
         exact .inr ⟨r,k,x,y,rs,ls,hsync.trans hrel,hn,hf,ht,hd⟩
     · exact .inr ⟨r,k,x,y,rs,ls,hrel,hn,hf,.append ht hr,hd⟩
-  | @pending origin k f owner u v w ps qs rs floor hrole hne hhead hspan hline hcol hl hr hfloor ih1 ih2 =>
+  | @pending origin k f owner u v w ps qs rs floor hrole hne hkey hhead hspan hline hcol hl hr hfloor ih1 ih2 =>
     rcases ih1 with ⟨_,rfl,hsync,hskip,_⟩ | ⟨r,d,x,y,ts,ls,hrel,hn,hf,ht,hd⟩
     · rcases ih2 with ⟨_,_,_,hh,_⟩ | ⟨r,d,x,y,ts,ls,hrel,hn,hf,ht,hd⟩
       · exact False.elim (colon_not_idle hcol hh)
@@ -84,7 +85,7 @@ theorem next {s f : SurfPos} {a b ps qs : List Bool} {u v : Role} {live : List O
         exact .inr ⟨r,d,x,y,ts,ls,hsync.trans hrel,hn,hf,ht.lower hfloor,hd⟩
     · let n : Origin := ⟨owner.length,origin,k⟩
       exact .inr ⟨r,d,x,y,ts,n::ls,hrel,hn,hf,.started hne hhead hspan hline hcol ht hr hfloor,
-        Delta.start hd n rfl hhead.symm ((hrel.resolve_left hne).symm.trans hrole)⟩
+        Delta.start hd n rfl hhead.symm ((hrel.resolve_left hne).symm.trans hrole) (hhead.symm ▸ hkey)⟩
   | @started origin s k f a b u v w ps qs rs live floor hne hhead hspan hline hcol hl hr hfloor ih1 ih2 =>
     rcases ih1 with ⟨rfl,rfl,hsync,hskip,rfl⟩ | ⟨r,d,x,y,ts,ls,hrel,hn,hf,ht,hd⟩
     · rcases ih2 with ⟨_,_,_,hh,_⟩ | ⟨r,d,x,y,ts,ls,hrel,hn,hf,ht,hd⟩
@@ -120,6 +121,60 @@ theorem no_live_at_close {s f r q : SurfPos} {a b k ps qs rs : List Bool} {u v x
   have hbound := (ht.live_bounds n hkeep).2.2.1
   omega
 
+/-- Actual original implicit key heads rule out scanner indicator dispatch
+at a fresh key start. They may start with ':' or '?' only as plain text. -/
+lemma key_head_no_question {q : SurfPos} (h : KeyHead q)
+    (hc : q.chars.head? = some '?') (hb : q.chars[1]?.all L4YAML.CharPredicates.isBlankBool = true) : False := by
+  obtain ⟨chars,col⟩ := q
+  cases chars with
+  | nil => simp at hc
+  | cons c rest =>
+    simp at hc; subst c
+    simp [KeyHead] at h
+    obtain ⟨ctx,hctx,h⟩ := h
+    simp only [ContentHead] at h
+    rcases h with ⟨_,hi⟩ | ⟨_,nx,r,rfl,hs⟩ | h | h | h | h
+    · exact hi (by decide)
+    · simp at hb
+      exact L4YAML.Proofs.StructureProduction.blank_to_not_nsChar hb (plainSafe_nsChar hs)
+    all_goals simp at h
+
+lemma key_head_no_colon {q : SurfPos} (h : KeyHead q)
+    (hc : q.chars.head? = some ':')
+    (hb : L4YAML.Tests.Guards.GrammarAlignedEntryPhase.SourceColonFollower q) : False := by
+  obtain ⟨chars,col⟩ := q
+  cases chars with
+  | nil => simp at hc
+  | cons c rest =>
+    simp at hc; subst c
+    simp [KeyHead] at h
+    obtain ⟨ctx,hctx,h⟩ := h
+    simp only [ContentHead] at h
+    rcases h with ⟨_,hi⟩ | ⟨_,nx,r,rfl,hs⟩ | h | h | h | h
+    · exact hi (by decide)
+    · simp [L4YAML.Tests.Guards.GrammarAlignedEntryPhase.SourceColonFollower] at hb
+      rcases hb with hb | hb
+      · exact L4YAML.Proofs.StructureProduction.blank_to_not_nsChar hb (plainSafe_nsChar hs)
+      · exact plainSafe_flow hctx hs ((isFlowIndicator_iff nx).mp hb)
+    all_goals simp at h
+
+lemma key_head_no_comma {q : SurfPos} (h : KeyHead q) (hc : q.chars.head? = some ',') : False := by
+  rcases h with he | he | he | ⟨ctx,_,he⟩
+  all_goals try simp [hc] at he
+  obtain ⟨ch,rest,col,rfl,_,_,_,hneq,_,_,_,_,_⟩ := contentHead_facts he
+  simp at hc
+  exact hneq hc
+
+lemma no_new_at_indicator {d q role ls ts} (hd : Delta d q role ls ts)
+    (h : ¬ KeyHead q) : ∀ n ∈ ts, n ∈ ls := by
+  intro n hn
+  rcases hd.1 n hn with he | ⟨_,_,_,he⟩
+  · exact he
+  · exact False.elim (h he)
+
+#print axioms key_head_no_question
+#print axioms key_head_no_colon
+#print axioms key_head_no_comma
 #print axioms retained_at_noncolon
 #print axioms no_live_at_close
 #print axioms next
