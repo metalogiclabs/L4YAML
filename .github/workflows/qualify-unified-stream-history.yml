@@ -4,7 +4,6 @@ on:
     branches: [proof/qualified-joint-prefix]
 permissions:
   contents: read
-  actions: read
 jobs:
   qualify:
     runs-on: ubuntu-latest
@@ -13,13 +12,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
-        with:
-          run-id: 51975121204
-          github-token: ${{ github.token }}
-          name: unified-stream-history
-          path: /tmp/previous-lean
-      - run: head -70 /tmp/previous-lean/JointPrefix.log
       - name: Pin source and apply exact candidate patches
         run: |
           set -euo pipefail
