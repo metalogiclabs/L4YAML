@@ -139,6 +139,99 @@ theorem alias_guard_of_source_event {i : String} {s p : ScannerState} {q r : Sur
   have hn := (halign name).mp ha
   simpa [Array.any_eq_true,Array.mem_iff_getElem] using hn
 
+/-- Only inclusion is needed for absence of a false alias refusal. A
+source reset may precede the physical document marker (e.g. directives),
+so demanding equality at every intermediate cursor would be too strong. -/
+def AnchorsCovered (env : Env) (s : ScannerState) : Prop :=
+  ∀ a, a∈env.anchors → a∈s.definedAnchors.toList
+
+lemma covered_seed (s : ScannerState) : AnchorsCovered ({} : Env) s := by
+  simp [AnchorsCovered]
+
+lemma covered_reset (env : Env) (s : ScannerState) : AnchorsCovered env.reset s := by
+  simp [AnchorsCovered,Env.reset]
+
+lemma covered_push {env : Env} {s t : ScannerState} {name : String}
+    (h : AnchorsCovered env s) (hp : t.definedAnchors=s.definedAnchors.push name) :
+    AnchorsCovered {env with anchors := name :: env.anchors} t := by
+  intro a ha
+  rw [hp]
+  simp only [Array.toList_push,List.mem_append,List.mem_singleton]
+  rcases List.mem_cons.mp ha with rfl|ha
+  · exact .inr rfl
+  · exact .inl (h _ ha)
+
+lemma covered_quiet {env : Env} {s t : ScannerState}
+    (h : AnchorsCovered env s) (hp : t.definedAnchors=s.definedAnchors) :
+    AnchorsCovered env t := by
+  intro a ha
+  rw [hp]
+  exact h _ ha
+
+/-- Weakest direction of source/native anchor transport needed at the
+actual alias gate. No hypothesis about unobservable register order or
+exact equality of the two representations is necessary. -/
+theorem alias_guard_of_covered_source {s p : ScannerState} {q r : SurfPos}
+    {name : String} {env : Env} {rest : List Event}
+    (hp : scanNextToken_preprocess s=.ok (some (p,'*')))
+    (hc : ScannerSurfCorr p q) (h : TCNsAliasNode q r [.useAlias name])
+    (hwf : WellFormedFrom env (.useAlias name :: rest))
+    (halign : AnchorsCovered env s) :
+    (adOf p).definedAnchors.any (· == nativeName (adOf p))=true := by
+  have hcorr := L4YAML.Proofs.StreamAccum.corr_of_allowDirectives_update hc
+  have he := (name_alias_event hcorr h.1).1
+  have hname : nativeName (adOf p)=name := by rw [←h.2] at he; exact (Event.useAlias.inj (List.cons.inj he).1).symm
+  have ha : name∈env.anchors := hwf.1
+  rw [prepared_anchors hp,hname]
+  have hn := halign name ha
+  simpa [Array.any_eq_true,Array.mem_iff_getElem] using hn
+
+/-- The deterministic environment update of the independent trace,
+separate from its checked well-formedness predicate. -/
+def advanceEnv (env : Env) : Event → Env
+  | .beginDocument | .endDocument => env.reset
+  | .defineAnchor name => {env with anchors := name :: env.anchors}
+  | .declareTag handle => {env with tagHandles := handle :: env.tagHandles}
+  | _ => env
+
+lemma wf_tail {env : Env} {before after : List Event}
+    (hw : WellFormedFrom env (before++after)) :
+    WellFormedFrom (before.foldl advanceEnv env) after := by
+  induction before generalizing env with
+  | nil => exact hw
+  | cons e rest ih =>
+    apply ih
+    cases e <;> simp only [List.cons_append,WellFormedFrom,advanceEnv] at hw ⊢
+    all_goals first | exact hw | exact hw.2
+
+lemma covered_virtual {env : Env} {s : ScannerState} {ev : List Event}
+    (h : AnchorsCovered env s) (hv : Virtual ev) :
+    AnchorsCovered (ev.foldl advanceEnv env) s := by
+  induction ev generalizing env with
+  | nil => exact h
+  | cons e rest ih =>
+    have he := hv e (by simp)
+    subst e
+    exact ih (env:=env.reset) (covered_reset env s) (fun e he => hv e (by simp [he]))
+
+/-- Exact synchronization of a successful native content anchor with its
+source grammar event: the collector name and semantic definition agree. -/
+lemma covered_source_anchor {s p t : ScannerState} {q r : SurfPos} {env : Env}
+    {ev : List Event}
+    (hp : scanNextToken_preprocess s=.ok (some (p,'&')))
+    (hc : ScannerSurfCorr p q) (h : TCNsAnchorProperty q r ev)
+    (hd : ContentStep p t '&') (ha : AnchorsCovered env s) :
+    AnchorsCovered (ev.foldl advanceEnv env) t := by
+  have hcorr := L4YAML.Proofs.StreamAccum.corr_of_allowDirectives_update hc
+  have he := (name_anchor_event hcorr h.1).1
+  rw [h.2,he]
+  exact covered_push ha ((dispatch_amp_exact (adOf p) t hd.2.2).trans
+    (congrArg (fun arr => arr.push (nativeName (adOf p))) (prepared_anchors hp)))
+
+#print axioms covered_source_anchor
+#print axioms wf_tail
+#print axioms covered_virtual
+#print axioms alias_guard_of_covered_source
 #print axioms name_alias_event
 #print axioms name_anchor_event
 #print axioms anchor_step_exact
