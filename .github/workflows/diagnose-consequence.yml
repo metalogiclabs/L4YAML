@@ -1,0 +1,22 @@
+name: Read Lean errors from previous qualification
+on:
+  push:
+    branches: [proof/joint-diagnostics-20261227]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 51976128975
+          github-token: ${{ github.token }}
+          name: unified-stream-history
+          path: /tmp/previous-lean
+      - run: grep -A20 error /tmp/previous-lean/ConsequenceFinalSeven.log
