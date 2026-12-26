@@ -134,7 +134,8 @@ theorem plan_source_indicator {i : String} {s : ScannerState} {q r : SurfPos} {n
       · exact .inl (by unfold SourceColonFollower at h; rwa [peekAt_of_corr hcorr])
       · exact .inr h
     · exact .inr (.inr ⟨rfl,by rwa [peekAt_of_corr hcorr]⟩)
-  exact accept_indicators_from_layout path hOwn hLayout hf hp hkind
+  obtain ⟨t,hr,_,ho⟩ := accept_indicators_from_layout path hOwn hLayout hf hp hkind
+  exact ⟨t,hr,ho⟩
 
 #print axioms plan_source_indicator
 #print axioms final_preprocess_from_source

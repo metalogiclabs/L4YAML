@@ -609,7 +609,8 @@ theorem exact_layout_indicator {i : String} {s : ScannerState} {c : Char}
       · exact .inl (by unfold L4YAML.Tests.Guards.GrammarAlignedEntryPhase.SourceColonFollower at h; rwa [peekAt_of_corr hcorr])
       · exact .inr h
     · exact .inr (.inr ⟨rfl,by rwa [peekAt_of_corr hcorr]⟩)
-  exact accept_indicators_from_layout path hOwn (ExactLayoutCut.erase hLayout) hf hp hkind
+  obtain ⟨t,hr,_,ho⟩ := accept_indicators_from_layout path hOwn (ExactLayoutCut.erase hLayout) hf hp hkind
+  exact ⟨t,hr,ho⟩
 
 #print axioms exact_layout_indicator
 #print axioms exact_key_sequence_layout

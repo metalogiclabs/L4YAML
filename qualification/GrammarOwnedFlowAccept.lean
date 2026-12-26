@@ -19,7 +19,7 @@ open L4YAML.Tests.Guards.GrammarTrackedSpanTape (Origin QuietAt)
 open L4YAML.Tests.Guards.GrammarOwnedColonTape
 open L4YAML.Tests.Guards.GrammarExplicitSpanCut
 open L4YAML.Tests.Guards.GrammarExplicitOriginAlignment
-open L4YAML.Tests.Guards.GrammarOwnedCut (OwnedCut)
+open L4YAML.Tests.Guards.GrammarOwnedCut (OwnedCut NativeLiteralReceipt)
 open L4YAML.Tests.Guards.GrammarTrackedFlowAccept (aligned_piece)
 open L4YAML.Tests.Guards.GrammarTrackedSpanCut
 open L4YAML.Tests.Guards.GrammarOwnedFlowSeek (seek)
@@ -39,12 +39,16 @@ open L4YAML.Tests.Guards.RefusalLocal
 namespace L4YAML.Tests.Guards.GrammarOwnedFlowAccept
 
 open L4YAML.Tests.Guards.GrammarDualFlowAccept (aligned_explicit_piece)
+private lemma piece_literal {c : Char} {q r : SurfPos} {a b : List Bool} {u v : Role}
+    (h : L4YAML.Tests.Guards.GrammarRoleFlowSeek.Piece c q r a b u v) : GLit c q r := by
+  cases h <;> assumption
+
 theorem accept_owned_flow_cut {i : String} {s p : ScannerState} {c : Char}
     (path : ScanPrefix i s) (ht : OwnedCut i s)
     (hp : scanNextToken_preprocess s = .ok (some (p,c))) (hf : FlowChar c)
     (hg : LandingGuards s p) (hstruct : scanNextToken_dispatchStructural p c = .ok none)
     (hcontent : ContentGuards p) :
-    ∃ t, Recipe s (some t) ∧ OwnedCut i t := by
+    ∃ t, Recipe s (some t) ∧ NativeLiteralReceipt p t c ∧ OwnedCut i t := by
   obtain ⟨q,col,u,v,ps,live,ex,ks,o,hq,hrole,hTape,hphase,hAlign,hExplicit,hreal,hfresh⟩ := ht
   obtain ⟨sp,hs⟩ := corr_of_prefix path
   obtain ⟨landing,hcl,hskip⟩ := land_skip hs hp
@@ -116,7 +120,11 @@ theorem accept_owned_flow_cut {i : String} {s p : ScannerState} {c : Char}
       (fun n hn => (hTape.erase.explicit_bounds n hn).2.2.1)
       (fun n hn => ⟨(hrest.erase.explicit_bounds n hn).2.1,(hrest.erase.explicit_bounds n hn).2.2.1⟩)
       hex henotes hd
-    refine ⟨t,hrecipe,r,col,y,v,qs,nextLive,nextEx,ks',o',?_,Or.inr htrole,?_,htsync,ha',hex',fun _ => htreal,?_⟩
+    refine ⟨t,hrecipe,?_,r,col,y,v,qs,nextLive,nextEx,ks',o',?_,Or.inr htrole,?_,htsync,ha',hex',fun _ => htreal,?_⟩
+    · have hl : GLit c landing r := piece_literal hpiece.erase
+      have hi := L4YAML.Proofs.FlowIndentStable.dispatchFlowIndicators_preserves_indents hd
+      have had : (adOf p).indents=p.indents := by unfold adOf; split <;> rfl
+      exact ⟨landing,r,hcl,hl,htcorr,hi.trans had⟩
     · rw [surf_of_corr (prefix_input (.step path hrecipe.run)) htcorr]
     · rw [htstack]
       exact hrest

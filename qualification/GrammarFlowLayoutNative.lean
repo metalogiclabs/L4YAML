@@ -48,7 +48,7 @@ along the full prefix, not to prove each of seven dispatch branches again. -/
 theorem accept_indicators_from_layout {i : String} {s p : ScannerState} {c : Char}
     (path : ScanPrefix i s) (hOwn : OwnedCut i s) (hLayout : LayoutCut i s)
     (hf : s.inFlow=true) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
-    (hi : Indicator s p c) : ∃ t, Recipe s (some t) ∧ OwnedCut i t := by
+    (hi : Indicator s p c) : ∃ t, Recipe s (some t) ∧ NativeLiteralReceipt p t c ∧ OwnedCut i t := by
   have hh : c ≠ '#' := by
     rcases hi with hc | ⟨rfl,_⟩ | ⟨rfl,_⟩
     · rcases hc with rfl|rfl|rfl|rfl|rfl <;> decide

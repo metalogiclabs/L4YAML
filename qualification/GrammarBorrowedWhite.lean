@@ -289,9 +289,91 @@ theorem borrowed_layout_indicator {i : String} {s : ScannerState} {c : Char}
       · exact .inl (by unfold L4YAML.Tests.Guards.GrammarAlignedEntryPhase.SourceColonFollower at h; rwa [peekAt_of_corr hcorr])
       · exact .inr h
     · exact .inr (.inr ⟨rfl,by rwa [peekAt_of_corr hcorr]⟩)
-  exact accept_indicators_from_layout path hOwn (BorrowedLayoutCut.erase hLayout) hf hp hkind
+  obtain ⟨t,hr,_,ho⟩ := accept_indicators_from_layout path hOwn (BorrowedLayoutCut.erase hLayout) hf hp hkind
+  exact ⟨t,hr,ho⟩
 
 
+/-- Initial exact layout cuts (produced by an original flow opener) also
+establish source ownership. The borrowed-white case starts with zero bytes. -/
+lemma exact_to_borrowed {i : String} {s : ScannerState}
+    (path : ScanPrefix i s) (h : ExactLayoutCut i s) : BorrowedLayoutCut i s := by
+  obtain ⟨n,q,f,hi,hq,hp,he,hn⟩ := h
+  obtain ⟨sp,hsp⟩ := corr_of_prefix path
+  have hi' := prefix_input path
+  have hs : q.chars <:+ i.toList := by
+    rw [he,surf_of_corr hi' hsp]
+    obtain ⟨pre,hsplit,_⟩ := hsp.input_prefix
+    exact ⟨pre,by rw [←hi',hsplit]⟩
+  exact ⟨n,q,f,hi,hq,hp,hs,by rw [←he]; exact .nil _,hn⟩
+
+private theorem sep_path_ge {n : Nat} {q a : SurfPos} (h : SepPath n q a)
+    (hq : n ≤ q.col) : n ≤ a.col := by
+  induction h with
+  | nil => exact hq
+  | cons _ _ _ h _ ih =>
+    obtain ⟨_,h⟩ := h
+    exact ih (sep_ge h hq)
+
+/-- The source scope yields the next preprocessing and consumes the same
+literal as the native ownership receipt. Both proof views advance to the
+identical physical cursor; no layout hypothesis is needed at the successor. -/
+theorem scoped_indicator_step {i : String} {s : ScannerState} {n : Nat}
+    {q a r f : SurfPos} {c : Char}
+    (path : ScanPrefix i s) (hOwn : OwnedCut i s) (hf : s.inFlow=true)
+    (hi : s.currentIndent < (n : Int)) (hq : n≤q.col)
+    (hsuffix : q.chars <:+ i.toList) (hborrow : GStar SSWhite q (surf i s))
+    (hsep : SepPath n q a) (hl : GLit c a r) (hrest : Path n r f)
+    (hclass : SourceIndicator s a c) :
+    ∃ t, Recipe s (some t) ∧ OwnedCut i t ∧ ScannerSurfCorr t r ∧
+      (skipSep r = skipSep f ∨ BorrowedLayoutCut i t) := by
+  have hchar : c='[' ∨ c=']' ∨ c='{' ∨ c='}' ∨ c=',' ∨ c='?' ∨ c=':' := by
+    rcases hclass with hc | ⟨rfl,_⟩ | ⟨rfl,_⟩
+    · rcases hc with rfl|rfl|rfl|rfl|rfl <;> simp
+    · simp
+    · simp
+  have hstop : SepStop a := by
+    cases hl
+    rcases hchar with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp [SepStop]
+  have hhead : a.chars.head?=some c := by cases hl; rfl
+  have hge := sep_path_ge hsep hq
+  obtain ⟨sp,hsp⟩ := corr_of_prefix path
+  have hc : ScannerSurfCorr s (surf i s) := by rw [surf_of_corr (prefix_input path) hsp]; exact hsp
+  have hs : q.chars <:+ s.input.toList := by rw [prefix_input path]; exact hsuffix
+  obtain ⟨p,hp,hcorr⟩ := flow_preprocess_borrowed hc hborrow hs (sep_path_opt hsep) hq hf hi hstop hhead
+  have hkind : Indicator s p c := by
+    rcases hclass with hc | ⟨rfl,hcol⟩ | ⟨rfl,hquestion⟩
+    · exact .inl hc
+    · refine .inr (.inl ⟨rfl,?_⟩)
+      rcases hcol with h | h
+      · exact .inl (by unfold L4YAML.Tests.Guards.GrammarAlignedEntryPhase.SourceColonFollower at h; rwa [peekAt_of_corr hcorr])
+      · exact .inr h
+    · exact .inr (.inr ⟨rfl,by rwa [peekAt_of_corr hcorr]⟩)
+  have hpi := L4YAML.Tests.Guards.GrammarRootFlow.prep_flow_indent hf hp
+  have hpc := hcorr.col_eq
+  have hfloor : ¬ (p.currentIndent ≥ 0 ∧ (p.col : Int) ≤ p.currentIndent) := by omega
+  obtain ⟨t,hr,hreceipt,ho⟩ := accept_flow_indicator path hOwn hf hp hkind hfloor
+  obtain ⟨a',r',hca,hl',hct,hit⟩ := hreceipt
+  have hea := ScannerSurfCorr_unique hca hcorr
+  subst a'
+  have her := glit_det hl' hl
+  subst r'
+  refine ⟨t,hr,ho,hct,?_⟩
+  by_cases he : skipSep r = skipSep f
+  · exact .inl he
+  · apply Or.inr
+    have hti : t.currentIndent = s.currentIndent := by
+      unfold ScannerState.currentIndent
+      rw [hit]
+      exact hpi
+    have hinput := prefix_input (.step path hr.run)
+    have hrs : r.chars <:+ i.toList := by
+      obtain ⟨pre,hsplit,_⟩ := hct.input_prefix
+      exact ⟨pre,by rw [←hinput,hsplit]⟩
+    have htSurf := surf_of_corr hinput hct
+    exact ⟨n,r,f,hti ▸ hi,lit_ge hl hge,hrest,hrs,by rw [htSurf]; exact .nil _,he⟩
+
+#print axioms exact_to_borrowed
+#print axioms scoped_indicator_step
 #print axioms borrowed_layout_indicator
 #print axioms borrowed_layout_preprocess
 #print axioms flow_preprocess_borrowed

@@ -23,7 +23,7 @@ open L4YAML.Tests.Guards.GrammarTrackedSpanTape (Origin)
 open L4YAML.Tests.Guards.GrammarOwnedColonTape
 open L4YAML.Tests.Guards.GrammarExplicitSpanCut
 open L4YAML.Tests.Guards.GrammarExplicitOriginAlignment
-open L4YAML.Tests.Guards.GrammarOwnedCut (OwnedCut)
+open L4YAML.Tests.Guards.GrammarOwnedCut (OwnedCut NativeLiteralReceipt)
 open L4YAML.Tests.Guards.GrammarTrackedSpanCut
 open L4YAML.Tests.Guards.GrammarTrackedCut (TrackedCut)
 open L4YAML.Tests.Guards.GrammarOriginAlignment
@@ -87,7 +87,7 @@ theorem accept_owned_question {i : String} {s p : ScannerState}
     (hp : scanNextToken_preprocess s = .ok (some (p,'?')))
     (hb : (p.peekAt? 1).all isBlankBool = true)
     (hfloor : ¬ (p.currentIndent ≥ 0 ∧ (p.col : Int) ≤ p.currentIndent)) :
-    ∃ t, Recipe s (some t) ∧ OwnedCut i t := by
+    ∃ t, Recipe s (some t) ∧ NativeLiteralReceipt p t '?' ∧ OwnedCut i t := by
   obtain ⟨q,col,u,v,ps,live,ex,ks,o,hq,hrole,hTape,hphase,hAlign,hExplicit,hreal,hfresh⟩ := ht
   obtain ⟨sp,hs⟩ := corr_of_prefix path
   obtain ⟨landing,hcl,hskip⟩ := land_skip hs hp
@@ -171,7 +171,9 @@ theorem accept_owned_question {i : String} {s p : ScannerState}
     have hex' := hex
     rw [halen] at hex'
     have heAligned := L4YAML.Tests.Guards.GrammarExplicitOriginAlignment.aligned_question hExplicit hex' hp hscan
-    refine ⟨t,hrecipe,r,col,.mid,v,ps,nextLive,nextEx,ks,none,?_,Or.inr hnrole,?_,htSync,ha,heAligned,fun _ => hrreal,?_⟩
+    refine ⟨t,hrecipe,?_,r,col,.mid,v,ps,nextLive,nextEx,ks,none,?_,Or.inr hnrole,?_,htSync,ha,heAligned,fun _ => hrreal,?_⟩
+    · exact ⟨landing,r,hcl,hpiece,hcorr,
+        L4YAML.Proofs.FlowIndentStable.dispatchBlockIndicators_preserves_indents hpf hd⟩
     · rw [surf_of_corr (prefix_input (.step path hrecipe.run)) hcorr]
     · rw [hstk]; exact hrest
     · intro _ he; rw [hnrole] at he; contradiction

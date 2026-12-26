@@ -26,7 +26,7 @@ theorem accept_flow_indicator {i : String} {s p : ScannerState} {c : Char}
     (path : ScanPrefix i s) (ht : OwnedCut i s) (hf : s.inFlow=true)
     (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hi : Indicator s p c)
     (hfloor : ¬ (p.currentIndent ≥ 0 ∧ (p.col : Int) ≤ p.currentIndent)) :
-    ∃ t, Recipe s (some t) ∧ OwnedCut i t := by
+    ∃ t, Recipe s (some t) ∧ NativeLiteralReceipt p t c ∧ OwnedCut i t := by
   rcases hi with hchar | ⟨rfl,hcolon⟩ | ⟨rfl,hquestion⟩
   · have hf' : p.inFlow=true := by
       unfold ScannerState.inFlow at *
@@ -48,7 +48,7 @@ theorem accept_flow_indicator {i : String} {s p : ScannerState} {c : Char}
 theorem root_flow_indicator {i : String} {s p : ScannerState} {c : Char}
     (path : ScanPrefix i s) (ht : OwnedCut i s) (hf : s.inFlow=true)
     (hroot : s.currentIndent<0) (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hi : Indicator s p c) :
-    ∃ t, Recipe s (some t) ∧ OwnedCut i t := by
+    ∃ t, Recipe s (some t) ∧ NativeLiteralReceipt p t c ∧ OwnedCut i t := by
   apply accept_flow_indicator path ht hf hp hi
   have he := L4YAML.Tests.Guards.GrammarRootFlow.prep_flow_indent hf hp
   rw [he]; omega

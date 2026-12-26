@@ -31,6 +31,12 @@ lemma chain_spans {flag : Bool} {s m : SurfPos} {ev : List Event} (h : Chain fla
   | explicit _ _ _ _ _ _ hs _ ih => exact seq (explicitDoc hs) ih
   | doc _ _ _ _ _ hd _ ih => exact seq (anyDoc hd) ih
 
+/-- Exact source literal and the physical endpoint of a native indicator.
+The scanner's indentation stack is retained, even across a nested flow
+open or close. This is consumed by the continuing source layout scope. -/
+def NativeLiteralReceipt (p t : ScannerState) (c : Char) : Prop :=
+  ∃ q r, ScannerSurfCorr p q ∧ GLit c q r ∧ ScannerSurfCorr t r ∧ t.indents=p.indents
+
 /-- The source grammar and actual native origin ledger form one cut. -/
 def OwnedCut (i : String) (s : ScannerState) : Prop :=
   ∃ q col before after ps live ex ks o,
