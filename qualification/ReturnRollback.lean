@@ -119,7 +119,7 @@ lemma rewind (sc : ScannerState) {n ci : Nat} {sp : SurfPos}
 
 def Tail (n : Nat) (r : SurfPos) : Prop :=
   ∃ z hw, GStar SSWhite r z ∧ (hw=true → z.chars.length < r.chars.length) ∧
-    (PlainStopOk false hw z.chars ∨ Stop n n z)
+    (PlainStopOk false hw z.chars ∨ ∀ m, Stop m n z)
 
 lemma white_plus {a c : SurfPos} (hw : GPlus SSWhite a c) :
     GStar SSWhite a c ∧ c.chars.length < a.chars.length := by
@@ -138,7 +138,7 @@ lemma after_white {n : Nat} {r z e : SurfPos} (hw : GStar SSWhite r z)
   | eof => exact .inl (by trivial)
   | «break» =>
     rename_i h
-    refine .inr (.inr ⟨?_,hb⟩)
+    refine .inr (fun _ => .inr ⟨?_,hb⟩)
     rcases break_normalize h with h|⟨_,_,h⟩ <;> exact ⟨_,h⟩
 
 lemma from_comments {n : Nat} {r : SurfPos} (hc : 0<r.col)
