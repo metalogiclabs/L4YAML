@@ -1,0 +1,349 @@
+import L4YAML.Proofs.Production.Acceptance.Properties
+import GrammarStreamClosure
+import StreamGuardWalk
+open L4YAML L4YAML.Surface L4YAML.Scanner L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
+open L4YAML.Proofs.SurfaceSpan L4YAML.Proofs.CouplingBridge
+open L4YAML.Tests.Guards.GrammarBlockOwnerPlan
+open L4YAML.Tests.Guards.GrammarBlockOwnerLicense (Warrant add)
+open L4YAML.Tests.Guards.GrammarLicensedExecution L4YAML.Tests.Guards.GrammarLicensedDispatch
+open L4YAML.Tests.Guards.GrammarLicensedKeyProgram L4YAML.Tests.Guards.GrammarLicensedKeyExec
+open L4YAML.Tests.Guards.GrammarBlockKeySource L4YAML.Tests.Guards.GrammarBlockKeyOrigin
+open L4YAML.Tests.Guards.GrammarFloorInterior L4YAML.Tests.Guards.GrammarDocumentWindow
+open L4YAML.Tests.Guards.GrammarNativeSuccessAdvance L4YAML.Tests.Guards.GrammarDocumentEndCut
+open L4YAML.Tests.Guards.GrammarAtomicBoundary
+open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedHere L4YAML.Tests.Guards.RefusalLocal
+open L4YAML.Tests.Guards.GrammarLicensedBodyCursor L4YAML.Tests.Guards.GrammarEntryMeasure
+open L4YAML.Tests.Guards.GrammarBlockCustody (Segment)
+open L4YAML.Proofs.PreprocessIndentStable
+open L4YAML.Proofs.ScannerCorrectness L4YAML.Proofs.FlowSync
+open L4YAML.Tests.Guards.GrammarRoute L4YAML.Tests.Guards.GrammarStreamClosure
+open L4YAML.Tests.Guards.GrammarNativeLanding L4YAML.Tests.Guards.GrammarFloorUntil
+open L4YAML.Tests.Guards.GrammarFlowSuccessfulPart L4YAML.Tests.Guards.FlowPlainExactMarker
+open L4YAML.Tests.Guards.GrammarRoleFlowSeek (FlowChar)
+open L4YAML.Tests.Guards.GrammarBracketReplay
+open L4YAML.Tests.Guards.GrammarOwnedFlowSeek (seek)
+open L4YAML.Tests.Guards.GrammarSuccessPropertyUntil L4YAML.Tests.Guards.GrammarSuccessAnchorUntil
+open L4YAML.Tests.Guards.GrammarSuccessfulRecipe L4YAML.Tests.Guards.GrammarAcceptancePlan
+open L4YAML.Tests.Guards.StreamGuardWalk (Guard)
+namespace L4YAML.Tests.Guards.StreamGuardSource
+
+def BlockHead (c : Char) : Prop := c≠']' ∧ c≠'}' ∧ c≠','
+
+lemma plain_head {n : Nat} {ctx : YamlContext} {q r : SurfPos} {c : Char}
+    (h : SNsPlain n ctx q r) (he : q.chars.head?=some c) : BlockHead c ∧ (c≠'|' ∧ c≠'>') := by
+  obtain ⟨d,rest,hq,hf⟩ := plain_facts h
+  rw [hq] at he
+  have hh : d=c := Option.some.inj he
+  subst d
+  exact ⟨⟨hf.noFlow.2.1,hf.noFlow.2.2.2.1,hf.noFlow.2.2.2.2⟩,
+    fun h => hf.noScalar (.inl h),fun h => hf.noScalar (.inr h)⟩
+
+lemma ordinary_head {q r : SurfPos} {c : Char} (ho : Ordinary q r) (he : q.chars.head?=some c) :
+    BlockHead c := by
+  cases ho with
+  | tag h _ => obtain ⟨_,_,rfl⟩ := tag_head h; simp at he; subst c; simp [BlockHead]
+  | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at he; subst c; simp [BlockHead]
+  | alias h _ => obtain ⟨_,_,rfl⟩ := alias_head h; simp at he; subst c; simp [BlockHead]
+  | singleQuote h _ _ => cases h; cases ‹GLit '\'' q _›; simp at he; subst c; simp [BlockHead]
+  | doubleQuote h _ => cases h; cases ‹GLit '"' q _›; simp at he; subst c; simp [BlockHead]
+  | flowSeq h _ _ _ => rw [(seq_source_head_strict h).1] at he; cases he; simp [BlockHead]
+  | flowMap h _ _ _ => rw [(map_source_head_strict h).1] at he; cases he; simp [BlockHead]
+
+lemma outside_head {i : String} {s : ScannerState} {c : Char} (h : Outside i s)
+    (he : (skipSep (surf i s)).chars.head?=some c) : BlockHead c := by
+  cases h with
+  | done h => rw [h] at he; contradiction
+  | directive ha hd =>
+    obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hd
+    subst d; rw [←ha] at he; cases he; simp [BlockHead]
+  | start ha hm | finish ha hm => cases hm; rw [←ha] at he; cases he; simp [BlockHead]
+  | source doc pos hend hb hp =>
+    have hh := hb.aligned
+    rw [←hh,skipSep_stop (productive_sepStop hp)] at he
+    cases hp with
+    | ordinary ho => exact ordinary_head ho he
+    | nodePlain _ _ hg _ _ => exact (plain_head (n:=_) (ctx:=.flowOut) hg he).1
+    | keyPlain hg _ => exact (plain_head (n:=0) (ctx:=.blockKey) hg he).1
+    | dash hl _ | question hl _ | explicitColon hl _ | emptyColon hl _ => cases hl; cases he; simp [BlockHead]
+    | literal _ _ hg _ | folded _ _ hg _ => cases hg; cases he; simp [BlockHead]
+    | implicitPair hk hc _ hl =>
+      rcases key_next (original_key_program hk hc) hb (.refl _) with ⟨ht,_⟩ | ⟨_,_,ht,_,hp,_⟩
+      · rw [←key_start_stop hk,boundary_same_skip hb ht,skipSep_stop (lit_sepStop hl (by decide))] at he
+        cases hl; cases he; simp [BlockHead]
+      · rw [←key_start_stop hk,boundary_same_skip hb ht,skipSep_stop (productive_sepStop (KeyProductive.source (A:=fun _ => True) hp))] at he
+        cases hp with
+        | ordinary ho _ => exact ordinary_head ho he
+        | plain hg _ => exact (plain_head (n:=0) (ctx:=.blockKey) hg he).1
+
+lemma landed {i : String} {s p : ScannerState} {c : Char}
+    (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hn : c≠'#') :
+    ScannerSurfCorr p (skipSep (surf i s)) ∧ (skipSep (surf i s)).chars.head?=some c := by
+  obtain ⟨a,ha⟩ := corr_of_prefix path
+  obtain ⟨r,hr,he⟩ := land_skip ha hp
+  rw [surf_of_corr (prefix_input path) ha,he,prep_noncomment_stop hp hr hn]
+  exact ⟨hr,(peek_eq_head_of_corr hr).symm.trans (preprocess_peek_eq _ _ _ hp)⟩
+
+open L4YAML.Proofs.Acceptance
+open L4YAML.Tests.Guards.StreamGuardWalk (Lex)
+
+lemma maximum_char {q : SurfPos} {P : Char → Prop} (h : GNot (GChar P) q) :
+    ∀ c, q.chars.head?=some c → ¬P c := by
+  obtain ⟨cs,col⟩ := q
+  cases cs with
+  | nil => simp
+  | cons c cs =>
+    intro d hd
+    cases hd
+    exact gnot_head h
+
+lemma good_tag {p : ScannerState} {q r : SurfPos} (hc : ScannerSurfCorr p q)
+    (h : SCNsTagProperty q r) (ht : TagStop r) : ∃ t, scanTag p=.ok t := by
+  obtain ⟨rest,col,rfl⟩ := tag_head h
+  have ha := advance_corr hc (by decide) (by decide)
+  have hpk := peek_eq_head_of_corr ha
+  by_cases hv : rest.head?=some '<'
+  · cases rest with
+    | nil => cases hv
+    | cons c cs =>
+      cases hv
+      have ok : TagOk ⟨'!'::'<'::cs,col⟩ r := by
+        cases h with
+        | verbatim _ _ _ _ _ hl hu hg he => exact .verbatim _ _ _ _ _ hl hu hg he
+        | named => exact absurd (gplus_head ‹GPlus (GChar isWordCharProp) _ _›) not_word_lt
+        | nonSpecific => simp [TagStop] at ht
+        | primary => exact absurd (gplus_head ‹GPlus (GChar isTagCharProp) _ _›) not_tag_lt
+      obtain ⟨t,_,_,hr,_⟩ := scanTag_accepts p hc ok
+      exact ⟨_,hr⟩
+  · have hn : p.advance.peek?≠some '<' := by rw [hpk]; exact hv
+    simp only [scanTag]
+    split
+    · contradiction
+    · exact ⟨_,rfl⟩
+    · exact ⟨_,rfl⟩
+
+def Props (q : SurfPos) (c : Char) : Prop := ∀ p, ScannerSurfCorr p q → Lex p c
+
+lemma other {c : Char} {q : SurfPos} (ha : c≠'&') (hb : c≠'*') (ht : c≠'!') : Props q c :=
+  fun _ _ => ⟨fun h => (ha h).elim,fun h => (hb h).elim,fun h => (ht h).elim⟩
+
+lemma anchor {q r : SurfPos} (h : SCNsAnchorProperty q r) : Props q '&' := by
+  intro p hc
+  refine ⟨fun _ => ?_,by simp,by simp⟩
+  cases h with
+  | mk _ _ _ h1 h2 =>
+    obtain ⟨t,_,ht,_⟩ := scanAnchorOrAlias_accepts p true hc (GLit.mk _ _) h1
+      (maximum_char h2) (by decide) (by decide)
+    exact ⟨_,ht⟩
+
+lemma alias_ok {q r : SurfPos} (h : SCNsAliasNode q r) : Props q '*' := by
+  intro p hc
+  refine ⟨by simp,fun _ => ?_,by simp⟩
+  cases h with
+  | mk _ _ _ h1 h2 =>
+    obtain ⟨t,_,ht,_⟩ := scanAnchorOrAlias_accepts p false hc (GLit.mk _ _) h1
+      (maximum_char h2) (by decide) (by decide)
+    exact ⟨_,ht⟩
+
+lemma tag {q r : SurfPos} (h : SCNsTagProperty q r) (ht : TagStop r) : Props q '!' :=
+  fun _ hc => ⟨by simp,by simp,fun _ => good_tag hc h ht⟩
+
+lemma plain_props {n : Nat} {ctx : YamlContext} {q r : SurfPos} {c : Char}
+    (h : SNsPlain n ctx q r) (he : q.chars.head?=some c) : Props q c := by
+  obtain ⟨d,rest,hq,hf⟩ := plain_facts h
+  rw [hq] at he
+  have hh : d=c := Option.some.inj he
+  subst d
+  exact other hf.noAnchor hf.noAlias hf.noTag
+
+lemma ordinary_props {q r : SurfPos} {c : Char} (ho : Ordinary q r) (he : q.chars.head?=some c) :
+    Props q c := by
+  cases ho with
+  | tag h ht =>
+    have heq : c='!' := by obtain ⟨_,_,rfl⟩ := tag_head h; simpa using he.symm
+    subst c; exact tag h ht
+  | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; simp at he; subst c; exact anchor h
+  | alias h _ => obtain ⟨_,_,rfl⟩ := alias_head h; simp at he; subst c; exact alias_ok h
+  | singleQuote h _ _ => cases h; cases ‹GLit '\'' q _›; simp at he; subst c; exact other (by decide) (by decide) (by decide)
+  | doubleQuote h _ => cases h; cases ‹GLit '"' q _›; simp at he; subst c; exact other (by decide) (by decide) (by decide)
+  | flowSeq h _ _ _ => rw [(seq_source_head_strict h).1] at he; cases he; exact other (by decide) (by decide) (by decide)
+  | flowMap h _ _ _ => rw [(map_source_head_strict h).1] at he; cases he; exact other (by decide) (by decide) (by decide)
+
+lemma outside_props {i : String} {s : ScannerState} {c : Char} (h : Outside i s)
+    (he : (skipSep (surf i s)).chars.head?=some c) : Props (skipSep (surf i s)) c := by
+  cases h with
+  | done h => rw [h] at he; contradiction
+  | directive ha hd =>
+    obtain ⟨d,cs,col,rfl,hd⟩ := directive_head hd
+    subst d; rw [←ha] at he; cases he; exact other (by decide) (by decide) (by decide)
+  | start ha hm | finish ha hm => cases hm; rw [←ha] at he; cases he; exact other (by decide) (by decide) (by decide)
+  | source doc pos hend hb hp =>
+    have hh := hb.aligned
+    rw [←hh,skipSep_stop (productive_sepStop hp)] at he ⊢
+    cases hp with
+    | ordinary ho => exact ordinary_props ho he
+    | nodePlain _ _ hg _ _ => exact (plain_props (n:=_) (ctx:=.flowOut) hg he)
+    | keyPlain hg _ => exact (plain_props (n:=0) (ctx:=.blockKey) hg he)
+    | dash hl _ | question hl _ | explicitColon hl _ | emptyColon hl _ => cases hl; cases he; exact other (by decide) (by decide) (by decide)
+    | literal _ _ hg _ | folded _ _ hg _ => cases hg; cases he; exact other (by decide) (by decide) (by decide)
+    | implicitPair hk hc _ hl =>
+      rcases key_next (original_key_program hk hc) hb (.refl _) with ⟨ht,_⟩ | ⟨_,_,ht,_,hp,_⟩
+      · rw [←key_start_stop hk,boundary_same_skip hb ht,skipSep_stop (lit_sepStop hl (by decide))] at he
+        cases hl; cases he; exact other (by decide) (by decide) (by decide)
+      · rw [←key_start_stop hk,boundary_same_skip hb ht,skipSep_stop (productive_sepStop (KeyProductive.source (A:=fun _ => True) hp))] at he ⊢
+        cases hp with
+        | ordinary ho _ => exact ordinary_props ho he
+        | plain hg _ => exact (plain_props (n:=0) (ctx:=.blockKey) hg he)
+
+def Matches (stack : List Bool) (c : Char) :=
+  (c=']' → stack.head?=some true) ∧ (c='}' → stack.head?=some false)
+
+lemma piece_match {c : Char} {q r : SurfPos} {a b ps rs : List Bool} {x y : GrammarRoleTape.Role}
+    (h : GrammarPhaseFlowAccept.Piece c q r a b x y ps rs) : Matches a c := by
+  cases h <;> simp [Matches]
+
+lemma inner_match {i : String} {s : ScannerState} {c : Char} {m : SurfPos}
+    {a ps : List Bool} {l : Bool} (ht : FloorUntil i s m a ps 1 l)
+    (he : skipSep (surf i s)≠skipSep m) (hh : (skipSep (surf i s)).chars.head?=some c)
+    (hf : FlowChar c) : Matches s.flowStack.toList.reverse c := by
+  obtain ⟨q,u,v,ps',live,ex,ks,o,hq,_,hTape,_⟩ := ht
+  rcases seek hTape hf hq hh with ⟨_,_,_,hempty,_,_⟩ | ⟨_,_,_,_,_,_,_,_,hpiece,_⟩
+  · exact (he hempty.symm).elim
+  · exact piece_match hpiece
+
+def Legal (s p : ScannerState) (c : Char) :=
+  Matches s.flowStack.toList.reverse c ∧ (c≠'|' ∧ c≠'>') ∧ atDocumentBoundary p=false ∧ Props (skipSep (surf s.input s)) c
+
+lemma interior_legal {i : String} {s p : ScannerState} {c : Char} {b e m : SurfPos}
+    {a ps : List Bool} {l : Bool} (path : ScanPrefix i s) (hf : s.inFlow=true)
+    (hn : s.flowStack.toList.reverse≠[]) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
+    (hh : (skipSep (surf i s)).chars.head?=some c) (hc : c≠'#')
+    (doc : DocumentWindow i b e) (hi : (skipSep (surf i s)).chars.length<b.chars.length)
+    (hend : e.chars.length≤m.chars.length) (ht : FloorUntil i s m a ps 1 l)
+    (he : skipSep (surf i s)≠skipSep m) : Legal s p c := by
+  obtain ⟨src⟩ := floor_source_step path ht hf he hp hc
+  have hland := ScannerSurfCorr_unique (landed path hp hc).1 src.corr
+  rw [hland] at hi
+  have hlt := significant_flow_progress src.fragment hn
+  have hfree := native_inside_free doc ((L4YAML.Proofs.TabIndentBridge.preprocess_input hp).trans
+    (prefix_input path)) src.corr hi hlt (Nat.le_trans hend (floor_selected_within src))
+  refine ⟨?_,?_,boundary_false src.corr (forbidden_head hfree hlt),?_⟩
+  · constructor
+    · intro h; exact (inner_match ht he hh (.inr (.inl h))).1 h
+    · intro h; exact (inner_match ht he hh (.inr (.inr (.inr (.inl h))))).2 h
+  · cases classify_flow src.fragment hn src.corr src.byte src.role with
+    | indicator hi =>
+      rcases hi with (rfl|rfl|rfl|rfl|rfl)|⟨rfl,_⟩|⟨rfl,_⟩ <;> decide
+    | quote h => rcases h with rfl | rfl <;> decide
+    | anchor h | alias h | tag h => subst c; decide
+    | plain _ _ _ _ _ hg _ => exact (plain_head hg src.byte).2
+
+  · rw [prefix_input path,hland]
+    by_cases h1 : c='&'
+    · subst c; exact anchor (anchor_shape_all src.fragment src.byte).2.2.2
+    by_cases h2 : c='*'
+    · subst c; exact alias_ok (alias_shape_all src.fragment src.byte).2.2.2
+    by_cases h3 : c='!'
+    · subst c
+      obtain ⟨_,_,_,hg,ht⟩ := tag_shape_all src.fragment src.byte
+      exact tag hg ht
+    exact other h1 h2 h3
+
+lemma inside_legal {i : String} {s p : ScannerState} {c : Char}
+    (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c))) (hc : c≠'#')
+    (h : Inside i s) : s.flowLevel≠0 ∧ Legal s p c := by
+  obtain ⟨b,e,r,doc,hi,hend,h⟩ := h
+  have hz := collection_depth path h
+  have hf : s.inFlow=true := by simp [ScannerState.inFlow]; omega
+  have hn : s.flowStack.toList.reverse≠[] := by
+    have hsync := (FlowEofLeaf.prefix_keys path).1
+    have hh : s.flowStack.toList.reverse.length=s.flowLevel := by simp [hsync.1]
+    intro he; rw [he] at hh; simp at hh; omega
+  have hh := (landed path hp hc).2
+  have hpk := preprocess_peek_eq _ _ _ hp
+  refine ⟨by omega,?_⟩
+  cases h with
+  | @seq m _ _ hl ht | @map m _ _ hl ht =>
+    by_cases he : skipSep (surf i s)=skipSep m
+    · have hs := floor_equal_stack ht hn he
+      rw [he,skipSep_stop (lit_sepStop hl (by decide))] at hh
+      cases hl; cases hh
+      exact ⟨by simp [Matches,hs],by decide,nonmarker_head hpk (by decide) (by decide),other (by decide) (by decide) (by decide)⟩
+    · exact interior_legal path hf hn hp hh hc doc hi (Nat.le_trans hend (glit_suffix hl).length_le) ht he
+
+lemma guard {i : String} {s p : ScannerState} {c : Char}
+    (hm : Member i) (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c))) : Guard p c := by
+  have hpk := preprocess_peek_eq _ _ _ hp
+  by_cases hc : c='#'
+  · subst c
+    exact ⟨by simp,by simp,by simp,by simp,fun _ _ => by
+      simpa [atDocumentBoundary] using nonmarker_head hpk (by decide) (by decide)⟩
+  have hz := preprocess_preserves_flowLevel _ _ _ hp
+  rcases classify_prefix hm path with h|⟨hzero,h⟩
+  · obtain ⟨hne,ht,hsc,hb,_⟩ := inside_legal path hp hc h
+    have hh : p.flowStack.back?=s.flowStack.toList.reverse.head? := by
+      rw [L4YAML.Proofs.ScannerFlowStack.preprocess_preserves_flowStack _ _ _ hp]
+      simp
+    exact ⟨fun _ => hz ▸ hne,fun h => hh.trans (ht.1 h),fun h => hh.trans (ht.2 h),
+      fun _ => hsc,fun _ _ => by simpa [atDocumentBoundary] using hb⟩
+  · obtain ⟨ha,hb,hc'⟩ := outside_head h (landed path hp hc).2
+    have hf := native_outside hzero hp
+    exact ⟨by simp [ha,hb,hc'],by simp [ha],by simp [hb],by simp [hf],by simp [hf]⟩
+
+lemma lex {i : String} {s p : ScannerState} {c : Char}
+    (hm : Member i) (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c))) :
+    Lex (adOf p) c := by
+  by_cases hc : c='#'
+  · subst c; exact ⟨by simp,by simp,by simp⟩
+  obtain ⟨hr,hh⟩ := landed path hp hc
+  rcases classify_prefix hm path with hi|⟨_,ho⟩
+  · have h := (inside_legal path hp hc hi).2.2.2.2
+    rw [prefix_input path] at h
+    exact h _ (ad_corr hr)
+  · exact outside_props ho hh _ (ad_corr hr)
+
+open StreamGuardWalk in
+theorem step {i : String} {s : ScannerState} {e : ScanError}
+    (hm : Member i) (path : ScanPrefix i s) (he : scanNextToken s=.error e) :
+    e.ctorIdx≠16 ∧ e.ctorIdx≠17 ∧ e.ctorIdx≠18 ∧ e.ctorIdx≠21 ∧ e.ctorIdx≠44 ∧ e.ctorIdx≠45 ∧ e.ctorIdx≠46 := by
+  have h := (scanNextToken_ok (tc:=true) s (FlowEofLeaf.prefix_keys path).2
+    (fun _ _ => guard hm path) (fun _ _ => lex hm path) (fun _ _ _ _ _ => inferInstance)).ok e he
+  cases e <;> first | exact h.elim | exact ⟨Nat.ne_of_beq_eq_false rfl,Nat.ne_of_beq_eq_false rfl,Nat.ne_of_beq_eq_false rfl,Nat.ne_of_beq_eq_false rfl,Nat.ne_of_beq_eq_false rfl,Nat.ne_of_beq_eq_false rfl,Nat.ne_of_beq_eq_false rfl⟩
+
+
+open L4YAML.Tests.Guards.IffGapCensus
+lemma end_support {i : String} {s : ScannerState} {e : ScanError}
+    (hm : Member i) (path : ScanPrefix i s) (hz : s.flowLevel=0)
+    (hn : scanNextToken s=.ok none) (he : EndError s e) :
+    e.ctorIdx=22 ∨ e.ctorIdx=36 := by
+  have h13 := scansAt_13 i e (site_implies_refusal ⟨s,path,.inr ⟨hn,he⟩⟩)
+  rcases he with ⟨hf,_⟩ | ⟨_,_,rfl⟩ | ⟨_,_,hd⟩ | ⟨_,_,_,hv⟩
+  · omega
+  · exact (h13 rfl hm).elim
+  · unfold scanLoop_checkDanglingNode at hd
+    split at hd
+    · cases hd; exact .inr rfl
+    · cases hd
+  · unfold scanLoop_checkFlowValueIndent at hv
+    split at hv
+    · cases hv; exact .inl rfl
+    · cases hv
+theorem paid (k : Nat) (hk : k=16 ∨ k=17 ∨ k=18 ∨ k=21 ∨ k=44 ∨ k=45 ∨ k=46) : ScansAt k := by
+  intro i e hr he hm
+  obtain ⟨s,path,hx⟩ := refusal_local hr
+  rcases hx with hx|⟨hn,hx⟩
+  · obtain ⟨h1,h2,h3,h4,h5,h6,h7⟩ := step hm path hx
+    omega
+  · have h := end_support hm path (stream_eof hm path hn) hn hx
+    omega
+
+theorem scansAt16 : ScansAt 16 := paid 16 (by decide)
+theorem scansAt17 : ScansAt 17 := paid 17 (by decide)
+theorem scansAt18 : ScansAt 18 := paid 18 (by decide)
+theorem scansAt21 : ScansAt 21 := paid 21 (by decide)
+theorem scansAt44 : ScansAt 44 := paid 44 (by decide)
+theorem scansAt45 : ScansAt 45 := paid 45 (by decide)
+theorem scansAt46 : ScansAt 46 := paid 46 (by decide)
+#print axioms paid
+end L4YAML.Tests.Guards.StreamGuardSource

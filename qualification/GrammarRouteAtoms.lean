@@ -90,7 +90,7 @@ theorem ready_collection {i : String} {s z : ScannerState} {A : Warrant} {b e r 
     Arrive i z b A r .ready := by
   obtain ⟨path,rest,stop,bad⟩ := route
   induction rest with
-  | nil => exact (collection_eof_impossible path h stop).elim
+  | nil => exact (stop ⟨_,_,_,doc,hi,hend,h⟩).elim
   | cons hs hr ih =>
     have ht := advance_body_inside path (.inr hi) hs
     rcases step_collection path h he doc hi hend hs with hb | ⟨hc,henv⟩
@@ -103,7 +103,7 @@ theorem ready_collection {i : String} {s z : ScannerState} {A : Warrant} {b e r 
 lemma Run.ordinary {A : Warrant} {q r : SurfPos} (h : Ordinary q r) : LocalPlan A q r := by
   refine ⟨ordinary_suffix h,?_⟩
   intro i s z b e rt doc pos hb _ hend
-  obtain ⟨_,hs,ht⟩ := rt.next hb.depth
+  obtain ⟨_,hs,ht⟩ := rt.next hb.depth (.source doc pos hend hb (.ordinary h))
   have hi := advance_body_inside rt.path pos hs
   rcases ordinary_cases h with h|h
   · exact ⟨_,ht,.inr hi,ready_simple rt.path hb h hs⟩
@@ -116,7 +116,7 @@ lemma Run.dash {A : Warrant} {q r : SurfPos}
   refine ⟨glit_suffix hl,?_⟩
   intro i s z b e rt doc pos h _ hend
   have path := rt.path
-  obtain ⟨t,hs,ht⟩ := rt.next h.depth
+  obtain ⟨t,hs,ht⟩ := rt.next h.depth (.source doc pos hend h (.dash hl hb))
   refine ⟨_,ht,advance_body path pos hs,?_⟩
   obtain ⟨p,c,hp,hc,hh⟩ := productive_native_landing path h (.dash hl hb) hs
   have hq : q.chars='-'::r.chars := by cases hl; rfl
@@ -130,7 +130,7 @@ lemma Run.question {A : Warrant} {q r : SurfPos}
   refine ⟨glit_suffix hl,?_⟩
   intro i s z b e rt doc pos h _ hend
   have path := rt.path
-  obtain ⟨t,hs,ht⟩ := rt.next h.depth
+  obtain ⟨t,hs,ht⟩ := rt.next h.depth (.source doc pos hend h (.question hl hb))
   refine ⟨_,ht,advance_body path pos hs,?_⟩
   obtain ⟨p,c,hp,hc,hh⟩ := productive_native_landing path h (.question hl hb) hs
   have hq : q.chars='?'::r.chars := by cases hl; rfl
@@ -147,7 +147,7 @@ lemma Run.literal {A : Warrant} {o : Owner} {q r : SurfPos}
   refine ⟨sclLiteral_suffix hg,?_⟩
   intro i s z b e rt doc pos h _ hend
   have path := rt.path
-  obtain ⟨t,hs,ht⟩ := rt.next h.depth
+  obtain ⟨t,hs,ht⟩ := rt.next h.depth (.source doc pos hend h (.literal ha hc hg hsrc))
   refine ⟨_,ht,advance_body path pos hs,?_⟩
   obtain ⟨p,c,hp,hcorr,hh⟩ := productive_native_landing path h (.literal ha hc hg hsrc) hs
   have hq : q.chars.head?=some '|' := by cases hg; rfl
@@ -166,7 +166,7 @@ lemma Run.folded {A : Warrant} {o : Owner} {q r : SurfPos}
   refine ⟨sclFolded_suffix hg,?_⟩
   intro i s z b e rt doc pos h _ hend
   have path := rt.path
-  obtain ⟨t,hs,ht⟩ := rt.next h.depth
+  obtain ⟨t,hs,ht⟩ := rt.next h.depth (.source doc pos hend h (.folded ha hc hg hsrc))
   refine ⟨_,ht,advance_body path pos hs,?_⟩
   obtain ⟨p,c,hp,hcorr,hh⟩ := productive_native_landing path h (.folded ha hc hg hsrc) hs
   have hq : q.chars.head?=some '>' := by cases hg; rfl
@@ -182,8 +182,8 @@ lemma direct {A : Warrant} {q r : SurfPos} (hl : GLit ':' q r) (hc : colonAt q=t
     Run A (add A (.explicitValue q)) q r .entry .armed ∧ Run A (add A (.emptyValue q)) q r .entry .armed := by
   constructor <;> refine ⟨glit_suffix hl,?_⟩
   all_goals
-    intro i s z b e rt doc pos hb hm _
-    obtain ⟨_,hs,ht⟩ := rt.next hb.depth
+    intro i s z b e rt doc pos hb hm hend
+    obtain ⟨_,hs,ht⟩ := rt.next hb.depth (.source doc pos hend hb (.explicitColon hl hc))
     obtain ⟨p,hp,hcorr,hd⟩ := actual_colon_receipt rt.path hb hl hc hs
     have hh := run_effective_direct_colon rt.path hb hp hs hcorr hl hd (Entry.direct hm rt.path hb hl hp hcorr)
     refine ⟨_,ht,advance_body rt.path pos hs,?_,scanValue_simpleKeyAllowed hd⟩
@@ -248,7 +248,7 @@ lemma Run.nodePlain {A : Warrant} {o : Owner} {q r f : SurfPos} (ha : A o) (hc :
     (hfollow : OwnerFollow o.floor f) : LocalPlan A q r := by
   refine ⟨snsPlainMultiLine_suffix hg,?_⟩
   intro i s z b e rt doc pos hb _ hend
-  obtain ⟨_,hs,ht⟩ := rt.next hb.depth
+  obtain ⟨_,hs,ht⟩ := rt.next hb.depth (.source doc pos hend hb (.nodePlain ha hc hg hcomment hfollow))
   obtain ⟨p,c,hp,hcorr,hh⟩ := productive_native_landing rt.path hb (.nodePlain ha hc hg hcomment hfollow) hs
   have hq := (skipSep_stop (plain_multi_sepStop hg)).symm.trans hb.aligned
   have hfree := body_free rt.path doc pos hp hcorr hq (plain_multi_strict hg) hend

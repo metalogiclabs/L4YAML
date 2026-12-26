@@ -145,7 +145,7 @@ theorem start_root {i : String} {s t : ScannerState} {q r : SurfPos}
         (L4YAML.Proofs.IndentStackBase.preprocess_base hp (bundle_of_prefix path).base)
       exact ⟨by unfold NativeFloor; omega,rfl⟩
 
-/-- A positive-depth EOF gives a finite route. Execute the source program
+/-- An unclassified prefix gives a finite route. Execute the source program
 along that route, releasing local owners at every document boundary. -/
 theorem no_route {i : String} {s z : ScannerState} {q f : SurfPos} {ready : Bool}
     (plan : StreamPlan ready q f) (route : Route i s z) (hz : s.flowLevel=0)
@@ -153,21 +153,21 @@ theorem no_route {i : String} {s z : ScannerState} {q f : SurfPos} {ready : Bool
     (hr : ready=true → NativeFloor s=0 ∧ s.simpleKeyAllowed=true) (hend : f.chars=[]) : False := by
   induction plan generalizing s with
   | nil =>
-    obtain ⟨_,hs,_⟩ := route.next hz
+    obtain ⟨_,hs,_⟩ := route.next hz (.done (by rw [←ha]; simp [skipSep,skip,hend]))
     exact exhausted_no_success route.path (by rw [←ha]; simp [skipSep,skip,hend]) hs
   | forget _ ih => exact ih route hz ha hp (by simp) hend
   | trivia hs he _ ih => exact ih route hz (he.symm.trans ha) (hs.trans hp) hr hend
   | directive hd _ ih =>
-    obtain ⟨_,hs,ht⟩ := route.next hz
+    obtain ⟨_,hs,ht⟩ := route.next hz (.directive ha hd)
     obtain ⟨hz',ha'⟩ := directive_receipt route.path hz hs ha hd
     exact ih ht hz' ha'.symm ((slDirective_suffix hd).trans hp) (by simp) hend
   | start hm hb _ ih =>
-    obtain ⟨_,hs,ht⟩ := route.next hz
+    obtain ⟨_,hs,ht⟩ := route.next hz (.start ha hm)
     obtain ⟨hz',ha'⟩ := start_receipt route.path hz hs ha hm hb
     exact ih ht hz' ha'.symm ((scDirectivesEnd_suffix hm).trans hp)
       (fun _ => start_root route.path hz hs ha hm hb) hend
   | finish hm hb _ ih =>
-    obtain ⟨_,hs,ht⟩ := route.next hz
+    obtain ⟨_,hs,ht⟩ := route.next hz (.finish ha hm)
     obtain ⟨hz',ha'⟩ := finish_receipt route.path hz hs ha hm hb
     exact ih ht hz' ha'.symm ((scDocumentEnd_suffix hm).trans hp)
       (fun _ => finish_root route.path hz hs ha hm hb) hend
@@ -179,14 +179,16 @@ theorem no_route {i : String} {s z : ScannerState} {q f : SurfPos} {ready : Bool
     obtain ⟨_,rt,_,ht,_⟩ := run.go route doc (initial_body ha) hb (.inl hk) (Nat.le_refl _)
     exact ih rt ht.depth ht.aligned (run.sub.trans hp) (by simp) hend
 
-theorem stream_eof {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)
-    (stop : scanNextToken s=.ok none) : s.flowLevel=0 := by
+theorem classify_prefix {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)
+    : Inside i s ∨ (s.flowLevel=0 ∧ Outside i s) := by
   apply Classical.byContradiction
-  intro bad
+  intro hx
+  have stop : ¬Inside i s := fun h => hx (.inl h)
+  have bad : s.flowLevel=0 → Outside i s → False := fun hz ho => hx (.inr ⟨hz,ho⟩)
   obtain ⟨ev,h⟩ := hm.1
   obtain ⟨col,plan⟩ := original_ready_stream h
   have seg : Segment (scanSeed i) s := by
-    clear bad stop
+    clear bad stop hx
     induction path with
     | seed => exact .nil _
     | step _ hs ih => exact segment_trans ih (.cons hs (.nil _))
@@ -201,6 +203,13 @@ theorem stream_eof {i : String} {s : ScannerState} (hm : Member i) (path : ScanP
     all_goals exact ⟨rfl,rfl⟩
   · exact ⟨rfl,rfl⟩
 
+theorem stream_eof {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s)
+    (stop : scanNextToken s=.ok none) : s.flowLevel=0 := by
+  rcases classify_prefix hm path with ⟨_,_,_,_,_,_,h⟩|⟨hz,_⟩
+  · exact (GrammarFloorInterior.collection_eof_impossible path h stop).elim
+  · exact hz
+
+#print axioms classify_prefix
 theorem scansAt33 : L4YAML.Tests.Guards.IffGapCensus.ScansAt 33 := by
   intro i e hr he hm
   obtain ⟨s,path,hx⟩ := refusal_local hr

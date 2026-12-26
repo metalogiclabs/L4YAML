@@ -17,19 +17,32 @@ open L4YAML.Tests.Guards.GrammarBlockCustody (Segment)
 open L4YAML.Proofs.PreprocessIndentStable
 namespace L4YAML.Tests.Guards.GrammarRoute
 
-/-- Follow the actual finite suffix of a putative positive-depth EOF.
-No totality of the scanner is assumed. -/
+
+/-- Every native prefix has an original producer, even if the next step fails. -/
+inductive Outside (i : String) (s : ScannerState) : Prop where
+  | done : (skipSep (surf i s)).chars=[] → Outside i s
+  | directive {q r} : skipSep q=skipSep (surf i s) → SLDirective q r → Outside i s
+  | start {q r} : skipSep q=skipSep (surf i s) → SCDirectivesEnd q r → Outside i s
+  | finish {q r} : skipSep q=skipSep (surf i s) → SCDocumentEnd q r → Outside i s
+  | source {A B q r b e} : DocumentWindow i b e → InBody i s b → e.chars.length≤r.chars.length →
+      AtBoundary i s A q → Productive A B q r → Outside i s
+
+def Inside (i : String) (s : ScannerState) :=
+  ∃ b e r, DocumentWindow i b e ∧ (skipSep (surf i s)).chars.length<b.chars.length ∧
+    e.chars.length≤r.chars.length ∧ CollectionCut i s r
+
+/-- Walk the actual finite segment toward a putative unclassified state. -/
 structure Route (i : String) (s z : ScannerState) : Prop where
   path : ScanPrefix i s
   rest : Segment s z
-  stop : scanNextToken z=.ok none
-  bad : z.flowLevel≠0
+  stop : ¬Inside i z
+  bad : z.flowLevel=0 → Outside i z → False
 
-lemma Route.next {i : String} {s z : ScannerState} (h : Route i s z) (hz : s.flowLevel=0) :
+lemma Route.next {i : String} {s z : ScannerState} (h : Route i s z) (hz : s.flowLevel=0) (ho : Outside i s) :
     ∃ t, scanNextToken s=.ok (some t) ∧ Route i t z := by
   obtain ⟨path,rest,stop,bad⟩ := h
   cases rest with
-  | nil => exact (bad hz).elim
+  | nil => exact (bad hz ho).elim
   | cons hs hr => exact ⟨_,hs,.step path hs,hr,stop,bad⟩
 
 inductive Mode where
@@ -88,7 +101,7 @@ lemma lineIndent {A : Warrant} {n : Nat} {q r : SurfPos} (hi : SIndent n q r)
   refine ⟨sIndent_suffix hi,?_⟩
   intro i s z b e route doc pos hb hm hend
   by_cases hn : r.chars=[]
-  · obtain ⟨_,hs,_⟩ := route.next hb.depth
+  · obtain ⟨_,hs,_⟩ := route.next hb.depth (.done (by rw [←hb.aligned,sindent_skip hi]; simp [skipSep,skip,hn]))
     exact (exhausted_no_success route.path (by rw [←hb.aligned,sindent_skip hi]; simp [skipSep,skip,hn]) hs).elim
   exact ⟨_,route,pos,hb.trivia (sindent_skip hi),line_entry hm hl hi hn⟩
 
@@ -143,8 +156,17 @@ lemma finish_pair {i : String} {s z : ScannerState} {A : Warrant} {key colon aft
   induction rest with
   | nil =>
     cases h with
-    | keyAt hb _ _ _ => exact (bad hb.depth).elim
-    | flowAt h _ _ _ _ => exact (collection_eof_impossible path h stop).elim
+    | keyAt hb _ hl' hp =>
+      apply False.elim
+      apply bad hb.depth
+      rcases key_next hp hb hl' with ⟨hbc,_⟩|⟨_,_,ha,_,hp,ht⟩
+      · exact .source doc pos hend hbc (.explicitColon hl hc)
+      · exact .source doc pos (Nat.le_trans (Nat.le_trans hend (glit_suffix hl).length_le)
+          (key_suffix ht).length_le) ha (KeyProductive.source hp)
+    | flowAt h _ _ _ hp =>
+      have hf : _ := collection_depth path h
+      exact (stop ⟨_,_,_,doc,hi (by simp [ScannerState.inFlow]; omega),
+        Nat.le_trans (Nat.le_trans hend (glit_suffix hl).length_le) (key_suffix hp).length_le,h⟩).elim
   | @cons s u z hs hr ih =>
     have ht := advance_body_inside path pos hs
     refine Or.elim (a:=AtBoundary i u (add A (.implicitValue key colon)) after ∧ u.simpleKeyAllowed=true) (b:=PairCut i u A key colon) ?_ ?_ ?_
