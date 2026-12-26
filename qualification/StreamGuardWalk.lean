@@ -15,7 +15,7 @@ structure Guard (s : ScannerState) (c : Char) : Prop where
   marker : s.inFlow=true → s.col=0 → atDocumentStart s=false ∧ atDocumentEnd s=false
 
 def RaisedBut (b : Bool) : ScanError → Prop
-  | .unseparatedValue .. | .invalidImplicitKey .. | .contentOnDocumentStartLine .. | .unexpectedChar .. | .invalidFlowEntry .. | .directiveAfterContent .. | .expectedNewline .. | .blockScalarIndentMismatch .. | .documentMarkerInScalar .. | .unterminatedScalar .. | .unterminatedEscape .. | .unknownEscape .. | .invalidHexEscape ..
+  | .underIndentedFlowContent .. | .unseparatedValue .. | .invalidImplicitKey .. | .contentOnDocumentStartLine .. | .unexpectedChar .. | .invalidFlowEntry .. | .directiveAfterContent .. | .expectedNewline .. | .blockScalarIndentMismatch .. | .documentMarkerInScalar .. | .unterminatedScalar .. | .unterminatedEscape .. | .unknownEscape .. | .invalidHexEscape ..
   | .unicodeOutOfRange .. | .invalidControlChar ..
   | .emptyAnchorName .. | .emptyVerbatimTagURI .. | .unterminatedVerbatimTag ..
   | .flowEndOutsideFlow .. | .mismatchedFlowClose .. | .blockScalarInFlow .. | .documentMarkerInFlow ..
@@ -169,10 +169,14 @@ instance scanNextToken_preprocess_ok : streamType% scanNextToken_preprocess := b
   intros; unfold scanNextToken_preprocess; streamWalk
 /-- The marker dispatch calls `scanDocumentEnd` at column 0 on a `...` only: its caller answers for that call. -/
 lemma scanNextToken_dispatchStructural_ok (s : ScannerState) (c : Char)
-    (g : Guard s c) (ha : c='%' → s.allowDirectives=true)
+    (floor : s.inFlow=true → s.currentIndent < (s.col:Int)) (g : Guard s c) (ha : c='%' → s.allowDirectives=true)
     (hx : c='%' → ∀ e, scanDirective s=.error e → e.ctorIdx≠38) (_hD : s.col = 0 → atDocumentEnd s = true → Ok tc (scanDocumentEnd s)) :
     Ok tc (scanNextToken_dispatchStructural s c) := by
-  unfold scanNextToken_dispatchStructural; streamWalk
+  have cut : (s.inFlow && s.currentIndent >= 0 && (s.col : Int) <= s.currentIndent) = false := by
+    cases hf : s.inFlow
+    · simp
+    · have := floor hf; simp; omega
+  unfold scanNextToken_dispatchStructural; rw [cut]; simp only [Bool.false_eq_true,ite_false]; streamWalk
   all_goals first | exact _hD (by simp_all) (by simp_all) | skip
   all_goals first | exact scanDirective_ok _ (ha (by simp_all)) (hx (by simp_all)) | (have hm := g.marker; simp_all)
 lemma ok_success_unit {r : Except ScanError Unit} (h : r=.ok ()) : Ok tc r := by rw [h]; exact ok_ok _
@@ -251,10 +255,6 @@ lemma content_ok (s : ScannerState) (c : Char) (g : Guard s c) (known : Known s 
     | exact ok_quote (lex.double (by simp_all))
     | exact ok_quote (lex.single (by simp_all))
     | simp_all
-instance scanNextToken_checkFlowValueIndent_ok : streamType% scanNextToken_checkFlowValueIndent := by
-  intros; unfold scanNextToken_checkFlowValueIndent; streamWalk
-instance scanLoop_checkFlowValueIndent_ok : streamType% scanLoop_checkFlowValueIndent := by
-  intros; unfold scanLoop_checkFlowValueIndent; streamWalk
 instance scanNextToken_checkNoPendingDirectives_ok : streamType% scanNextToken_checkNoPendingDirectives := by
   intros; unfold scanNextToken_checkNoPendingDirectives; streamWalk
 instance scanNextToken_checkBareDocument_ok : streamType% scanNextToken_checkBareDocument := by
@@ -288,6 +288,9 @@ def Clear (p : ScannerState) (c : Char) : Prop :=
     (scanNextToken_dispatchFlowIndicators p c=.ok none ∧ scanNextToken_dispatchBlockIndicators p c=.ok none ∧ Known p c)
 
 lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
+    (floor : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) → p.inFlow=true → p.currentIndent < (p.col:Int))
+    (pend : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) →
+      scanNextToken_checkDanglingNode s p=.ok () → scanNextToken_checkFlowValueIndent s p=.ok ())
     (hm : ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) →
       scanNextToken_dispatchStructural p c=.ok none →
       let t := if p.allowDirectives then {p with allowDirectives:=false, documentEverStarted:=true} else p
@@ -315,15 +318,16 @@ lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s)
   | some p =>
     obtain ⟨s2, c⟩ := p
     have g := hg s2 c hr
-    have hstr := scanNextToken_dispatchStructural_ok s2 c g (ha s2 c hr) (hx s2 c hr) (hD s2 c hr)
+    have hstr := scanNextToken_dispatchStructural_ok s2 c (floor s2 c hr) g (ha s2 c hr) (hx s2 c hr) (hD s2 c hr)
     let p := if s2.allowDirectives then { s2 with allowDirectives := false, documentEverStarted := true } else s2
     have gp : Guard p c := by
       unfold p
       split
       · exact ⟨g.depth,g.seq,g.map,g.scalar,g.marker⟩
       · exact g
-    refine ok_bind inferInstance fun _ => ?_
-    refine ok_bind inferInstance fun _ => ?_
+    refine ok_bind_eq inferInstance fun u hu => ?_
+    cases u
+    refine ok_bind (ok_success_unit (pend s2 c hr hu)) fun _ => ?_
     refine ok_bind_eq hstr fun x hx => ?_
     cases x with
     | some => streamWalk

@@ -1,3 +1,4 @@
+import StreamFusion
 import StreamIndicators
 import StreamTag
 import L4YAML.Proofs.Production.Acceptance.Properties
@@ -536,10 +537,33 @@ lemma marker {i : String} {s p : ScannerState} {c : Char}
       simp_all
     · exact (hne he).elim
 
-theorem step {i : String} {s : ScannerState} {e : ScanError}
+def Pending (s : ScannerState) : Prop :=
+  ∃ p c, scanNextToken_preprocess s=.ok (some (p,c)) ∧
+    scanNextToken_checkDanglingNode s p=.ok () ∧ p.simpleKeyAllowed=true ∧
+    (underIndentedFlowValuePos? s).isSome=true
+
+theorem step_split {i : String} {s : ScannerState} {e : ScanError}
     (hm : Member i) (path : ScanPrefix i s) (he : scanNextToken s=.error e) :
-    e.ctorIdx ∉ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 24, 32, 34, 35, 38, 40, 44, 45, 46] := by
+    e.ctorIdx ∉ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 24, 32, 34, 35, 38, 40, 44, 45, 46] ∧ (e.ctorIdx=22 → Pending s) := by
+  by_cases bad : Pending s
+  · obtain ⟨p,c,hp,hd,ha,hv⟩ := bad
+    obtain ⟨v,hv⟩ := Option.isSome_iff_exists.mp hv
+    have h := he
+    simp only [scanNextToken,hp,bind,Except.bind,hd,scanNextToken_checkFlowValueIndent,ha,hv,ite_true] at h
+    cases h
+    exact ⟨by simp [ScanError.ctorIdx],fun _ => ⟨p,c,hp,hd,ha,by rw [hv]; rfl⟩⟩
+  have pend : ∀ p c, scanNextToken_preprocess s=.ok (some (p,c)) →
+      scanNextToken_checkDanglingNode s p=.ok () → scanNextToken_checkFlowValueIndent s p=.ok () := by
+    intro p c hp hd
+    unfold scanNextToken_checkFlowValueIndent
+    split
+    · rename_i ha
+      cases hv : underIndentedFlowValuePos? s with
+      | none => rfl
+      | some v => exact (bad ⟨p,c,hp,hd,ha,by rw [hv]; rfl⟩).elim
+    · rfl
   have h := (scanNextToken_ok (tc:=false) s (FlowEofLeaf.prefix_keys path).2
+    (fun _ _ => (StreamFusion.joint hm path).floor) pend
     (fun _ _ => marker hm path)
     (fun _ _ => known hm path he)
     (fun _ _ => StreamIndicators.clear hm path he)
@@ -547,6 +571,11 @@ theorem step {i : String} {s : ScannerState} {e : ScanError}
     (fun _ _ => block_guard hm path) (fun _ _ => lex hm path) (fun _ _ _ _ _ => inferInstance)).ok e he
   cases e <;> first | exact h.elim | simp [ScanError.ctorIdx]
   all_goals cases h
+
+theorem step {i : String} {s : ScannerState} {e : ScanError}
+    (hm : Member i) (path : ScanPrefix i s) (he : scanNextToken s=.error e) :
+    e.ctorIdx ∉ [1, 2, 3, 4, 5, 6, 7, 12, 14, 16, 17, 18, 21, 23, 24, 32, 34, 35, 38, 40, 44, 45, 46] := by
+  exact (step_split hm path he).1
 
 open L4YAML.Tests.Guards.IffGapCensus
 lemma end_support {i : String} {s : ScannerState} {e : ScanError}
