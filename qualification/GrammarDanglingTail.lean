@@ -4,6 +4,7 @@ open L4YAML.Proofs.StreamAccum
 open L4YAML.Proofs.ScannerCorrectness
 open L4YAML.Proofs.IndentStackMono
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Tests.Guards.GrammarPropertyRunReceipt
 namespace L4YAML.Tests.Guards.GrammarDanglingTail
 abbrev PT := Positioned YamlToken
 
@@ -379,7 +380,36 @@ lemma actual_body_clean {s t : ScannerState} {c : Char}
   · rwa [he,push_getElem!_top,hcurrent]
   · rw [hcurrent]; exact hg.congr (fun j hj => by rw [he,push_getElem!_below j hj])
 
+lemma actual_property_good {s t : ScannerState} {c : Char}
+    (hm : Mono t) (hd : scanNextToken_dispatchContent s c=.ok t)
+    (hc : c='&' ∨ c='!')
+    (hr : s.currentIndent<(s.currentPos.col:Int))
+    (hg : GoodProps s.tokens s.currentIndent s.tokens.size)
+    (ha : c='&' → (propsBlockScanLoop s.tokens s.tokens.size).1=false)
+    (ht : c='!' → (propsBlockScanLoop s.tokens s.tokens.size).2.1=false) :
+    GoodProps t.tokens t.currentIndent t.tokens.size ∧ danglingNodePos? t=none := by
+  have hi := L4YAML.Proofs.IndentStackBase.dispatchContent_preserves_indents hd
+  have hcurrent : t.currentIndent=s.currentIndent := by simp [ScannerState.currentIndent,hi]
+  have hmain : ∃ v : PT, t.tokens=s.tokens.push v ∧ v.val.isNodeProperty=true ∧
+      v.pos=s.currentPos ∧ (v.val.isAnchorProperty=true → c='&') ∧
+      (v.val.isTagProperty=true → c='!') := by
+    rcases hc with rfl|rfl
+    · obtain ⟨name,he⟩ := dispatchContent_anchor_tokens hd
+      exact ⟨_,he,rfl,rfl,by simp,by simp [YamlToken.isTagProperty]⟩
+    · obtain ⟨handle,suffix,he⟩ := dispatchContent_tag_tokens hd
+      exact ⟨_,he,rfl,rfl,by simp [YamlToken.isAnchorProperty],by simp⟩
+  obtain ⟨v,he,hv,hpos,hak,htk⟩ := hmain
+  have hg' : GoodProps t.tokens t.currentIndent t.tokens.size := by
+    rw [he,hcurrent]
+    exact hg.push_prop hv (by rwa [hpos]) (fun hh => ha (hak hh)) (fun hh => ht (htk hh))
+  refine ⟨hg',?_⟩
+  apply property_dangling_clean (j:=s.tokens.size) hm
+  · rw [he,Array.size_push,prevRealIdx?_push_top (fun hh => by rw [hh] at hv; contradiction)]
+  · rwa [he,push_getElem!_top]
+  · exact hg'
+
 #print axioms actual_body_clean
+#print axioms actual_property_good
 #print axioms GoodProps.preprocess
 #print axioms structural_clean
 #print axioms property_dangling_clean
