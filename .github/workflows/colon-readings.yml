@@ -27,6 +27,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api repos/metalogiclabs/L4YAML/actions/jobs/160827863265/logs > /tmp/log
-          sed -E 's/^[^ ]+ //' /tmp/log | grep -E '^(diff --git|@@|[+-][^+-]|##\[error\])' | tail -150
-          tail -65 /tmp/log | cut -c1-220
+          gh api --allow-escape-sequences repos/metalogiclabs/L4YAML/actions/jobs/160827863265/logs > /tmp/log
+          sed -E 's/^[^ ]+ //; s/[^[:print:]]//g' /tmp/log | grep -E '^(diff --git|@@|[+-][^+-]|##\[error\])' | tail -150
+          tail -65 /tmp/log | tr -d "\033" | cut -c1-220
