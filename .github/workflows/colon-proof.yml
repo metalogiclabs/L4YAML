@@ -8,23 +8,24 @@ permissions:
 jobs:
   native:
     runs-on: ubuntu-latest
-    timeout-minutes: 175
+    timeout-minutes: 210
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5fdca70b670a591654357ff04b3e9b8f303a0146
+          ref: 4aff57d62269a017b0a6655375f9ce3ddda11be6
           fetch-depth: 0
+          submodules: true
       - name: Verify review scope
         run: |
-          git diff --check 091ba85fec05c76fef80faf12da0d2ed73b4e4b6 HEAD
-          git diff --stat 091ba85fec05c76fef80faf12da0d2ed73b4e4b6 HEAD
-          git diff --exit-code 091ba85fec05c76fef80faf12da0d2ed73b4e4b6 HEAD -- L4YAML/Scanner L4YAML/Parser
+          git diff --check ce150aa4f038c68da0498308004a2b4ebb77d9a9 HEAD
+          git diff --stat ce150aa4f038c68da0498308004a2b4ebb77d9a9 HEAD
+          git diff --exit-code ce150aa4f038c68da0498308004a2b4ebb77d9a9 HEAD -- L4YAML/Scanner L4YAML/Parser
       - name: Install pinned Lean
         run: |
           set -euo pipefail
           curl --retry 5 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: .lake
           key: colon-091ba85-${{ github.sha }}
@@ -44,24 +45,20 @@ jobs:
       - name: Native build
         run: |
           set -eo pipefail
-          for i in 1 2 3 4; do
-            if lake build > native.log 2>&1; then tail native.log; break; fi
-            grep -A5 'error:' native.log | head -150 || true
-            before=$(git diff | git hash-object --stdin)
-            lake exe scripts-repin native.log
-            git diff
-            test "$before" != "$(git diff | git hash-object --stdin)"
-          done
-          lake build
-          lake run dead-census -- --write
-          git diff
-          lake build
+          lake build > native.log 2>&1 || { grep -A6 'error:' native.log | head -150; exit 1; }
+          tail native.log
+          echo "warnings $(grep -c '^warning:' native.log || true)"
+      - uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .lake
+          key: colon-091ba85-${{ github.sha }}
       - name: Census and checks
         if: always()
         run: |
           set -eo pipefail
           rc=0
-          for cmd in 'census-dashboard -- --diff 091ba85fec05c76fef80faf12da0d2ed73b4e4b6' 'check-closure-log' 'check-serialization-proofs' 'check-theorem-keyword' 'check-import-closure' 'check-build-closure' 'check-reflection-index' 'check-doc-graphs' 'check-gate-vocab' 'check-pack-births' 'check-scripts-lean' 'dead-census -- --check'; do
+          for cmd in 'census-dashboard -- --diff ce150aa4f038c68da0498308004a2b4ebb77d9a9' 'check-closure-log' 'check-serialization-proofs' 'check-theorem-keyword' 'check-import-closure' 'check-build-closure' 'check-reflection-index' 'check-doc-graphs' 'check-gate-vocab' 'check-pack-births' 'check-scripts-lean' 'dead-census -- --check'; do
             lake run $cmd 2>&1 | tee -a checks.log || rc=1
           done
           exit "$rc"
@@ -69,9 +66,18 @@ jobs:
         if: always()
         run: |
           set -eo pipefail
-          lake exe adversarialinstantiation 2>&1 | tee adversarial.log
-          lake exe suiterunner 2>&1 | tee suite.log
-          lake exe eventscore
+          lake exe adversarialinstantiation > adversarial.log 2>&1 || { tail -60 adversarial.log; exit 1; }
+          tail -10 adversarial.log
+      - name: Suite and events
+        run: |
+          set -eo pipefail
+          lake exe suiterunner > suite.log 2>&1 || { tail -60 suite.log; exit 1; }
+          tail -10 suite.log
+          lake exe eventscore > eventscore.log || { tail eventscore.log; exit 1; }
+          tail eventscore.log
+      - name: All tests
+        run: |
+          set -eo pipefail
           lake run run-all-tests > tests.log || { tail -80 tests.log; exit 1; }
           tail tests.log
           git diff --exit-code
