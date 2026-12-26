@@ -39,4 +39,4 @@ def main : IO Unit := do
             let bad := traces cut
             if !bad.isEmpty && bad.all wf then falseHit := falseHit+1
   IO.println s!"controls=352 positive={pos} truncated33={neg} candidates33={falseHit}"
-  if neg == 0 || pos == 0 || falseHit != 0 || hits != 0 then throw (IO.userError "inspect candidates")
+  if neg != 352 || pos != 352 || falseHit != 0 || hits != 0 then throw (IO.userError "inspect candidates")

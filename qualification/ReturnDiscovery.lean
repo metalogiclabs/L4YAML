@@ -35,15 +35,19 @@ def masks (rows : List (Nat × Bool)) :=
   ok.filter fun m => !(ok.any fun n => n != m && n &&& m == n)
 
 def fit := (training.flatMap fun i => observe i (i.utf8ByteSize+1)).eraseDups
-def holdout := ["","- ",": ","a: ","---\n","\uFEFF","[? ", "{k: "].flatMap fun a =>
+def generated := ["","- ",": ","a: ","---\n","\uFEFF","[? ", "{k: "].flatMap fun a =>
   ["", "x", "[]", "{k: v}", "'['", "\"}\"", "&a [*a]", "!t x","[","]","? a: [b]","a\n\t#\n "].flatMap fun x =>
   ["","\n "," #\n ","\r\n","\t"].flatMap fun w =>
   ["["++x++w++"]","{"++x++w++"}","[["++x++w++"], []]","{[a]: "++x++w++"}"].map fun y => a++y
+def holdout := generated.eraseDups.filter fun i => !training.contains i
 end ReturnDiscovery
 
 open ReturnDiscovery
 def main : IO Unit := do
   let ms := masks fit
+  if ms != [15] then throw (IO.userError "support changed")
+  for (x,y) in [(81,80),(90,88),(113,117),(74,66)] do
+    if !fit.contains (x,true) || !fit.contains (y,false) then throw (IO.userError "missing witness pair")
   IO.println s!"fit={fit.length} minimal={ms}"
   for m in ms do
     let table := (fit.map fun (x,y) => (x &&& m,y)).eraseDups
@@ -58,3 +62,22 @@ def main : IO Unit := do
         | none => missed := missed + 1
         | some z => if z != y then bad := bad + 1
     IO.println s!"holdout={holdout.length} steps={count} unseen={missed} wrong={bad}"
+    if missed != 0 || bad != 0 then throw (IO.userError "return law failed")
+    -- Emit the learned positive rows as an executable proof obligation.
+    -- The checker uses the actual scanner relation and arbitrary states.
+    let rows := (table.filter Prod.snd).map Prod.fst
+    let rhs := String.intercalate " ∨ " (rows.map fun r => s!"code s.flowLevel c = {r}")
+    IO.println "BEGIN_LEAN"
+    IO.println "import ReturnMinimum"
+    IO.println "import ReturnInduction"
+    IO.println "open L4YAML L4YAML.Scanner L4YAML.Tests.Guards.ReturnMinimum"
+    IO.println "open L4YAML.Tests.Guards.ReturnInduction L4YAML.Tests.Guards.GrammarOwnedUntil"
+    IO.println "namespace L4YAML.Tests.Guards.ReturnSynthesis"
+    IO.println "lemma learned {i : String} {s p t : ScannerState} {c : Char}"
+    IO.println "    (hp : scanNextToken_preprocess s=.ok (some (p,c)))"
+    IO.println "    (hn : scanNextToken s=.ok (some t)) :"
+    IO.println s!"    Active i t ↔ ({rhs}) ∨ ∃ e, OwnedUntil i t e := by"
+    IO.println "  unfold Active"
+    IO.println "  rw [decoded hp hn]"
+    IO.println "#print axioms learned"
+    IO.println "end L4YAML.Tests.Guards.ReturnSynthesis"

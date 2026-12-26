@@ -14,6 +14,50 @@ open L4YAML.Tests.Guards.GrammarTrackedQuoteSeek (QuoteChar)
 open L4YAML.Tests.Guards.GrammarOwnedSelectedPlain
 open L4YAML.Tests.Guards.ReturnLaw
 namespace L4YAML.Tests.Guards.ReturnInduction
+open L4YAML L4YAML.Surface L4YAML.Scanner
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.SurfaceSpan L4YAML.Proofs.CouplingBridge
+open L4YAML.Tests.Guards.GrammarOwnedUntil
+open L4YAML.Tests.Guards.GrammarDocumentWindow
+open L4YAML.Tests.Guards.GrammarOwnedPlainUntil
+open L4YAML.Tests.Guards.FlowPlainExactMarker
+open L4YAML.Tests.Guards.GrammarRoleTape (Role Demand Can)
+open L4YAML.Tests.Guards.GrammarAcceptancePlan
+lemma replay_subwindow {i : String} {s p : ScannerState} {c : Char} {b d e : SurfPos} {n : Nat}
+    (path : ScanPrefix i s) (hf : s.inFlow=true)
+    (hp : scanNextToken_preprocess s=.ok (some (p,c)))
+    (src : UntilSourceStep i s p c e)
+    (hdoc : DocumentWindow i b d) (hbound : d.chars.length ≤ e.chars.length)
+    (hinside : src.landing.chars.length < b.chars.length)
+    (hq : n≤src.landing.col) (hi : (n : Int)>p.currentIndent)
+    (hplain : PlainSelection n src.landing src.finish s.flowStack.toList.reverse src.nextStack
+      src.before src.after src.phase src.nextPhase) :
+    ∃ t landed, Recipe s (some t) ∧ OwnedUntil i t e ∧
+      GStar SSWhite src.finish landed ∧ ScannerSurfCorr t landed := by
+  have hip : p.input=i := (L4YAML.Proofs.TabIndentBridge.preprocess_input hp).trans
+    (L4YAML.Tests.Guards.RefusalLocal.prefix_input path)
+  have hr := src.rest
+  have delta := src.delta
+  have explicitDelta := src.explicitDelta
+  obtain ⟨hstk,ha,hph,hg,hstop,hcan⟩ :
+      src.nextStack=s.flowStack.toList.reverse ∧ src.after=.yaml ∧ src.nextPhase=src.phase ∧
+      SNsPlain n .flowIn src.landing src.finish ∧ FStop n .flowIn src.finish ∧
+      Can true .starter src.before := by
+    generalize src.landing = q at hplain
+    generalize src.finish = r at hplain
+    generalize s.flowStack.toList.reverse = a at hplain
+    generalize src.nextStack = a' at hplain
+    generalize src.before = u at hplain
+    generalize src.after = v at hplain
+    generalize src.phase = ps at hplain
+    generalize src.nextPhase = ps' at hplain
+    cases hplain with
+    | mk h hstop hcan => exact ⟨rfl,rfl,rfl,h,hstop,hcan⟩
+  have hfree := native_inside_free hdoc hip src.corr hinside (plain_strict hg) (Nat.le_trans hbound (selected_within src))
+  rw [hstk,ha,hph] at hr
+  exact replay_owned_plain_until path hf hp src.corr hq hi hfree src.role src.phaseSync
+    src.align src.explicitAlign (src.real hf) (src.fresh hf) hr delta explicitDelta hcan hg hstop
+
 
 /- The obligation lives only from the most recent outer opener up to
    its matching close. A second document may have a different end. -/
@@ -21,8 +65,8 @@ def Active (i : String) (s : ScannerState) : Prop :=
   s.flowLevel = 0 ∨ ∃ e, OwnedUntil i s e
 
 def Selected (i : String) (s p : ScannerState) (c : Char) (e : SurfPos) : Prop :=
-  ∃ (b : SurfPos) (n : Nat) (src : UntilSourceStep i s p c e),
-    DocumentWindow i b e ∧ src.landing.chars.length < b.chars.length ∧
+  ∃ (b d : SurfPos) (n : Nat) (src : UntilSourceStep i s p c e),
+    DocumentWindow i b d ∧ d.chars.length ≤ e.chars.length ∧ src.landing.chars.length < b.chars.length ∧
     n ≤ src.landing.col ∧ (n : Int) > p.currentIndent ∧
     PlainSelection n src.landing src.finish s.flowStack.toList.reverse src.nextStack
       src.before src.after src.phase src.nextPhase
@@ -33,7 +77,7 @@ lemma covered {i : String} {s p t : ScannerState} {c : Char} {e : SurfPos}
     (hp : scanNextToken_preprocess s=.ok (some (p,c)))
     (hn : scanNextToken s=.ok (some t))
     (hc : Indicator s p c ∨ QuoteChar c ∨ ReturnProperty.Head c ∨ Selected i s p c e) : OwnedUntil i t e := by
-  rcases hc with hi | hq | hprop | ⟨b,n,src,hd,ha,hb,hi,hplain⟩
+  rcases hc with hi | hq | hprop | ⟨b,d,n,src,hd,hbound,ha,hb,hi,hplain⟩
   · obtain ⟨u,hr,_,hu⟩ := GrammarOwnedDispatchUntil.accept_indicator_until path ht hf hp hi
       (ReturnQuote.passed_floor hf hp hn)
     rw [hr.run] at hn
@@ -41,7 +85,7 @@ lemma covered {i : String} {s p t : ScannerState} {c : Char} {e : SurfPos}
     exact hu
   · exact ReturnQuote.quote_step path hf ht hp hq hn
   · exact ReturnProperty.property_step path hf ht hp hprop hn
-  · obtain ⟨u,_,hr,hu,_⟩ := replay_selected path hf hp src hd ha hb hi hplain
+  · obtain ⟨u,_,hr,hu,_⟩ := replay_subwindow path hf hp src hd hbound ha hb hi hplain
     rw [hr.run] at hn
     cases hn
     exact hu
