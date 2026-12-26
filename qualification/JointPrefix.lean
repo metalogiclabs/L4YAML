@@ -108,7 +108,7 @@ theorem exact_terminal : Section77 ↔ Terminal := by
       (StreamCensus.each _).mp (h _ hk) i s e hm path rfl
     constructor
     · intro _
-      refine ⟨?_,hl i s hm path,?_,?_⟩
+      refine ⟨?_,fun p c => hl i s p c hm path,?_,?_⟩
       · intro _ l c he
         exact (ht i s hm path).ok _ he
       · intro e hk
@@ -125,7 +125,7 @@ theorem exact_terminal : Section77 ↔ Terminal := by
       cases hs : scanNextToken s with
       | ok t => exact passed hs
       | error e => exact (h i s hm (history hm path)).1 ⟨e,hs⟩
-    refine ⟨?_,fun i s hm path => (checks i s hm path).line,?_⟩
+    refine ⟨?_,fun i s p c hm path => (checks i s hm path).line p c,?_⟩
     · intro i s hm path
       constructor
       intro e he
