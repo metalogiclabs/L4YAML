@@ -1,0 +1,30 @@
+name: Qualify flow plain separator repair candidate (native cases only)
+on:
+  push:
+    branches: [proof/qualified-flow-comment-repair-candidate]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply isolated repair candidate
+        run: git apply qualification/flow-plain-separator-candidate.patch
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl --retry 5 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build both scanner and parser pipelines
+        run: lake build L4YAML.Scanner.Scanner L4YAML.Scanner.IndexedDispatch L4YAML.Parser.Composition L4YAML.Parser.IndexedComposition
+      - name: Check directed recovery, rejection controls and exact parsed value
+        run: |
+          set -euo pipefail
+          lake env lean --root=qualification -DautoImplicit=false qualification/FlowCommentRepairCheck.lean 2>&1 | tee candidate.log
+          if grep -E 'sorryAx|declaration uses .sorry.' candidate.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-targeted-native-results-not-full-proof-suite
+          path: candidate.log
