@@ -17,7 +17,7 @@ jobs:
           set -euo pipefail
           curl --retry 5 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           export PATH="$HOME/.elan/bin:$PATH"
-          lake build +VerifiedParser 2>&1 | tee proof.log
+          lake build +VerifiedParser 2>&1 | sed ':a;N;$!ba;s@,\n *@, @g' | tee proof.log
           grep -F 'leaves=97 paid=97 open=0 refuted=0 scans=47/47 shape=49/49 trace=1/1' proof.log
           grep -F 'Direct proof matched all 3 axiom dependencies' proof.log
           grep -F "'L4YAML.Tests.Guards.KeyCloseComplete.unsavedOnLine' depends on axioms: [propext, Classical.choice, Quot.sound]" proof.log
