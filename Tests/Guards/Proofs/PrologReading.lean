@@ -3,7 +3,7 @@ Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
-public import Tests.Guards.Proofs.OwedHere
+public import Tests.Guards.Proofs.OwedHereFlow
 public import L4YAML.Proofs.Scanner.DirectiveReplay
 
 /-!
@@ -68,16 +68,9 @@ lemma landing_skip {s p : ScannerState} {c : Char} {sp q : SurfPos} (hs : Scanne
     skipSep sp = skipSep q ∧ ∃ r, q = ⟨c :: r, p.col⟩ := by
   have hpk := L4YAML.Proofs.StreamAccum.preprocess_some_peek hpre
   refine ⟨?_, (L4YAML.Proofs.ScalarProduction.peek_some_sp hq hpk)⟩
-  obtain ⟨m, w, q', h1, hw, -, hq', h2, -⟩ :=
-    L4YAML.Proofs.StreamAccum.preprocess_some_ssl_comments_anyCol s sp p c hs hpre
+  obtain ⟨q',hq',he⟩ := L4YAML.Tests.Guards.OwedHere.land_skip hs hpre
   obtain rfl := ScannerSurfCorr_unique hq hq'
-  have hm : skipSep sp = skipSep m := by
-    rcases h1 with ⟨h, -⟩ | ⟨rfl, -⟩
-    · exact from_skip h
-    · rfl
-  rcases h2 with rfl | h2
-  · exact hm.trans (gstar_sswhite_skip hw)
-  · rw [hpk] at h2; cases h2
+  exact he
 
 /-- A preprocess that finds nothing left crossed comments, breaks and blanks to the end. -/
 lemma end_skip {s : ScannerState} {sp : SurfPos} (hs : ScannerSurfCorr s sp)
@@ -90,21 +83,51 @@ lemma end_skip {s : ScannerState} {sp : SurfPos} (hs : ScannerSurfCorr s sp)
 lemma directive_shape {s x : SurfPos} (h : SLDirective s x) : EndShape x := by
   cases h <;> exact sslComments_end ‹SSLComments _ _›
 
+private lemma scanned_end {s x : SurfPos}
+    (h : L4YAML.Proofs.StructureProduction.ScannedDirective s x) :
+    skip true x.chars x.col = skip true s.chars s.col := by
+  cases h with
+  | yaml rest col s₁ s₂ s₃ s₄ z _ hw hd₁ hdot hd₂ hc =>
+    have hi : Inl ⟨rest, col + 5⟩ s₄ :=
+      (inl_star (fun _ _ => inl_white) hw).trans
+        ((inl_plus (fun _ _ => inl_gchar (fun c h => uri_content c (.inl (.inl h))) digit_nb) hd₁).trans
+          ((by cases hdot; exact ⟨by simp +decide [skip], by simp⟩ : Inl s₂ s₃).trans
+            (inl_plus (fun _ _ => inl_gchar (fun c h => uri_content c (.inl (.inl h))) digit_nb) hd₂)))
+    obtain ⟨b,hw',-,hg⟩ := hc
+    rw [← (inl_star (fun _ _ => inl_commentChar) hg).1,
+        ← (inl_star (fun _ _ => inl_white) hw').1, ← hi.1]
+    simp +decide [skip]
+  | tag rest col s₁ s₂ s₃ s₄ z _ hw hh _ _ hw₂ hu _ hc _ _ _ =>
+    have hi : Inl ⟨rest, col + 4⟩ s₄ :=
+      (inl_star (fun _ _ => inl_white) hw).trans
+        ((inl_star (fun _ _ => inl_gchar (fun c h => uri_content c (h.elim Or.inl (by rintro rfl; decide))) handle_nb) hh).trans
+          ((inl_plus (fun _ _ => inl_white) hw₂).trans
+            (inl_plus (fun _ _ => inl_gchar uri_content uri_nb) hu)))
+    obtain ⟨b,hw',-,hg⟩ := hc
+    rw [← (inl_star (fun _ _ => inl_commentChar) hg).1,
+        ← (inl_star (fun _ _ => inl_white) hw').1, ← hi.1]
+    simp +decide [skip]
+  | reserved rest col s₀ s₁ hn _ _ _ hcc =>
+    have hi : Inl ⟨rest, col + 1⟩ x :=
+      (inl_star (fun _ _ => inl_gchar (fun _ h => ⟨h.1,h.2.2⟩) ns_nb) hn).trans
+        (inl_star (fun _ _ => inl_commentChar) hcc)
+    rw [← hi.1]
+    simp +decide [skip]
+
 /-- The scanner's directive step ends where any reading of the line does, comments skipped. -/
 lemma directive_step {p s' : ScannerState} {q sp x : SurfPos} (hq : ScannerSurfCorr p q)
     (hpk : p.peek? = some '%') (h : scanDirective p = .ok s') (hs : ScannerSurfCorr s' sp)
     (hx : SLDirective q x) : skipSep sp = skipSep x := by
   obtain ⟨d, hsd, hd, hbrk, -⟩ := L4YAML.Proofs.Serialization.TraceOf.DocBridge.scanDirective_trace p q hq hpk s' h
   obtain rfl := ScannerSurfCorr_unique hs hd
-  obtain ⟨z, hz⟩ : ∃ z, SBComment sp z := by
-    obtain ⟨cs, col⟩ := sp
-    rcases hbrk with h | ⟨ch, r, h, hb⟩ <;> simp only at h <;> subst h
-    · exact ⟨_, .eof col⟩
-    · rcases (by simpa [isLineBreak_iff, isLineBreakProp, isLineFeedProp, isCarriageReturnProp] using hb : ch = '\n' ∨ ch = '\r') with rfl | rfl
-      · exact ⟨_, .break _ _ (.lf r col)⟩
-      · exact ⟨_, .break _ _ (.cr r col)⟩
-  have hc : SSLComments sp z := .withComment _ _ _ (.noSep _ _ hz) (.nil _)
-  rw [directive_end hx, ← directive_end (L4YAML.Proofs.StreamAccum.scannedDirective_toSL hsd hbrk hc), sslComments_skip hc]
+  rw [directive_end hx, ← scanned_end hsd]
+  obtain ⟨cs,col⟩ := sp
+  rcases hbrk with h | ⟨ch,r,h,bad⟩ <;> simp only at h <;> subst h
+  · rfl
+  · have w : ¬(ch = ' ' ∨ ch = '\t') := by
+      rintro (rfl | rfl) <;> exact absurd bad (by decide)
+    have nh : ch ≠ '#' := by rintro rfl; exact absurd bad (by decide)
+    simp [skipSep,skip,w,nh,bad]
 
 lemma RunRest.star {y : Bool} {x a : SurfPos} {e : List Event} (h : RunRest y x a e) :
     TStar TLDirective x a e := by

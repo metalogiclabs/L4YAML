@@ -306,13 +306,27 @@ lemma Inl.refl (a : SurfPos) : Inl a a := ⟨rfl, Nat.le_refl _⟩
 lemma Inl.trans {a b c : SurfPos} (h₁ : Inl a b) (h₂ : Inl b c) : Inl a c :=
   ⟨h₁.1.trans h₂.1, Nat.le_trans h₁.2 h₂.2⟩
 
-lemma inl_gchar {p : Char → Prop} (hp : ∀ c, p c → ¬ (c = '\n' ∨ c = '\r')) {a b : SurfPos}
+lemma uri_content (c : Char) (h : isUriCharProp c) : isNbChar c := by
+  rcases h with hw | h
+  · refine ⟨?_, Or.inr (Or.inl ?_), ?_⟩
+    · simp only [isLineBreakProp, isLineFeedProp, isCarriageReturnProp, beq_iff_eq]; rintro (rfl | rfl) <;> revert hw <;> decide
+    · rcases hw with hd | hl | rfl
+      · exact ⟨UInt32.le_trans (by decide) hd.1, UInt32.le_trans hd.2 (by decide)⟩
+      · rcases hl with hl | hl <;> exact ⟨UInt32.le_trans (by decide) hl.1, UInt32.le_trans hl.2 (by decide)⟩
+      · decide
+    · rintro rfl; revert hw; decide
+  · simp only [List.mem_cons,List.not_mem_nil,or_false] at h
+    repeat' rcases h with rfl | h
+    all_goals try subst c
+    all_goals unfold isNbChar isLineBreakProp isLineFeedProp isCarriageReturnProp isPrintableProp; decide
+
+lemma inl_gchar {p : Char → Prop} (good : ∀ c, p c → isNbChar c) (hp : ∀ c, p c → ¬ (c = '\n' ∨ c = '\r')) {a b : SurfPos}
     (h : GChar p a b) : Inl a b := by
   cases h with
-  | mk c rest col h => exact ⟨by simp [skip, hp c h], by simp⟩
+  | mk c rest col h => exact ⟨by simp [skip, hp c h, nb_comment (good c h)], by simp⟩
 
 lemma inl_white {a b : SurfPos} (h : SSWhite a b) : Inl a b := by
-  cases h <;> exact ⟨by simp [skip], by simp⟩
+  cases h <;> exact ⟨by simp +decide [skip], by simp⟩
 
 lemma inl_star {R : SurfPos → SurfPos → Prop} (f : ∀ a b, R a b → Inl a b) {a b : SurfPos}
     (h : GStar R a b) : Inl a b := by
@@ -331,7 +345,7 @@ lemma inl_commentChar {a b : SurfPos} (h : SCommentChar a b) : Inl a b := by
     intro hc'
     apply hc.1
     rcases hc' with h | h <;> simp [h, isLineBreakProp, isLineFeedProp, isCarriageReturnProp]
-  exact ⟨by simp [skip, hnb], by simp⟩
+  exact ⟨by simp [skip, hnb, nb_comment hc], by simp⟩
 
 lemma sbcomment_mode {z w : SurfPos} (h : SBComment z w) :
     skipSep w = skip true z.chars z.col := by
@@ -359,7 +373,7 @@ lemma comments_mode {b x : SurfPos} (h : SSLComments b x) (hc : 1 ≤ b.col) :
         cases ht with
         | mk rest col _ hstar =>
           rw [← (inl_star (fun _ _ => inl_commentChar) hstar).1]
-          simp [skip]
+          simp +decide [skip]
     | noSep =>
       rename_i hb
       exact sbcomment_mode hb
@@ -383,25 +397,25 @@ lemma directive_end {s x : SurfPos} (h : SLDirective s x) :
   | yaml rest col s₁ s₂ s₃ s₄ _ _ hw hd₁ hdot hd₂ hc =>
     have hi : Inl ⟨rest, col + 5⟩ s₄ :=
       (inl_star (fun _ _ => inl_white) hw).trans
-        ((inl_plus (fun _ _ => inl_gchar digit_nb) hd₁).trans
-          ((by cases hdot; exact ⟨by simp [skip], by simp⟩ : Inl s₂ s₃).trans
-            (inl_plus (fun _ _ => inl_gchar digit_nb) hd₂)))
+        ((inl_plus (fun _ _ => inl_gchar (fun c h => uri_content c (.inl (.inl h))) digit_nb) hd₁).trans
+          ((by cases hdot; exact ⟨by simp +decide [skip], by simp⟩ : Inl s₂ s₃).trans
+            (inl_plus (fun _ _ => inl_gchar (fun c h => uri_content c (.inl (.inl h))) digit_nb) hd₂)))
     rw [comments_mode hc (by have := hi.2; simp at this; omega), ← hi.1]
-    simp [skip]
+    simp +decide [skip]
   | tag rest col s₁ s₂ s₃ s₄ _ _ hw hh _ _ hw₂ hu _ hc _ =>
     have hi : Inl ⟨rest, col + 4⟩ s₄ :=
       (inl_star (fun _ _ => inl_white) hw).trans
-        ((inl_star (fun _ _ => inl_gchar handle_nb) hh).trans
+        ((inl_star (fun _ _ => inl_gchar (fun c h => uri_content c (h.elim Or.inl (by rintro rfl; decide))) handle_nb) hh).trans
           ((inl_plus (fun _ _ => inl_white) hw₂).trans
-            (inl_plus (fun _ _ => inl_gchar uri_nb) hu)))
+            (inl_plus (fun _ _ => inl_gchar uri_content uri_nb) hu)))
     rw [comments_mode hc (by have := hi.2; simp at this; omega), ← hi.1]
-    simp [skip]
+    simp +decide [skip]
   | reserved rest col s₀ s₁ _ hn _ _ _ hcc hc =>
     have hi : Inl ⟨rest, col + 1⟩ s₁ :=
-      (inl_star (fun _ _ => inl_gchar ns_nb) hn).trans
+      (inl_star (fun _ _ => inl_gchar (fun _ h => ⟨h.1,h.2.2⟩) ns_nb) hn).trans
         (inl_star (fun _ _ => inl_commentChar) hcc)
     rw [comments_mode hc (by have := hi.2; simp at this; omega), ← hi.1]
-    simp [skip]
+    simp +decide [skip]
 
 lemma directive_head {s x : SurfPos} (h : SLDirective s x) :
     Hd (fun ch _ => ch = '%') s := by

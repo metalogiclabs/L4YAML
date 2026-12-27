@@ -170,7 +170,7 @@ lemma contentStep_ne_hash {p s' : ScannerState} {c : Char} (h_c : ContentStep p 
 
 /-- **No content step right of the level under-runs a floor**: the park is armed, so the landing is
 left of the floor (`underRun_col`). -/
-lemma not_underRun_of_right {input : String} {sc s' p : ScannerState} {c : Char} {m : Nat}
+lemma not_underRun_of_right {input : String} {sc s' p : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {c : Char} {m : Nat}
     {sp_scan sp_prep sp_mid : SurfPos} (path : ScanPrefix input sc) (h0 : sc.flowLevel = 0)
     (hpre : scanNextToken_preprocess sc = .ok (some (p, c))) (h_c : ContentStep p s' c)
     (hr : p.currentIndent < (p.col : Int))
@@ -374,6 +374,7 @@ lemma propAbove_of_left {input : String} {sc p : ScannerState} {c : Char}
 Right of the level each class is one of the fold's producers; at or left of it, `PropAbove`. -/
 lemma sideContentRest (input : String) : SideContentRest input := by
   intro sc s' p c B h0' h_pre hG _ h_c h_nl hO
+  letI : L4YAML.Proofs.StreamContinuation.CanStep sc := ⟨_, B.1⟩
   have path := B.2.2.1
   rcases hO with ⟨h_right, hR, -, h_npd, h_npo, h_npe, h_nap⟩ | ⟨h_left, h_dir | ⟨h_nr, h_ncp⟩ | h_no⟩
   · rcases hR with ⟨_, _, _, _, _, _, hn | hsp⟩ | hU' | ⟨hc, hpl, hx⟩
