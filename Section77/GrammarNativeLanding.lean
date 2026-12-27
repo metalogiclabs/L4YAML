@@ -49,9 +49,15 @@ lemma loop_not_white (fuel : Nat) {s t : ScannerState} {c : Char}
         · rename_i hnb
           cases h
           have he := Option.some.inj (hd.symm.trans hc)
-          have hid := skipToContentComment_identity_of_content_peek w d hd hnb
-          rw [hid] at hc
-          exact whitespace_stop hw hc
+          by_cases hwc : isWhiteSpaceBool c = true
+          · have hvalid : isNbCharBool d ≠ false := by
+              rw [he]
+              simp [isWhiteSpaceBool,isSpaceBool,isTabBool] at hwc
+              rcases hwc with rfl|rfl <;> decide
+            have hid := skipToContentComment_identity_of_content_peek w d hd hvalid
+            rw [hid] at hc
+            exact whitespace_stop hw hc
+          · exact Bool.eq_false_iff.mpr hwc
       · rename_i hh
         cases h; rw [hh] at hc; contradiction
 

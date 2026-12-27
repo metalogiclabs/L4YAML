@@ -297,6 +297,12 @@ lemma Run.implicitPair {A : Warrant} {key colon after : SurfPos} {ev : List Even
     obtain ⟨c,cs,col,rfl,_,hh⟩ := (key_head hk).mono (fun _ _ => flowP_ns)
     simpa using hh
   have hf := Entry.fresh hm.1 route.path ((key_start_stop hk).symm.trans hb.aligned) hh
+    (by
+      obtain ⟨c,cs,col,rfl,hn,_⟩ := (key_head hk).mono (fun _ _ => flowP_ns)
+      intro d he
+      simp at he
+      subst d
+      exact nb_comment ⟨hn.1,hn.2.2⟩)
   exact finish_pair route doc pos hk hc hl hm.2 hend
     (.keyAt hb (fun hp => Classical.byContradiction (fun hn => hh (gate hp hn).1)) (StreamAdjacent.fresh hf hb.depth (key_start_stop hk)) (.fresh rfl hf) (.refl _) (original_key_program hk hc))
     (by simp [ScannerState.inFlow,hb.depth])

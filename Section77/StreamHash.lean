@@ -133,7 +133,7 @@ lemma loop (fuel : Nat) {s t : ScannerState} {q : SurfPos}
           · exact ih hnext h hc ha (fun _ => .inl hcol)
         · rename_i hnb
           cases h
-          have hid := skipToContentComment_identity_of_content_peek w d hd hnb
+          have hid := skipToContentComment_identity_of_content_peek w '#' hc (by decide)
           rw [hid] at hc
           exact comment_moves hc (ws hsrc hg hw hc) hid
       · rename_i hh

@@ -50,7 +50,7 @@ lemma span_total {q r : SurfPos} (h : LineSpan q r) :
 
 theorem same_line_total {i : String} {s p : ScannerState} {c : Char} {q : SurfPos}
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,c)))
-    (_hc : ScannerSurfCorr p q) (hn : c≠'#') (ha : q=skipSep (surf i s)) (hl : p.line=s.line) :
+    (_hc : ScannerSurfCorr p q) (hn : c≠'#') (ha : q=skipSep (surf i s)) (hnb : isNbCharBool c=true) (hl : p.line=s.line) :
     s.col + (surf i s).chars.length=q.col+q.chars.length := by
   obtain ⟨u,k,hskip,hp',hu⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim hp
   have hpk := preprocess_peek_eq _ _ _ hp
@@ -68,7 +68,7 @@ theorem same_line_total {i : String} {s p : ScannerState} {c : Char} {q : SurfPo
   have hw : (skipWhitespace s).peek?=some c := by
     rcases skipToContent_same_line_peek hskip hk.1 with h|⟨_,h⟩
     · exact h.symm.trans hk.2
-    · rw [hk.2] at h; contradiction
+    · simp [hk.2,hnb] at h
   obtain ⟨a,hs⟩ := corr_of_prefix path
   obtain ⟨r,hwhite,hr⟩ := skipWhitespace_corr s a hs
   have he := (peek_eq_head_of_corr hr).symm.trans hw
@@ -101,7 +101,7 @@ lemma line_entry {i : String} {s : ScannerState} {q r : SurfPos} {n : Nat}
 
 lemma Entry.fresh {i : String} {s : ScannerState} {key : SurfPos}
     (h : Entry i s key) (path : ScanPrefix i s) (ha : key=skipSep (surf i s))
-    (hh : key.chars.head?≠some '#') : FreshAt s key := by
+    (hh : key.chars.head?≠some '#') (hnb : ∀ c, key.chars.head?=some c → isNbCharBool c=true) : FreshAt s key := by
   intro p c hp hc
   rcases h with hf | hlt
   · exact .inl hf
@@ -110,7 +110,7 @@ lemma Entry.fresh {i : String} {s : ScannerState} {key : SurfPos}
   have hn : c≠'#' := by
     intro he; subst c
     exact hh ((peek_eq_head_of_corr hc).symm.trans (preprocess_peek_eq _ _ _ hp))
-  exact (Nat.ne_of_lt hlt) (same_line_total path hp hc hn ha hl).symm
+  exact (Nat.ne_of_lt hlt) (same_line_total path hp hc hn ha (hnb c ((peek_eq_head_of_corr hc).symm.trans (preprocess_peek_eq _ _ _ hp))) hl).symm
 
 lemma Entry.direct {i : String} {s p : ScannerState} {q r : SurfPos} {A : Warrant}
     (h : Entry i s q) (path : ScanPrefix i s) (hb : AtBoundary i s A q)
@@ -119,7 +119,7 @@ lemma Entry.direct {i : String} {s p : ScannerState} {q r : SurfPos} {A : Warran
     (scanValueClearKey (adOf p)).simpleKey.possible=true →
       (scanValueClearKey (adOf p)).simpleKey.pos.col=(scanValueClearKey (adOf p)).col := by
   have hr := h.fresh path ((skipSep_stop (lit_sepStop hl (by decide))).symm.trans hb.aligned)
-    (by cases hl; simp)
+    (by cases hl; simp) (by cases hl; intro c he; simp at he; subst c; decide)
   have ha := mode_prepare (.fresh rfl hr) hb.depth hp hc (.refl _)
   apply effective_direct_ready (ad_noflow (native_outside hb.depth hp))
   intro _

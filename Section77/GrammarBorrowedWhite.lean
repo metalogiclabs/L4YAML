@@ -54,7 +54,7 @@ theorem comment_from_borrowed {s : ScannerState} {q a m : SurfPos}
         · simpa using hw.symm
       subst w; exact hborrow rfl
     | cons a b d hwhite hrest =>
-      obtain ⟨ch,hpb,hw'⟩ := peekBack_white_of_whites hc hcw (skipToContentWs_input _ _ hw) (.mk _ _ _ hwhite hrest)
+      obtain ⟨ch,hpb,hw'⟩ := L4YAML.Tests.Guards.GrammarFlowCommentNative.peekBack_white_of_whites hc hcw (skipToContentWs_input _ _ hw) (.mk _ _ _ hwhite hrest)
       exact .inr (.inr ⟨ch,hpb,by simp [hw']⟩)
   cases hcomment with
   | mk _ _ _ ht =>
@@ -73,7 +73,7 @@ theorem comment_from_borrowed {s : ScannerState} {q a m : SurfPos}
       simp only [hp,hcl]
       split <;> simp_all
     refine ⟨w,hw,?_,?_⟩
-    · rw [hskip]; exact corr_of_comments hfin _
+    · rw [hskip]; exact L4YAML.Tests.Guards.GrammarFlowCommentNative.corr_of_comments hfin _
     · rw [hskip]; exact (hkeep.trans (keeps_advance w)).trans ⟨hk.1,hk.2.1,hk.2.2⟩
 
 
@@ -131,7 +131,7 @@ theorem borrowed_comment_ok {s : ScannerState} {q phys : SurfPos}
     (hc : ScannerSurfCorr s phys) (hsrc : q.chars <:+ s.input.toList)
     (hw : GStar SSWhite q phys) (hne : q ≠ phys) : CommentOk s := by
   obtain ⟨pre,hpre⟩ := hsrc
-  obtain ⟨ws,hws,hall⟩ := GStar_SSWhite_chars hw
+  obtain ⟨ws,hws,hall⟩ := L4YAML.Tests.Guards.GrammarFlowCommentNative.GStar_SSWhite_chars hw
   have hn : ws ≠ [] := by
     intro he
     subst ws

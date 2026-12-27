@@ -118,10 +118,10 @@ lemma directive_strict {q r : SurfPos} (h : SLDirective q r) : SelectedProgress 
       (gplus_suffix (fun _ _ => gchar_suffix) hd1)).trans
       (gstar_suffix (fun _ _ => sswhite_suffix) hw)).length_le
     simp at hle ⊢; omega
-  | tag rest _ _ _ _ _ _ _ hw _ _ hh hw2 hp hc _ _ _ =>
+  | tag rest _ _ _ _ _ _ _ hw _ _ hh hw2 hp _ hc _ _ _ =>
     have hle := (((((sslComments_suffix hc).trans
-      (gstar_suffix (fun _ _ => gchar_suffix) hp)).trans
-      (gstar_suffix (fun _ _ => sswhite_suffix) hw2)).trans
+      (gplus_suffix (fun _ _ => gchar_suffix) hp)).trans
+      (gplus_suffix (fun _ _ => sswhite_suffix) hw2)).trans
       (tagHandleRun_suffix hh)).trans
       (gstar_suffix (fun _ _ => sswhite_suffix) hw)).length_le
     simp at hle ⊢; omega

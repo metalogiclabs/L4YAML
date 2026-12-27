@@ -92,7 +92,7 @@ theorem scansAt42 : ScansAt 42 := by
     rcases site hi hb hz with ⟨hk,_⟩|⟨rfl,hv,⟨hk,_⟩|⟨_,hs⟩⟩
     · omega
     · omega
-    have hline := ((marker hm path hr.1 hr.2.2.2.1 hz rfl).1 hv).2
+    have hline := ((marker hm path hr.1 hr.2.2.2.1 hz rfl).1 hv).2.1
     have hp : p.inFlow=false := by unfold adOf at hz; split at hz <;> exact hz
     have hh := phantom hz (saved_dispatch hr.1 (FlowEofLeaf.prefix_keys path).2).2 hline
         (prepared_floor path hr.1 hp) hs

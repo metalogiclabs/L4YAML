@@ -118,7 +118,7 @@ theorem accept_floor_question {i : String} {s p : ScannerState} {e : SurfPos}
       have hne : n.depth ≠ s.flowLevel := by
         intro he
         have hh := hAlign.ledger.held n.start (hAlign.active n hmem he)
-        have hf' := hh.2.2.1
+        have hf' := hh.1.2.2.1
         rw [hallowed] at hf'
         contradiction
       omega

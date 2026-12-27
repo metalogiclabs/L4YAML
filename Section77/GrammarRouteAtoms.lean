@@ -197,7 +197,7 @@ lemma direct {A : Warrant} {q r : SurfPos} (hl : GLit ':' q r) (hc : colonAt q=t
   constructor <;> refine ⟨glit_suffix hl,?_⟩
   all_goals
     intro i s z b e rt doc pos hb gate _ _ hm hend
-    have fresh := Entry.fresh hm.1 rt.path ((skipSep_stop (lit_sepStop hl (by decide))).symm.trans hb.aligned) (by cases hl; simp)
+    have fresh := Entry.fresh hm.1 rt.path ((skipSep_stop (lit_sepStop hl (by decide))).symm.trans hb.aligned) (by cases hl; simp) (by cases hl; intro c he; simp at he; subst c; decide)
     obtain ⟨_,hs,ht⟩ := rt.next hb.depth (.source doc pos hend hb (.explicitColon hl hc) (.inl ⟨hm.2,key_line (.fresh rfl fresh) hb.depth (.refl _),StreamAdjacent.fresh fresh hb.depth (skipSep_stop (lit_sepStop hl (by decide)))⟩)) (gate.gate (productive_sepStop (A:=A) (.explicitColon hl hc)))
     obtain ⟨p,hp,hcorr,hd⟩ := actual_colon_receipt rt.path hb hl hc hs
     have hh := run_effective_direct_colon rt.path hb hp hs hcorr hl hd (Entry.direct hm.1 rt.path hb hl hp hcorr)

@@ -43,8 +43,11 @@ lemma native_tab_phase {i : String} {s : ScannerState}
       rcases L4YAML.Proofs.ColFloor.scanDirective_peek hd with hnil|⟨e,he,hbr⟩
       · rw [hnil] at hd'; contradiction
       · rw [hd'] at he; cases he
-        refine ⟨?_,.inl (.inl hbr)⟩
-        rintro (rfl|rfl) <;> cases hbr
+        constructor
+        · rintro (rfl|rfl) <;> cases hbr
+        · simp [isNbCharBool] at hbr
+          unfold TailSuffix OffLine
+          grind
     · rcases hm with ⟨_,rfl⟩|⟨_,hd⟩
       · right; left
         have hz' : p.flowLevel=0 := by

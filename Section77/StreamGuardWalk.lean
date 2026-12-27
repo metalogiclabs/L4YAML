@@ -162,7 +162,14 @@ lemma scanValueValidate_ok (s : ScannerState) (hm : s.markerOnLine=false ∧ (s.
       s.line ≠ ek) : Ok .indicator (scanValueValidate s) := by
   obtain ⟨hm,hline⟩ := hm
   have hgl : flowGluedCollectionValue s=false := by simp [flowGluedCollectionValue,hz]
-  unfold scanValueValidate; streamWalk
+  have hvalid : (s.simpleKey.possible && (!s.inFlow || (s.isInFlowSequence && s.explicitKeyLine.isNone))
+      && (s.simpleKey.pos.line != s.line || s.col > s.simpleKey.pos.col + 1024)) = false := by
+    by_cases h : s.simpleKey.possible = true
+    · simp [(hline h).1, Nat.not_lt.mpr (hline h).2]
+    · simp [Bool.eq_false_iff.mpr h]
+  unfold scanValueValidate
+  rw [if_neg (show ¬ (_ = true) from Bool.eq_false_iff.mp hvalid)]
+  streamWalk
   all_goals first | exact absurd (by simp_all) (hl _ ‹_› (by simp_all) (by simp_all)) | simp_all
 instance scanValueIndentTabCheck_ok : streamType% scanValueIndentTabCheck := by
   intros; unfold scanValueIndentTabCheck; streamWalk

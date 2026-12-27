@@ -52,7 +52,7 @@ private lemma comment_stop {a b : SurfPos} (ho : GOpt SCNbCommentText a b)
           have nh : c ≠ '#' := by rintro rfl; exact absurd bad (by decide)
           simp [skipSep, skip, w, nh, bad]
 
-private lemma loop_skip {s t : ScannerState} {sp : SurfPos} {fuel : Nat}
+lemma content_loop_skip {s t : ScannerState} {sp : SurfPos} {fuel : Nat}
     (hc : ScannerSurfCorr s sp) (h : skipToContentLoop s fuel = .ok t) :
     ∃ q, ScannerSurfCorr t q ∧ skipSep sp = skipSep q := by
   induction fuel generalizing s sp with
@@ -99,7 +99,7 @@ lemma land_skip {s p : ScannerState} {sp : SurfPos} {c : Char} (hc : ScannerSurf
   split at h
   · cases h
   · rename_i s_content h_skip
-    obtain ⟨sp1,hcorr1,he⟩ := loop_skip (fuel := s.inputEnd - s.offset + 1) hc h_skip
+    obtain ⟨sp1,hcorr1,he⟩ := content_loop_skip (fuel := s.inputEnd - s.offset + 1) hc h_skip
     split at h
     · simp at h
     · split at h

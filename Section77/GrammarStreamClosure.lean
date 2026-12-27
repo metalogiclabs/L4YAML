@@ -160,16 +160,10 @@ theorem start_root {i : String} {s t : ScannerState} {q r : SurfPos}
       exact ⟨by unfold NativeFloor; omega,rfl,clean_corr hf'⟩
 
 lemma directive_gate {p t : ScannerState} (h : scanDirective p=.ok t) : Gate t := by
-  have stop (u : ScannerState) : (skipToEndOfLine u).peek?≠some '#' := by
-    intro hp
-    rcases L4YAML.Proofs.StructureProduction.skipToEndOfLine_at_break_or_eof u with hn|⟨c,he,hc⟩
-    · simp_all
-    · rw [hp] at he; cases he; contradiction
-  unfold scanDirective at h
-  simp only at h
-  repeat' split at h
-  all_goals cases h
-  all_goals intro hp; exact (stop _ hp).elim
+  intro hp
+  rcases L4YAML.Proofs.ColFloor.scanDirective_peek h with hn|⟨c,he,hc⟩
+  · rw [hn] at hp; contradiction
+  · rw [hp] at he; cases he; contradiction
 
 /-- An unclassified prefix gives a finite route. Execute the source program
 along that route, releasing local owners at every document boundary. -/

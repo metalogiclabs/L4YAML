@@ -439,7 +439,15 @@ lemma skip_normal (b : Bool) (cs : List Char) (col : Nat) : SepStop (skip b cs c
           split
           · exact ih _ _
           · rename_i h3; exact ⟨h1,h2,h3⟩
-    · simp only [skip]; split <;> exact ih _ _
+    · simp only [skip]
+      split
+      · exact ih _ _
+      split
+      · exact ih _ _
+      rename_i hbreak hbad
+      refine ⟨?_,hbreak,?_⟩
+      · rintro (rfl|rfl) <;> contradiction
+      · rintro rfl; contradiction
 
 /-- A nonterminal source flow span cannot be separator-only to end of input.
 This proof consumes its original lexical constructors, not a lexical mirror. -/

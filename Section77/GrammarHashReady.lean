@@ -30,7 +30,7 @@ lemma comment_no_hash {s : ScannerState} (hr : HashReady s) :
   have he := skipToContentComment_identity_of_content_peek s '#' hh (by decide)
   have hs : s.peek?=some '#' := by simpa [he] using hh
   have hg := comment_gate (hr hs)
-  have hstop := collectCommentTextLoop_stops_at_break_or_eof
+  have hstop := collectCommentTextLoop_stops_outside_nb
     s.advance "" (s.advance.inputEnd-s.advance.offset) (Nat.le_refl _)
   unfold skipToContentComment at hh
   simp only [hs,hg,ite_true] at hh
@@ -68,7 +68,7 @@ lemma ws_hash {s t : ScannerState} {q : SurfPos}
   cases hw with
   | nil => exact same_cursor_hash hc hcorr hi hr
   | cons a b c hs ht =>
-    obtain ⟨w,hback,hwhite⟩ := peekBack_white_of_whites hc hcorr hi (.mk _ _ _ hs ht)
+    obtain ⟨w,hback,hwhite⟩ := L4YAML.Tests.Guards.GrammarFlowCommentNative.peekBack_white_of_whites hc hcorr hi (.mk _ _ _ hs ht)
     exact fun _ => .inr (.inr ⟨w,hback,by simp [hwhite]⟩)
 
 theorem skip_hash (fuel : Nat) : ∀ {s t : ScannerState} {q : SurfPos},
@@ -163,7 +163,7 @@ lemma from_borrowed {s : ScannerState} {q r : SurfPos} (hc : ScannerSurfCorr s r
   | nil => exact from_boundary hc hb
   | cons a b c h1 ht =>
     obtain ⟨pre,hpre⟩ := hs
-    obtain ⟨ws,hws,hall⟩ := GStar_SSWhite_chars (.cons _ _ _ h1 ht)
+    obtain ⟨ws,hws,hall⟩ := L4YAML.Tests.Guards.GrammarFlowCommentNative.GStar_SSWhite_chars (.cons _ _ _ h1 ht)
     have hne : ws≠[] := by
       intro hz; rw [hz] at hws
       have hl := GStar_SSWhite_length ht

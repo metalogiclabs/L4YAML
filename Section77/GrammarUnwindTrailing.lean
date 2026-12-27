@@ -19,18 +19,7 @@ lemma raw_landing {s t : ScannerState} {q : SurfPos}
     (hc : ScannerSurfCorr s q) (hh : HashReady s)
     (hs : skipToContent s=.ok t) (hm : t.hasMore=true) :
     ScannerSurfCorr t (skipSep q) := by
-  obtain ⟨mid,w,r,hshape,hw,ht,hcorr,hend,_⟩ := skipToContent_anyCol_prod s q t hc hs
-  have hpeek : t.peek?≠none := by
-    obtain ⟨c,cs,hchars,hpeek⟩ := peek_corr t r hcorr (by simpa [ScannerState.hasMore] using hm)
-    simp [hpeek]
-  have hr : r=w := hend.resolve_right hpeek
-  subst r
-  have ha : skipSep q=skipSep w := by
-    rw [←gstar_sswhite_skip hw]
-    rcases hshape with ⟨h | ⟨-, x,y,hx,hy,hz⟩, _⟩ | ⟨rfl,_⟩
-    · exact sslComments_skip h
-    · rw [optText_comment_skip (.some _ _ hx) hy,gstar_slComment_skip hz]
-    · rfl
+  obtain ⟨w,hcorr,ha⟩ := L4YAML.Tests.Guards.OwedHere.content_loop_skip (fuel := s.inputEnd - s.offset + 1) hc hs
   have hhash : t.peek?≠some '#' := skip_hash _ hc (Nat.le_refl _) hh hs
   have hstop : SepStop w := by
     obtain ⟨cs,k⟩ := w
