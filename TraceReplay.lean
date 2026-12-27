@@ -13,4 +13,13 @@ theorem closeKey : SideAll SideCloseKeyRest := fun i _ _ _ => (three i).2.2
 #print axioms closeKey
 #print axioms PropertyDoubleOrigin.indicator_origin_frames
 #print axioms KeyContentComplete.traceAll_universal
+theorem indicator : SideAll PropertyOriginFold.IndicatorFrontierOrigin :=
+  fun i _ _ _ => PropertyDoubleOrigin.indicator_frontier_origin_closed i
+
+theorem trace : IffGapCensus.TraceAll :=
+  PropertyOriginFold.traceAll_of_origin_residual contentRest_all indicator
+    (fun i _ _ _ => (CloseKeyRoute.remaining_key_demand_iff i).mpr (three i))
+
+#print axioms indicator
+#print axioms trace
 end TraceReplay
