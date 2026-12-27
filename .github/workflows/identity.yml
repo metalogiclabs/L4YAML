@@ -1,0 +1,45 @@
+name: MathGraph fixture identity audit
+on:
+  push:
+    branches: [test/section77-audit]
+    paths: ['.github/workflows/identity.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  provenance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: marked-replay
+          run-id: 52043530804
+          github-token: ${{ github.token }}
+      - name: Compare input bytes and expected trees before trusting a pass
+        run: |
+          set -euo pipefail
+          git init -q reference
+          git -C reference fetch -q --depth=1 https://github.com/yaml/yaml-test-suite.git 6ad3d2c62885d82fc349026c136ef560838fdf3d
+          git -C reference checkout -q --detach FETCH_HEAD
+          while read -r _ id expected full raw event equal; do
+            key=${id%-*}
+            n=${id#*-}
+            d=reference/$key
+            if ! test -f "$d/in.yaml"; then d=$d/$(printf "%02d" "$n"); fi
+            if ! test -f "$d/in.yaml"; then echo "NONEXPORT $id"; continue; fi
+            y=0; cmp -s "corpus/$id.in" "$d/in.yaml" && y=1
+            e=0; cmp -s "corpus/$id.ref" "$d/test.event" && e=1
+            o=0; cmp -s "corpus/$id.out" "$d/test.event" && o=1
+            mark=valid; if test -f "$d/error"; then mark=invalid; fi
+            printf 'PAIR %s %s %s %s %s %s %s %s %s %s\n' "$id" "$expected" "$full" "$raw" "$event" "$equal" "$mark" "$y" "$e" "$o"
+            if [ "$y" = 0 ] && [ "$equal" = true ]; then
+              diff -u "corpus/$id.in" "$d/in.yaml" >> hidden.log || test $? = 1
+            fi
+          done < rows.tsv | tee pairs.tsv
+          if [ -f hidden.log ]; then head -45 hidden.log; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fixture-identity
+          path: |
+            pairs.tsv
+            hidden.log
