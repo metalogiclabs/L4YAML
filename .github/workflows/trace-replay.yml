@@ -1,29 +1,27 @@
-name: Check in-tree trace and compare exact axiom dependencies
+name: Trace sides and TailPeel registration
 on:
   push:
     branches: [test/trace-side-replay-990]
 permissions:
   contents: read
 jobs:
-  sides:
+  witnesses:
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          path: candidate
-          ref: 642a11987cef09702421cf442700b1f73cca145b
+          ref: 3b9d00a2b30764c9c012e808492ae017cde04fcd
           submodules: true
           persist-credentials: false
-      - working-directory: candidate
-        run: |
+      - run: |
           set -euo pipefail
           curl --retry 4 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           export PATH="$HOME/.elan/bin:$PATH"
-          test "$(git rev-parse HEAD)" = 642a11987cef09702421cf442700b1f73cca145b
-          lake -d suite build +Tests.Guards.Proofs.TraceOrigin.Closure
-          lake -d suite env lean -DautoImplicit=false Tests/Guards/Proofs/TraceOrigin/Closure.lean | tee profiles
-          python3 ../exact.py
-          git diff --exit-code -- L4YAML Tests
+          grep -F 'import Tests.AdversarialInstantiation.TailPeelRows' Tests/AdversarialInstantiation/Runner.lean
+          grep -F 'import Tests.AdversarialInstantiation.AheadRestDirect' Tests/AdversarialInstantiation/Runner.lean
+          lake -d suite build +Tests.AdversarialInstantiation.AheadRestDirect +Tests.AdversarialInstantiation.TailPeelRows
+          lake -d suite env lean -DautoImplicit=false Tests/AdversarialInstantiation/AheadRestDirect.lean | tee profile
+          grep -F 'ahead1' profile
+          grep -F 'ahead2' profile
+          if grep -F sorryAx profile; then exit 1; fi
