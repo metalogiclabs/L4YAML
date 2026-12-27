@@ -1,0 +1,44 @@
+name: Implicit key span experiment
+on:
+  push:
+    branches: [test/implicit-key-span]
+permissions:
+  contents: read
+jobs:
+  parity:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [original, fixed]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: yaml/yaml-test-suite
+          ref: 6ad3d2c62885d82fc349026c136ef560838fdf3d
+          path: reference
+          persist-credentials: false
+      - name: Restore the upstream scanners for the control
+        if: matrix.mode == 'original'
+        run: |
+          git fetch --depth=1 https://github.com/nasa-jpl/L4YAML.git 5e2541f96f747fcc0cac6adf55e6c2991c15a753
+          git restore --source=FETCH_HEAD -- L4YAML/Scanner/SimpleKey.lean L4YAML/Scanner/IndexedDispatch.lean
+      - name: Build both event emitters and the fixture reader
+        run: |
+          set -euo pipefail
+          test "$(git -C yaml-test-suite rev-parse HEAD)" = 478062b90533880678b1c9243891957c0f2a1b2b
+          test "$(find reference -type f -name in.yaml | wc -l)" = 402
+          curl --retry 4 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/lake" build L4YAML.Output.EventsIx Tests.SuiteRunner.Meta
+      - name: Check both projections and compare all source fixtures
+        run: |
+          set -euo pipefail
+          lake env lean Tests/MarkedProjection.lean | tee projection.log
+          if grep -E 'sorryAx|declaration uses .sorry.|native_decide' projection.log; then exit 1; fi
+          lake env lean --run Tests/SourceParity.lean yaml-test-suite/src reference
+          lake env lean --run Tests/KeySpan.lean ${{ matrix.mode }}

@@ -811,13 +811,10 @@ def scanValueClearKeyIx {input : String} (s : ScannerStateIx input) :
 @[yaml_spec "8.2.2"]
 def scanValueValidateIx {input : String} (s : ScannerStateIx input) :
     Except ScanError Unit := do
-  -- §7.4: block-context multiline implicit key
-  if s.simpleKey.possible && !s.inFlow
-      && s.simpleKey.cursor.pos.line != s.cursor.pos.line then
-    throw (.invalidImplicitKey s.cursor.pos.line)
-  -- §7.4.2: flow-sequence multiline implicit key
-  if s.simpleKey.possible && s.isInFlowSequence && s.explicitKeyLine.isNone
-      && s.simpleKey.pos.line != s.cursor.pos.line then
+  -- [154–155, 192] Count source characters up to the colon, including quotes
+  -- and separation. Byte offsets would reject short multibyte keys.
+  if s.simpleKey.possible && (!s.inFlow || (s.isInFlowSequence && s.explicitKeyLine.isNone))
+      && (s.simpleKey.cursor.pos.line != s.cursor.pos.line || s.cursor.pos.col > s.simpleKey.cursor.pos.col + 1024) then
     throw (.invalidImplicitKey s.cursor.pos.line)
   -- §8.2.1: key at same indent as block sequence
   if s.simpleKey.possible && !s.inFlow then
