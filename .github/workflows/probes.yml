@@ -1,0 +1,97 @@
+name: MathGraph scanner intervention controls
+on:
+  push:
+    branches: [test/section77-audit]
+    paths: ['probes/**', '.github/workflows/probes.yml']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [upstream, candidate]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Pin source and apply exact candidate patches
+        run: |
+          set -euo pipefail
+          git fetch --no-tags https://github.com/nasa-jpl/L4YAML.git 5e2541f96f747fcc0cac6adf55e6c2991c15a753
+          git restore --source=5e2541f96f747fcc0cac6adf55e6c2991c15a753 --staged --worktree -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
+          git diff --exit-code 5e2541f96f747fcc0cac6adf55e6c2991c15a753 -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
+          git restore --source=5e2541f96f747fcc0cac6adf55e6c2991c15a753 --staged --worktree -- .gitmodules yaml-test-suite
+          git submodule update --init yaml-test-suite
+          git submodule status
+          if [ "${{ matrix.source }}" = upstream ]; then exit 0; fi
+          test "$(git hash-object qualification/flow-plain-separator-candidate-v5.patch)" = 70ce606d03edc1b9b7ac58f66ccb97427938085f
+          test "$(git hash-object qualification/landed-universal-trace.patch)" = 9ba0205d187fb3d9786dfa6ba4e4e5d6d1592b3f
+          git apply --exclude=Tests/Guards/Proofs/NarrowingWorthCensus.lean --check qualification/flow-plain-separator-candidate-v5.patch
+          git apply --exclude=Tests/Guards/Proofs/NarrowingWorthCensus.lean qualification/flow-plain-separator-candidate-v5.patch
+          git apply --check qualification/landed-universal-trace.patch
+          git apply qualification/landed-universal-trace.patch
+          test "$(git hash-object L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean)" = d6299d2ee32eeb272293a4975437e369c4bf2fcc
+          cp qualification/TraceColonRest.lean Tests/Guards/Proofs/TraceColonRest.lean
+          sed -i 's/theorems=7655 byElab=14/theorems=7657 byElab=14/' Tests/Guards/Proofs/NarrowingWorthCensus.lean
+          sed -i '/^import Lean$/a import Tests.Guards.Proofs.TraceColonRest
+          /^lemma contentRest_all /a lemma colonRest_all : SideAll SideColonRest := fun input _ _ _ => L4YAML.Tests.Guards.TraceColonRest.sideColonRest_complete input
+          s/("colonNoKey", ``colonNoKey_all),/("colonNoKey", ``colonNoKey_all), ("colonRest", ``colonRest_all),/
+          s/sides=25 paid=20 open=5/sides=25 paid=21 open=4/' Tests/Guards/Proofs/TraceSidesCensus.lean
+          git diff --stat
+          git diff Tests/Guards/Proofs/TraceSidesCensus.lean
+          git diff --binary > reconciled.log
+          git diff --check
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl --retry 5 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: .lake
+          key: native-audit-${{ matrix.source }}-5e2541f96f747fcc0cac6adf55e6c2991c15a753
+      - name: Build native binaries
+        run: |
+          lake build eventscore l4yaml-event l4yaml-event-ix Tests.TraceEnum L4YAML.Parser.Composition > build.log 2>&1 || { tail -80 build.log; exit 1; }
+      - uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .lake
+          key: native-audit-${{ matrix.source }}-5e2541f96f747fcc0cac6adf55e6c2991c15a753
+      - name: Read native behaviour and independent controls
+        run: |
+          lake env lean --run probes/Controls.lean > probes.log 2>&1 || { head -60 probes.log; exit 1; }
+          grep '^CONTROL ' probes.log
+          test "$(grep -c '^CONTROL ' probes.log)" = 54
+          grep -c '^PROBE ' probes.log
+          grep '^PROBE ' probes.log | sha256sum
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probes-${{ matrix.source }}
+          path: probes.log
+  compare:
+    needs: qualify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+      - run: |
+          set -euo pipefail
+          for s in upstream candidate; do
+            grep ^PROBE probes-$s/probes.log > "$s"
+            test "$(wc -l < "$s")" = 2880
+            echo "$s"; awk '/ true true /{a++} / false true /{b++} END{print "ok",a,"rejected",b,"residual",NR-a-b}' "$s"
+          done
+          paste upstream candidate | awk -F '\t' '$1!=$2 {print $0}' > changed.tsv
+          wc -l changed.tsv
+          head -10 changed.tsv
+          awk -F '\t' '$1 ~ / true true / && $1!=$2 {print "changed success", $1; n++} END {print "changed success count", n+0;exit (n>0)}' changed.tsv
+          if grep -E '" (false|true) false ' upstream candidate; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paired
+          path: changed.tsv
