@@ -329,7 +329,7 @@ lemma inl_commentChar {a b : SurfPos} (h : SCommentChar a b) : Inl a b := by
   obtain ⟨c, rest, col, hc⟩ := h
   have hnb : ¬(c = '\n' ∨ c = '\r') := by
     intro hc'
-    apply hc
+    apply hc.1
     rcases hc' with h | h <;> simp [h, isLineBreakProp, isLineFeedProp, isCarriageReturnProp]
   exact ⟨by simp [skip, hnb], by simp⟩
 
@@ -388,12 +388,12 @@ lemma directive_end {s x : SurfPos} (h : SLDirective s x) :
             (inl_plus (fun _ _ => inl_gchar digit_nb) hd₂)))
     rw [comments_mode hc (by have := hi.2; simp at this; omega), ← hi.1]
     simp [skip]
-  | tag rest col s₁ s₂ s₃ s₄ _ _ hw hh _ _ hw₂ hu hc _ =>
+  | tag rest col s₁ s₂ s₃ s₄ _ _ hw hh _ _ hw₂ hu _ hc _ =>
     have hi : Inl ⟨rest, col + 4⟩ s₄ :=
       (inl_star (fun _ _ => inl_white) hw).trans
         ((inl_star (fun _ _ => inl_gchar handle_nb) hh).trans
-          ((inl_star (fun _ _ => inl_white) hw₂).trans
-            (inl_star (fun _ _ => inl_gchar uri_nb) hu)))
+          ((inl_plus (fun _ _ => inl_white) hw₂).trans
+            (inl_plus (fun _ _ => inl_gchar uri_nb) hu)))
     rw [comments_mode hc (by have := hi.2; simp at this; omega), ← hi.1]
     simp [skip]
   | reserved rest col s₀ s₁ _ hn _ _ _ hcc hc =>
