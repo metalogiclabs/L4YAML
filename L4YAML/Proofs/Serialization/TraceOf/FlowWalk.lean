@@ -28,6 +28,109 @@ open L4YAML.Proofs.Serialization.TraceOf
 open L4YAML.Proofs.PreprocessProduction (GOpt_SSeparate_extend)
 open L4YAML.Proofs.StreamAccum (FrameTail FlowStackK)
 
+/-- A traced key owes both the single-line rule and the length rule.
+The latter is consumed when the trace supplies the actual node. -/
+def KeyLimits (a b : SurfPos) : Prop :=
+  KeyOneLine a b ∧ (StreamWidth.Property.Path a b → ImplicitKeySpan a b)
+
+lemma surfaceProps {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event}
+    (h : TCNsProperties n c a b ev) : SCNsProperties n c a b := by
+  cases h with
+  | tagFirst a u b _ _ h rest =>
+    refine .tagFirst _ _ _ _ _ h.1 ?_
+    cases rest with
+    | none => exact .none _
+    | some _ _ _ h => cases h with | mk _ _ _ _ _ g p => exact .some _ _ (.mk _ _ _ g.1 p.1)
+  | anchorFirst a u b _ _ h rest =>
+    refine .anchorFirst _ _ _ _ _ h.1 ?_
+    cases rest with
+    | none => exact .none _
+    | some _ _ _ h => cases h with | mk _ _ _ _ _ g p => exact .some _ _ (.mk _ _ _ g.1 p.1)
+
+mutual
+lemma surfaceTFlowNode {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event} :
+    TFlowNode n c a b ev → SFlowNode n c a b
+  | .alias _ _ _ _ _ h0 => .alias _ _ _ _ h0.1
+  | .content _ _ _ _ _ h0 => .content _ _ _ _ (surfaceTFlowContent h0)
+  | .propsContent _ _ _ _ _ _ _ _ h0 h1 _ h3 => .propsContent _ _ _ _ _ _ (surfaceProps h0) h1 (surfaceTFlowContent h3)
+  | .propsEmpty _ _ _ _ _ h0 => .propsEmpty _ _ _ _ (surfaceProps h0)
+lemma surfaceTFlowContent {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event} :
+    TFlowContent n c a b ev → SFlowContent n c a b
+  | .plain _ _ _ _ h0 => .plain _ _ _ _ h0
+  | .flowSeq _ _ _ _ _ h0 => .flowSeq _ _ _ _ (surfaceTFlowSequence h0)
+  | .flowMap _ _ _ _ _ h0 => .flowMap _ _ _ _ (surfaceTFlowMapping h0)
+  | .singleQ _ _ _ _ h0 => .singleQ _ _ _ _ h0
+  | .doubleQ _ _ _ _ h0 => .doubleQ _ _ _ _ h0
+lemma surfaceTCFlowJsonContent {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event} :
+    TCFlowJsonContent n c a b ev → SCFlowJsonContent n c a b
+  | .flowSeq _ _ _ _ _ h0 => .flowSeq _ _ _ _ (surfaceTFlowSequence h0)
+  | .flowMap _ _ _ _ _ h0 => .flowMap _ _ _ _ (surfaceTFlowMapping h0)
+  | .singleQ _ _ _ _ h0 => .singleQ _ _ _ _ h0
+  | .doubleQ _ _ _ _ h0 => .doubleQ _ _ _ _ h0
+lemma surfaceTCFlowJsonNode {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event} :
+    TCFlowJsonNode n c a b ev → SCFlowJsonNode n c a b
+  | .content _ _ _ _ _ h0 => .content _ _ _ _ (surfaceTCFlowJsonContent h0)
+  | .propsContent _ _ _ _ _ _ _ _ h0 h1 h2 => .propsContent _ _ _ _ _ _ (surfaceProps h0) h1 (surfaceTCFlowJsonContent h2)
+lemma surfaceTFlowSequence {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event} :
+    TFlowSequence n c a b ev → SFlowSequence n c a b
+  | .empty _ _ _ _ _ _ h0 h1 h2 => .empty _ _ _ _ _ _ h0 h1 h2
+  | .nonempty _ _ _ _ _ _ _ _ h0 h1 h2 h3 => .nonempty _ _ _ _ _ _ _ h0 h1 (surfaceTFlowSeqEntries h2) h3
+lemma surfaceTFlowSeqEntries {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event} :
+    TFlowSeqEntries n c a b ev → SFlowSeqEntries n c a b
+  | .single _ _ _ _ _ _ h0 h1 => .single _ _ _ _ _ (surfaceTFlowSeqEntry h0) h1
+  | .consMore _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 => .consMore _ _ _ _ _ _ _ _ (surfaceTFlowSeqEntry h0) h1 h2 h3 (surfaceTFlowSeqEntries h4)
+  | .consEnd _ _ _ _ _ _ _ _ h0 h1 h2 h3 => .consEnd _ _ _ _ _ _ _ (surfaceTFlowSeqEntry h0) h1 h2 h3
+lemma surfaceTFlowSeqEntry {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event} :
+    TFlowSeqEntry n c a b ev → SFlowSeqEntry n c a b
+  | .node _ _ _ _ _ h0 => .node _ _ _ _ (surfaceTFlowNode h0)
+  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 _ h3 h4 h5 h6 => .pairValue _ _ _ _ _ _ _ _ (surfaceTFlowNode h0) h1 h3 h4 h5 (surfaceTFlowNode h6)
+  | .pairEmpty _ _ _ _ _ _ _ h0 h1 _ h3 h4 => .pairEmpty _ _ _ _ _ _ (surfaceTFlowNode h0) h1 h3 h4
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 _ h3 h4 h5 h6 => .pairJsonAdjacentValue _ _ _ _ _ _ _ _ (surfaceTCFlowJsonNode h0) h1 h3 h4 h5 (surfaceTFlowNode h6)
+  | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 => .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 (surfaceTCFlowJsonNode h2) h3 h4 h5 (surfaceTFlowNode h6)
+  | .explicitPairValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 => .explicitPairValue _ _ _ _ _ _ _ _ _ _ h0 h1 (surfaceTFlowNode h2) h3 h4 h5 (surfaceTFlowNode h6)
+  | .explicitPairEmpty _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 => .explicitPairEmpty _ _ _ _ _ _ _ _ h0 h1 (surfaceTFlowNode h2) h3 h4
+  | .explicitPairKeyOnly _ _ _ _ _ _ _ h0 h1 h2 => .explicitPairKeyOnly _ _ _ _ _ _ h0 h1 (surfaceTFlowNode h2)
+  | .explicitPairEmptyNodes _ _ _ _ _ h0 h1 => .explicitPairEmptyNodes _ _ _ _ _ h0 h1
+  | .emptyKeyValue _ _ _ _ _ _ _ h0 h1 h2 => .emptyKeyValue _ _ _ _ _ _ h0 h1 (surfaceTFlowNode h2)
+  | .emptyKeyEmpty _ _ _ _ h0 => .emptyKeyEmpty _ _ _ _ h0
+  | .explicitEmptyKeyValue _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 => .explicitEmptyKeyValue _ _ _ _ _ _ _ _ h0 h1 h2 h3 (surfaceTFlowNode h4)
+  | .explicitEmptyKeyEmpty _ _ _ _ _ _ h0 h1 h2 => .explicitEmptyKeyEmpty _ _ _ _ _ _ h0 h1 h2
+lemma surfaceTFlowMapping {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event} :
+    TFlowMapping n c a b ev → SFlowMapping n c a b
+  | .empty _ _ _ _ _ _ h0 h1 h2 => .empty _ _ _ _ _ _ h0 h1 h2
+  | .nonempty _ _ _ _ _ _ _ _ h0 h1 h2 h3 => .nonempty _ _ _ _ _ _ _ h0 h1 (surfaceTFlowMapEntries h2) h3
+lemma surfaceTFlowMapEntries {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event} :
+    TFlowMapEntries n c a b ev → SFlowMapEntries n c a b
+  | .single _ _ _ _ _ _ h0 h1 => .single _ _ _ _ _ (surfaceTFlowMapEntry h0) h1
+  | .consMore _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 => .consMore _ _ _ _ _ _ _ _ (surfaceTFlowMapEntry h0) h1 h2 h3 (surfaceTFlowMapEntries h4)
+  | .consEnd _ _ _ _ _ _ _ _ h0 h1 h2 h3 => .consEnd _ _ _ _ _ _ _ (surfaceTFlowMapEntry h0) h1 h2 h3
+lemma surfaceTFlowMapEntry {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event} :
+    TFlowMapEntry n c a b ev → SFlowMapEntry n c a b
+  | .explicitValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 => .explicitValue _ _ _ _ _ _ _ _ _ _ h0 h1 (surfaceTFlowNode h2) h3 h4 h5 (surfaceTFlowNode h6)
+  | .explicitEmpty _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 => .explicitEmpty _ _ _ _ _ _ _ _ h0 h1 (surfaceTFlowNode h2) h3 h4
+  | .explicitKeyOnly _ _ _ _ _ _ _ h0 h1 h2 => .explicitKeyOnly _ _ _ _ _ _ h0 h1 (surfaceTFlowNode h2)
+  | .implicitValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 => .implicitValue _ _ _ _ _ _ _ _ (surfaceTFlowNode h0) h1 h2 h3 (surfaceTFlowNode h4)
+  | .implicitEmpty _ _ _ _ _ _ _ h0 h1 h2 => .implicitEmpty _ _ _ _ _ _ (surfaceTFlowNode h0) h1 h2
+  | .jsonKeyAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 => .jsonKeyAdjacentValue _ _ _ _ _ _ _ _ (surfaceTCFlowJsonNode h0) h1 h2 h3 (surfaceTFlowNode h4)
+  | .explicitJsonKeyAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 => .explicitJsonKeyAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 (surfaceTCFlowJsonNode h2) h3 h4 h5 (surfaceTFlowNode h6)
+  | .bareKey _ _ _ _ _ h0 => .bareKey _ _ _ _ (surfaceTFlowNode h0)
+  | .emptyKeyValue _ _ _ _ _ _ _ h0 h1 h2 => .emptyKeyValue _ _ _ _ _ _ h0 h1 (surfaceTFlowNode h2)
+  | .emptyKeyEmpty _ _ _ _ h0 => .emptyKeyEmpty _ _ _ _ h0
+  | .explicitEmptyNodes _ _ _ _ _ h0 h1 => .explicitEmptyNodes _ _ _ _ _ h0 h1
+  | .explicitEmptyKeyValue _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 => .explicitEmptyKeyValue _ _ _ _ _ _ _ _ h0 h1 h2 h3 (surfaceTFlowNode h4)
+  | .explicitEmptyKeyEmpty _ _ _ _ _ _ h0 h1 h2 => .explicitEmptyKeyEmpty _ _ _ _ _ _ h0 h1 h2
+end
+
+
+lemma tracePath {n : Nat} {a b p : SurfPos} {ev : List Event}
+    (h : TFlowNode n .flowIn a b ev) (sep : GOpt (SSeparate n .flowIn) b p) :
+    StreamWidth.Property.Path a p := by
+  apply L4YAML.Proofs.StreamAccum.nodePath (surfaceTFlowNode h)
+  cases sep with
+  | none => exact Or.inr rfl
+  | some _ h => exact Or.inl h
+
+
 /-! ## §1 Closeable entries, partial collections, prefixes (T twins of `NodeProduction` §4) -/
 
 /-- `FlowSeqEntriesCloseable` over a traced derivation: no trailing `,` (`consEnd` excluded;
@@ -119,7 +222,7 @@ inductive TSeqFrame (n : Nat) (c : YamlContext) :
       (pre : TFlowSeqPrefix n c sp sp_d ev_p)
       (hkey : TFlowNode n c sp_d sp_k ev_n) (hjson : kj = true → TCFlowJsonNode n c sp_d sp_k ev_n)
       (hsep : GOpt (SSeparate n c) sp_k sp_s) (hcolon : GLit ':' sp_s sp')
-      (hline : KeyOneLine sp_d sp_s) :
+      (hline : KeyOneLine sp_d sp_s ∧ ImplicitKeySpan sp_d sp_s) :
       TSeqFrame n c (.colon kj) sp sp' (ev_p ++ ev_n)
   | midExplicitKey (kj : Bool) (sp sp_q sp_qe sp_k0 sp' : SurfPos) (ev_p ev_n : List Event)
       (pre : TFlowSeqPrefix n c sp sp_q ev_p)
@@ -345,7 +448,7 @@ def TFlowStackK (sp_start : SurfPos) (sc : L4YAML.Scanner.ScannerState) (fl : Na
     -- Item 517: the T mask and its scanner coupling — one `km` at every floor (the frames' parent
     -- tails do not depend on the floor), `KmSound` the S side's own obligation on `(sc, km, kc)`.
     ∃ km kp kc, L4YAML.Proofs.StreamAccum.KmSound sc km kc ∧
-    L4YAML.Proofs.StreamAccum.KpSound sc kp ∧
+    L4YAML.Proofs.StreamAccum.OriginSound sc kp ∧
     ∀ n, n ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc →
       TFlowStackB n fl ks km kp tl sp_block sp_base sp_flow ev ∧
       -- Item 509: the T twin of `FlowStackK`'s `.value kj` closure (item 85) — the `:` that
@@ -359,7 +462,7 @@ def TFlowStackK (sp_start : SurfPos) (sc : L4YAML.Scanner.ScannerState) (fl : Na
         ∃ sp_k,
         ∀ sp_prep sp_tok, (SSeparateLines n sp_flow sp_prep ∨ sp_prep = sp_flow) →
           GLit ':' sp_prep sp_tok →
-          (ks.back? = some true → L4YAML.Proofs.StreamAccum.KeyLive sc sp_k → KeyOneLine sp_k sp_prep) →
+          (ks.back? = some true → L4YAML.Proofs.StreamAccum.Located sc sp_k → KeyLimits sp_k sp_prep) →
           TFlowStackB n fl ks km kp (.colon kj) sp_block sp_base sp_tok ev)
 
 /-! ## §4 The entries algebra (T twins of `NodeProduction` §4 / `PreprocessProduction`) -/
@@ -547,7 +650,7 @@ lemma TSeqFrame.closeWithSep {n : Nat} {c_out : YamlContext} {tl : FrameTail}
       (pre.appendEntry (.node _ _ _ _ _ hnode) (.some _ _ h_lead_in)) h_close
   | midColon _ _ _ _ _ _ _ _ pre hkey _ hsep hcolon hline =>
     exact TPartialFlowSeq.closeSeq h_open h_sep
-      (pre.appendEntry (.pairEmpty _ _ _ _ _ _ _ hkey hsep hline hcolon) (.some _ _ h_lead_in)) h_close
+      (pre.appendEntry (.pairEmpty _ _ _ _ _ _ _ hkey hsep hline.1 hline.2 hcolon) (.some _ _ h_lead_in)) h_close
   | midExplicitKey _ _ _ _ _ _ _ _ pre hq hqsep hkey _ =>
     exact TPartialFlowSeq.closeSeq h_open h_sep
       (pre.appendEntry (.explicitPairKeyOnly _ _ _ _ _ _ _ hq hqsep hkey) (.some _ _ h_lead_in)) h_close
@@ -629,7 +732,7 @@ lemma TSeqFrame.closeLead {n : Nat} {c_out : YamlContext} {tl : FrameTail}
       exact TPartialFlowSeq.closeSeq h_open h_sep (pre.appendEntry (.node _ _ _ _ _ hnode) (GOpt.none _)) h_close
     | midColon _ _ _ _ _ _ _ _ pre hkey _ hsep hcolon hline =>
       exact TPartialFlowSeq.closeSeq h_open h_sep
-        (pre.appendEntry (.pairEmpty _ _ _ _ _ _ _ hkey hsep hline hcolon) (GOpt.none _)) h_close
+        (pre.appendEntry (.pairEmpty _ _ _ _ _ _ _ hkey hsep hline.1 hline.2 hcolon) (GOpt.none _)) h_close
     | midExplicitKey _ _ _ _ _ _ _ _ pre hq hqsep hkey _ =>
       exact TPartialFlowSeq.closeSeq h_open h_sep
         (pre.appendEntry (.explicitPairKeyOnly _ _ _ _ _ _ _ hq hqsep hkey) (GOpt.none _)) h_close
@@ -695,7 +798,7 @@ lemma TSeqFrame.holdComma {n : Nat} {c : YamlContext} {tl : FrameTail}
   | midNode _ _ _ _ _ _ pre hnode _ =>
     exact pre.appendEntryHeld (.node _ _ _ _ _ hnode) (.some _ _ h_lead) hcomma (GOpt.none sp_tok)
   | midColon _ _ _ _ _ _ _ _ pre hkey _ hsep hcolon hline =>
-    exact pre.appendEntryHeld (.pairEmpty _ _ _ _ _ _ _ hkey hsep hline hcolon) (.some _ _ h_lead) hcomma (GOpt.none sp_tok)
+    exact pre.appendEntryHeld (.pairEmpty _ _ _ _ _ _ _ hkey hsep hline.1 hline.2 hcolon) (.some _ _ h_lead) hcomma (GOpt.none sp_tok)
   | midExplicitKey _ _ _ _ _ _ _ _ pre hq hqsep hkey _ =>
     exact pre.appendEntryHeld (.explicitPairKeyOnly _ _ _ _ _ _ _ hq hqsep hkey) (.some _ _ h_lead) hcomma
       (GOpt.none sp_tok)
@@ -759,7 +862,7 @@ lemma TSeqFrame.holdCommaLead {n : Nat} {c : YamlContext} {tl : FrameTail}
     | midNode _ _ _ _ _ _ pre hnode _ =>
       exact pre.appendEntryHeld (.node _ _ _ _ _ hnode) (GOpt.none _) hcomma (GOpt.none sp_tok)
     | midColon _ _ _ _ _ _ _ _ pre hkey _ hsep hcolon hline =>
-      exact pre.appendEntryHeld (.pairEmpty _ _ _ _ _ _ _ hkey hsep hline hcolon) (GOpt.none _) hcomma (GOpt.none sp_tok)
+      exact pre.appendEntryHeld (.pairEmpty _ _ _ _ _ _ _ hkey hsep hline.1 hline.2 hcolon) (GOpt.none _) hcomma (GOpt.none sp_tok)
     | midExplicitKey _ _ _ _ _ _ _ _ pre hq hqsep hkey _ =>
       exact pre.appendEntryHeld (.explicitPairKeyOnly _ _ _ _ _ _ _ hq hqsep hkey) (GOpt.none _) hcomma
         (GOpt.none sp_tok)
@@ -869,10 +972,10 @@ lemma TSeqFrame.receiveNode {n : Nat} {tl : FrameTail}
   | midColon kj' sp sp_d sp_k sp_s sp' ev_p ev_k pre hkey hjson' hsep hcolon hline =>
     rcases h_lead with h_lead | ⟨rfl, hkj⟩
     · exact ⟨_, h_sep, by rw [List.append_assoc]; exact
-        (pre.appendEntryFrame (.pairValue _ _ _ _ _ _ _ _ _ _ hkey hsep hline hcolon h_lead h_node) (GOpt.none _))⟩
+        (pre.appendEntryFrame (.pairValue _ _ _ _ _ _ _ _ _ _ hkey hsep hline.1 hline.2 hcolon h_lead h_node) (GOpt.none _))⟩
     · exact ⟨_, h_sep, by rw [List.append_assoc]; exact
         (pre.appendEntryFrame
-          (.pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ (hjson' hkj) hsep hline hcolon (GOpt.none _) h_node)
+          (.pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ (hjson' hkj) hsep hline.1 hline.2 hcolon (GOpt.none _) h_node)
           (GOpt.none _))⟩
   | midExplicitKey _ _ _ _ _ _ _ _ _ _ _ _ _ => exact absurd rfl (h_tail _)
   | midExplicitColon kj' sp sp_q sp_qe sp_k0 sp_k sp_s sp' ev_p ev_k pre hq hqsep hkey hjson' hsep hcolon =>
@@ -1036,17 +1139,17 @@ lemma TSeqFrame.receiveColonPropsSep {n : Nat}
     (h_lead : SSeparate n .flowIn sp_flow sp_p ∨ (sp_p = sp_flow ∧ FrameTail.leadFree .sep))
     (h_props : TCNsProperties n .flowIn sp_p sp_end ev_p)
     (h_gap : GOpt (SSeparate n .flowIn) sp_end sp_prep) (hcolon : GLit ':' sp_prep sp_tok)
-    (hline : KeyOneLine sp_p sp_prep) :
+    (hline : KeyLimits sp_p sp_prep) :
     ∃ sp_es', GOpt (SSeparate n .flowIn) sp_open sp_es' ∧
       TSeqFrame n .flowIn (.colon false) sp_es' sp_tok (ev ++ ev_p) := by
   cases st with
   | betweenEmpty sp =>
     exact ⟨_, GOpt_SSeparate_extend_free h_sep h_lead, .midColon false _ _ _ _ _ _ _ (.init sp_p) (.propsEmpty _ _ _ _ _ h_props)
-      (fun h => nomatch h) h_gap hcolon hline⟩
+      (fun h => nomatch h) h_gap hcolon ⟨hline.1, hline.2 (tracePath (.propsEmpty _ _ _ _ _ h_props) h_gap)⟩⟩
   | betweenHeld sp sp_e sp_c sp' ev h hcl hcomma hsep =>
     exact ⟨_, h_sep, .midColon false _ _ _ _ _ _ _
       (.cons _ _ _ _ _ h hcl hcomma (GOpt_SSeparate_extend_free hsep h_lead))
-      (.propsEmpty _ _ _ _ _ h_props) (fun h => nomatch h) h_gap hcolon hline⟩
+      (.propsEmpty _ _ _ _ _ h_props) (fun h => nomatch h) h_gap hcolon ⟨hline.1, hline.2 (tracePath (.propsEmpty _ _ _ _ _ h_props) h_gap)⟩⟩
 
 lemma TMapFrame.receiveColonPropsSep {n : Nat} 
     {sp_open sp_es sp_flow sp_p sp_end sp_prep sp_tok : SurfPos} {ev ev_p : List Event}
@@ -1110,7 +1213,7 @@ lemma TSeqFrame.receiveNodeColon {n : Nat} {tl : FrameTail}
     (hjson : kj = true → TCFlowJsonNode n .flowIn sp_prep sp_ne ev_n)
     (h_lead₂ : SSeparate n .flowIn sp_ne sp_prep₂ ∨ sp_prep₂ = sp_ne)
     (hcolon : GLit ':' sp_prep₂ sp_tok)
-    (hline : tl = .sep → KeyOneLine sp_prep sp_prep₂) :
+    (hline : tl = .sep → KeyLimits sp_prep sp_prep₂) :
     ∃ sp_es', GOpt (SSeparate n .flowIn) sp_open sp_es' ∧
       TSeqFrame n .flowIn (.colon kj) sp_es' sp_tok (ev ++ ev_n) := by
   have h_gap : GOpt (SSeparate n .flowIn) sp_ne sp_prep₂ :=
@@ -1119,10 +1222,10 @@ lemma TSeqFrame.receiveNodeColon {n : Nat} {tl : FrameTail}
   · have hline := hline rfl
     cases st with
     | betweenEmpty sp =>
-      exact ⟨_, GOpt_SSeparate_extend_free h_sep h_lead, .midColon kj _ _ _ _ _ _ _ (.init sp_prep) h_node hjson h_gap hcolon hline⟩
+      exact ⟨_, GOpt_SSeparate_extend_free h_sep h_lead, .midColon kj _ _ _ _ _ _ _ (.init sp_prep) h_node hjson h_gap hcolon ⟨hline.1,hline.2 (tracePath h_node h_gap)⟩⟩
     | betweenHeld sp sp_e sp_c sp' ev h hcl hcomma hsep =>
       exact ⟨_, h_sep, .midColon kj _ _ _ _ _ _ _
-        (.cons _ _ _ _ _ h hcl hcomma (GOpt_SSeparate_extend_free hsep h_lead)) h_node hjson h_gap hcolon hline⟩
+        (.cons _ _ _ _ _ h hcl hcomma (GOpt_SSeparate_extend_free hsep h_lead)) h_node hjson h_gap hcolon ⟨hline.1,hline.2 (tracePath h_node h_gap)⟩⟩
   · cases st with
     | midQuestion sp sp_q sp' ev_p pre hq =>
       exact ⟨_, h_sep, .midExplicitColon kj _ _ _ _ _ _ _ _ _ pre hq
@@ -1320,7 +1423,7 @@ lemma TFlowOpenStack.receiveColonPropsSep {sp_base : SurfPos} {n D : Nat} {ks km
     (h_props : TCNsProperties n .flowIn sp_p sp_end ev_p)
     (h_gap : GOpt (SSeparate n .flowIn) sp_end sp_prep)
     (hcolon : GLit ':' sp_prep sp_tok)
-    (hline : ks.back? = some true → KeyOneLine sp_p sp_prep) :
+    (hline : ks.back? = some true → KeyLimits sp_p sp_prep) :
     TFlowOpenStack n D ks km kp (.colon false) sp_block sp_base sp_tok (ev ++ ev_p) := by
   subst h_tail
   exact h.liftTopK
@@ -1354,7 +1457,7 @@ lemma TFlowOpenStack.receiveNodeColon {sp_base : SurfPos} {n D : Nat} {ks km : A
     (hjson : kj = true → TCFlowJsonNode n .flowIn sp_prep sp_ne ev_n)
     (h_lead₂ : SSeparateLines n sp_ne sp_prep₂ ∨ sp_prep₂ = sp_ne)
     (hcolon : GLit ':' sp_prep₂ sp_tok)
-    (hline : ks.back? = some true → tl = .sep → KeyOneLine sp_prep sp_prep₂) :
+    (hline : ks.back? = some true → tl = .sep → KeyLimits sp_prep sp_prep₂) :
     TFlowOpenStack n D ks km kp (.colon kj) sp_block sp_base sp_tok (ev ++ ev_n) :=
   h.liftTopK
     (fun hk h_sep st => st.receiveNodeColon h_sep h_tail h_lead
@@ -1375,7 +1478,7 @@ lemma TFlowOpenStack.receivePropsNodeColon {sp_base : SurfPos} {n D : Nat} {ks k
     (hjson : kj = true → TCFlowJsonNode n .flowIn sp_p sp_ne (ev_p ++ ev_c))
     (h_lead₂ : SSeparateLines n sp_ne sp_prep₂ ∨ sp_prep₂ = sp_ne)
     (hcolon : GLit ':' sp_prep₂ sp_tok)
-    (hline : ks.back? = some true → tl = .sep → KeyOneLine sp_p sp_prep₂) :
+    (hline : ks.back? = some true → tl = .sep → KeyLimits sp_p sp_prep₂) :
     TFlowOpenStack n D ks km kp (.colon kj) sp_block sp_base sp_tok (ev ++ (ev_p ++ ev_c)) :=
   h.receiveNodeColon h_tail h_lead (.propsContent _ _ _ _ _ _ _ _ h_props h_sep (fun h => nomatch h) h_content) hjson
     h_lead₂ hcolon hline
@@ -1559,7 +1662,7 @@ lemma TFlowOpenStack.closeNestedSeqColon {sp_base : SurfPos} {n d : Nat} {ks km 
     (h_close : GLit ']' sp_prep sp_tok)
     (h_lead₃ : SSeparateLines n sp_tok sp_prep₂ ∨ sp_prep₂ = sp_tok)
     (hcolon : GLit ':' sp_prep₂ sp_tok₂)
-    (hline : ks.back? = some true → tl_par = .sep → KeyOneLine sp_br sp_prep₂) :
+    (hline : ks.back? = some true → tl_par = .sep → KeyLimits sp_br sp_prep₂) :
     TFlowOpenStack n d ks km kp (.colon true) sp_block sp_base sp_tok₂ (ev_par ++ ev) :=
   have h_seq : TFlowSequence n .flowIn sp_br sp_tok ev :=
     TSeqFrame.closeLead (c_out := .flowIn) h_open h_sep st (h_lead₂.imp (fun h => ⟨h, h⟩) id) h_close
@@ -1578,7 +1681,7 @@ lemma TFlowOpenStack.closeNestedMapColon {sp_base : SurfPos} {n d : Nat} {ks km 
     (h_close : GLit '}' sp_prep sp_tok)
     (h_lead₃ : SSeparateLines n sp_tok sp_prep₂ ∨ sp_prep₂ = sp_tok)
     (hcolon : GLit ':' sp_prep₂ sp_tok₂)
-    (hline : ks.back? = some true → tl_par = .sep → KeyOneLine sp_br sp_prep₂) :
+    (hline : ks.back? = some true → tl_par = .sep → KeyLimits sp_br sp_prep₂) :
     TFlowOpenStack n d ks km kp (.colon true) sp_block sp_base sp_tok₂ (ev_par ++ ev) :=
   have h_map : TFlowMapping n .flowIn sp_br sp_tok ev :=
     TMapFrame.closeLead (c_out := .flowIn) h_open h_sep st (h_lead₂.imp (fun h => ⟨h, h⟩) id) h_close
@@ -1601,7 +1704,7 @@ lemma TFlowOpenStack.closeNestedSeqPropsColon {sp_base : SurfPos} {n d : Nat} {k
     (h_close : GLit ']' sp_prep sp_tok)
     (h_lead₃ : SSeparateLines n sp_tok sp_prep₂ ∨ sp_prep₂ = sp_tok)
     (hcolon : GLit ':' sp_prep₂ sp_tok₂)
-    (hline : ks.back? = some true → tl_par = .sep → KeyOneLine sp_p sp_prep₂) :
+    (hline : ks.back? = some true → tl_par = .sep → KeyLimits sp_p sp_prep₂) :
     TFlowOpenStack n d ks km kp (.colon true) sp_block sp_base sp_tok₂ (ev_par ++ (ev_p ++ ev)) :=
   have h_seq : TFlowSequence n .flowIn sp_br sp_tok ev :=
     TSeqFrame.closeLead (c_out := .flowIn) h_open h_sep st (h_lead₂.imp (fun h => ⟨h, h⟩) id) h_close
@@ -1622,7 +1725,7 @@ lemma TFlowOpenStack.closeNestedMapPropsColon {sp_base : SurfPos} {n d : Nat} {k
     (h_close : GLit '}' sp_prep sp_tok)
     (h_lead₃ : SSeparateLines n sp_tok sp_prep₂ ∨ sp_prep₂ = sp_tok)
     (hcolon : GLit ':' sp_prep₂ sp_tok₂)
-    (hline : ks.back? = some true → tl_par = .sep → KeyOneLine sp_p sp_prep₂) :
+    (hline : ks.back? = some true → tl_par = .sep → KeyLimits sp_p sp_prep₂) :
     TFlowOpenStack n d ks km kp (.colon true) sp_block sp_base sp_tok₂ (ev_par ++ (ev_p ++ ev)) :=
   have h_map : TFlowMapping n .flowIn sp_br sp_tok ev :=
     TMapFrame.closeLead (c_out := .flowIn) h_open h_sep st (h_lead₂.imp (fun h => ⟨h, h⟩) id) h_close
@@ -1762,7 +1865,7 @@ lemma accum_step_flow_trace {sp_base : SurfPos} {n : Nat} {sc s' : L4YAML.Scanne
             -- A nest in key position: its key starts at a held run's start, or at the bracket.
             ∀ sp, p = some sp → tailOf sc.tokens = .sep ∧
               ((sc.explicitKeyLine = none ∧ sc.simpleKey.possible = true ∧ sc.simpleKeyAllowed = false ∧
-                  L4YAML.Proofs.StreamAccum.KeyAt sc.input sc.simpleKey sp) ∨
+                  sc.simpleKey.pos.col = sp.col ∧ L4YAML.Proofs.StreamAccum.KeyAt sc.input sc.simpleKey sp) ∨
                 ((∀ s_prep, L4YAML.Scanner.scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
                       L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s_prep sp) ∧
                     sc.simpleKeyAllowed = true ∧ sc.explicitKeyLine = none))) ∨

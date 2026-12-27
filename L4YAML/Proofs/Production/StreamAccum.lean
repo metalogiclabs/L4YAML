@@ -5309,6 +5309,8 @@ def KeyLive (sc : ScannerState) (sp : SurfPos) : Prop :=
 
 /-- The `:` at `sp` stands on the pending key's line: `scanValueValidate`'s flow-sequence line
     check, read on the input. -/
+abbrev Located (s : ScannerState) (a : SurfPos) := KeyLive s a ∧ s.simpleKey.pos.col = a.col
+
 def ColonLine (sc : ScannerState) (sp : SurfPos) : Prop :=
   (∃ pre, sc.input.toList = pre ++ sp.chars) ∧
     ∀ pre, sc.input.toList = pre ++ sp.chars → sc.simpleKey.pos.line = lineBreaks pre
@@ -7637,7 +7639,7 @@ inductive KeyArm (sc s' : ScannerState) (c : Char) (sp_block sp_flow sp_scan : S
       (h_layout : ¬ KeyAfterValueLayout sc)
       (h_fl : s'.flowLevel = sc.flowLevel) (h_ks : s'.flowStack = sc.flowStack)
       (h_tl : tailOf s'.tokens = .colon kj)
-      (h_line : sc.flowStack.back? = some true → ∀ sp_k, KeyLive sc sp_k → ColonLine sc sp_prep) :
+      (h_line : sc.flowStack.back? = some true → ∀ sp_k, Located sc sp_k → ColonLine sc sp_prep ∧ (StreamWidth.Property.Path sp_k sp_prep → ImplicitKeySpan sp_k sp_prep)) :
       KeyArm sc s' c sp_block sp_flow sp_scan sp_block sp_tok
   | colonSep (sp_prep sp_tok : SurfPos)
       (h_c : c = ':') (h_tail : tailOf sc.tokens = .sep) (h_run : trailingPropertyRun sc.tokens = [])
@@ -7665,7 +7667,7 @@ inductive KeyArm (sc s' : ScannerState) (c : Char) (sp_block sp_flow sp_scan : S
       (h_lit : GLit ':' sp_prep sp_tok)
       (h_fl : s'.flowLevel = sc.flowLevel) (h_ks : s'.flowStack = sc.flowStack)
       (h_tl : tailOf s'.tokens = .colon false)
-      (h_line : sc.flowStack.back? = some true → KeyLive sc sp_p ∧ ColonLine sc sp_prep) :
+      (h_line : sc.flowStack.back? = some true → KeyLive sc sp_p ∧ ColonLine sc sp_prep ∧ (StreamWidth.Property.Path sp_p sp_prep → ImplicitKeySpan sp_p sp_prep)) :
       KeyArm sc s' c sp_block sp_flow sp_scan sp_block sp_tok
   | colonPropsQuestion (ha ht : Bool) (sp_p sp_prep sp_tok : SurfPos)
       (h_c : c = ':') (h_tail : tailOf sc.tokens = .question) (h_held : trailingPropertyRun sc.tokens ≠ [])
@@ -33607,7 +33609,7 @@ lemma accum_step_block (sc : ScannerState) [hComplete : StreamContinuation.CanSt
                 exact ⟨sp_gram, sp_block, sp_tok, sp_tok, h_stream, h_stack,
                   ⟨nn, kc, km, gt, s0, (fun _ => h_df' hpos), h_cl, h_ksz', (fun _ => (L4YAML.Proofs.FlowIndentStable.scanValue_indents_of_inFlow h_ad_inflow hsv).trans (h_ind_ad.trans h_ind_park)), (fun _ => (L4YAML.Proofs.PendingKeysStable.scanValue_pendingKeys_of_inFlow h_ad_inflow hsv).trans (h_pk_ad.trans h_pk_park)), h_floorK', fun _ => ⟨⟨moved, h_km_v⟩, h_panch_v, fun _ hv => absurd hv (by simp), h_resv_v⟩⟩,
                   nofun, hcorr_tok, h_bundle,
-                  fun _ => KeyArm.colonValue kj sp_prep sp_tok rfl (htl.trans h_tl_case) h_gapw.1 h_gapw.2 h_colon_lit h_layout_v (h_fl_v.trans hd.symm) (h_ks_v.trans hks.symm) (h_tails.1.trans (congrArg _ h_kj)) (fun hseq sp_k hk => colonLine_of_scanValue hpos hseq hk h_preprocess h_ad_def hcorr_ad (by have := h_ad_inflow; simp [ScannerState.inFlow] at this; omega) (h_ad_ks.trans hks.symm) hsv)⟩
+                  fun _ => KeyArm.colonValue kj sp_prep sp_tok rfl (htl.trans h_tl_case) h_gapw.1 h_gapw.2 h_colon_lit h_layout_v (h_fl_v.trans hd.symm) (h_ks_v.trans hks.symm) (h_tails.1.trans (congrArg _ h_kj)) (fun hseq sp_k hk => ⟨colonLine_of_scanValue hpos hseq hk.1 h_preprocess h_ad_def hcorr_ad (by have := h_ad_inflow; simp [ScannerState.inFlow] at this; omega) (h_ad_ks.trans hks.symm) hsv, fun path => pathWidth_of_scanValue hpos hseq hk.1 h_preprocess h_ad_def hcorr_ad (by have := h_ad_inflow; simp [ScannerState.inFlow] at this; omega) (h_ad_ks.trans hks.symm) hsv hk.2 path h_colon_lit⟩)⟩
             | colon kj =>
               -- the `.colon` cells are scan-refuted, white and props alike
               cases h_gap with
@@ -33673,7 +33675,7 @@ lemma accum_step_block (sc : ScannerState) [hComplete : StreamContinuation.CanSt
                   ⟨nn, kc, km, gt, s0, (fun _ => h_df' hpos), h_stk, h_ksz', (fun _ => (L4YAML.Proofs.FlowIndentStable.scanValue_indents_of_inFlow h_ad_inflow hsv).trans (h_ind_ad.trans h_ind_park)), (fun _ => (L4YAML.Proofs.PendingKeysStable.scanValue_pendingKeys_of_inFlow h_ad_inflow hsv).trans (h_pk_ad.trans h_pk_park)), h_floorK',
                    fun _ => ⟨⟨moved, h_km_v⟩, h_panch_v, fun _ hv => absurd hv (by simp), h_resv_v⟩⟩,
                   nofun, hcorr_tok, h_bundle,
-                  fun _ => KeyArm.colonPropsSep ha ht sp_p sp_prep sp_tok rfl (htl.trans h_tl_case) h_held (by rw [htl]; exact h_lead_p) h_run_p (fun m => (h_lead_at m).imp (fun h => h.imp id And.left) id) h_colon_lit (h_fl_v.trans hd.symm) (h_ks_v.trans hks.symm) (h_tails.1.trans (congrArg _ h_kj)) (fun hseq => have hk : KeyLive sc sp_p := (h_key_p h_tl_case).imp_right (fun h => ⟨h.1,h.2.1,h.2.2.2⟩); ⟨hk, colonLine_of_scanValue hpos hseq hk h_preprocess h_ad_def hcorr_ad (by have := h_ad_inflow; simp [ScannerState.inFlow] at this; omega) (h_ad_ks.trans hks.symm) hsv⟩)⟩
+                  fun _ => KeyArm.colonPropsSep ha ht sp_p sp_prep sp_tok rfl (htl.trans h_tl_case) h_held (by rw [htl]; exact h_lead_p) h_run_p (fun m => (h_lead_at m).imp (fun h => h.imp id And.left) id) h_colon_lit (h_fl_v.trans hd.symm) (h_ks_v.trans hks.symm) (h_tails.1.trans (congrArg _ h_kj)) (fun hseq => have hk : KeyLive sc sp_p := (h_key_p h_tl_case).imp_right (fun h => ⟨h.1,h.2.1,h.2.2.2⟩); ⟨hk, colonLine_of_scanValue hpos hseq hk h_preprocess h_ad_def hcorr_ad (by have := h_ad_inflow; simp [ScannerState.inFlow] at this; omega) (h_ad_ks.trans hks.symm) hsv, fun path => pathWidth_of_scanValue hpos hseq hk h_preprocess h_ad_def hcorr_ad (by have := h_ad_inflow; simp [ScannerState.inFlow] at this; omega) (h_ad_ks.trans hks.symm) hsv (h_key_p h_tl_case).2.2.2.1 path h_colon_lit⟩)⟩
             | question =>
               have h_kj : jsonKeyBefore s_v.tokens = false := by
                 rw [h_kj_read]
@@ -35442,10 +35444,12 @@ lemma keyLive_open {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_prep : Surf
     (hcorr_ad : ScannerSurfCorr s_ad sp_prep)
     (hok : scanNextToken_dispatchContent s_ad c = .ok s')
     (h_amp : c ≠ '&') (h_bang : c ≠ '!') (h_pipe : c ≠ '|') (h_gt : c ≠ '>') :
-    KeyLive s' sp_prep := by
+    Located s' sp_prep := by
   have h := props_open_keyAt (s' := { s_ad with simpleKeyAllowed := false }) h_flow h_sep
     h_preprocess h_ad_def hcorr_ad rfl rfl rfl rfl
-  exact keyLive_of_dispatch hcorr_ad ⟨h.1, h.2.1, h.2.2.2.2⟩ hok h_amp h_bang h_pipe h_gt
+  refine ⟨keyLive_of_dispatch hcorr_ad ⟨h.1, h.2.1, h.2.2.2.2⟩ hok h_amp h_bang h_pipe h_gt, ?_⟩
+  rw [(dispatchContent_value_key_facts hok h_amp h_bang h_pipe h_gt).1.2.2]
+  exact h.2.2.2.1
 
 /-- A value behind a held run: the key saved at the run's start is still pending. -/
 lemma keyLive_held {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_p sp_prep : SurfPos}
@@ -35459,10 +35463,12 @@ lemma keyLive_held {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_p sp_prep :
     (hcorr_ad : ScannerSurfCorr s_ad sp_prep)
     (hok : scanNextToken_dispatchContent s_ad c = .ok s')
     (h_amp : c ≠ '&') (h_bang : c ≠ '!') (h_pipe : c ≠ '|') (h_gt : c ≠ '>') :
-    KeyLive s' sp_p := by
+    Located s' sp_p := by
   have h := props_extend_keyAt (s' := { s_ad with simpleKeyAllowed := false }) h_flow h_key
     h_preprocess h_ad_def rfl rfl rfl rfl
-  exact keyLive_of_dispatch hcorr_ad ⟨h.1, h.2.1, h.2.2.2.2⟩ hok h_amp h_bang h_pipe h_gt
+  refine ⟨keyLive_of_dispatch hcorr_ad ⟨h.1, h.2.1, h.2.2.2.2⟩ hok h_amp h_bang h_pipe h_gt, ?_⟩
+  rw [(dispatchContent_value_key_facts hok h_amp h_bang h_pipe h_gt).1.2.2]
+  exact h.2.2.2.1
 
 /-- **Extending a held run transports the layout (item 10).**  With fresh
     saves off, preprocessing keeps the key; the property scan appends one
@@ -43336,13 +43342,10 @@ lemma accum_step_content_core (sc : ScannerState) [hStep : StreamContinuation.Ca
                 .open _ _ _ _ sp_block sp_t'
                   (h_fos.receiveNodeColon (hjson := fun h => .content _ _ _ _ (h_json (hkj h)))
                     (h_tl_case ▸ Or.inl rfl) h_lead' h_node' h_l (fun _ seq => by
-                        have orig := props_open_keyAt (s' := {s_ad with simpleKeyAllowed := false})
-                          hpos (h_sepw h_tl_case) h_preprocess h_ad_def hcorr_ad rfl rfl rfl rfl
                         have live := keyLive_open hpos (h_sepw h_tl_case) h_preprocess h_ad_def
                           hcorr_ad h_dispatch hamp hbang hnotPipe hnotGt
-                        have pos := (dispatchContent_value_key_facts h_dispatch hamp hbang hnotPipe hnotGt).1.2.2
-                        exact grant (by rw [h_ks']; exact seq) sp_prep live
-                          (by rw [pos]; exact orig.2.2.2.1) (nodePath (n := nn) h_node' h_l)) h_col))
+                        exact grant (by rw [h_ks']; exact seq) sp_prep live.1
+                          live.2 (nodePath (n := nn) h_node' h_l)) h_col))
             | question =>
               exact Or.inr (fun sp_p' sp_t' h_l h_col _ =>
                 .open _ _ _ _ sp_block sp_t'
@@ -43730,13 +43733,10 @@ lemma accum_step_content_core (sc : ScannerState) [hStep : StreamContinuation.Ca
                     (h_fos.receivePropsNodeColon
                       (hjson := fun h => .propsContent _ _ _ _ _ _ h_run'.toProperties h_sep (h_json (hkj h)))
                       (h_tl_case ▸ Or.inl rfl) h_lead_p' h_run' h_sep h_content' h_l (fun _ seq => by
-                        have orig := props_extend_keyAt (s' := {s_ad with simpleKeyAllowed := false})
-                          hpos (h_keyp h_tl_case) h_preprocess h_ad_def  rfl rfl rfl rfl
                         have live := keyLive_held hpos (h_keyp h_tl_case) h_preprocess h_ad_def
                           hcorr_ad h_dispatch hamp hbang hnotPipe hnotGt
-                        have pos := (dispatchContent_value_key_facts h_dispatch hamp hbang hnotPipe hnotGt).1.2.2
-                        exact grant (by rw [h_ks']; exact seq) sp_p live
-                          (by rw [pos]; exact orig.2.2.2.1) (nodePath (n := nn) (.propsContent _ _ _ _ _ _ h_run'.toProperties h_sep h_content') h_l)) h_col))
+                        exact grant (by rw [h_ks']; exact seq) sp_p live.1
+                          live.2 (nodePath (n := nn) (.propsContent _ _ _ _ _ _ h_run'.toProperties h_sep h_content') h_l)) h_col))
               | question =>
                 exact Or.inr (fun sp_p' sp_t' h_l h_col _ =>
                   .open _ _ _ _ sp_block sp_t'

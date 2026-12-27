@@ -25,6 +25,14 @@ jobs:
           for name in accum_step_flow accum_step_block accum_step_content_core scanNextToken_accum_step scan_content_gives_stream_v2; do
             grep -Fx "'L4YAML.Proofs.StreamAccum.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" scanner.log
           done
+      - name: Verify event trace width and key handoff
+        run: |
+          set -euo pipefail
+          lake build +L4YAML.Proofs.Serialization.TraceOf.ContentBridge
+          lake env lean -DautoImplicit=false Tests/TraceWidthAudit.lean | sed ':a;N;$!ba;s@,\n *@, @g' | tee trace.log
+          for name in FlowWalk.surfaceTFlowNode ContentBridge.accum_step_key_pairK ContentBridge.accum_step_content_pairK ContentBridge.accum_step_flow_pairK; do
+            grep -Fx "'L4YAML.Proofs.Serialization.TraceOf.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" trace.log
+          done
       - name: Build both proofs and check the exported theorem
         run: |
           set -euo pipefail
