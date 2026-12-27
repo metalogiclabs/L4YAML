@@ -425,6 +425,8 @@ lemma scanTagDirective_trace
       simp [throw, throwThe, MonadExceptOf.throw] at hok
   simp only [hshaped, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hok
   split at hok
+  · exact absurd hok (by simp)  -- missing separator or invalid prefix head
+  split at hok
   · exact absurd hok (by simp)  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
   rename_i h_pct
   have h_run : UriEscapes sp_ws2.chars sp_pfx.chars := by
@@ -459,7 +461,7 @@ lemma scanTagDirective_trace
       directiveStop_of_validated hcorr_pfx hcorr_val (Or.inl hpeek),
       lift _ _ hcorr_val _ _ _, htoks _ _ _ hval_toks, h_run, h_nw, h_nu⟩
 
-/-- **`%`**: the scanner's directive is `ScannedDirective` on its span, ending at a break or
+/-- **`%`**: the scanner's directive is `ScannedDirective` on its span, ending outside [27] or
 EOF, and the tokens it pushes read through `goOut` as nothing emitted and exactly
 `declaredHandle (span sp sp')` — `TLDirective`'s payload — added to the pending handles;
 the payload is stable under any extension of the span (the `s-l-comments` tail). -/
@@ -468,12 +470,13 @@ lemma scanDirective_trace (sc : ScannerState) (sp : SurfPos)
     (hpeek : sc.peek? = some '%')
     (s' : ScannerState) (hok : scanDirective sc = .ok s') :
     ∃ sp', ScannedDirective sp sp' ∧ ScannerSurfCorr s' sp' ∧
-      (sp'.chars = [] ∨ ∃ ch rest', sp'.chars = ch :: rest' ∧ isLineBreakBool ch = true) ∧
+      (sp'.chars = [] ∨ ∃ ch rest', sp'.chars = ch :: rest' ∧ isNbCharBool ch = false) ∧
       ∃ new : List (Positioned YamlToken),
         s'.tokens.toList = sc.tokens.toList ++ new ∧
         (∀ p, goOut new p = ([], (declaredHandle (span sp sp')).toList ++ p)) ∧
         (∀ sp'' : SurfPos, sp''.chars.length ≤ sp'.chars.length →
           declaredHandle (span sp sp'') = declaredHandle (span sp sp')) := by
+  obtain ⟨cut, grammar, atCut, _⟩ := scanDirective_prod sc sp hcorr hpeek s' hok
   obtain ⟨rest, rfl⟩ := peek_some_sp hcorr hpeek
   unfold scanDirective at hok
   split at hok
@@ -519,7 +522,7 @@ lemma scanDirective_trace (sc : ScannerState) (sp : SurfPos)
           apply declaredHandle_prefix_none
           intro c cs h _; simp at h
         refine ⟨sp', .yaml tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws hd1 hdot hd2 ⟨sp_v, h_wsv, hstop, h_skip⟩,
-          hcorr', skipToEndOfLine_at_break_or_eof_chars _ sp' hcorr',
+          hcorr', skipToEndOfLine_outside_nb_chars _ sp' hcorr',
           [{ pos := sc.currentPos, val := .versionDirective major minor }], ?_, ?_, ?_⟩
         · rw [skipToEndOfLine_preserves_tokens, htok]; simp
         · intro p
@@ -567,8 +570,9 @@ lemma scanDirective_trace (sc : ScannerState) (sp : SurfPos)
                 declaredHandle (span ⟨'%' :: (['T', 'A', 'G'] ++ tail), sc.col⟩ sp'') = some handle :=
               fun sp'' hl => declaredHandle_span_TAG _ sp'' c hc ws' run s₂.chars hsp hws' hrun hstop2
                 handle hhd hshaped hl
-            refine ⟨sp', .tag tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws h_hdl h_hnot (tagHandleRun_of_shaped handle hchars_ws hhd hshaped) h_ws2 h_pfx ⟨sp_v, h_wsv, hstop, h_skip⟩ h_esc h_nw h_nu,
-              hcorr', skipToEndOfLine_at_break_or_eof_chars _ sp' hcorr',
+            have cut_eq := ScannerSurfCorr_unique atCut hcorr'
+            refine ⟨sp', cut_eq ▸ grammar,
+              hcorr', skipToEndOfLine_outside_nb_chars _ sp' hcorr',
               [{ pos := sc.currentPos, val := .tagDirective handle pfx }], ?_, ?_, ?_⟩
             · rw [skipToEndOfLine_preserves_tokens, htok, hws_toks]; simp
             · intro p
@@ -622,7 +626,7 @@ lemma scanDirective_trace (sc : ScannerState) (sp : SurfPos)
           (gstar_gchar_of_all nm tail (sc.col + 1) hall) hnot ?_ ?_
           (GStar_trans (GStar_SSWhite_to_GStar_SCommentChar h_ws) h_skip),
           ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩,
-          skipToEndOfLine_at_break_or_eof_chars _ sp' hcorr',
+          skipToEndOfLine_outside_nb_chars _ sp' hcorr',
           [], ?_, ?_, ?_⟩
         · intro heq; apply h_y
           have hnm : nm = ['Y', 'A', 'M', 'L'] :=
@@ -723,7 +727,7 @@ lemma directive {sp_start sp_block : SurfPos} {sc : ScannerState} {ev_c ev_o : L
     (sp : SurfPos) (hcorr : ScannerSurfCorr sc sp) (hpeek : sc.peek? = some '%')
     (s' : ScannerState) (hok : scanDirective sc = .ok s') :
     ∃ sp', ScannedDirective sp sp' ∧ ScannerSurfCorr s' sp' ∧
-      (sp'.chars = [] ∨ ∃ ch rest', sp'.chars = ch :: rest' ∧ isLineBreakBool ch = true) ∧
+      (sp'.chars = [] ∨ ∃ ch rest', sp'.chars = ch :: rest' ∧ isNbCharBool ch = false) ∧
       TSLYamlStream sp_start s' sp_block ev_c ev_o ((declaredHandle (span sp sp')).toList ++ p) := by
   obtain ⟨sp', hsd, hcorr', hbrk, new, htoks, hgo, _⟩ := scanDirective_trace sc sp hcorr hpeek s' hok
   exact ⟨sp', hsd, hcorr', hbrk, by simpa using h.push htoks (hgo p)⟩

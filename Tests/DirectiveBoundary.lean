@@ -1,3 +1,4 @@
+import L4YAML.Proofs.Serialization.TraceOf.DocBridge
 import L4YAML.Proofs.Production.StructureProduction
 import L4YAML.Proofs.Scanner.ScanStrictCoupling
 import L4YAML.Proofs.Scanner.PendingKeySound
@@ -110,4 +111,29 @@ theorem completedDirective {s u : ScannerState} {sp : SurfPos} {fuel : Nat}
           simp [scanLoop, scanLoopFull, step, dp, fl] at done
 
 #print axioms completedDirective
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.DocBridge
+open L4YAML.Proofs.Serialization.SourceEvents L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.EventsOf (declaredHandle)
+
+/-- On either successful scanner loop the stricter grammar recovers the
+    original trace contract, including handle stability under extension. -/
+theorem completedTrace (sc : ScannerState) (sp : SurfPos)
+    (hcorr : ScannerSurfCorr sc sp)
+    (hpeek : sc.peek? = some '%')
+    (s' : ScannerState) (hok : scanDirective sc = .ok s') {fuel : Nat}
+    (done : (∃ tokens, scanLoop s' fuel = .ok tokens) ∨
+            (∃ last, scanLoopFull s' fuel = .ok last)) :
+    ∃ sp', ScannedDirective sp sp' ∧ ScannerSurfCorr s' sp' ∧
+      (sp'.chars = [] ∨ ∃ ch rest', sp'.chars = ch :: rest' ∧ isLineBreakBool ch = true) ∧
+      ∃ new : List (Positioned YamlToken),
+        s'.tokens.toList = sc.tokens.toList ++ new ∧
+        (∀ p, goOut new p = ([], (declaredHandle (span sp sp')).toList ++ p)) ∧
+        (∀ sp'' : SurfPos, sp''.chars.length ≤ sp'.chars.length →
+          declaredHandle (span sp sp'') = declaredHandle (span sp sp')) := by
+  obtain ⟨a, grammar, ca, stop⟩ := completedDirective hcorr hpeek hok done
+  obtain ⟨b, _, cb, _, payload⟩ := scanDirective_trace sc sp hcorr hpeek s' hok
+  obtain rfl := ScannerSurfCorr_unique ca cb
+  exact ⟨_, grammar, ca, stop, payload⟩
+
+#print axioms completedTrace
 end DirectiveBoundary
