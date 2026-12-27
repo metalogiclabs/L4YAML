@@ -997,6 +997,7 @@ lean_lib Section77 where
     `GrammarBlockKeyOrigin,
     `GrammarBlockKeyParkedStep,
     `GrammarBlockKeySource,
+    `GrammarBoundedKey,
     `GrammarBlockOwnerCountermodel,
     `GrammarBlockOwnerLicense,
     `GrammarBlockOwnerNative,
