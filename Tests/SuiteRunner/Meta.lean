@@ -120,6 +120,8 @@ structure ParseState where
   current : TestCase := default
   /-- Whether we are inside a list item. -/
   inItem : Bool := false
+  /-- The suite exporter skips the whole file when the first item says skip. -/
+  skipGroup : Bool := false
   /-- Current field being parsed. -/
   field : Field := .none
   /-- Block scalar base indentation (number of leading spaces). -/
@@ -172,8 +174,7 @@ def processBlockLine (st : ParseState) (line : String) : ParseState :=
 def finalizeItem (st : ParseState) : ParseState :=
   if st.inItem then
     let cases := st.cases.push st.current
-    { cases := cases, inItem := false,
-        current := default, field := .none, blockIndent := 0 }
+    { st with cases := cases, inItem := false, current := default, field := .none, blockIndent := 0 }
   else
     { st with field := .none, blockIndent := 0 }
 
@@ -189,12 +190,15 @@ def processKeyValue (st : ParseState) (key : String)
   | "tags" =>
     let tags := val.splitOn " " |>.filter (·.isEmpty.not)
     { st with current := { cur with tags := tags } }
+  | "skip" => { st with skipGroup := st.skipGroup || (st.cases.isEmpty && val == "true") }
   | "fail" =>
     { st with current := { cur with expectFail := val == "true" } }
   | "yaml" =>
     if val.startsWith "|" then
       let cur := { cur with yaml := "" }
-      { st with field := .yaml, current := cur, blockIndent := 0 }
+      { st with
+        field := .yaml, current := cur
+        blockIndent := if val == "|2" then 4 else 0 }
     else
       { st with current := { cur with yaml := val } }
   | "tree" =>
@@ -212,9 +216,10 @@ def processKeyValue (st : ParseState) (key : String)
 /-- Parse a line that starts a new list item ("- key: value"). -/
 def processListItem (st : ParseState) (rest : String) : ParseState :=
   let st := finalizeItem st
+  let prev := st.cases.back?.getD default
   let newCase : TestCase :=
-    { id := "", name := "", tags := [], expectFail := false,
-      yaml := "", tree := "", variant := st.cases.size }
+    { id := "", name := prev.name, tags := prev.tags, expectFail := false,
+      yaml := prev.yaml, tree := prev.tree, variant := st.cases.size }
   let st := { st with inItem := true, current := newCase }
   -- The rest after "- " is typically "key: value"
   match rest.splitOn ": " with
@@ -270,7 +275,11 @@ def parseTestFile (testId : String) (content : String) : Array TestCase :=
   let lines := content.splitOn "\n"
   let finalState := lines.foldl processLine {}
   let finalState := finalizeItem finalState
-  finalState.cases.map fun tc => { tc with id := testId }
+  if finalState.skipGroup then #[] else
+  finalState.cases.map fun tc =>
+    -- The suite uses literal blocks with clip chomping. Preserve spaces and CR.
+    let body := tc.yaml.dropEndWhile (· == '\n')
+    { tc with id := testId, yaml := if body.isEmpty then "" else body.toString ++ "\n" }
 
 /-- Replace special characters from yaml-test-suite format.
 
@@ -286,7 +295,7 @@ visible in its YAML descriptor files (see yaml-test-suite/ReadMe.md):
 - `→` (U+2192) → tab (alternative tab representation)
 - `←` (U+2190) → carriage return
 - `↵` (U+21B5) → removed (trailing newline marker, cosmetic)
-- `∎` (U+220E) → removed (end-without-newline marker, cosmetic)
+- `∎` (U+220E) → removes the final newline when immediately before it
 - `⇔` (U+21D4) → BOM (U+FEFF)
 
 Order matters: remove em-dash fill characters first, then replace `»` with tab.
@@ -305,7 +314,7 @@ def unescapeTestYaml (s : String) : String :=
   let s := s.replace "←" "\r"
   -- Cosmetic markers
   let s := s.replace "↵" ""
-  let s := s.replace "∎" ""
+  let s := if s.endsWith "∎\n" then (s.dropEnd 2).toString else s
   -- BOM
   let s := s.replace "⇔" "\uFEFF"
   s
