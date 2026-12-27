@@ -1,0 +1,82 @@
+name: Expanded acceptance and exact counterexample witnesses
+on:
+  push:
+    branches: [test/section77-audit]
+    paths: ['witness/**', '.github/workflows/witness.yml']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Pin source and apply exact candidate patches
+        run: |
+          set -euo pipefail
+          git fetch --no-tags https://github.com/nasa-jpl/L4YAML.git 5e2541f96f747fcc0cac6adf55e6c2991c15a753
+          git restore --source=5e2541f96f747fcc0cac6adf55e6c2991c15a753 --staged --worktree -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
+          git diff --exit-code 5e2541f96f747fcc0cac6adf55e6c2991c15a753 -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
+          test "$(git hash-object qualification/flow-plain-separator-candidate-v5.patch)" = 70ce606d03edc1b9b7ac58f66ccb97427938085f
+          test "$(git hash-object qualification/landed-universal-trace.patch)" = 9ba0205d187fb3d9786dfa6ba4e4e5d6d1592b3f
+          git apply --exclude=Tests/Guards/Proofs/NarrowingWorthCensus.lean --check qualification/flow-plain-separator-candidate-v5.patch
+          git apply --exclude=Tests/Guards/Proofs/NarrowingWorthCensus.lean qualification/flow-plain-separator-candidate-v5.patch
+          git apply --check qualification/landed-universal-trace.patch
+          git apply qualification/landed-universal-trace.patch
+          test "$(git hash-object L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean)" = d6299d2ee32eeb272293a4975437e369c4bf2fcc
+          cp qualification/TraceColonRest.lean Tests/Guards/Proofs/TraceColonRest.lean
+          sed -i 's/theorems=7655 byElab=14/theorems=7657 byElab=14/' Tests/Guards/Proofs/NarrowingWorthCensus.lean
+          sed -i '/^import Lean$/a import Tests.Guards.Proofs.TraceColonRest
+          /^lemma contentRest_all /a lemma colonRest_all : SideAll SideColonRest := fun input _ _ _ => L4YAML.Tests.Guards.TraceColonRest.sideColonRest_complete input
+          s/("colonNoKey", ``colonNoKey_all),/("colonNoKey", ``colonNoKey_all), ("colonRest", ``colonRest_all),/
+          s/sides=25 paid=20 open=5/sides=25 paid=21 open=4/' Tests/Guards/Proofs/TraceSidesCensus.lean
+          git diff --stat
+          git diff Tests/Guards/Proofs/TraceSidesCensus.lean
+          git diff --binary > reconciled.log
+          git diff --check
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl --retry 5 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Validate proof boundary
+        run: |
+          git diff --exit-code -- L4YAML/Proofs/Serialization/TraceOf/Converse.lean L4YAML/Proofs/Serialization/TraceOf/Document.lean L4YAML/Parser L4YAML/Surface Tests/Guards/Proofs/IffGapCensus.lean
+          test -z "$(find qualification -name '*.olean' -print -quit)"
+          sha256sum qualification/*.patch
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake
+            qualification/*.olean
+          key: audit-kernel-794377fd23f766a54feb706dbe9aa926a9490fa6
+          fail-on-cache-miss: true
+      - name: Recheck both root declarations
+        run: |
+          set -eo pipefail
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          lean --root=qualification -DautoImplicit=false -o qualification/DirectSection77.olean qualification/DirectSection77.lean | tee direct.log
+          lean --root=qualification -DautoImplicit=false -o qualification/StreamCensus97.olean qualification/StreamCensus97.lean | tee census.log
+          grep -F "leaves=97 paid=97 open=0 refuted=0" census.log
+          ! grep -E 'sorryAx|declaration uses .sorry.' direct.log census.log
+      - name: Expand the target and test concrete witnesses
+        run: |
+          set -eo pipefail
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          lean -DautoImplicit=false witness/Expanded.lean 2>&1 | tee expanded.log
+          ! grep -E 'sorryAx|declaration uses .sorry.' expanded.log
+      - name: Replay all imported declarations into a fresh Lean environment
+        if: always()
+        run: |
+          set -eo pipefail
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          "$(lean --print-prefix)/bin/leanchecker" --fresh -v DirectSection77 2>&1 | tee fresh.log
+      - name: Verify scanner tally
+        run: lake build Tests.Guards.Proofs.NarrowingWorthCensus
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: section77-independent
+          path: "*.log"
