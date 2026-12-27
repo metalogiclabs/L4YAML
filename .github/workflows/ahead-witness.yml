@@ -97,6 +97,46 @@ jobs:
             native_decide
           #print axioms local_iff
           #print axioms no_decoder
+          /-- Keep placeholders transparent even if their own positions are synthetic. -/
+          def keep (k : Nat) (t : Tok) : Bool := isPh t.val || decide (k ≤ t.pos.offset)
+          def ph (t : Tok) := isPh t.val
+
+          lemma through_placeholders (k : Nat) (r : List Tok) :
+              (r.takeWhile (keep k)).dropWhile ph = (r.dropWhile ph).takeWhile (keep k) := by
+            induction r with
+            | nil => rfl
+            | cons x xs ih =>
+              cases h : ph x with
+              | true =>
+                have hx : keep k x = true := by simp [keep, show isPh x.val = true from h]
+                simp [List.takeWhile, List.dropWhile, hx, h, ih]
+              | false =>
+                cases hx : keep k x <;> simp [List.takeWhile, List.dropWhile, h, hx]
+
+          /-- Exact reduction of the key-local P961 check to one comparison.
+          No assumption on older tokens, intervening placeholders, or layout. -/
+          lemma full_iff {a b : Tok} {r tail : List Tok} {k : Nat}
+              (hr : r.dropWhile ph = a :: tail)
+              (ha : a.val.isNodeProperty = true) (hb : b.val.isNodeProperty = true)
+              (ho : a.pos.offset ≤ b.pos.offset) :
+              fullB ((b :: r).takeWhile (keep k)).reverse = decide (k ≤ a.pos.offset) := by
+            have hp : isPh a.val = false := by
+              cases h : a.val <;> simp [isPh] <;> simp [h, YamlToken.isNodeProperty] at ha
+            have hq : isPh b.val = false := by
+              cases h : b.val <;> simp [isPh] <;> simp [h, YamlToken.isNodeProperty] at hb
+            unfold fullB
+            rw [List.reverse_reverse]
+            by_cases h : k ≤ b.pos.offset
+            · have hx : keep k b = true := by simp [keep, h]
+              rw [List.takeWhile, if_pos hx]
+              change (b.val.isNodeProperty && (match (r.takeWhile (keep k)).dropWhile ph with
+                | t :: _ => t.val.isNodeProperty | [] => false)) = _
+              rw [through_placeholders, hr]
+              by_cases hk : k ≤ a.pos.offset <;> simp [List.takeWhile, keep, hp, hk, ha, hb]
+            · have hn : ¬ k ≤ a.pos.offset := fun hk => h (Nat.le_trans hk ho)
+              have hx : keep k b = false := by simp [keep, hq, h]
+              simp [List.takeWhile, hx, hn]
+          #print axioms full_iff
           end LocalRun
           EOF
           lake -d suite env lean -DautoImplicit=false Crossed.lean
