@@ -1,0 +1,33 @@
+name: Implicit key grammar repair
+on:
+  push:
+    branches: [test/bounded-key-grammar]
+permissions:
+  contents: read
+jobs:
+  bounded:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: yaml/yaml-test-suite
+          ref: 6ad3d2c62885d82fc349026c136ef560838fdf3d
+          path: reference
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl --retry 4 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check the regenerated trace grammar and both scanners
+        run: |
+          set -euo pipefail
+          lake build L4YAML.Proofs.Serialization.TraceOf.Document L4YAML.Output.EventsIx Tests.SuiteRunner.Meta
+          lake exe scripts-gen-traceof --check
+          lake env lean Tests/BoundedKey.lean | tee bounded.log
+          if grep -E 'sorryAx|declaration uses .sorry.|native_decide' bounded.log; then exit 1; fi
+          lake env lean --run Tests/SourceParity.lean yaml-test-suite/src reference
+          lake env lean --run Tests/KeySpan.lean fixed
