@@ -200,6 +200,7 @@ lemma completed_rest_stop_next_colon {input : String} {s p q : ScannerState} {c 
     (hr : LastTokenReal s.tokens) (hd : danglingNodePos? s ≠ none)
     (ht : lastRealTokenVal? s.tokens = some t) (htc : t.completesFlowValue = true)
     (hrest : RestNodeStop s) : c = ':' ∧ scanValue (adOf p) = .ok q := by
+  letI : L4YAML.Proofs.StreamContinuation.CanStep s := ⟨_, hstep⟩
   obtain ⟨hline,hc,htok,hind,hk,hpf⟩ := dangling_stale_landing path hstep hpre hf hcol hnic hska hr hd
   have hpc : 0 < p.col := by omega
   have hflag := successful_dangling_next hd hpre hstep

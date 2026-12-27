@@ -40,7 +40,7 @@ private lemma property_floor {s s' : ScannerState} {c : Char} {n : Nat} (hc : c 
 /-- The relevant property step really starts at its park's floor. No grammar
 hypothesis is added; the white-run under-landing is excluded by the scanner's
 right-of-level check. -/
-lemma property_landing {sc p t : ScannerState} {c : Char} {n : Nat} {sp : SurfPos}
+lemma property_landing {sc p t : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {c : Char} {n : Nat} {sp : SurfPos}
     (h0 : sc.flowLevel = 0) (hcol : 0 < sc.col) (hf : IndentFloor sc n)
     (hn : NextIsSep sc) (hcor : ScannerSurfCorr sc sp)
     (hp : scanNextToken_preprocess sc = .ok (some (p,c)))
@@ -111,6 +111,7 @@ lemma propOutPark_birth {sp_start : SurfPos} {sc p t : ScannerState} {c : Char}
     (hok : scanNextToken sc = .ok (some t)) (hc : ContentStep p t c)
     (hcr : c = '&' ∨ c = '!') (hr : p.currentIndent < (p.col : Int)) : PropOutPark sp_start t := by
   obtain ⟨sp_block,sp_scan,n,ev_c,ev,hS,hcor,hroute,hfloor,hnext⟩ := P
+  letI : L4YAML.Proofs.StreamContinuation.CanStep sc := ⟨_, hok⟩
   obtain ⟨sp_p,hcor_ad,hsep,hfl⟩ := property_landing h0 hcol hfloor hnext hcor hp hc hcr hr
   have hpeek : (adOf p).peek? = some c := by
     have h := preprocess_some_peek hp
@@ -181,6 +182,7 @@ lemma propOutPark_more {sp_start : SurfPos} {sc p t : ScannerState} {c : Char}
     · obtain ⟨u,hu,hv⟩ := ht
       exact ⟨u,hu,by cases h : u.val <;> simp_all [YamlToken.isNodeProperty,YamlToken.isAnchorProperty,YamlToken.isTagProperty]⟩
     · exact (h_notfull hf).elim
+  letI : L4YAML.Proofs.StreamContinuation.CanStep sc := ⟨_, hok⟩
   obtain ⟨sp_prep,hcorr_ad,hsepNew,hfl⟩ := property_landing h0 hcol hfloor hnext hcor hp hc hcr hr
   have hpeek : (adOf p).peek? = some c := by
     have h := preprocess_some_peek hp
@@ -227,7 +229,7 @@ lemma propOutPark_more {sp_start : SurfPos} {sc p t : ScannerState} {c : Char}
 /-- The universal consumer: the retained block-out route pays the actual
 same-indent property sequence at any reachable left `-`; no refutation
 or extra acceptance test is needed. -/
-lemma propOutPark_seqAt {input : String} {s p t : ScannerState}
+lemma propOutPark_seqAt {input : String} {s p t : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep s]
     (P : PropOutPark ⟨input.toList,0⟩ s)
     (path : ScanPrefix input s) (h0 : s.flowLevel = 0)
     (hp : scanNextToken_preprocess s = .ok (some (p,'-')))
@@ -278,6 +280,7 @@ lemma propertyOutPath_closes_seqAt {input : String} {s p t : ScannerState}
     (hseq : SeqAt s p '-') : TFrames0 ⟨input.toList,0⟩ t := by
   obtain ⟨_,hk,ks,htop⟩ := hseq
   obtain ⟨sp,hcorr⟩ := corr_of_prefix path.prefix
+  letI : L4YAML.Proofs.StreamContinuation.CanStep s := ⟨_, hok⟩
   exact (propOutPark_seqAt (propertyOutPath_carries path) path.prefix h0 hp hi hle hk htop).back
     (docFree_back hcorr hok hp (hi.not_boundary hp))
 

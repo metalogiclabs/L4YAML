@@ -96,6 +96,7 @@ lemma raw_second_cross_at_level_refuted {input : String} {raw : Array PT}
     change raw[k].pos.line = p2.line at he
     omega
   obtain ⟨sp,hcorr⟩ := corr_of_prefix hq1path
+  letI : L4YAML.Proofs.StreamContinuation.CanStep q1 := ⟨_, hs2⟩
   obtain ⟨sm,sw,ss,hlanding,_,_,_,_,_⟩ := preprocess_some_ssl_comments_anyCol q1 sp p2 c2 hcorr pr2
   have hflag : p2.simpleKeyAllowed = true := by
     rcases hlanding with h | h

@@ -124,6 +124,7 @@ lemma root_complete_next {input : String} {s p q : ScannerState} {c : Char} {t :
     (htc : t.completesFlowValue = true) (hrest : RestNodeStop s) :
     scanNextToken_dispatchStructural p c = .ok (some q) ∨
       (c = ':' ∧ scanValue (adOf p) = .ok q) := by
+  letI : L4YAML.Proofs.StreamContinuation.CanStep s := ⟨_, hstep⟩
   have hlev := L4YAML.Proofs.EmitterScannability.preprocess_preserves_flowLevel s p c hpre
   have hpf : p.inFlow = false := by simpa [ScannerState.inFlow,hlev] using hf
   by_cases hflag : p.simpleKeyAllowed = true

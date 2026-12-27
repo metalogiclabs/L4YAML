@@ -27,6 +27,7 @@ lemma topLanding_actual {input : String} {sc s_prep s' : ScannerState} {c : Char
     (s_prep.col : Int) = s_prep.currentIndent ∧ s_prep.simpleKey.possible = true ∧
       s_prep.simpleKey.pos.col = s_prep.col ∧
       ∃ e, 1 < s_prep.indents.size ∧ s_prep.indents.back? = some e ∧ e.column = (s_prep.col : Int) := by
+  letI : L4YAML.Proofs.StreamContinuation.CanStep sc := ⟨_, hstep⟩
   obtain ⟨sp, h_corr⟩ := corr_of_prefix path
   have h_base := base_of_prefix path
   have h_mono := (bundle_of_prefix path).mono
@@ -246,6 +247,7 @@ lemma unarmed_node_colon_actual {input : String} {s p q : ScannerState} {c : Cha
     (hstep : scanNextToken s = .ok (some q)) (hf : s.flowLevel = 0)
     (hn : NodeLast s) (ha : p.simpleKeyAllowed = false) :
     c = ':' ∧ scanValue (adOf p) = .ok q ∧ p.indents = s.indents ∧ p.tokens = s.tokens := by
+  letI : L4YAML.Proofs.StreamContinuation.CanStep s := ⟨_, hstep⟩
   obtain ⟨⟨hr,t,ht,htc⟩,_⟩ := hn.completedTail
   have hfl := L4YAML.Proofs.EmitterScannability.preprocess_preserves_flowLevel s p c hpre
   have hpf : p.inFlow = false := by unfold ScannerState.inFlow; rw [hfl,hf]; rfl

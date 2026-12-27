@@ -212,6 +212,7 @@ lemma double_property_origin {input : String} {sc p t : ScannerState}
       cases h'
     · omega
   obtain ⟨sp,hcor⟩ := corr_of_prefix path
+  letI : L4YAML.Proofs.StreamContinuation.CanStep prev := ⟨_, hok⟩
   have hndPrev := propsPark_dangling_of_prop hcor hq hnfprev hnfq
     (by rw [hcor.col_eq]; exact hprevcol) hprevnic hprevska (dangling_check_of_step hok hq)
     ⟨k,hprevraw.1,hprevraw.2⟩ hadt hadd hadf hc hcs.2.2 hnd

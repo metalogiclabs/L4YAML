@@ -169,6 +169,7 @@ lemma owed_content_refuted {input : String} {s p t : ScannerState} {c : Char}
   have hProp := inherited_content_property_on_line B hp hc ht0 hPoss hKeyLine hf
   obtain ⟨hK,hL,hSt,_,_,_,hP0,_⟩ := inherited_prep_origin B.2.2.1 B.2.1 hp hPoss hKeyLine hf hnb
   have hpl := propLast_of_kept_property B.2.2.1 hc.1 hp hSt hProp
+  letI : L4YAML.Proofs.StreamContinuation.CanStep s := ⟨_, B.1⟩
   obtain ⟨hTok,_,hC,hNext⟩ := inherited_property_landing B.2.2.1 B.2.1 hp hc.1 hPoss hKeyLine hf hnb hProp
   by_cases hChar : c = '&' ∨ c = '!'
   · have hKey : t.simpleKey = p.simpleKey := by

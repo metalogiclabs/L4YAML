@@ -83,6 +83,7 @@ lemma root_atom_next {input : String} {s p q : ScannerState} {c : Char}
     (hbase : s.indents.size ≤ 1) (hf : s.flowLevel = 0) (hn : NodeLast s) :
     scanNextToken_dispatchStructural p c = .ok (some q) ∨
       (c = ':' ∧ scanValue (adOf p) = .ok q) := by
+  letI : L4YAML.Proofs.StreamContinuation.CanStep s := ⟨_, hstep⟩
   obtain ⟨⟨hr,t,ht,htc⟩,_⟩ := hn.completedTail
   have hfl := L4YAML.Proofs.EmitterScannability.preprocess_preserves_flowLevel s p c hpre
   have hpf : p.inFlow = false := by unfold ScannerState.inFlow; rw [hfl,hf]; rfl

@@ -133,6 +133,7 @@ lemma owed_ahead_refuted {input : String} {s u p t : ScannerState} {c : Char}
       (hL.symm.trans (hqLine.symm.trans hULine))
       (hTDoc.trans (hqDoc.trans (preprocess_preserves_docStartLine _ _ _ hq)))
       (hTIv.trans (hqIv.trans (preprocess_preserves_implicitValueLine _ _ _ hq)))
+    letI : L4YAML.Proofs.StreamContinuation.CanStep s := ⟨_, B.1⟩
     exact inherited_property_more_not_owed B.2.2.1 B.2.1 hq hcu hChar hqPoss hqKeyLine hFresh (hoRun hClear)
 #print axioms owed_ahead_refuted
 end L4YAML.Tests.Guards.KeyAheadComplete

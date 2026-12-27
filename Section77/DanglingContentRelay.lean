@@ -78,6 +78,7 @@ lemma dangling_property_content {input : String} {s p q : ScannerState} {c : Cha
   have hadtok : (adOf p).tokens = p.tokens := by unfold adOf; split <;> rfl
   have hadind : (adOf p).indents = p.indents := by unfold adOf; split <;> rfl
   have hadflow : (adOf p).inFlow = p.inFlow := by unfold adOf; split <;> rfl
+  letI : L4YAML.Proofs.StreamContinuation.CanStep s := ⟨_, hstep⟩
   intro hnone
   by_cases hprop : c = '&' ∨ c = '!'
   · exact hd (propsPark_dangling_of_prop hcorr hpre hf hf' hc hnic hska hgate hp hadtok hadind hadflow hprop h hnone)

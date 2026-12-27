@@ -119,6 +119,7 @@ lemma indicator_rest_produce_origin {input : String} (F : IndicatorFrontierOrigi
     · have hchar := hseq.1
       subst c
       obtain ⟨_,hkeep,ks,htop⟩ := hseq
+      letI : L4YAML.Proofs.StreamContinuation.CanStep s := ⟨_, B.1⟩
       exact (propOutPark_seqAt (C path) B.2.2.1 B.2.1 hp hi hle hkeep htop).back_step
         B.2.2.2.2.1 B.1 hp (hi.not_boundary hp)
     · have hchar := hseq.1

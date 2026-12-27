@@ -25,6 +25,7 @@ lemma dangling_stale_landing {input : String} {s p q : ScannerState} {c : Char}
     (hr : LastTokenReal s.tokens) (hd : danglingNodePos? s ≠ none) :
     p.line = s.line ∧ s.col ≤ p.col ∧ p.tokens = s.tokens ∧
       p.indents = s.indents ∧ p.simpleKey = s.simpleKey ∧ p.inFlow = false := by
+  letI : L4YAML.Proofs.StreamContinuation.CanStep s := ⟨_, hstep⟩
   obtain ⟨sp,hcorr⟩ := corr_of_prefix path
   have hc : 0 < sp.col := by rw [hcorr.col_eq]; exact hcol
   have hlev := L4YAML.Proofs.EmitterScannability.preprocess_preserves_flowLevel s p c hpre

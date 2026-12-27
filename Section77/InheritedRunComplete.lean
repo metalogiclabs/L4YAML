@@ -10,7 +10,7 @@ namespace L4YAML.Tests.Guards.InheritedRunComplete
 
 /-- A nonfresh same-line property landing keeps the actual token run and
 cannot cross the line or attach without separation. -/
-lemma inherited_property_landing {input : String} {s p : ScannerState} {c : Char}
+lemma inherited_property_landing {input : String} {s p : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep s] {c : Char}
     (path : ScanPrefix input s) (h0 : s.flowLevel = 0)
     (hp : scanNextToken_preprocess s = .ok (some (p,c)))
     (hdp : p.directivesPresent = false) (hPoss : p.simpleKey.possible = true)
@@ -47,7 +47,7 @@ lemma inherited_property_landing {input : String} {s p : ScannerState} {c : Char
 
 /-- The scanner's two native property guards rule out the precise same-key
 run residue; the earlier global run count was insufficient. -/
-lemma inherited_property_more_not_owed {input : String} {s p t : ScannerState} {c : Char}
+lemma inherited_property_more_not_owed {input : String} {s p t : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep s] {c : Char}
     (path : ScanPrefix input s) (h0 : s.flowLevel = 0)
     (hp : scanNextToken_preprocess s = .ok (some (p,c)))
     (hcs : ContentStep p t c) (hc : c = '&' ∨ c = '!')
@@ -159,7 +159,8 @@ lemma future_property_clear {input : String} {s t : ScannerState}
   · exact future_fresh_property_clear pathPrev hok hPrev0 hp hcs hc pathT ht hd
       (by rwa [hsk] at hKey) (hStack.trans hi) hPos (hl.symm.trans hLine)
       (hDoc.trans hD) (hIv.trans hI) hFresh
-  · have hNo := inherited_property_more_not_owed pathPrev hPrev0 hp hcs hc hPos hKl hFresh
+  · letI : L4YAML.Proofs.StreamContinuation.CanStep prev := ⟨_, hok⟩
+    have hNo := inherited_property_more_not_owed pathPrev hPrev0 hp hcs hc hPos hKl hFresh
     have hnb := notBoundary_of_col0 hcs.not_boundary
     obtain ⟨hK,hL,hSt,_,_,_,hP,_⟩ := inherited_prep_origin pathPrev hPrev0 hp hPos hKl hFresh hnb
     have hProp := (inherited_prep_property_or_colon pathPrev hPrev0 hp hPos hKl hFresh hnb

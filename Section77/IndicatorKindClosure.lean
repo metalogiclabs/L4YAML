@@ -218,6 +218,7 @@ lemma stayProp_indicator_refuted {input : String} {sc p t : ScannerState} {c : C
     (hp : scanNextToken_preprocess sc = .ok (some (p,c)))
     (hi : IndicatorStep p t c) (hc : c = '-' ∨ c = '?') :
     ¬ StayProp sc := by
+  letI : L4YAML.Proofs.StreamContinuation.CanStep sc := ⟨_, hok⟩
   intro h
   have hdp : sc.directivesPresent = false := by
     rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hp]

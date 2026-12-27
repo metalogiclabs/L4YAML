@@ -328,6 +328,7 @@ lemma rearmed_step_off_line {input : String} {s p q : ScannerState} {c : Char}
     (path : ScanPrefix input s) (hpre : scanNextToken_preprocess s = .ok (some (p,c)))
     (hstep : scanNextToken s = .ok (some q)) (hf : s.flowLevel = 0)
     (hn : NodeLast s) (ha : p.simpleKeyAllowed = true) (hoff : ¬ OffLine c) : s.line < p.line ∨ s.col = 0 := by
+  letI : L4YAML.Proofs.StreamContinuation.CanStep s := ⟨_, hstep⟩
   by_cases hline : s.line < p.line
   · exact .inl hline
   by_cases hzero : s.col = 0

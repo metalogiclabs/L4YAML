@@ -14,7 +14,7 @@ open a zero-indented sequence at the parent mapping's own column. The
 existing block-in route cannot express this. The only extra evidence is the
 original block-out continuation of the property run. -/
 lemma seqAtOpen_of_props {sp_start sp_block sp_scan sp_node sp_p : SurfPos}
-    {sc s_prep s' : ScannerState} {ev_c ev_o ev_p : List Event} {n : Nat} {ks : List FrameLevel}
+    {sc s_prep s' : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {ev_c ev_o ev_p : List Event} {n : Nat} {ks : List FrameLevel}
     (hS : TSLYamlStream sp_start sc sp_block ev_c (ev_o ++ ev_p) [])
     (h_corr : ScannerSurfCorr sc sp_scan) (h0 : sc.flowLevel = 0)
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)

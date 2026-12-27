@@ -53,6 +53,7 @@ lemma owed_close_refuted {input : String} {s t : ScannerState} {P : ScannerState
       (by rw [hk,hK]) (hi.trans hSt) hP0 (hL.symm.trans hqline)
       (hdoc.trans (preprocess_preserves_docStartLine _ _ _ hpreX))
       (hiv.trans (preprocess_preserves_implicitValueLine _ _ _ hpreX))
+    letI : L4YAML.Proofs.StreamContinuation.CanStep x := ⟨_, hOpen⟩
     obtain ⟨_,_,hC,hNext⟩ := inherited_property_landing hPath h0X hpreX hdp hpossP hKeyLine hFresh hnb hProp
     have hOff : q.offset ≠ x.offset := by
       intro h
