@@ -120,15 +120,14 @@ lemma directive_cut {p : ScannerState} {rest : List Char} {e : ScanError} {z : S
     · split at h
       · rename_i he
         have hn : nm = [] := name he
-        subst nm
-        simp only [List.nil_append, List.length_nil, Nat.add_zero] at hl hnot
+        simp only [hn, List.nil_append, List.length_nil, Nat.add_zero] at hl hnot
         exfalso
         cases hl with
         | yaml => exact hnot _ (.mk _ _ _ (DocBridge.isNsChar_of_bool _ (by decide)))
         | tag => exact hnot _ (.mk _ _ _ (DocBridge.isNsChar_of_bool _ (by decide)))
         | reserved _ _ _ _ _ hp _ _ _ _ _ =>
           cases hp with
-          | mk _ _ _ hh _ => exact hnot _ hh
+          | mk _ _ hh _ => exact hnot _ hh
       · cases h
 
 /-- A line the scanner names `TAG` is the grammar's `%TAG` line, its handle's run behind the scanner's blanks. -/

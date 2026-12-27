@@ -16,7 +16,7 @@ theorem nonempty {rest : List Char} {col : Nat} {z : SurfPos}
   | tag => exact ⟨_, .mk _ _ _ (DocBridge.isNsChar_of_bool _ (by decide))⟩
   | reserved _ _ _ _ _ hp _ _ _ _ _ =>
     cases hp with
-    | mk _ _ _ hh _ => exact ⟨_,hh⟩
+    | mk _ _ hh _ => exact ⟨_,hh⟩
 
 theorem emptyNameRejected (z : SurfPos) :
     ¬ SLDirective ⟨['%', '\n', '-', '-', '-'], 0⟩ z := by
