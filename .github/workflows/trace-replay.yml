@@ -1,0 +1,35 @@
+name: PR 838 full independent replay
+on:
+  push:
+    branches: [test/trace-side-native-990]
+permissions:
+  contents: read
+jobs:
+  witnesses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6f7a6a25776a67dbaa8d65223abe1b5e7894b391
+          submodules: true
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          curl --retry 4 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          mkdir -p docs/reports
+          lake run run-all-tests -- docs/reports 2>&1 | tee test.log | tail -40
+          lake -d suite exe collect-stats --emit-lean >stats.log 2>&1 || { tail -25 stats.log; exit 1; }
+          lake run check-hygiene -- docs/reports/stats.json
+          lake -d suite exe eventscore >events.log 2>&1 || { tail -20 events.log; exit 1; }
+          tail -10 events.log
+          lake -d suite exe suiterunner >matrix.log 2>&1 || { tail -25 matrix.log; exit 1; }
+          tail -10 matrix.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ahead-direct-replay
+          path: |
+            *.log
+            docs/reports/stats.json
