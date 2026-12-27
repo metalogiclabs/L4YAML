@@ -6,23 +6,13 @@ permissions:
   contents: read
 jobs:
   controls:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - kind: Direct
-            sha: b635ebd96d71d604cad84a836baaee4763bd75b5
-            pin: ahead2
-          - kind: Local
-            sha: 067c9ea8757e6177c4dda46d7bd7fc3c85f64ff6
-            pin: full_iff
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 270
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: ${{ matrix.sha }}
+          ref: e910e644b4a3bcf94a38406fcfea27c8a49d2d43
           fetch-depth: 2
           submodules: true
       - name: Pinned Lean
@@ -36,18 +26,31 @@ jobs:
           path: |
             .lake
             suite/.lake
-          key: ahead-3b7fd0bf-lean4371
-      - name: Replay after PR 826 and check the suite registration
+          key: full-e910e644
+      - name: Run all native tests
         run: |
+          mkdir -p docs/reports
           set -eo pipefail
-          git rev-parse HEAD
-          git diff --check HEAD^
-          test "$(git rev-parse HEAD^)" = f66dc4846dc2f9e3cce198132baa400908db08df
-          git diff HEAD^ -- suite/lakefile.lean
-          grep -q 'Instantiation.PlainWalkRows,' suite/lakefile.lean
-          lake -d suite build +Tests.AdversarialInstantiation.AheadRest${{ matrix.kind }} >build.log 2>&1 || { tail -65 build.log; exit 1; }
-          tail -3 build.log
-          lake -d suite env lean -DautoImplicit=false Tests/AdversarialInstantiation/AheadRest${{ matrix.kind }}.lean | tee profile.log
-          grep -q '${{ matrix.pin }}.*depends on axioms' profile.log
-          if grep -E 'sorryAx|declaration uses .sorry.' profile.log build.log; then exit 1; fi
-          git diff --exit-code
+          lake run run-all-tests -- docs/reports 2>&1 | tee test.log | tail -35
+      - name: Stats and hygiene
+        if: always()
+        run: |
+          lake -d suite exe collect-stats --emit-lean >stats.log 2>&1 || { tail -15 stats.log; exit 1; }
+          lake run check-hygiene -- docs/reports/stats.json
+      - name: Event agreement
+        if: always()
+        run: |
+          lake -d suite exe eventscore >events.log 2>&1 || { tail -15 events.log; exit 1; }
+          tail -10 events.log
+      - name: Matrix
+        if: always()
+        run: |
+          lake -d suite exe suiterunner >matrix.log 2>&1 || { tail -15 matrix.log; exit 1; }
+          tail -10 matrix.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports
+          path: |
+            *.log
+            docs/reports
