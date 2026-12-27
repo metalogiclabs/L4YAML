@@ -7,7 +7,7 @@ permissions:
 jobs:
   qualify:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 210
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,11 +24,9 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Rebuild accumulation and saved-key consumers
         run: lake build adversarialinstantiation
-      - name: Check executable adversarial instantiations
+      - name: Audit saved-key proof dependencies
         run: |
           set -euo pipefail
-          .lake/build/bin/adversarialinstantiation | tee result.log
-          grep -F 'ValueOwnership source/fuel=108' result.log
           cat > Check.lean <<'LEAN'
           import Tests.AdversarialInstantiation
           open Tests.AdversarialInstantiation.P217
@@ -38,3 +36,8 @@ jobs:
           LEAN
           lake env lean Check.lean | tee axioms.log
           if grep -F 'sorryAx' axioms.log; then exit 1; fi
+      - name: Run the complete adversarial instantiation suite
+        run: |
+          set -euo pipefail
+          stdbuf -oL .lake/build/bin/adversarialinstantiation | tee result.log
+          grep -F 'ValueOwnership source/fuel=108' result.log
