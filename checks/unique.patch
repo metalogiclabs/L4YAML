@@ -1,0 +1,297 @@
+--- a/L4YAML/Proofs/Scanner/PreprocessIndentStable.lean
++++ b/L4YAML/Proofs/Scanner/PreprocessIndentStable.lean
+@@ -385,9 +385,7 @@
+     have hbeq : ((s.simpleKey.pos.col : Int) == top.column) = true := by simp [h_at]
+     simp [bind, Except.bind, throw, throwThe,
+       MonadExceptOf.throw, h_poss, h_noflow, h_top, htop, h_le, hbeq] at hok
+-    split at hok
+-    · split at hok <;> simp at hok
+-    · simp at hok
++    split at hok <;> simp at hok
+ 
+ /-- **…and so does the `?`** (item 131).  §8.2.1's check runs at `scanKey` as
+     well as at `scanValueValidate`, so the explicit-key indicator refutes the
+--- a/L4YAML/Proofs/Scanner/ColFloor.lean
++++ b/L4YAML/Proofs/Scanner/ColFloor.lean
+@@ -723,10 +723,7 @@
+   · exact hl
+   · exfalso
+     unfold scanValueValidate at hok
+-    have hc : (s.simpleKey.possible && !s.inFlow && s.simpleKey.pos.line != s.line) = true := by
+-      simp [hp, hnf, hl]
+-    simp only [hc, ↓reduceIte] at hok
+-    simp [bind, Except.bind] at hok
++    simp [hp, hnf, hl, bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at hok
+ 
+ lemma scanValuePrepare_fields (s : ScannerState) :
+     (scanValuePrepare s).line = s.line ∧ (scanValuePrepare s).col = s.col ∧
+--- a/L4YAML/Proofs/Foundation/SurfaceSpan.lean
++++ b/L4YAML/Proofs/Foundation/SurfaceSpan.lean
+@@ -664,9 +664,9 @@
+     (h : SImplicitKey a b) :
+     b.chars <:+ a.chars := by
+   match h with
+-  | .jsonKey _ _ _ hn ho =>
++  | .jsonKey _ _ _ hn ho _ =>
+     exact (optSil_suffix ho).trans (sFlowNode_suffix hn)
+-  | .yamlKey _ _ _ hp ho =>
++  | .yamlKey _ _ _ hp ho _ =>
+     exact (optSil_suffix ho).trans (snsPlain_suffix hp)
+ 
+ lemma sFlowNode_suffix {n : Nat} {c : YamlContext} {a b : SurfPos}
+@@ -750,12 +750,12 @@
+   match h with
+   | .node _ _ _ _ hn =>
+     exact (sFlowNode_suffix hn)
+-  | .pairValue _ _ _ _ _ _ _ _ hk ho hc hs hv =>
++  | .pairValue _ _ _ _ _ _ _ _ hk ho _ hc hs hv =>
+     exact (sFlowNode_suffix hv).trans ((sSeparate_suffix hs).trans ((glit_suffix
+       hc).trans ((optSep_suffix ho).trans (sFlowNode_suffix hk))))
+-  | .pairEmpty _ _ _ _ _ _ hk ho hc =>
++  | .pairEmpty _ _ _ _ _ _ hk ho _ hc =>
+     exact (glit_suffix hc).trans ((optSep_suffix ho).trans (sFlowNode_suffix hk))
+-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ hk ho hc ho2 hv =>
++  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ hk ho _ hc ho2 hv =>
+     exact (sFlowNode_suffix hv).trans ((optSep_suffix ho2).trans ((glit_suffix
+       hc).trans ((optSep_suffix ho).trans (scFlowJsonNode_suffix hk))))
+   | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ hq hs1 hk ho hc ho2 hv =>
+--- a/L4YAML/Proofs/Serialization/TraceOf/UniqueFlow.lean
++++ b/L4YAML/Proofs/Serialization/TraceOf/UniqueFlow.lean
+@@ -1362,11 +1362,11 @@
+   match h with
+   | .node _ _ _ _ _ h0 =>
+     exact (tFlowNode_suffix h0)
+-  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl h2 h3 h4 =>
++  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl hspan h2 h3 h4 =>
+     exact (((((tFlowNode_suffix h4).trans (sSeparate_suffix h3)).trans (glit_suffix h2)).trans (gopt_suffix (fun _ _ => sSeparate_suffix) h1)).trans (tFlowNode_suffix h0))
+-  | .pairEmpty _ _ _ _ _ _ _ h0 h1 hl h2 =>
++  | .pairEmpty _ _ _ _ _ _ _ h0 h1 hl hspan h2 =>
+     exact (((glit_suffix h2).trans (gopt_suffix (fun _ _ => sSeparate_suffix) h1)).trans (tFlowNode_suffix h0))
+-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl h2 h3 h4 =>
++  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl hspan h2 h3 h4 =>
+     exact (((((tFlowNode_suffix h4).trans (gopt_suffix (fun _ _ => sSeparate_suffix) h3)).trans (glit_suffix h2)).trans (gopt_suffix (fun _ _ => sSeparate_suffix) h1)).trans (tCFlowJsonNode_suffix h0))
+   | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
+     exact (((((((tFlowNode_suffix h6).trans (gopt_suffix (fun _ _ => sSeparate_suffix) h5)).trans (glit_suffix h4)).trans (gopt_suffix (fun _ _ => sSeparate_suffix) h3)).trans (tCFlowJsonNode_suffix h2)).trans (sSeparate_suffix h1)).trans (glit_suffix h0))
+@@ -2214,10 +2214,10 @@
+     (h : TFlowSeqEntry n c s m ev) : EShape n c s m ev := by
+   match h with
+   | .node _ _ _ _ _ h0 => exact .k (.node h0)
+-  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl h2 h3 h4 => exact .k (.key h0 h1 h2 (Or.inr ⟨_, h3, h4⟩))
+-  | .pairEmpty _ _ _ _ _ _ _ h0 h1 hl h2 =>
++  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl hspan h2 h3 h4 => exact .k (.key h0 h1 h2 (Or.inr ⟨_, h3, h4⟩))
++  | .pairEmpty _ _ _ _ _ _ _ h0 h1 hl hspan h2 =>
+     have := EShape.k (KShape.key h0 h1 h2 (Or.inl ⟨rfl, rfl⟩)); simpa using this
+-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl h2 h3 h4 => exact .k (.jkey h0 h1 h2 h3 h4)
++  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl hspan h2 h3 h4 => exact .k (.jkey h0 h1 h2 h3 h4)
+   | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
+     exact .quest h0 h1 (.k (.jkey h2 h3 h4 h5 h6))
+   | .explicitPairValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
+--- a/L4YAML/Proofs/Serialization/TraceOf/UniqueBlock.lean
++++ b/L4YAML/Proofs/Serialization/TraceOf/UniqueBlock.lean
+@@ -1066,12 +1066,12 @@
+     TFlowSeqEntry n c s m ev → TFlowSeqEntry n' c' s m ev
+   | .node _ _ _ _ _ h0 =>
+     .node _ _ _ _ _ (embNode k h0)
+-  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl h2 h3 h4 =>
+-    .pairValue _ _ _ _ _ _ _ _ _ _ (embNode k h0) (goptK k h1) hl h2 (sepK k h3) (embNode k h4)
+-  | .pairEmpty _ _ _ _ _ _ _ h0 h1 hl h2 =>
+-    .pairEmpty _ _ _ _ _ _ _ (embNode k h0) (goptK k h1) hl h2
+-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl h2 h3 h4 =>
+-    .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ (embJsonNode k h0) (goptK k h1) hl h2 (goptK k h3) (embNode k h4)
++  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl hspan h2 h3 h4 =>
++    .pairValue _ _ _ _ _ _ _ _ _ _ (embNode k h0) (goptK k h1) hl hspan h2 (sepK k h3) (embNode k h4)
++  | .pairEmpty _ _ _ _ _ _ _ h0 h1 hl hspan h2 =>
++    .pairEmpty _ _ _ _ _ _ _ (embNode k h0) (goptK k h1) hl hspan h2
++  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl hspan h2 h3 h4 =>
++    .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ (embJsonNode k h0) (goptK k h1) hl hspan h2 (goptK k h3) (embNode k h4)
+   | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
+     .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 (sepK k h1) (embJsonNode k h2) (goptK k h3) h4 (goptK k h5) (embNode k h6)
+   | .explicitPairValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
+@@ -1151,8 +1151,8 @@
+ lemma key_flowNode {n : Nat} {s u : SurfPos} {ev : List Event} (h : TImplicitKey s u ev) :
+     ∃ m, TFlowNode n .flowOut s m ev ∧ GOpt SSeparateInLine m u := by
+   cases h with
+-  | jsonKey _ _ _ _ hn ho => exact ⟨_, embNode .key hn, ho⟩
+-  | yamlKey _ _ _ hp ho => exact ⟨_, .content _ _ _ _ _ (.plain _ _ _ _ (plainK .key hp)), ho⟩
++  | jsonKey _ _ _ _ hn ho _ => exact ⟨_, embNode .key hn, ho⟩
++  | yamlKey _ _ _ hp ho _ => exact ⟨_, .content _ _ _ _ _ (.plain _ _ _ _ (plainK .key hp)), ho⟩
+ 
+ /-- An implicit key in front of its `:` has one end and one trace. -/
+ lemma implicitKey_det {s u₁ u₂ : SurfPos} {ev₁ ev₂ : List Event} (h₁ : TImplicitKey s u₁ ev₁)
+@@ -1801,9 +1801,9 @@
+ lemma tImplicitKey_suffix {s u : SurfPos} {ev : List Event} (h : TImplicitKey s u ev) :
+     u.chars <:+ s.chars := by
+   cases h with
+-  | jsonKey _ _ _ _ hn ho =>
++  | jsonKey _ _ _ _ hn ho _ =>
+     exact (gopt_suffix (fun _ _ => sSeparateInLine_suffix) ho).trans (tFlowNode_suffix hn)
+-  | yamlKey _ _ _ hp ho =>
++  | yamlKey _ _ _ hp ho _ =>
+     exact (gopt_suffix (fun _ _ => sSeparateInLine_suffix) ho).trans (snsPlain_suffix hp)
+ 
+ mutual
+@@ -2052,9 +2052,9 @@
+ lemma key_props {Q u : SurfPos} {ev : List Event} (hk : TImplicitKey Q u ev)
+     (hc : colonAt u = true) (hp : Hd PropP Q) : KeyLine Q := by
+   cases hk with
+-  | yamlKey _ _ _ hpl _ =>
++  | yamlKey _ _ _ hpl _ _ =>
+     exact (hp.clash (contentHead_flowHead (plain_contentHead hpl)) fun _ _ p q => q.2 p).elim
+-  | jsonKey _ s₁ _ _ hn ho =>
++  | jsonKey _ s₁ _ _ hn ho _ =>
+     rcases flow_props_split hn hp with ⟨P, s₂, ev₁, ev₂, h0, h1, -, h3, -⟩ | h0
+     · have h1' : SSeparateInLine P s₂ := h1
+       refine keyLine_of h0 (sepHead_tagStop (sep_sepHead h1 (props_col h0))) (sepInLine_whites h1')
+@@ -2664,11 +2664,11 @@
+   match h with
+   | .node _ _ _ _ _ h0 =>
+     exact (tFlowNode_cle (by first | exact hk | exact hk.inFlow) h0)
+-  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl h2 h3 h4 =>
++  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl hspan h2 h3 h4 =>
+     exact (((((tFlowNode_cle (by first | exact hk | exact hk.inFlow) h4).trans (sepK_cle (by first | exact hk | exact hk.inFlow) h3)).trans (glit_cle h2)).trans (gopt_cle (fun _ _ => sepK_cle (by first | exact hk | exact hk.inFlow)) h1)).trans (tFlowNode_cle (by first | exact hk | exact hk.inFlow) h0))
+-  | .pairEmpty _ _ _ _ _ _ _ h0 h1 hl h2 =>
++  | .pairEmpty _ _ _ _ _ _ _ h0 h1 hl hspan h2 =>
+     exact (((glit_cle h2).trans (gopt_cle (fun _ _ => sepK_cle (by first | exact hk | exact hk.inFlow)) h1)).trans (tFlowNode_cle (by first | exact hk | exact hk.inFlow) h0))
+-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl h2 h3 h4 =>
++  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl hspan h2 h3 h4 =>
+     exact (((((tFlowNode_cle (by first | exact hk | exact hk.inFlow) h4).trans (gopt_cle (fun _ _ => sepK_cle (by first | exact hk | exact hk.inFlow)) h3)).trans (glit_cle h2)).trans (gopt_cle (fun _ _ => sepK_cle (by first | exact hk | exact hk.inFlow)) h1)).trans (tCFlowJsonNode_cle (by first | exact hk | exact hk.inFlow) h0))
+   | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
+     exact (((((((tFlowNode_cle (by first | exact hk | exact hk.inFlow) h6).trans (gopt_cle (fun _ _ => sepK_cle (by first | exact hk | exact hk.inFlow)) h5)).trans (glit_cle h4)).trans (gopt_cle (fun _ _ => sepK_cle (by first | exact hk | exact hk.inFlow)) h3)).trans (tCFlowJsonNode_cle (by first | exact hk | exact hk.inFlow) h2)).trans (sepK_cle (by first | exact hk | exact hk.inFlow) h1)).trans (glit_cle h0))
+@@ -2741,8 +2741,8 @@
+ /-- An implicit key ends at its start's column or behind it. -/
+ lemma key_cle {s u : SurfPos} {ev : List Event} (h : TImplicitKey s u ev) : s.col ≤ u.col := by
+   cases h with
+-  | jsonKey _ _ _ _ hn ho => exact Nat.le_trans (tFlowNode_cle (Or.inl rfl) hn) (sepInLine_col ho)
+-  | yamlKey _ _ _ hp ho => exact Nat.le_trans (plain_cle (Or.inl rfl) hp) (sepInLine_col ho)
++  | jsonKey _ _ _ _ hn ho _ => exact Nat.le_trans (tFlowNode_cle (Or.inl rfl) hn) (sepInLine_col ho)
++  | yamlKey _ _ _ hp ho _ => exact Nat.le_trans (plain_cle (Or.inl rfl) hp) (sepInLine_col ho)
+ 
+ /-! ## The mapping-entry step -/
+ 
+--- a/L4YAML/Proofs/Serialization/TraceOf/Truncate.lean
++++ b/L4YAML/Proofs/Serialization/TraceOf/Truncate.lean
+@@ -26,6 +26,11 @@
+ /-- The position `p` in the text without its last `t` characters. -/
+ def cut (t : Nat) (p : SurfPos) : SurfPos := ⟨p.chars.take (p.chars.length - t), p.col⟩
+ 
++lemma implicitKeySpan_cut {s m : SurfPos} (t : Nat) (h : ImplicitKeySpan s m) :
++    ImplicitKeySpan (cut t s) (cut t m) := by
++  simp only [ImplicitKeySpan, cut, List.length_take] at *
++  omega
++
+ /-- The last `t` characters of `cs` start a line, or are none or all of `cs`. -/
+ def LineAt (t : Nat) (cs : List Char) : Prop :=
+   0 < t → t < cs.length → ∃ b, cs[cs.length - t - 1]? = some b ∧ (b = '\n' ∨ b = '\r')
+@@ -1494,7 +1499,7 @@
+     (h : TImplicitKey s m ev) (ht : t ≤ m.chars.length) (hl : LineAt t s.chars) :
+     TImplicitKey (cut t s) (cut t m) ev := by
+   match h with
+-  | .jsonKey _ s₁ _ _ h0 h1 =>
++  | .jsonKey _ s₁ _ _ h0 h1 hspan =>
+     have u0 := tFlowNode_suffix h0
+     have l0 := u0.length_le
+     have a0 := hl.suffix u0
+@@ -1503,8 +1508,8 @@
+     have a1 := a0.suffix u1
+     exact .jsonKey _ (cut t s₁) _ _
+       (tFlowNode_cut h0 (by omega) hl)
+-      ((gopt_cut sSeparateInLine_cut) h1 (by omega) a0)
+-  | .yamlKey _ s₁ _ h0 h1 =>
++      ((gopt_cut sSeparateInLine_cut) h1 (by omega) a0) (implicitKeySpan_cut t hspan)
++  | .yamlKey _ s₁ _ h0 h1 hspan =>
+     have u0 := snsPlain_suffix h0
+     have l0 := u0.length_le
+     have a0 := hl.suffix u0
+@@ -1513,7 +1518,7 @@
+     have a1 := a0.suffix u1
+     exact .yamlKey _ (cut t s₁) _
+       (snsPlain_cut h0 (by omega) hl)
+-      ((gopt_cut sSeparateInLine_cut) h1 (by omega) a0)
++      ((gopt_cut sSeparateInLine_cut) h1 (by omega) a0) (implicitKeySpan_cut t hspan)
+ 
+ lemma tFlowNode_cut {n : Nat} {c : YamlContext} {t : Nat} {s m : SurfPos} {ev : List Event}
+     (h : TFlowNode n c s m ev) (ht : t ≤ m.chars.length) (hl : LineAt t s.chars) :
+@@ -1730,7 +1735,7 @@
+     have l0 := u0.length_le
+     have a0 := hl.suffix u0
+     exact .node _ _ _ _ _ (tFlowNode_cut h0 (by omega) hl)
+-  | .pairValue _ _ _ s₁ s₂ s₃ s₄ _ _ _ h0 h1 hkl h2 h3 h4 =>
++  | .pairValue _ _ _ s₁ s₂ s₃ s₄ _ _ _ h0 h1 hkl hspan h2 h3 h4 =>
+     have u0 := tFlowNode_suffix h0
+     have l0 := u0.length_le
+     have a0 := hl.suffix u0
+@@ -1750,10 +1755,11 @@
+       (tFlowNode_cut h0 (by omega) hl)
+       ((gopt_cut sSeparate_cut) h1 (by omega) a0)
+       (keyOneLine_cut hkl (u1.trans u0) (by omega))
++      (implicitKeySpan_cut t hspan)
+       (glit_cut h2 (by omega) a1)
+       (sSeparate_cut h3 (by omega) a2)
+       (tFlowNode_cut h4 (by omega) a3)
+-  | .pairEmpty _ _ _ s₁ s₂ _ _ h0 h1 hkl h2 =>
++  | .pairEmpty _ _ _ s₁ s₂ _ _ h0 h1 hkl hspan h2 =>
+     have u0 := tFlowNode_suffix h0
+     have l0 := u0.length_le
+     have a0 := hl.suffix u0
+@@ -1767,8 +1773,9 @@
+       (tFlowNode_cut h0 (by omega) hl)
+       ((gopt_cut sSeparate_cut) h1 (by omega) a0)
+       (keyOneLine_cut hkl (u1.trans u0) (by omega))
++      (implicitKeySpan_cut t hspan)
+       (glit_cut h2 (by omega) a1)
+-  | .pairJsonAdjacentValue _ _ _ s₁ s₂ s₃ s₄ _ _ _ h0 h1 hkl h2 h3 h4 =>
++  | .pairJsonAdjacentValue _ _ _ s₁ s₂ s₃ s₄ _ _ _ h0 h1 hkl hspan h2 h3 h4 =>
+     have u0 := tCFlowJsonNode_suffix h0
+     have l0 := u0.length_le
+     have a0 := hl.suffix u0
+@@ -1788,6 +1795,7 @@
+       (tCFlowJsonNode_cut h0 (by omega) hl)
+       ((gopt_cut sSeparate_cut) h1 (by omega) a0)
+       (keyOneLine_cut hkl (u1.trans u0) (by omega))
++      (implicitKeySpan_cut t hspan)
+       (glit_cut h2 (by omega) a1)
+       ((gopt_cut sSeparate_cut) h3 (by omega) a2)
+       (tFlowNode_cut h4 (by omega) a3)
+@@ -3018,13 +3026,13 @@
+ lemma tImplicitKey_ls {s m : SurfPos} {ev : List Event}
+     (h : TImplicitKey s m ev) : LS s m := by
+   match h with
+-  | .jsonKey _ _ _ _ h0 h1 =>
++  | .jsonKey _ _ _ _ h0 h1 hspan =>
+     intro T hT g
+     have g0 := tFlowNode_ls h0 T hT g
+     have u0 := (tFlowNode_suffix h0).trans hT
+     have g1 := (gopt_ls sSeparateInLine_ls) h1 T u0 g0
+     exact g1
+-  | .yamlKey _ _ _ h0 h1 =>
++  | .yamlKey _ _ _ h0 h1 hspan =>
+     intro T hT g
+     have g0 := snsPlain_ls h0 T hT g
+     have u0 := (snsPlain_suffix h0).trans hT
+@@ -3176,7 +3184,7 @@
+     intro T hT g
+     have g0 := tFlowNode_ls h0 T hT g
+     exact g0
+-  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 hkl h2 h3 h4 =>
++  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 hkl hspan h2 h3 h4 =>
+     intro T hT g
+     have g0 := tFlowNode_ls h0 T hT g
+     have u0 := (tFlowNode_suffix h0).trans hT
+@@ -3188,7 +3196,7 @@
+     have u3 := (sSeparate_suffix h3).trans u2
+     have g4 := tFlowNode_ls h4 T u3 g3
+     exact g4
+-  | .pairEmpty _ _ _ _ _ _ _ h0 h1 hkl h2 =>
++  | .pairEmpty _ _ _ _ _ _ _ h0 h1 hkl hspan h2 =>
+     intro T hT g
+     have g0 := tFlowNode_ls h0 T hT g
+     have u0 := (tFlowNode_suffix h0).trans hT
+@@ -3196,7 +3204,7 @@
+     have u1 := (gopt_suffix (fun _ _ h => sSeparate_suffix h) h1).trans u0
+     have g2 := glit_ls h2 T u1 g1
+     exact g2
+-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 hkl h2 h3 h4 =>
++  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 hkl hspan h2 h3 h4 =>
+     intro T hT g
+     have g0 := tCFlowJsonNode_ls h0 T hT g
+     have u0 := (tCFlowJsonNode_suffix h0).trans hT
