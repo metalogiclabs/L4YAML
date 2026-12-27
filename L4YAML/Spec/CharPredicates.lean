@@ -791,8 +791,8 @@ def nsEscParagraphSeparatorChar : Char := Char.ofNat 0x2029
 YAML 1.2.2: [1] c-printable (§5.1, https://yaml.org/spec/1.2.2/#51-character-set)
 -/
 
-/-- `[1] c-printable`: characters that can appear in a YAML stream (Prop). -/
-@[yaml_spec "5.1" 1 "c-printable"]
+/-- Printable non-break characters. Scanner callers handle CR and LF separately.
+    Use `isCPrintableProp` for the full production [1]. -/
 def isPrintableProp (c : Char) : Prop :=
   c == '\t'                                  -- Tab
   ∨ (c.val ≥ 0x20 ∧ c.val ≤ 0x7E)            -- Printable ASCII
@@ -804,12 +804,22 @@ def isPrintableProp (c : Char) : Prop :=
 instance (c : Char) : Decidable (isPrintableProp c) := by
   unfold isPrintableProp; infer_instance
 
-/-- `[1] c-printable`: characters that can appear in a YAML stream (Bool). -/
-@[yaml_spec "5.1" 1 "c-printable"]
+/-- Printable non-break characters. Scanner callers handle CR and LF separately.
+    Use `isCPrintableBool` for the full production [1]. -/
 def isPrintableBool (c : Char) : Bool := decide (isPrintableProp c)
 
 lemma isPrintable_iff (c : Char) : isPrintableBool c = true ↔ isPrintableProp c := by
   simp [isPrintableBool, decide_eq_true_eq]
+
+/-- [1] c-printable includes both line breaks (§5.1). -/
+@[yaml_spec "5.1" 1 "c-printable"]
+def isCPrintableProp (c : Char) : Prop := isLineBreakProp c ∨ isPrintableProp c
+
+@[yaml_spec "5.1" 1 "c-printable"]
+def isCPrintableBool (c : Char) : Bool := isLineBreakBool c || isPrintableBool c
+
+lemma isCPrintable_iff (c : Char) : isCPrintableBool c = true ↔ isCPrintableProp c := by
+  simp only [isCPrintableBool, isCPrintableProp, Bool.or_eq_true, isLineBreak_iff, isPrintable_iff]
 
 /-- YAML 1.2.2 [27]. Comments and reserved directive parameters use this
     set even though their contents do not enter the representation graph. -/
