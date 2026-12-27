@@ -208,7 +208,7 @@ example (sp_start sp_X sp_scan' : SurfPos) (s' s_dis : ScannerState)
     ∃ sp_gram' sp_block' sp_flow' sp_scan'',
       SLYamlStream sp_start sp_gram' ∧
       BlockStack sp_gram' sp_block' ∧
-      FlowStackB sp_start 0 0 none s' 0 #[] #[] .sep sp_block' sp_flow' ∧
+      FlowStackB sp_start 0 0 none s' 0 #[] ⟨#[], #[]⟩ .sep sp_block' sp_flow' ∧
       PendingNode s' false sp_start sp_flow' sp_scan'' ∧
       ScannerSurfCorr s' sp_scan'' :=
   block_dispatch_deferred_stamp_offcol sp_start sp_X sp_scan' s' h_stream h_arm
@@ -234,7 +234,7 @@ example (sp_start sp_X sp_scan' : SurfPos) (s' sc s_dis : ScannerState)
     ∃ sp_gram' sp_block' sp_flow' sp_scan'',
       SLYamlStream sp_start sp_gram' ∧
       BlockStack sp_gram' sp_block' ∧
-      FlowStackB sp_start 0 0 none s' 0 #[] #[] .sep sp_block' sp_flow' ∧
+      FlowStackB sp_start 0 0 none s' 0 #[] ⟨#[], #[]⟩ .sep sp_block' sp_flow' ∧
       PendingNode s' false sp_start sp_flow' sp_scan'' ∧
       ScannerSurfCorr s' sp_scan'' :=
   block_dispatch_deferred_stamp_nopack sp_start sp_X sp_scan' s' h_stream h_arm
@@ -278,7 +278,7 @@ example (sp_start sp_X sp_scan' sp_park : SurfPos) {sc s_prep s' : ScannerState}
     ∃ sp_gram' sp_block' sp_flow' sp_scan'',
       SLYamlStream sp_start sp_gram' ∧
       BlockStack sp_gram' sp_block' ∧
-      FlowStackB sp_start 0 0 none s' 0 #[] #[] .sep sp_block' sp_flow' ∧
+      FlowStackB sp_start 0 0 none s' 0 #[] ⟨#[], #[]⟩ .sep sp_block' sp_flow' ∧
       PendingNode s' false sp_start sp_flow' sp_scan'' ∧
       ScannerSurfCorr s' sp_scan'' :=
   block_dispatch_deferred_inline sp_start sp_X sp_scan' h_stream h_preprocess h_dispatch
@@ -4159,7 +4159,7 @@ example {s_prep s' : ScannerState} {sp_prep : SurfPos} {k : Nat} {c : Char}
     stack the dispatch reads is the park's own, untouched.  That second arm is
     the fact `compact_deferral_refuted` spends, and until this item the
     splitter's mid arm dropped it on the floor. -/
-example {sc s_prep : ScannerState} {sp : SurfPos} {c : Char}
+example {sc s_prep : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {sp : SurfPos} {c : Char}
     (hcorr : ScannerSurfCorr sc sp)
     (hok : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_nic : sc.needIndentCheck = false)

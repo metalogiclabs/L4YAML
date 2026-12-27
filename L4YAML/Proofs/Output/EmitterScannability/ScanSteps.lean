@@ -6,6 +6,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import L4YAML.Proofs.Output.EmitterScannability.ScannerAcceptance
+public import L4YAML.Proofs.Scanner.ScannerFlowStackPreservation
 public import L4YAML.Proofs.Scanner.FlowAdjacency
 public import L4YAML.Proofs.Scanner.ScannerFlowCollection
 public import L4YAML.Proofs.Scanner.CloseStaleExplicitKey
@@ -2611,7 +2612,7 @@ lemma scanNextToken_preprocess_flow (s : ScannerState) (c : Char)
 -- yields the same result as preprocessing of the post-space state.
 -- Key idea: skipToContent absorbs the space, reaching the same state s₁
 -- as skipToContent on s₁ (identity for non-ws first char).
-lemma scanNextToken_preprocess_flow_ws1 (s : ScannerState) (c : Char)
+lemma scanNextToken_preprocess_flow_ws1_stack (s : ScannerState) (c : Char)
     (rest : List Char)
     (hcorr : ScannerSurfCorr s ⟨' ' :: c :: rest, s.col⟩)
     (h_flow : s.inFlow = true)
@@ -2634,7 +2635,8 @@ lemma scanNextToken_preprocess_flow_ws1 (s : ScannerState) (c : Char)
       ∧ s₁.simpleKeyStack = s.simpleKeyStack
       ∧ s₁.tokens = s.tokens
       ∧ s₁.simpleKey = s.simpleKey
-      ∧ s₁.simpleKeyAllowed = s.simpleKeyAllowed := by
+      ∧ s₁.simpleKeyAllowed = s.simpleKeyAllowed
+      ∧ s₁.flowStack = s.flowStack := by
   -- Key: skipToContent absorbs the single space. We decompose the proof:
   -- (a) skipToContent s = .ok s₁ for some s₁ at c :: rest with field preservation
   -- (b) skipToContent s₁ = .ok s₁ (identity, via skipToContent_of_content_char)
@@ -2653,7 +2655,8 @@ lemma scanNextToken_preprocess_flow_ws1 (s : ScannerState) (c : Char)
       ∧ s₁.tokens = s.tokens
       ∧ s₁.simpleKey = s.simpleKey
       ∧ s₁.simpleKeyStack = s.simpleKeyStack
-      ∧ s₁.simpleKeyAllowed = s.simpleKeyAllowed := by
+      ∧ s₁.simpleKeyAllowed = s.simpleKeyAllowed
+      ∧ s₁.flowStack = s.flowStack := by
     -- Both needIndentCheck branches yield s.advance. Proof via advance lemmas.
     have ⟨h_pk_space, h_lt⟩ := peek_of_chars_cons s ' ' (c :: rest) s.col hcorr
     -- s.advance is at c :: rest with col + 1
@@ -2714,7 +2717,7 @@ lemma scanNextToken_preprocess_flow_ws1 (s : ScannerState) (c : Char)
       ScannerCorrectness.advance_preserves_tokens s,
       ScannerCorrectness.advance_preserves_simpleKey s,
       ScannerCorrectness.advance_preserves_simpleKeyStack s,
-      ScannerCorrectness.advance_preserves_simpleKeyAllowed s⟩
+      ScannerCorrectness.advance_preserves_simpleKeyAllowed s, ScannerFlowStack.advance_preserves_flowStack s⟩
     -- skipToContent s = .ok s.advance
     unfold skipToContent
     obtain ⟨m, hm⟩ : ∃ m, s.inputEnd - s.offset + 1 = m + 1 :=
@@ -2723,7 +2726,7 @@ lemma scanNextToken_preprocess_flow_ws1 (s : ScannerState) (c : Char)
     simp only [h_ws]
     -- skipToContentComment s.advance: c ≠ '#' → identity
     unfold skipToContentComment; rw [h_pk_adv]; simp [h_nc, h_pk_adv, h_nlb]
-  obtain ⟨s₁, h_stc_ok, h_corr₁, h_fl₁, h_ids₁, h_dp₁, h_ek₁, h_col₁, h_line₁, h_toks₁, h_sk₁, h_stack₁, h_ska₁⟩ := h_stc_exists
+  obtain ⟨s₁, h_stc_ok, h_corr₁, h_fl₁, h_ids₁, h_dp₁, h_ek₁, h_col₁, h_line₁, h_toks₁, h_sk₁, h_stack₁, h_ska₁, h_kind⟩ := h_stc_exists
   -- Part (b): derive further properties of s₁
   have h_flow₁ : s₁.inFlow = true := by
     unfold ScannerState.inFlow
@@ -2760,7 +2763,35 @@ lemma scanNextToken_preprocess_flow_ws1 (s : ScannerState) (c : Char)
     by rw [h_pp_s, h_pp_s₁],
     fun h_a => by unfold AllTokensOnLine at h_a ⊢; simp only [h_line₁, h_toks₁]; exact h_a,
     fun h_e => by unfold EndLineOnLine at h_e ⊢; rw [h_sk₁, h_line₁]; exact h_e,
-    h_stack₁, h_toks₁, h_sk₁, h_ska₁⟩
+    h_stack₁, h_toks₁, h_sk₁, h_ska₁, h_kind⟩
+
+lemma scanNextToken_preprocess_flow_ws1 (s : ScannerState) (c : Char)
+    (rest : List Char)
+    (hcorr : ScannerSurfCorr s ⟨' ' :: c :: rest, s.col⟩)
+    (h_flow : s.inFlow = true)
+    (h_nws : isWhiteSpaceBool c = false)
+    (h_nlb : isLineBreakBool c = false)
+    (h_nc : c ≠ '#')
+    (h_indent : s.currentIndent < 0) :
+    ∃ s₁, ScannerSurfCorr s₁ ⟨c :: rest, s₁.col⟩
+      ∧ s₁.inFlow = true
+      ∧ s₁.flowLevel = s.flowLevel
+      ∧ s₁.currentIndent = s.currentIndent
+      ∧ s₁.col = s.col + 1
+      ∧ s₁.directivesPresent = s.directivesPresent
+      ∧ s₁.indents = s.indents
+      ∧ s₁.explicitKeyLine = s.explicitKeyLine
+      ∧ s₁.line = s.line
+      ∧ scanNextToken_preprocess s = scanNextToken_preprocess s₁
+      ∧ (AllTokensOnLine s s.line → AllTokensOnLine s₁ s₁.line)
+      ∧ (EndLineOnLine s → EndLineOnLine s₁)
+      ∧ s₁.simpleKeyStack = s.simpleKeyStack
+      ∧ s₁.tokens = s.tokens
+      ∧ s₁.simpleKey = s.simpleKey
+      ∧ s₁.simpleKeyAllowed = s.simpleKeyAllowed := by
+  obtain ⟨t,a,b,d,e,f,g,h,i,j,k,l,m,n,o,p,q,_⟩ :=
+    scanNextToken_preprocess_flow_ws1_stack s c rest hcorr h_flow h_nws h_nlb h_nc h_indent
+  exact ⟨t,a,b,d,e,f,g,h,i,j,k,l,m,n,o,p,q⟩
 
 -- ═══ Flow-context dispatch lemmas ═══
 

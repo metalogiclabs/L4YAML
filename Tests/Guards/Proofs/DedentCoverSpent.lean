@@ -225,7 +225,7 @@ example {sc : ScannerState} {sp_start sp_scan : SurfPos}
         ∀ sp_v : SurfPos, SBlockMapEntry k sp_key sp_v →
         ∀ sp_e : SurfPos, SCompactMapTail k sp_v sp_e →
         ResumeFrames (DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc) sp_start) ks sp_e) ∨ True) := by
-  obtain ⟨k, sp_key, _, _, _, _, _, _, h_resF, _⟩ := h
+  obtain ⟨k, sp_key, _, _, _, _, _, _, _, h_resF, _⟩ := h
   exact ⟨k, sp_key, h_resF⟩
 
 /-! ## §4  The floor, against the scanner

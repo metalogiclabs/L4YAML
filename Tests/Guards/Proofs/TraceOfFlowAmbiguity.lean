@@ -122,7 +122,6 @@ abbrev t10 : SurfPos := ⟨['\n', ']'], 10⟩
 abbrev t11 : SurfPos := ⟨[']'], 0⟩
 abbrev t12 : SurfPos := ⟨[], 1⟩
 
-private lemma cc (ch : Char) (h : ¬isLineBreakProp ch) : isCommentTextChar ch := h
 
 /-- Plain `a`, then `s-separate` = ` # b, &x⏎` as a comment, then `]`. -/
 lemma readComment : TFlowSequence 0 .flowOut t0 t12 [] :=
@@ -139,12 +138,12 @@ lemma readComment : TFlowSequence 0 .flowOut t0 t12 [] :=
           (SSBComment.withSep t2 t3 t10 t11
             (SSeparateInLine.whites t2 t3 (GPlus.mk _ _ _ (SSWhite.space _ 2) (GStar.nil _)))
             (GOpt.some _ _ (SCNbCommentText.mk _ 3 t10
-              (GStar.cons _ _ _ (GChar.mk ' ' _ 4 (cc _ (by decide)))
-              (GStar.cons _ _ _ (GChar.mk 'b' _ 5 (cc _ (by decide)))
-              (GStar.cons _ _ _ (GChar.mk ',' _ 6 (cc _ (by decide)))
-              (GStar.cons _ _ _ (GChar.mk ' ' _ 7 (cc _ (by decide)))
-              (GStar.cons _ _ _ (GChar.mk '&' _ 8 (cc _ (by decide)))
-              (GStar.cons _ _ _ (GChar.mk 'x' _ 9 (cc _ (by decide)))
+              (GStar.cons _ _ _ (GChar.mk ' ' _ 4 (by unfold isCommentTextChar isNbChar; decide))
+              (GStar.cons _ _ _ (GChar.mk 'b' _ 5 (by unfold isCommentTextChar isNbChar; decide))
+              (GStar.cons _ _ _ (GChar.mk ',' _ 6 (by unfold isCommentTextChar isNbChar; decide))
+              (GStar.cons _ _ _ (GChar.mk ' ' _ 7 (by unfold isCommentTextChar isNbChar; decide))
+              (GStar.cons _ _ _ (GChar.mk '&' _ 8 (by unfold isCommentTextChar isNbChar; decide))
+              (GStar.cons _ _ _ (GChar.mk 'x' _ 9 (by unfold isCommentTextChar isNbChar; decide))
               (GStar.nil _)))))))))
             (SBComment.break t10 t11 (SBBreak.lf _ 10)))
           (GStar.nil _))

@@ -59,9 +59,9 @@ example (sc : ScannerState) (kc : Nat) : KmSound sc #[] kc := KmSound.empty sc k
 /-- …and no `FlowOpenStack` carries one — the two base constructors write a
     one-bit mask and the two nests push onto one.  This is what discharges the
     base-open premise at a NESTED open. -/
-example {s0 : ScannerState} {sp_start : SurfPos} {n kc fl : Nat} {ks km : Array Bool}
+example {s0 : ScannerState} {sp_start : SurfPos} {n kc fl : Nat} {ks : Array Bool} {km : FlowMask}
     {tl : FrameTail} {a b : SurfPos}
-    (h : FlowOpenStack sp_start n kc none s0 fl ks km tl a b) : 0 < km.size := h.km_pos
+    (h : FlowOpenStack sp_start n kc none s0 fl ks km tl a b) : 0 < km.bits.size := h.km_pos
 
 /-! ## §2  So the outermost close reads a column, not an option -/
 
@@ -99,6 +99,7 @@ example {sc : ScannerState} {sp_start sp_p sp_scan : SurfPos}
     103) and is what names the punt where the route is absent. -/
 -- Item 311: the flow frame's alternative is the gate's (`PackAltG g`); these probes name an ungated frame.
 example {sc : ScannerState} {kc : Nat} {sp_start sp_br sp_tok sp_key : SurfPos}
+    (h_col : kc = sp_key.col)
     (route : ∀ sp_v, SBlockMapEntry kc sp_key sp_v → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc) sp_start sp_v)
     (head : ∀ sp_end, SFlowContent 0 .flowOut sp_br sp_end →
       ImplicitKeyHead sp_key sp_end ∨ True)
@@ -107,7 +108,7 @@ example {sc : ScannerState} {kc : Nat} {sp_start sp_br sp_tok sp_key : SurfPos}
     (h_content : SFlowContent 0 .flowOut sp_br sp_tok) :
     sc.simpleKey.possible = true → sc.simpleKey.pos.line = sc.line →
       ImplicitKeyPack sc sp_start sp_tok ∨ KeyPackPunt sc :=
-  flowKeyPack_of_close (fun _ h => h) (g := none) (Or.inl ⟨kc, sp_key, route, head, rfl, Or.inr trivial,
+  flowKeyPack_of_close (fun _ h => h) (g := none) (Or.inl ⟨kc, sp_key, route, head, rfl, h_col, Or.inr trivial,
       Or.inr trivial, Or.inr trivial⟩)
     h_kc h_park h_content
 

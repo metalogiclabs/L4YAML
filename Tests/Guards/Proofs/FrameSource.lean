@@ -191,9 +191,9 @@ lemma tImplicitKey_suffix {a b : SurfPos}
     {ev : List Event} (h : TImplicitKey a b ev) :
     b.chars <:+ a.chars := by
   match h with
-  | .jsonKey _ _ _ _ hn ho =>
+  | .jsonKey _ _ _ _ hn ho _ =>
     exact (optSil_suffix ho).trans (tFlowNode_suffix hn)
-  | .yamlKey _ _ _ hp ho =>
+  | .yamlKey _ _ _ hp ho _ =>
     exact (optSil_suffix ho).trans (snsPlain_suffix hp)
 
 lemma tFlowNode_suffix {n : Nat} {c : YamlContext} {a b : SurfPos}
@@ -277,12 +277,12 @@ lemma tFlowSeqEntry_suffix {n : Nat} {c : YamlContext} {a b : SurfPos}
   match h with
   | .node _ _ _ _ _ hn =>
     exact (tFlowNode_suffix hn)
-  | .pairValue _ _ _ _ _ _ _ _ _ _ hk ho _ hc hs hv =>
+  | .pairValue _ _ _ _ _ _ _ _ _ _ hk ho _ _ hc hs hv =>
     exact (tFlowNode_suffix hv).trans ((sSeparate_suffix hs).trans ((glit_suffix
       hc).trans ((optSep_suffix ho).trans (tFlowNode_suffix hk))))
-  | .pairEmpty _ _ _ _ _ _ _ hk ho _ hc =>
+  | .pairEmpty _ _ _ _ _ _ _ hk ho _ _ hc =>
     exact (glit_suffix hc).trans ((optSep_suffix ho).trans (tFlowNode_suffix hk))
-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ hk ho _ hc ho2 hv =>
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ hk ho _ _ hc ho2 hv =>
     exact (tFlowNode_suffix hv).trans ((optSep_suffix ho2).trans ((glit_suffix
       hc).trans ((optSep_suffix ho).trans (tcFlowJsonNode_suffix hk))))
   | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ hq hs1 hk ho hc ho2 hv =>
@@ -552,7 +552,8 @@ lemma badStart (sp : SurfPos) {src : String} {dash : ScannerState}
     | some t => rw [he] at e; exact ⟨t, he, .inl (Option.some.inj e)⟩
   obtain ⟨z,d⟩ := scanSeed_depth0 src
   have b := bundle src
-  obtain ⟨_,_,_,_,sn,_,_,_,_,hd,_⟩ := SDepth0.step step z dz d.2.2 d.2.1
+  obtain ⟨_,_,_,_,sp₀,_,_,_,_,hc₀,_⟩ := d.2.1
+  obtain ⟨sn, hd⟩ := ScanStrictCoupling.scanNextToken_corr _ _ hc₀ _ step
   have corr : ScannerSurfCorr sc sn := by
     have ei : sc.input = dash.input := di.symm
     have eo : sc.offset = dash.offset := doff.symm
@@ -593,7 +594,7 @@ lemma badStart (sp : SurfPos) {src : String} {dash : ScannerState}
   have s : SLYamlStream sp sp := .single _ _ _ _ (.nil _) (.none _) (.nil _)
   have fl : FlowStackK sp sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp sp := by
     rw [zero,stack]
-    exact ⟨0,0,#[],none,sc,by intro h; omega,.nil _ _,rfl,by intro h; omega,
+    exact ⟨0,0,⟨#[], #[]⟩,none,sc,by intro h; omega,.nil _ _,rfl,by intro h; omega,
       by intro h; omega,Nat.zero_le _,by intro h; omega⟩
   exact ⟨⟨t.depth0,⟨false,sp,sp,sp,sn,s,fl,
     .pendingFlow _ _ _ s (.inr (by omega)) nd (by intro h; omega) (.inr live) ⟨sn,.nil _,gate⟩,
@@ -602,6 +603,7 @@ lemma badStart (sp : SurfPos) {src : String} {dash : ScannerState}
 
 /-- A landing with a single character left identifies the last character of the stream. -/
 lemma landing {sp : SurfPos} {sc p : ScannerState} {c : Char}
+    (suffix : sc.peek? = some '\n' ∧ sc.peekAt? 1 = some c ∧ sc.peekAt? 2 = none)
     (nd : sc.directivesPresent = false)
     (h_pre : scanNextToken_preprocess sc = .ok (some (p,c))) (hz : p.col = 0)
     (single : p.peekAt? 1 = none) (h_dn : ParkClear sc)
@@ -616,17 +618,27 @@ lemma landing {sp : SurfPos} {sc p : ScannerState} {c : Char}
     have h_land : ∀ sp_g, GStar SSWhite sp_g sn →
         (sp_g = sn → sc.col ≠ 0 → ¬ (ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#')) → SSLComments sp_g sp_p := by
       intro sp_g h_run h_gate
-      obtain ⟨sp_mid, sp_ws, sp_p', h_disj, h_ws, -, h_corr_p', h_pk, -⟩ :=
-        preprocess_some_ssl_comments_landing sc sn p c corr h_pre h_run h_gate
-      obtain rfl := ScannerSurfCorr_unique h_corr_p' h_corr_p
-      obtain rfl : sp_p' = sp_ws := by
-        cases h_pk with
-        | inl h => exact h
-        | inr h => rw [hpeek] at h; cases h
-      obtain rfl := gstar_sswhite_nil_of_col0 h_ws hcol
-      rcases h_disj with ⟨h_ssl, -, -⟩ | ⟨rfl, hne, -⟩
-      · exact h_ssl
-      · exact absurd hcol hne
+      have shape : sn.chars = ['\n', c] := by
+        rw [peek_eq_head_of_corr corr, peekAt_of_corr corr, peekAt_of_corr corr] at suffix
+        generalize sn.chars = xs at suffix ⊢
+        rcases xs with _ | ⟨x, _ | ⟨y, _ | ⟨z,zs⟩⟩⟩ <;> simp_all only [List.head?_cons, List.head?_nil,
+          List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil, Option.some.injEq,
+          reduceCtorEq, and_false, false_and, and_true, List.cons.injEq]
+      have hp' : sp_p = ⟨[c], 0⟩ := by
+        have pk := hpeek
+        have last := single
+        rw [peek_eq_head_of_corr h_corr_p] at pk
+        rw [peekAt_of_corr h_corr_p] at last
+        cases sp_p with
+        | mk xs col =>
+          rcases xs with _ | ⟨x, _ | ⟨y,ys⟩⟩ <;> simp_all
+      rw [hp']
+      have br : SBComment sn ⟨[c], 0⟩ := by
+        cases sn; simp only at shape; subst_vars; exact .break _ _ (.lf _ _)
+      have sep := L4YAML.Proofs.ScalarProduction.gstar_sswhite_to_gopt_sep h_run
+      cases sep with
+      | none => exact .withComment _ _ _ (.noSep _ _ br) (.nil _)
+      | some => rename_i s; exact .withComment _ _ _ (.withSep _ _ _ _ s (.none _) br) (.nil _)
     have h := streamSpan ((TPendingNode.close_landing hs hp corr h_dn h_land).2
       (ForbiddenFree.DocFree.of_preprocess corr h_pre h_corr_p (Nat.le_refl _)))
     rw [peek_eq_head_of_corr h_corr_p] at hpeek
@@ -676,7 +688,7 @@ lemma endB {sp : SurfPos} (b : Bool) (ht : TFrames0 sp (run (blockSrc b) 1)) :
   have hp := prepared (run (blockSrc b) 1) (by cases b <;> decide +kernel)
   have ch : (prep (run (blockSrc b) 1)).2 = last b := by cases b <;> decide +kernel
   rw [← ch]
-  exact landing (by cases b <;> decide +kernel) hp (by cases b <;> decide +kernel)
+  exact landing (by cases b <;> decide +kernel) (by cases b <;> decide +kernel) hp (by cases b <;> decide +kernel)
     (by cases b <;> decide +kernel) (by cases b <;> decide +kernel) ht
 
 lemma endF {sp : SurfPos} (b : Bool) (h : FlowFramesInv sp (run (flowSrc b) 1)) :
@@ -687,7 +699,7 @@ lemma endF {sp : SurfPos} (b : Bool) (h : FlowFramesInv sp (run (flowSrc b) 1)) 
   have hp := prepared (run (flowSrc b) 2) (by cases b <;> decide +kernel)
   have ch : (prep (run (flowSrc b) 2)).2 = last b := by cases b <;> decide +kernel
   rw [← ch]
-  exact landing (by cases b <;> decide +kernel) hp (by cases b <;> decide +kernel)
+  exact landing (by cases b <;> decide +kernel) (by cases b <;> decide +kernel) hp (by cases b <;> decide +kernel)
     (by cases b <;> decide +kernel) (by cases b <;> decide +kernel) ht
 
 lemma incompatible (input : String) (h : ∀ b, input.toList.getLast? = some (last b)) : False :=

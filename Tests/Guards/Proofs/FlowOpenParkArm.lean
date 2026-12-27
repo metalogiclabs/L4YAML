@@ -67,7 +67,7 @@ column 0, where the datum's other disjunct is refuted by arithmetic. -/
 -- 2026-11-10 (item 473, option (A)): the level constructors' bound and the park faces read `≤` (the root frame
 -- stands under a column-0 opener's own level), `ResumeWidths` names the survivors positionally and `ResumeWidths.lt`
 -- is `ResumeWidths.le`; the rows below restate the faces they mirror — a shape move, no obligation changed.
-example {sc s_prep : ScannerState} {c : Char} {sp_start sp_scan sp_prep : SurfPos}
+example {sc s_prep : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {c : Char} {sp_start sp_scan sp_prep : SurfPos}
     (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (h_noflow : s_prep.inFlow = false)
     (h_park : sc.simpleKeyAllowed = true ∨ 0 < sp_scan.col)
@@ -95,7 +95,7 @@ example {sc s_prep : ScannerState} {c : Char} {sp_start sp_scan sp_prep : SurfPo
       (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v) ∧
       (∀ sp_end, SFlowContent 0 .flowOut sp_prep sp_end →
         ImplicitKeyHead sp_key sp_end ∨ True) ∧
-      s_prep.simpleKey.pos.col = k ∧
+      s_prep.simpleKey.pos.col = k ∧ k = sp_key.col ∧
       -- Item 196: the value-line pair is a CHAIN, in step with the pack.
       ((∀ nv ∈ L4YAML.Proofs.RegisterWitness.markedCols s_prep,
         ∀ sp_v : SurfPos, SBlockMapEntry k sp_key sp_v →
@@ -121,7 +121,7 @@ example {sc s_prep : ScannerState} {c : Char} {sp_start sp_scan sp_prep : SurfPo
 /-- The ENTRY's version, whose compact arm crosses no break and so spends the
     park's flag directly.  Its route and the width to measure it against travel
     as one option (item 78), because the arm that has the one has the other. -/
-example {n : Nat} {sc s_prep : ScannerState} {c : Char}
+example {n : Nat} {sc s_prep : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {c : Char}
     {sp_start sp_scan sp_prep : SurfPos}
     (h_node : ∀ sp, SBlockNode n .blockIn sp_scan sp → DocStream dF sp_start sp)
     (h_compact : ∀ sp, SBlockIndented n .blockIn sp_scan sp → DocStream dF sp_start sp)
@@ -137,7 +137,7 @@ example {n : Nat} {sc s_prep : ScannerState} {c : Char}
       (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v) ∧
       (∀ sp_end, SFlowContent 0 .flowOut sp_prep sp_end →
         ImplicitKeyHead sp_key sp_end ∨ True) ∧
-      s_prep.simpleKey.pos.col = k ∧
+      s_prep.simpleKey.pos.col = k ∧ k = sp_key.col ∧
       -- Item 196: the value-line pair is a CHAIN, in step with the pack.
       ((∀ nv ∈ L4YAML.Proofs.RegisterWitness.markedCols s_prep,
         ∀ sp_v : SurfPos, SBlockMapEntry k sp_key sp_v →
@@ -166,6 +166,7 @@ which is a fact about the input and is what names the punt where the route is
 absent. -/
 
 example {sc : ScannerState} {kc : Nat} {sp_start sp_br sp_tok sp_key : SurfPos}
+    (h_col : kc = sp_key.col)
     (route : ∀ sp_v, SBlockMapEntry kc sp_key sp_v → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc) sp_start sp_v)
     (head : ∀ sp_end, SFlowContent 0 .flowOut sp_br sp_end →
       ImplicitKeyHead sp_key sp_end ∨ True)
@@ -174,7 +175,7 @@ example {sc : ScannerState} {kc : Nat} {sp_start sp_br sp_tok sp_key : SurfPos}
     (h_content : SFlowContent 0 .flowOut sp_br sp_tok) :
     sc.simpleKey.possible = true → sc.simpleKey.pos.line = sc.line →
       ImplicitKeyPack sc sp_start sp_tok ∨ KeyPackPunt sc :=
-  flowKeyPack_of_close (fun _ h => h) (g := none) (Or.inl ⟨kc, sp_key, route, head, rfl, Or.inr trivial,
+  flowKeyPack_of_close (fun _ h => h) (g := none) (Or.inl ⟨kc, sp_key, route, head, rfl, h_col, Or.inr trivial,
       Or.inr trivial, Or.inr trivial⟩)
     h_kc h_park h_content
 

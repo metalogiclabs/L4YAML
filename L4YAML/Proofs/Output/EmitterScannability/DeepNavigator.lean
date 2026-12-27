@@ -1610,7 +1610,7 @@ lemma emitPairList_body_recmapbodyDeep
     (h_all_v : ∀ p ∈ pairs, EmitScansInFlowRecEntryDeep p.2)
     (s : ScannerState) (rest : List Char)
     (h_corr : ScannerSurfCorr s ⟨(emit.emitPairList pairs).toList ++ rest, s.col⟩)
-    (h_flow : s.inFlow = true) (h_fl : s.flowLevel > 0)
+    (h_flow : s.inFlow = true) (h_map : s.flowStack.back? = some false) (h_fl : s.flowLevel > 0)
     (h_indent : s.currentIndent < 0) (h_col : s.col > 0)
     (h_ek : s.explicitKeyLine = none)
     (h_atol : AllTokensOnLine s s.line)
@@ -1640,7 +1640,7 @@ lemma emitPairList_body_recmapbodyDeep
   obtain ⟨n, s', block, h_chain, h_corr', h_fl', h_dp', h_ids', h_ek', h_col', h_inflow',
           h_indent', h_line', h_atol', h_endline', h_stack', h_fmc, h_block_eq, h_wb, h_wt,
           h_rec, _h_oa, _h_sa, _h_n3⟩ :=
-    emitPairList_scans_recmapbodyDeep pairs h_ne h_all_k h_all_v s rest h_corr h_flow h_fl
+    emitPairList_scans_recmapbodyDeep pairs h_ne h_all_k h_all_v s rest h_corr h_flow h_map h_fl
       h_indent h_col h_ek h_atol h_endline h_ska h_sync h_dp h_last h_pse
   have h_drop : (s'.tokens.filter (fun t => t.val != .placeholder)).toList.drop
       (s.tokens.filter (fun t => t.val != .placeholder)).size = block := by
@@ -1678,7 +1678,7 @@ lemma mapRoot_recmapbodydeep
   obtain ⟨n₂, s₂, h_chain₂, h_corr₂, h_fl₂, h_dp₂, h_ids₂, h_ek₂, h_col₂, h_inflow₂,
           h_indent₂, h_line₂, h_atol₂, h_endline₂, h_stack₂, h_fmc₂, h_rec₂⟩ :=
     emitPairList_body_recmapbodyDeep pairs.toList h_ne h_all_k h_all_v s₁ ['}']
-      h_corr₁ h_inflow₁ (by rw [h_fl₁]; omega) h_indent₁ (by rw [h_col₁]; omega)
+      h_corr₁ h_inflow₁ h_push₁.1 (by rw [h_fl₁]; omega) h_indent₁ (by rw [h_col₁]; omega)
       h_ek₁ (h_line₁ ▸ h_atol₁) h_endline₁ h_ska₁ h_sync₁ h_push₁.2.2 h_dp₁ h_last_s₁
   -- Close brace → s₃
   obtain ⟨s₃, h_snt₃, h_fl₃, h_dp₃, h_peek₃, h_ids₃, ⟨tok_fme, h_tok_fme_val, h_filt₃⟩⟩ :=

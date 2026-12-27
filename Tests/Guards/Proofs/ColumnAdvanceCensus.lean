@@ -344,10 +344,10 @@ lemma anchorChar_not_cr : ¬ isNsAnchorChar '\r' := by
   simp [isNsAnchorChar, isNsChar, isLineBreakProp, isLineFeedProp, isCarriageReturnProp]
 
 lemma commentChar_not_lf : ¬ isCommentTextChar '\n' := by
-  simp [isCommentTextChar, isLineBreakProp, isLineFeedProp]
+  unfold isCommentTextChar isNbChar; decide
 
 lemma commentChar_not_cr : ¬ isCommentTextChar '\r' := by
-  simp [isCommentTextChar, isLineBreakProp, isLineFeedProp, isCarriageReturnProp]
+  unfold isCommentTextChar isNbChar; decide
 
 lemma wordChar_not_lf : ¬ isWordCharProp '\n' := by decide
 lemma wordChar_not_cr : ¬ isWordCharProp '\r' := by decide

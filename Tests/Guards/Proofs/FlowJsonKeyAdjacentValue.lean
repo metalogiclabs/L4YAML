@@ -81,7 +81,7 @@ lemma readJsonKeyPair : SFlowSequence 0 .flowOut q0 q9 :=
                 (SNbDoubleChar.plain 'a' _ 2 (by decide) (by decide) (by decide))
                 (GStar.nil _)))
             (GLit.mk _ 3))))
-        (GOpt.none _) (GLit.mk _ 4) (GOpt.none _)
+        (GOpt.none _) (by unfold ImplicitKeySpan; decide) (GLit.mk _ 4) (GOpt.none _)
         (.content 0 .flowIn q5 q8 (.flowSeq 0 .flowIn q5 q8
           (.nonempty 0 .flowIn q5 q6 q6 q7 q8 (GLit.mk _ 5) (GOpt.none _)
             (.single 0 .flowIn q6 q7 q7

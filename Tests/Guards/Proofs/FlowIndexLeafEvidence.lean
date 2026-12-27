@@ -97,7 +97,7 @@ example : SCDoubleQuoted 2 .flowOut ⟨['"', 'a', '"'], 4⟩ ⟨[], 7⟩ :=
     LOCATED under-run on the landing line — which item 66 hands on with §6.1's
     own gate beside it, so the caller can refuse the run's tab half where the
     caller knows a break was crossed. -/
-example (n : Nat) (sc : ScannerState) (sp : SurfPos) (s_prep : ScannerState)
+example (n : Nat) (sc : ScannerState) [L4YAML.Proofs.StreamContinuation.CanStep sc] (sp : SurfPos) (s_prep : ScannerState)
     (c : Char) (hcorr : ScannerSurfCorr sc sp)
     (hok : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_gate : sc.col ≠ 0 → ¬(Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#')) :

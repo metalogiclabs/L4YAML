@@ -72,7 +72,7 @@ def expectedQuoteSites : List String :=
    "20 underIndentedScalar: #[L4YAML.Scanner.collectDoubleQuotedLoop._f:2, L4YAML.Scanner.collectPlainScalarLoop._f:1, L4YAML.Scanner.collectSingleQuotedLoop._f:1]",
    "23 invalidControlChar: #[L4YAML.Scanner.collectDoubleQuotedLoop._f:1, L4YAML.Scanner.collectSingleQuotedLoop._f:1]",
    "callers of scanDoubleQuoted on the path: #[L4YAML.Scanner.scanNextToken_dispatchContent]",
-   "QuoteReadingAt.quoteReadingAt: standard=3 native_decide=20 other=#[]",
+   "QuoteReadingAt.quoteReadingAt: standard=3 native_decide=0 other=#[]",
    "DoubleQuotedWalk.QuoteReadingAt.reading: standard=3 native_decide=0 other=#[]",
    "QuotedSites.site_4: standard=3 native_decide=0 other=#[]",
    "DoubleQuotedWalk.site_2: standard=3 native_decide=0 other=#[]",

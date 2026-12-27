@@ -293,7 +293,7 @@ composition node is a link that is not the first of its arm. -/
 -- `explicitPairJsonAdjacentValue`) add two flow arms.
 -- 2026-10-26 (item 367, `[82]`): `SLDirective` 1 → 3 arms (`yaml`/`tag`/`reserved`), each with its own literal-prefix and digit/handle/uri links: arms 182 → 184, links 356 → 367, twoWalks 886 → 917.
 def expectedPrice : String :=
-  "arms=184 links=369 oneWalk=369 twoWalks=923 defProds=11 defCitations=44"
+  "arms=184 links=374 oneWalk=374 twoWalks=938 defProds=12 defCitations=49"
 -- 2026-10-24 ([148]/[149] JSON-key adjacent value): `arms` 172 → 180, `links`/`oneWalk` 324 → 342, `twoWalks` 800 → 846, `defCitations` 39 → 40.
 
 /-- The two cycles, priced the same way.  `flow` is the one the compiled
@@ -301,7 +301,7 @@ def expectedPrice : String :=
 -- 2026-10-24 (B3 [66] col-0 threading): the explicit JSON-key twins (`explicitJsonKeyAdjacentValue`,
 -- `explicitPairJsonAdjacentValue`) add two flow arms.
 def expectedCyclePrice : String :=
-  "flow arms=51 links=155 oneWalk=155 twoWalks=414 | block arms=26 links=63 \
+  "flow arms=51 links=158 oneWalk=158 twoWalks=423 | block arms=26 links=63 \
 oneWalk=63 twoWalks=163"
 -- 2026-10-24 ([148]/[149] JSON-key adjacent value): flow `arms` 41 → 49, `links`/`oneWalk` 123 → 141,
 -- `twoWalks` 328 → 374 — the two JSON-node families enter the flow cycle; block unchanged.
@@ -329,7 +329,8 @@ def expectedSupply : String :=
 -- 2026-10-24 ([148]/[149] JSON-key adjacent value): `productions` 94 → 96, `withSuffixLemma` 86 → 88; `missing` unchanged.
 -- Item 647: `SForbiddenFree` (`[207]`'s span condition, typed like a production, not one) is read as a missing document-layer production.
 -- Item 673: `TagHandleRun` (`[89]` on `SLDirective.tag`), with its suffix lemma `tagHandleRun_suffix`.
-  "productions=98 withSuffixLemma=89 missing=9 documentLayerMissing=2"
+-- ImplicitKeySpan bounds a length difference and by itself implies no suffix.
+  "productions=99 withSuffixLemma=89 missing=10 documentLayerMissing=2"
 
 run_cmd Command.liftTermElabM do
   let env ← getEnv

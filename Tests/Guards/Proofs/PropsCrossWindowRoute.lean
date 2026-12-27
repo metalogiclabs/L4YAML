@@ -175,7 +175,7 @@ example {s : ScannerState} {st : Nat} {pred : Option Nat}
 /-- The relay, RETIRED to a plain implication (item 181).  Where the window
     crossed a break the conclusion is vacuous, not transported — and neither
     the `[96]` length check nor the tail's line is a premise any more. -/
-example {sc s_prep s_ad s' : ScannerState} {sp_scan : SurfPos} {c : Char}
+example {sc s_prep s_ad s' : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {sp_scan : SurfPos} {c : Char}
     (h_corr : ScannerSurfCorr sc sp_scan)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_noflow_sc : sc.inFlow = false) (h_noflow_prep : s_prep.inFlow = false)

@@ -103,17 +103,17 @@ lemma sameLine {start : SurfPos} {p sc : ScannerState} {ks : List FrameLevel}
     (input : sc.input = p.input) (slot : sc.simpleKey = p.simpleKey) (same : p.line = sc.line) :
     TKeyFramesOn false ks start sc := by
   obtain ⟨sp_base, sp_tok, _, _, _, evs, _, hS, route, cnt, hct, gate, -, nd, -, hb, fb, -⟩ := closed
-  obtain ⟨corr, saved, col, -, key, blk, ec, eb, ep, events, stream, head, free, entry⟩ := route
+  obtain ⟨corr, saved, col, -, key, blk, ec, eb, ep, hcol, events, stream, head, free, entry⟩ := route
   rcases blockLift cnt with hk | res
   · refine ⟨blk, sp_tok, key, sp_tok, p.col, ec, eb, ep ++ evs,
-      ⟨stream, by rw [hS.events, ← List.append_assoc, events]; simp⟩, hct, fun ind hw => ?_, .nil _,
+      ⟨stream, by rw [hS.events, ← List.append_assoc, events]; simp⟩, hct, fun ind hw grant => ?_, .nil _,
       fun _ => gate, entry, fun e h => free e (fb e h), by rw [slot, saved],
-      by rw [slot, col], nd, hb.base, hb.mono, nofun⟩
+      by rw [slot, col], hcol, nd, hb.base, hb.mono, nofun⟩
     rcases head with ⟨rfl, rfl⟩ | ⟨_, hp, sep⟩
-    · exact .jsonKey _ _ _ _ (.content _ _ _ _ _ hk)
-        (L4YAML.Proofs.ScalarProduction.gstar_sswhite_to_gopt_sep hw)
-    · exact .jsonKey _ _ _ _ (.propsContent 0 .blockKey _ _ _ _ _ _ hp sep nofun hk)
-        (L4YAML.Proofs.ScalarProduction.gstar_sswhite_to_gopt_sep hw)
+    · exact checkedJson grant (.content _ _ _ _ _ hk)
+        hw
+    · exact checkedJson grant (.propsContent 0 .blockKey _ _ _ _ _ _ hp sep nofun hk)
+        hw
   · exact absurd res.breakBetween (not_breakBetween_of_line corr hct input (by omega))
 
 lemma flow_close_col {s t : ScannerState} {c : Char}
@@ -268,7 +268,7 @@ lemma saved_offset_of_allowed {sc p : ScannerState} {c : Char}
 /-- A line start at the park is armed. Crossing a break re-arms the save.
 Otherwise the landing has the park's positive column in addition to the
 white run, so that run cannot reach back to column zero inside the suffix. -/
-lemma landing_saved {sc p : ScannerState} {c : Char} (h : LineStartLanding sc p)
+lemma landing_saved {sc p : ScannerState} [StreamContinuation.CanStep sc] {c : Char} (h : LineStartLanding sc p)
     (hp : scanNextToken_preprocess sc = .ok (some (p, c)))
     (hn : p.inFlow = false) (ha : sc.col = 0 → sc.simpleKeyAllowed = true) :
     p.simpleKey.pos.offset = p.offset := by
@@ -333,6 +333,7 @@ lemma bundle_inside {start : SurfPos} {p sc : ScannerState} {ks : List FrameLeve
 lemma flowKey_of_steps {ks : List FrameLevel} {start : SurfPos}
     {p : ScannerState} {c : Char} (s : Nat → ScannerState) (n : Nat)
     (steps : ∀ i, i ≤ n + 1 → scanNextToken (s i) = .ok (some (s (i+1))))
+    [StreamContinuation.CanStep (s (n+2))]
     (h0 : (s 0).flowLevel = 0)
     (inside : ∀ i, i ≤ n → 1 ≤ (s (i+1)).flowLevel)
     (close : (s (n+2)).flowLevel = 0)

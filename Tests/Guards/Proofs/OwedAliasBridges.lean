@@ -166,11 +166,11 @@ lemma consumeNewline_break {sc : ScannerState} {sp : SurfPos} {c : Char} (hcorr 
       exact ⟨⟨rest, 0⟩, .cr _ _,
         corr_of_needIndentCheck_update true (advance_cr_corr sc rest hcorr hmore (by rw [← hpk]; exact hpeek2))⟩
 
-/-- `skipToContentLoop_ok_corr`, with what it skipped: separations, unless it ends at the input's end. -/
+/-- At an alias, preprocessing skipped only separation. Other stops cannot begin an alias. -/
 lemma skipToContentLoop_skip (sc : ScannerState) (sp : SurfPos) (fuel : Nat) (s_result : ScannerState)
     (hcorr : ScannerSurfCorr sc sp) (hfuel : fuel ≥ sc.inputEnd - sc.offset + 1)
     (hok : skipToContentLoop sc fuel = .ok s_result) :
-    ∃ sp', ScannerSurfCorr s_result sp' ∧ (skipSep sp' = skipSep sp ∨ s_result.peek? = none ∨ s_result.peek? = some '#') := by
+    ∃ sp', ScannerSurfCorr s_result sp' ∧ (skipSep sp' = skipSep sp ∨ s_result.peek? ≠ some '*') := by
   induction fuel generalizing sc sp s_result with
   | zero => omega
   | succ fuel' ih =>
@@ -210,11 +210,11 @@ lemma skipToContentLoop_skip (sc : ScannerState) (sp : SurfPos) (fuel : Nat) (s_
             | none => exact .inl hw'.symm
             | some _ h =>
               obtain ⟨r, hr⟩ := peek_some_chars s1 sp1 c hcorr1 (hp ▸ hpeek2)
-              cases h; cases hr; exact .inr (.inr hpeek2)
+              cases h; cases hr; exact .inr (by rw [hpeek2]; decide)
           · rw [hn] at hpeek2; cases hpeek2
-          · rw [hd] at hpeek2; cases hpeek2; rename_i hnb; exact absurd hdb hnb
+          · rw [hd] at hpeek2; cases hpeek2; exact .inr (by rw [hd]; intro h; cases h; revert hdb; decide)
       · have hinj := Except.ok.inj hok; subst hinj
-        exact ⟨sp2, hcorr2, .inr (.inl (by assumption))⟩
+        exact ⟨sp2, hcorr2, .inr (by rename_i he; rw [he]; decide)⟩
 
 /-- **The third bridge**: the state a step preprocesses to at a `*` stands where the separations in front of
 the cursor end. -/
@@ -237,12 +237,11 @@ lemma surf_preprocess {i : String} {s p : ScannerState} (path : ScanPrefix i s)
   have h1 : surf i (closeStaleExplicitKey (saveSimpleKey u)) = surf i k := by
     simp [surf, huk.2.1, huk.2.2]
   rw [h1, L4YAML.Tests.Guards.OwedHere.surf_of_corr hki hq, L4YAML.Tests.Guards.OwedHere.surf_of_corr hi hcorr]
-  rcases hs with hs | hn | hh
+  rcases hs with hs | hh
   · obtain ⟨r, hr⟩ := peek_some_chars k q _ hq hpk
     rw [← hs]
     exact (skipSep_stop (by unfold SepStop; rw [hr]; exact ⟨by decide, by decide, by decide⟩)).symm
-  · rw [hn] at hpk; cases hpk
-  · rw [hh] at hpk; cases hpk
+  · exact (hh hpk).elim
 
 /-- The last token that is no placeholder and no directive is the stream's start or a document marker. -/
 def docTop (L : List YamlToken) : Bool :=

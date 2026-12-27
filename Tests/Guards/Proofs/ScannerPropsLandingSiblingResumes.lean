@@ -113,7 +113,7 @@ example {sc : ScannerState} {sp_start sp_p sp_scan : SurfPos}
         ∀ sp_v : SurfPos, SBlockMapEntry k sp_p sp_v →
         ∀ sp_e : SurfPos, SCompactMapTail k sp_v sp_e →
         KeyFrames (ExplValueLine (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc) sp_start nv) ks sp_e) ∨ PackAlt sc) := by
-  obtain ⟨⟨k, _, _, _, h_resF, h_resFV⟩, _⟩ := h
+  obtain ⟨⟨k, _, _, _, _, h_resF, h_resFV⟩, _⟩ := h
   -- Item 148: the twin carries the scanner's own stack beside the widths;
   -- a reader that wants only the widths projects past it.
   exact ⟨k, h_resF.imp (fun ⟨ks, h_lt, _, r⟩ => ⟨ks, h_lt, r⟩) id,
@@ -149,10 +149,10 @@ example {sc : ScannerState} {sp_start sp_p sp_scan sp_gram : SurfPos}
     (head : ImplicitKeyHead sp_p sp_gram)
     (hws : GStar SSWhite sp_gram sp_scan) :
     ImplicitKeyPack sc sp_start sp_scan := by
-  obtain ⟨⟨k, route, hcol, kslot, resF, resFV⟩, _, _, _⟩ := h
+  obtain ⟨⟨k, route, hcol, kslot, keyCol, resF, resFV⟩, _, _, _⟩ := h
   -- Item 168: a run-headed key opens no compact mapping over a sequence entry,
   -- so the pack's fourth twin punts.
-  exact ⟨k, sp_p, sp_gram, Or.inl route, head, hws, hcol, kslot, resF, resFV, Or.inr trivial⟩
+  exact ⟨k, sp_p, sp_gram, Or.inl route, head, hws, hcol, kslot, keyCol, resF, resFV, Or.inr trivial⟩
 
 /-! ## §5 The spend at the anchored null key
 

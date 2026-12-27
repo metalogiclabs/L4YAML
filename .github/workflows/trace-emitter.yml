@@ -1,0 +1,56 @@
+name: Integrated parser and emitter qualification
+on:
+  push:
+    branches: [test/trace-emitter]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Build the full default target and verify the direct proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD HEAD^{tree}
+          git submodule status
+          curl --retry 5 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean --version
+          lake build L4YAML 2>&1 | tee library.log
+          lake build +VerifiedParser 2>&1 | sed ':a;N;$!ba;s@,\n *@, @g' | tee proof.log
+          grep -F 'leaves=97 paid=97 open=0 refuted=0 scans=47/47 shape=49/49 trace=1/1' proof.log
+          grep -F 'Direct proof matched all 3 axiom dependencies' proof.log
+          grep -F "'L4YAML.Section77.parse_iff_grammar' depends on axioms: [propext, Classical.choice, Quot.sound]" proof.log
+          if grep -E 'declaration uses .sorry.' proof.log library.log; then exit 1; fi
+          git diff --exit-code
+      - name: Build all default targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake build 2>&1 | tee build.log
+      - name: Run native adversarial checks
+        run: .lake/build/bin/adversarialinstantiation > adversarial.log 2>&1
+      - name: Run YAML suite
+        if: always() && hashFiles('.lake/build/bin/suiterunner') != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          .lake/build/bin/suiterunner --backend lean 2>&1 | tee suite.log
+          grep -E 'TOTAL: [1-9][0-9]* passed, 0 failed,' suite.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trace-emitter-qualification
+          path: |
+            library.log
+            build.log
+            proof.log
+            adversarial.log
+            suite.log

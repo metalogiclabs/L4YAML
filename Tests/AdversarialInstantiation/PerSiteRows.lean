@@ -24,11 +24,12 @@ cursor twin and off the whole twin; the cursor twin is lost at no member step si
 namespace Tests.AdversarialInstantiation.P944
 open _root_.P944
 
-/-- the directed rows: 150 inputs, witnesses printed up to 6 -/
+/-- The incomplete TAG directive "%TAG !\n---" has no well-formed trace here.
+The directed rows: 150 inputs, witnesses printed up to 6 -/
 def expectedDirected : List String :=
-  ["inputs 150, members 117",
-   "seed: member on 117 off 0 []; non-member on 1 off 32",
-   "states: member 706, off the cursor twin 0 [], on it and off the whole twin 0 []; non-member 86, on the cursor twin 9",
+  ["inputs 150, members 116",
+   "seed: member on 116 off 0 []; non-member on 1 off 33",
+   "states: member 703, off the cursor twin 0 [], on it and off the whole twin 0 []; non-member 87, on the cursor twin 9",
    "  `\"` landings, member, cursor on: 40, read by the mirror 40, raising 0 []",
    "  `\"` landings, member, cursor off: 0, read by the mirror 0, raising 0 []",
    "  `\"` landings, non-member, cursor on: 0, read by the mirror 0, raising 0 []",
@@ -42,9 +43,9 @@ def expectedDirected : List String :=
    "  20: raised at a `\"` dispatch, cursor on at a member 0, at a non-member 0, cursor off 1; refusals on `\"` 1, on `'` 1, elsewhere 0, members 0 [\"a:\\n 'b\\nc'\"]",
    "  23: raised at a `\"` dispatch, cursor on at a member 0, at a non-member 0, cursor off 1; refusals on `\"` 1, on `'` 1, elsewhere 0, members 0 [\"'\\x01'\"]",
    "  raised with the cursor twin on: []",
-   "  docStart: member steps from the whole twin, cursor kept 21 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 2 []",
+   "  docStart: member steps from the whole twin, cursor kept 20 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 2 []",
    "  docEnd: member steps from the whole twin, cursor kept 11 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 1 []",
-   "  directive: member steps from the whole twin, cursor kept 16 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 1 []",
+   "  directive: member steps from the whole twin, cursor kept 15 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 1 []",
    "  seqStart: member steps from the whole twin, cursor kept 56 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 11 []",
    "  seqEnd: member steps from the whole twin, cursor kept 56 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 1 []",
    "  mapStart: member steps from the whole twin, cursor kept 25 lost 0; from the cursor twin only, kept 0 lost 0; from off it 0; in front of a member's `\"` landing 10 []",

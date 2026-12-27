@@ -100,8 +100,7 @@ def AliasPropRead : Prop := ∀ i s s', ScanPrefix i s → scanNextToken s = .ok
 lemma star_at {i : String} {s p : ScannerState} (path : ScanPrefix i s)
     (hpre : scanNextToken_preprocess s = .ok (some (p, '*'))) : (skipSep (surf i s)).chars.head? = some '*' := by
   obtain ⟨sp, hcorr⟩ := corr_of_prefix path
-  obtain ⟨-, -, sp_prep, -, -, -, hcp, -⟩ :=
-    L4YAML.Proofs.StreamAccum.preprocess_some_ssl_comments_anyCol s sp p '*' hcorr hpre
+  obtain ⟨sp_prep, hcp⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr s sp hcorr p '*' hpre
   obtain ⟨r, hr⟩ := L4YAML.Proofs.ScannerCoupling.peek_some_chars p sp_prep _ hcp
     (L4YAML.Proofs.ScannerCorrectness.preprocess_peek_eq s p _ hpre)
   rw [← surf_preprocess path hpre, L4YAML.Tests.Guards.OwedHere.surf_of_corr

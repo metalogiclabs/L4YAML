@@ -152,7 +152,7 @@ lemma bareRead_doubleQuoted : BareRead .doubleQuoted := by
 
 /-- **`hK`'s premise**: at a `"` outside flow with no property in front, with the cursor relation in front and no
 directive pending, a simple key is allowed at the preprocessed state (`alias_allowed`'s proof, at a `"`). -/
-lemma dq_allowed {i : String} {s p : ScannerState} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
+lemma dq_allowed {i : String} {s p : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep s] (path : ScanPrefix i s) (hf : s.flowLevel = 0)
     (hp : (propsOf s).isEmpty = true) (hC : Cursor i s)
     (hpre : scanNextToken_preprocess s = .ok (some (p, '"'))) (hdp : p.directivesPresent = false) :
     p.simpleKeyAllowed = true := by
@@ -274,6 +274,7 @@ lemma lineBreaks_span (pre : List Char) : ∀ mid : List Char, (∀ ch ∈ mid, 
 /-- **`BareFacts .doubleQuoted`**: the step's own facts outside flow with no property in front. -/
 lemma bareFacts_doubleQuoted : BareFacts .doubleQuoted := by
   rintro i s s' p c path hf hp hC hs hpre ⟨rfl, hc⟩
+  letI : L4YAML.Proofs.StreamContinuation.CanStep s := ⟨_, hs⟩
   obtain ⟨hq, hq', r, hr, hd⟩ := dq_read path hs hpre hc
   obtain ⟨N, v, hl, ⟨n, hv⟩, hvo, hN⟩ := dq_added hpre hc
   obtain ⟨hp', hpk'⟩ := park_finished (L := s.tokens.toList ++ N) hl (by rw [hv]; rfl)

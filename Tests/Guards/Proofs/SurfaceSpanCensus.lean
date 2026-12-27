@@ -66,7 +66,7 @@ a definition under-reports the thing it is pricing. -/
 -- 2026-10-23 ([162]): +3 ind / +7 ctors — `SCIndentationIndicator` (2), `SCChompingIndicator` (3) and `GAlt` (2),
 -- which `SCBBlockHeader` now brings into the block's closure; all three are leaves.
 -- 2026-10-24 ([148]/[149] JSON-key adjacent value): `types` 77 → 79, `ind` 64 → 66, `ctors` 150 → 158, `block` 18/69 → 20/77.
-def expectedClosure : String := "types=79 ind=66 def=13 ctors=160 block=20/79 leaf=59/81"
+def expectedClosure : String := "types=80 ind=66 def=14 ctors=160 block=20/79 leaf=60/81"
 
 /-- Every production type reachable from `SFlowNode`'s mutual block, with its
     constructor count (0 for a `def`) and whether it is in the block. -/
@@ -124,7 +124,7 @@ comment family in `Proofs/Coupling/TabIndentBridge.lean`. -/
 -- 2026-10-23 ([162]): closure 74 → 77, all three newcomers covered (`scIndentationIndicator_suffix`,
 -- `scChompingIndicator_suffix`, `galt_suffix`); the five uncovered are unchanged.
 -- 2026-10-24 ([148]/[149] JSON-key adjacent value): `closure` 77 → 79, `covered` 72 → 74 — both new types have suffix lemmas.
-def expectedCoverage : String := "closure=79 covered=74 uncovered=5"
+def expectedCoverage : String := "closure=80 covered=74 uncovered=6"
 
 /-! ## §3 The mutual block's eighteen -/
 
@@ -595,8 +595,7 @@ def residueWrappers : List String :=
     it. -/
 -- 2026-12-13 (item 637): leaves 6/0 → 6/11 — the eleven T twins in `StreamBridge.lean` (`tprops_toKey` and the ten
 -- `t*_toKey`) are the leaves' first users outside `FlowKeyLift`.
-def expectedDemand : String :=
-  "exports=8/0 wrappers=3/2 payments=6/0 leaves=6/11"
+def expectedDemand : String := "exports=8/1 wrappers=3/2 payments=6/0 leaves=6/11"
 
 run_cmd liftTermElabM do
   let env ← getEnv
@@ -643,7 +642,7 @@ partial def termSize : Expr → Nat
 /-- What a payment costs against what it pays for.  `resolveRight` is the
     assertion: six payments, six `Or.resolve_right` applications, one each. -/
 -- 2026-10-24 ([148]/[149] JSON-key adjacent value): `export` 55650 → 72045 — the flow mutual block grew by two types.
-def expectedPaymentShape : String := "payments=6 resolveRight=6 maxPayment=111 export=78011"
+def expectedPaymentShape : String := "payments=6 resolveRight=6 maxPayment=111 export=78035"
 
 run_cmd liftTermElabM do
   let env ← getEnv

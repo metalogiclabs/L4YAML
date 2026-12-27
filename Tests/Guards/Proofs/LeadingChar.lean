@@ -81,7 +81,7 @@ lemma content_no_directive {c : Char} {s p s' : ScannerState} (h : scanNextToken
 /-- **allowed**: outside flow with no property in front, with the cursor relation in front, no directive pending and
 the preprocessed state standing where the separations in front of the cursor end, at a character that starts a
 node and no property (`CP`), a simple key is allowed at the preprocessed state. -/
-lemma content_allowed {c : Char} {i : String} {s p : ScannerState} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
+lemma content_allowed {c : Char} {i : String} {s p : ScannerState} [StreamContinuation.CanStep s] (path : ScanPrefix i s) (hf : s.flowLevel = 0)
     (hp : (propsOf s).isEmpty = true) (hC : Cursor i s)
     (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hdp : p.directivesPresent = false)
     (hland : surf i p = skipSep (surf i s)) (hch : ∀ r, CP c r) : p.simpleKeyAllowed = true := by
@@ -164,7 +164,7 @@ example {s p s' : ScannerState} (h : scanNextToken s = .ok (some s'))
   obtain rfl : YamlToken.alias n = t := by simpa [vals, toks, hn] using ht
   exact ⟨nofun, nofun⟩
 
-example {i : String} {s p : ScannerState} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
+example {i : String} {s p : ScannerState} [StreamContinuation.CanStep s] (path : ScanPrefix i s) (hf : s.flowLevel = 0)
     (hp : (propsOf s).isEmpty = true) (hC : Cursor i s)
     (hpre : scanNextToken_preprocess s = .ok (some (p, '*'))) (hdp : p.directivesPresent = false) :
     p.simpleKeyAllowed = true := by
@@ -172,7 +172,7 @@ example {i : String} {s p : ScannerState} (path : ScanPrefix i s) (hf : s.flowLe
     simp [CP, FlowP, PropP, isNsChar] <;> decide
 
 /-- at either quote: the landing and `CP` are proved, for any state -/
-example {c : Char} {i : String} {s p : ScannerState} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
+example {c : Char} {i : String} {s p : ScannerState} [StreamContinuation.CanStep s] (path : ScanPrefix i s) (hf : s.flowLevel = 0)
     (hp : (propsOf s).isEmpty = true) (hC : Cursor i s) (hpre : scanNextToken_preprocess s = .ok (some (p, c)))
     (hdp : p.directivesPresent = false) (hc : c = '"' ∨ c = '\'') {q : SurfPos} (hq : ScannerSurfCorr p q) :
     p.simpleKeyAllowed = true := by

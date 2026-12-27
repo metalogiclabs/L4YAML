@@ -43,7 +43,7 @@ example {s0 : ScannerState} {sp_start sp_before sp_br sp_open : SurfPos}
     (resume : ∀ sp_ne sp_m, SFlowContent 2 .flowOut sp_br sp_ne →
               SSLComments sp_ne sp_m → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s0) sp_start sp_m)
     (h_open : GLit '[' sp_br sp_open) :
-    FlowStackB sp_start 2 3 none s0 1 #[true] #[false] .sep sp_before sp_open :=
+    FlowStackB sp_start 2 3 none s0 1 #[true] (.base false) .sep sp_before sp_open :=
   FlowStackB.openSeqBase false (.ofValue (fun _ => resume)) h_open (GOpt.none sp_open)
 
 /-- ... and the mapping twin at `n = 2`. -/
@@ -51,14 +51,14 @@ example {s0 : ScannerState} {sp_start sp_before sp_br sp_open : SurfPos}
     (resume : ∀ sp_ne sp_m, SFlowContent 2 .flowOut sp_br sp_ne →
               SSLComments sp_ne sp_m → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s0) sp_start sp_m)
     (h_open : GLit '{' sp_br sp_open) :
-    FlowStackB sp_start 2 3 none s0 1 #[false] #[false] .sep sp_before sp_open :=
+    FlowStackB sp_start 2 3 none s0 1 #[false] (.base false) .sep sp_before sp_open :=
   FlowStackB.openMapBase false (.ofValue (fun _ => resume)) h_open (GOpt.none sp_open)
 
 /-! ## §2  The interior receivers thread the index -/
 
 /-- `receiveNode` at `n = 2`: the leading separation and the received node both
     read at the stack's index. -/
-example {s0 : ScannerState} {sp_start : SurfPos} {D : Nat} {ks km : Array Bool} {tl : FrameTail}
+example {s0 : ScannerState} {sp_start : SurfPos} {D : Nat} {ks : Array Bool} {km : FlowMask} {tl : FrameTail}
     {sp_block sp_flow sp_prep sp_ne : SurfPos}
     (h_fos : FlowOpenStack sp_start 2 3 none s0 D ks km tl sp_block sp_flow)
     (h_tail : ∀ kj, tl ≠ .value kj)
@@ -70,7 +70,7 @@ example {s0 : ScannerState} {sp_start : SurfPos} {D : Nat} {ks km : Array Bool} 
 /-- The property-run receiver at `n = 2` (`  - &a [&b c]`'s interior shape):
     the run, its separator, and the content all read at the index item 24
     could not reach. -/
-example {s0 : ScannerState} {sp_start : SurfPos} {D : Nat} {ks km : Array Bool} {tl : FrameTail}
+example {s0 : ScannerState} {sp_start : SurfPos} {D : Nat} {ks : Array Bool} {km : FlowMask} {tl : FrameTail}
     {sp_block sp_flow sp_p sp_end sp_prep sp_ne : SurfPos} {ha ht : Bool}
     (h_fos : FlowOpenStack sp_start 2 3 none s0 D ks km tl sp_block sp_flow)
     (h_tail : ∀ kj, tl ≠ .value kj)
@@ -117,12 +117,12 @@ flow productions propagate the index unchanged — so a depth-2 stack at index 2
 needs no second index.  This is the design fact §0c's docstring states, pinned
 here by building the nested frame from abstract closures at one `n`. -/
 
-example {s0 : ScannerState} {sp_start : SurfPos} {ks km : Array Bool}
+example {s0 : ScannerState} {sp_start : SurfPos} {ks : Array Bool} {km : FlowMask}
     {sp_before0 sp_par sp_open : SurfPos}
     (inject : ∀ sp_ne, SCFlowJsonContent 2 .flowIn sp_par sp_ne →
               FlowOpenStack sp_start 2 3 none s0 1 ks km (.value true) sp_before0 sp_ne)
     (h_open : GLit '[' sp_par sp_open) :
-    FlowOpenStack sp_start 2 3 none s0 2 (ks.push true) (km.push true) .sep sp_before0 sp_open :=
+    FlowOpenStack sp_start 2 3 none s0 2 (ks.push true) (km.push true none) .sep sp_before0 sp_open :=
   .seqNest 1 ks km true .sep sp_before0 sp_par sp_open sp_open sp_open
     (fun h => absurd h (by simp)) inject h_open (GOpt.none sp_open)
     (.betweenEmpty sp_open)
@@ -144,13 +144,14 @@ and what the close still decides per input is the MASK's promise (`h_kc`). -/
 
 /-- A base frame whose entry route is measured AT the stacked key's column. -/
 example {s0 : ScannerState} {sp_start sp_before sp_br sp_open sp_key : SurfPos}
+    (h_col : 3 = sp_key.col)
     (value : ∀ sp_ne sp_m, SFlowContent 2 .flowOut sp_br sp_ne →
               SSLComments sp_ne sp_m → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s0) sp_start sp_m)
     (route : ∀ sp_v, SBlockMapEntry 3 sp_key sp_v → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s0) sp_start sp_v)
     (h_open : GLit '[' sp_br sp_open) :
-    FlowStackB sp_start 2 3 none s0 1 #[true] #[false] .sep sp_before sp_open :=
+    FlowStackB sp_start 2 3 none s0 1 #[true] (.base false) .sep sp_before sp_open :=
   FlowStackB.openSeqBase false
-    ⟨fun _ _ => Or.inr trivial, fun _ => value, Or.inl ⟨3, sp_key, route, fun _ _ => Or.inr trivial, rfl, Or.inr trivial,
+    ⟨fun _ _ => Or.inr trivial, fun _ => value, Or.inl ⟨3, sp_key, route, fun _ _ => Or.inr trivial, rfl, h_col, Or.inr trivial,
       Or.inr trivial, Or.inr trivial⟩,
      Or.inr trivial⟩
     h_open (GOpt.none sp_open)
@@ -163,6 +164,7 @@ example {s0 : ScannerState} {sp_start sp_before sp_br sp_open sp_key : SurfPos}
     is a fact about the INPUT rather than a measurement of the mask. -/
 -- Item 311: the flow frame's alternative is the gate's (`PackAltG g`); these probes name an ungated frame.
 example {sc : ScannerState} {sp_start sp_br sp_tok sp_key : SurfPos}
+    (h_col : 3 = sp_key.col)
     (route : ∀ sp_v, SBlockMapEntry 3 sp_key sp_v → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc) sp_start sp_v)
     (head : ∀ sp_end, SFlowContent 2 .flowOut sp_br sp_end →
       ImplicitKeyHead sp_key sp_end ∨ True)
@@ -172,7 +174,7 @@ example {sc : ScannerState} {sp_start sp_br sp_tok sp_key : SurfPos}
     sc.simpleKey.possible = true → sc.simpleKey.pos.line = sc.line →
       ImplicitKeyPack sc sp_start sp_tok ∨ KeyPackPunt sc :=
   flowKeyPack_of_close (fun _ h => h) (g := none) (kc := 3)
-    (Or.inl ⟨3, sp_key, route, head, rfl, Or.inr trivial, Or.inr trivial,
+    (Or.inl ⟨3, sp_key, route, head, rfl, h_col, Or.inr trivial, Or.inr trivial,
       Or.inr trivial⟩)
     h_kc h_park h_content
 

@@ -263,7 +263,7 @@ answer: a park already at a line start crossed nothing and hands its own flag
 forward, and a park off one reached the landing across a break, which re-arms
 it. -/
 
-example {sc s_prep : ScannerState} {sp_scan sp_prep : SurfPos} {c : Char}
+example {sc s_prep : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {sp_scan sp_prep : SurfPos} {c : Char}
     (h_corr : ScannerSurfCorr sc sp_scan)
     (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))

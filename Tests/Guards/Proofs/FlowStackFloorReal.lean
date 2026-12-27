@@ -48,7 +48,7 @@ example {sp_start : SurfPos} {sc : ScannerState} {fl : Nat} {ks : Array Bool}
   exact ⟨n, h_floor⟩
 
 /-- ...and the separator arrives WITH its floor at the open. -/
-example {n : Nat} {sc s_prep : ScannerState} {sp : SurfPos} {c : Char}
+example {n : Nat} {sc s_prep : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {sp : SurfPos} {c : Char}
     (h_floor : IndentFloor sc n)
     (hcorr : ScannerSurfCorr sc sp)
     (hok : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
@@ -122,7 +122,7 @@ example {sp_start : SurfPos} {sc : ScannerState} {fl : Nat} {ks : Array Bool} {k
     (h : FlowStackK sp_start sc fl ks (.value kj) sp_block sp_flow)
     (h_fl : 0 < fl) :
     ∃ n kc km g s0, KeyAfterValueLayout sc ∨
-      (SSeparateLines n sp_flow sp_prep → GLit ':' sp_prep sp_tok →
+      (SSeparateLines n sp_flow sp_prep → GLit ':' sp_prep sp_tok → WidthGrant sc sp_prep →
         FlowStackB sp_start n kc g s0 fl ks km (.colon kj) sp_block sp_tok) := by
   obtain ⟨n, kc, km, g, s0, -, -, -, -, -, -, h_prom⟩ := h
   exact ⟨n, kc, km, g, s0, ((h_prom h_fl).2.2.1 kj rfl).imp id (fun f hs hc => f sp_prep sp_tok (Or.inl hs) hc)⟩

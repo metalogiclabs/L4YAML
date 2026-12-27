@@ -305,10 +305,10 @@ def expected : List String :=
    "valueline/frames/occ=3  ×9",
    "valueline/frames/occ=4  ×17",  -- item 655: 3 → occ=5, the guarded tail states its frames twice (at the node's end, behind the guard)
    "valueline/frames/occ=5  ×3",
-   "valueline/other/occ=10  ×5",
+   "valueline/other/occ=11  ×5",
    "valueline/other/occ=13  ×1",
-   "valueline/other/occ=16  ×1",
-   "valueline/other/occ=19  ×1",
+   "valueline/other/occ=17  ×1",
+   "valueline/other/occ=20  ×1",
    "valueline/other/occ=3  ×1",
    "valueline/other/occ=5  ×1"]  -- item 655: 4 → 5, `h_closeFV_old` of `accum_block_on_pendingBlockContent` restated the same way
 

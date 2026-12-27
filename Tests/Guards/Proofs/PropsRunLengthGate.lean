@@ -134,7 +134,7 @@ already been refused by §9.2's own mid-stream check
 landing), and a step that crossed none wrote neither a token nor an indent — the
 park's own two DOWN flags are what make that total. -/
 
-example {sc s_prep : ScannerState} {sp_scan : SurfPos} {c : Char}
+example {sc s_prep : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {sp_scan : SurfPos} {c : Char}
     (h_corr : ScannerSurfCorr sc sp_scan)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_noflow_prep : s_prep.inFlow = false)
@@ -154,7 +154,7 @@ example {sc s_prep : ScannerState} {sp_scan : SurfPos} {c : Char}
     refuses the crossed block itself now (item 180), so the branch that could
     not transport is the branch whose own premise is false — and neither the
     length check nor the tail's LINE is read any more. -/
-example {sc s_prep s_ad s' : ScannerState} {sp_scan : SurfPos} {c : Char}
+example {sc s_prep s_ad s' : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {sp_scan : SurfPos} {c : Char}
     (h_corr : ScannerSurfCorr sc sp_scan)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_noflow_sc : sc.inFlow = false) (h_noflow_prep : s_prep.inFlow = false)
@@ -173,7 +173,7 @@ example {sc s_prep s_ad s' : ScannerState} {sp_scan : SurfPos} {c : Char}
 
 /-- …and the CONTENT's, which needs no such premise: a body push leaves the
     walk-back's answer alone (item 160's row, now spendable). -/
-example {sc s_prep s_ad s' : ScannerState} {sp_scan : SurfPos} {c : Char}
+example {sc s_prep s_ad s' : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {sp_scan : SurfPos} {c : Char}
     (h_corr : ScannerSurfCorr sc sp_scan)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_noflow_sc : sc.inFlow = false) (h_noflow_prep : s_prep.inFlow = false)
@@ -202,7 +202,7 @@ frame opens at `some sc` and the close hands the park's verdict straight back.
 That is why no transport across preprocessing is needed: the arm where the two
 states differ is the arm where the gate is not wanted. -/
 
-example {sc s_prep s' : ScannerState} {sp_scan : SurfPos} {c : Char}
+example {sc s_prep s' : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {sp_scan : SurfPos} {c : Char}
     {p : Positioned YamlToken}
     (h_corr : ScannerSurfCorr sc sp_scan)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))

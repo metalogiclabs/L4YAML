@@ -112,7 +112,7 @@ lemma park_finished {s : ScannerState} {L : List PT} {v : PT} (h : s.tokens.toLi
 
 /-- **(b)**: at an alias outside flow with no property in front, with the cursor relation in front and no
 directive pending, a simple key is allowed at the preprocessed state. -/
-lemma alias_allowed {i : String} {s p : ScannerState} (path : ScanPrefix i s) (hf : s.flowLevel = 0)
+lemma alias_allowed {i : String} {s p : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep s] (path : ScanPrefix i s) (hf : s.flowLevel = 0)
     (hp : (propsOf s).isEmpty = true) (hC : Cursor i s)
     (hpre : scanNextToken_preprocess s = .ok (some (p, '*'))) (hdp : p.directivesPresent = false) :
     p.simpleKeyAllowed = true := by
@@ -321,6 +321,7 @@ lemma alias_step {i : String} {s p s' : ScannerState} (path : ScanPrefix i s) (h
     (hc : scanNextToken_dispatchContent (adOf p) '*' = .ok s') :
     s'.flowLevel = 0 ∧ (propsOf s').isEmpty = true ∧ parkOf s' = .finished ∧
       SCNsAliasNode (skipSep (surf i s)) (surf i s') ∧ ∀ w, explicitOpen i s' w = explicitOpen i s w := by
+  letI : L4YAML.Proofs.StreamContinuation.CanStep s := ⟨_, h⟩
   obtain ⟨N, v, hl, ⟨n, hv⟩, hvo, hN⟩ := alias_added hpre hc
   obtain ⟨hp', hpk'⟩ := park_finished (L := s.tokens.toList ++ N) hl (by rw [hv]; rfl)
   have hfa : (adOf p).flowLevel = p.flowLevel := by unfold adOf; split <;> rfl
@@ -370,6 +371,7 @@ lemma cursor_alias_block {i : String} {s p s' : ScannerState} (path : ScanPrefix
     (hp : (propsOf s).isEmpty = true) (hC : Cursor i s) (hCI : ColonAtIndent s)
     (h : scanNextToken s = .ok (some s')) (hpre : scanNextToken_preprocess s = .ok (some (p, '*')))
     (hc : scanNextToken_dispatchContent (adOf p) '*' = .ok s') : Cursor i s' := by
+  letI : L4YAML.Proofs.StreamContinuation.CanStep s := ⟨_, h⟩
   obtain ⟨hf', hp', hpk', ha, hE⟩ := alias_step path hf h hpre hc
   have hp0 : propsOf s = [] := List.isEmpty_iff.mp hp
   have hpf : p.flowLevel = 0 := by rw [L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel s p _ hpre, hf]

@@ -147,7 +147,7 @@ private lemma keyA : TImplicitKey v0 v1 [] :=
   .yamlKey v0 v1 v1
     (SNsPlainOneLine.mk .blockKey v0 v1 v1
       (SNsPlainFirst.nonIndicator .blockKey 'a' _ 0 nsc_a notInd_a) (.nil _))
-    (.none _)
+    (.none _) (by unfold ImplicitKeySpan; decide)
 
 /-- `|` + empty header + the comment-less line end; the body starts at `v5`. -/
 private lemma header : SCBBlockHeader v4 v5 :=
@@ -218,7 +218,7 @@ private lemma keyAnchoredB : TImplicitKey v12 v16 [Event.defineAnchor "x"] :=
       (.plain 0 .blockKey v15 v16
         (SNsPlainOneLine.mk .blockKey v15 v16 v16
           (SNsPlainFirst.nonIndicator .blockKey 'b' _ 5 nsc_b notInd_b) (.nil _))))
-    (.none _)
+    (.none _) (by unfold ImplicitKeySpan; decide)
 
 private lemma aliasValue (n : Nat) : TBlockNode n .blockOut v17 vEnd [Event.useAlias "x"] :=
   .flowInBlock n .blockOut v17 v18 vEnd vEnd _
@@ -340,7 +340,7 @@ lemma keyAB : TImplicitKey ⟨"ab".toList, 0⟩ ⟨[], 2⟩ [] :=
   .yamlKey _ _ _
     (.mk _ _ _ _ (.nonIndicator _ 'a' ['b'] 0 (by unfold isNsPlainSafe isNsChar; decide) (by decide))
       (.cons _ _ _ (.mk _ _ _ _ (.nil _) (.safe _ 'b' [] 1 (by unfold isNsPlainSafe isNsChar; decide) (by decide) (by decide))) (.nil _)))
-    (.none _)
+    (.none _) (by unfold ImplicitKeySpan; decide)
 
 /-- `key_flowNode` spent: the key `ab` is a `flow-out` node with the same trace, at an
 indentation the key context does not carry. -/
@@ -366,14 +366,14 @@ private lemma safeKey (ch : Char) (h : isNsChar ch := by unfold isNsChar; decide
 
 /-- `a:b`, the key `a`: it ends at the `:`. -/
 lemma keyShort : TImplicitKey k0 k1 [] :=
-  .yamlKey _ _ _ (.mk _ _ _ _ (.nonIndicator _ 'a' _ 0 (safeKey 'a') (by decide)) (.nil _)) (.none _)
+  .yamlKey _ _ _ (.mk _ _ _ _ (.nonIndicator _ 'a' _ 0 (safeKey 'a') (by decide)) (.nil _)) (.none _) (by unfold ImplicitKeySpan; decide)
 
 /-- `a:b`, the key `a:b`: the `:` in front of `b` is a plain character. -/
 lemma keyLong : TImplicitKey k0 k3 [] :=
   .yamlKey _ _ _ (.mk _ _ _ _ (.nonIndicator _ 'a' _ 0 (safeKey 'a') (by decide))
     (.cons _ _ _ (.mk _ _ _ _ (.nil _) (.colonSafe _ 'a' 'b' [] 1 (safeKey 'b')))
       (.cons _ _ _ (.mk _ _ _ _ (.nil _) (.safe _ 'b' [] 2 (safeKey 'b') (by decide) (by decide)))
-        (.nil _)))) (.none _)
+        (.nil _)))) (.none _) (by unfold ImplicitKeySpan; decide)
 
 /-- Without the blank behind the `:` a key has two ends, so `implicitKey_det`'s `colonAt` is
 needed: at `a:b` the short key's `:` is not one. -/
@@ -395,7 +395,7 @@ private abbrev c1 : SurfPos := ⟨":".toList, 1⟩
 
 /-- `a:`, the key `a` in front of its `:`. -/
 lemma keyColon : TImplicitKey c0 c1 [] :=
-  .yamlKey _ _ _ (.mk _ _ _ _ (.nonIndicator _ 'a' _ 0 (safeKey 'a') (by decide)) (.nil _)) (.none _)
+  .yamlKey _ _ _ (.mk _ _ _ _ (.nonIndicator _ 'a' _ 0 (safeKey 'a') (by decide)) (.nil _)) (.none _) (by unfold ImplicitKeySpan; decide)
 
 /-- `implicitKey_det` spent: every key from the start of `a:` in front of a `:` is `a`. -/
 lemma key_end_of_colon {u : SurfPos} {ev : List Event} (h : TImplicitKey c0 u ev)

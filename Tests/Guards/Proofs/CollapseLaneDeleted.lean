@@ -53,7 +53,7 @@ open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.StreamAccum
 `FlowStackB` has TWO constructors.  A `match` that covers them is total, which
 is what pins the deletion: were `shape` still there, this would not elaborate. -/
 
-example {s0 : ScannerState} {sp_start : SurfPos} {n kc d : Nat} {ks km : Array Bool} {tl : FrameTail}
+example {s0 : ScannerState} {sp_start : SurfPos} {n kc d : Nat} {ks : Array Bool} {km : FlowMask} {tl : FrameTail}
     {a b : SurfPos} (h : FlowStackB sp_start n kc none s0 d ks km tl a b) : True :=
   match h with
   | .nil _ _ => trivial
@@ -65,7 +65,7 @@ example {s0 : ScannerState} {sp_start : SurfPos} {n kc d : Nat} {ks km : Array B
 type is the pin: while the collapse existed this returned a disjunction, and
 every consumer split on it. -/
 
-example {s0 : ScannerState} {sp_start : SurfPos} {n kc d : Nat} {ks km : Array Bool} {tl : FrameTail}
+example {s0 : ScannerState} {sp_start : SurfPos} {n kc d : Nat} {ks : Array Bool} {km : FlowMask} {tl : FrameTail}
     {a b : SurfPos} (h : FlowStackB sp_start n kc none s0 (d + 1) ks km tl a b) :
     FlowOpenStack sp_start n kc none s0 (d + 1) ks km tl a b := h.open_of_succ
 

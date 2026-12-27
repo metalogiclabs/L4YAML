@@ -105,6 +105,7 @@ private def refuses (input : String) : Bool :=
 -- stands under a column-0 opener's own level), `ResumeWidths` names the survivors positionally and `ResumeWidths.lt`
 -- is `ResumeWidths.le`; the rows below restate the faces they mirror — a shape move, no obligation changed.
 example {sc : ScannerState} {kc : Nat} {sp_start sp_br sp_tok sp_key : SurfPos}
+    (h_col : kc = sp_key.col)
     (route : ∀ sp_v, SBlockMapEntry kc sp_key sp_v → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc) sp_start sp_v)
     (head : ∀ sp_end, SFlowContent 0 .flowOut sp_br sp_end →
       ImplicitKeyHead sp_key sp_end ∨ True)
@@ -123,7 +124,7 @@ example {sc : ScannerState} {kc : Nat} {sp_start sp_br sp_tok sp_key : SurfPos}
       ImplicitKeyPack sc sp_start sp_tok ∨ KeyPackPunt sc :=
   -- Item 311: the frame's alternative is the gate's (`PackAltG g`); an ungated frame here.
   flowKeyPack_of_close (fun _ h => h) (g := none)
-    (Or.inl ⟨kc, sp_key, route, head, rfl, Or.inr trivial,
+    (Or.inl ⟨kc, sp_key, route, head, rfl, h_col, Or.inr trivial,
       Or.inl tw99, Or.inl tw108⟩)
     h_kc h_park h_content
 
@@ -131,6 +132,7 @@ example {sc : ScannerState} {kc : Nat} {sp_start sp_br sp_tok sp_key : SurfPos}
 -- accepts what the props arm now builds), spent through `ofValue`'s twin
 -- shape: a fully-paid key is a valid `FlowBaseRoutes`.
 example {s0 : ScannerState} {sp_start sp_br sp_key : SurfPos} {kc : Nat}
+    (h_col : kc = sp_key.col)
     (value : ∀ sp_ne sp_mid, SFlowContent 0 .flowOut sp_br sp_ne →
       SSLComments sp_ne sp_mid → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s0) sp_start sp_mid)
     (route : ∀ sp_v, SBlockMapEntry kc sp_key sp_v → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s0) sp_start sp_v)
@@ -146,7 +148,7 @@ example {s0 : ScannerState} {sp_start sp_br sp_key : SurfPos} {kc : Nat}
       KeyFrames (ExplValueLine (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s0) sp_start nv) ks sp_e) :
     FlowBaseRoutes sp_start 0 sp_br kc none s0 :=
   ⟨fun _ _ => Or.inr trivial, fun _ => value,
-   Or.inl ⟨kc, sp_key, route, head, rfl, Or.inr trivial,
+   Or.inl ⟨kc, sp_key, route, head, rfl, h_col, Or.inr trivial,
      Or.inl tw99, Or.inl tw108⟩,
    Or.inr trivial⟩
 

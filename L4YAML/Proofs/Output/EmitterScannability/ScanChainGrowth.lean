@@ -1040,6 +1040,7 @@ def EmitPairListScansInFlow (pairs : List (YamlValue × YamlValue)) : Prop :=
   ∀ (s : ScannerState) (rest : List Char),
     ScannerSurfCorr s ⟨(emit.emitPairList pairs).toList ++ rest, s.col⟩ →
     s.inFlow = true →
+    s.flowStack.back? = some false →
     s.flowLevel > 0 →
     s.currentIndent < 0 →
     s.col > 0 →
@@ -1081,6 +1082,7 @@ def EmitPairListScansInFlow_strong (pairs : List (YamlValue × YamlValue)) : Pro
   ∀ (s : ScannerState) (rest : List Char),
     ScannerSurfCorr s ⟨(emit.emitPairList pairs).toList ++ rest, s.col⟩ →
     s.inFlow = true →
+    s.flowStack.back? = some false →
     s.flowLevel > 0 →
     s.currentIndent < 0 →
     s.col > 0 →
@@ -1117,15 +1119,15 @@ def EmitPairListScansInFlow_strong (pairs : List (YamlValue × YamlValue)) : Pro
 lemma EmitPairListScansInFlow_strong.toWeak {pairs : List (YamlValue × YamlValue)}
     (h_strong : EmitPairListScansInFlow_strong pairs) :
     EmitPairListScansInFlow pairs := by
-  intro s rest hcorr h_flow h_fl h_indent h_col h_ek h_atol h_endline h_ska h_sk h_sync h_lrv h_dp h_last
+  intro s rest hcorr h_flow h_map h_fl h_indent h_col h_ek h_atol h_endline h_ska h_sk h_sync h_lrv h_dp h_last
   obtain ⟨n, s', h_chain, h_corr', h_fl', h_dp', h_ids', h_ek', h_col', h_inflow',
           h_indent', h_line', h_atol', h_endline', h_stack', h_fmc, _⟩ :=
-    h_strong s rest hcorr h_flow h_fl h_indent h_col h_ek h_atol h_endline h_ska h_sk h_sync h_lrv h_dp h_last
+    h_strong s rest hcorr h_flow h_map h_fl h_indent h_col h_ek h_atol h_endline h_ska h_sk h_sync h_lrv h_dp h_last
   exact ⟨n, s', h_chain, h_corr', h_fl', h_dp', h_ids', h_ek', h_col', h_inflow',
          h_indent', h_line', h_atol', h_endline', h_stack', h_fmc⟩
 
 lemma emitPairList_scans_empty : EmitPairListScansInFlow [] := by
-  intro s rest hcorr h_flow h_fl h_indent h_col h_ek h_atol h_endline _h_ska _h_sk _h_sync _h_lrv h_dp _h_last
+  intro s rest hcorr h_flow h_map h_fl h_indent h_col h_ek h_atol h_endline _h_ska _h_sk _h_sync _h_lrv h_dp _h_last
   have h_eq : (emit.emitPairList ([] : List (YamlValue × YamlValue))).toList ++ rest = rest := by
     simp [emit.emitPairList]
   exact ⟨0, s, .zero, h_eq ▸ hcorr, rfl, rfl, rfl, rfl, h_col, h_flow, h_indent, rfl, h_atol, h_endline, rfl, .zero (Nat.le.refl)⟩
@@ -1148,7 +1150,7 @@ lemma emitPairList_scans_nonempty (pairs : List (YamlValue × YamlValue))
   induction pairs with
   | nil => contradiction
   | cons p tail ih =>
-    intro s rest_chars hcorr h_flow h_fl h_indent h_col h_ek h_atol h_endline h_ska h_sk h_sync h_lrv h_dp h_last
+    intro s rest_chars hcorr h_flow h_map h_fl h_indent h_col h_ek h_atol h_endline h_ska h_sk h_sync h_lrv h_dp h_last
     match tail, ih with
     | [], _ =>
       -- ══ Singleton [(k,v)]: emitPairList [(k,v)] = emit k ++ ": " ++ emit v ══
@@ -1195,6 +1197,7 @@ lemma emitPairList_scans_nonempty (pairs : List (YamlValue × YamlValue))
         rw [h_sk_id]
         exact scanValueValidate_ok_of_flow_allTokensOnLine s₁ h_flow₁
           (by rw [h_ek₁]; exact h_ek) h_entry₁ h_endline₁
+          (by simp [ScannerState.isInFlowSequence, h_fmc₁.flowStack_eq rfl h_fl₁, h_map])
           (flowGluedCollectionValue_false_of_corr_colon_blank s₁ _ h_corr₁)
       -- Step 3: Scan ':' via scanNextToken_flow_value
       obtain ⟨s₂, h_snt₂, h_corr₂, h_fl₂, h_dp₂, h_ids₂, h_col₂,
@@ -1343,6 +1346,7 @@ lemma emitPairList_scans_nonempty (pairs : List (YamlValue × YamlValue))
         rw [h_sk_id]
         exact scanValueValidate_ok_of_flow_allTokensOnLine s₁ h_flow₁
           (by rw [h_ek₁]; exact h_ek) h_entry₁ h_endline₁
+          (by simp [ScannerState.isInFlowSequence, h_fmc₁.flowStack_eq rfl h_fl₁, h_map])
           (flowGluedCollectionValue_false_of_corr_colon_blank s₁ _ h_corr₁)
       -- Step 3: Scan ':' via scanNextToken_flow_value
       obtain ⟨s₂, h_snt₂, h_corr₂, h_fl₂, h_dp₂, h_ids₂, h_col₂,
@@ -1363,8 +1367,8 @@ lemma emitPairList_scans_nonempty (pairs : List (YamlValue × YamlValue))
             [',',  ' '] ++ (emit.emitPairList (p' :: ps)).toList ++ rest_chars)) := by
           congr 1; rw [h_first_v]; simp only [List.cons_append, List.append_assoc]
         exact h_eq_chars ▸ h_corr₂
-      obtain ⟨s₃, h_corr₃, h_flow₃, h_fl₃, h_indent₃, h_col₃, h_dp₃, h_ids₃, h_ek₃, _h_line₃, h_pp_eq, h_atol_transfer₃, h_endline_transfer₃, h_stack_pp₃, h_toks_pp₃, _, _⟩ :=
-        scanNextToken_preprocess_flow_ws1 s₂ c_v
+      obtain ⟨s₃, h_corr₃, h_flow₃, h_fl₃, h_indent₃, h_col₃, h_dp₃, h_ids₃, h_ek₃, _h_line₃, h_pp_eq, h_atol_transfer₃, h_endline_transfer₃, h_stack_pp₃, h_toks_pp₃, _, _, h_kind₃⟩ :=
+        scanNextToken_preprocess_flow_ws1_stack s₂ c_v
           (rest_v ++ [',',  ' '] ++ (emit.emitPairList (p' :: ps)).toList ++ rest_chars)
           h_corr₂_ws h_flow₂ h_nws_v h_nlb_v h_nc_v h_indent₂
       have h_corr₃' : ScannerSurfCorr s₃
@@ -1465,8 +1469,8 @@ lemma emitPairList_scans_nonempty (pairs : List (YamlValue × YamlValue))
       have h_sc_indent : s_c.currentIndent < 0 := by
         unfold ScannerState.currentIndent; rw [h_ids_c]; exact h_indent_v
       obtain ⟨s_pp, h_corr_pp, h_flow_pp, h_fl_pp, h_indent_pp, h_col_pp,
-              h_dp_pp, h_ids_pp, h_ek_pp, _h_line_pp, h_pp_eq_r, h_atol_transfer_pp, h_endline_transfer_pp, h_stack_pp, h_toks_pp, h_sk_rec_pp, h_ska_rec_pp⟩ :=
-        scanNextToken_preprocess_flow_ws1 s_c c_p (rest_p ++ rest_chars) h_corr_c_ws
+              h_dp_pp, h_ids_pp, h_ek_pp, _h_line_pp, h_pp_eq_r, h_atol_transfer_pp, h_endline_transfer_pp, h_stack_pp, h_toks_pp, h_sk_rec_pp, h_ska_rec_pp, h_kind_pp⟩ :=
+        scanNextToken_preprocess_flow_ws1_stack s_c c_p (rest_p ++ rest_chars) h_corr_c_ws
           h_sc_flow h_nws_p h_nlb_p h_nc_p h_sc_indent
       have h_corr_pp' : ScannerSurfCorr s_pp
           ⟨(emit.emitPairList (p' :: ps)).toList ++ rest_chars, s_pp.col⟩ := by
@@ -1496,6 +1500,10 @@ lemma emitPairList_scans_nonempty (pairs : List (YamlValue × YamlValue))
               h_ek_end, h_col_end, h_flow_end, h_indent_end, h_line_end, h_atol_end, h_endline_end, h_stack_end, h_fmc_r⟩ :=
         h_ih_list s_pp rest_chars h_corr_pp'
           h_flow_pp
+          (by
+            have ec := (FlowMonoChain.single (fl₀ := s_v.flowLevel) h_snt_c (by omega) (by omega)).flowStack_eq rfl h_fl_c
+            have ev := (FlowMonoChain.single (fl₀ := s₁.flowLevel) h_snt₂ (by omega) (by omega)).flowStack_eq rfl h_fl₂
+            rw [h_kind_pp, ec, h_fmc_v.flowStack_eq rfl h_fl_v, h_kind₃, ev, h_fmc₁.flowStack_eq rfl h_fl₁, h_map])
           (by rw [h_fl_pp, h_fl_c]; rw [h_fl_v, h_fl₃, h_fl₂, h_fl₁]; exact h_fl)
           (by rw [h_indent_pp]; exact h_sc_indent)
           (by rw [h_col_pp]; omega)
@@ -2196,7 +2204,7 @@ lemma emit_scans_in_flow_both (v : YamlValue) {inFlow : Bool} (hg : Grammable v 
         ⟨(emit.emitPairList pairs.toList).toList ++ (['}'] ++ rest), s₁.col⟩ := by
       rw [List.append_assoc] at h_corr₁; exact h_corr₁
     obtain ⟨n₂, s₂, h_chain₂, h_corr₂, h_fl₂, h_dp₂, h_ids₂, h_ek₂, h_col₂, h_s2_inflow, h_s2_indent, _h_line₂, h_atol₂, h_endline₂, h_stack₂, h_fmc₂⟩ :=
-      h_pair_scan s₁ (['}'] ++ rest) h_corr₁_assoc h_s1_inflow (by rw [h_fl₁]; omega) h_s1_indent h_s1_col
+      h_pair_scan s₁ (['}'] ++ rest) h_corr₁_assoc h_s1_inflow (by rw [h_push₁, Array.back?_push]) (by rw [h_fl₁]; omega) h_s1_indent h_s1_col
         h_ek₁
         h_atol₁
         h_endline₁ -- EndLineOnLine s₁ (from flow_open_mapping_nested postcondition)
@@ -2318,7 +2326,7 @@ lemma emit_scans_in_flow_both (v : YamlValue) {inFlow : Bool} (hg : Grammable v 
         ⟨(emit.emitPairList pairs.toList).toList ++ (['}'] ++ rest), s₁.col⟩ := by
       rw [List.append_assoc] at h_corr₁; exact h_corr₁
     obtain ⟨n₂, s₂, h_chain₂, h_corr₂, h_fl₂, h_dp₂, h_ids₂, h_ek₂, h_col₂, h_s2_inflow, h_s2_indent, _h_line₂, h_atol₂, h_endline₂, h_stack₂, h_fmc₂⟩ :=
-      h_pair_scan s₁ (['}'] ++ rest) h_corr₁_assoc h_s1_inflow (by rw [h_fl₁]; omega) h_s1_indent h_s1_col
+      h_pair_scan s₁ (['}'] ++ rest) h_corr₁_assoc h_s1_inflow (by rw [h_push₁, Array.back?_push]) (by rw [h_fl₁]; omega) h_s1_indent h_s1_col
         h_ek₁ h_atol₁ h_endline₁
         h_ska₁n h_sk_poss₁
         (by rw [h_stack_push₁, Array.size_push, h_sync, h_fl₁])
@@ -2599,7 +2607,7 @@ lemma emitPairList_scans_nonempty_keyshape
     (h_all_k_sk : ∀ p ∈ pairs, EmitScansInFlowSavedKey p.1)
     (s : ScannerState) (rest : List Char)
     (hcorr : ScannerSurfCorr s ⟨(emit.emitPairList pairs).toList ++ rest, s.col⟩)
-    (h_flow : s.inFlow = true) (h_fl : s.flowLevel > 0)
+    (h_flow : s.inFlow = true) (h_map : s.flowStack.back? = some false) (h_fl : s.flowLevel > 0)
     (h_indent : s.currentIndent < 0) (h_col : s.col > 0)
     (h_ek : s.explicitKeyLine = none)
     (h_atol : AllTokensOnLine s s.line) (h_endline : EndLineOnLine s)
@@ -2669,6 +2677,7 @@ lemma emitPairList_scans_nonempty_keyshape
       rw [h_sk_id]
       exact scanValueValidate_ok_of_flow_allTokensOnLine s₁ h_flow₁
         (by rw [h_ek₁]; exact h_ek) h_entry₁ h_endline₁
+          (by simp [ScannerState.isInFlowSequence, h_fmc₁.flowStack_eq rfl h_fl₁, h_map])
           (flowGluedCollectionValue_false_of_corr_colon_blank s₁ _ h_corr₁)
     -- Step 2: Scan ':' via the strengthened colon (exposes the `.key` token effect).
     obtain ⟨s₂, h_snt₂, h_corr₂, h_fl₂, h_dp₂, h_ids₂, h_col₂,
@@ -2808,6 +2817,7 @@ lemma emitPairList_scans_nonempty_keyshape
       rw [h_sk_id]
       exact scanValueValidate_ok_of_flow_allTokensOnLine s₁ h_flow₁
         (by rw [h_ek₁]; exact h_ek) h_entry₁ h_endline₁
+          (by simp [ScannerState.isInFlowSequence, h_fmc₁.flowStack_eq rfl h_fl₁, h_map])
           (flowGluedCollectionValue_false_of_corr_colon_blank s₁ _ h_corr₁)
     -- Step 2: Scan ':' via the strengthened colon.
     obtain ⟨s₂, h_snt₂, h_corr₂, h_fl₂, h_dp₂, h_ids₂, h_col₂,
@@ -2829,8 +2839,8 @@ lemma emitPairList_scans_nonempty_keyshape
           [',',  ' '] ++ (emit.emitPairList (p' :: ps)).toList ++ rest)) := by
         congr 1; rw [h_first_v]; simp only [List.cons_append, List.append_assoc]
       exact h_eq_chars ▸ h_corr₂
-    obtain ⟨s₃, h_corr₃, h_flow₃, h_fl₃, h_indent₃, h_col₃, h_dp₃, h_ids₃, h_ek₃, _h_line₃, h_pp_eq, h_atol_transfer₃, h_endline_transfer₃, h_stack_pp₃, h_toks_pp₃, _, _⟩ :=
-      scanNextToken_preprocess_flow_ws1 s₂ c_v
+    obtain ⟨s₃, h_corr₃, h_flow₃, h_fl₃, h_indent₃, h_col₃, h_dp₃, h_ids₃, h_ek₃, _h_line₃, h_pp_eq, h_atol_transfer₃, h_endline_transfer₃, h_stack_pp₃, h_toks_pp₃, _, _, h_kind₃⟩ :=
+      scanNextToken_preprocess_flow_ws1_stack s₂ c_v
         (rest_v ++ [',',  ' '] ++ (emit.emitPairList (p' :: ps)).toList ++ rest)
         h_corr₂_ws h_flow₂ h_nws_v h_nlb_v h_nc_v h_indent₂
     have h_corr₃' : ScannerSurfCorr s₃
@@ -2926,8 +2936,8 @@ lemma emitPairList_scans_nonempty_keyshape
     have h_sc_indent : s_c.currentIndent < 0 := by
       unfold ScannerState.currentIndent; rw [h_ids_c]; exact h_indent_v
     obtain ⟨s_pp, h_corr_pp, h_flow_pp, h_fl_pp, h_indent_pp, h_col_pp,
-            h_dp_pp, h_ids_pp, h_ek_pp, _h_line_pp, h_pp_eq_r, h_atol_transfer_pp, h_endline_transfer_pp, h_stack_pp, h_toks_pp, h_sk_rec_pp, h_ska_rec_pp⟩ :=
-      scanNextToken_preprocess_flow_ws1 s_c c_p (rest_p ++ rest) h_corr_c_ws
+            h_dp_pp, h_ids_pp, h_ek_pp, _h_line_pp, h_pp_eq_r, h_atol_transfer_pp, h_endline_transfer_pp, h_stack_pp, h_toks_pp, h_sk_rec_pp, h_ska_rec_pp, h_kind_pp⟩ :=
+      scanNextToken_preprocess_flow_ws1_stack s_c c_p (rest_p ++ rest) h_corr_c_ws
         h_sc_flow h_nws_p h_nlb_p h_nc_p h_sc_indent
     have h_corr_pp' : ScannerSurfCorr s_pp
         ⟨(emit.emitPairList (p' :: ps)).toList ++ rest, s_pp.col⟩ := by
@@ -2955,6 +2965,10 @@ lemma emitPairList_scans_nonempty_keyshape
             h_ek_end, h_col_end, h_flow_end, h_indent_end, h_line_end, h_atol_end, h_endline_end, h_stack_end, h_fmc_r⟩ :=
       h_tail_list s_pp rest h_corr_pp'
         h_flow_pp
+        (by
+          have ec := (FlowMonoChain.single (fl₀ := s_v.flowLevel) h_snt_c (by omega) (by omega)).flowStack_eq rfl h_fl_c
+          have ev := (FlowMonoChain.single (fl₀ := s₁.flowLevel) h_snt₂ (by omega) (by omega)).flowStack_eq rfl h_fl₂
+          rw [h_kind_pp, ec, h_fmc_v.flowStack_eq rfl h_fl_v, h_kind₃, ev, h_fmc₁.flowStack_eq rfl h_fl₁, h_map])
         (by rw [h_fl_pp, h_fl_c]; rw [h_fl_v, h_fl₃, h_fl₂, h_fl₁]; exact h_fl)
         (by rw [h_indent_pp]; exact h_sc_indent)
         (by rw [h_col_pp]; omega)
@@ -3402,7 +3416,7 @@ lemma emit_scans_in_flow_with_skdr (v : YamlValue) {inFlow : Bool}
         ⟨(emit.emitPairList pairs.toList).toList ++ (['}'] ++ rest), s₁.col⟩ := by
       rw [List.append_assoc] at h_corr₁; exact h_corr₁
     obtain ⟨n₂, s₂, h_chain₂, h_corr₂, h_fl₂, h_dp₂, h_ids₂, h_ek₂, h_col₂, h_s2_inflow, h_s2_indent, _h_line₂, h_atol₂, h_endline₂, h_stack₂, h_fmc₂⟩ :=
-      h_pair_scan s₁ (['}'] ++ rest) h_corr₁_assoc h_s1_inflow (by rw [h_fl₁]; omega) h_s1_indent h_s1_col
+      h_pair_scan s₁ (['}'] ++ rest) h_corr₁_assoc h_s1_inflow (by rw [h_toks_gt₁.2.2.2.1, Array.back?_push]) (by rw [h_fl₁]; omega) h_s1_indent h_s1_col
         h_ek₁ h_atol₁ h_endline₁
         h_toks_gt₁.2.2.2.2.1
         h_sk_poss₁
