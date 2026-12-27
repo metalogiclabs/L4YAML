@@ -41,7 +41,18 @@ lemma documents (input : String) :
       (ps.expect .streamStart "STREAM-START" >>= fun p => parseStreamLoop p #[] .initial ts.size)
     cases ps.expect .streamStart "STREAM-START" with
     | error => rfl
-    | ok p => exact loop p #[] .initial ts.size
+    | ok p =>
+      change project (parseStreamMarkedLoop p #[] .initial ts.size) =
+        parseStreamLoop p #[] .initial ts.size
+      simpa using loop p #[] .initial ts.size
+
+lemma event_acceptance (i : String) :
+    (streamToEvents i).isOk = (parseYamlRaw i).isOk := by
+  rw [← documents]
+  unfold streamToEvents
+  cases parseYamlRawMarked i <;> rfl
+
+#print axioms event_acceptance
 
 #print axioms documents
 end MathGraphAudit

@@ -93,6 +93,8 @@ jobs:
             match=0; cmp -s "$d/test.event" raw/"$label".out && match=1
             echo "EXPORT $label $err $a $b $same $match"
           done < <(find reference -name in.yaml | sort) > export.log
+          test "$(wc -l < export.log)" = 402
+          awk '$3!=$4 || $4!=$5 || !$6 || (!$3 && !$7) {bad++} END{print "bad",bad+0;exit (bad>0)}' export.log
           cat export.log
           wc -l export.log
           awk '$3!=$4 || $4!=$5 || !$6 || (!$3 && !$7)' export.log | sed -n '1,80p'
@@ -102,6 +104,8 @@ jobs:
               test -f "$y" || continue
               d=$(dirname "$y")
               label=${d#reference/}; label=${label//\//-}
+              suffix=${id#*-}
+              if [ "$label" != "$key" ] && [ "$label" != "$key-$(printf '%02d' "$suffix")" ]; then continue; fi
               echo "COMPARE $id $label"
               diff -u "corpus/$id.in" "$y" || test $? = 1
               diff -u "corpus/$id.ref" "corpus/$id.out" || test $? = 1
