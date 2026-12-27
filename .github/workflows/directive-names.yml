@@ -1,0 +1,30 @@
+name: Independent directive name controls
+on:
+  push:
+    branches: [test/directive-names]
+permissions:
+  contents: read
+jobs:
+  names:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl --retry 4 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check both native parsers against code point ranges
+        run: |
+          lake build +L4YAML.Parser.IndexedComposition +L4YAML.Parser.Composition
+          lake env lean -DautoImplicit=false --run checks/Names.lean
+      - name: Confirm that removing only the two empty-name refusals breaks these controls
+        run: |
+          set -euo pipefail
+          sed -i '/else if name == "" then/,+2d' L4YAML/Scanner/{Document,IndexedDispatch}.lean
+          git diff --stat
+          lake build +L4YAML.Parser.IndexedComposition +L4YAML.Parser.Composition
+          if lake env lean -DautoImplicit=false --run checks/Names.lean >negative.log 2>&1; then exit 1; fi
+          grep -F 'U+ decimal 32, legacy true, indexed true, expected false' negative.log
+          grep -F 'single-character directive names 810, discrepancies' negative.log
