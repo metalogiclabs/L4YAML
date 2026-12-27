@@ -377,7 +377,7 @@ def propertyScanFollowerOk (r : Except ScanError ScannerState) : Bool :=
   | .ok s' => propertyFollowerOk s' || verbatimKeyColonOk s'
   | .error _ => true
 
-/-- §5.6 [39]: the tag a property scan just emitted has no malformed `%` escape
+/-- [99] Check shorthand suffix presence and [39] reject malformed `%` escape
     (`uriEscapesOk` on its suffix or verbatim URI); vacuous on a failed scan. -/
 @[yaml_spec "5.6" 39 "ns-uri-char"]
 def propertyScanEscapesOk (r : Except ScanError ScannerState) : Bool :=
@@ -396,8 +396,14 @@ def propertyScanOk (r : Except ScanError ScannerState) : Bool :=
 /-- The error of a refused `!` arm, off the scan result `r`: `malformedUriEscape` when the tag's
     escapes are the cause. -/
 def propertyScanErr (c : Char) (s : ScannerState) (r : Except ScanError ScannerState) : ScanError :=
-  if propertyScanEscapesOk r then .invalidNodeProperties c s.line s.col
-  else .malformedUriEscape s.line s.col
+  -- Missing shorthand suffixes are node-property errors, not URI escapes.
+  let badEscape : Bool := match r with
+    | .ok st => match (st.tokens.back?.map (·.val) : Option YamlToken) with
+      | some (.tag _ suffix) => !uriEscapesOk suffix.toList
+      | _ => false
+    | .error _ => false
+  if badEscape then .malformedUriEscape s.line s.col
+  else .invalidNodeProperties c s.line s.col
 
 /-- Where an anchor or alias name ends, without emitting anything: the same
     `collectAnchorNameLoop` walk `scanAnchorOrAlias` runs, so the follower this

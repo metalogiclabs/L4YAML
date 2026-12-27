@@ -70,6 +70,10 @@ for nl in ["\n","\r","\r\n"]:
 for tail in [""," "," x"," #comment","\nx"]:
     check(99,"!!str"+tail,"!!"+tail)
 check(100,"!", "!!")
+for n in (1023, 1024, 1025):
+    for i,key in [(154,"a"*n),(155,"\""+("a"*(n-2))+"\"")]:
+        cases.append((i,"["+key+": b]",n<=1024))
+        cases.append((193,key+": b",n<=1024))
 assert {i for i,_,_ in cases}==set(range(1,212))
 def write(rows):
     Path('probes.txt').write_text(''.join(f'{i} {int(ok)} '+ ' '.join(map(str,map(ord,s)))+'\n' for i,s,ok in rows))

@@ -1,3 +1,4 @@
+import GrammarTagLexical
 import L4YAML.Proofs.Production.Acceptance.Properties
 import GrammarStreamClosure
 open L4YAML.Proofs.ScalarCoupling
@@ -52,147 +53,12 @@ lemma accepted {q r : SurfPos} (h : SCNsTagProperty q r) (ht : TagStop r) : TagO
     refine .primary _ _ _ _ h1 h2 h3 (maximum_char hm) ?_ he
     intro hl; cases rest <;> cases hl; exact not_tag_lt (gplus_head hg)
 
-lemma same_run {a b run : List Char} (h : UriEscapes a b) (he : a=run++b) : uriEscapesOk run=true := by
-  obtain ⟨cs,hc,hok⟩ := h
-  have := List.append_cancel_right (hc.symm.trans he)
-  rwa [←this]
-
-lemma suffix_ok {s t : ScannerState} {q r : SurfPos} {acc out : String} {fuel : Nat}
-    (hc : ScannerSurfCorr s q) (he : collectTagSuffixLoop s acc fuel=(out,t))
-    (ht : ScannerSurfCorr t r) (hx : UriEscapes (acc.toList ++ q.chars) r.chars) :
-    uriEscapesOk out.toList=true := by
-  obtain ⟨a,L,ha,hl,hout⟩ := collectTagSuffixLoop_run fuel s q acc hc
-  rw [he] at ha hout
-  obtain rfl := ScannerSurfCorr_unique ht ha
-  apply same_run hx
-  change out.toList=_ at hout
-  rw [hout,hl,List.append_assoc]
-
-/-- Strengthen Acceptance.scanTag_accepts with exact preservation of the original escaped run. -/
-lemma paid (sc : ScannerState) {sp sp' : SurfPos}
-    (hcorr : ScannerSurfCorr sc sp) (hder : TagOk sp sp') :
-    ∃ s' handle suffix, scanTag sc = .ok s' ∧ ScannerSurfCorr s' sp' ∧
-      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .tag handle suffix } ∧ uriEscapesOk suffix.toList=true := by
-  cases hder with
-  | verbatim rest col s₁ s₂ s' hlt huri hgt hx =>
-    have hadv₁ := advance_corr hcorr (by decide) (by decide)
-    cases hlt with
-    | mk rest₂ _ =>
-      have hpk₁ := (peek_of_corr hadv₁).1
-      have hadv₂ := advance_corr hadv₁ (by decide) (by decide)
-      have hfuel := fuel_of_corr hadv₂
-      have hlt := GPlus_length_lt huri
-      obtain ⟨sc', uri', heq, hcorr', hk, hlen⟩ :=
-        collectVerbatimTagLoop_accepts (GPlus_toGStar huri) hgt sc.advance.advance ""
-          (sc.currentPos.offset + sc.advance.inputEnd - sc.advance.advance.offset) hadv₂
-          (by have := (keeps_advance sc).2.1; have := (keeps_advance sc.advance).2.1; omega)
-      have hne : uri'.isEmpty = false := by
-        dsimp only at hlen hlt
-        simp only [String.length_empty, Nat.zero_add] at hlen
-        cases hn : uri'.isEmpty
-        · rfl
-        · have : uri'.length = 0 := by simpa [String.isEmpty_iff] using hn
-          omega
-      have hc := corr_of_emitAt sc.currentPos (YamlToken.tag "" uri') hcorr'
-      refine ⟨{ sc'.emitAt sc.currentPos (YamlToken.tag "" uri') with
-          simpleKeyAllowed := false }, "", uri', ?_,
-        ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩, ?_, ?_⟩
-      · simp [scanTag, hpk₁, scanVerbatimTag, heq, hne, Functor.map, Except.map]
-      · simp [ScannerState.emitAt, (((keeps_advance sc).trans (keeps_advance sc.advance)).trans hk).1]
-      · obtain ⟨a,L,ha,hout,hl⟩ := collectVerbatimTagLoop_run (sc.currentPos.offset + sc.advance.inputEnd - sc.advance.advance.offset) _ _ "" hadv₂
-        rw [heq] at ha hout hl
-        obtain rfl := ScannerSurfCorr_unique hcorr' ha
-        have he := hl rfl
-        cases hgt
-        apply same_run hx
-        simp only [String.toList_empty,List.nil_append] at hout
-        rw [hout]; exact he
-  | secondary srest col s' hsuf hmax hx =>
-    have hadv₁ := advance_corr hcorr (by decide) (by decide)
-    have hpk₁ := (peek_of_corr hadv₁).1
-    have hadv₂ := advance_corr hadv₁ (by decide) (by decide)
-    have hfuel := fuel_of_corr hadv₂
-    obtain ⟨sc', suf', heq, hcorr', hk⟩ :=
-      collectTagSuffixLoop_accepts hsuf hmax sc.advance.advance ""
-        (sc.currentPos.offset + sc.advance.inputEnd - sc.advance.advance.offset) hadv₂
-        (by have := (keeps_advance sc).2.1; have := (keeps_advance sc.advance).2.1
-            dsimp only at hfuel ⊢; omega)
-    have hc := corr_of_emitAt sc.currentPos (YamlToken.tag "!!" suf') hcorr'
-    refine ⟨{ sc'.emitAt sc.currentPos (YamlToken.tag "!!" suf') with
-        simpleKeyAllowed := false }, "!!", suf', ?_,
-      ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩, ?_, ?_⟩
-    · simp [scanTag, hpk₁, scanSecondaryTag, heq]
-    · simp [ScannerState.emitAt, (((keeps_advance sc).trans (keeps_advance sc.advance)).trans hk).1]
-    · exact suffix_ok hadv₂ heq hcorr' hx
-  | named rest col s₁ s₂ s' hhand hbang hsuf hmax hx =>
-    have hadv₁ := advance_corr hcorr (by decide) (by decide)
-    have hfuel := fuel_of_corr hadv₁
-    obtain ⟨sc₁, chars', heq₁, hcorr₁, hk₁⟩ :=
-      collectTagHandleLoop_accepts_bang (GPlus_toGStar hhand) hbang sc.advance ""
-        (sc.inputEnd - sc.advance.offset) hadv₁ (by have := (keeps_advance sc).2.1; omega)
-    have hfuel₂ := fuel_of_corr hcorr₁
-    have hie₁ : sc₁.inputEnd = sc.inputEnd := by
-      have h1 := hk₁.2.1; have h2 := (keeps_advance sc).2.1; omega
-    obtain ⟨sc₂, suf', heq₂, hcorr₂, hk₂⟩ :=
-      collectTagSuffixLoop_accepts hsuf hmax sc₁ "" (sc.inputEnd - sc₁.offset) hcorr₁ (by omega)
-    have hpk₁ : ∃ c, sc.advance.peek? = some c ∧ c ≠ '<' ∧ c ≠ '!' := by
-      cases hhand with
-      | mk _ _ hstep _ =>
-        cases hstep with
-        | mk c _ _ hc => exact ⟨c, (peek_of_corr hadv₁).1, wordChar_ne_lt_bang hc⟩
-    obtain ⟨c, hpk₁, hne₁, hne₂⟩ := hpk₁
-    have hc := corr_of_emitAt sc.currentPos (YamlToken.tag ("!" ++ chars' ++ "!") suf') hcorr₂
-    refine ⟨{ sc₂.emitAt sc.currentPos (YamlToken.tag ("!" ++ chars' ++ "!") suf') with
-        simpleKeyAllowed := false }, "!" ++ chars' ++ "!", suf', ?_,
-      ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩, ?_, ?_⟩
-    · simp [scanTag, hpk₁, hne₁, hne₂, scanNamedTag, heq₁, heq₂]
-    · simp [ScannerState.emitAt, (((keeps_advance sc).trans hk₁).trans hk₂).1]
-    · exact suffix_ok hcorr₁ heq₂ hcorr₂ hx
-  | primary rest col s₁ s' hhand hmax hsuf hmax₂ hlt hx =>
-    have hadv₁ := advance_corr hcorr (by decide) (by decide)
-    have hfuel := fuel_of_corr hadv₁
-    obtain ⟨sc₁, chars', heq₁, hcorr₁, hk₁⟩ :=
-      collectTagHandleLoop_accepts_open hhand hmax sc.advance ""
-        (sc.inputEnd - sc.advance.offset) hadv₁ (by have := (keeps_advance sc).2.1; omega)
-    have hfuel₂ := fuel_of_corr hcorr₁
-    have hie₁ : sc₁.inputEnd = sc.inputEnd := by
-      have h1 := hk₁.2.1; have h2 := (keeps_advance sc).2.1; omega
-    obtain ⟨sc₂, suf', heq₂, hcorr₂, hk₂⟩ :=
-      collectTagSuffixLoop_accepts hsuf hmax₂ sc₁ chars' (sc.inputEnd - sc₁.offset) hcorr₁ (by omega)
-    have hc := corr_of_emitAt sc.currentPos (YamlToken.tag "!" suf') hcorr₂
-    refine ⟨{ sc₂.emitAt sc.currentPos (YamlToken.tag "!" suf') with
-        simpleKeyAllowed := false }, "!", suf', ?_,
-      ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩, ?_, ?_⟩
-    · cases rest with
-      | nil =>
-        have hpk₁ := peek_none_of_corr hadv₁
-        simp [scanTag, hpk₁, scanNamedTag, heq₁, heq₂]
-      | cons c tl =>
-        have hpk₁ := (peek_of_corr hadv₁).1
-        have hne₁ : c ≠ '<' := by intro e; subst e; exact hlt rfl
-        have hne₂ : c ≠ '!' := by
-          cases hhand with
-          | nil _ => exact (hmax c rfl).2
-          | cons _ _ _ hstep _ =>
-            cases hstep with
-            | mk _ _ _ hc => exact (wordChar_ne_lt_bang hc).2
-        simp [scanTag, hpk₁, hne₁, hne₂, scanNamedTag, heq₁, heq₂]
-    · simp [ScannerState.emitAt, (((keeps_advance sc).trans hk₁).trans hk₂).1]
-
-
-    · obtain ⟨a,L,ha,hout,hl⟩ := collectTagHandleLoop_run (sc.inputEnd-sc.advance.offset) _ _ "" hadv₁
-      rw [heq₁] at ha hout hl
-      obtain rfl := ScannerSurfCorr_unique hcorr₁ ha
-      have he := hl rfl
-      apply suffix_ok hcorr₁ heq₂ hcorr₂
-      simp only [String.toList_empty,List.nil_append] at hout
-      rw [hout,←he]; exact hx
-
 theorem good {s : ScannerState} {q r : SurfPos} (hc : ScannerSurfCorr s q)
     (h : SCNsTagProperty q r) (ht : TagStop r) :
     (∃ t, scanTag s=.ok t) ∧ propertyScanEscapesOk (scanTag s)=true := by
-  obtain ⟨t,handle,suffix,he,_,htok,hesc⟩ := paid s hc (accepted h ht)
-  exact ⟨⟨_,he⟩,by simp [propertyScanEscapesOk,he,htok,hesc]⟩
+  have ok := accepted h ht
+  obtain ⟨t, _, _, he, _, _⟩ := scanTag_accepts s hc ok
+  exact ⟨⟨t, he⟩, GrammarTagLexical.native_tag_escapes_ok s hc ok⟩
 
 #print axioms good
 end L4YAML.Tests.Guards.StreamTag

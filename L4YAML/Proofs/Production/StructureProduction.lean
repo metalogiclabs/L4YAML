@@ -865,7 +865,7 @@ lemma scanTag_secondary_prod (sc : ScannerState) (sp : SurfPos)
       dsimp only [] at *; omega
     rw [hcol_bridge] at h_gstar
     obtain rfl : sp'' = sp' := ScannerSurfCorr_unique hcorr_run hcorr_sfx
-    have h_run : ShorthandSuffix srest sp''.chars := ⟨L, hL, by simpa [tagPayloadOk, hrun, String.length_append, show "!!".length = 2 by decide, show "!".length = 1 by decide, show ∀ n : Nat, 1 < 1 + n + 1 by omega] using h_esc⟩
+    have h_run : ShorthandSuffix srest sp''.chars := ⟨L, hL, by simpa [tagPayloadOk, hrun, show "!!".length = 2 by decide] using h_esc⟩
     refine ⟨sp'', SCNsTagProperty.secondary srest sc.col sp'' h_gstar h_gnot h_run, ?_⟩
     exact ⟨hcorr_sfx.chars_from, hcorr_sfx.col_eq, hcorr_sfx.end_eq, hcorr_sfx.input_prefix, hcorr_sfx.indent_cols_nonneg, hcorr_sfx.line_col⟩
   · -- fallthrough: contradicts hpeek2
@@ -939,7 +939,7 @@ lemma scanNamedTag_prod (sc : ScannerState) (rest : List Char) (col : Nat)
         collectTagSuffixLoop_run (inputEnd - (collectTagHandleLoop sc "" (inputEnd - sc.offset)).snd.snd.offset)
           _ sp_hdl "" hcorr_hdl
       obtain rfl : sp'' = sp' := ScannerSurfCorr_unique hcorr_run hcorr_sfx
-      have h_run : ShorthandSuffix sp_hdl.chars sp''.chars := ⟨L, hL, by simpa [tagPayloadOk, hrun, String.length_append, show "!!".length = 2 by decide, show "!".length = 1 by decide, show ∀ n : Nat, 1 < 1 + n + 1 by omega] using h_esc⟩
+      have h_run : ShorthandSuffix sp_hdl.chars sp''.chars := ⟨L, hL, by simpa [tagPayloadOk, hrun, String.length_append, show "!".length = 1 by decide, show ∀ n : Nat, 1 < 1 + n + 1 by omega] using h_esc⟩
       exact ⟨sp'', SCNsTagProperty.named rest col sp_mid sp_hdl sp'' h_gplus h_glit h_gstar_tag h_gnot h_run,
              corr_of_emitAt _ _ hcorr_sfx⟩
   · -- foundBang = false → primary/non-specific tag
@@ -1049,7 +1049,7 @@ lemma scanTag_nonSecondary_prod (sc : ScannerState) (sp : SurfPos)
               obtain rfl : sp'' = sp' := ScannerSurfCorr_unique hcorr_run hcorr_uri
               have h_mid : sp_mid.chars = '>' :: sp''.chars := by cases h_glit; rfl
               have h_run : UriEscapes rest2 sp_mid.chars :=
-                ⟨L, by rw [h_mid]; exact hL (by simpa using h_fc_true), by simpa [tagPayloadOk, hrun, String.length_append, show "!!".length = 2 by decide, show "!".length = 1 by decide, show ∀ n : Nat, 1 < 1 + n + 1 by omega] using h_esc⟩
+                ⟨L, by rw [h_mid]; exact hL (by simpa using h_fc_true), by simpa [tagPayloadOk, hrun] using h_esc⟩
               exact ⟨sp'',
                      SCNsTagProperty.verbatim ('<' :: rest2) sc.col
                        ⟨rest2, sc.col + 2⟩ sp_mid sp''

@@ -5,6 +5,32 @@ on:
 permissions:
   contents: read
 jobs:
+  control:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 006e10606cf6924ac9ca74a804abb54efaf66ef7
+          path: control
+          persist-credentials: false
+          submodules: true
+      - name: Verify the probes detect both defects on the original parsers
+        working-directory: control
+        run: |
+          set -euo pipefail
+          curl --retry 4 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake build +L4YAML.Parser.Composition +L4YAML.Parser.IndexedComposition
+          python3 ../checks/production_cases.py
+          if lake env lean --run ../checks/ProductionAudit.lean > before.log 2>&1; then exit 1; fi
+          grep -Fx 'probes=754' before.log
+          grep -F '219 mismatches' before.log
+          test "$(grep -c 'expected=0 legacy=true indexed=true' before.log)" = 44
+          test "$(grep -c 'expected=0 legacy=false indexed=true' before.log)" = 175
+          echo 'Confirmed 44 joint and 175 indexed-only mismatches'
   replay:
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -84,7 +110,8 @@ jobs:
           set -euo pipefail
           python3 checks/production_cases.py
           lake env lean -DautoImplicit=false checks/ProductionProof.lean
-          lake env lean --run checks/ProductionAudit.lean
+          lake env lean --run checks/ProductionAudit.lean | tee production.log
+          grep -Fx "probes=754" production.log
       - name: Check the scanner tally
         run: lake build Tests.Guards.Proofs.NarrowingWorthCensus
       - name: Recheck indexed scanner preservation and surface witnesses

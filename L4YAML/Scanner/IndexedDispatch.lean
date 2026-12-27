@@ -1415,7 +1415,7 @@ def propertyScanFollowerOkIx {input : String}
   | .ok s' => propertyFollowerOkIx s'.cursor || verbatimKeyColonOkIx s'
   | .error _ => true
 
-/-- §5.6 [39]: the tag a property scan just emitted has no malformed `%` escape.
+/-- [99] Check shorthand suffix presence and [39] reject malformed `%` escape.
     (Twin of `L4YAML.Scanner.propertyScanEscapesOk`.) -/
 def propertyScanEscapesOkIx {input : String}
     (r : Except ScanError (ScannerStateIx input)) : Bool :=
@@ -1433,9 +1433,14 @@ def propertyScanOkIx {input : String} (r : Except ScanError (ScannerStateIx inpu
 /-- The error of a refused `!` arm.  (Twin of `L4YAML.Scanner.propertyScanErr`.) -/
 def propertyScanErrIx {input : String} (c : Char) (s : ScannerStateIx input)
     (r : Except ScanError (ScannerStateIx input)) : ScanError :=
-  if propertyScanEscapesOkIx r then
-    .invalidNodeProperties c s.cursor.pos.line s.cursor.pos.col
-  else .malformedUriEscape s.cursor.pos.line s.cursor.pos.col
+  -- Missing shorthand suffixes are node-property errors, not URI escapes.
+  let badEscape : Bool := match r with
+    | .ok st => match (st.tokens.tokens.back?.map (·.token) : Option YamlToken) with
+      | some (.tag _ suffix) => !uriEscapesOk suffix.toList
+      | _ => false
+    | .error _ => false
+  if badEscape then .malformedUriEscape s.cursor.pos.line s.cursor.pos.col
+  else .invalidNodeProperties c s.cursor.pos.line s.cursor.pos.col
 
 /-- Where an anchor or alias name ends, without emitting anything — the same
     `collectAnchorNameLoopIx` walk `scanAnchorOrAliasIx` runs.  (Twin of
