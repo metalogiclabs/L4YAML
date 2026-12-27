@@ -5445,7 +5445,7 @@ inductive InteriorGap (sc : ScannerState) (tl : FrameTail) (sp_flow sp_scan : Su
       (h_q : tl = .question → jsonKeyOfLast sc.tokens = false)
       (h_some : ha = true ∨ ht = true)
       (h_key : tl = .sep → sc.explicitKeyLine = none ∧ sc.simpleKey.possible = true ∧
-        sc.simpleKeyAllowed = false ∧ KeyAt sc.input sc.simpleKey sp_p) :
+        sc.simpleKeyAllowed = false ∧ sc.simpleKey.pos.col = sp_p.col ∧ KeyAt sc.input sc.simpleKey sp_p) :
       InteriorGap sc tl sp_flow sp_scan
 
 /-- After a step that emitted exactly one real, non-property token — every flow
@@ -7437,7 +7437,7 @@ inductive GapRead (sc : ScannerState) (sp_flow sp_scan : SurfPos) : SurfPos → 
       (h_run : ∀ m, PropsRun m (inFlowCtx .flowOut) ha ht sp_p sp_scan ∨ ¬ (m ≤ minContentIndentOf sc))
       (h_some : ha = true ∨ ht = true) (h_held : trailingPropertyRun sc.tokens ≠ [])
       (h_key : tailOf sc.tokens = .sep → sc.explicitKeyLine = none ∧ sc.simpleKey.possible = true ∧
-        sc.simpleKeyAllowed = false ∧ KeyAt sc.input sc.simpleKey sp_p) :
+        sc.simpleKeyAllowed = false ∧ sc.simpleKey.pos.col = sp_p.col ∧ KeyAt sc.input sc.simpleKey sp_p) :
       GapRead sc sp_flow sp_scan sp_scan
 
 /-- The arm `accum_step_flow` took and the surface witnesses it spent.  Rule 8: the constructor is the
@@ -32787,6 +32787,47 @@ lemma colonLine_of_scanValue {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_k
   rw [hline]
   exact (hcorr_ad.line_col pre' (by rw [h_in]; exact hpre')).2.2.2.1
 
+open StreamWidth.Property in
+lemma propertyWidth_of_scanValue {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_k sp_prep : SurfPos}
+    (h_flow : 0 < sc.flowLevel) (hseq : sc.flowStack.back? = some true)
+    (h_key : KeyLive sc sp_k)
+    (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_ad_def : (if s_prep.allowDirectives = true then
+        { s_prep with allowDirectives := false, documentEverStarted := true }
+      else s_prep) = s_ad)
+    (hcorr_ad : ScannerSurfCorr s_ad sp_prep)
+    (h_ad_fl : 0 < s_ad.flowLevel) (h_ad_ks : s_ad.flowStack = sc.flowStack)
+    (hsv : scanValue s_ad = .ok s') :
+    ∀ {n : Nat} {ha ht : Bool} {b t : SurfPos},
+    sc.simpleKey.pos.col = sp_k.col →
+    PropsRun n (inFlowCtx .flowOut) ha ht sp_k b →
+    GOpt (SSeparate n (inFlowCtx .flowOut)) b sp_prep →
+    GLit ':' sp_prep t → ImplicitKeySpan sp_k sp_prep := by
+  intro n ha ht b t saved run gap lit
+  have ln := colonLine_of_scanValue h_flow hseq h_key h_preprocess h_ad_def hcorr_ad h_ad_fl h_ad_ks hsv
+  obtain ⟨h_ek, h_poss, h_al, h_at⟩ := h_key
+  obtain ⟨s_skip, hsk, hsave⟩ := preprocess_inFlow_elim h_flow h_preprocess
+  have h_al_skip : s_skip.simpleKeyAllowed = false :=
+    (skipToContent_preserves_simpleKeyAllowed_inFlow sc s_skip h_flow hsk).trans h_al
+  have h_id : saveSimpleKey s_skip = s_skip := saveSimpleKey_id_of_not_allowed h_al_skip
+  have h_sk_skip : s_skip.simpleKey = sc.simpleKey :=
+    ScannerCorrectness.skipToContent_preserves_simpleKey sc s_skip hsk
+  have h_ad_sk : s_ad.simpleKey = s_prep.simpleKey := by rw [← h_ad_def]; split <;> rfl
+  have h_ad_in : s_ad.input = s_prep.input := by rw [← h_ad_def]; split <;> rfl
+  have h_ad_ek : s_ad.explicitKeyLine = s_prep.explicitKeyLine := by
+    rw [← h_ad_def]; split <;> rfl
+  have h_sk : s_ad.simpleKey = sc.simpleKey := by rw [h_ad_sk, hsave, h_id, h_sk_skip]
+  have h_in : s_ad.input = sc.input := by rw [h_ad_in, preprocess_input h_preprocess]
+  have route : Path sp_k b := by
+    cases run with
+    | anchor _ _ h => exact path (anchor h)
+    | tag _ _ h => exact path (tag h)
+    | anchorThenTag _ _ _ _ x y z => exact ((path (anchor x)).join (StreamWidth.Property.gap y)).join (path (tag z))
+    | tagThenAnchor _ _ _ _ x y z => exact ((path (tag x)).join (StreamWidth.Property.gap y)).join (path (anchor z))
+  exact width (route.join (optGap gap)) lit h_at saved ln.2 hcorr_ad h_sk h_poss
+    (by rw [h_ad_ek]; exact ExplicitKeyCoupling.preprocess_explicitKeyLine_none _ _ _ h_preprocess h_ek)
+    (by simp [ScannerState.isInFlowSequence, h_ad_fl, h_ad_ks, hseq]) hsv
+
 lemma accum_step_block (sc : ScannerState) [hComplete : StreamContinuation.CanStep sc]
     (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos)
     (s_prep s' : ScannerState) (c : Char)
@@ -33346,7 +33387,13 @@ lemma accum_step_block (sc : ScannerState) [hComplete : StreamContinuation.CanSt
                       · rcases h_lead_at nn with h_lead0' | h_nofloor
                         · exact .open _ _ _ _ sp_block sp_tok
                             (h_fos.receiveColonPropsSep h_tl_case h_lead_p' h_run_p'
-                              (GOpt_of_lead h_lead0') h_colon_lit)
+                              (GOpt_of_lead h_lead0') (fun seq => by
+                                obtain ⟨ek, live, al, saved, origin⟩ := h_key_p h_tl_case
+                                exact propertyWidth_of_scanValue hpos (by rw [hks]; exact seq)
+                                  ⟨ek, live, al, origin⟩ h_preprocess h_ad_def hcorr_ad
+                                  (by have := h_ad_inflow; simp [ScannerState.inFlow] at this; omega)
+                                  (h_ad_ks.trans hks.symm) hsv saved h_run_p' (GOpt_of_lead h_lead0') h_colon_lit)
+                              h_colon_lit)
                         · exact absurd h_floorK h_nofloor
                       · exact absurd h_floorK h_nofloor
                     · exact absurd h_floorK h_nofloor
@@ -33359,7 +33406,7 @@ lemma accum_step_block (sc : ScannerState) [hComplete : StreamContinuation.CanSt
                   ⟨nn, kc, km, gt, s0, (fun _ => h_df' hpos), h_stk, h_ksz', (fun _ => (L4YAML.Proofs.FlowIndentStable.scanValue_indents_of_inFlow h_ad_inflow hsv).trans (h_ind_ad.trans h_ind_park)), (fun _ => (L4YAML.Proofs.PendingKeysStable.scanValue_pendingKeys_of_inFlow h_ad_inflow hsv).trans (h_pk_ad.trans h_pk_park)), h_floorK',
                    fun _ => ⟨h_km_v, h_panch_v, fun _ hv => absurd hv (by simp), h_resv_v⟩⟩,
                   nofun, hcorr_tok, h_bundle,
-                  fun _ => KeyArm.colonPropsSep ha ht sp_p sp_prep sp_tok rfl (htl.trans h_tl_case) h_held (by rw [htl]; exact h_lead_p) h_run_p (fun m => (h_lead_at m).imp (fun h => h.imp id And.left) id) h_colon_lit (h_fl_v.trans hd.symm) (h_ks_v.trans hks.symm) (h_tails.1.trans (congrArg _ h_kj)) (fun hseq => have hk : KeyLive sc sp_p := h_key_p h_tl_case; ⟨hk, colonLine_of_scanValue hpos hseq hk h_preprocess h_ad_def hcorr_ad (by have := h_ad_inflow; simp [ScannerState.inFlow] at this; omega) (h_ad_ks.trans hks.symm) hsv⟩)⟩
+                  fun _ => KeyArm.colonPropsSep ha ht sp_p sp_prep sp_tok rfl (htl.trans h_tl_case) h_held (by rw [htl]; exact h_lead_p) h_run_p (fun m => (h_lead_at m).imp (fun h => h.imp id And.left) id) h_colon_lit (h_fl_v.trans hd.symm) (h_ks_v.trans hks.symm) (h_tails.1.trans (congrArg _ h_kj)) (fun hseq => have hk : KeyLive sc sp_p := (h_key_p h_tl_case).imp_right (fun h => ⟨h.1,h.2.1,h.2.2.2⟩); ⟨hk, colonLine_of_scanValue hpos hseq hk h_preprocess h_ad_def hcorr_ad (by have := h_ad_inflow; simp [ScannerState.inFlow] at this; omega) (h_ad_ks.trans hks.symm) hsv⟩)⟩
             | question =>
               have h_kj : jsonKeyBefore s_v.tokens = false := by
                 rw [h_kj_read]
@@ -35118,7 +35165,7 @@ lemma props_open_keyAt {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_prep : 
     (h_in' : s'.input = s_ad.input)
     (h_ek' : s'.explicitKeyLine = s_ad.explicitKeyLine) :
     s'.explicitKeyLine = none ∧ s'.simpleKey.possible = true ∧
-      s'.simpleKeyAllowed = false ∧ KeyAt s'.input s'.simpleKey sp_prep := by
+      s'.simpleKeyAllowed = false ∧ s'.simpleKey.pos.col = sp_prep.col ∧ KeyAt s'.input s'.simpleKey sp_prep := by
   obtain ⟨h_a, h_ek⟩ := h_sep
   obtain ⟨s_skip, hsk, hsave⟩ := preprocess_inFlow_elim h_flow h_preprocess
   have h_al_skip : s_skip.simpleKeyAllowed = true :=
@@ -35136,7 +35183,11 @@ lemma props_open_keyAt {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_prep : 
   have hl := hcorr_ad.line_col pre hpre
   refine ⟨by rw [h_ek', h_ad_ek, hsave, ExplicitKeyCoupling.saveSimpleKey_preserves_explicitKeyLine]; exact h_ek_skip,
     by rw [h_sk', h_ad_sk, hsave]; exact (saveSimpleKey_fresh_facts h_al_skip h_ek_skip).1,
-    h_al', pre, by rw [h_in']; exact hpre, ?_, hl.2.2.2.2.1⟩
+    h_al', ?_, pre, by rw [h_in']; exact hpre, ?_, hl.2.2.2.2.1⟩
+  · rw [h_sk', h_ad_sk, hcorr_ad.col_eq]
+    have hcol : s_ad.col = s_prep.col := by rw [← h_ad_def]; split <;> rfl
+    rw [hcol, hsave]
+    simp [saveSimpleKey, h_ek_skip, h_al_skip, ScannerState.currentPos]
   rw [h_sk', h_ad_sk, h_line, ← h_ad_ln]; exact hl.2.2.2.1.symm
 
 /-- A value's dispatch keeps the pending key and where it was saved. -/
@@ -35167,13 +35218,13 @@ lemma keyLive_open {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_prep : Surf
     KeyLive s' sp_prep := by
   have h := props_open_keyAt (s' := { s_ad with simpleKeyAllowed := false }) h_flow h_sep
     h_preprocess h_ad_def hcorr_ad rfl rfl rfl rfl
-  exact keyLive_of_dispatch hcorr_ad ⟨h.1, h.2.1, h.2.2.2⟩ hok h_amp h_bang h_pipe h_gt
+  exact keyLive_of_dispatch hcorr_ad ⟨h.1, h.2.1, h.2.2.2.2⟩ hok h_amp h_bang h_pipe h_gt
 
 /-- Extending a held run keeps the saved key and where it was saved. -/
 lemma props_extend_keyAt {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_p : SurfPos}
     (h_flow : 0 < sc.flowLevel)
     (h_key : sc.explicitKeyLine = none ∧ sc.simpleKey.possible = true ∧
-      sc.simpleKeyAllowed = false ∧ KeyAt sc.input sc.simpleKey sp_p)
+      sc.simpleKeyAllowed = false ∧ sc.simpleKey.pos.col = sp_p.col ∧ KeyAt sc.input sc.simpleKey sp_p)
     (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_ad_def : (if s_prep.allowDirectives = true then
         { s_prep with allowDirectives := false, documentEverStarted := true }
@@ -35183,7 +35234,7 @@ lemma props_extend_keyAt {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_p : S
     (h_in' : s'.input = s_ad.input)
     (h_ek' : s'.explicitKeyLine = s_ad.explicitKeyLine) :
     s'.explicitKeyLine = none ∧ s'.simpleKey.possible = true ∧
-      s'.simpleKeyAllowed = false ∧ KeyAt s'.input s'.simpleKey sp_p := by
+      s'.simpleKeyAllowed = false ∧ s'.simpleKey.pos.col = sp_p.col ∧ KeyAt s'.input s'.simpleKey sp_p := by
   obtain ⟨h_ek, h_poss, h_al, h_at⟩ := h_key
   obtain ⟨s_skip, hsk, hsave⟩ := preprocess_inFlow_elim h_flow h_preprocess
   have h_al_skip : s_skip.simpleKeyAllowed = false :=
@@ -35204,7 +35255,7 @@ lemma props_extend_keyAt {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_p : S
 lemma keyLive_held {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_p sp_prep : SurfPos}
     (h_flow : 0 < sc.flowLevel)
     (h_key : sc.explicitKeyLine = none ∧ sc.simpleKey.possible = true ∧
-      sc.simpleKeyAllowed = false ∧ KeyAt sc.input sc.simpleKey sp_p)
+      sc.simpleKeyAllowed = false ∧ sc.simpleKey.pos.col = sp_p.col ∧ KeyAt sc.input sc.simpleKey sp_p)
     (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_ad_def : (if s_prep.allowDirectives = true then
         { s_prep with allowDirectives := false, documentEverStarted := true }
@@ -35215,7 +35266,7 @@ lemma keyLive_held {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_p sp_prep :
     KeyLive s' sp_p := by
   have h := props_extend_keyAt (s' := { s_ad with simpleKeyAllowed := false }) h_flow h_key
     h_preprocess h_ad_def rfl rfl rfl rfl
-  exact keyLive_of_dispatch hcorr_ad ⟨h.1, h.2.1, h.2.2.2⟩ hok h_amp h_bang h_pipe h_gt
+  exact keyLive_of_dispatch hcorr_ad ⟨h.1, h.2.1, h.2.2.2.2⟩ hok h_amp h_bang h_pipe h_gt
 
 /-- **Extending a held run transports the layout (item 10).**  With fresh
     saves off, preprocessing keeps the key; the property scan appends one
