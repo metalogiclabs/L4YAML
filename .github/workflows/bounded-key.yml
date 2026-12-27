@@ -31,3 +31,5 @@ jobs:
           if grep -E 'sorryAx|declaration uses .sorry.|native_decide' bounded.log; then exit 1; fi
           lake env lean --run Tests/SourceParity.lean yaml-test-suite/src reference
           lake env lean --run Tests/KeySpan.lean fixed
+          lake env lean -o .lake/build/lib/lean/Tests/TraceEnum.olean Tests/TraceEnum.lean
+          lake env lean --run Tests/EnumerateSpan.lean
