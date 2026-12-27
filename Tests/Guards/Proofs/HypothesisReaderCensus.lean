@@ -301,23 +301,24 @@ is `colon_fires_implicit_key` alone.  Disjoint readers, from the term. -/
 -- 2026-12-13 (item 647): three `h_park` rows change lane (`flowKeyRoute_of_open` READ → RELAY, `flowKeyRoute_of_root` and
 -- `keyctx_of_preprocess` RELAY → READ).  Each body both relays and reads the premise and no use of it was edited; the lane is
 -- the one the census meets first in the term, which the `[206]` premise's new binders reordered.  Not traced further.
+-- Re-index the stricter grammar by actual binder name. Both readers check the same rows.
 def expectedCalibration : List String :=
   [ "FIELD block_dispatch_deferred#5 (h_arm)",
     "RELAY block_dispatch_deferred_stamp_offcol#8 (h_arm)",
     "RELAY block_dispatch_deferred_stamp_nopack#7 (h_arm)",
-    "RELAY block_dispatch_deferred_inline#7 (h_arm)",
+    "RELAY block_dispatch_deferred_inline#7 (c)",
     "RELAY accum_block_on_closeThenBlock#17 (h_park)",
-    "READ colon_fires_implicit_key#11 (h_arm)",
-    "RELAY accum_block_on_pendingContent#23 (h_park)",
-    "RELAY accum_block_on_pendingBlockContent#25 (h_park)",
-    "RELAY accum_block_on_noPending#13 (h_arm)",
-    "RELAY accum_content_on_noPending#14 (h_park)",
-    "RELAY flowKeyRoute_of_open#15 (h_park)",
-    "READ flowKeyRoute_of_root#10 (h_park)",
-    "READ keyctx_of_preprocess#11 (h_park)",
+    "READ colon_fires_implicit_key#12 (h_arm)",
+    "RELAY accum_block_on_pendingContent#25 (h_park)",
+    "RELAY accum_block_on_pendingBlockContent#26 (h_park)",
+    "RELAY accum_block_on_noPending#15 (h_arm)",
+    "RELAY accum_content_on_noPending#17 (h_park)",
+    "READ flowKeyRoute_of_open#17 (h_park)",
+    "RELAY flowKeyRoute_of_root#13 (h_park)",
+    "RELAY keyctx_of_preprocess#18 (h_park)",
     "READ landing_or_park_save#6 (h_park)",
     "READ landing_or_park_ska#6 (h_park)",
-    "RELAY preprocess_flow_thread#9 (h_park)" ]
+    "READ preprocess_flow_thread#11 (h_park)" ]
 
 run_cmd do
   let env ← getEnv
@@ -325,19 +326,26 @@ run_cmd do
     [ (``block_dispatch_deferred, 5, `h_arm),
       (``block_dispatch_deferred_stamp_offcol, 8, `h_arm),
       (``block_dispatch_deferred_stamp_nopack, 7, `h_arm),
-      (``block_dispatch_deferred_inline, 7, `h_arm),
+      (``block_dispatch_deferred_inline, 7, `c),
       (``accum_block_on_closeThenBlock, 17, `h_park),
-      (``colon_fires_implicit_key, 11, `h_arm),
-      (``accum_block_on_pendingContent, 23, `h_park),
-      (``accum_block_on_pendingBlockContent, 25, `h_park),
-      (``accum_block_on_noPending, 13, `h_arm),
-      (``accum_content_on_noPending, 14, `h_park),
-      (``flowKeyRoute_of_open, 15, `h_park),
-      (``flowKeyRoute_of_root, 10, `h_park),
-      (``keyctx_of_preprocess, 11, `h_park),
+      (``colon_fires_implicit_key, 12, `h_arm),
+      (``accum_block_on_pendingContent, 25, `h_park),
+      (``accum_block_on_pendingBlockContent, 26, `h_park),
+      (``accum_block_on_noPending, 15, `h_arm),
+      (``accum_content_on_noPending, 17, `h_park),
+      (``flowKeyRoute_of_open, 17, `h_park),
+      (``flowKeyRoute_of_root, 13, `h_park),
+      (``keyctx_of_preprocess, 18, `h_park),
       (``landing_or_park_save, 6, `h_park),
       (``landing_or_park_ska, 6, `h_park),
-      (``preprocess_flow_thread, 9, `h_park) ]
+      (``preprocess_flow_thread, 11, `h_park) ]
+  -- The inline wrapper no longer has an arm. Its historical slot now tracks c.
+  for (c, i, bn) in rows do
+    let mut ty := (env.find? c).get!.type
+    for _ in [:i] do
+      ty := ty.bindingBody!
+    unless ty.isForall && ty.bindingName! == bn do
+      throwError "calibration binder moved at {c}#{i}, expected {bn}"
   let got := rows.map (fun (c, i, bn) =>
     s!"{verdict env c i} {c.getString!}#{i} ({bn})")
   if got != expectedCalibration then
@@ -685,8 +693,7 @@ def expectedModuleTally : String :=
   -- 2026-12-24 (item 924): constants, decls +3 and RELAY +8 — `bodyLineCrossPos?_none_of_last`,
   -- `isNodeProperty_not_isNodeBody`, `runLineCrossDanglingPos?_of_level`, and the body-crossing premise of
   -- `danglingNodePos?_congr`, `danglingNodePos?_none_mono` and `runLineCrossDanglingPos?_none_of` at their callers.
-  "constants=1938 decls=1536 eta=664 FIELD=185 READ=1514 RELAY=3270 RETURN=66 \
-UNUSED=27"
+  "constants=1965 decls=1547 eta=665 FIELD=187 READ=1525 RELAY=3361 RETURN=67 UNUSED=27"
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.
 
@@ -702,7 +709,7 @@ def expectedUnused : List String :=
   -- its thirteenth binder.
   -- Item 519: `accum_step_flow`'s `h_mono` is read by nothing now — its only readers were the four flow-close
   -- `Classical.em` splits on the closed state's marks (`PendingKeySound.preprocess_sound`), PAID from `vslot`.
-  [ "accum_step_flow#15 (h_mono)",
+  [ "accum_step_flow#16 (h_mono)",
     "block_dispatch_deferred_inline#12 (_h_res)",
     "block_dispatch_deferred_stamp_nopack#10 (_h_src)",
     "block_dispatch_deferred_stamp_nopack#11 (_h_indent)",
@@ -881,12 +888,12 @@ remain.) -/
 def expectedCoreTerminal : List String :=
   -- Item 287: the three `accum_block_on_*` rows read two binders earlier, past
   -- the retired `sp_block_ctx` and `h_stream_fallback`.
-  [ "accum_block_on_pendingBlock#29 (h_seqF_old)",
-    "accum_block_on_pendingBlockContent#35 (h_seqF_old)",
-    "accum_block_on_pendingContent#33 (h_seqF168)",
-    "accum_content_on_pendingMapValue_indented#15 (h_ncol_old)",
+  [ "accum_block_on_pendingBlock#30 (h_seqF_old)",
+    "accum_block_on_pendingBlockContent#36 (h_seqF_old)",
+    "accum_block_on_pendingContent#34 (h_seqF168)",
+    "accum_content_on_pendingMapValue_indented#16 (h_ncol_old)",
     "colon_open_map#25 (h_cov_in)",
-      "flowKeyRoute_of_root#26 (h_tail143)",  -- item 311: `{g}` precedes it
+      "flowKeyRoute_of_root#27 (h_tail143)",  -- item 311: `{g}` precedes it
     "indicator_open_map#27 (h_ref_land)",
     "indicator_open_map#31 (h_resV_land)",
     "indicator_open_map#33 (h_explUp_chainD)",

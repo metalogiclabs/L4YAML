@@ -379,8 +379,8 @@ def expectedChainFaces : List String :=
   -- block-step `h_kslotUp` twins; the rung-1 faces read off the build.
 -- Item 519: `FlowBaseRoutes.mk#9 (vslot)` left the rung-1 chain faces — its free `∃ ns` is gone (`∀ nv ∈ markedCols s0`).
   [
-   "accum_block_on_closeThenBlock#10 (h_vpack)",
-   "accum_block_on_pendingContent#16 (h_vpack)",
+   "accum_block_on_closeThenBlock#11 (h_vpack)",
+   "accum_block_on_pendingContent#17 (h_vpack)",
    -- Item 409 (2026-10-30): the two `h_nodeV` faces left rung 1 (they carry `MarkedColsIn` now);
    -- `explFrameValueLine` deleted (11 → 8).
    "frameChainUnion#2 (h₁)",
@@ -419,7 +419,7 @@ def expectedFidelity : String := "binders=158 surf=133 state=25"
 -- 2026-12-13 (item 647): ten declarations renumber behind their `[206]` binders (`flowKeyRoute_of_root` by two); same faces.
 def expectedStateFaces : List String :=
   ["PreprocessIndentStable.IndentFloor.transport#3",
-   "accum_block_on_closeThenBlock#26",
+   "accum_block_on_closeThenBlock#27",
    "bareNodeRoute_or_refused#12",
    "bareNodeRoute_or_refused_content#13",
    "colon_open_map#24",
@@ -428,9 +428,9 @@ def expectedStateFaces : List String :=
    "content_dispatch_routed#27",
    "dedent_cover_of_landing#8",
    "dedent_cover_of_landing#9",
-   "entryKeyPack_of_dispatch#18",
-   "entryPropsKeyPack_of_dispatch#17",
-   "flowKeyRoute_of_root#26",  -- item 311: `{g}` precedes it
+   "entryKeyPack_of_dispatch#19",
+   "entryPropsKeyPack_of_dispatch#18",
+   "flowKeyRoute_of_root#27",  -- item 311: `{g}` precedes it
    "frameChainUnion#2",
    "frameChainUnion#3",
    "frameChainUnionD#3",
@@ -591,47 +591,47 @@ innerSplits=64"
 -- 2026-11-02 (item 422): the `h_outer` rows and the `h_kslotUp` split counts at the five writes moved — K7 is decided at
 -- `s_prep` by one `Classical.em`, not read off `h_park`/`h_kslotUp`'s cover ((γ′)).
 def expectedWorthLedger : List String :=
-  ["splits=11 sup=1 inner h_closeFV_old :: accum_content_on_pendingBlock_indented#33",
-   "splits=11 sup=1 inner h_closeF_old :: accum_content_on_pendingBlock_indented#14",
-   "splits=8 sup=1 - h_kslot_old :: accum_content_on_pendingBlock_indented#13",
-   "splits=7 sup=1 inner h_closeF99 :: accum_content_on_pendingMapValue_indented#19",
-   "splits=6 sup=1 inner h_closeFV_old :: accum_block_on_pendingBlock#31",
-   "splits=5 sup=1 - h_seqF168 :: accum_content_on_pendingMapValue_indented#39",
+  ["splits=11 sup=1 inner h_closeFV_old :: accum_content_on_pendingBlock_indented#34",
+   "splits=11 sup=1 inner h_closeF_old :: accum_content_on_pendingBlock_indented#15",
+   "splits=8 sup=1 - h_kslot_old :: accum_content_on_pendingBlock_indented#14",
+   "splits=7 sup=1 inner h_closeF99 :: accum_content_on_pendingMapValue_indented#20",
+   "splits=6 sup=1 inner h_closeFV_old :: accum_block_on_pendingBlock#32",
+   "splits=5 sup=1 - h_seqF168 :: accum_content_on_pendingMapValue_indented#40",
    -- Item 655: splits 4 → 5, the read that feeds `pendingProps.h_closeFEV`.
-   "splits=5 sup=1 inner h_closeFV108 :: accum_content_on_pendingMapValue_indented#21",
-   "splits=4 sup=1 - h_kslotUp :: accum_block_on_pendingBlock#30",
-   "splits=4 sup=1 inner h_closeFV_old :: accum_block_on_pendingBlockContent#38",
+   "splits=5 sup=1 inner h_closeFV108 :: accum_content_on_pendingMapValue_indented#22",
+   "splits=4 sup=1 - h_kslotUp :: accum_block_on_pendingBlock#31",
+   "splits=4 sup=1 inner h_closeFV_old :: accum_block_on_pendingBlockContent#39",
    "splits=3 sup=4 - h_cov :: indicator_open_map#28",
-   "splits=3 sup=1 - h_kslot :: accum_block_on_pendingBlock#13",
-   "splits=3 sup=1 - h_kslot :: accum_content_on_pendingMapValue_indented#18",
-   "splits=3 sup=1 - h_kslotUp_old :: accum_content_on_pendingBlock_indented#32",
-   "splits=3 sup=1 - h_seqF_old :: accum_content_on_pendingBlock_indented#15",
-   "splits=3 sup=1 - h_vslot :: accum_content_on_pendingMapValue_indented#17",
+   "splits=3 sup=1 - h_kslot :: accum_block_on_pendingBlock#14",
+   "splits=3 sup=1 - h_kslot :: accum_content_on_pendingMapValue_indented#19",
+   "splits=3 sup=1 - h_kslotUp_old :: accum_content_on_pendingBlock_indented#33",
+   "splits=3 sup=1 - h_seqF_old :: accum_content_on_pendingBlock_indented#16",
+   "splits=3 sup=1 - h_vslot :: accum_content_on_pendingMapValue_indented#18",
    -- Item 604: `-` → `inner` (here and at `colon_open_map`), the cover conjunct sits inside the marks' quantifier.
    "splits=3 sup=1 inner h_resV_land :: question_open_map#28",
-   "splits=2 sup=1 inner h_closeF_old :: accum_block_on_pendingBlock#32",
-   "splits=2 sup=1 inner h_closeF_old :: accum_block_on_pendingBlockContent#37",
+   "splits=2 sup=1 inner h_closeF_old :: accum_block_on_pendingBlock#33",
+   "splits=2 sup=1 inner h_closeF_old :: accum_block_on_pendingBlockContent#38",
    "splits=2 sup=1 inner h_resV_land :: colon_open_map#27",
    "splits=2 sup=1 inner h_routeF :: colon_open_map_implicit#12",
    "splits=2 sup=1 inner h_routeF :: colon_open_map_props#11",
    "splits=2 sup=1 inner h_routeFV :: colon_open_map_implicit#13",
    "splits=2 sup=1 inner h_routeFV :: colon_open_map_props#12",
-   "splits=1 sup=11 - h_mapF :: accum_block_on_closeThenBlock#29",
-   "splits=1 sup=11 - h_mk :: accum_block_on_closeThenBlock#20",
-   "splits=1 sup=11 - h_pr :: accum_block_on_closeThenBlock#30",
-   "splits=1 sup=11 - h_sfx :: accum_block_on_closeThenBlock#19",
-   "splits=1 sup=11 inner h_mapFV :: accum_block_on_closeThenBlock#31",
+   "splits=1 sup=11 - h_mapF :: accum_block_on_closeThenBlock#30",
+   "splits=1 sup=11 - h_mk :: accum_block_on_closeThenBlock#21",
+   "splits=1 sup=11 - h_pr :: accum_block_on_closeThenBlock#31",
+   "splits=1 sup=11 - h_sfx :: accum_block_on_closeThenBlock#20",
+   "splits=1 sup=11 inner h_mapFV :: accum_block_on_closeThenBlock#32",
    -- Item 608: `-` → `inner` — `h_valFV` now states the nested cover `∨ True`.
-   "splits=1 sup=11 inner h_valFV :: accum_block_on_closeThenBlock#32",
+   "splits=1 sup=11 inner h_valFV :: accum_block_on_closeThenBlock#33",
    "splits=1 sup=1 - h_explUp_chainD :: colon_open_map#29",
    "splits=1 sup=1 - h_explUp_chainD :: question_open_map#30",
-   "splits=1 sup=1 - h_kslot :: accum_block_on_pendingBlockContent#16",
-   "splits=1 sup=1 - h_kslotD :: colon_open_map_implicit#29",
-   "splits=1 sup=1 - h_kslotD :: colon_open_map_props#29",
-   "splits=1 sup=1 - h_kslotUp :: accum_block_on_pendingBlockContent#36",
-   "splits=1 sup=1 - h_routeS :: colon_open_map_implicit#27",
+   "splits=1 sup=1 - h_kslot :: accum_block_on_pendingBlockContent#17",
+   "splits=1 sup=1 - h_kslotD :: colon_open_map_implicit#30",
+   "splits=1 sup=1 - h_kslotD :: colon_open_map_props#30",
+   "splits=1 sup=1 - h_kslotUp :: accum_block_on_pendingBlockContent#37",
+   "splits=1 sup=1 - h_routeS :: colon_open_map_implicit#28",
    -- Item 602: `-` → `inner`, the cover conjunct sits inside the marks' quantifier.
-   "splits=1 sup=1 inner h_mapFV108 :: accum_block_on_pendingContent#35"]
+   "splits=1 sup=1 inner h_mapFV108 :: accum_block_on_pendingContent#36"]
 
 /-- **What the mandate's instrument could have answered.**  Of the 36 pairs a
     narrowing would target, this many have a face a scanner-state census can
@@ -952,7 +952,7 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- `Proofs/Scanner`); which was not read off a dump.
 -- item 924: theorems 7650 → 7653 — the three body-crossing lemmas of `StreamAccum` (`bodyLineCrossPos?_none_of_last`,
 -- `isNodeProperty_not_isNodeBody`, `runLineCrossDanglingPos?_of_level`).
-def expectedNoopTally : String := "theorems=7657 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+def expectedNoopTally : String := "theorems=7687 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries

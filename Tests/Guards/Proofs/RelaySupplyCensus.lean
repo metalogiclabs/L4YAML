@@ -1469,43 +1469,43 @@ def expectedBranchSupply : List String :=
   -- 2026-12-23 (Lean v4.37.0): the hop lists of `h_mapF` / `h_mapFV` at `accum_block_on_closeThenBlock` read in a
   -- different ORDER — hops are listed in the order the environment yields constants, which the release moved;
   -- the same hops, counts and verdicts.
-  ["h_closeF99 :: accum_content_on_pendingMapValue_indented#19 :: splits=7 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingMapValue.h_closeF ⇒ PAY+brDECLINE+brPAY",
-   "h_closeFV108 :: accum_content_on_pendingMapValue_indented#21 :: splits=5 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingMapValue.h_closeFV ⇒ DECLINE+brDECLINE+brPAY",
-   "h_closeFV_old :: accum_block_on_pendingBlock#31 :: splits=6 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_closeFV ⇒ PAY+brDECLINE+brPAY",
-   "h_closeFV_old :: accum_block_on_pendingBlockContent#38 :: splits=4 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlockContent.h_closeFV ⇒ brDECLINE+brPAY",
-   "h_closeFV_old :: accum_content_on_pendingBlock_indented#33 :: splits=11 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_closeFV ⇒ PAY+brDECLINE+brPAY",
-   "h_closeF_old :: accum_block_on_pendingBlock#32 :: splits=2 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_closeF ⇒ PAY+brDECLINE+brPAY",
-   "h_closeF_old :: accum_block_on_pendingBlockContent#37 :: splits=2 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlockContent.h_closeF ⇒ brDECLINE+brPAY",
-   "h_closeF_old :: accum_content_on_pendingBlock_indented#14 :: splits=11 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_closeF ⇒ PAY+brDECLINE+brPAY",
+  ["h_closeF99 :: accum_content_on_pendingMapValue_indented#20 :: splits=7 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingMapValue.h_closeF ⇒ PAY+brDECLINE+brPAY",
+   "h_closeFV108 :: accum_content_on_pendingMapValue_indented#22 :: splits=5 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingMapValue.h_closeFV ⇒ DECLINE+brDECLINE+brPAY",
+   "h_closeFV_old :: accum_block_on_pendingBlock#32 :: splits=6 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_closeFV ⇒ PAY+brDECLINE+brPAY",
+   "h_closeFV_old :: accum_block_on_pendingBlockContent#39 :: splits=4 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlockContent.h_closeFV ⇒ brDECLINE+brPAY",
+   "h_closeFV_old :: accum_content_on_pendingBlock_indented#34 :: splits=11 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_closeFV ⇒ PAY+brDECLINE+brPAY",
+   "h_closeF_old :: accum_block_on_pendingBlock#33 :: splits=2 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_closeF ⇒ PAY+brDECLINE+brPAY",
+   "h_closeF_old :: accum_block_on_pendingBlockContent#38 :: splits=2 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlockContent.h_closeF ⇒ brDECLINE+brPAY",
+   "h_closeF_old :: accum_content_on_pendingBlock_indented#15 :: splits=11 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_closeF ⇒ PAY+brDECLINE+brPAY",
    "h_cov :: indicator_open_map#28 :: splits=3 sup=4 [DECLINE=1,SPLIT=3] ⇐ - ⇒ DECLINE+brDECLINE+brPAY",
    "h_explUp_chainD :: colon_open_map#29 :: splits=1 sup=1 [RELAY=1] ⇐ h_explUp_chainD@indicator_open_map ⇒ DECLINE+brDECLINE+brPAY",
    "h_explUp_chainD :: question_open_map#30 :: splits=1 sup=1 [RELAY=1] ⇐ h_explUp_chainD@indicator_open_map ⇒ DECLINE+brDECLINE+brPAY",
-   "h_kslot :: accum_block_on_pendingBlock#13 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_kslot ⇒ PAY+brDECLINE+brPAY",
-   "h_kslot :: accum_block_on_pendingBlockContent#16 :: splits=1 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlockContent.h_kslot ⇒ brDECLINE+brPAY",
-   "h_kslot :: accum_content_on_pendingMapValue_indented#18 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingMapValue.h_kslot ⇒ DECLINE+brDECLINE+brPAY",
-   "h_kslotD :: colon_open_map_implicit#29 :: splits=1 sup=1 [FIELD=1] ⇐ And.intro.left ⇒ ORPHAN",
-   "h_kslotD :: colon_open_map_props#29 :: splits=1 sup=1 [FIELD=1] ⇐ And.intro.left ⇒ ORPHAN",
-   "h_kslotUp :: accum_block_on_pendingBlock#30 :: splits=4 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_kslotUp ⇒ PAY+brDECLINE+brPAY",
-   "h_kslotUp :: accum_block_on_pendingBlockContent#36 :: splits=1 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlockContent.h_kslotUp ⇒ brDECLINE+brPAY",
-   "h_kslotUp_old :: accum_content_on_pendingBlock_indented#32 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_kslotUp ⇒ PAY+brDECLINE+brPAY",
-   "h_kslot_old :: accum_content_on_pendingBlock_indented#13 :: splits=8 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_kslot ⇒ PAY+brDECLINE+brPAY",
-   "h_mapF :: accum_block_on_closeThenBlock#29 :: splits=1 sup=11 [DECLINE=7,FIELD=2,RELAY=2] ⇐ -,PendingNodeF.pendingMapValue.h_frames,h_mapF109@accum_block_on_pendingContent ⇒ DECLINE+PAY+VIA+brDECLINE+brPAY",
-   "h_mapFV :: accum_block_on_closeThenBlock#31 :: splits=1 sup=11 [DECLINE=3,FIELD=4,RELAY=2,SPLIT=2] ⇐ PendingNodeF.pendingProps.h_closeFV,-,PendingNodeF.pendingMapValue.h_framesV,h_mapFV108@accum_block_on_pendingContent ⇒ CYCLE+DECLINE+brDECLINE+brPAY",
-   "h_mapFV108 :: accum_block_on_pendingContent#35 :: splits=1 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingContent.h_framesV ⇒ DECLINE+brDECLINE+brPAY",
-   "h_mk :: accum_block_on_closeThenBlock#20 :: splits=1 sup=11 [DECLINE=10,PAY=1] ⇐ - ⇒ DECLINE+PAY",
-   "h_pr :: accum_block_on_closeThenBlock#30 :: splits=1 sup=11 [DECLINE=9,SPLIT=2] ⇐ - ⇒ DECLINE+brDECLINE+brPAY",
+   "h_kslot :: accum_block_on_pendingBlock#14 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_kslot ⇒ PAY+brDECLINE+brPAY",
+   "h_kslot :: accum_block_on_pendingBlockContent#17 :: splits=1 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlockContent.h_kslot ⇒ brDECLINE+brPAY",
+   "h_kslot :: accum_content_on_pendingMapValue_indented#19 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingMapValue.h_kslot ⇒ DECLINE+brDECLINE+brPAY",
+   "h_kslotD :: colon_open_map_implicit#30 :: splits=1 sup=1 [FIELD=1] ⇐ And.intro.left ⇒ ORPHAN",
+   "h_kslotD :: colon_open_map_props#30 :: splits=1 sup=1 [FIELD=1] ⇐ And.intro.left ⇒ ORPHAN",
+   "h_kslotUp :: accum_block_on_pendingBlock#31 :: splits=4 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_kslotUp ⇒ PAY+brDECLINE+brPAY",
+   "h_kslotUp :: accum_block_on_pendingBlockContent#37 :: splits=1 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlockContent.h_kslotUp ⇒ brDECLINE+brPAY",
+   "h_kslotUp_old :: accum_content_on_pendingBlock_indented#33 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_kslotUp ⇒ PAY+brDECLINE+brPAY",
+   "h_kslot_old :: accum_content_on_pendingBlock_indented#14 :: splits=8 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_kslot ⇒ PAY+brDECLINE+brPAY",
+   "h_mapF :: accum_block_on_closeThenBlock#30 :: splits=1 sup=11 [DECLINE=7,FIELD=2,RELAY=2] ⇐ -,PendingNodeF.pendingMapValue.h_frames,h_mapF109@accum_block_on_pendingContent ⇒ DECLINE+PAY+VIA+brDECLINE+brPAY",
+   "h_mapFV :: accum_block_on_closeThenBlock#32 :: splits=1 sup=11 [DECLINE=3,FIELD=4,RELAY=2,SPLIT=2] ⇐ PendingNodeF.pendingProps.h_closeFV,-,PendingNodeF.pendingMapValue.h_framesV,h_mapFV108@accum_block_on_pendingContent ⇒ CYCLE+DECLINE+brDECLINE+brPAY",
+   "h_mapFV108 :: accum_block_on_pendingContent#36 :: splits=1 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingContent.h_framesV ⇒ DECLINE+brDECLINE+brPAY",
+   "h_mk :: accum_block_on_closeThenBlock#21 :: splits=1 sup=11 [DECLINE=10,PAY=1] ⇐ - ⇒ DECLINE+PAY",
+   "h_pr :: accum_block_on_closeThenBlock#31 :: splits=1 sup=11 [DECLINE=9,SPLIT=2] ⇐ - ⇒ DECLINE+brDECLINE+brPAY",
    "h_resV_land :: colon_open_map#27 :: splits=2 sup=1 [RELAY=1] ⇐ h_resV_land@indicator_open_map ⇒ DECLINE+brDECLINE+brPAY+brVIA",
    "h_resV_land :: question_open_map#28 :: splits=3 sup=1 [RELAY=1] ⇐ h_resV_land@indicator_open_map ⇒ DECLINE+brDECLINE+brPAY+brVIA",
    "h_routeF :: colon_open_map_implicit#12 :: splits=2 sup=1 [SPLIT=1] ⇐ - ⇒ brDECLINE+brPAY",
    "h_routeF :: colon_open_map_props#11 :: splits=2 sup=1 [SPLIT=1] ⇐ - ⇒ brDECLINE+brPAY",
    "h_routeFV :: colon_open_map_implicit#13 :: splits=2 sup=1 [SPLIT=1] ⇐ - ⇒ brDECLINE+brPAY",
    "h_routeFV :: colon_open_map_props#12 :: splits=2 sup=1 [SPLIT=1] ⇐ - ⇒ brDECLINE+brPAY",
-   "h_routeS :: colon_open_map_implicit#27 :: splits=1 sup=1 [FIELD=1] ⇐ And.intro.right ⇒ ORPHAN",
-   "h_seqF168 :: accum_content_on_pendingMapValue_indented#39 :: splits=5 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingMapValue.h_seqF ⇒ DECLINE+brDECLINE+brPAY",
-   "h_seqF_old :: accum_content_on_pendingBlock_indented#15 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_seqF ⇒ DECLINE+PAY+brDECLINE+brPAY",
-   "h_sfx :: accum_block_on_closeThenBlock#19 :: splits=1 sup=11 [DECLINE=10,PAY=1] ⇐ - ⇒ DECLINE+PAY",
-   "h_valFV :: accum_block_on_closeThenBlock#32 :: splits=1 sup=11 [DECLINE=8,FIELD=2,RELAY=1] ⇐ -,PendingNodeF.pendingMapValue.h_closeFV,h_closeFV_old@accum_block_on_pendingBlock ⇒ DECLINE+PAY+brDECLINE+brPAY",
-   "h_vslot :: accum_content_on_pendingMapValue_indented#17 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingMapValue.h_vslot ⇒ FIELD-unresolved"]
+   "h_routeS :: colon_open_map_implicit#28 :: splits=1 sup=1 [FIELD=1] ⇐ And.intro.right ⇒ ORPHAN",
+   "h_seqF168 :: accum_content_on_pendingMapValue_indented#40 :: splits=5 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingMapValue.h_seqF ⇒ DECLINE+brDECLINE+brPAY",
+   "h_seqF_old :: accum_content_on_pendingBlock_indented#16 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_seqF ⇒ DECLINE+PAY+brDECLINE+brPAY",
+   "h_sfx :: accum_block_on_closeThenBlock#20 :: splits=1 sup=11 [DECLINE=10,PAY=1] ⇐ - ⇒ DECLINE+PAY",
+   "h_valFV :: accum_block_on_closeThenBlock#33 :: splits=1 sup=11 [DECLINE=8,FIELD=2,RELAY=1] ⇐ -,PendingNodeF.pendingMapValue.h_closeFV,h_closeFV_old@accum_block_on_pendingBlock ⇒ DECLINE+PAY+brDECLINE+brPAY",
+   "h_vslot :: accum_content_on_pendingMapValue_indented#18 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingMapValue.h_vslot ⇒ FIELD-unresolved"]
 /-- **The lemmas that actually WRITE the declines** the 99 splits branch on,
     and how often each is reached.  The COUNT is per chase and per edge — a
     lemma that declines a field which several branch premises read is counted
@@ -1596,7 +1596,7 @@ def expectedDeclineWriters : List String :=
 def expectedCollapsedEdge : String :=
 -- Item 519: the four flow-close `Or.elim` declines on `pendingContent.h_vpack` / `h_framesV` are gone — PAID from `vslot`.
   -- 2026-12-23 (Lean v4.37.0): the same twelve edges in a different ORDER (the order the environment yields constants).
-  "accum_flow_open_depth0 → flowKeyRoute_of_root#28 (h_mapFV) = DECLINE via Or.elim; accum_flow_open_depth0 → flowKeyRoute_of_root#28 (h_mapFV) = DECLINE via Or.elim; accum_block_pending → frameChainUnion#2 (h₁) = PAY via _private.L4YAML.Proofs.Production.StreamAccum.0.L4YAML.Proofs.StreamAccum.accum_block_pending.match_1_23; accum_block_pending → frameChainUnion#3 (h₂) = PAY via _private.L4YAML.Proofs.Production.StreamAccum.0.L4YAML.Proofs.StreamAccum.accum_block_pending.match_1_25; compact_open_map → PendingNodeF.pendingMapValue#17 (h_kslot) = DECLINE via Or.elim; compact_open_map → PendingNodeF.pendingMapValue#20 (h_closeFV) = DECLINE via Or.elim; compact_open_map → PendingNodeF.pendingMapValue#21 (h_framesV) = DECLINE via Or.elim; colon_open_map_explicit → PendingNodeF.pendingMapValue#17 (h_kslot) = DECLINE via Or.elim; colon_open_map_explicit → PendingNodeF.pendingMapValue#20 (h_closeFV) = DECLINE via Or.elim; colon_open_map_explicit → PendingNodeF.pendingMapValue#21 (h_framesV) = DECLINE via Or.elim; accum_block_on_closeThenBlock → PendingNodeF.pendingBlock#12 (h_closeF) = PAY via Or.casesOn→Exists.casesOn→Exists.casesOn→And.casesOn→And.casesOn→And.casesOn→And.casesOn→dite; accum_block_on_closeThenBlock → PendingNodeF.pendingBlock#14 (h_seqF) = PAY via Or.casesOn→Exists.casesOn→Exists.casesOn→And.casesOn→And.casesOn→And.casesOn→And.casesOn→dite"
+  "accum_flow_open_depth0 → flowKeyRoute_of_root#29 (h_mapFV) = DECLINE via Or.elim; accum_flow_open_depth0 → flowKeyRoute_of_root#29 (h_mapFV) = DECLINE via Or.elim; accum_block_pending → frameChainUnion#2 (h₁) = PAY via _private.L4YAML.Proofs.Production.StreamAccum.0.L4YAML.Proofs.StreamAccum.accum_block_pending.match_1_23; accum_block_pending → frameChainUnion#3 (h₂) = PAY via _private.L4YAML.Proofs.Production.StreamAccum.0.L4YAML.Proofs.StreamAccum.accum_block_pending.match_1_25; compact_open_map → PendingNodeF.pendingMapValue#17 (h_kslot) = DECLINE via Or.elim; compact_open_map → PendingNodeF.pendingMapValue#20 (h_closeFV) = DECLINE via Or.elim; compact_open_map → PendingNodeF.pendingMapValue#21 (h_framesV) = DECLINE via Or.elim; colon_open_map_explicit → PendingNodeF.pendingMapValue#17 (h_kslot) = DECLINE via Or.elim; colon_open_map_explicit → PendingNodeF.pendingMapValue#20 (h_closeFV) = DECLINE via Or.elim; colon_open_map_explicit → PendingNodeF.pendingMapValue#21 (h_framesV) = DECLINE via Or.elim; accum_block_on_closeThenBlock → PendingNodeF.pendingBlock#12 (h_closeF) = PAY via Or.casesOn→Exists.casesOn→Exists.casesOn→And.casesOn→And.casesOn→And.casesOn→And.casesOn→dite; accum_block_on_closeThenBlock → PendingNodeF.pendingBlock#14 (h_seqF) = PAY via Or.casesOn→Exists.casesOn→Exists.casesOn→And.casesOn→And.casesOn→And.casesOn→And.casesOn→dite"
 
 /-- **Read off the TYPE, not off a list.**  Item 211's falsification script
     enumerated five optional contexts of `content_dispatch_routed` by hand;
