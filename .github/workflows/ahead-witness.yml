@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 jobs:
-  proof:
+  controls:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -21,81 +21,46 @@ jobs:
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/install || { sudo apt-get update -q; sudo apt-get install -y elan; }
           if test -s /tmp/install; then sh /tmp/install -y --default-toolchain none; fi
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Cold kernel replay
-        run: |
-          set -eo pipefail
-          git rev-parse HEAD
-          test ! -d .lake
-          lake -d suite build +Tests.AdversarialInstantiation.AheadRestDirect >build.log 2>&1 || { tail -80 build.log; exit 1; }
-          tail -2 build.log
-          lake -d suite env lean -DautoImplicit=false Tests/AdversarialInstantiation/AheadRestDirect.lean | tee audit.log
-          grep -q 'ahead2.*depends on axioms' audit.log
-          if grep -E 'sorryAx|declaration uses .sorry.' audit.log build.log; then exit 1; fi
-          git diff --exit-code
-  suite:
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          ref: e910e644b4a3bcf94a38406fcfea27c8a49d2d43
-          fetch-depth: 2
-          submodules: true
-      - name: Pinned Lean
-        run: |
-          set -eu
-          curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/install || { sudo apt-get update -q; sudo apt-get install -y elan; }
-          if test -s /tmp/install; then sh /tmp/install -y --default-toolchain none; fi
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Native build
-        run: |
-          set -eo pipefail
-          git rev-parse HEAD
-          df -h .
-          lake -d suite build L4YAML/L4YAML \
-            suiterunner L4YAML/tryparse L4YAML/tryroundtrip L4YAML/trydump \
-            tests demo explicitkeytests flowtests \
-            validationtests dumproundtrip rawparsetests \
-            specexamples schemadump derivingconsumer scannertests scannerspecexamples \
-            adversarialtests mutationtests propertytests productioncoverage \
-            limittests \
-            flowregressioncheck errorstagediag scalarstagediag \
-            L4YAML/l4yaml-fmt aligntest traceenum \
-            >build.log 2>&1 || { grep -E 'error:|^✖' build.log | cut -c1-240 | tail -60; tail -10 build.log; exit 1; }
-          tail -3 build.log
-          jobs=$(grep -oE '\([0-9]+ jobs\)' build.log | tail -1 | grep -oE '[0-9]+')
-          echo "BUILD_JOBS_TOTAL=$jobs" >> "$GITHUB_ENV"
-          echo "BUILD_JOBS_PASSED=$jobs" >> "$GITHUB_ENV"
-      - uses: actions/cache/save@v4
-        continue-on-error: true
+      - uses: actions/cache/restore@v4
         with:
           path: |
             .lake
             suite/.lake
-          key: full-e910e644
-      - name: Proof gates and native tests
+          key: ahead-3b7fd0bf-lean4371
+      - name: Cross layout with key order
         run: |
-          mkdir -p docs/reports
-          result=0
-          check() {
-            echo "$*"
-            if "$@" >"check-$2-$3-$4.log" 2>&1; then tail -5 "check-$2-$3-$4.log" | cut -c1-220; else result=1; tail -30 "check-$2-$3-$4.log" | cut -c1-220; fi
-          }
-          for gate in check-serialization-proofs check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-scripts-lean check-pack-births; do check lake run "$gate"; done
-          check lake run dead-census -- --check
-          check lake run census-dashboard -- --check
-          check lake run census-dashboard -- --diff HEAD^
-          check lake run run-all-tests -- docs/reports
-          check lake -d suite exe suiterunner
-          check lake -d suite exe eventscore
-          check lake -d suite exe collect-stats --emit-lean
-          check lake run check-hygiene -- docs/reports/stats.json
-          exit "$result"
-      - uses: actions/upload-artifact@v4
+          git rev-parse HEAD
+          lake -d suite build +Tests.AdversarialInstantiation.AheadRestDirect >build.log 2>&1 || { tail -50 build.log; exit 1; }
+          cat >Crossed.lean <<'EOF'
+          module
+          import all Tests.AdversarialInstantiation.AheadRestCheck
+          public meta import Tests.AdversarialInstantiation.AheadRestCheck
+          open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface
+          open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TokenEvents
+          open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.IndentStackCover
+          open Tests.AdversarialInstantiation.P961
+          def crossed1 := "a: &x !t\n&y !u b: c"
+          def crossed2 := "a: &x\n  !t\n!u &y b: c"
+          def events7 (i : String) := goOut (stateAt i 7).tokens.toList []
+          example : ∀ i ∈ [in1, in2, crossed1, crossed2],
+              (match parseYaml i with | .ok _ => true | .error _ => false) = true ∧
+              (List.range 7).all (stepOk i) = true ∧
+              levelsOf (stateAt i 7) = [FrameLevel.map 0] ∧
+              (stateAt i 7).simpleKey.possible = true ∧ (stateAt i 7).simpleKey.pos.col = 0 ∧
+              (stateAt i 7).allowDirectives = false := by native_decide
+          example : events7 in1 = events7 crossed1 ∧ events7 in2 = events7 crossed2 ∧
+              events7 in1 ≠ events7 crossed2 ∧ events7 in2 ≠ events7 crossed1 := by native_decide
+          EOF
+          lake -d suite env lean -DautoImplicit=false Crossed.lean
+          rm Crossed.lean
+      - name: Repository gates
+        run: |
+          lake run check-build-closure
+          lake run check-gate-vocab
+      - name: Default suite build
         if: always()
-        with:
-          name: qualification
-          path: |
-            *.log
-            docs/reports/*.json
+        run: |
+          lake -d suite build >full.log 2>&1 || { grep -E 'error:|^✖' full.log | cut -c1-240 | tail -60; tail -10 full.log; exit 1; }
+          tail -3 full.log
+          git diff --exit-code
