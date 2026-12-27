@@ -17,6 +17,14 @@ jobs:
           set -euo pipefail
           curl --retry 5 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check StreamAccum and its exported scanner theorem
+        run: |
+          set -euo pipefail
+          lake build +L4YAML.Proofs.Production.StreamAccum
+          lake env lean -DautoImplicit=false Tests/StreamAccumAudit.lean | tee scanner.log
+          for name in accum_step_flow accum_step_block accum_step_content_core scanNextToken_accum_step scan_content_gives_stream_v2; do
+            grep -Fx "'L4YAML.Proofs.StreamAccum.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" scanner.log
+          done
       - name: Build both proofs and check the exported theorem
         run: |
           set -euo pipefail
