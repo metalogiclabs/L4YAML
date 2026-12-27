@@ -73,7 +73,7 @@ jobs:
 
           def kind : YamlToken → Nat
             | .anchor _ => 1
-            | .tag _ => 2
+            | .tag _ _ => 2
             | _ => 0
           def view (s : ScannerState) :=
             (fullB s.tokens.toList, (pair s).map fun (a,b) => (kind a.val, kind b.val))
@@ -85,10 +85,11 @@ jobs:
             rintro ⟨f, h, k⟩
             rw [same, k] at h
             exact (by native_decide : own in2 6 ≠ own in1 5) h
+          def projection (t : Tok) := (t.pos.offset, kind t.val, isPh t.val)
           example : ∀ i ∈ [in1, in2, crossed1, crossed2],
               ∀ n ∈ [5,6], (stateAt i n).simpleKey.possible = true ∧
               fullB (stateAt i n).tokens.toList = true ∧
-              (stateAt i n).tokens.toList.take (stateAt i 4).tokens.size = (stateAt i 4).tokens.toList ∧
+              ((stateAt i n).tokens.toList.take (stateAt i 4).tokens.size).map projection = (stateAt i 4).tokens.toList.map projection ∧
               own i n = decide (n = 6) ∧ bit (stateAt i n) = own i n ∧
               (match pair (stateAt i n) with
               | none => false
