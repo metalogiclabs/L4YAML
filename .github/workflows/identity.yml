@@ -21,11 +21,16 @@ jobs:
           git init -q reference
           git -C reference fetch -q --depth=1 https://github.com/yaml/yaml-test-suite.git 6ad3d2c62885d82fc349026c136ef560838fdf3d
           git -C reference checkout -q --detach FETCH_HEAD
+          git -C reference fetch -q --depth=1 https://github.com/yaml/yaml-test-suite.git 45db50aecf9b1520f8258938c88f396e96f30831
+          git -C reference fetch -q --depth=1 https://github.com/NicolasRouquette/yaml-test-suite.git 478062b90533880678b1c9243891957c0f2a1b2b
+          git -C reference diff --stat 45db50aecf9b1520f8258938c88f396e96f30831 478062b90533880678b1c9243891957c0f2a1b2b -- src bin/YAMLTestSuite.pm
           while read -r _ id expected full raw event equal; do
             key=${id%-*}
             n=${id#*-}
             d=reference/$key
-            if ! test -f "$d/in.yaml"; then d=$d/$(printf "%02d" "$n"); fi
+            if ! test -f "$d/in.yaml"; then
+              if [ -d "$d/000" ]; then d=$d/$(printf "%03d" "$n"); else d=$d/$(printf "%02d" "$n"); fi
+            fi
             if ! test -f "$d/in.yaml"; then echo "NONEXPORT $id"; continue; fi
             y=0; cmp -s "corpus/$id.in" "$d/in.yaml" && y=1
             e=0; cmp -s "corpus/$id.ref" "$d/test.event" && e=1
@@ -36,7 +41,7 @@ jobs:
               diff -u "corpus/$id.in" "$d/in.yaml" >> hidden.log || test $? = 1
             fi
           done < rows.tsv | tee pairs.tsv
-          if [ -f hidden.log ]; then head -45 hidden.log; fi
+          if [ -f hidden.log ]; then cat hidden.log; fi
       - uses: actions/upload-artifact@v4
         with:
           name: fixture-identity
