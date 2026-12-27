@@ -96,7 +96,9 @@ private lemma rootKey {i : String} (F : Facts i) {k : List Char} {ev : List Even
   have hcol := corr.col_eq
   have eq : sp = stop := by
     cases sp
-    exact congrArg₂ SurfPos.mk hchars (hcol.trans hc)
+    unfold stop
+    simp only [SurfPos.mk.injEq]
+    exact ⟨hchars, hcol.trans hc⟩
   rw [eq] at corr
   have hbun := bundle_of_prefix path
   refine (singleton_iff hl).mpr ⟨rfl, ?_⟩
@@ -130,7 +132,7 @@ private lemma first1 : TBlockMapEntry 0 ⟨in1.toList, 0⟩ ⟨k1, 0⟩ valEvent
       (by unfold isNsAnchorChar isNsChar; decide), rfl⟩
     (.some _ _ _ (.mk _ ⟨"!t\n&y !u b: c".toList, 2⟩ _ [] [.useTag "!"]
       ⟨.commented 1 _ ⟨"  !t\n&y !u b: c".toList, 0⟩ _ (lf _ 5)
-        (.mk 1 _ ⟨" !t\n&y !u b: c".toList, 1⟩ _ (.succ 0 _ 0 (.zero _))
+        (.mk 1 _ ⟨" !t\n&y !u b: c".toList, 1⟩ _ (.succ 0 _ 0 _ (.zero _))
           (.some _ _ (space _ 1))), rfl⟩
       ⟨tag 't' '\n' _ 2 (by decide) (by decide) rfl, rfl⟩))
 
