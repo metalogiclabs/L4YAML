@@ -869,6 +869,8 @@ lemma scanDirectiveIx_tokens_size_le_succ {input : String}
           exact h_succ
         · simp at h_ok
       · -- Reserved: no token added.
+        split at h_ok
+        · cases h_ok
         simp only [Except.ok.injEq] at h_ok; subst h_ok
         show s.tokens.size ≤ s.tokens.size + 1; omega
 
@@ -901,6 +903,8 @@ lemma scanDirectiveIx_new_token_start {input : String}
           exact h_brick
         · simp at h_ok
       · -- Reserved-directive default: tokens unchanged → `hj` is impossible.
+        split at h_ok
+        · cases h_ok
         simp only [Except.ok.injEq] at h_ok
         subst h_ok
         exact absurd hj (Nat.lt_irrefl _)

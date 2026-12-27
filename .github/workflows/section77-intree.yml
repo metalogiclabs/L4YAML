@@ -81,6 +81,18 @@ jobs:
           grep -Fx 'fixtures=402 directive cases=120 deletions=5' directive-name.log
       - name: Check the scanner tally
         run: lake build Tests.Guards.Proofs.NarrowingWorthCensus
+      - name: Recheck indexed scanner preservation and surface witnesses
+        run: >-
+          lake build
+          +L4YAML.Proofs.Output.IndexedEmitterScannability.FilteredGrowth.PerDispatch.StructFlow
+          +L4YAML.Proofs.Output.IndexedEmitterScannability.FlowMonoChain.EkStackChainIx
+          +L4YAML.Proofs.Output.IndexedEmitterScannability.FlowMonoChain.FlowStackChainIx
+          +L4YAML.Proofs.Output.IndexedEmitterScannability.FlowMonoChain.Preserve.Step
+          +L4YAML.Proofs.Production.IndexedScannerPlainScalarValid
+          +L4YAML.Proofs.Scanner.IndexedDispatch
+          +L4YAML.Proofs.Scanner.IndexedScannerCorrectness.OrderedDispatch
+          +Tests.Guards.Proofs.SuffixGapAudit
+          +L4YAML.Proofs.Scanner.IndexedScannerProgress
   paired:
     runs-on: ubuntu-latest
     steps:

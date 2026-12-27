@@ -308,6 +308,8 @@ lemma scanDirective_filtered_growsIx {s s' : ScannerStateIx input}
           · contradiction
         · -- Reserved branch: tokens unchanged, contradicts h_grew.
           exfalso
+          split at h
+          · cases h
           simp only [Except.ok.injEq] at h
           subst h
           -- s' = {s.advance with cursor := skipWhitespace ...}. Record-update on cursor preserves

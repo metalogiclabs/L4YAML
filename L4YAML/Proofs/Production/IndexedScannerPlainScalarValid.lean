@@ -3434,7 +3434,9 @@ lemma scanDirectiveIx_preserves_PlainScalarsValidIx {input : String}
           show PlainScalarsValidIx s_sub.tokens
           exact scanTagDirectiveIx_preserves_PlainScalarsValidIx _ _ _ _ _ h_sub h_old
         · simp at h_ok
-      · simp only [Except.ok.injEq] at h_ok; subst h_ok; exact h_old
+      · split at h_ok
+        · cases h_ok
+        simp only [Except.ok.injEq] at h_ok; subst h_ok; exact h_old
 
 lemma scanDirectiveIx_preserves_FlowContextPSVIx {input : String}
     (s s' : ScannerStateIx input) (h_ok : scanDirectiveIx s = .ok s')
@@ -3458,7 +3460,9 @@ lemma scanDirectiveIx_preserves_FlowContextPSVIx {input : String}
           show FlowContextPSVIx s_sub.tokens
           exact scanTagDirectiveIx_preserves_FlowContextPSVIx _ _ _ _ _ h_sub h_old
         · simp at h_ok
-      · simp only [Except.ok.injEq] at h_ok; subst h_ok; exact h_old
+      · split at h_ok
+        · cases h_ok
+        simp only [Except.ok.injEq] at h_ok; subst h_ok; exact h_old
 
 lemma scanDirectiveIx_preserves_FlowNestingInvIx {input : String}
     (s s' : ScannerStateIx input) (h_ok : scanDirectiveIx s = .ok s')
@@ -3482,7 +3486,9 @@ lemma scanDirectiveIx_preserves_FlowNestingInvIx {input : String}
           show FlowNestingInvIx s_sub
           exact scanTagDirectiveIx_preserves_FlowNestingInvIx _ _ _ _ _ h_sub h_fni
         · simp at h_ok
-      · simp only [Except.ok.injEq] at h_ok; subst h_ok; exact h_fni
+      · split at h_ok
+        · cases h_ok
+        simp only [Except.ok.injEq] at h_ok; subst h_ok; exact h_fni
 
 /-! ### §11f  `scanNextTokenIx_dispatchStructural` preservation — proven
 
@@ -4748,7 +4754,9 @@ lemma scanDirectiveIx_preserves_simpleKey {input : String}
           simp only [Except.ok.injEq] at h; subst h
           exact (scanTagDirectiveIx_preserves_simpleKey _ _ _ _ _ h_sub).trans rfl
         · simp at h
-      · simp only [Except.ok.injEq] at h; subst h; rfl
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h; rfl
 
 lemma scanDirectiveIx_preserves_simpleKeyStack {input : String}
     (s s' : ScannerStateIx input) (h : scanDirectiveIx s = .ok s') :
@@ -4769,7 +4777,9 @@ lemma scanDirectiveIx_preserves_simpleKeyStack {input : String}
           simp only [Except.ok.injEq] at h; subst h
           exact (scanTagDirectiveIx_preserves_simpleKeyStack _ _ _ _ _ h_sub).trans rfl
         · simp at h
-      · simp only [Except.ok.injEq] at h; subst h; rfl
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h; rfl
 
 lemma scanBlockEntryIx_preserves_simpleKey {input : String}
     (s s' : ScannerStateIx input) (h : scanBlockEntryIx s = .ok s') :
@@ -5308,6 +5318,8 @@ lemma scanDirectiveIx_preserves_prefix {input : String}
           exact scanTagDirectiveIx_preserves_prefix _ _ _ _ _ h_sub i h_bound
         · simp at h_ok
       · -- reserved-directive default: tokens unchanged
+        split at h_ok
+        · cases h_ok
         simp only [Except.ok.injEq] at h_ok
         subst h_ok
         rfl

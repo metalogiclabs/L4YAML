@@ -664,6 +664,8 @@ lemma scanDirectiveIx_offset_monotonic {input : String}
               (skipWhitespace_offset_monotonic _))
         · simp at h
       · -- reserved: skipToEndOfLineIx + directivesPresent flag
+        split at h
+        · cases h
         simp only [Except.ok.injEq] at h
         subst h
         show s.cursor.pos.offset ≤ _
@@ -1088,7 +1090,9 @@ lemma scanDirectiveIx_tokens_size_le {input : String}
           show s.tokens.size ≤ _
           exact hChain
         · simp at h
-      · simp only [Except.ok.injEq] at h
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h
         subst h
         show s.tokens.size ≤ _
         exact Nat.le_refl _

@@ -178,7 +178,9 @@ lemma scanDirectiveIx_preserves_flowStack {input : String}
           simp only [Except.ok.injEq] at h; subst h
           exact (scanTagDirectiveIx_preserves_flowStack _ _ _ _ _ h_sub).trans rfl
         · simp at h
-      · simp only [Except.ok.injEq] at h; subst h; rfl
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h; rfl
 
 lemma scanBlockEntryIx_preserves_flowStack {input : String}
     (s s' : ScannerStateIx input) (h : scanBlockEntryIx s = .ok s') :

@@ -187,13 +187,16 @@ without a statement of their own.  This checks the split rather than asserting
 it: every name the supply census still reports is either an `abbrev` whose
 value is another production, or the one production whose law is false. -/
 
-def expectedSplit : String := "missing=9 aliases=7 refuted=1"
+def expectedSplit : String := "missing=10 aliases=7 refuted=1"
 
 def refutedProduction : Name := (`L4YAML.Surface).str "SLYamlStream"
 
 /-- Item 647: `SForbiddenFree` has the type of a production but is none — it is `[207]`'s
     side condition on a span, and it does not make its end a suffix of its start. -/
 def spanCondition : Name := (`L4YAML.Surface).str "SForbiddenFree"
+
+-- [84] is a production. ImplicitKeySpan, like SForbiddenFree, only constrains endpoints.
+example : ImplicitKeySpan ⟨[],0⟩ ⟨['x'],1⟩ := by unfold ImplicitKeySpan; decide
 
 run_cmd Command.liftTermElabM do
   let env ← getEnv
@@ -229,7 +232,7 @@ run_cmd Command.liftTermElabM do
       aliases: {aliases.toList.map (·.getString!)}"
   -- and nothing else is left over
   let unexplained := missing.filter fun n => n != refutedProduction && n != spanCondition &&
-    !aliases.contains n
+    n != `L4YAML.Surface.ImplicitKeySpan && !aliases.contains n
   unless unexplained.isEmpty do
     throwError "a missing production is neither an alias nor the refuted one: \
       {unexplained.map (·.getString!)}"
@@ -259,7 +262,7 @@ something about a derivation that exists. -/
 
 lemma nb_a : isNbChar 'a' := by unfold isNbChar; decide
 lemma ns_a : isNsChar 'a' := by unfold isNsChar; decide
-lemma ct_a : isCommentTextChar 'a' := by unfold isCommentTextChar; decide
+lemma ct_a : isCommentTextChar 'a' := nb_a
 
 /-- The zero-width comment run at the start of a line. -/
 lemma comments_refl (cs : List Char) : SSLComments ⟨cs, 0⟩ ⟨cs, 0⟩ :=
