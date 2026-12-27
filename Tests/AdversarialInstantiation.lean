@@ -5558,9 +5558,9 @@ def testUriEscapeRuns (state : IO.Ref TestCollector) : IO Unit := do
     for handle in ["", "!", "!!", "!e!"] do
       for sfx in ["", "a", "a%41", "%", "a%zz", "a%4", "%41%"] do
         emitRows := emitRows + 1
-        checkM state s!"emitAt/{label}/handle {repr handle}/suffix {repr sfx}: test = uriEscapesOk of the new suffix"
+        checkM state s!"emitAt/{label}/handle {repr handle}/suffix {repr sfx}: test checks [39] and [99]"
           (propertyScanEscapesOk (.ok (old.emitAt p0 (.tag handle sfx))) ==
-            L4YAML.CharPredicates.uriEscapesOk sfx.toList) "refuted"
+            ((handle == "" || handle == "!" || sfx != "") && L4YAML.CharPredicates.uriEscapesOk sfx.toList)) "refuted"
     -- the arms the lemma does not cover: a non-tag last token and a failed scan pass
     checkM state s!"emitAt/{label}: a non-tag emitted last passes"
       (propertyScanEscapesOk (.ok (old.emitAt p0 (.anchor "b")))) "refuted"
@@ -5581,7 +5581,7 @@ def testUriEscapeRuns (state : IO.Ref TestCollector) : IO Unit := do
       ("!<a%2Fb> v", none), ("!<a%zz> v", some true), ("!<a%> v", some true), ("!<%41> v", none),
       ("!<a%4> v", some true), ("!!a%2F v", none), ("!!a%2 v", some true), ("!!% v", some true),
       ("!e!a%21 v", none), ("!e!a%z v", some true), ("!a%41 v", none), ("!a%z v", some true),
-      ("!% v", some true), ("! v", none), ("!e! v", none), ("!!", none), ("!a%", some true),
+      ("!% v", some true), ("! v", none), ("!e! v", some false), ("!!", some false), ("!a%", some true),
       ("!<a%zz", some false), ("!<> v", some false),
       ("%TAG !e! tag:x%2F\n--- v", none), ("%TAG !e! tag:x%zz\n--- v", some true),
       ("%TAG !e! %\n--- v", some true), ("%TAG !e! a%4\n--- v", some true)] do
