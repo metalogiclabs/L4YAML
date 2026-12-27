@@ -372,7 +372,7 @@ lemma emitList_scans_nonemptyIx (items : List YamlValue) (h_ne : items ≠ [])
         unfold ScannerStateIx.currentIndent; rw [h_ids₂]; exact h_indent₁
       obtain ⟨s₃, h_corr₃, h_flow₃, h_fl₃, h_indent₃, h_col₃, h_dp₃, h_ids₃, h_ek₃,
               _h_line₃, h_pp_eq, h_atol_transfer₃, h_endline_transfer₃, h_stack_pp₃, h_toks_pp₃,
-              _ska_pp₃, _sk_pp₃⟩ :=
+              _ska_pp₃, _sk_pp₃, h_fs₃⟩ :=
         scanNextTokenIx_preprocess_flow_ws1 s₂ c (rest' ++ rest_chars) h_corr₂_ws
           h_s2_flow h_nws h_nlb h_nc h_s2_indent
       -- s₃ at c :: rest' ++ rest_chars = (emitList (v' :: vs)).toList ++ rest_chars
@@ -599,6 +599,7 @@ lemma scanNextToken_flow_valueIx (s : ScannerStateIx input)
     (rest' : List Char)
     (hcorr : ScannerSurfCorrIx s ⟨':' :: ' ' :: rest', s.cursor.pos.col⟩)
     (h_flow : s.inFlow = true)
+    (h_map : s.flowStack.back? = some false)
     (h_indent : s.currentIndent < 0)
     (h_col_pos : s.cursor.pos.col > 0)
     (h_ek : s.explicitKeyLine = none)
@@ -712,7 +713,8 @@ lemma scanNextToken_flow_valueIx (s : ScannerStateIx input)
     · intro i _
       rw [h_ad_tokens, h_sk_id]
   have h_validate : scanValueValidateIx s_ad = .ok () :=
-    scanValueValidateIx_ok_of_flow_allTokensOnLine s_ad h_ad_flow h_ad_ek_none
+    scanValueValidateIx_ok_of_flow_allTokensOnLine s_ad h_ad_flow
+      (by rw [h_s_ad_def, h_sk_id]; split <;> exact h_map) h_ad_ek_none
       h_skb_ad h_endline_ad (flowGluedCollectionValueIx_false_of_peekAt_blank s_ad h_ad_peekAt1)
   have h_adv_inflow :
       (((scanValuePrepareIx s_ad).emit YamlToken.value).advance).inFlow = true := by
@@ -895,6 +897,7 @@ def EmitPairListScansInFlowIx (pairs : List (YamlValue × YamlValue)) : Prop :=
   ∀ (s : ScannerStateIx input) (rest : List Char),
     ScannerSurfCorrIx s ⟨(L4YAML.Emit.emit.emitPairList pairs).toList ++ rest, s.cursor.pos.col⟩ →
     s.inFlow = true →
+    s.flowStack.back? = some false →
     s.flowLevel > 0 →
     s.currentIndent < 0 →
     s.cursor.pos.col > 0 →
@@ -928,7 +931,7 @@ def EmitPairListScansInFlowIx (pairs : List (YamlValue × YamlValue)) : Prop :=
 /-- Empty pair list is trivially scanned (0-step chain). Indexed twin of
     legacy `emitPairList_scans_empty`. -/
 lemma emitPairList_scans_emptyIx : EmitPairListScansInFlowIx (input := input) [] := by
-  intro s rest hcorr h_flow h_fl h_indent h_col h_ek h_atol h_endline _h_ska _h_lrv _h_sync
+  intro s rest hcorr h_flow h_map h_fl h_indent h_col h_ek h_atol h_endline _h_ska _h_lrv _h_sync
     h_dp _h_last
   have h_eq : (L4YAML.Emit.emit.emitPairList ([] : List (YamlValue × YamlValue))).toList ++ rest
       = rest := by
@@ -951,7 +954,7 @@ lemma emitPairList_scans_nonemptyIx (pairs : List (YamlValue × YamlValue))
   induction pairs with
   | nil => contradiction
   | cons p tail ih =>
-    intro s rest_chars hcorr h_flow h_fl h_indent h_col h_ek h_atol h_endline h_ska h_lrv
+    intro s rest_chars hcorr h_flow h_map h_fl h_indent h_col h_ek h_atol h_endline h_ska h_lrv
       h_sync h_dp h_last
     match tail, ih with
     | [], _ =>
@@ -973,7 +976,8 @@ lemma emitPairList_scans_nonemptyIx (pairs : List (YamlValue × YamlValue))
       obtain ⟨s₂, h_snt₂, h_corr₂, h_fl₂, h_dp₂, h_ids₂, h_col₂,
               h_flow₂, h_indent₂, h_ek₂, _h_line₂, h_atol₂, h_endline₂, h_stack_v₂, h_last_val₂⟩ :=
         scanNextToken_flow_valueIx s₁ ((L4YAML.Emit.emit p.2).toList ++ rest_chars)
-          h_corr₁ h_flow₁ h_indent₁ h_col₁ (by rw [h_ek₁]; exact h_ek) h_atol₁ h_endline₁
+          h_corr₁ h_flow₁ (by rw [h_fmc₁.flowStack_eq rfl h_fl₁]; exact h_map)
+          h_indent₁ h_col₁ (by rw [h_ek₁]; exact h_ek) h_atol₁ h_endline₁
           h_ska₁ (h_skb₁ h_ska h_lrv) (h_dp₁.trans h_dp)
       -- Step 3: handle the leading space before the value via the preprocess-eq twin
       obtain ⟨c_v, rest_v, h_first_v, h_nws_v, h_nlb_v, h_nc_v⟩ := emit_first_char p.2
@@ -990,7 +994,7 @@ lemma emitPairList_scans_nonemptyIx (pairs : List (YamlValue × YamlValue))
         unfold ScannerStateIx.currentIndent; rw [h_ids₂]; exact h_indent₁
       obtain ⟨s₃, h_corr₃, h_flow₃, h_fl₃, h_indent₃, h_col₃, h_dp₃, h_ids₃, h_ek₃,
               _h_line₃, h_pp_eq, h_atol_transfer₃, h_endline_transfer₃, h_stack_pp₃, h_toks_pp₃,
-              _ska_pp₃, _sk_pp₃⟩ :=
+              _ska_pp₃, _sk_pp₃, h_fs₃⟩ :=
         scanNextTokenIx_preprocess_flow_ws1 s₂ c_v (rest_v ++ rest_chars) h_corr₂_ws
           h_s2_flow h_nws_v h_nlb_v h_nc_v h_s2_indent
       have h_corr₃' : ScannerSurfCorrIx s₃
@@ -1096,7 +1100,8 @@ lemma emitPairList_scans_nonemptyIx (pairs : List (YamlValue × YamlValue))
         scanNextToken_flow_valueIx s₁
           ((L4YAML.Emit.emit p.2).toList ++
             [',', ' '] ++ (L4YAML.Emit.emit.emitPairList (p' :: ps)).toList ++ rest_chars)
-          h_corr₁ h_flow₁ h_indent₁ h_col₁ (by rw [h_ek₁]; exact h_ek) h_atol₁ h_endline₁
+          h_corr₁ h_flow₁ (by rw [h_fmc₁.flowStack_eq rfl h_fl₁]; exact h_map)
+          h_indent₁ h_col₁ (by rw [h_ek₁]; exact h_ek) h_atol₁ h_endline₁
           h_ska₁ (h_skb₁ h_ska h_lrv) (h_dp₁.trans h_dp)
       -- Step 3: handle the leading space before the value
       obtain ⟨c_v, rest_v, h_first_v, h_nws_v, h_nlb_v, h_nc_v⟩ := emit_first_char p.2
@@ -1117,7 +1122,7 @@ lemma emitPairList_scans_nonemptyIx (pairs : List (YamlValue × YamlValue))
         unfold ScannerStateIx.currentIndent; rw [h_ids₂]; exact h_indent₁
       obtain ⟨s₃, h_corr₃, h_flow₃, h_fl₃, h_indent₃, h_col₃, h_dp₃, h_ids₃, h_ek₃,
               _h_line₃, h_pp_eq, h_atol_transfer₃, h_endline_transfer₃, h_stack_pp₃, h_toks_pp₃,
-              _ska_pp₃, _sk_pp₃⟩ :=
+              _ska_pp₃, _sk_pp₃, h_fs₃⟩ :=
         scanNextTokenIx_preprocess_flow_ws1 s₂ c_v
           (rest_v ++ [',', ' '] ++ (L4YAML.Emit.emit.emitPairList (p' :: ps)).toList ++ rest_chars)
           h_corr₂_ws h_s2_flow h_nws_v h_nlb_v h_nc_v h_s2_indent
@@ -1221,7 +1226,7 @@ lemma emitPairList_scans_nonemptyIx (pairs : List (YamlValue × YamlValue))
         unfold ScannerStateIx.currentIndent; rw [h_ids_c]; exact h_indent_v
       obtain ⟨s_pp, h_corr_pp, h_flow_pp, h_fl_pp, h_indent_pp, h_col_pp, h_dp_pp, h_ids_pp,
               h_ek_pp, _h_line_pp, h_pp_eq_r, h_atol_transfer_pp, h_endline_transfer_pp,
-              h_stack_pp, h_toks_pp, h_ska_pp, _sk_pp⟩ :=
+              h_stack_pp, h_toks_pp, h_ska_pp, _sk_pp, h_fs_pp⟩ :=
         scanNextTokenIx_preprocess_flow_ws1 s_c c_p (rest_p ++ rest_chars) h_corr_c_ws
           h_sc_flow h_nws_p h_nlb_p h_nc_p h_sc_indent
       have h_corr_pp' : ScannerSurfCorrIx s_pp
@@ -1242,6 +1247,16 @@ lemma emitPairList_scans_nonemptyIx (pairs : List (YamlValue × YamlValue))
               h_endline_end, h_stack_end, h_fmc_r⟩ :=
         h_ih_list s_pp rest_chars h_corr_pp'
           h_flow_pp
+          (by
+            have comma : FlowMonoChainIx s_v.flowLevel s_v 1 s_c :=
+              .single h_snt_c (by omega) (by omega)
+            have colon : FlowMonoChainIx s₁.flowLevel s₁ 1 s₂ :=
+              .single h_snt₂ (by omega) (by omega)
+            rw [h_fs_pp,
+                comma.flowStack_eq rfl h_fl_c, h_fmc_v.flowStack_eq rfl h_fl_v,
+                h_fs₃,
+                colon.flowStack_eq rfl h_fl₂, h_fmc₁.flowStack_eq rfl h_fl₁]
+            exact h_map)
           (by rw [h_fl_pp, h_fl_c, h_fl_v, h_fl₃, h_fl₂, h_fl₁]; exact h_fl)
           (by rw [h_indent_pp]; exact h_sc_indent)
           (by rw [h_col_pp]; omega)
@@ -1563,7 +1578,8 @@ lemma emit_scans_in_flowIx (v : YamlValue) {inFlow : Bool}
       rw [h_stackpush₁, h_fl₁, Array.size_push, h_sync]
     obtain ⟨n₂, s₂, h_chain₂, h_corr₂, h_fl₂, h_dp₂, h_ids₂, h_ek₂, h_col₂,
             h_s2_inflow, h_s2_indent, _h_line₂, h_atol₂, h_endline₂, h_stack₂, h_fmc₂⟩ :=
-      h_pair_scan s₁ (['}'] ++ rest) h_corr₁_assoc h_s1_inflow (by rw [h_fl₁]; omega)
+      h_pair_scan s₁ (['}'] ++ rest) h_corr₁_assoc h_s1_inflow
+        (by rw [h_push₁]; exact Array.back?_push) (by rw [h_fl₁]; omega)
         h_s1_indent h_s1_col h_ek₁ h_atol₁ h_endline₁
         h_ska₁ h_lrv₁ h_sync₁
         (by rw [h_dp₁]; exact h_dp) h_last_s₁

@@ -84,6 +84,8 @@ jobs:
       - name: Recheck indexed scanner preservation and surface witnesses
         run: >-
           lake build
+          +L4YAML.Proofs.Output.IndexedEmitterScannability.EmitScansStrong
+          +L4YAML.Proofs.Output.IndexedEmitterScannability.RoundTrip
           +L4YAML.Proofs.Output.IndexedEmitterScannability.FilteredGrowth.PerDispatch.StructFlow
           +L4YAML.Proofs.Output.IndexedEmitterScannability.FlowMonoChain.EkStackChainIx
           +L4YAML.Proofs.Output.IndexedEmitterScannability.FlowMonoChain.FlowStackChainIx

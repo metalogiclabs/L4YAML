@@ -379,23 +379,25 @@ lemma scanValueValidateIx_ok_of_not_possible_ek_none (s : ScannerStateIx input)
              reduceCtorEq]
   rfl
 
-/-- In flow context with the pending reservation at an entry boundary
+/-- In flow mapping with the pending reservation at an entry boundary
     and `EndLineOnLineIx s`, `scanValueValidateIx` succeeds. Indexed
     twin of the post-9r legacy `scanValueValidate_ok_of_flow_allTokensOnLine`. -/
 lemma scanValueValidateIx_ok_of_flow_allTokensOnLine (s : ScannerStateIx input)
     (h_flow : s.inFlow = true)
+    (h_map : s.flowStack.back? = some false)
     (h_ek : s.explicitKeyLine = none)
     (h_entry : SavedKeyAtEntryBoundaryIx s)
     (h_end : EndLineOnLineIx s)
     (h_glued : flowGluedCollectionValueIx s = false) :
     scanValueValidateIx s = .ok () := by
   unfold scanValueValidateIx EndLineOnLineIx SavedKeyAtEntryBoundaryIx at *
+  have h_seq : s.isInFlowSequence = false := by simp [ScannerStateIx.isInFlowSequence, h_map]
   cases h_poss : s.simpleKey.possible
   · simp only [h_glued, h_flow, Bool.false_and, Bool.not_true, Bool.and_false,
                ↓reduceIte, h_ek, reduceCtorEq]
     rfl
   · have ⟨_, h_el⟩ := h_end h_poss
-    simp only [h_glued, h_flow, h_el, h_ek, Bool.not_true, Bool.and_false, Bool.false_and,
+    simp only [h_seq, Bool.false_or, h_glued, h_flow, h_el, h_ek, Bool.not_true, Bool.and_false, Bool.false_and,
                Bool.true_and, bne_self_eq_false, ↓reduceIte, reduceCtorEq]
     by_cases h_ti : s.simpleKey.tokenIndex > 0
     · simp only [show (decide (s.simpleKey.tokenIndex > 0)) = true from decide_eq_true h_ti]

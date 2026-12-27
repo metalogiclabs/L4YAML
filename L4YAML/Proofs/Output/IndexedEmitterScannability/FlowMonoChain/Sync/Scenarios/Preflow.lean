@@ -242,7 +242,8 @@ lemma scanNextTokenIx_preprocess_flow_ws1 (s : ScannerStateIx input) (c : Char)
       ∧ s₁.tokens = s.tokens
       -- item 9r: the one-space skip touches only the cursor.
       ∧ s₁.simpleKeyAllowed = s.simpleKeyAllowed
-      ∧ s₁.simpleKey = s.simpleKey := by
+      ∧ s₁.simpleKey = s.simpleKey
+      ∧ s₁.flowStack = s.flowStack := by
   -- The post-space state is `s.advance` (advance only moves the cursor).
   have ⟨h_sp, h_lt⟩ := peek_of_chars_consIx_state s ' ' (c :: rest) _ hcorr
   -- Surface correspondence at `c :: rest` after the space.
@@ -281,7 +282,7 @@ lemma scanNextTokenIx_preprocess_flow_ws1 (s : ScannerStateIx input) (c : Char)
     scanNextTokenIx_preprocess_flow s.advance c rest (s.cursor.pos.col + 1)
       h_corr_adv h_flow_adv h_nws h_nlb h_nc
   refine ⟨s.advance, h_corr₁, h_flow_adv, rfl, rfl, h_col_adv, rfl, rfl, rfl, h_line_adv,
-    h_pp_s.trans h_pp_adv.symm, ?_, ?_, rfl, rfl, rfl, rfl⟩
+    h_pp_s.trans h_pp_adv.symm, ?_, ?_, rfl, rfl, rfl, rfl, rfl⟩
   · -- AllTokensOnLineIx transfers: same tokens (defeq), same line.
     intro h_a i hi
     rw [h_line_adv]; exact h_a i hi

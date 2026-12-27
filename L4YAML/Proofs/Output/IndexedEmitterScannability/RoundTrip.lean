@@ -1048,7 +1048,7 @@ lemma emitPairList_body_filtered_characterizationIx_part1
     (s : ScannerStateIx input) (rest : List Char)
     (h_corr : ScannerSurfCorrIx s
       ⟨(L4YAML.Emit.emit.emitPairList pairs).toList ++ rest, s.cursor.pos.col⟩)
-    (h_flow : s.inFlow = true) (h_fl : s.flowLevel > 0)
+    (h_flow : s.inFlow = true) (h_map : s.flowStack.back? = some false) (h_fl : s.flowLevel > 0)
     (h_indent : s.currentIndent < 0) (h_col : s.cursor.pos.col > 0)
     (h_ek : s.explicitKeyLine = none)
     (h_atol : AllTokensOnLineIx s s.cursor.pos.line)
@@ -1081,7 +1081,7 @@ lemma emitPairList_body_filtered_characterizationIx_part1
   have h_scan := emitPairList_scans_nonemptyIx pairs h_ne h_all_k h_all_v
   obtain ⟨n, s', h_chain, h_corr', h_fl', h_dp', h_ids', h_ek', h_col', h_inflow',
           h_indent', h_line', h_atol', h_endline', h_stack', h_fmc⟩ :=
-    h_scan s rest h_corr h_flow h_fl h_indent h_col h_ek h_atol h_endline h_ska h_lrv h_sync
+    h_scan s rest h_corr h_flow h_map h_fl h_indent h_col h_ek h_atol h_endline h_ska h_lrv h_sync
       h_dp h_last
   -- Strict chain growth: through n steps, filtered count grows by ≥ n.
   have h_grows := ScanChainGrewIx_filtered_grows h_chain
