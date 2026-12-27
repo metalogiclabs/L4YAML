@@ -7,28 +7,95 @@ permissions:
 jobs:
   proof:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: e910e644b4a3bcf94a38406fcfea27c8a49d2d43
+          fetch-depth: 2
+          submodules: true
       - name: Pinned Lean
         run: |
           set -eu
           curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/install || { sudo apt-get update -q; sudo apt-get install -y elan; }
           if test -s /tmp/install; then sh /tmp/install -y --default-toolchain none; fi
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - uses: actions/cache@v4
+      - name: Cold kernel replay
+        run: |
+          set -eo pipefail
+          git rev-parse HEAD
+          test ! -d .lake
+          lake -d suite build +Tests.AdversarialInstantiation.AheadRestDirect >build.log 2>&1 || { tail -80 build.log; exit 1; }
+          tail -2 build.log
+          lake -d suite env lean -DautoImplicit=false Tests/AdversarialInstantiation/AheadRestDirect.lean | tee audit.log
+          grep -q 'ahead2.*depends on axioms' audit.log
+          if grep -E 'sorryAx|declaration uses .sorry.' audit.log build.log; then exit 1; fi
+          git diff --exit-code
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: e910e644b4a3bcf94a38406fcfea27c8a49d2d43
+          fetch-depth: 2
+          submodules: true
+      - name: Pinned Lean
+        run: |
+          set -eu
+          curl --retry 5 --retry-all-errors -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/install || { sudo apt-get update -q; sudo apt-get install -y elan; }
+          if test -s /tmp/install; then sh /tmp/install -y --default-toolchain none; fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Native build
+        run: |
+          set -eo pipefail
+          git rev-parse HEAD
+          df -h .
+          lake -d suite build L4YAML/L4YAML \
+            suiterunner L4YAML/tryparse L4YAML/tryroundtrip L4YAML/trydump \
+            tests demo explicitkeytests flowtests \
+            validationtests dumproundtrip rawparsetests \
+            specexamples schemadump derivingconsumer scannertests scannerspecexamples \
+            adversarialtests mutationtests propertytests productioncoverage \
+            limittests \
+            flowregressioncheck errorstagediag scalarstagediag \
+            L4YAML/l4yaml-fmt aligntest traceenum \
+            >build.log 2>&1 || { grep -E 'error:|^✖' build.log | cut -c1-240 | tail -60; tail -10 build.log; exit 1; }
+          tail -3 build.log
+          jobs=$(grep -oE '\([0-9]+ jobs\)' build.log | tail -1 | grep -oE '[0-9]+')
+          echo "BUILD_JOBS_TOTAL=$jobs" >> "$GITHUB_ENV"
+          echo "BUILD_JOBS_PASSED=$jobs" >> "$GITHUB_ENV"
+      - uses: actions/cache/save@v4
+        continue-on-error: true
         with:
           path: |
             .lake
             suite/.lake
-          key: ahead-3b7fd0bf-lean4371
-      - name: Check upstream probes and witnesses
+          key: full-e910e644
+      - name: Proof gates and native tests
         run: |
-          set -eo pipefail
-          lake -d suite build +Tests.AdversarialInstantiation.AheadRestWitness 2>&1 | tee /tmp/build.log
-          if test -f Tests/AdversarialInstantiation/AheadRestDirect.lean; then
-            lake -d suite env lean -DautoImplicit=false Tests/AdversarialInstantiation/AheadRestDirect.lean
-          fi
-          git diff --exit-code
+          mkdir -p docs/reports
+          result=0
+          check() {
+            echo "$*"
+            if "$@" >"check-$2-$3-$4.log" 2>&1; then tail -5 "check-$2-$3-$4.log" | cut -c1-220; else result=1; tail -30 "check-$2-$3-$4.log" | cut -c1-220; fi
+          }
+          for gate in check-serialization-proofs check-theorem-keyword check-import-closure check-reflection-index check-doc-graphs check-closure-log check-scripts-lean check-pack-births; do check lake run "$gate"; done
+          check lake run dead-census -- --check
+          check lake run census-dashboard -- --check
+          check lake run census-dashboard -- --diff HEAD^
+          check lake run run-all-tests -- docs/reports
+          check lake -d suite exe suiterunner
+          check lake -d suite exe eventscore
+          check lake -d suite exe collect-stats --emit-lean
+          check lake run check-hygiene -- docs/reports/stats.json
+          exit "$result"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qualification
+          path: |
+            *.log
+            docs/reports/*.json
