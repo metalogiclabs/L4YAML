@@ -19,12 +19,27 @@ jobs:
         run: |
           lake build +L4YAML.Parser.IndexedComposition +L4YAML.Parser.Composition
           lake env lean -DautoImplicit=false --run checks/Names.lean
-      - name: Confirm that removing only the two empty-name refusals breaks these controls
+  control:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 9864714f078a2fbb39b8cf83a6b483f4d508ea50
+          path: before
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl --retry 4 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check the same oracle on the unmodified pre-repair implementation
+        working-directory: before
         run: |
           set -euo pipefail
-          sed -i '/else if name == "" then/,+2d' L4YAML/Scanner/{Document,IndexedDispatch}.lean
-          git diff --stat
           lake build +L4YAML.Parser.IndexedComposition +L4YAML.Parser.Composition
-          if lake env lean -DautoImplicit=false --run checks/Names.lean >negative.log 2>&1; then exit 1; fi
+          if lake env lean -DautoImplicit=false --run ../checks/Names.lean >negative.log 2>&1; then exit 1; fi
           grep -F 'U+ decimal 32, legacy true, indexed true, expected false' negative.log
           grep -F 'single-character directive names 810, discrepancies' negative.log
+          cat negative.log
