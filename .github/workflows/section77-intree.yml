@@ -50,6 +50,11 @@ jobs:
           set -euo pipefail
           lake build +L4YAML.Output.EventsIx +L4YAML.Parser.Composition +Tests.SuiteRunner.Meta +L4YAML.Proofs.Serialization.TraceOf.UniqueDoc
           lake env lean -o .lake/build/lib/lean/Tests/TraceEnum.olean Tests/TraceEnum.lean
+          lake build +L4YAML.Proofs.Production.StreamWidth
+          lake env lean -DautoImplicit=false Tests/StreamWidth.lean | tee width.log
+          for name in savedToColon save step atColon onlyMismatch rejectedHeads endpointSpan blockAtColon; do
+            grep -Fx "'StreamWidth.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" width.log
+          done
           lake env lean --run Tests/SourceParity.lean yaml-test-suite/src reference
           lake env lean --run Tests/LimitsBoundary.lean | tee limits.log
           grep -Fx 'cases=566 differences=0' limits.log
