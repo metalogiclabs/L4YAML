@@ -253,8 +253,8 @@ lemma tCompactMapTailTape {n : Nat} {s m : SurfPos} {ev : List Event} : TCompact
   | .nil _ _, hm => (fun _ => .nil)
   | .cons _ _ _ _ _ _ _ h0 _ h2 h3, hm => join (one (.indent h0)) (join (tBlockMapEntryTape h2 (by safe_boundary)) (tCompactMapTailTape h3 (by safe_boundary)))
 lemma tImplicitKeyTape {s m : SurfPos} {ev : List Event} : TImplicitKey s m ev → SafeEnd m → Balanced s m
-  | .jsonKey _ _ _ _ h0 h1, hm => join (tFlowNodeTape h0 (by safe_boundary)) (opt (fun h => one (.inlineSep h)) h1)
-  | .yamlKey _ _ _ h0 h1, hm => join (one (.plain h0)) (opt (fun h => one (.inlineSep h)) h1)
+  | .jsonKey _ _ _ _ h0 h1 _, hm => join (tFlowNodeTape h0 (by safe_boundary)) (opt (fun h => one (.inlineSep h)) h1)
+  | .yamlKey _ _ _ h0 h1 _, hm => join (one (.plain h0)) (opt (fun h => one (.inlineSep h)) h1)
 lemma tFlowNodeTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} : TFlowNode n c s m ev → SafeEnd m → Balanced s m
   | .alias _ _ _ _ _ h0, hm => one (.alias h0.1)
   | .content _ _ _ _ _ h0, hm => tFlowContentTape h0 (by safe_boundary)
@@ -283,9 +283,9 @@ lemma tFlowSeqEntriesTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List
   | .consEnd _ _ _ _ _ _ _ _ h0 h1 h2 h3, hm => join (tFlowSeqEntryTape h0 (safeOptSep h1 (safeComma h2))) (join (opt (fun h => one (.sep h)) h1) (join (one (.comma h2)) (opt (fun h => one (.sep h)) h3)))
 lemma tFlowSeqEntryTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} : TFlowSeqEntry n c s m ev → SafeEnd m → Balanced s m
   | .node _ _ _ _ _ h0, hm => tFlowNodeTape h0 (by safe_boundary)
-  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 _ h3 h4 h5, hm => join (tFlowNodeTape h0 (safeOptSep h1 (safeColon h3))) (join (opt (fun h => one (.sep h)) h1) (join (one (.colon h3)) (join (one (.sep h4)) (tFlowNodeTape h5 (by safe_boundary)))))
-  | .pairEmpty _ _ _ _ _ _ _ h0 h1 _ h3, hm => join (tFlowNodeTape h0 (safeOptSep h1 (safeColon h3))) (join (opt (fun h => one (.sep h)) h1) (one (.colon h3)))
-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 _ h3 h4 h5, hm => join (tCFlowJsonNodeTape h0 (safeOptSep h1 (safeColon h3))) (join (opt (fun h => one (.sep h)) h1) (join (one (.colon h3)) (join (opt (fun h => one (.sep h)) h4) (tFlowNodeTape h5 (by safe_boundary)))))
+  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 _ _ h3 h4 h5, hm => join (tFlowNodeTape h0 (safeOptSep h1 (safeColon h3))) (join (opt (fun h => one (.sep h)) h1) (join (one (.colon h3)) (join (one (.sep h4)) (tFlowNodeTape h5 (by safe_boundary)))))
+  | .pairEmpty _ _ _ _ _ _ _ h0 h1 _ _ h3, hm => join (tFlowNodeTape h0 (safeOptSep h1 (safeColon h3))) (join (opt (fun h => one (.sep h)) h1) (one (.colon h3)))
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 _ _ h3 h4 h5, hm => join (tCFlowJsonNodeTape h0 (safeOptSep h1 (safeColon h3))) (join (opt (fun h => one (.sep h)) h1) (join (one (.colon h3)) (join (opt (fun h => one (.sep h)) h4) (tFlowNodeTape h5 (by safe_boundary)))))
   | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6, hm => join (one (.question h0)) (join (one (.sep h1)) (join (tCFlowJsonNodeTape h2 (safeOptSep h3 (safeColon h4))) (join (opt (fun h => one (.sep h)) h3) (join (one (.colon h4)) (join (opt (fun h => one (.sep h)) h5) (tFlowNodeTape h6 (by safe_boundary)))))))
   | .explicitPairValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6, hm => join (one (.question h0)) (join (one (.sep h1)) (join (tFlowNodeTape h2 (safeOptSep h3 (safeColon h4))) (join (opt (fun h => one (.sep h)) h3) (join (one (.colon h4)) (join (one (.sep h5)) (tFlowNodeTape h6 (by safe_boundary)))))))
   | .explicitPairEmpty _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4, hm => join (one (.question h0)) (join (one (.sep h1)) (join (tFlowNodeTape h2 (safeOptSep h3 (safeColon h4))) (join (opt (fun h => one (.sep h)) h3) (one (.colon h4)))))

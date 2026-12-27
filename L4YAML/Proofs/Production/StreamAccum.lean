@@ -11648,7 +11648,7 @@ lemma SeqFrame.closeWithSep {n : Nat} {c_out : YamlContext} {tl : FrameTail}
     exact PartialFlowSeq.closeSeq h_open h_sep
       (pre.appendEntry (.node _ _ _ _ hnode) (.some _ _ h_lead_in)) h_close
   · -- midColon: `[a:]`
-    rename_i hkey hjson hsep pre width hcolon
+    rename_i hkey hjson hsep width pre hcolon
     exact PartialFlowSeq.closeSeq h_open h_sep
       (PendingFlowSeqEntry.finishPairEmpty pre hkey hsep width hcolon (.some _ _ h_lead_in)) h_close
   · -- midExplicitKey: `[? a]`
@@ -11699,7 +11699,7 @@ lemma SeqFrame.closeLead {n : Nat} {c_out : YamlContext} {tl : FrameTail}
     · rename_i pre hnode hjson
       exact PartialFlowSeq.closeSeq h_open h_sep
         (pre.appendEntry (.node _ _ _ _ hnode) (GOpt.none _)) h_close
-    · rename_i hkey hjson hsep pre width hcolon
+    · rename_i hkey hjson hsep width pre hcolon
       exact PartialFlowSeq.closeSeq h_open h_sep
         (PendingFlowSeqEntry.finishPairEmpty pre hkey hsep width hcolon (GOpt.none _)) h_close
     · rename_i hq hqsep pre hkey hjson
@@ -11910,7 +11910,7 @@ lemma SeqFrame.holdComma {n : Nat} {c : YamlContext} {tl : FrameTail}
   · rename_i pre hnode hjson
     exact appendSeqEntryHeldFrame pre (.node _ _ _ _ hnode)
       (.some _ _ h_lead) hcomma (GOpt.none sp_tok)
-  · rename_i hkey hjson hsep pre width hcolon
+  · rename_i hkey hjson hsep width pre hcolon
     exact appendSeqEntryHeldFrame pre (.pairEmpty _ _ _ _ _ _ hkey hsep width hcolon)
       (.some _ _ h_lead) hcomma (GOpt.none sp_tok)
   · rename_i hq hqsep pre hkey hjson
@@ -11998,7 +11998,7 @@ lemma SeqFrame.holdCommaLead {n : Nat} {c : YamlContext} {tl : FrameTail}
     · exact absurd rfl h_tail
     · rename_i pre hnode hjson
       exact appendSeqEntryHeldFrame pre (.node _ _ _ _ hnode) (GOpt.none _) hcomma (GOpt.none sp_tok)
-    · rename_i hkey hjson hsep pre width hcolon
+    · rename_i hkey hjson hsep width pre hcolon
       exact appendSeqEntryHeldFrame pre (.pairEmpty _ _ _ _ _ _ hkey hsep width hcolon)
         (GOpt.none _) hcomma (GOpt.none sp_tok)
     · rename_i hq hqsep pre hkey hjson
@@ -12106,7 +12106,7 @@ lemma FlowOpenStack.receiveNode {g : Option ScannerState} {s0 : ScannerState} {s
         (.midNode kj _ _ _
           (.cons _ _ _ _ h hcl hcomma₀ (GOpt_SSeparate_extend_free hsep₀ h_lead)) h_node hjson)
     · exact absurd rfl (h_tail _)
-    · rename_i hkey hjson hsep pre width hcolon
+    · rename_i hkey hjson hsep width pre hcolon
       rcases h_lead with h_lead | ⟨rfl, hkj⟩
       · exact .seqBase _ _ _ _ _ _ _ resume h_open h_sep
           (appendSeqEntryFrame pre (.pairValue _ _ _ _ _ _ _ _ hkey hsep width hcolon h_lead h_node)
@@ -12201,7 +12201,7 @@ lemma FlowOpenStack.receiveNode {g : Option ScannerState} {s0 : ScannerState} {s
         (.midNode kj _ _ _
           (.cons _ _ _ _ h hcl hcomma₀ (GOpt_SSeparate_extend_free hsep₀ h_lead)) h_node hjson)
     · exact absurd rfl (h_tail _)
-    · rename_i hkey hjson hsep pre width hcolon
+    · rename_i hkey hjson hsep width pre hcolon
       rcases h_lead with h_lead | ⟨rfl, hkj⟩
       · exact .seqNest _ _ _ _ _ _ _ _ _ _ promise inject h_open h_sep
           (appendSeqEntryFrame pre (.pairValue _ _ _ _ _ _ _ _ hkey hsep width hcolon h_lead h_node)
@@ -36184,7 +36184,7 @@ lemma dedent_cover_of_landing {sc s_prep s' : ScannerState} {c : Char}
     offset — so the fact travels to the park as a statement about the run in
     front of `simpleKey.pos`. -/
 lemma entryKeyPack_of_dispatch
-    (sc : ScannerState) (sp_start sp_scan : SurfPos) (n : Nat)
+    (sc : ScannerState) [hStep : StreamContinuation.CanStep sc] (sp_start sp_scan : SurfPos) (n : Nat)
     (s_prep s' : ScannerState) (c : Char) (sp_prep sp_scan' : SurfPos)
     (h_gate : sc.col ≠ 0 → ¬ (CommentOk sc ∧ sc.peek? = some '#'))
     -- Item 179: `n` is the RAW entry column throughout; the node-domain
@@ -36903,7 +36903,7 @@ lemma entryKeyPack_of_dispatch
     resolves was saved AT the property.  Both come from the same fresh-save
     shape, and an inherited key punts on both. -/
 lemma entryPropsKeyPack_of_dispatch
-    (sc : ScannerState) (sp_start sp_scan : SurfPos) (n : Nat)
+    (sc : ScannerState) [hStep : StreamContinuation.CanStep sc] (sp_start sp_scan : SurfPos) (n : Nat)
     (s_prep s' : ScannerState) (c : Char) (sp_prep sp_scan' : SurfPos)
     (h_gate : sc.col ≠ 0 → ¬ (CommentOk sc ∧ sc.peek? = some '#'))
     -- Item 179: `n` is the RAW entry column; node-domain hypotheses read at
@@ -38222,7 +38222,7 @@ lemma content_dispatch_after_close
 
 -- Content dispatch with noPending: build separate lines + grammar evidence.
 lemma accum_content_on_noPending
-    (sc : ScannerState) (sp_start sp_block : SurfPos)
+    (sc : ScannerState) [hStep : StreamContinuation.CanStep sc] (sp_start sp_block : SurfPos)
     (s_prep s' : ScannerState) (c : Char) (sp_prep sp_scan' : SurfPos)
     (h_stream_block : SLYamlStream sp_start sp_block)
     (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
@@ -38381,7 +38381,7 @@ lemma accum_content_on_noPending
     by construction and what moves is the domain (R645/R646, R649 §4,
     Reflection 653). -/
 lemma indentedValue_reads_at_any_indent
-    (sc : ScannerState) (sp_scan : SurfPos) (n : Nat)
+    (sc : ScannerState) [hStep : StreamContinuation.CanStep sc] (sp_scan : SurfPos) (n : Nat)
     (s_prep s' : ScannerState) (c : Char) (sp_prep sp_scan' : SurfPos)
     -- Item 83: the floor is a PREMISE now (every caller's park carries one)
     -- and the park is off a line start — which is what refutes the
@@ -42768,7 +42768,7 @@ lemma content_value_layout {sc s_prep s_ad s' : ScannerState} {c : Char}
   rw [hk_ti, hp]
   exact h_slot
 
-lemma accum_step_content_core (sc : ScannerState)
+lemma accum_step_content_core (sc : ScannerState) [hStep : StreamContinuation.CanStep sc]
     (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos)
     (s_prep s' : ScannerState) (c : Char)
     (h_stream : SLYamlStream sp_start sp_gram)
@@ -43755,7 +43755,7 @@ lemma accum_step_content_core (sc : ScannerState)
     the existential, as `FlowArm` sits in `accum_step_flow` (the `FlowStackK.withArm` pattern: the core's
     body tuple is kept verbatim and re-packed once).  The arm is read at the state
     the dispatch reads (after `allowDirectives` is cleared), at the preprocess's end position. -/
-lemma accum_step_content (sc : ScannerState)
+lemma accum_step_content (sc : ScannerState) [hStep : StreamContinuation.CanStep sc]
     (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos)
     (s_prep s' : ScannerState) (c : Char)
     (h_stream : SLYamlStream sp_start sp_gram)

@@ -377,8 +377,8 @@ inductive HeaderIndicatorsOk : ChompStyle → Option Nat → SurfPos → SurfPos
   | chompFirst (chomp : ChompStyle) (m : Option Nat) (s s₁ s' : SurfPos) :
       ChompOk chomp s s₁ → IndentOk m s₁ s' → HeaderIndicatorsOk chomp m s s'
 
-/-- Comment text as `collectCommentTextLoop` reads it: anything up to a break. -/
-def CommentCharOk (c : Char) : Prop := isLineBreakBool c = false
+/-- Comment text as `collectCommentTextLoop` reads it, one [27] non-break character at a time. -/
+def CommentCharOk (c : Char) : Prop := isCommentTextChar c
 
 /-- The header line after the indicators: `skipWhitespace`'s maximal white run, then the
     break `scanBlockScalarConsumeNewline` takes (or EOF); or, only after at least one white,
@@ -581,7 +581,8 @@ lemma collectCommentTextLoop_accepts {sp sp' : SurfPos} (h : GStar (GChar Commen
       | nil => simp only [collectCommentTextLoop, peek_none_of_corr hcorr]; exact ⟨hcorr, Keeps.refl sc⟩
       | cons c tl =>
         have hpk := (peek_of_corr hcorr).1
-        simp only [collectCommentTextLoop, hpk, hstop c rfl, ite_true]
+        have stop : isNbCharBool c = false := by simp [isNbCharBool, hstop c rfl]
+        simp only [collectCommentTextLoop, hpk, stop, Bool.not_false, ite_true]
         exact ⟨hcorr, Keeps.refl sc⟩
   | cons s₁ s₂ s₃ hstep _ ih =>
     intro sc text fuel hcorr hfuel
@@ -591,12 +592,16 @@ lemma collectCommentTextLoop_accepts {sp sp' : SurfPos} (h : GStar (GChar Commen
       | zero => simp at hfuel
       | succ f =>
         have hpk := (peek_of_corr hcorr).1
-        have hcc : isLineBreakBool c = false := hc
+        have nb : isNbCharBool c = true := by
+          simpa [CommentCharOk, isCommentTextChar, isNbChar, isNbCharBool, ← isLineBreak_iff,
+            ← isPrintable_iff, and_assoc] using hc
+        have hcc : isLineBreakBool c = false := by
+          cases e : isLineBreakBool c <;> simp_all only [isNbCharBool, Bool.not_true, Bool.false_and, Bool.false_eq_true]
         have hnl : c ≠ '\n' := by intro e; subst e; exact absurd hcc (by decide)
         have hcr : c ≠ '\r' := by intro e; subst e; exact absurd hcc (by decide)
         obtain ⟨hc', hk⟩ := ih hstop sc.advance (text.push c) f (advance_corr hcorr hnl hcr)
           (by dsimp only at hfuel ⊢; simp only [List.length_cons] at hfuel; omega)
-        simp only [collectCommentTextLoop, hpk, hcc, Bool.false_eq_true, ite_false]
+        simp only [collectCommentTextLoop, hpk, nb, Bool.not_true, Bool.false_eq_true, ite_false]
         exact ⟨hc', (keeps_advance sc).trans hk⟩
 
 lemma GStar_SSWhite_chars {s s' : SurfPos} (h : GStar SSWhite s s') :
@@ -813,13 +818,7 @@ lemma HeaderIndicatorsOk.toGAlt {chomp : ChompStyle} {m : Option Nat} {s s' : Su
 
 lemma GStar_commentCharOk_toSCommentChar {s s' : SurfPos}
     (h : GStar (GChar CommentCharOk) s s') : GStar SCommentChar s s' := by
-  refine GStar_mono (fun _ _ hc => ?_) h
-  cases hc with
-  | mk c rest col hc =>
-    refine GChar.mk c rest col ?_
-    intro hlb
-    have : isLineBreakBool c = true := (isLineBreak_iff c).mpr hlb
-    exact absurd this (by rw [show isLineBreakBool c = false from hc]; decide)
+  exact h
 
 lemma HeaderTailOk.toSSBComment {s s' : SurfPos} (h : HeaderTailOk s s') : SSBComment s s' := by
   cases h with

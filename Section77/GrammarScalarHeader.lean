@@ -64,10 +64,7 @@ lemma tails_comment {q r e : SurfPos} (hw : GPlus SSWhite q r) (h : SCNbCommentT
     (hb : SBComment e f) : ∃ f', HeaderTailOk q f' := by
   cases h with
   | mk rest col e htext =>
-    have hc := GStar_mono (P:=SCommentChar) (Q:=GChar CommentCharOk) (fun _ _ hstep => by
-      cases hstep with
-      | mk c cs k hn =>
-        exact GChar.mk _ _ _ (Bool.eq_false_iff.mpr (fun hh => hn ((isLineBreak_iff c).1 hh)))) htext
+    have hc := htext
     cases hb with
     | eof col' => exact ⟨_,.commentEof q rest col col' hw hc⟩
     | «break» =>

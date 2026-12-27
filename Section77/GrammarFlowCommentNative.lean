@@ -1,3 +1,4 @@
+import L4YAML.Proofs.Production.Acceptance.BlockScalar
 import GrammarFlowSeparationNative
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf
@@ -68,38 +69,7 @@ lemma collect_comment_source {sp sp' : SurfPos} (h : GStar SCommentChar sp sp')
       ScannerSurfCorr sc sp → sp.chars.length ≤ fuel →
       ScannerSurfCorr (collectCommentTextLoop sc text fuel).2 sp' ∧
         Keeps sc (collectCommentTextLoop sc text fuel).2 := by
-  induction h with
-  | nil s =>
-    intro sc text fuel hcorr _
-    cases fuel with
-    | zero => simp only [collectCommentTextLoop]; exact ⟨hcorr, Keeps.refl sc⟩
-    | succ f =>
-      obtain ⟨chars, col⟩ := s
-      cases chars with
-      | nil => simp only [collectCommentTextLoop, peek_none_of_corr hcorr]; exact ⟨hcorr, Keeps.refl sc⟩
-      | cons c tl =>
-        have hpk := (peek_of_corr hcorr).1
-        simp only [collectCommentTextLoop, hpk, hstop c rfl, ite_true]
-        exact ⟨hcorr, Keeps.refl sc⟩
-  | cons s₁ s₂ s₃ hstep _ ih =>
-    intro sc text fuel hcorr hfuel
-    cases hstep with
-    | mk c rest col hc =>
-      cases fuel with
-      | zero => simp at hfuel
-      | succ f =>
-        have hpk := (peek_of_corr hcorr).1
-        have hcc : isLineBreakBool c = false := by
-          unfold isCommentTextChar at hc
-          have he := isLineBreak_iff c
-          cases hbb : isLineBreakBool c <;> simp_all
-        have hnl : c ≠ '\n' := by intro e; subst e; exact absurd hcc (by decide)
-        have hcr : c ≠ '\r' := by intro e; subst e; exact absurd hcc (by decide)
-        obtain ⟨hc', hk⟩ := ih hstop sc.advance (text.push c) f (advance_corr hcorr hnl hcr)
-          (by dsimp only at hfuel ⊢; simp only [List.length_cons] at hfuel; omega)
-        simp only [collectCommentTextLoop, hpk, hcc, Bool.false_eq_true, ite_false]
-        exact ⟨hc', (keeps_advance sc).trans hk⟩
-
+  exact collectCommentTextLoop_accepts h hstop
 
 lemma GStar_SSWhite_chars {s s' : SurfPos} (h : GStar SSWhite s s') :
     ∃ ws : List Char, s.chars = ws ++ s'.chars ∧ ∀ c ∈ ws, isWhiteSpaceBool c = true := by

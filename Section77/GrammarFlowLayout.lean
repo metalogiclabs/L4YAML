@@ -157,9 +157,9 @@ lemma tFlowSeqEntriesPath {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List
   | .consEnd _ _ _ _ _ _ _ _ h0 h1 h2 h3 => append (tFlowSeqEntryPath h0) (append (optSep h1) (append (atom (.lit h2 (by decide))) (optSep h3)))
 lemma tFlowSeqEntryPath {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} : TFlowSeqEntry n c s m ev → Path n s m
   | .node _ _ _ _ _ h0 => tFlowNodePath h0
-  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 _ h3 h4 h5 => append (tFlowNodePath h0) (append (optSep h1) (append (atom (.lit h3 (by decide))) (append (atom (.sep h4)) (tFlowNodePath h5))))
-  | .pairEmpty _ _ _ _ _ _ _ h0 h1 _ h3 => append (tFlowNodePath h0) (append (optSep h1) (atom (.lit h3 (by decide))))
-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 _ h3 h4 h5 => append (tCFlowJsonNodePath h0) (append (optSep h1) (append (atom (.lit h3 (by decide))) (append (optSep h4) (tFlowNodePath h5))))
+  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 _ _ h3 h4 h5 => append (tFlowNodePath h0) (append (optSep h1) (append (atom (.lit h3 (by decide))) (append (atom (.sep h4)) (tFlowNodePath h5))))
+  | .pairEmpty _ _ _ _ _ _ _ h0 h1 _ _ h3 => append (tFlowNodePath h0) (append (optSep h1) (atom (.lit h3 (by decide))))
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 _ _ h3 h4 h5 => append (tCFlowJsonNodePath h0) (append (optSep h1) (append (atom (.lit h3 (by decide))) (append (optSep h4) (tFlowNodePath h5))))
   | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 => append (atom (.lit h0 (by decide))) (append (atom (.sep h1)) (append (tCFlowJsonNodePath h2) (append (optSep h3) (append (atom (.lit h4 (by decide))) (append (optSep h5) (tFlowNodePath h6))))))
   | .explicitPairValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 => append (atom (.lit h0 (by decide))) (append (atom (.sep h1)) (append (tFlowNodePath h2) (append (optSep h3) (append (atom (.lit h4 (by decide))) (append (atom (.sep h5)) (tFlowNodePath h6))))))
   | .explicitPairEmpty _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 => append (atom (.lit h0 (by decide))) (append (atom (.sep h1)) (append (tFlowNodePath h2) (append (optSep h3) (atom (.lit h4 (by decide))))))

@@ -36,11 +36,7 @@ lemma tail {q r : SurfPos} (h : SSBComment q r) (hp : q.col>0) : ∃ t, HeaderTa
         cases h with
         | mk =>
           rename_i hg
-          have hc := GStar_mono (Q:=GChar CommentCharOk) (fun _ _ hh => by
-            cases hh; constructor
-            unfold CommentCharOk
-            exact Bool.eq_false_iff.mpr (fun h => by
-              have := (L4YAML.CharPredicates.isLineBreak_iff _).mp h; contradiction)) hg
+          have hc := hg
           cases hb with
           | eof => exact ⟨_,.commentEof _ _ _ _ hw hc⟩
           | «break» => rename_i hb; obtain ⟨_,hh⟩ := brk hb; exact ⟨_,.commentBreak _ _ _ _ _ hw hc hh⟩

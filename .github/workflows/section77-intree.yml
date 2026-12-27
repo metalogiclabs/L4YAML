@@ -60,6 +60,7 @@ jobs:
           grep -Fx 'cases=566 differences=0' limits.log
           lake env lean --run Tests/KeySpan.lean fixed
           lake env lean --run Tests/Scope.lean
+          lake env lean --run checks/WidthInteraction.lean
           lake env lean --run checks/MarkerGrid.lean | tee grid.log
           grep -Fx 'rows=2592 forbidden=432 wrong=0 differences=0' grid.log
           lake env lean --run checks/Rows.lean > rows.events 2> rows.log
