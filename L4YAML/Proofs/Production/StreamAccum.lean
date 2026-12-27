@@ -7350,6 +7350,21 @@ lemma FlowStackB.openMapBase {g : Option ScannerState} {s0 : ScannerState} {sp_s
     tail).  Every step that creates a `.value` tail knows which side it is
     on; the close arms recover it from the mask bit and the nests' `promise`
     field. -/
+def WidthGrant (sc : ScannerState) (p : SurfPos) : Prop :=
+  sc.flowStack.back? = some true → ∀ a, KeyLive sc a → sc.simpleKey.pos.col = a.col →
+    StreamWidth.Property.Path a p → ImplicitKeySpan a p
+
+open StreamWidth.Property in
+lemma nodePath {n : Nat} {a b p : SurfPos} (h : SFlowNode n .flowIn a b)
+    (sep : SSeparateLines n b p ∨ p = b) : Path a p := by
+  have node : Path a b := by
+    refine ⟨sFlowNode_suffix h, fun br ne => ?_⟩
+    have reread := flowNode_toKey h (tc := .flowKey) (.inr ⟨rfl,rfl⟩)
+    exact spanSFlowNode (reread.resolve_right (fun bad => bad.elim br ne)) (.inr rfl)
+  rcases sep with gap | rfl
+  · exact node.join (StreamWidth.Property.gap (n := n) gap)
+  · exact node
+
 def FlowStackK (sp_start : SurfPos) (sc : ScannerState) (fl : Nat) (ks : Array Bool)
     (tl : FrameTail) (sp_block sp_flow : SurfPos) : Prop :=
   ∃ n kc km g s0,
@@ -7379,7 +7394,7 @@ def FlowStackK (sp_start : SurfPos) (sc : ScannerState) (fl : Nat) (ks : Array B
         -- floor (`h_lead_at`'s negative arm refutes against it).
         ∀ sp_prep sp_tok, (SSeparateLines n sp_flow sp_prep ∨ sp_prep = sp_flow) →
           GLit ':' sp_prep sp_tok →
-          FlowStackB sp_start n kc g s0 fl ks km (.colon kj) sp_block sp_tok) ∧
+          WidthGrant sc sp_prep → FlowStackB sp_start n kc g s0 fl ks km (.colon kj) sp_block sp_tok) ∧
       -- B3: the reservation invariant the `:` step spends to read its key's JSON-ness;
       -- `lo` is the key-stack height just after the base open, so the base's own
       -- (block-context) key is never read.
@@ -7593,7 +7608,7 @@ lemma FlowStackK.withArm {sp_start : SurfPos} {sc s' : ScannerState} {c : Char} 
         (∀ kj, tl = .value kj → KeyAfterValueLayout s' ∨
           ∀ sp_prep sp_tok, (SSeparateLines n sp_flow' sp_prep ∨ sp_prep = sp_flow') →
             GLit ':' sp_prep sp_tok →
-            FlowStackB sp_start n kc g s0 fl ks km (.colon kj) sp_block' sp_tok) ∧
+            WidthGrant s' sp_prep → FlowStackB sp_start n kc g s0 fl ks km (.colon kj) sp_block' sp_tok) ∧
         (∃ lo, lo + (fl - 1) = s'.simpleKeyStack.size ∧ ResvOk s' lo))) :
     FlowStackK sp_start s' fl ks tl sp_block' sp_flow' ∧
       FlowArm sc s' c sp_block sp_flow sp_scan sp_block' sp_flow' :=
@@ -20815,7 +20830,7 @@ lemma accum_step_flow (sc : ScannerState) [hComplete : StreamContinuation.CanSte
                     h_ad_def (ScannerCorrectness.scanFlowSequenceEnd_simpleKey_restored s_ad)
                     rfl ⟨_, scanFlowSequenceEnd_tokens s_ad⟩ (Nat.le_of_lt h_off_lt) rfl)
                 | false =>
-                  exact Or.inr (fun sp_p' sp_t' h_l h_col =>
+                  exact Or.inr (fun sp_p' sp_t' h_l h_col _ =>
                     .open _ _ _ _ sp_block sp_t'
                       (promise hb sp_tok (SCFlowJsonContent.flowSeq _ _ _ _ h_seq)
                         sp_p' sp_t' h_l h_col))
@@ -21036,7 +21051,7 @@ lemma accum_step_flow (sc : ScannerState) [hComplete : StreamContinuation.CanSte
                         h_ad_def (ScannerCorrectness.scanFlowMappingEnd_simpleKey_restored s_ad)
                         rfl ⟨_, scanFlowMappingEnd_tokens s_ad⟩ (Nat.le_of_lt h_off_lt) rfl)
                     | false =>
-                      exact Or.inr (fun sp_p' sp_t' h_l h_col =>
+                      exact Or.inr (fun sp_p' sp_t' h_l h_col _ =>
                         .open _ _ _ _ sp_block sp_t'
                           (promise hb sp_tok (SCFlowJsonContent.flowMap _ _ _ _ h_map)
                             sp_p' sp_t' h_l h_col))
@@ -32800,6 +32815,38 @@ lemma colonLine_of_scanValue {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_k
   exact (hcorr_ad.line_col pre' (by rw [h_in]; exact hpre')).2.2.2.1
 
 open StreamWidth.Property in
+lemma pathWidth_of_scanValue {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_k sp_prep : SurfPos}
+    (h_flow : 0 < sc.flowLevel) (hseq : sc.flowStack.back? = some true)
+    (h_key : KeyLive sc sp_k)
+    (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_ad_def : (if s_prep.allowDirectives = true then
+        { s_prep with allowDirectives := false, documentEverStarted := true }
+      else s_prep) = s_ad)
+    (hcorr_ad : ScannerSurfCorr s_ad sp_prep)
+    (h_ad_fl : 0 < s_ad.flowLevel) (h_ad_ks : s_ad.flowStack = sc.flowStack)
+    (hsv : scanValue s_ad = .ok s') :
+    ∀ {t : SurfPos}, sc.simpleKey.pos.col = sp_k.col → Path sp_k sp_prep →
+    GLit ':' sp_prep t → ImplicitKeySpan sp_k sp_prep := by
+  intro t saved route lit
+  have ln := colonLine_of_scanValue h_flow hseq h_key h_preprocess h_ad_def hcorr_ad h_ad_fl h_ad_ks hsv
+  obtain ⟨h_ek, h_poss, h_al, h_at⟩ := h_key
+  obtain ⟨s_skip, hsk, hsave⟩ := preprocess_inFlow_elim h_flow h_preprocess
+  have h_al_skip : s_skip.simpleKeyAllowed = false :=
+    (skipToContent_preserves_simpleKeyAllowed_inFlow sc s_skip h_flow hsk).trans h_al
+  have h_id : saveSimpleKey s_skip = s_skip := saveSimpleKey_id_of_not_allowed h_al_skip
+  have h_sk_skip : s_skip.simpleKey = sc.simpleKey :=
+    ScannerCorrectness.skipToContent_preserves_simpleKey sc s_skip hsk
+  have h_ad_sk : s_ad.simpleKey = s_prep.simpleKey := by rw [← h_ad_def]; split <;> rfl
+  have h_ad_in : s_ad.input = s_prep.input := by rw [← h_ad_def]; split <;> rfl
+  have h_ad_ek : s_ad.explicitKeyLine = s_prep.explicitKeyLine := by
+    rw [← h_ad_def]; split <;> rfl
+  have h_sk : s_ad.simpleKey = sc.simpleKey := by rw [h_ad_sk, hsave, h_id, h_sk_skip]
+  have h_in : s_ad.input = sc.input := by rw [h_ad_in, preprocess_input h_preprocess]
+  exact width route lit h_at saved ln.2 hcorr_ad h_sk h_poss
+    (by rw [h_ad_ek]; exact ExplicitKeyCoupling.preprocess_explicitKeyLine_none _ _ _ h_preprocess h_ek)
+    (by simp [ScannerState.isInFlowSequence, h_ad_fl, h_ad_ks, hseq]) hsv
+
+open StreamWidth.Property in
 lemma propertyWidth_of_scanValue {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_k sp_prep : SurfPos}
     (h_flow : 0 < sc.flowLevel) (hseq : sc.flowStack.back? = some true)
     (h_key : KeyLive sc sp_k)
@@ -32816,29 +32863,14 @@ lemma propertyWidth_of_scanValue {sc s_prep s_ad s' : ScannerState} {c : Char} {
     GOpt (SSeparate n (inFlowCtx .flowOut)) b sp_prep →
     GLit ':' sp_prep t → ImplicitKeySpan sp_k sp_prep := by
   intro n ha ht b t saved run gap lit
-  have ln := colonLine_of_scanValue h_flow hseq h_key h_preprocess h_ad_def hcorr_ad h_ad_fl h_ad_ks hsv
-  obtain ⟨h_ek, h_poss, h_al, h_at⟩ := h_key
-  obtain ⟨s_skip, hsk, hsave⟩ := preprocess_inFlow_elim h_flow h_preprocess
-  have h_al_skip : s_skip.simpleKeyAllowed = false :=
-    (skipToContent_preserves_simpleKeyAllowed_inFlow sc s_skip h_flow hsk).trans h_al
-  have h_id : saveSimpleKey s_skip = s_skip := saveSimpleKey_id_of_not_allowed h_al_skip
-  have h_sk_skip : s_skip.simpleKey = sc.simpleKey :=
-    ScannerCorrectness.skipToContent_preserves_simpleKey sc s_skip hsk
-  have h_ad_sk : s_ad.simpleKey = s_prep.simpleKey := by rw [← h_ad_def]; split <;> rfl
-  have h_ad_in : s_ad.input = s_prep.input := by rw [← h_ad_def]; split <;> rfl
-  have h_ad_ek : s_ad.explicitKeyLine = s_prep.explicitKeyLine := by
-    rw [← h_ad_def]; split <;> rfl
-  have h_sk : s_ad.simpleKey = sc.simpleKey := by rw [h_ad_sk, hsave, h_id, h_sk_skip]
-  have h_in : s_ad.input = sc.input := by rw [h_ad_in, preprocess_input h_preprocess]
   have route : Path sp_k b := by
     cases run with
     | anchor _ _ h => exact path (anchor h)
     | tag _ _ h => exact path (tag h)
     | anchorThenTag _ _ _ _ x y z => exact ((path (anchor x)).join (StreamWidth.Property.gap y)).join (path (tag z))
     | tagThenAnchor _ _ _ _ x y z => exact ((path (tag x)).join (StreamWidth.Property.gap y)).join (path (anchor z))
-  exact width (route.join (optGap gap)) lit h_at saved ln.2 hcorr_ad h_sk h_poss
-    (by rw [h_ad_ek]; exact ExplicitKeyCoupling.preprocess_explicitKeyLine_none _ _ _ h_preprocess h_ek)
-    (by simp [ScannerState.isInFlowSequence, h_ad_fl, h_ad_ks, hseq]) hsv
+  exact pathWidth_of_scanValue h_flow hseq h_key h_preprocess h_ad_def hcorr_ad h_ad_fl h_ad_ks
+    hsv saved (route.join (optGap gap)) lit
 
 lemma accum_step_block (sc : ScannerState) [hComplete : StreamContinuation.CanStep sc]
     (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos)
@@ -33331,7 +33363,10 @@ lemma accum_step_block (sc : ScannerState) [hComplete : StreamContinuation.CanSt
                       · exact h_lead0'.imp id (fun h => h.1.trans h.2.symm)
                       · exact absurd h_floorK h_nofloor
                     | props _ _ _ h_tail_p _ _ _ _ _ => exact absurd h_tl_case (h_tail_p _))
-                  h_colon_lit
+                  h_colon_lit (fun seq a live saved path =>
+                    pathWidth_of_scanValue hpos seq live h_preprocess h_ad_def hcorr_ad
+                      (by have := h_ad_inflow; simp [ScannerState.inFlow] at this; omega)
+                      (h_ad_ks.trans hks.symm) hsv saved path h_colon_lit)
                 rw [hd, hks] at h_cl
                 have h_kj : jsonKeyBefore s_v.tokens = kj := by
                   rw [h_kj_read]
@@ -43136,19 +43171,26 @@ lemma accum_step_content_core (sc : ScannerState) [hStep : StreamContinuation.Ca
           have h_lead' := h_lead_free h_lead0'
           have h_entry : KeyAfterValueLayout s' ∨
               ∀ sp_p' sp_t', (SSeparateLines nn sp_ne sp_p' ∨ sp_p' = sp_ne) → GLit ':' sp_p' sp_t' →
-                FlowStackB sp_start nn kc gt s0 (d + 1) ks km (.colon kj) sp_block sp_t' := by
+                WidthGrant s' sp_p' → FlowStackB sp_start nn kc gt s0 (d + 1) ks km (.colon kj) sp_block sp_t' := by
             cases h_tl_case : tl with
             | value kj' => exact absurd h_tl_case (h_tail _)
             | colon kj' =>
               exact Or.inl (content_value_layout hpos (Or.inl (h_colon_sc _ h_tl_case))
                 h_preprocess h_ad_def h_dispatch hamp hbang hnotPipe hnotGt h_off_gt)
             | sep =>
-              exact Or.inr (fun sp_p' sp_t' h_l h_col =>
+              exact Or.inr (fun sp_p' sp_t' h_l h_col grant =>
                 .open _ _ _ _ sp_block sp_t'
                   (h_fos.receiveNodeColon (hjson := fun h => .content _ _ _ _ (h_json (hkj h)))
-                    (h_tl_case ▸ Or.inl rfl) h_lead' h_node' h_l h_col))
+                    (h_tl_case ▸ Or.inl rfl) h_lead' h_node' h_l (fun _ seq => by
+                        have orig := props_open_keyAt (s' := {s_ad with simpleKeyAllowed := false})
+                          hpos (h_sepw h_tl_case) h_preprocess h_ad_def hcorr_ad rfl rfl rfl rfl
+                        have live := keyLive_open hpos (h_sepw h_tl_case) h_preprocess h_ad_def
+                          hcorr_ad h_dispatch hamp hbang hnotPipe hnotGt
+                        have pos := (dispatchContent_value_key_facts h_dispatch hamp hbang hnotPipe hnotGt).1.2.2
+                        exact grant (by rw [h_ks']; exact seq) sp_prep live
+                          (by rw [pos]; exact orig.2.2.2.1) (nodePath (n := nn) h_node' h_l)) h_col))
             | question =>
-              exact Or.inr (fun sp_p' sp_t' h_l h_col =>
+              exact Or.inr (fun sp_p' sp_t' h_l h_col _ =>
                 .open _ _ _ _ sp_block sp_t'
                   (h_fos.receiveNodeColon (hjson := fun h => .content _ _ _ _ (h_json (hkj h)))
                     (h_tl_case ▸ Or.inr rfl) h_lead' h_node' h_l (by intro he; rw [h_tl_case] at he; cases he) h_col))
@@ -43522,20 +43564,27 @@ lemma accum_step_content_core (sc : ScannerState) [hStep : StreamContinuation.Ca
                   h_dispatch) id
             have h_entry : KeyAfterValueLayout s' ∨
                 ∀ sp_p' sp_t', (SSeparateLines nn sp_ne sp_p' ∨ sp_p' = sp_ne) → GLit ':' sp_p' sp_t' →
-                  FlowStackB sp_start nn kc gt s0 (d + 1) ks km (.colon kj) sp_block sp_t' := by
+                  WidthGrant s' sp_p' → FlowStackB sp_start nn kc gt s0 (d + 1) ks km (.colon kj) sp_block sp_t' := by
               cases h_tl_case : tl with
               | value kj' => exact absurd h_tl_case (h_tail _)
               | colon kj' =>
                 exact Or.inl (content_value_layout hpos (Or.inr (h_colon_sc _ h_tl_case))
                   h_preprocess h_ad_def h_dispatch hamp hbang hnotPipe hnotGt h_off_gt)
               | sep =>
-                exact Or.inr (fun sp_p' sp_t' h_l h_col =>
+                exact Or.inr (fun sp_p' sp_t' h_l h_col grant =>
                   .open _ _ _ _ sp_block sp_t'
                     (h_fos.receivePropsNodeColon
                       (hjson := fun h => .propsContent _ _ _ _ _ _ h_run'.toProperties h_sep (h_json (hkj h)))
-                      (h_tl_case ▸ Or.inl rfl) h_lead_p' h_run' h_sep h_content' h_l h_col))
+                      (h_tl_case ▸ Or.inl rfl) h_lead_p' h_run' h_sep h_content' h_l (fun _ seq => by
+                        have orig := props_extend_keyAt (s' := {s_ad with simpleKeyAllowed := false})
+                          hpos (h_keyp h_tl_case) h_preprocess h_ad_def  rfl rfl rfl rfl
+                        have live := keyLive_held hpos (h_keyp h_tl_case) h_preprocess h_ad_def
+                          hcorr_ad h_dispatch hamp hbang hnotPipe hnotGt
+                        have pos := (dispatchContent_value_key_facts h_dispatch hamp hbang hnotPipe hnotGt).1.2.2
+                        exact grant (by rw [h_ks']; exact seq) sp_p live
+                          (by rw [pos]; exact orig.2.2.2.1) (nodePath (n := nn) (.propsContent _ _ _ _ _ _ h_run'.toProperties h_sep h_content') h_l)) h_col))
               | question =>
-                exact Or.inr (fun sp_p' sp_t' h_l h_col =>
+                exact Or.inr (fun sp_p' sp_t' h_l h_col _ =>
                   .open _ _ _ _ sp_block sp_t'
                     (h_fos.receivePropsNodeColon
                       (hjson := fun h => .propsContent _ _ _ _ _ _ h_run'.toProperties h_sep (h_json (hkj h)))
