@@ -124,15 +124,16 @@ lemma tag_line {tail : List Char} {col : Nat} {z sw : SurfPos}
     (hw : GStar SSWhite ⟨tail, col + 4⟩ sw) (hnw : GNot SSWhite sw) :
     ∃ s₂ s₃ s₄, GStar (GChar HandleCh) sw s₂ ∧ GNot (GChar HandleCh) s₂ ∧ TagHandleRun sw s₂ ∧ GStar SSWhite s₂ s₃ ∧
       GNot SSWhite s₃ ∧ GStar (GChar isUriCharProp) s₃ s₄ ∧ GNot (GChar isUriCharProp) s₄ ∧
-      UriEscapes s₃.chars s₄.chars ∧ SSLComments s₄ z ∧ s₄.col ≠ 0 := by
+      UriEscapes s₃.chars s₄.chars ∧ SSLComments s₄ z ∧ s₄.col ≠ 0 ∧
+      GPlus SSWhite s₂ s₃ ∧ GPlus (GChar isUriCharProp) s₃ s₄ ∧ GNot (GChar isFlowIndicatorProp) s₃ := by
   cases hl with
-  | tag _ _ s₁ s₂ s₃ s₄ _ _ hw' hh hhn hrun hw₂ hu hc hesc hnw₃ hnu =>
+  | tag _ _ s₁ s₂ s₃ s₄ _ _ hw' hh hhn hrun hw₂ hu hflow hc hesc hnw₃ hnu =>
     obtain rfl := star_unique hw' (handle_bang hrun) hw hnw fun _ _ _ => white_det
     have a1 : s₁.col ≥ col + 4 := L4YAML.Proofs.PreprocessProduction.gstar_sswhite_col_ge _ _ hw
     have a2 := gstar_gchar_col_le hh
-    have a3 := L4YAML.Proofs.PreprocessProduction.gstar_sswhite_col_ge _ _ hw₂
-    have a4 := gstar_gchar_col_le hu
-    exact ⟨s₂, s₃, s₄, hh, hhn, hrun, hw₂, hnw₃, hu, hnu, hesc, hc, by omega⟩
+    have a3 := L4YAML.Proofs.PreprocessProduction.gstar_sswhite_col_ge _ _ (gplus_star hw₂)
+    have a4 := gstar_gchar_col_le (gplus_star hu)
+    exact ⟨s₂, s₃, s₄, hh, hhn, hrun, gplus_star hw₂, hnw₃, gplus_star hu, hnu, hesc, hc, by omega, hw₂, hu, hflow⟩
   | reserved _ _ s₀ _ _ hs hsn _ ht _ _ =>
     have h3 : GStar (GChar isNsChar) ⟨'T' :: 'A' :: 'G' :: tail, col + 1⟩ ⟨tail, col + 4⟩ :=
       L4YAML.Proofs.StructureProduction.gstar_gchar_of_all ['T', 'A', 'G'] tail (col + 1) fun c hc => by
@@ -427,14 +428,60 @@ lemma tag_cut {p ws : ScannerState} {sw s₂ s₃ s₄ : SurfPos} (hc : ScannerS
 lemma tag_tail {p ws : ScannerState} {sw s₂ s₃ s₄ z : SurfPos} {pos : YamlPos} {e : ScanError} (hc : ScannerSurfCorr ws sw)
     (hend : ws.inputEnd = p.inputEnd) (hh : GStar (GChar HandleCh) sw s₂) (hn : GNot (GChar HandleCh) s₂)
     (hw : GStar SSWhite s₂ s₃) (hnw : GNot SSWhite s₃) (hu : GStar (GChar isUriCharProp) s₃ s₄)
-    (hnu : GNot (GChar isUriCharProp) s₄) (hl : SSLComments s₄ z) (h0 : s₄.col ≠ 0)
+    (hnu : GNot (GChar isUriCharProp) s₄) (hl : SSLComments s₄ z) (facts : s₄.col ≠ 0 ∧ GPlus SSWhite s₂ s₃ ∧ GPlus (GChar isUriCharProp) s₃ s₄ ∧ GNot (GChar isFlowIndicatorProp) s₃)
     (h : scanTagDirective p ws pos = .error e) : e.ctorIdx ≠ 9 := by
-  have ht := tail_pass (tag_cut hc hend hh hn hw hnw hu hnu).2 hl h0
+  obtain ⟨h0,hwhite,huri,hflow⟩ := facts
+  obtain ⟨hc₂,hc₃⟩ := tag_cut hc hend hh hn hw hnw hu hnu
+  have ht := tail_pass hc₃ hl h0
+  let t := (collectTagHandleDirectiveLoop ws "" (p.inputEnd - ws.offset)).2
+  have sep : (skipWhitespace t).offset ≠ t.offset := by
+    intro he
+    have same : skipWhitespace t = t :=
+      L4YAML.Proofs.ScannerCoupling.skipWhitespaceLoop_eq_of_same_offset t _ he
+    obtain ⟨-, _, -, -, -, -, hg, hgn, hc₁⟩ :=
+      collectTagHandleDirectiveLoop_chars (p.inputEnd - ws.offset) ws sw "" hc (Nat.le_of_eq (by rw [hend]))
+    obtain rfl := star_unique hg hgn hh hn fun _ _ _ => char_det
+    change ScannerSurfCorr (skipWhitespace t) _ at hc₂
+    rw [same] at hc₂
+    obtain rfl := ScannerSurfCorr_unique hc₁ hc₂
+    cases hwhite with
+    | mk _ _ hfirst _ => exact hnw _ hfirst
+  have first : ((collectTagPrefixLoop (skipWhitespace t) ""
+      (p.inputEnd - (skipWhitespace t).offset)).1.toList.head?.any
+        fun c => c == '!' || isTagCharBool c) = true := by
+    obtain ⟨sp',L,hc',hL,hacc⟩ := collectTagPrefixLoop_run (p.inputEnd -
+      (skipWhitespace t).offset) _ _ "" hc₂
+    have he : sp'.chars = s₄.chars := CharsFromOffset_unique hc'.chars_from hc₃.chars_from
+    rw [hacc]
+    cases huri with
+    | mk m _ hfirst hrest =>
+      cases hfirst with
+      | mk c rest col hch =>
+        have good : (c == '!' || isTagCharBool c) = true := by
+          by_cases bang : c = '!'
+          · simp [bang]
+          · simp [((isTagChar_iff _).mpr ⟨hch,bang,fun hf => hflow _ (.mk _ _ _ hf)⟩)]
+        cases L with
+        | nil =>
+          simp only [List.nil_append,he] at hL
+          have hlen := congrArg List.length hL
+          have hle := (L4YAML.Proofs.SurfaceSpan.gstar_suffix (fun _ _ => L4YAML.Proofs.SurfaceSpan.gchar_suffix) hrest).length_le
+          simp at hlen hle; omega
+        | cons d ds =>
+          dsimp only at hL; simp only [List.cons_append,List.cons.injEq] at hL
+          obtain ⟨rfl,-⟩ := hL
+          exact good
   intro h9
   unfold scanTagDirective at h
   simp only [bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at h
   split at h
   · cases h; cases h9
+  split at h
+  · exfalso
+    rename_i hbad
+    change ((skipWhitespace t).offset == t.offset || !(((collectTagPrefixLoop (skipWhitespace t) ""
+      (p.inputEnd - (skipWhitespace t).offset)).1.toList.head?.any fun c => c == '!' || isTagCharBool c))) = true at hbad
+    simp [sep,first] at hbad
   split at h
   · cases h; cases h9
   rcases ht with hp | hp | hp | ⟨hp, hcol⟩

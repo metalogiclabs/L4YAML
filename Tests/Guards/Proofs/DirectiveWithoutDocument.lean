@@ -37,7 +37,7 @@ lemma comment_hash {u : ScannerState} (h : (skipToContentComment u).peek? = some
   have hp : u.peek? = some '#' := (L4YAML.Proofs.ColFloor.skipToContentComment_peek u).elim (·.symm.trans h) (·.1)
   have hcp := L4YAML.Proofs.ColFloor.collectCommentTextLoop_peek (u.advance.inputEnd - u.advance.offset) u.advance ""
     (Nat.le_refl _)
-  have no : ∀ t : ScannerState, (t.peek? = none ∨ ∃ c, t.peek? = some c ∧ isLineBreakBool c = true) → t.peek? ≠ some '#' := by
+  have no : ∀ t : ScannerState, (t.peek? = none ∨ ∃ c, t.peek? = some c ∧ isNbCharBool c = false) → t.peek? ≠ some '#' := by
     rintro t (h | ⟨c, h, hb⟩) h' <;> rw [h] at h' <;> cases h'
     exact absurd hb (by decide)
   unfold skipToContentComment at h ⊢
@@ -82,7 +82,7 @@ lemma loop_stop {c : Char} : ∀ (fuel : Nat) (s t : ScannerState), s.inputEnd -
           · rw [h', L4YAML.Proofs.ColFloor.skipToContentWs_ok_eq hws] at hc
             exact L4YAML.Proofs.ColFloor.skipWhitespace_peek_not_ws hc
           · cases h'.symm.trans hc
-          · cases h'.symm.trans hc; exact absurd hd hb
+          · cases h'.symm.trans hc; simp [isWhiteSpaceBool,isSpaceBool,isTabBool]; constructor <;> intro e <;> subst e <;> exact absurd hd (by decide)
         · subst hh; obtain ⟨he, hn⟩ := comment_hash hp
           rwa [he]
     · rename_i hc
@@ -119,21 +119,22 @@ lemma landing_stop {s p : ScannerState} {c : Char} {sp : SurfPos} (hs : ScannerS
   obtain ⟨e1, e2, e3, e4⟩ := e
   obtain ⟨hw', hb', hn⟩ := loop_stop _ s t (Nat.lt_succ_self _) ht (by
     unfold ScannerState.peek? at hpk ⊢; rwa [e1, e2, e3] at hpk)
-  obtain ⟨m, w, q, h1, hw, -, hq, h2, -⟩ := L4YAML.Proofs.StreamAccum.preprocess_some_ssl_comments_anyCol s sp p _ hs hpre
-  obtain rfl : q = w := h2.resolve_right (by rw [hpk]; simp)
   refine ⟨hw', hb', ?_⟩
   rintro rfl
-  suffices h : CommentOk p by
-    refine hn rfl ?_
-    unfold CommentOk ScannerState.peekBack? at h ⊢
-    rwa [e4, e1, e3] at h
+  have pk : t.peek? = some '#' := by
+    unfold ScannerState.peek? at hpk ⊢; rwa [e1,e2,e3] at hpk
+  obtain ⟨m,w,q,h1,hw,-,hq,h2,-⟩ :=
+    L4YAML.Proofs.PreprocessProduction.skipToContent_anyCol_prod s sp t hs ht (by
+      intro c he; rw [pk] at he; cases he; decide)
+  obtain rfl : q = w := h2.resolve_right (by rw [pk]; simp)
+  apply hn rfl
   have hm : m.chars <:+ sp.chars := h1.elim (fun h => L4YAML.Proofs.StreamAccum.sslCommentsFrom_suffix h.1)
     fun h => h.1 ▸ List.suffix_refl _
   cases hw with
   | nil =>
     rcases h1 with ⟨-, h0, -⟩ | ⟨rfl, -⟩
     · exact .inl (hq.col_eq ▸ h0)
-    · obtain ⟨r, rfl⟩ := L4YAML.Proofs.ScalarProduction.peek_some_sp hq hpk
+    · obtain ⟨r, rfl⟩ := L4YAML.Proofs.ScalarProduction.peek_some_sp hq pk
       exact (hstop rfl).elim
   | cons _ x _ hw1 hw2 =>
     obtain ⟨w, hw1, hww⟩ : ∃ w, m.chars = w :: x.chars ∧ isWhiteSpaceBool w = true := by
@@ -143,7 +144,7 @@ lemma landing_stop {s p : ScannerState} {c : Char} {sp : SurfPos} (hs : ScannerS
     obtain ⟨pre, hpre', -⟩ := hs.input_prefix
     obtain ⟨pre₁, h1', hoff⟩ := hq.input_prefix
     have hpq : pre₁ = pre ++ Z ++ (w :: ws) := List.append_cancel_right (h1'.symm.trans (by
-      rw [L4YAML.Proofs.TabIndentBridge.preprocess_input hpre, hpre', ← hZ, hw1, hws]; simp))
+      rw [L4YAML.Proofs.TabIndentBridge.skipToContent_input _ _ ht, hpre', ← hZ, hw1, hws]; simp))
     have hne : pre₁ ≠ [] := by rw [hpq]; simp
     refine .inr (.inr ⟨_, peekBack_eq_last_prefix h1' hoff hne, ?_⟩)
     have : isWhiteSpaceBool (pre₁.getLast hne) = true := by

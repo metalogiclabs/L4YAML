@@ -191,12 +191,12 @@ lemma park_pct {i : String} {s : ScannerState} {a b : SurfPos} {e : List Event} 
 
 /-- `b` is further along `a`'s line. -/
 def Line (a b : SurfPos) : Prop :=
-  ∃ r, a.chars = r ++ b.chars ∧ b.col = a.col + r.length ∧ ∀ c ∈ r, ¬ (c = '\n' ∨ c = '\r')
+  ∃ r, a.chars = r ++ b.chars ∧ b.col = a.col + r.length ∧ ∀ c ∈ r, isNbCharBool c = true
 
 /-- At a break or at the end. -/
-def Stop (y : SurfPos) : Prop := y.chars = [] ∨ ∃ ch r, y.chars = ch :: r ∧ (ch = '\n' ∨ ch = '\r')
+def Stop (y : SurfPos) : Prop := y.chars = [] ∨ ∃ ch r, y.chars = ch :: r ∧ isNbCharBool ch = false
 
-lemma Line.refl (a : SurfPos) : Line a a := ⟨[], rfl, rfl, by simp⟩
+lemma Line.refl (a : SurfPos) : Line a a := ⟨[], rfl, rfl, by decide⟩
 
 lemma Line.trans {a b c : SurfPos} (h₁ : Line a b) (h₂ : Line b c) : Line a c := by
   obtain ⟨r, e, k, n⟩ := h₁
@@ -206,13 +206,13 @@ lemma Line.trans {a b c : SurfPos} (h₁ : Line a b) (h₂ : Line b c) : Line a 
   · exact n c h
   · exact n' c h
 
-lemma Line.one {c : Char} {rest : List Char} {col : Nat} (h : ¬ (c = '\n' ∨ c = '\r')) :
+lemma Line.one {c : Char} {rest : List Char} {col : Nat} (h : isNbCharBool c = true) :
     Line ⟨c :: rest, col⟩ ⟨rest, col + 1⟩ := ⟨[c], rfl, rfl, by simpa using h⟩
 
-lemma Line.pre (r : List Char) {rest : List Char} {col : Nat} (h : ∀ c ∈ r, ¬ (c = '\n' ∨ c = '\r')) :
+lemma Line.pre (r : List Char) {rest : List Char} {col : Nat} (h : ∀ c ∈ r, isNbCharBool c = true) :
     Line ⟨r ++ rest, col⟩ ⟨rest, col + r.length⟩ := ⟨r, rfl, rfl, h⟩
 
-lemma line_gchar {p : Char → Prop} (hp : ∀ c, p c → ¬ (c = '\n' ∨ c = '\r')) {a b : SurfPos} (h : GChar p a b) :
+lemma line_gchar {p : Char → Prop} (hp : ∀ c, p c → isNbCharBool c = true) {a b : SurfPos} (h : GChar p a b) :
     Line a b := by
   cases h with
   | mk c rest col h => exact Line.one (hp c h)
@@ -233,8 +233,7 @@ lemma line_plus {R : SurfPos → SurfPos → Prop} (f : ∀ a b, R a b → Line 
 
 lemma line_commentChar {a b : SurfPos} (h : SCommentChar a b) : Line a b := by
   obtain ⟨c, rest, col, hc⟩ := h
-  exact Line.one fun hc' => hc (by
-    rcases hc' with h | h <;> simp [h, isLineBreakProp, isLineFeedProp, isCarriageReturnProp])
+  exact Line.one (nb_comment hc)
 
 /-- A line's stop is its end. -/
 lemma line_stop {t y : SurfPos} (h : Line t y) (ht : Stop t) : t = y := by
@@ -247,7 +246,7 @@ lemma line_stop {t y : SurfPos} (h : Line t y) (ht : Stop t) : t = y := by
     rcases ht with ht | ⟨ch, r₀, ht, hb⟩
     · simp only at ht e; rw [ht] at e; cases e
     · simp only at ht e; rw [ht] at e; cases e
-      exact (n c (by simp) hb).elim
+      exact (absurd (n c (by simp)) (by simp [hb]))
 
 /-- Two positions on a line, the second at a stop: the first is in front of it. -/
 lemma line_meet {p a y : SurfPos} (h₁ : Line p a) (h₂ : Line p y) (hy : Stop y) : Line a y := by
@@ -261,7 +260,7 @@ lemma line_meet {p a y : SurfPos} (h₁ : Line p a) (h₂ : Line p y) (hy : Stop
       rcases hy with hy | ⟨ch', r₀, hy, hb⟩
       · rw [hy] at hc; cases hc
       · rw [hy] at hc; cases hc
-        exact (n₁ ch (by simp) hb).elim
+        exact (absurd (n₁ ch (by simp)) (by simp [hb]))
 
 /-- The grammar's directive: its line up to the comments behind it. -/
 lemma sl_line {r : List Char} {col : Nat} {x : SurfPos} (h : SLDirective ⟨'%' :: r, col⟩ x) :
@@ -269,15 +268,15 @@ lemma sl_line {r : List Char} {col : Nat} {x : SurfPos} (h : SLDirective ⟨'%' 
   cases h with
   | yaml rest _ s₁ s₂ s₃ s₄ _ _ hw hd₁ hdot hd₂ hc =>
     exact ⟨s₄, (Line.pre ['Y', 'A', 'M', 'L'] (by decide) : Line ⟨'Y' :: 'A' :: 'M' :: 'L' :: rest, col + 1⟩ ⟨rest, col + 5⟩).trans
-      ((line_star (fun _ _ => line_white) hw).trans ((line_plus (fun _ _ => line_gchar digit_nb) hd₁).trans
+      ((line_star (fun _ _ => line_white) hw).trans ((line_plus (fun _ _ => line_gchar (fun c h => nb_comment (uri_content c (.inl (.inl h))))) hd₁).trans
         ((by cases hdot; exact Line.one (by decide) : Line s₂ s₃).trans
-          (line_plus (fun _ _ => line_gchar digit_nb) hd₂)))), hc⟩
-  | tag rest _ s₁ s₂ s₃ s₄ _ _ hw hh _ _ hw₂ hu hc _ =>
+          (line_plus (fun _ _ => line_gchar (fun c h => nb_comment (uri_content c (.inl (.inl h))))) hd₂)))), hc⟩
+  | tag rest _ s₁ s₂ s₃ s₄ _ _ hw hh _ _ hw₂ hu _ hc _ =>
     exact ⟨s₄, (Line.pre ['T', 'A', 'G'] (by decide) : Line ⟨'T' :: 'A' :: 'G' :: rest, col + 1⟩ ⟨rest, col + 4⟩).trans
-      ((line_star (fun _ _ => line_white) hw).trans ((line_star (fun _ _ => line_gchar handle_nb) hh).trans
-        ((line_star (fun _ _ => line_white) hw₂).trans (line_star (fun _ _ => line_gchar uri_nb) hu)))), hc⟩
+      ((line_star (fun _ _ => line_white) hw).trans ((line_star (fun _ _ => line_gchar (fun c h => nb_comment (uri_content c (h.elim Or.inl (by rintro rfl; decide))))) hh).trans
+        ((line_plus (fun _ _ => line_white) hw₂).trans (line_plus (fun _ _ => line_gchar (fun c h => nb_comment (uri_content c h))) hu)))), hc⟩
   | reserved rest _ s₀ s₁ _ hn _ _ _ hcc hc =>
-    exact ⟨s₁, (line_star (fun _ _ => line_gchar ns_nb) hn).trans (line_star (fun _ _ => line_commentChar) hcc), hc⟩
+    exact ⟨s₁, (line_star (fun _ _ => line_gchar (fun c h => nb_comment (⟨h.1,h.2.2⟩))) hn).trans (line_star (fun _ _ => line_commentChar) hcc), hc⟩
 
 /-- The scanner's directive: the line it cut. -/
 lemma sc_line {r : List Char} {col : Nat} {y : SurfPos}
@@ -288,15 +287,15 @@ lemma sc_line {r : List Char} {col : Nat} {y : SurfPos}
   cases h with
   | yaml rest _ s₁ s₂ s₃ s₄ _ _ hw hd₁ hdot hd₂ ht =>
     exact (Line.pre ['Y', 'A', 'M', 'L'] (by decide) : Line ⟨'Y' :: 'A' :: 'M' :: 'L' :: rest, col + 1⟩ ⟨rest, col + 5⟩).trans
-      ((line_star (fun _ _ => line_white) hw).trans ((line_plus (fun _ _ => line_gchar digit_nb) hd₁).trans
+      ((line_star (fun _ _ => line_white) hw).trans ((line_plus (fun _ _ => line_gchar (fun c h => nb_comment (uri_content c (.inl (.inl h))))) hd₁).trans
         ((by cases hdot; exact Line.one (by decide) : Line s₂ s₃).trans
-          ((line_plus (fun _ _ => line_gchar digit_nb) hd₂).trans (tail ht)))))
-  | tag rest _ s₁ s₂ s₃ s₄ _ _ hw hh _ _ hw₂ hu ht _ _ _ =>
+          ((line_plus (fun _ _ => line_gchar (fun c h => nb_comment (uri_content c (.inl (.inl h))))) hd₂).trans (tail ht)))))
+  | tag rest _ s₁ s₂ s₃ s₄ _ _ hw hh _ _ hw₂ hu _ ht _ _ _ =>
     exact (Line.pre ['T', 'A', 'G'] (by decide) : Line ⟨'T' :: 'A' :: 'G' :: rest, col + 1⟩ ⟨rest, col + 4⟩).trans
-      ((line_star (fun _ _ => line_white) hw).trans ((line_star (fun _ _ => line_gchar handle_nb) hh).trans
-        ((line_star (fun _ _ => line_white) hw₂).trans ((line_star (fun _ _ => line_gchar uri_nb) hu).trans (tail ht)))))
+      ((line_star (fun _ _ => line_white) hw).trans ((line_star (fun _ _ => line_gchar (fun c h => nb_comment (uri_content c (h.elim Or.inl (by rintro rfl; decide))))) hh).trans
+        ((line_plus (fun _ _ => line_white) hw₂).trans ((line_plus (fun _ _ => line_gchar (fun c h => nb_comment (uri_content c h))) hu).trans (tail ht)))))
   | reserved rest _ s₀ _ hn _ _ _ hcc =>
-    exact (line_star (fun _ _ => line_gchar ns_nb) hn).trans (line_star (fun _ _ => line_commentChar) hcc)
+    exact (line_star (fun _ _ => line_gchar (fun c h => nb_comment (⟨h.1,h.2.2⟩))) hn).trans (line_star (fun _ _ => line_commentChar) hcc)
 
 /-- **The comments behind a directive start at the break the scanner stops at.** -/
 lemma tail_line {q x y : SurfPos} (hg : SLDirective q x) (hs : L4YAML.Proofs.StructureProduction.ScannedDirective q y)
@@ -309,7 +308,7 @@ lemma tail_line {q x y : SurfPos} (hg : SLDirective q x) (hs : L4YAML.Proofs.Str
     intro t s₁ ht hb hstar
     have hst : Stop t := by
       cases hb with
-      | «break» _ _ hb => cases hb <;> exact .inr ⟨_, _, rfl, by simp⟩
+      | «break» _ _ hb => cases hb <;> exact .inr ⟨_, _, rfl, by decide⟩
       | eof => exact .inl rfl
     obtain rfl := line_stop (line_meet ht hm hy) hst
     exact .withComment _ _ _ (.noSep _ _ hb) hstar
@@ -509,8 +508,7 @@ lemma cursor_directive {i : String} {s p s' : ScannerState} {c : Char} (_m : ∃
     rw [he, hsq] at h1
     simp [skipSep, skip] at h1
   · rw [hsq] at hd
-    have hcm := tail_line hd.1 hsd (hstop.imp id fun ⟨ch, r, h, hb⟩ => ⟨ch, r, h, by
-      simpa [isLineBreak_iff, isLineBreakProp, isLineFeedProp, isCarriageReturnProp] using hb⟩)
+    have hcm := tail_line hd.1 hsd hstop
     have hh' : ∃ e, OwedStatement.Head i s' y a' e := by
       simp only [OwedStatement.Head, hf', ↓reduceIte, BlockHead, hp', List.isEmpty_nil, hk', reduceCtorEq, Node]
       exact ⟨_, .mk _ _ _ _ _ ⟨.inr hcm, rfl⟩ (.mk _ _ _ _ _ hds (.mk _ _ _ _ _ ⟨hend, rfl⟩ hbody))⟩

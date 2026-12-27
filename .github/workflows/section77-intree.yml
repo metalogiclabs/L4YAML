@@ -49,6 +49,14 @@ jobs:
           for name in CommentBoundary.preprocessingInsufficient L4YAML.Tests.Guards.OwedHere.land_skip; do
             grep -Fx "'$name' depends on axioms: [propext, Classical.choice, Quot.sound]" comment.log
           done
+      - name: Check directive cursors, nonempty TAG prefixes and pending documents
+        run: |
+          set -euo pipefail
+          lake build +Tests.Guards.Proofs.DirectiveLine +Tests.Guards.Proofs.OwedHereDirective
+          lake env lean -DautoImplicit=false checks/DirectiveAudit.lean | tee directive.log
+          for name in DirectiveLine.line_9 DirectiveWithoutDocument.member_13 OwedHere.cursor_directive; do
+            grep -Fx "'L4YAML.Tests.Guards.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" directive.log
+          done
       - name: Build both proofs and check the exported theorem
         run: |
           set -euo pipefail
