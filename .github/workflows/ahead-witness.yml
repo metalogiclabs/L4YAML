@@ -128,7 +128,7 @@ jobs:
             rw [List.reverse_reverse]
             by_cases h : k ≤ b.pos.offset
             · have hx : keep k b = true := by simp [keep, h]
-              rw [List.takeWhile, if_pos hx]
+              rw [List.takeWhile, hx]
               change (b.val.isNodeProperty && (match (r.takeWhile (keep k)).dropWhile ph with
                 | t :: _ => t.val.isNodeProperty | [] => false)) = _
               rw [through_placeholders, hr]
@@ -137,6 +137,11 @@ jobs:
               have hx : keep k b = false := by simp [keep, hq, h]
               simp [List.takeWhile, hx, hn]
           #print axioms full_iff
+
+          def scoped (s : ScannerState) :=
+            fullB (s.tokens.toList.reverse.takeWhile (keep s.simpleKey.pos.offset)).reverse
+          example : ∀ i ∈ [in1, in2, crossed1, crossed2], ∀ n ∈ [5,6],
+              scoped (stateAt i n) = own i n := by native_decide
           end LocalRun
           EOF
           lake -d suite env lean -DautoImplicit=false Crossed.lean
