@@ -1,0 +1,215 @@
+--- a/Tests/AdversarialInstantiation.lean
++++ b/Tests/AdversarialInstantiation.lean
+@@ -28,6 +28,7 @@
+ public import Tests.Guards.Proofs.ParseStops
+ public import L4YAML.Proofs.Serialization.TokenEvents
+ public import L4YAML.Proofs.Production.StreamAccum
++public import L4YAML.Proofs.Scanner.DocStartLiveInv
+ public import L4YAML.Proofs.Foundation.SurfaceSpanSupply
+ public import L4YAML.Proofs.Serialization.TraceOf.FlowWalk
+ public import L4YAML.Proofs.Scanner.RegisterWitness
+@@ -30019,6 +30020,57 @@
+ def G (st : ScannerState) (c : Int) : Bool :=
+   sameIndentSequenceOpen st.tokens c || st.indents.any fun l => l.isSequence && l.column == c
+ 
++section
++open L4YAML.Proofs L4YAML.Proofs.Serialization.TraceOf.StreamBridge
++
++/-- The saved-key writer on a real scan prefix. Preprocessing supplies the
++history of the saved slot, including keys restored from the flow stack. -/
++lemma saved_guard_of_prefix {input : String} {sc s t : ScannerState}
++    (path : ScanPrefix input sc)
++    (pre : scanNextToken_preprocess sc = .ok (some (s, ':')))
++    (hv : scanValue s = .ok t) (hf : s.inFlow = false)
++    (ht : s.currentIndent ≤ (s.simpleKey.pos.col : Int))
++    (hp : s.simpleKey.possible = true) (hl : s.simpleKey.pos.line = s.line)
++    (hb : s.simpleKey.pos.offset ≠ s.offset) :
++    G t s.simpleKey.pos.col = false := by
++  have bundle : ScanBundle sc := by
++    clear pre
++    induction path with
++    | seed => exact (scanSeed_depth0 input).2.2.2
++    | step _ h ih => exact ih.step h
++  exact StreamAccum.ValueTail.saved hv hf (IndentStackMono.preprocess_mono pre bundle.mono)
++    ht hp hl hb (bundle.saved.1.preprocess pre)
++
++open DocStartLive DirectiveRuns DocStartLiveInv ScannerCorrectness ScannerPlainScalarValid
++
++/-- The two placeholders and the suffix beyond them together exclude a
++block entry from the entire live slot. -/
++lemma clear_slot {s : ScannerState} (ready : StreamAccum.SavedKey.Ready s)
++    (ak : AllKeysPlaceholderInv s) (hp : s.simpleKey.possible = true) :
++    YamlToken.blockEntry ∉ (vals s).drop s.simpleKey.tokenIndex := by
++  obtain ⟨h1, h2, h3, h4⟩ := ak.1 hp
++  have first : (vals s)[s.simpleKey.tokenIndex]? = some .placeholder := by
++    simp [vals, toks, Array.getElem?_eq_getElem h1, h3 h1]
++  have second : (vals s)[s.simpleKey.tokenIndex + 1]? = some .placeholder := by
++    simp [vals, toks, Array.getElem?_eq_getElem h2, h4 h2]
++  rw [List.drop_eq_getElem_cons (by rw [vals_length]; exact h1),
++      List.drop_eq_getElem_cons (by rw [vals_length]; exact h2)]
++  obtain ⟨_, first⟩ := List.getElem_of_getElem? first
++  obtain ⟨_, second⟩ := List.getElem_of_getElem? second
++  simp [first, second, (ready.1 hp).2]
++
++lemma strong_slot {s t : ScannerState} {c : Char}
++    (b : ScanBundle s) (a : AllKeysValid s) (live : LiveInv s)
++    (pre : scanNextToken_preprocess s = .ok (some (t, c))) :
++    StrongSlot t ∧ (t.simpleKey.possible = true →
++      ∀ tok ∈ (vals t).drop t.simpleKey.tokenIndex, Bnd (some tok) = false ∧ tok ≠ .blockEntry) := by
++  refine ⟨StrongSlot_preprocess _ _ _ pre b.base a live, fun hp tok ht =>
++    ⟨(LiveInv_preprocess _ _ _ pre b.base a live).tail hp tok ht, ?_⟩⟩
++  rintro rfl
++  exact clear_slot (b.saved.1.preprocess pre)
++    (preprocess_preserves_AllKeysPlaceholderInv _ _ _ pre b.akpi) hp ht
++end
++
+ def nEntry (ts : Array (Positioned YamlToken)) : Nat :=
+   (ts.toList.filter fun t => t.val == .blockEntry).length
+ 
+@@ -58974,6 +59026,76 @@
+         0, [(-1, false), (0, false)]))
+ end P147Test
+ 
++/-! ## ValueOwnership — the block colon's scanner-owned exclusion (item 541 follow-up, row 12)
++
++The production proof retains TopUnmarked in the negative explicit-entry face.
++It excludes the consumed slot's own column, not the smaller ancestor marks.
++The first executable sweep ran before the proof in Research/R2ValueOwnership;
++this suite port additionally uses scan's BOM-consuming seed and pins witnesses.
++-/
++namespace ValueOwnershipTest
++
++def sources : List String := [
++  "", ": x\n", "a: b\n", "? a\n: b\n", "?\n: b\n",
++  "? ? a\n  : - b\n: c\n", "? ? ? a\n    : b\n: d\n",
++  "? ? ? ? a\n      : b\n  : d\n: e\n",
++  "? ? ? ? a\n      : b\n      ? c\n      : d\n  : e\n: f\n",
++  "? earth: blue\n: moon: white\n", "? earth: blue\n  : x\n: y\n",
++  "? : x\n: y\n", "- ? a\n  : b\n", "k:\n  ? a\n  : b\n",
++  "? &a a\n: b\n", "? a\n: &b b\n", "? a\n: |\n  b\n",
++  "? a\n: >\n  b\n", "? a\n: [b, c]\n", "? a\n: {b: c}\n",
++  "? a\n: b\n? c\n: d\n", "{a: b}\n", "? {a: b}\n: c\n",
++  "a: b: c\n", "? a: b\n", "? a\n : b\n", "\ufeff? a\n: b\n"]
++
++/-- Every observed value-token transition, including flow values counted apart. -/
++def valueRows (input : String) (budget : Nat) : Array (Bool × List Nat × Int) := Id.run do
++  let mut scanner := P143Test.scanSeed input
++  let mut rows := #[]
++  for _ in [:budget] do
++    match scanNextToken scanner with
++    | .ok (some next) =>
++      if next.tokens.size > scanner.tokens.size &&
++          next.tokens.back?.any (fun t => t.val == .value) then
++        rows := rows.push (next.inFlow,
++          markedColsOf next.pendingKeys next.indentColumns, next.currentIndent)
++      scanner := next
++    | _ => break
++  return rows
++
++def budgets (s : String) : List Nat := [0, 1, 2, (s.utf8ByteSize + 1) * 4]
++
++def testValueOwnership (state : IO.Ref TestCollector) : IO Unit := do
++  setCategory state "ValueOwnership: the block colon's scanner-owned exclusion (item 541 follow-up)"
++  let mut count := 0
++  let mut blockCount := 0
++  let mut flowCount := 0
++  for input in sources do
++    for budget in budgets input do
++      let rows := valueRows input budget
++      count := count + 1
++      blockCount := blockCount + (rows.filter fun (flow, _, _) => !flow).size
++      flowCount := flowCount + (rows.filter fun (flow, _, _) => flow).size
++      check state s!"ValueOwnership {repr input}, fuel {budget}: every block value leaves its own column unmarked"
++        (rows.all fun (flow, marks, top) => flow || !marks.contains top.toNat)
++  check state "ValueOwnership all 108 source/fuel combinations were read"
++    (count == 108)
++  check state "ValueOwnership the sweep observes both block and flow value steps"
++    (blockCount > 0 && flowCount > 0)
++  check state "ValueOwnership one surviving ancestor is not discarded"
++    ((valueRows "? ? a\n  : - b\n: c\n" 256).contains (false, [0], 2))
++  check state "ValueOwnership three surviving ancestors are not discarded"
++    ((valueRows "? ? ? ? a\n      : b\n  : d\n: e\n" 256).contains (false, [0, 2, 4], 6))
++  check state "ValueOwnership a non-nil inner sibling tail keeps the same ancestors"
++    (((valueRows "? ? ? ? a\n      : b\n      ? c\n      : d\n  : e\n: f\n" 256).filter
++      fun row => row == (false, [0, 2, 4], 6)).size == 2)
++  check state "ValueOwnership the BOM row takes a real block colon step"
++    (valueRows "\ufeff? a\n: b\n" 256 == #[(false, [], 0)])
++  check state "ValueOwnership the preceding question has its own mark, so the exclusion is not a global invariant"
++    (P143Test.seedMarks "? a\n: b\n" == some [0])
++  IO.println s!"ValueOwnership source/fuel={count} block-values={blockCount} flow-values={flowCount}"
++
++end ValueOwnershipTest
++
+ namespace P141Test
+ def testContentBehindParks (state : IO.Ref TestCollector) : IO Unit := do
+   let t := P141.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+@@ -59171,6 +59293,53 @@
+ 
+ end P133Test
+ 
++/-! An explicit-value landing must select an actual pending column, including
++outer keys reached by dedentation. This is the Rule-2 boundary for
++`marked_col_of_explicit_source`, consumed by the three block-accumulation
++producers and then `DocumentProduction.scan_strict_proof`. -/
++namespace ContentSlotSource
++
++def walk : Nat → ScannerState → Bool × Nat
++  | 0, _ => (false, 0)
++  | fuel + 1, s =>
++    match scanNextToken_preprocess s, scanNextToken s with
++    | .ok none, .ok none => (true, 0)
++    | .ok (some (prep, c)), .ok (some out) =>
++      let dis := if prep.allowDirectives then
++        {prep with allowDirectives := false, documentEverStarted := true} else prep
++      let explicit := c == ':' && !dis.inFlow && dis.explicitKeyLine.isSome &&
++        !(scanValueClearKey dis).simpleKey.possible && (dis.col : Int) == dis.explicitKeyCol
++      let (rest, n) := walk fuel out
++      (rest && (!explicit || prep.col ∈ L4YAML.Proofs.RegisterWitness.markedCols s),
++        n + (if explicit then 1 else 0))
++    | _, _ => (false, 0)
++
++def nest : Nat → String → String
++  | 0, leaf => leaf
++  | d + 1, leaf => "?\n" ++ "\n".intercalate
++      ((nest d leaf).splitOn "\n" |>.map ("  " ++ ·)) ++ "\n: outer"
++
++def test (state : IO.Ref TestCollector) : IO Unit := do
++  setCategory state "Actual explicit-value source columns"
++  for depth in [0, 1, 2, 3, 5, 8] do
++    for leaf in ["? leaf\n: value", "? 'quoted'\n: value", "? \"quoted\"\n: value",
++        "? [one, two]\n: value", "? {one: two}\n: value", "? &a leaf\n: *a",
++        "? &a |\n  line\n: value", "? >\n  line\n: value", "?\n  a: b\n  c: d\n: value",
++        "? ? leaf\n  : inner\n: outer", "? - one\n  - two\n: value"] do
++      for prologue in ["", "# comment\n", "\uFEFF"] do
++        for crlf in [false, true] do
++          let input := prologue ++ nest depth leaf
++          let input := if crlf then "\r\n".intercalate (input.splitOn "\n") else input
++          let s := (ScannerState.mk' input).emit .streamStart
++          let s := if s.peek? == some '\uFEFF' then s.consumeBOM else s
++          let (holds, count) := walk (4 * input.length + 32) s
++          check state s!"accepted source, depth {depth}, crlf {crlf}: {repr input}"
++            (parseYamlSingle input).isOk
++          check state s!"every reached explicit value selects an actual mark ({count}): {repr input}"
++            (holds && count > 0)
++
++end ContentSlotSource
++
+ def collectTests : IO VerifiedSuiteResult := do
+   let state ← IO.mkRef ({} : TestCollector)
+   test9g state
+@@ -59202,6 +59371,7 @@
+   testColZeroLanding state
+   testNotQuestionPark state
+   testMarkedColsDomain state
++  ContentSlotSource.test state
+   testColZeroParks state
+   testKslotDomain state
+   testFlowCarrier state
+@@ -59514,6 +59684,7 @@
+   P143Test.testRootEmptyDomain state
+   P144Test.testExplicitValueSlot state
+   P145Test.testDashLandingMarks state
++  ValueOwnershipTest.testValueOwnership state
+   P131Test.testOpenCarrierShadow state
+   let results ← finish state
+   return { name := "adversarialinstantiation",

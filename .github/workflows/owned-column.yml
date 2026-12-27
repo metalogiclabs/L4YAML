@@ -1,0 +1,40 @@
+name: Reconcile the three saved-key and ownership proofs
+on:
+  push:
+    branches: [test/owned-column-replay]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: true
+      - name: Integrate just the proof and test changes
+        run: |
+          set -euo pipefail
+          git apply checks/combined.patch checks/tests.patch
+          git diff --check
+          git diff --stat
+          git diff --exit-code -- L4YAML/Scanner L4YAML/Parser L4YAML/Surface
+          curl --retry 4 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Rebuild accumulation and saved-key consumers
+        run: lake build adversarialinstantiation
+      - name: Check executable adversarial instantiations
+        run: |
+          set -euo pipefail
+          .lake/build/bin/adversarialinstantiation | tee result.log
+          grep -F 'ValueOwnership source/fuel=108' result.log
+          cat > Check.lean <<'LEAN'
+          import Tests.AdversarialInstantiation
+          open Tests.AdversarialInstantiation.P217
+          #print axioms saved_guard_of_prefix
+          #print axioms clear_slot
+          #print axioms strong_slot
+          LEAN
+          lake env lean Check.lean | tee axioms.log
+          if grep -F 'sorryAx' axioms.log; then exit 1; fi
