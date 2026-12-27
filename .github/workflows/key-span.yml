@@ -42,3 +42,10 @@ jobs:
           if grep -E 'sorryAx|declaration uses .sorry.|native_decide' projection.log; then exit 1; fi
           lake env lean --run Tests/SourceParity.lean yaml-test-suite/src reference
           lake env lean --run Tests/KeySpan.lean ${{ matrix.mode }}
+      - name: Check the original grammar independently of the executable
+        if: matrix.mode == 'original'
+        run: |
+          set -euo pipefail
+          lake build L4YAML.Proofs.Serialization.TraceOf.UniqueDoc
+          lake env lean Tests/UnboundedKey.lean | tee grammar.log
+          if grep -E 'sorryAx|declaration uses .sorry.|native_decide' grammar.log; then exit 1; fi

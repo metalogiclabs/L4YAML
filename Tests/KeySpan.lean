@@ -13,7 +13,11 @@ def main (args : List String) : IO Unit := do
       let p := String.ofList (List.replicate (n - 1) c)
       let short := !fixed || decide (n ≤ 1024)
       for (name, y, expected) in [
-        ("block", k ++ ": v", short), ("pair", "[" ++ k ++ ": v]", short),
+        ("block", k ++ ": v", short), ("witness", k ++ ":", short),
+        ("anchor", "&x " ++ String.ofList (List.replicate (n-3) c) ++ ": v", short),
+        ("tag", "!t " ++ String.ofList (List.replicate (n-3) c) ++ ": v", short),
+        ("escape", "\"\\u0061" ++ String.ofList (List.replicate (n-8) c) ++ "\": v", short),
+        ("comment", "a: x #" ++ k, true), ("pair", "[" ++ k ++ ": v]", short),
         ("nested", "x:\n  " ++ k ++ ": v", short), ("space", p ++ " : v", short),
         ("quoted", "\"" ++ q ++ "\": v", short), ("collection", "[" ++ q ++ "]: v", short),
         ("explicit", "? " ++ k ++ "\n: v", true), ("value", "k: " ++ k, true),
@@ -27,4 +31,4 @@ def main (args : List String) : IO Unit := do
           errors := errors + 1
           IO.println s!"MISMATCH {name} {n} {c}"
   IO.println s!"{total} pairs, {errors} mismatches"
-  unless total == 120 && errors == 0 do throw (IO.userError "unexpected boundary")
+  unless total == 180 && errors == 0 do throw (IO.userError "unexpected boundary")
