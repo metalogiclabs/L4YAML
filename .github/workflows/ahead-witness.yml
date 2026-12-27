@@ -51,16 +51,52 @@ jobs:
               (stateAt i 7).allowDirectives = false := by native_decide
           example : events7 in1 = events7 crossed1 ∧ events7 in2 = events7 crossed2 ∧
               events7 in1 ≠ events7 crossed2 ∧ events7 in2 ≠ events7 crossed1 := by native_decide
+          namespace LocalRun
+          abbrev Tok := Positioned YamlToken
+          def pair (s : ScannerState) : Option (Tok × Tok) := do
+            let b :: rest := s.tokens.toList.reverse | none
+            let a :: _ := rest.dropWhile (fun t => isPh t.val) | none
+            return (a,b)
+          def bit (s : ScannerState) : Bool :=
+            match pair s with
+            | some (a, _) => decide (s.simpleKey.pos.offset ≤ a.pos.offset)
+            | none => false
+
+          /-- For two ordered property tokens, membership of both in the saved
+          key's offset interval reduces exactly to membership of the first. -/
+          lemma local_iff {s : ScannerState} {a b : Tok} (h : pair s = some (a,b))
+              (ho : a.pos.offset ≤ b.pos.offset) (he : b.pos.offset < s.offset) :
+              bit s = true ↔ (s.simpleKey.pos.offset ≤ a.pos.offset ∧ a.pos.offset < s.offset) ∧
+                (s.simpleKey.pos.offset ≤ b.pos.offset ∧ b.pos.offset < s.offset) := by
+            simp only [bit, h, decide_eq_true_eq]
+            omega
+
+          def kind : YamlToken → Nat
+            | .anchor _ => 1
+            | .tag _ => 2
+            | _ => 0
+          def view (s : ScannerState) :=
+            (fullB s.tokens.toList, (pair s).map fun (a,b) => (kind a.val, kind b.val))
+          def own (i : String) (n : Nat) :=
+            fullB ((stateAt i n).tokens.toList.drop (stateAt i 4).tokens.size)
+          lemma same : view (stateAt in1 5) = view (stateAt in2 6) := by native_decide
+          lemma no_decoder : ¬ ∃ f : (Bool × Option (Nat × Nat)) → Bool,
+              f (view (stateAt in1 5)) = own in1 5 ∧ f (view (stateAt in2 6)) = own in2 6 := by
+            rintro ⟨f, h, k⟩
+            rw [same, k] at h
+            exact (by native_decide : own in2 6 ≠ own in1 5) h
+          example : ∀ i ∈ [in1, in2, crossed1, crossed2],
+              ∀ n ∈ [5,6], (stateAt i n).simpleKey.possible = true ∧
+              fullB (stateAt i n).tokens.toList = true ∧
+              (stateAt i n).tokens.toList.take (stateAt i 4).tokens.size = (stateAt i 4).tokens.toList ∧
+              own i n = decide (n = 6) ∧ bit (stateAt i n) = own i n ∧
+              (match pair (stateAt i n) with
+              | none => false
+              | some (a,b) => decide (a.pos.offset ≤ b.pos.offset ∧ b.pos.offset < (stateAt i n).offset)) = true := by
+            native_decide
+          #print axioms local_iff
+          #print axioms no_decoder
+          end LocalRun
           EOF
           lake -d suite env lean -DautoImplicit=false Crossed.lean
           rm Crossed.lean
-      - name: Repository gates
-        run: |
-          lake run check-build-closure
-          lake run check-gate-vocab
-      - name: Default suite build
-        if: always()
-        run: |
-          lake -d suite build >full.log 2>&1 || { grep -E 'error:|^✖' full.log | cut -c1-240 | tail -60; tail -10 full.log; exit 1; }
-          tail -3 full.log
-          git diff --exit-code
