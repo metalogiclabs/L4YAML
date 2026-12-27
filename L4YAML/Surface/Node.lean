@@ -55,6 +55,11 @@ namespace L4YAML.Surface
 
 open L4YAML (YamlContext)
 
+/-- [154–155] Count Unicode source characters through optional separation,
+    excluding the colon. Neither decoded scalar length nor UTF-8 byte length. -/
+def ImplicitKeySpan (s t : SurfPos) : Prop :=
+  s.chars.length - t.chars.length ≤ 1024
+
 /-! ## Mutual Block: Nodes + Collections
 
 All 11 mutually recursive types defined together.
@@ -300,11 +305,13 @@ mutual
     | jsonKey (s s₁ s' : SurfPos) :
         SFlowNode 0 .blockKey s s₁ →
         GOpt SSeparateInLine s₁ s' →
+        ImplicitKeySpan s s' →
         SImplicitKey s s'
     /-- YAML-style implicit key: plain scalar in BLOCK-KEY context. -/
     | yamlKey (s s₁ s' : SurfPos) :
         SNsPlain 0 .blockKey s s₁ →
         GOpt SSeparateInLine s₁ s' →
+        ImplicitKeySpan s s' →
         SImplicitKey s s'
 
   /-- [161] ns-flow-node(n,c): flow-context YAML node.
@@ -435,6 +442,7 @@ mutual
     | pairValue (n : Nat) (c : YamlContext) (s s₁ s₂ s₃ s₄ s' : SurfPos) :
         SFlowNode n c s s₁ →
         GOpt (SSeparate n c) s₁ s₂ →
+        ImplicitKeySpan s s₂ →
         GLit ':' s₂ s₃ →
         SSeparate n c s₃ s₄ →
         SFlowNode n c s₄ s' →
@@ -443,6 +451,7 @@ mutual
     | pairEmpty (n : Nat) (c : YamlContext) (s s₁ s₂ s' : SurfPos) :
         SFlowNode n c s s₁ →
         GOpt (SSeparate n c) s₁ s₂ →
+        ImplicitKeySpan s s₂ →
         GLit ':' s₂ s' →
         SFlowSeqEntry n c s s'
     /-- [153] c-ns-flow-pair-json-key-entry then `[149]` (`["a":[1]]`). The key slot reads
@@ -451,6 +460,7 @@ mutual
     | pairJsonAdjacentValue (n : Nat) (c : YamlContext) (s s₁ s₂ s₃ s₄ s' : SurfPos) :
         SCFlowJsonNode n c s s₁ →
         GOpt (SSeparate n c) s₁ s₂ →
+        ImplicitKeySpan s s₂ →
         GLit ':' s₂ s₃ →
         GOpt (SSeparate n c) s₃ s₄ →
         SFlowNode n c s₄ s' →

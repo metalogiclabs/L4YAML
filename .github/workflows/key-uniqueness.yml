@@ -1,0 +1,46 @@
+name: Bounded keys and trace uniqueness
+on:
+  push:
+    branches: [test/key-uniqueness]
+permissions:
+  contents: read
+jobs:
+  bounded:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: yaml/yaml-test-suite
+          ref: 6ad3d2c62885d82fc349026c136ef560838fdf3d
+          path: reference
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl --retry 4 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check the regenerated trace grammar and both scanners
+        run: |
+          set -euo pipefail
+          lake build L4YAML.Proofs.Output.IndexedEmitterScannability.Basic L4YAML.Proofs.Scanner.ColFloor L4YAML.Proofs.Output.EmitterScannability.FlowStackChain L4YAML.Proofs.Production.FlowKeyLift L4YAML.Proofs.Production.NodeProduction L4YAML.Output.Dump L4YAML.Output.Emitter L4YAML.Proofs.Serialization.TraceOf.UniqueDoc L4YAML.Output.EventsIx Tests.SuiteRunner.Meta
+          lake exe scripts-gen-traceof --check
+          for module in BoundedKey Guard Width Column SpanNecessity; do
+            lake env lean -DautoImplicit=false "Tests/$module.lean" | tee "$module.log"
+          done
+          cat BoundedKey.log Guard.log Width.log Column.log SpanNecessity.log > proof.log
+          if grep -E "sorryAx|declaration uses .sorry.|native_decide" proof.log; then exit 1; fi
+          for thm in wholeLanguage streamBound legacyGuard indexedGuard valueBound valueBoundIx bothWidths advanceWidth advanceWidthIx cursorSpan aligned flowValidation afterOpeningBrace missingPremise sameOffset spanOfOffsets mixedOffset; do
+            grep -Fx "'ImplicitKeyAudit.$thm' depends on axioms: [propext, Classical.choice, Quot.sound]" proof.log
+          done
+          lake env lean --run Tests/Reach.lean | tee reach.log
+          test "$(wc -l < reach.log)" -eq 24
+          lake env lean --run Tests/Scope.lean | tee scope.log
+          test "$(wc -l < scope.log)" -eq 105
+          lake env lean --run Tests/SourceParity.lean yaml-test-suite/src reference
+          lake env lean --run Tests/KeySpan.lean fixed
+          lake env lean -o .lake/build/lib/lean/Tests/TraceEnum.olean Tests/TraceEnum.lean
+          lake env lean --run Tests/EnumerateSpan.lean
+          lake env lean --run Tests/DumpSpan.lean

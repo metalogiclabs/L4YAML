@@ -664,9 +664,9 @@ lemma sImplicitKey_suffix {a b : SurfPos}
     (h : SImplicitKey a b) :
     b.chars <:+ a.chars := by
   match h with
-  | .jsonKey _ _ _ hn ho =>
+  | .jsonKey _ _ _ hn ho _ =>
     exact (optSil_suffix ho).trans (sFlowNode_suffix hn)
-  | .yamlKey _ _ _ hp ho =>
+  | .yamlKey _ _ _ hp ho _ =>
     exact (optSil_suffix ho).trans (snsPlain_suffix hp)
 
 lemma sFlowNode_suffix {n : Nat} {c : YamlContext} {a b : SurfPos}
@@ -750,12 +750,12 @@ lemma sFlowSeqEntry_suffix {n : Nat} {c : YamlContext} {a b : SurfPos}
   match h with
   | .node _ _ _ _ hn =>
     exact (sFlowNode_suffix hn)
-  | .pairValue _ _ _ _ _ _ _ _ hk ho hc hs hv =>
+  | .pairValue _ _ _ _ _ _ _ _ hk ho _ hc hs hv =>
     exact (sFlowNode_suffix hv).trans ((sSeparate_suffix hs).trans ((glit_suffix
       hc).trans ((optSep_suffix ho).trans (sFlowNode_suffix hk))))
-  | .pairEmpty _ _ _ _ _ _ hk ho hc =>
+  | .pairEmpty _ _ _ _ _ _ hk ho _ hc =>
     exact (glit_suffix hc).trans ((optSep_suffix ho).trans (sFlowNode_suffix hk))
-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ hk ho hc ho2 hv =>
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ hk ho _ hc ho2 hv =>
     exact (sFlowNode_suffix hv).trans ((optSep_suffix ho2).trans ((glit_suffix
       hc).trans ((optSep_suffix ho).trans (scFlowJsonNode_suffix hk))))
   | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ hq hs1 hk ho hc ho2 hv =>

@@ -1899,7 +1899,7 @@ private lemma bsCommentTextLoop_col_ge (fuel : Nat) :
       · exact Nat.le_refl _
       · rename_i hstop
         have := ih s.advance (text.push c)
-        rw [advance_col_succ_of_peek hpk (by simpa using hstop)] at this
+        rw [advance_col_succ_of_peek hpk (by simp [isNbCharBool] at hstop; exact hstop.1.1)] at this
         omega
     · exact Nat.le_refl _
 

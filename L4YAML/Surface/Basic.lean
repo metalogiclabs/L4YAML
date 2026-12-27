@@ -95,13 +95,8 @@ inductive SSWhite : SurfPos → SurfPos → Prop where
 /-- [27] nb-char: non-break character. Column increments by 1. -/
 abbrev SNbChar : SurfPos → SurfPos → Prop := GChar isNbChar
 
-/-- Comment / directive-trailing body character: any non-break character.
-    **Deliberately looser than [27] nb-char** (no printable-range or BOM
-    check): comment and directive trailing text is stripped without
-    semantic effect, so the scanner accepts — and this grammar records —
-    any non-break character there. A spec-strict processor would reject
-    non-printables everywhere; recorded in DOCS.md § Other open items. -/
-def isCommentTextChar (c : Char) : Prop := ¬isLineBreakProp c
+/-- [75] and [83] both require [27] for non-break text. -/
+def isCommentTextChar (c : Char) : Prop := isNbChar c
 
 /-- Comment / directive-trailing body character step. -/
 abbrev SCommentChar : SurfPos → SurfPos → Prop := GChar isCommentTextChar
@@ -173,9 +168,7 @@ inductive SLEmpty : Nat → YamlContext → SurfPos → SurfPos → Prop where
 
 /-! ## §5 Comments [75]–[81] -/
 
-/-- [75] c-nb-comment-text: '#' followed by comment-text chars.
-    Uses the deliberately loose `SCommentChar` (any non-break) rather than
-    strict nb-char [27]; see `isCommentTextChar`. -/
+/-- [75] c-nb-comment-text: '#' followed by nb-char*. -/
 inductive SCNbCommentText : SurfPos → SurfPos → Prop where
   | mk (rest : List Char) (col : Nat) (s' : SurfPos) :
       GStar SCommentChar ⟨rest, col + 1⟩ s' →
@@ -248,7 +241,7 @@ def TagHandleRun (s₁ s₂ : SurfPos) : Prop :=
       `directiveTrailingContent` check);
     * `tag` — name `TAG`: whites, `[89] c-tag-handle` chars (word chars and `!`, a maximal run —
       the scanner's handle loop stops only at a non-handle character), whites (a maximal run), the
-      prefix (`[39] ns-uri-char`s, a maximal run, possibly empty: a `#` behind the whites is the
+      prefix (`[39] ns-uri-char`s, a maximal nonempty run: a `#` behind the whites is the
       prefix, as the scanner reads it — item 890), then `s-l-comments`;
     * `reserved` — any other name (`[83]`; the empty name included, as the scanner accepts
       `%` alone), stated as the maximal ns-char run that is neither `YAML` nor `TAG`: the rest
@@ -270,8 +263,9 @@ inductive SLDirective : SurfPos → SurfPos → Prop where
       GStar (GChar (fun c => isWordCharProp c ∨ c = '!')) s₁ s₂ →
       GNot (GChar (fun c => isWordCharProp c ∨ c = '!')) s₂ →
       TagHandleRun s₁ s₂ →
-      GStar SSWhite s₂ s₃ →
-      GStar (GChar isUriCharProp) s₃ s₄ →
+      GPlus SSWhite s₂ s₃ →
+      GPlus (GChar isUriCharProp) s₃ s₄ →
+      GNot (GChar isFlowIndicatorProp) s₃ →
       SSLComments s₄ s' →
       UriEscapes s₃.chars s₄.chars →
       GNot SSWhite s₃ →

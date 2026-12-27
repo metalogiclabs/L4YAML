@@ -317,12 +317,10 @@ def flowGluedCollectionValue (s : ScannerState) : Bool :=
     Does **not** modify the scanner state — only inspects it. -/
 @[yaml_spec "8.2.2"]
 def scanValueValidate (s : ScannerState) : Except ScanError Unit := do
-  -- §7.4: block-context multiline implicit key
-  if s.simpleKey.possible && !s.inFlow && s.simpleKey.pos.line != s.line then
-    throw (.invalidImplicitKey s.line)
-  -- §7.4.2: flow-sequence multiline implicit key
-  if s.simpleKey.possible && s.isInFlowSequence && s.explicitKeyLine.isNone
-      && s.simpleKey.pos.line != s.line then
+  -- [154–155, 192] Count source characters up to the colon, including quotes
+  -- and separation. Byte offsets would reject short multibyte keys.
+  if s.simpleKey.possible && (!s.inFlow || (s.isInFlowSequence && s.explicitKeyLine.isNone))
+      && (s.simpleKey.pos.line != s.line || s.col > s.simpleKey.pos.col + 1024) then
     throw (.invalidImplicitKey s.line)
   -- §8.2.1: key at same indent as block sequence
   if s.simpleKey.possible && !s.inFlow then

@@ -817,6 +817,8 @@ lemma scanDirective_fields (s s' : ScannerState) (h : scanDirective s = .ok s') 
           split at h_inner
           · contradiction
           split at h_inner
+          · contradiction  -- [88]: missing separation or invalid prefix head
+          split at h_inner
           · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
           split at h_inner <;> try (split at h_inner <;> try contradiction)
           all_goals (try contradiction)

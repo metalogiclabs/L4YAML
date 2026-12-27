@@ -723,10 +723,7 @@ lemma scanValueValidate_key_line {s : ScannerState} {u : Unit} (hok : scanValueV
   · exact hl
   · exfalso
     unfold scanValueValidate at hok
-    have hc : (s.simpleKey.possible && !s.inFlow && s.simpleKey.pos.line != s.line) = true := by
-      simp [hp, hnf, hl]
-    simp only [hc, ↓reduceIte] at hok
-    simp [bind, Except.bind] at hok
+    simp [hp, hnf, hl, bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at hok
 
 lemma scanValuePrepare_fields (s : ScannerState) :
     (scanValuePrepare s).line = s.line ∧ (scanValuePrepare s).col = s.col ∧
@@ -1720,11 +1717,11 @@ lemma skipToContent_id_of_content {s t : ScannerState} {c : Char} (h : skipToCon
   exact (Except.ok.inj h).symm
 
 
-/-- A comment walk with enough fuel stops at a break or at the end of input. -/
+/-- A comment walk with enough fuel stops at the first character outside [27] or EOF. -/
 lemma collectCommentTextLoop_peek (fuel : Nat) : ∀ (s : ScannerState) (text : String),
     s.inputEnd - s.offset ≤ fuel →
     (collectCommentTextLoop s text fuel).2.peek? = none ∨
-      ∃ c, (collectCommentTextLoop s text fuel).2.peek? = some c ∧ isLineBreakBool c = true := by
+      ∃ c, (collectCommentTextLoop s text fuel).2.peek? = some c ∧ isNbCharBool c = false := by
   induction fuel with
   | zero =>
     intro s text hf
@@ -1741,7 +1738,7 @@ lemma collectCommentTextLoop_peek (fuel : Nat) : ∀ (s : ScannerState) (text : 
     split
     · rename_i c hpk
       split
-      · right; exact ⟨c, hpk, by assumption⟩
+      · rename_i outside; right; exact ⟨c, hpk, by simpa using outside⟩
       · apply ih
         have hb : s.offset < s.inputEnd := by
           unfold ScannerState.peek? at hpk
@@ -1788,11 +1785,11 @@ lemma consumeNewline_line_gt {s : ScannerState} {c : Char} (hpk : s.peek? = some
       | _ => { s.advance with needIndentCheck := true }).line
     split <;> dsimp only <;> rw [hadv] <;> omega
 
-/-- The comment step either leaves the cursor alone or consumes a comment to a break or EOF. -/
+/-- The comment step either leaves the cursor alone or consumes a comment to the first character outside [27] or EOF. -/
 lemma skipToContentComment_peek (u : ScannerState) :
     (skipToContentComment u).peek? = u.peek? ∨
       (u.peek? = some '#' ∧ ((skipToContentComment u).peek? = none ∨
-        ∃ c, (skipToContentComment u).peek? = some c ∧ isLineBreakBool c = true)) := by
+        ∃ c, (skipToContentComment u).peek? = some c ∧ isNbCharBool c = false)) := by
   unfold skipToContentComment
   split
   · rename_i hpk
@@ -1813,11 +1810,12 @@ lemma skipToContentComment_peek (u : ScannerState) :
   · left; rfl
 
 /-- (L2) `skipToContent` that stays on its line reads the whitespace-skipped cursor's character,
-    or swallowed a comment up to the end of input. -/
+    or consumed a comment up to EOF or a forbidden character. -/
 lemma skipToContent_same_line_peek {s t : ScannerState} (h : skipToContent s = .ok t)
     (hl : t.line = s.line) :
     t.peek? = (skipWhitespace s).peek? ∨
-      ((skipWhitespace s).peek? = some '#' ∧ t.peek? = none) := by
+      ((skipWhitespace s).peek? = some '#' ∧ (t.peek? = none ∨
+          ∃ d, t.peek? = some d ∧ isNbCharBool d = false)) := by
   unfold skipToContent skipToContentLoop at h
   cases hws : skipToContentWs s with
   | error e => rw [hws] at h; exact absurd h (by simp)
@@ -1842,14 +1840,14 @@ lemma skipToContent_same_line_peek {s t : ScannerState} (h : skipToContent s = .
         subst ht
         rcases skipToContentComment_peek (skipWhitespace s) with h1 | ⟨h1, h2 | ⟨d, hd, hbd⟩⟩
         · left; exact h1
-        · right; exact ⟨h1, h2⟩
-        · exfalso; rw [hpk] at hd; have := Option.some.inj hd; subst this
-          rename_i hnb; rw [hbd] at hnb; exact hnb rfl
+        · right; exact ⟨h1, Or.inl h2⟩
+        · exact Or.inr ⟨h1, Or.inr ⟨d,hd,hbd⟩⟩
+
     · have ht : t = skipToContentComment (skipWhitespace s) := (Except.ok.inj h).symm
       subst ht
       rcases skipToContentComment_peek (skipWhitespace s) with h1 | ⟨h1, h2 | ⟨d, hd, hbd⟩⟩
       · left; exact h1
-      · right; exact ⟨h1, h2⟩
+      · right; exact ⟨h1, Or.inl h2⟩
       · exfalso; rename_i hn; rw [hn] at hd; cases hd
 
 
@@ -1958,6 +1956,16 @@ lemma unwindIndents_peek (s : ScannerState) (col : Int) :
 lemma unwindIndents_col (s : ScannerState) (col : Int) : (unwindIndents s col).col = s.col :=
   (unwindIndentsLoop_cursor s.indents.size s col).2.2.2.1
 
+private lemma outside_not_white {c : Char} (h : isNbCharBool c = false) :
+    isWhiteSpaceBool c = false := by
+  simp [isWhiteSpaceBool, isSpaceBool, isTabBool]
+  constructor <;> intro eq <;> subst c <;> exact absurd h (by decide)
+
+private lemma outside_follower {c : Char} (h : isNbCharBool c = false) :
+    c = ':' ∨ c = '#' ∨ isLineBreakBool c = true ∨ isPrintableBool c = false ∨ c = '\uFEFF' := by
+  simp [isNbCharBool] at h
+  grind
+
 /-- Stage 1, core: the live-key-top facts after the save-and-close tail of the preprocess, from
     the state the skip (and optional unwind) produced. -/
 lemma preprocess_LiveKeyTop_core {s s_u sp : ScannerState}
@@ -1970,7 +1978,8 @@ lemma preprocess_LiveKeyTop_core {s s_u sp : ScannerState}
     (hal : s.simpleKeyAllowed = true → s_u.simpleKeyAllowed = true)
     (hpeek : s_u.line = s.line →
       s_u.peek? = (skipWhitespace s).peek? ∨
-        ((skipWhitespace s).peek? = some '#' ∧ s_u.peek? = none))
+        ((skipWhitespace s).peek? = some '#' ∧ (s_u.peek? = none ∨
+          ∃ d, s_u.peek? = some d ∧ isNbCharBool d = false)))
     (hinv : LiveKeyTop s) (hcf : ColFloor s) :
     (sp.simpleKey.possible = true → sp.simpleKey.pos.line = sp.line →
       sp.simpleKey.pos = sp.currentPos ∨
@@ -2030,7 +2039,11 @@ lemma preprocess_LiveKeyTop_core {s s_u sp : ScannerState}
           · have hd : isWhiteSpaceBool d = false := by
               rcases hpeek hsl with h1 | ⟨-, h2⟩
               · exact skipWhitespace_peek_not_ws (h1.symm.trans hp)
-              · rw [h2] at hp; cases hp
+              · rcases h2 with h | ⟨c, hc, hb⟩
+                · rw [h] at hp; cases hp
+                · have eq := Option.some.inj (hp.symm.trans hc)
+                  subst c
+                  exact outside_not_white hb
             rw [skipWhitespace_eq_of_not_ws (hpl.trans hp) hd]; exact hpl.trans hp
         unfold KeyFollower
         dsimp only
@@ -2044,7 +2057,10 @@ lemma preprocess_LiveKeyTop_core {s s_u sp : ScannerState}
           · rw [h2] at h3; cases h3
         · rcases hpeek hsl with h1 | ⟨h2, h4⟩
           · right; right; right; exact ⟨c, h1.trans hc3, hset⟩
-          · right; right; left; exact h4
+          · right; right
+            rcases h4 with h | ⟨d,hd,hb⟩
+            · exact Or.inl h
+            · exact Or.inr ⟨d,hd, outside_follower hb⟩
     · intro k hk hkp hkl
       exact hstack k hk hkp hkl
     · exact hsize
@@ -2095,7 +2111,8 @@ lemma preprocess_LiveKeyTop {s sp : ScannerState} {c : Char}
     skipToContent_simpleKeyAllowed_mono s s_skip ha hskip
   have hsk_peek : s_skip.line = s.line →
       s_skip.peek? = (skipWhitespace s).peek? ∨
-        ((skipWhitespace s).peek? = some '#' ∧ s_skip.peek? = none) :=
+        ((skipWhitespace s).peek? = some '#' ∧ (s_skip.peek? = none ∨
+          ∃ d, s_skip.peek? = some d ∧ isNbCharBool d = false)) :=
     fun hl => skipToContent_same_line_peek hskip hl
   rcases hu with rfl | rfl
   · exact preprocess_LiveKeyTop_core hsp hsk_key hsk_stk hsk_fl hsk_line hsk_col
@@ -2236,10 +2253,10 @@ lemma TrailingFollower.skipWhitespace_peek {s : ScannerState} {ie : Nat} (h : Tr
     rw [this]; exact h
   · rw [← skipWhitespaceLoop_saturate s _ hge]; exact h
 
-/-- `skipToEndOfLine` parks on a break or at the end of input. -/
+/-- `skipToEndOfLine` parks on the first character outside [27] or EOF. -/
 lemma skipToEndOfLineLoop_peek (f : Nat) : ∀ s : ScannerState, s.inputEnd - s.offset ≤ f →
     (skipToEndOfLineLoop s f).peek? = none ∨
-      ∃ c, (skipToEndOfLineLoop s f).peek? = some c ∧ isLineBreakBool c = true := by
+      ∃ c, (skipToEndOfLineLoop s f).peek? = some c ∧ isNbCharBool c = false := by
   induction f with
   | zero =>
     intro s hf
@@ -2254,7 +2271,7 @@ lemma skipToEndOfLineLoop_peek (f : Nat) : ∀ s : ScannerState, s.inputEnd - s.
     split
     · rename_i c hpk
       split
-      · right; exact ⟨c, hpk, by assumption⟩
+      · rename_i outside; right; exact ⟨c, hpk, by simpa using outside⟩
       · apply ih
         have hb : s.offset < s.inputEnd := by
           unfold ScannerState.peek? at hpk
@@ -2267,7 +2284,7 @@ lemma skipToEndOfLineLoop_peek (f : Nat) : ∀ s : ScannerState, s.inputEnd - s.
 
 lemma skipToEndOfLine_peek (s : ScannerState) :
     (skipToEndOfLine s).peek? = none ∨
-      ∃ c, (skipToEndOfLine s).peek? = some c ∧ isLineBreakBool c = true :=
+      ∃ c, (skipToEndOfLine s).peek? = some c ∧ isNbCharBool c = false :=
   skipToEndOfLineLoop_peek _ s (Nat.le_refl _)
 
 
@@ -2626,7 +2643,7 @@ lemma stack_empty_of_not_inFlow {s : ScannerState} (h : PreLKT s) (hnf : s.inFlo
   omega
 
 lemma scanDirective_peek {s s' : ScannerState} (hok : scanDirective s = .ok s') :
-    s'.peek? = none ∨ ∃ c, s'.peek? = some c ∧ isLineBreakBool c = true := by
+    s'.peek? = none ∨ ∃ c, s'.peek? = some c ∧ isNbCharBool c = false := by
   unfold scanDirective at hok
   split at hok
   · cases hok
@@ -2696,7 +2713,11 @@ lemma scanDirective_LiveKeyTop {sp s' : ScannerState} (hpk : sp.peek? = some '%'
   · rw [hkey] at hp hline ⊢
     rw [hl] at hline
     refine ⟨by rw [hci]; exact (h.1 hp hline).1, fun _ => ?_⟩
-    exact KeyFollower.of_break_or_eof (scanDirective_peek hok)
+    rcases scanDirective_peek hok with he | ⟨c,hc,hb⟩
+    · exact KeyFollower.of_break_or_eof (.inl he)
+    · right; right; right
+      exact ⟨c, by rw [skipWhitespace_eq_of_not_ws hc (outside_not_white hb)]; exact hc,
+        outside_follower hb⟩
   · rw [hstk] at hk; rw [hl] at hkl; rw [hci]; exact h.2.1 k hk hkp hkl
   · rw [hstk, hfl]; exact h.2.2.1
 

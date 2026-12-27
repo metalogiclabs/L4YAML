@@ -584,7 +584,7 @@ lemma flowSeqEntry_toKey {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos}
     rcases flowNode_toKey hn hp with hn2 | hres
     · exact Or.inl (SFlowSeqEntry.node 0 tc _ _ hn2)
     · exact Or.inr hres
-  | .pairValue _ _ _ _ _ _ _ _ hk hsep1 hcolon hsep2 hv =>
+  | .pairValue _ _ _ _ _ _ _ _ hk hsep1 span hcolon hsep2 hv =>
     have qk := sFlowNode_suffix hk
     have qsep1 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep1
     have qcolon := glit_suffix hcolon
@@ -594,21 +594,21 @@ lemma flowSeqEntry_toKey {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos}
     · rcases sepOpt_toKey hp hsep1 with hsep1b | hres
       · rcases sep_toKey hp hsep2 with hsep2b | hres
         · rcases flowNode_toKey hv hp with hv2 | hres
-          · exact Or.inl (SFlowSeqEntry.pairValue 0 tc _ _ _ _ _ _ hk2 hsep1b hcolon hsep2b hv2)
+          · exact Or.inl (SFlowSeqEntry.pairValue 0 tc _ _ _ _ _ _ hk2 hsep1b span hcolon hsep2b hv2)
           · exact Or.inr (sepResidue_widen (qsep2.trans (qcolon.trans (qsep1.trans qk))) (List.suffix_refl _) hres)
         · exact Or.inr (sepResidue_widen (qcolon.trans (qsep1.trans qk)) qv hres)
       · exact Or.inr (sepResidue_widen qk (qv.trans (qsep2.trans qcolon)) hres)
     · exact Or.inr (sepResidue_widen (List.suffix_refl _) (qv.trans (qsep2.trans (qcolon.trans qsep1))) hres)
-  | .pairEmpty _ _ _ _ _ _ hk hsep hcolon =>
+  | .pairEmpty _ _ _ _ _ _ hk hsep span hcolon =>
     have qk := sFlowNode_suffix hk
     have qsep := gopt_suffix (fun _ _ => sSeparate_suffix) hsep
     have qcolon := glit_suffix hcolon
     rcases flowNode_toKey hk hp with hk2 | hres
     · rcases sepOpt_toKey hp hsep with hsep2 | hres
-      · exact Or.inl (SFlowSeqEntry.pairEmpty 0 tc _ _ _ _ hk2 hsep2 hcolon)
+      · exact Or.inl (SFlowSeqEntry.pairEmpty 0 tc _ _ _ _ hk2 hsep2 span hcolon)
       · exact Or.inr (sepResidue_widen qk qcolon hres)
     · exact Or.inr (sepResidue_widen (List.suffix_refl _) (qcolon.trans qsep) hres)
-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ hk hsep1 hcolon hsep2 hv =>
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ hk hsep1 span hcolon hsep2 hv =>
     have qk := scFlowJsonNode_suffix hk
     have qsep1 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep1
     have qcolon := glit_suffix hcolon
@@ -618,7 +618,7 @@ lemma flowSeqEntry_toKey {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos}
     · rcases sepOpt_toKey hp hsep1 with hsep1b | hres
       · rcases sepOpt_toKey hp hsep2 with hsep2b | hres
         · rcases flowNode_toKey hv hp with hv2 | hres
-          · exact Or.inl (SFlowSeqEntry.pairJsonAdjacentValue 0 tc _ _ _ _ _ _ hk2 hsep1b hcolon hsep2b hv2)
+          · exact Or.inl (SFlowSeqEntry.pairJsonAdjacentValue 0 tc _ _ _ _ _ _ hk2 hsep1b span hcolon hsep2b hv2)
           · exact Or.inr (sepResidue_widen (qsep2.trans (qcolon.trans (qsep1.trans qk))) (List.suffix_refl _) hres)
         · exact Or.inr (sepResidue_widen (qcolon.trans (qsep1.trans qk)) qv hres)
       · exact Or.inr (sepResidue_widen qk (qv.trans (qsep2.trans qcolon)) hres)
@@ -1025,8 +1025,7 @@ lemma sepCommentedArm_at_eof_comment :
           (SCNbCommentText.mk ['c'] 4 ⟨[], 6⟩
             (GStar.cons ⟨['c'], 5⟩ ⟨[], 6⟩ ⟨[], 6⟩
               (GChar.mk (p := isCommentTextChar) 'c' [] 5
-                (by simp [isCommentTextChar, CharPredicates.isLineBreakProp,
-                  CharPredicates.isLineFeedProp, CharPredicates.isCarriageReturnProp]))
+                (by unfold isCommentTextChar isNbChar; decide))
               (GStar.nil _))))
         (SBComment.eof 6))
       (GStar.nil _),

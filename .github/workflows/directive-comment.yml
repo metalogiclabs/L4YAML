@@ -1,0 +1,56 @@
+name: YAML directive and comment boundaries
+on:
+  push:
+    branches: [test/directive-comment]
+permissions:
+  contents: read
+jobs:
+  bounded:
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [before, repaired]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          submodules: true
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: yaml/yaml-test-suite
+          ref: 6ad3d2c62885d82fc349026c136ef560838fdf3d
+          path: reference
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl --retry 4 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Replay the same cases on both revisions
+        env:
+          SOURCE: ${{ matrix.source }}
+        run: |
+          set -euo pipefail
+          if [[ "$SOURCE" == before ]]; then
+            git restore --source=8cbab9fd50c38a2be12580b4136d9d8b1bb59bfe -- L4YAML Tests/TraceEnum.lean
+          fi
+          lake build L4YAML.Output.EventsIx L4YAML.Parser.Composition Tests.SuiteRunner.Meta L4YAML.Proofs.Serialization.TraceOf.Document
+          lake env lean -o .lake/build/lib/lean/Tests/TraceEnum.olean Tests/TraceEnum.lean
+          if [[ "$SOURCE" == before ]]; then
+            cp checks/Before.lean.in Before.lean
+            lake env lean -DautoImplicit=false Before.lean | tee pre.log
+            grep -F "'LooseComment.witness' depends on axioms: [propext, Classical.choice, Quot.sound]" pre.log
+            if lake env lean --run Tests/LimitsBoundary.lean > result.log 2>&1; then exit 1; fi
+            grep -Fx 'cases=566 differences=466' result.log
+            test "$(grep -c 'expected=false actual=true,true,true,true,true$' result.log)" -eq 466
+          else
+            lake env lean -DautoImplicit=false Tests/TextProof.lean | tee proof.log
+            for name in scannerCharacter commentExactly validCommentStream forbidden tagStart; do
+              grep -Fx "'TextAudit.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" proof.log
+            done
+            lake env lean --run Tests/LimitsBoundary.lean | tee result.log
+            grep -Fx 'cases=566 differences=0' result.log
+          fi
+          lake env lean --run Tests/SourceParity.lean yaml-test-suite/src reference
+          lake env lean --run Tests/ProfileObservations.lean

@@ -1,0 +1,30 @@
+name: Check exact comment consumption
+on:
+  push:
+    branches: [test/comment-consumption]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl --retry 4 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Rebuild scanner proofs and verify both collectors
+        run: |
+          set -euo pipefail
+          lake build +L4YAML.Proofs.Output.IndexedEmitterScannability.Basic \
+            +L4YAML.Proofs.Coupling.StructureCoupling \
+            +L4YAML.Proofs.Scanner.ScannerEkStackPreservation \
+            +L4YAML.Proofs.Scanner.ScannerFlowStackPreservation \
+            +L4YAML.Proofs.Production.ScannerPlainScalarValid \
+            +L4YAML.Proofs.Serialization.TraceOf.UniqueFlow \
+            +L4YAML.Proofs.Production.FlowKeyLift 2>&1 | tee build.log
+          lake env lean -DautoImplicit=false Tests/CommentConsumption.lean | tee result.log
+          grep -Fx "'TextAudit.bodyAgreement' depends on axioms: [propext, Classical.choice, Quot.sound]" result.log
+          if grep -F 'declaration uses `sorry`' build.log result.log; then exit 1; fi

@@ -1249,13 +1249,13 @@ lemma scanDocumentEnd_prod (sc : ScannerState) (sp : SurfPos)
     The whitespace-to-nbchar bridge converts `GStar SSWhite → GStar SCommentChar`
     (whitespace chars are non-break). -/
 
--- After `skipToEndOfLine`, the scanner is at a line break or EOF.
+-- After `skipToEndOfLine`, the scanner is at EOF or a character outside [27].
 -- Converts peek-level information to surface-position chars evidence.
--- Used by `scanDirective_prod` to give the break/EOF postcondition.
-lemma skipToEndOfLineLoop_at_break_or_eof (sc : ScannerState) (fuel : Nat)
+-- Used by `scanDirective_prod` to give the [27] stop postcondition.
+lemma skipToEndOfLineLoop_outside_nb (sc : ScannerState) (fuel : Nat)
     (h_fuel : sc.offset + fuel ≥ sc.inputEnd) :
     let s' := skipToEndOfLineLoop sc fuel
-    s'.peek? = none ∨ ∃ c, s'.peek? = some c ∧ isLineBreakBool c = true := by
+    s'.peek? = none ∨ ∃ c, s'.peek? = some c ∧ isNbCharBool c = false := by
   induction fuel generalizing sc with
   | zero =>
     simp [skipToEndOfLineLoop]
@@ -1270,10 +1270,10 @@ lemma skipToEndOfLineLoop_at_break_or_eof (sc : ScannerState) (fuel : Nat)
     · -- peek? = some c
       rename_i c hpeek
       split
-      · -- isLineBreakBool c → return sc
+      · -- outside [27] → return sc
         rename_i hlb
-        exact Or.inr ⟨c, hpeek, hlb⟩
-      · -- ¬isLineBreakBool c → recurse with advance
+        exact Or.inr ⟨c, hpeek, by simpa using hlb⟩
+      · -- isNbCharBool c → recurse with advance
         exact ih sc.advance (by
           have h_lt := peek_some_has_more hpeek
           have h_ie := advance_inputEnd sc
@@ -1282,19 +1282,19 @@ lemma skipToEndOfLineLoop_at_break_or_eof (sc : ScannerState) (fuel : Nat)
     · -- peek? = none → return sc
       exact Or.inl ‹_›
 
-lemma skipToEndOfLine_at_break_or_eof (sc : ScannerState) :
+lemma skipToEndOfLine_outside_nb (sc : ScannerState) :
     let s' := skipToEndOfLine sc
-    s'.peek? = none ∨ ∃ c, s'.peek? = some c ∧ isLineBreakBool c = true := by
+    s'.peek? = none ∨ ∃ c, s'.peek? = some c ∧ isNbCharBool c = false := by
   unfold skipToEndOfLine
-  exact skipToEndOfLineLoop_at_break_or_eof sc _ (by omega)
+  exact skipToEndOfLineLoop_outside_nb sc _ (by omega)
 
 -- Surface-position version: after `skipToEndOfLine`, the surface position
--- has empty chars (EOF) or starts with a break character.
-lemma skipToEndOfLine_at_break_or_eof_chars (sc : ScannerState)
+-- has empty chars (EOF) or starts with a character outside [27].
+lemma skipToEndOfLine_outside_nb_chars (sc : ScannerState)
     (sp' : SurfPos)
     (hcorr' : ScannerSurfCorr (skipToEndOfLine sc) sp') :
-    sp'.chars = [] ∨ ∃ ch rest, sp'.chars = ch :: rest ∧ isLineBreakBool ch = true := by
-  have h_peek := skipToEndOfLine_at_break_or_eof sc
+    sp'.chars = [] ∨ ∃ ch rest, sp'.chars = ch :: rest ∧ isNbCharBool ch = false := by
+  have h_peek := skipToEndOfLine_outside_nb sc
   cases h_peek with
   | inl h_none =>
     -- peek? = none → chars = []
@@ -1323,9 +1323,9 @@ lemma GStar_SSWhite_to_GStar_SCommentChar {sp sp' : SurfPos}
   | cons _ _ _ hw _ ih =>
     cases hw with
     | space rest col =>
-      exact GStar.cons _ _ _ (not_isLineBreak_gives_SCommentChar ' ' rest col (by decide)) ih
+      exact GStar.cons _ _ _ (nb_gives_SCommentChar ' ' rest col (by decide)) ih
     | tab rest col =>
-      exact GStar.cons _ _ _ (not_isLineBreak_gives_SCommentChar '\t' rest col (by decide)) ih
+      exact GStar.cons _ _ _ (nb_gives_SCommentChar '\t' rest col (by decide)) ih
 
 /-! ### `[82]` l-directive as the scanner cuts it (item 367)
 
@@ -1768,8 +1768,9 @@ inductive ScannedDirective : SurfPos → SurfPos → Prop where
       GStar (GChar (fun c => isWordCharProp c ∨ c = '!')) s₁ s₂ →
       GNot (GChar (fun c => isWordCharProp c ∨ c = '!')) s₂ →
       TagHandleRun s₁ s₂ →
-      GStar SSWhite s₂ s₃ →
-      GStar (GChar isUriCharProp) s₃ s₄ →
+      GPlus SSWhite s₂ s₃ →
+      GPlus (GChar isUriCharProp) s₃ s₄ →
+      GNot (GChar isFlowIndicatorProp) s₃ →
       DirectiveTail s₄ s' →
       UriEscapes s₃.chars s₄.chars →
       GNot SSWhite s₃ →
@@ -2006,7 +2007,8 @@ lemma scanTagDirective_prod
     (hok : scanTagDirective sc s_after_ws startPos = .ok s') :
     ∃ s₂ s₃ s₄ sp_v, GStar (GChar (fun c => isWordCharProp c ∨ c = '!')) sp_ws s₂ ∧
       GNot (GChar (fun c => isWordCharProp c ∨ c = '!')) s₂ ∧
-      GStar SSWhite s₂ s₃ ∧ GStar (GChar isUriCharProp) s₃ s₄ ∧ UriEscapes s₃.chars s₄.chars ∧
+      GPlus SSWhite s₂ s₃ ∧ GPlus (GChar isUriCharProp) s₃ s₄ ∧
+      GNot (GChar isFlowIndicatorProp) s₃ ∧ UriEscapes s₃.chars s₄.chars ∧
       GStar SSWhite s₄ sp_v ∧ DirectiveStop s₄ sp_v ∧
       ScannerSurfCorr s' sp_v ∧ TagHandleRun sp_ws s₂ ∧
       GNot SSWhite s₃ ∧ GNot (GChar isUriCharProp) s₄ := by
@@ -2032,21 +2034,58 @@ lemma scanTagDirective_prod
   have h_run89 : TagHandleRun sp_ws sp_hdl :=
     tagHandleRun_of_shaped _ hchars (by simpa using hacc) (by simpa using h_shaped)
   split at hok
+  · contradiction  -- [88]: missing separation or invalid prefix head
+  rename_i h_guard
+  simp only [Bool.or_eq_true, Bool.not_eq_true, beq_iff_eq, not_or] at h_guard
+  have h_sep : sp_hdl ≠ sp_ws2 := by
+    intro he
+    obtain ⟨l, el, ol⟩ := hcorr_hdl.input_prefix
+    obtain ⟨r, er, orr⟩ := hcorr_ws2.input_prefix
+    rw [skipWhitespace_input] at er
+    rw [he] at el
+    have eq : l = r := List.append_cancel_right (el.symm.trans er)
+    exact h_guard.1 (orr.symm.trans (eq ▸ ol))
+  split at hok
   · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
   rename_i h_pct
-  have h_run : UriEscapes sp_ws2.chars sp_pfx.chars := by
+  have valid : UriEscapes sp_ws2.chars sp_pfx.chars ∧ sp_ws2 ≠ sp_pfx ∧
+      GNot (GChar isFlowIndicatorProp) sp_ws2 := by
     obtain ⟨sp_r, L, hcorr_r, hL, hrun⟩ := collectTagPrefixLoop_run
       (sc.inputEnd - (skipWhitespace (collectTagHandleDirectiveLoop s_after_ws ""
         (sc.inputEnd - s_after_ws.offset)).2).offset) _ sp_ws2 "" hcorr_ws2
     obtain rfl : sp_r = sp_pfx := ScannerSurfCorr_unique hcorr_r hcorr_pfx
-    exact ⟨L, hL, by simpa [hrun] using h_pct⟩
+    refine ⟨⟨L, hL, by simpa [hrun] using h_pct⟩, ?_⟩
+    have start := h_guard.2
+    rw [hrun] at start
+    cases L with
+    | nil => simp at start
+    | cons c rest =>
+      simp only [String.toList_empty, List.nil_append, List.head?_cons, Option.any_some] at start
+      simp [isTagChar_iff] at start
+      have notFlow : ¬ isFlowIndicatorProp c := by
+        by_cases hc : c = '!'
+        · subst c; unfold isFlowIndicatorProp; decide
+        · exact (start hc).2.2
+      constructor
+      · intro he
+        have len := congrArg List.length hL
+        simp [he] at len
+        omega
+      · intro z step
+        cases step with
+        | mk ch tail col ok =>
+          have eq : ch = c := (List.cons.inj hL).1
+          exact notFlow (eq ▸ ok)
+  obtain ⟨h_run, h_nonempty, h_head⟩ := valid
+  have white := GStar_to_GPlus h_ws h_sep
+  have uri := GStar_to_GPlus h_pfx h_nonempty
   split at hok
   · rename_i hpeek
     split at hok
     · exact absurd hok (by simp)
     · rename_i hcol
       have h := Except.ok.inj hok; subst h
-      exact ⟨sp_hdl, sp_ws2, sp_pfx, sp_val, h_hdl, h_hnot, h_ws, h_pfx, h_run, h_ws_val,
+      exact ⟨sp_hdl, sp_ws2, sp_pfx, sp_val, h_hdl, h_hnot, white, uri, h_head, h_run, h_ws_val,
         directiveStop_of_validated hcorr_pfx hcorr_val (Or.inr (Or.inr ⟨hpeek, hcol⟩)),
         lift _ _ hcorr_val _ _ _, h_run89, h_nw, h_nu⟩
   · rename_i c _ hpeek
@@ -2054,24 +2093,24 @@ lemma scanTagDirective_prod
     · exact absurd hok (by simp)
     · rename_i hlb
       have h := Except.ok.inj hok; subst h
-      exact ⟨sp_hdl, sp_ws2, sp_pfx, sp_val, h_hdl, h_hnot, h_ws, h_pfx, h_run, h_ws_val,
+      exact ⟨sp_hdl, sp_ws2, sp_pfx, sp_val, h_hdl, h_hnot, white, uri, h_head, h_run, h_ws_val,
         directiveStop_of_validated hcorr_pfx hcorr_val (Or.inr (Or.inl ⟨c, hpeek, by simpa using hlb⟩)),
         lift _ _ hcorr_val _ _ _, h_run89, h_nw, h_nu⟩
   · rename_i hpeek
     have h := Except.ok.inj hok; subst h
-    exact ⟨sp_hdl, sp_ws2, sp_pfx, sp_val, h_hdl, h_hnot, h_ws, h_pfx, h_run, h_ws_val,
+    exact ⟨sp_hdl, sp_ws2, sp_pfx, sp_val, h_hdl, h_hnot, white, uri, h_head, h_run, h_ws_val,
       directiveStop_of_validated hcorr_pfx hcorr_val (Or.inl hpeek),
       lift _ _ hcorr_val _ _ _, h_run89, h_nw, h_nu⟩
 
 /-- `scanDirective` produces `[82]` as the scanner cuts it (`ScannedDirective`),
-    ending at a break or EOF (every branch closes with `skipToEndOfLine`).
+    ending at EOF or the first character outside [27] (every branch closes with `skipToEndOfLine`).
     Requires `hpeek` (the caller dispatches on `sc.peek? = some '%'`). -/
 lemma scanDirective_prod (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp)
     (hpeek : sc.peek? = some '%')
     (s' : ScannerState) (hok : scanDirective sc = .ok s') :
     ∃ sp', ScannedDirective sp sp' ∧ ScannerSurfCorr s' sp' ∧
-      (sp'.chars = [] ∨ ∃ ch rest', sp'.chars = ch :: rest' ∧ isLineBreakBool ch = true) := by
+      (sp'.chars = [] ∨ ∃ ch rest', sp'.chars = ch :: rest' ∧ isNbCharBool ch = false) := by
   obtain ⟨rest, rfl⟩ := peek_some_sp hcorr hpeek
   unfold scanDirective at hok
   split at hok
@@ -2107,7 +2146,7 @@ lemma scanDirective_prod (sc : ScannerState) (sp : SurfPos)
           scanYamlDirective_prod sc _ sp_ws hcorr_ws hend_ws _ s_yaml h_yaml_ok
         obtain ⟨sp', h_skip, hcorr'⟩ := skipToEndOfLine_corr _ sp_v hcorr_v
         exact ⟨sp', .yaml tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws hd1 hdot hd2 ⟨sp_v, h_wsv, hstop, h_skip⟩,
-          hcorr', skipToEndOfLine_at_break_or_eof_chars _ sp' hcorr'⟩
+          hcorr', skipToEndOfLine_outside_nb_chars _ sp' hcorr'⟩
       · simp at hok
     · rename_i h_y
       split at hok
@@ -2121,11 +2160,11 @@ lemma scanDirective_prod (sc : ScannerState) (sp : SurfPos)
         split at hok
         · rename_i s_tag h_tag_ok
           have h_eol := Except.ok.inj hok; subst h_eol
-          obtain ⟨s₂, s₃, s₄, sp_v, h_hdl, h_hnot, h_ws2, h_pfx, h_esc, h_wsv, hstop, hcorr_v, h_89, h_nw, h_nu⟩ :=
+          obtain ⟨s₂, s₃, s₄, sp_v, h_hdl, h_hnot, h_ws2, h_pfx, h_head, h_esc, h_wsv, hstop, hcorr_v, h_89, h_nw, h_nu⟩ :=
             scanTagDirective_prod _ sp_ws hcorr_ws sc hend_ws _ s_tag h_tag_ok
           obtain ⟨sp', h_skip, hcorr'⟩ := skipToEndOfLine_corr _ sp_v hcorr_v
-          exact ⟨sp', .tag tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws h_hdl h_hnot h_89 h_ws2 h_pfx ⟨sp_v, h_wsv, hstop, h_skip⟩ h_esc h_nw h_nu,
-            hcorr', skipToEndOfLine_at_break_or_eof_chars _ sp' hcorr'⟩
+          exact ⟨sp', .tag tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws h_hdl h_hnot h_89 h_ws2 h_pfx h_head ⟨sp_v, h_wsv, hstop, h_skip⟩ h_esc h_nw h_nu,
+            hcorr', skipToEndOfLine_outside_nb_chars _ sp' hcorr'⟩
         · simp at hok
       · -- reserved: `skipToEndOfLine` + `directivesPresent` flag (Fix B)
         rename_i h_t
@@ -2137,7 +2176,7 @@ lemma scanDirective_prod (sc : ScannerState) (sp : SurfPos)
           (gstar_gchar_of_all nm tail (sc.col + 1) hall) hnot ?_ ?_
           (GStar_trans (GStar_SSWhite_to_GStar_SCommentChar h_ws) h_skip),
           ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩,
-          skipToEndOfLine_at_break_or_eof_chars _ sp' hcorr'⟩
+          skipToEndOfLine_outside_nb_chars _ sp' hcorr'⟩
         · intro heq; apply h_y
           have hnm : nm = ['Y', 'A', 'M', 'L'] :=
             List.append_cancel_right (show nm ++ tail = ['Y', 'A', 'M', 'L'] ++ tail from heq)

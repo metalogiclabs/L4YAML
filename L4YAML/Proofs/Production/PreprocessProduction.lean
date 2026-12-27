@@ -171,18 +171,18 @@ lemma gopt_comment_col_eq_none (sp sp' : SurfPos)
   · rename_i hc
     exfalso; have := scnb_comment_col_gt _ _ hc; omega
 
-/-! ## §1c collectCommentTextLoop stops at break or EOF
+/-! ## §1c collectCommentTextLoop stops outside [27]
 
-    The scanner's `collectCommentTextLoop` greedily consumes all non-break
+    The scanner's `collectCommentTextLoop` greedily consumes all [27]
     characters. After it stops, the scanner's `peek?` returns either `none`
     (EOF/end-of-input) or `some c` where `c` is a line break. -/
 
-/-- After `collectCommentTextLoop`, the next character is a line break or EOF. -/
-lemma collectCommentTextLoop_stops_at_break_or_eof
+/-- After `collectCommentTextLoop`, the next character is outside [27] or EOF. -/
+lemma collectCommentTextLoop_stops_outside_nb
     (sc : ScannerState) (text : String) (fuel : Nat)
     (hfuel : fuel ≥ sc.inputEnd - sc.offset) :
     let s' := (collectCommentTextLoop sc text fuel).2
-    s'.peek? = none ∨ ∃ c, s'.peek? = some c ∧ isLineBreakBool c = true := by
+    s'.peek? = none ∨ ∃ c, s'.peek? = some c ∧ isNbCharBool c = false := by
   induction fuel generalizing sc text with
   | zero =>
     -- fuel = 0: returns sc unchanged. hfuel → offset ≥ inputEnd → peek? = none
@@ -196,26 +196,26 @@ lemma collectCommentTextLoop_stops_at_break_or_eof
     · -- peek? = some c
       rename_i c hpeek
       split
-      · -- isLineBreakBool c = true: stops, returns sc
-        right; exact ⟨c, hpeek, ‹_›⟩
-      · -- ¬isLineBreakBool: advance and recurse
+      · -- isNbCharBool c = false: stops, returns sc
+        rename_i he; right; exact ⟨c, hpeek, by simpa using he⟩
+      · -- valid [27]: advance and recurse
         exact ih sc.advance (text.push c)
           (advance_fuel_budget sc n (peek_some_hasMore sc c hpeek) hfuel)
     · -- peek? = none: stops, returns sc
       left; assumption
 
-/-! ## §1b skipToContentComment identity when peek is non-break
+/-! ## §1b skipToContentComment identity when peek is valid [27]
 
-    When `skipToContentComment` is called and its output has a non-break
+    When `skipToContentComment` is called and its output has a valid [27]
     `peek?`, the function was identity (no comment consumed). This follows
-    from `collectCommentTextLoop_stops_at_break_or_eof`: if a comment HAD
-    been consumed, the resulting peek would be break or EOF. -/
+    from `collectCommentTextLoop_stops_outside_nb`: if a comment HAD
+    been consumed, the resulting peek would be outside [27] or EOF. -/
 
-/-- `skipToContentComment sc = sc` when the output peek is non-break content. -/
+/-- `skipToContentComment sc = sc` when the output peek is valid [27] content. -/
 lemma skipToContentComment_identity_of_content_peek
     (sc : ScannerState) (c : Char)
     (hpeek : (skipToContentComment sc).peek? = some c)
-    (hnlb : ¬(isLineBreakBool c = true)) :
+    (hnlb : ¬(isNbCharBool c = false)) :
     skipToContentComment sc = sc := by
   unfold skipToContentComment at hpeek ⊢
   dsimp only [] at hpeek ⊢
@@ -238,7 +238,7 @@ lemma skipToContentComment_identity_of_content_peek
           -- commentOk = true (none case → true)
           -- comment consumed → contradiction
           exfalso
-          have h_stop := collectCommentTextLoop_stops_at_break_or_eof
+          have h_stop := collectCommentTextLoop_stops_outside_nb
               sc.advance "" (sc.advance.inputEnd - sc.advance.offset) (Nat.le_refl _)
           simp only [ScannerState.peek?] at hpeek
           cases h_stop with
@@ -258,7 +258,7 @@ lemma skipToContentComment_identity_of_content_peek
             split at hpeek
             · -- commentOk = true in hpeek too
               exfalso
-              have h_stop := collectCommentTextLoop_stops_at_break_or_eof
+              have h_stop := collectCommentTextLoop_stops_outside_nb
                   sc.advance "" (sc.advance.inputEnd - sc.advance.offset) (Nat.le_refl _)
               simp only [ScannerState.peek?] at hpeek
               cases h_stop with
@@ -316,7 +316,8 @@ lemma skipToContentLoop_col0_prod
     (hcorr : ScannerSurfCorr sc sp)
     (hcol : sp.col = 0)
     (hfuel : fuel ≥ sc.inputEnd - sc.offset + 1)
-    (hok : skipToContentLoop sc fuel = .ok s_result) :
+    (hok : skipToContentLoop sc fuel = .ok s_result)
+    (valid : ∀ c, s_result.peek? = some c → isNbCharBool c = true) :
     ∃ sp_mid sp_ws sp', GStar SLComment sp sp_mid ∧ sp_mid.col = 0 ∧
                   GStar SSWhite sp_mid sp_ws ∧ GOpt SCNbCommentText sp_ws sp' ∧
                   ScannerSurfCorr s_result sp' ∧
@@ -397,7 +398,7 @@ lemma skipToContentLoop_col0_prod
               exact corr_of_simpleKeyAllowed_update true hcorr_brk
             obtain ⟨sp_mid, sp_ws_r, sp', hstar_lc, hcol_mid, hws_r, hcmt_r, hcorr', h_pk,
                 h_ltsl⟩ :=
-              ih _ ⟨sp_brk.chars, 0⟩ s_result hcorr_next rfl hfuel' hok
+              ih _ ⟨sp_brk.chars, 0⟩ s_result hcorr_next rfl hfuel' hok valid
             exact ⟨sp_mid, sp_ws_r, sp', GStar.cons _ ⟨sp_brk.chars, 0⟩ _
               (by cases sp_brk; dsimp only [] at hcol_brk ⊢; subst hcol_brk; exact h_lcomment)
               hstar_lc, hcol_mid, hws_r, hcmt_r, hcorr', h_pk,
@@ -405,15 +406,15 @@ lemma skipToContentLoop_col0_prod
           · -- isInFlowSequence
             obtain ⟨sp_mid, sp_ws_r, sp', hstar_lc, hcol_mid, hws_r, hcmt_r, hcorr', h_pk,
                 h_ltsl⟩ :=
-              ih _ sp_brk s_result hcorr_brk hcol_brk hfuel' hok
+              ih _ sp_brk s_result hcorr_brk hcol_brk hfuel' hok valid
             exact ⟨sp_mid, sp_ws_r, sp', GStar.cons _ sp_brk _ h_lcomment hstar_lc,
                    hcol_mid, hws_r, hcmt_r, hcorr', h_pk,
                    h_ltsl.transport (currentIndent_of_indents_eq h_next_ind) h_next_fl h_next_nic⟩
         · -- not line break → stop (trailing ws from final iteration)
           rename_i hnlb
           have hinj := Except.ok.inj hok; subst hinj
-          -- skipToContentComment was identity (non-break peek proves no comment consumed)
-          have h_id := skipToContentComment_identity_of_content_peek s1 c hpeek hnlb
+          -- skipToContentComment was identity (valid [27] peek proves no comment consumed)
+          have h_id := skipToContentComment_identity_of_content_peek s1 c hpeek (by simp [valid c hpeek])
           rw [h_id]
           refine ⟨sp, sp_ws, sp_ws, GStar.nil _, hcol, hstar_ws, GOpt.none _, hcorr_ws,
                  Or.inl rfl, ?_⟩
@@ -462,14 +463,15 @@ lemma skipToContent_col0_prod
     (sc : ScannerState) (sp : SurfPos) (s_result : ScannerState)
     (hcorr : ScannerSurfCorr sc sp)
     (hcol : sp.col = 0)
-    (hok : skipToContent sc = .ok s_result) :
+    (hok : skipToContent sc = .ok s_result)
+    (valid : ∀ c, s_result.peek? = some c → isNbCharBool c = true) :
     ∃ sp_mid sp_ws sp', GStar SLComment sp sp_mid ∧ sp_mid.col = 0 ∧
                   GStar SSWhite sp_mid sp_ws ∧ GOpt SCNbCommentText sp_ws sp' ∧
                   ScannerSurfCorr s_result sp' ∧
                   (sp' = sp_ws ∨ s_result.peek? = none) := by
   unfold skipToContent at hok
   obtain ⟨sp_mid, sp_ws, sp', hstar, hcol_mid, hws, hcmt, hcorr', h_pk, _⟩ :=
-    skipToContentLoop_col0_prod sc sp _ s_result hcorr hcol (by omega) hok
+    skipToContentLoop_col0_prod sc sp _ s_result hcorr hcol (by omega) hok valid
   exact ⟨sp_mid, sp_ws, sp', hstar, hcol_mid, hws, hcmt, hcorr', h_pk⟩
 
 /-! ## §3 skipToContent at col=0 → SLDocumentPrefix -/
@@ -481,13 +483,14 @@ lemma skipToContent_documentPrefix_prod
     (sc : ScannerState) (sp : SurfPos) (s_result : ScannerState)
     (hcorr : ScannerSurfCorr sc sp)
     (hcol : sp.col = 0)
-    (hok : skipToContent sc = .ok s_result) :
+    (hok : skipToContent sc = .ok s_result)
+    (valid : ∀ c, s_result.peek? = some c → isNbCharBool c = true) :
     ∃ sp_mid sp_ws sp', SLDocumentPrefix sp sp_mid ∧ sp_mid.col = 0 ∧
                   GStar SSWhite sp_mid sp_ws ∧ GOpt SCNbCommentText sp_ws sp' ∧
                   ScannerSurfCorr s_result sp' ∧
                   (sp' = sp_ws ∨ s_result.peek? = none) := by
   obtain ⟨sp_mid, sp_ws, sp', hstar, hcol_mid, hws, hcmt, hcorr', h_pk⟩ :=
-    skipToContent_col0_prod sc sp s_result hcorr hcol hok
+    skipToContent_col0_prod sc sp s_result hcorr hcol hok valid
   exact ⟨sp_mid, sp_ws, sp', SLDocumentPrefix.comments sp sp_mid hstar, hcol_mid, hws, hcmt, hcorr', h_pk⟩
 
 /-! ## §4 skipToContentLoop after break → SSLComments
@@ -559,7 +562,8 @@ lemma skipToContentLoop_after_break_prod
     (hcorr : ScannerSurfCorr sc sp_after_break)
     (hcol : sp_after_break.col = 0)
     (hfuel : fuel ≥ sc.inputEnd - sc.offset + 1)
-    (hok : skipToContentLoop sc fuel = .ok s_result) :
+    (hok : skipToContentLoop sc fuel = .ok s_result)
+    (valid : ∀ c, s_result.peek? = some c → isNbCharBool c = true) :
     ∃ sp_mid sp_ws sp', SSLCommentsFrom sp sp_mid ∧ sp_mid.col = 0 ∧
                   GStar SLComment sp_after_break sp_mid ∧
                   GStar SSWhite sp_mid sp_ws ∧ GOpt SCNbCommentText sp_ws sp' ∧
@@ -568,7 +572,7 @@ lemma skipToContentLoop_after_break_prod
                   LandingTabFacts sc.currentIndent sc.inFlow sc.needIndentCheck
                     s_result.peek? sp_after_break sp_mid := by
   obtain ⟨sp_mid, sp_ws, sp', hstar_lc, hcol_mid, hws, hcmt, hcorr', h_pk, h_ltsl⟩ :=
-    skipToContentLoop_col0_prod sc sp_after_break fuel s_result hcorr hcol hfuel hok
+    skipToContentLoop_col0_prod sc sp_after_break fuel s_result hcorr hcol hfuel hok valid
   exact ⟨sp_mid, sp_ws, sp', SSLCommentsFrom.ofBreak h_sbcomment hstar_lc,
          hcol_mid, hstar_lc, hws, hcmt, hcorr', h_pk, h_ltsl⟩
 
@@ -582,7 +586,8 @@ lemma skipToContentLoop_anyCol_prod
     (sc : ScannerState) (sp : SurfPos) (fuel : Nat) (s_result : ScannerState)
     (hcorr : ScannerSurfCorr sc sp)
     (hfuel : fuel ≥ sc.inputEnd - sc.offset + 1)
-    (hok : skipToContentLoop sc fuel = .ok s_result) :
+    (hok : skipToContentLoop sc fuel = .ok s_result)
+    (valid : ∀ c, s_result.peek? = some c → isNbCharBool c = true) :
     ∃ sp_mid sp_ws sp',
       (SSLCommentsFrom sp sp_mid ∧ sp_mid.col = 0 ∧
           -- N3: the separator-less shape is only produced when the scanner's
@@ -617,7 +622,7 @@ lemma skipToContentLoop_anyCol_prod
   by_cases hcol : sp.col = 0
   · -- col=0: use existing theorem, wrap as SSLComments.startOfLine
     obtain ⟨sp_mid, sp_ws, sp', hstar, hcol_mid, hws, hcmt, hcorr', h_pk, h_ltsl⟩ :=
-      skipToContentLoop_col0_prod sc sp fuel s_result hcorr hcol hfuel hok
+      skipToContentLoop_col0_prod sc sp fuel s_result hcorr hcol hfuel hok valid
     cases sp with | mk chars col =>
     dsimp only [] at hcol; subst hcol
     exact ⟨sp_mid, sp_ws, sp',
@@ -723,7 +728,7 @@ lemma skipToContentLoop_anyCol_prod
                   { consumeNewline (skipToContentComment s1) with simpleKeyAllowed := true }
                   fuel' s_result
                   (by cases sp_brk; dsimp only [] at hcol_brk ⊢; subst hcol_brk; exact h_sbc)
-                  hcorr_next rfl hfuel' hok
+                  hcorr_next rfl hfuel' hok valid
               exact ⟨sp_mid, sp_ws_r, sp',
                 Or.inl ⟨hssl, hcol_mid,
                   h_sbc_ok.imp_left (fun h => SSLComments.withComment _ _ _ h
@@ -743,7 +748,7 @@ lemma skipToContentLoop_anyCol_prod
                   h_ltsl⟩ :=
                 skipToContentLoop_after_break_prod sp sp_brk
                   (consumeNewline (skipToContentComment s1)) fuel' s_result
-                  h_sbc hcorr_brk hcol_brk hfuel' hok
+                  h_sbc hcorr_brk hcol_brk hfuel' hok valid
               refine ⟨sp_mid, sp_ws_r, sp',
                 Or.inl ⟨hssl, hcol_mid,
                   h_sbc_ok.imp_left (fun h => SSLComments.withComment _ _ _ h h_lc),
@@ -764,7 +769,7 @@ lemma skipToContentLoop_anyCol_prod
           · -- Not break: stop
             rename_i hnlb
             have hinj := Except.ok.inj hok; subst hinj
-            have h_id := skipToContentComment_identity_of_content_peek s1 c hpeek hnlb
+            have h_id := skipToContentComment_identity_of_content_peek s1 c hpeek (by simp [valid c hpeek])
             rw [h_id]
             refine ⟨sp, sp_ws, sp_ws,
                    Or.inr ⟨rfl, skipToContentWs_preserves_needIndentCheck sc s1 hok_ws,
@@ -820,13 +825,14 @@ lemma skipToContentLoop_startOfLine_prod
     (hcorr : ScannerSurfCorr sc sp)
     (hcol : sp.col = 0)
     (hfuel : fuel ≥ sc.inputEnd - sc.offset + 1)
-    (hok : skipToContentLoop sc fuel = .ok s_result) :
+    (hok : skipToContentLoop sc fuel = .ok s_result)
+    (valid : ∀ c, s_result.peek? = some c → isNbCharBool c = true) :
     ∃ sp_mid sp_ws sp', SSLComments sp sp_mid ∧ sp_mid.col = 0 ∧
                   GStar SSWhite sp_mid sp_ws ∧ GOpt SCNbCommentText sp_ws sp' ∧
                   ScannerSurfCorr s_result sp' ∧
                   (sp' = sp_ws ∨ s_result.peek? = none) := by
   obtain ⟨sp_mid, sp_ws, sp', hstar_lc, hcol_mid, hws, hcmt, hcorr', h_pk, _⟩ :=
-    skipToContentLoop_col0_prod sc sp fuel s_result hcorr hcol hfuel hok
+    skipToContentLoop_col0_prod sc sp fuel s_result hcorr hcol hfuel hok valid
   cases sp with | mk chars col =>
   dsimp only [] at hcol; subst hcol
   exact ⟨sp_mid, sp_ws, sp', SSLComments.startOfLine chars sp_mid hstar_lc, hcol_mid, hws, hcmt, hcorr', h_pk⟩
@@ -836,20 +842,22 @@ lemma skipToContent_startOfLine_comments_prod
     (sc : ScannerState) (sp : SurfPos) (s_result : ScannerState)
     (hcorr : ScannerSurfCorr sc sp)
     (hcol : sp.col = 0)
-    (hok : skipToContent sc = .ok s_result) :
+    (hok : skipToContent sc = .ok s_result)
+    (valid : ∀ c, s_result.peek? = some c → isNbCharBool c = true) :
     ∃ sp_mid sp_ws sp', SSLComments sp sp_mid ∧ sp_mid.col = 0 ∧
                   GStar SSWhite sp_mid sp_ws ∧ GOpt SCNbCommentText sp_ws sp' ∧
                   ScannerSurfCorr s_result sp' ∧
                   (sp' = sp_ws ∨ s_result.peek? = none) := by
   unfold skipToContent at hok
-  exact skipToContentLoop_startOfLine_prod sc sp _ s_result hcorr hcol (by omega) hok
+  exact skipToContentLoop_startOfLine_prod sc sp _ s_result hcorr hcol (by omega) hok valid
 
 /-- `skipToContent` at any column → `SSLComments` (with col=0) OR flat whitespace
     (and then the loop crossed no break, so `needIndentCheck` is untouched). -/
 lemma skipToContent_anyCol_prod
     (sc : ScannerState) (sp : SurfPos) (s_result : ScannerState)
     (hcorr : ScannerSurfCorr sc sp)
-    (hok : skipToContent sc = .ok s_result) :
+    (hok : skipToContent sc = .ok s_result)
+    (valid : ∀ c, s_result.peek? = some c → isNbCharBool c = true) :
     ∃ sp_mid sp_ws sp',
       (SSLCommentsFrom sp sp_mid ∧ sp_mid.col = 0 ∧
           -- N3: the separator-less shape is only produced when the scanner's
@@ -882,7 +890,7 @@ lemma skipToContent_anyCol_prod
       (sp' = sp_ws ∨ s_result.peek? = none) ∧
       LandingTabFacts sc.currentIndent sc.inFlow sc.needIndentCheck s_result.peek? sp sp_mid := by
   unfold skipToContent at hok
-  exact skipToContentLoop_anyCol_prod sc sp _ s_result hcorr (by omega) hok
+  exact skipToContentLoop_anyCol_prod sc sp _ s_result hcorr (by omega) hok valid
 
 /-! ## §5 scanNextToken_preprocess correspondence
 
@@ -1174,7 +1182,10 @@ lemma skipToContent_eof_ssl_comments
     exact ⟨sp_final, Or.inl h1, h2, Or.inl h1⟩
   · -- col≠0: use anyCol_prod + SBComment.eof
     obtain ⟨sp_mid, sp_ws, sp', hcase, hws, hcmt, hcorr', _⟩ :=
-      skipToContent_anyCol_prod sc sp s_result hcorr hok
+      skipToContent_anyCol_prod sc sp s_result hcorr hok (by
+        intro c hc
+        have lt := peek_some_hasMore s_result c hc
+        simp [ScannerState.hasMore, lt] at heof)
     have h_not_lt : ¬s_result.offset < s_result.inputEnd := by
       simp [ScannerState.hasMore] at heof; omega
     have hchars : sp'.chars = [] := eof_corr s_result sp' hcorr' h_not_lt

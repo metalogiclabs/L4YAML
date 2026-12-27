@@ -385,9 +385,7 @@ lemma scanValue_top_not_sequence {s : ScannerState} {top : IndentEntry}
     have hbeq : ((s.simpleKey.pos.col : Int) == top.column) = true := by simp [h_at]
     simp [bind, Except.bind, throw, throwThe,
       MonadExceptOf.throw, h_poss, h_noflow, h_top, htop, h_le, hbeq] at hok
-    split at hok
-    · split at hok <;> simp at hok
-    · simp at hok
+    split at hok <;> simp at hok
 
 /-- **…and so does the `?`** (item 131).  §8.2.1's check runs at `scanKey` as
     well as at `scanValueValidate`, so the explicit-key indicator refutes the

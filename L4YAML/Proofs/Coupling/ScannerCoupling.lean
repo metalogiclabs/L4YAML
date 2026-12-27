@@ -262,10 +262,14 @@ lemma skipToEndOfLineLoop_corr (sc : ScannerState) (sp : SurfPos) (fuel : Nat)
     · -- peek? = some c
       rename_i c hpeek
       split
-      · -- isLineBreakBool c = true (stop)
+      · -- outside [27] (stop)
         exact ⟨sp, GStar.nil sp, hcorr⟩
-      · -- ¬isLineBreakBool c (advance and recurse)
-        rename_i hnlb
+      · -- valid [27] character
+        rename_i hn
+        have ok : isNbCharBool c = true := by simpa using hn
+        have hnlb : ¬ isLineBreakBool c = true := by
+          simp [isNbCharBool] at ok
+          simp [ok.1.1]
         have hmore := peek_some_hasMore sc c hpeek
         obtain ⟨rest, hchars⟩ := peek_some_chars sc sp c hcorr hpeek
         have hcol := hcorr.col_eq
@@ -279,7 +283,7 @@ lemma skipToEndOfLineLoop_corr (sc : ScannerState) (sp : SurfPos) (fuel : Nat)
         have hadv := advance_non_newline_corr sc c rest hcorr hmore hnl hcr
         have hfuel' := advance_fuel_budget sc fuel' hmore hfuel
         obtain ⟨sp', hstar, hcorr'⟩ := ih sc.advance ⟨rest, sc.col + 1⟩ hadv hfuel'
-        exact ⟨sp', GStar.cons _ _ _ (not_isLineBreak_gives_SCommentChar c rest sc.col hnlb) hstar, hcorr'⟩
+        exact ⟨sp', GStar.cons _ _ _ (nb_gives_SCommentChar c rest sc.col ok) hstar, hcorr'⟩
     · -- peek? = none
       exact ⟨sp, GStar.nil sp, hcorr⟩
 
@@ -292,7 +296,7 @@ lemma skipToEndOfLine_corr (sc : ScannerState) (sp : SurfPos)
 
 /-! ## §6 collectCommentTextLoop Coupling -/
 
-/-- `collectCommentTextLoop` consumes non-break characters (the comment
+/-- `collectCommentTextLoop` consumes [27] characters (the comment
     body after `#`) and preserves correspondence.  The accumulated text
     string is irrelevant for surface syntax coupling. -/
 lemma collectCommentTextLoop_corr (sc : ScannerState) (sp : SurfPos)
@@ -311,10 +315,14 @@ lemma collectCommentTextLoop_corr (sc : ScannerState) (sp : SurfPos)
     · -- peek? = some c
       rename_i c hpeek
       split
-      · -- isLineBreakBool c = true (stop)
+      · -- outside [27] (stop)
         exact ⟨sp, GStar.nil sp, hcorr⟩
-      · -- ¬isLineBreakBool c (advance and recurse)
-        rename_i hnlb
+      · -- valid [27] character
+        rename_i hn
+        have ok : isNbCharBool c = true := by simpa using hn
+        have hnlb : ¬ isLineBreakBool c = true := by
+          simp [isNbCharBool] at ok
+          simp [ok.1.1]
         have hmore := peek_some_hasMore sc c hpeek
         obtain ⟨rest, hchars⟩ := peek_some_chars sc sp c hcorr hpeek
         have hcol := hcorr.col_eq
@@ -328,7 +336,7 @@ lemma collectCommentTextLoop_corr (sc : ScannerState) (sp : SurfPos)
         have hadv := advance_non_newline_corr sc c rest hcorr hmore hnl hcr
         have hfuel' := advance_fuel_budget sc fuel' hmore hfuel
         obtain ⟨sp', hstar, hcorr'⟩ := ih sc.advance ⟨rest, sc.col + 1⟩ (text.push c) hadv hfuel'
-        exact ⟨sp', GStar.cons _ _ _ (not_isLineBreak_gives_SCommentChar c rest sc.col hnlb) hstar, hcorr'⟩
+        exact ⟨sp', GStar.cons _ _ _ (nb_gives_SCommentChar c rest sc.col ok) hstar, hcorr'⟩
     · -- peek? = none
       exact ⟨sp, GStar.nil sp, hcorr⟩
 

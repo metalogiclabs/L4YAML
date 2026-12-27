@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import L4YAML
+public import L4YAML.Proofs.Serialization.TraceOf.Document
 
 /-!
 # Trace enumerator (Rule 2 instrument for the `verdict` leg)
@@ -41,7 +41,7 @@ open L4YAML.Proofs.Serialization.TraceOf
 open L4YAML.Proofs.Serialization.EventsOf (declaredHandle)
 
 /-- Positions of one input are suffixes of it, so length and column identify one. -/
-instance : BEq SurfPos := ⟨fun a b => a.chars.length == b.chars.length && a.col == b.col⟩
+instance : BEq SurfPos := ⟨fun a b => a.col == b.col && a.chars.length == b.chars.length⟩
 
 abbrev R := SurfPos → List SurfPos
 abbrev T := SurfPos → List (SurfPos × List Event)
@@ -171,8 +171,8 @@ def sDirective : R := fun s =>
                | _ => false)
             if okRun then
               let uc : Char → Bool := fun c => decide (isUriCharProp c)
-              ((gstar sWhite s₂).filter (gnot sWhite)).flatMap fun s₃ =>
-                ((gstar (gchar uc) s₃).filter (gnot (gchar uc))).flatMap fun s₄ =>
+              ((gplus sWhite s₂).filter (fun p => gnot sWhite p && gnot (gchar isFlowIndicatorBool) p)).flatMap fun s₃ =>
+                ((gplus (gchar uc) s₃).filter (gnot (gchar uc))).flatMap fun s₄ =>
                   if uriEscapesOk (span s₃ s₄) then sSLComments s₄ else []
             else []
       else []
@@ -418,7 +418,8 @@ mutual
 
   partial def tImplicitKey (s : SurfPos) : List (SurfPos × List Event) :=
     (bindT (tFlowNode 0 .blockKey s ++ lift (sPlain 0 .blockKey) s)
-      (lift (gopt sSepInLine))).eraseDups
+      (lift (gopt sSepInLine))).eraseDups.filter fun (t, _) =>
+        s.chars.length - t.chars.length ≤ 1024
 
   partial def tFlowNode (n : Nat) (c : YamlContext) (s : SurfPos) : List (SurfPos × List Event) :=
     let props := tProperties n c s
@@ -476,7 +477,9 @@ mutual
     let node := tFlowNode n c
     let colon := lift (gseq osep (glit ':'))
     let line := fun (r : List (SurfPos × List Event)) => r.filter fun (s', _) =>
-      !oneLine || (s.chars.take (s.chars.length - s'.chars.length)).all (!isLineBreakBool ·)
+      -- The colon has already been consumed here. [154–155] count the key only.
+      let width := s.chars.length - s'.chars.length
+      !oneLine || (width ≤ 1025 && (s.chars.take width).all (!isLineBreakBool ·))
     let key := node s
     let pairValue := bindT (line (bindT key colon)) fun s₃ => bindR (sep s₃) node
     let pairEmpty := line (bindT key colon)

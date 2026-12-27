@@ -177,10 +177,12 @@ mutual
     | jsonKey (s s₁ s' : SurfPos) (ev1 : List Event) :
         TFlowNode 0 .blockKey s s₁ ev1 →
         GOpt SSeparateInLine s₁ s' →
+        ImplicitKeySpan s s' →
         TImplicitKey s s' (ev1)
     | yamlKey (s s₁ s' : SurfPos) :
         SNsPlain 0 .blockKey s s₁ →
         GOpt SSeparateInLine s₁ s' →
+        ImplicitKeySpan s s' →
         TImplicitKey s s' ([])
 
   /-- Event-annotated `SFlowNode`. -/
@@ -288,6 +290,7 @@ mutual
         TFlowNode n c s s₁ ev1 →
         GOpt (SSeparate n c) s₁ s₂ →
         KeyOneLine s s₂ →
+        ImplicitKeySpan s s₂ →
         GLit ':' s₂ s₃ →
         SSeparate n c s₃ s₄ →
         TFlowNode n c s₄ s' ev2 →
@@ -296,12 +299,14 @@ mutual
         TFlowNode n c s s₁ ev1 →
         GOpt (SSeparate n c) s₁ s₂ →
         KeyOneLine s s₂ →
+        ImplicitKeySpan s s₂ →
         GLit ':' s₂ s' →
         TFlowSeqEntry n c s s' (ev1)
     | pairJsonAdjacentValue (n : Nat) (c : YamlContext) (s s₁ s₂ s₃ s₄ s' : SurfPos) (ev1 ev2 : List Event) :
         TCFlowJsonNode n c s s₁ ev1 →
         GOpt (SSeparate n c) s₁ s₂ →
         KeyOneLine s s₂ →
+        ImplicitKeySpan s s₂ →
         GLit ':' s₂ s₃ →
         GOpt (SSeparate n c) s₃ s₄ →
         TFlowNode n c s₄ s' ev2 →

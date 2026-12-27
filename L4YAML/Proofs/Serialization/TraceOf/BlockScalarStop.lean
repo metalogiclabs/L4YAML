@@ -738,7 +738,7 @@ lemma afterLine_comment {s s' : SurfPos} (h : GOpt SCNbCommentText s s') :
       exact afterLine_gchar (p := isCommentTextChar) (fun c hc => by
         cases hb : isLineBreakBool c with
         | false => rfl
-        | true => exact absurd ((L4YAML.CharPredicates.isLineBreak_iff c).mp hb) hc) h
+        | true => exact absurd ((L4YAML.CharPredicates.isLineBreak_iff c).mp hb) hc.1) h
 
 lemma consumeHeaderNewline_exact {sc s' : ScannerState} {sp : SurfPos}
     (hcorr : ScannerSurfCorr sc sp) (hok : scanBlockScalarConsumeNewline sc = .ok s') :

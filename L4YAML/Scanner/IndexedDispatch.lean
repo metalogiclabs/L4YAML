@@ -137,7 +137,7 @@ def skipToEndOfLineLoopIx {input : String} (c : IxCursor input) :
   | fuel + 1 =>
     match c.peek? with
     | some ch =>
-      if isLineBreakBool ch then c else skipToEndOfLineLoopIx c.advance fuel
+      if !isNbCharBool ch then c else skipToEndOfLineLoopIx c.advance fuel
     | none => c
 
 /-- Skip to end of line (fuel wrapper), mirroring `skipToEndOfLine`. -/
@@ -811,13 +811,10 @@ def scanValueClearKeyIx {input : String} (s : ScannerStateIx input) :
 @[yaml_spec "8.2.2"]
 def scanValueValidateIx {input : String} (s : ScannerStateIx input) :
     Except ScanError Unit := do
-  -- §7.4: block-context multiline implicit key
-  if s.simpleKey.possible && !s.inFlow
-      && s.simpleKey.cursor.pos.line != s.cursor.pos.line then
-    throw (.invalidImplicitKey s.cursor.pos.line)
-  -- §7.4.2: flow-sequence multiline implicit key
-  if s.simpleKey.possible && s.isInFlowSequence && s.explicitKeyLine.isNone
-      && s.simpleKey.pos.line != s.cursor.pos.line then
+  -- [154–155, 192] Count source characters up to the colon, including quotes
+  -- and separation. Byte offsets would reject short multibyte keys.
+  if s.simpleKey.possible && (!s.inFlow || (s.isInFlowSequence && s.explicitKeyLine.isNone))
+      && (s.simpleKey.cursor.pos.line != s.cursor.pos.line || s.cursor.pos.col > s.simpleKey.cursor.pos.col + 1024) then
     throw (.invalidImplicitKey s.cursor.pos.line)
   -- §8.2.1: key at same indent as block sequence
   if s.simpleKey.possible && !s.inFlow then
@@ -1090,6 +1087,10 @@ def scanTagDirectiveIx {input : String} (s : ScannerStateIx input)
   let tagPrefix := r2.1
   let cAfterPrefix := r2.2
   -- [39] ns-uri-char (twin of `scanTagDirective`)
+  -- [88], [93-95] require separation and a nonempty local or global prefix.
+  if cAfterWS2.pos.offset == cAfterHandle.pos.offset ||
+      !(tagPrefix.toList.head?.any fun c => c == '!' || isTagCharBool c) then
+    throw (.directiveTrailingContent cAfterWS2.pos.line cAfterWS2.pos.col)
   if !uriEscapesOk tagPrefix.toList then
     throw (.malformedUriEscape cAfterWS2.pos.line cAfterWS2.pos.col)
   let colBeforeWs := cAfterPrefix.pos.col

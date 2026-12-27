@@ -1,0 +1,36 @@
+name: Source fixtures and marked parsers
+on:
+  push:
+    branches: [test/source-fixture-identity]
+  pull_request:
+    branches: [fix-a-grammar-completeness]
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: yaml/yaml-test-suite
+          ref: 6ad3d2c62885d82fc349026c136ef560838fdf3d
+          path: reference
+          persist-credentials: false
+      - name: Build both event emitters and the fixture reader
+        run: |
+          set -euo pipefail
+          test "$(git -C yaml-test-suite rev-parse HEAD)" = 478062b90533880678b1c9243891957c0f2a1b2b
+          test "$(find reference -type f -name in.yaml | wc -l)" = 402
+          curl --retry 4 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/lake" build L4YAML.Output.EventsIx Tests.SuiteRunner.Meta
+      - name: Check both projections and compare all source fixtures
+        run: |
+          set -euo pipefail
+          lake env lean Tests/MarkedProjection.lean | tee projection.log
+          if grep -E 'sorryAx|declaration uses .sorry.|native_decide' projection.log; then exit 1; fi
+          lake env lean --run Tests/SourceParity.lean yaml-test-suite/src reference

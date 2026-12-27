@@ -1039,6 +1039,8 @@ lemma scanDirective_preserves_pendingKeys {s s' : ScannerState}
           split at h_inner
           · contradiction  -- [89]: a malformed `%TAG` handle is refused
           split at h_inner
+          · contradiction  -- [88]: missing separation or invalid prefix head
+          split at h_inner
           · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
           split at h_inner <;> try (split at h_inner <;> try contradiction)
           all_goals (try contradiction)
