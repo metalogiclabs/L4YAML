@@ -9,6 +9,13 @@ def visit(n):
     for dep in re.findall(r'^(?:public )?import (\S+)', mods[n], re.M): visit(dep)
 visit('KeyContentComplete')
 for n,s in mods.items():
+    s=s.replace("exact (L4YAML.Tests.Guards.TraceColonRest.block_colon_owed_false B hp hg hin (hk _ hp hin)).elim", """exfalso
+          rcases (hk _ hp hin).split with x | x | x | x | x
+          · exact sideColonKeySide input _ _ _ B h0' hp hg hin x
+          · exact sideColonExplicit input _ _ _ B h0' hp hg hin x
+          · exact sideColonLine input _ _ _ B h0' hp hg hin x
+          · exact sideColonNoKey input _ _ _ B h0' hp hg hin x
+          · exact L4YAML.Tests.Guards.TraceColonRest.not_colonOwedRest B hp hg hin x""")
     f=Path(n+'.lean')
     assert not f.exists()
     f.write_text(s)

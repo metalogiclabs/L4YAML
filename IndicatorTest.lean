@@ -81,7 +81,11 @@ lemma incompatible : ¬ TraceSides input := by
     rintro ⟨v,hv,h⟩
     have neg : s.tokens.back?.map (fun w => decide (w.val.isNodeBody = true ∨
       w.val = .flowSequenceEnd ∨ w.val = .flowMappingEnd)) = some false := by native_decide
-    simp [hv,h] at neg
+    simp [hv] at neg
+    rcases h with h|h|h
+    · exact Bool.false_ne_true (neg.1.symm.trans h)
+    · exact neg.2.1 h
+    · exact neg.2.2 h
   have seq : SeqAt s p '-' := ⟨rfl, by native_decide, [], by native_decide⟩
   exact sides.indicatorRest s t p '-' base zt hp gate hi (.inl rfl) hn
     (.inr ⟨by native_decide,.inr (.inr ⟨seq,.inr (.inl prop)⟩)⟩)
