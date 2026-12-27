@@ -55,7 +55,8 @@ def skip : Bool → List Char → Nat → SurfPos
       else if c = '#' then skip true cs (col + 1)
       else ⟨c :: cs, col⟩
   | true, c :: cs, col =>
-      if c = '\n' ∨ c = '\r' then skip false cs 0 else skip true cs (col + 1)
+      if c = '\n' ∨ c = '\r' then skip false cs 0 else
+        if isNbCharBool c then skip true cs (col + 1) else ⟨c :: cs, col⟩
 
 def skipSep (s : SurfPos) : SurfPos := skip false s.chars s.col
 
@@ -98,6 +99,9 @@ lemma sbcomment_skip {a m : SurfPos} (h : SBComment a m) : skipSep a = skipSep m
     rename_i h
     exact sbbreak_skip h
   | eof => rfl
+lemma nb_comment {c : Char} (hc : isNbChar c) : isNbCharBool c = true := by
+  simp [isNbCharBool, isPrintable_iff, ← Bool.not_eq_true, isLineBreak_iff, hc.1, hc.2.1, hc.2.2]
+
 
 lemma commentChars_skip {a m : SurfPos} (h : GStar SCommentChar a m) :
     skip true a.chars a.col = skip true m.chars m.col := by
@@ -110,7 +114,7 @@ lemma commentChars_skip {a m : SurfPos} (h : GStar SCommentChar a m) :
       intro hc'
       apply hc.1
       rcases hc' with h | h <;> simp [h, isLineBreakProp, isLineFeedProp, isCarriageReturnProp]
-    simp only [skip, hnb, ite_false]
+    simp only [skip, hnb, ite_false, nb_comment hc, ite_true]
     exact ih
 
 lemma optText_comment_skip {a m m' : SurfPos} (h : GOpt SCNbCommentText a m)

@@ -374,11 +374,7 @@ lemma directive_slot {p s' : ScannerState} (h : scanDirective p = .ok s') :
           unfold scanTagDirective at h_inner
           dsimp only [] at h_inner
           simp only [bind, Except.bind] at h_inner
-          split at h_inner
-          · contradiction
-          split at h_inner
-          · contradiction
-          split at h_inner <;> try (split at h_inner <;> try contradiction)
+          repeat' split at h_inner
           all_goals (try contradiction)
           all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)
           all_goals exact push _ _ (by simp [collectTagPrefixLoop_preserves_tokens,

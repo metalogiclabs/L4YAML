@@ -29,9 +29,9 @@ lemma comment_to_break (cs : List Char) (col : Nat) (ok : Good cs)
         · exact (h (.inl hl)).elim
         · exact (h (.inr hr)).elim
         · exact hc
-      have hn' : (skip true rest (col+1)).chars ≠ [] := by simpa [skip,h] using hn
+      have hn' : (skip true rest (col+1)).chars ≠ [] := by simpa [skip,h,nb_comment hh] using hn
       obtain ⟨q,r,hg,hb,hc,hlen,he,good⟩ := ih (col+1) ok.tail hn'
-      exact ⟨q,r,.cons _ _ _ (.mk _ _ _ hh) hg,hb,hc,by simp;omega,by simpa [skip,h] using he,good⟩
+      exact ⟨q,r,.cons _ _ _ (.mk _ _ _ hh) hg,hb,hc,by simp;omega,by simpa [skip,h,nb_comment hh] using he,good⟩
 
 /-- Greedy inline whitespace removal preserves the separator skip, with
 a grammar proof of its prefix and an exact column/length relationship. -/
@@ -126,10 +126,10 @@ lemma skip_lines (cs : List Char) (ok : Good cs)
 
 #print axioms skip_lines
 
-/-- The old total comment skip counts a forbidden control as text.
+/-- Separator skipping stops at the forbidden control.
     Only the whitespace lemmas above are used by the owner proof. -/
 theorem invalidComment :
-    skip false ['#', Char.ofNat 1, '\n', 'x'] 0 = ⟨['x'],0⟩ ∧
+    skip false ['#', Char.ofNat 1, '\n', 'x'] 0 = ⟨[Char.ofNat 1, '\n', 'x'],1⟩ ∧
     ¬ isCommentTextChar (Char.ofNat 1) := by
   refine ⟨rfl, ?_⟩
   unfold isCommentTextChar isNbChar isPrintableProp isLineBreakProp isLineFeedProp isCarriageReturnProp

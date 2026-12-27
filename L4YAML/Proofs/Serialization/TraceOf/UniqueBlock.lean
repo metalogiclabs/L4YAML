@@ -120,8 +120,8 @@ lemma skip_run {a z : SurfPos} (h : GStar SNbChar a z) (b : Bool) :
       cases b with
       | true =>
         rcases ih true with ⟨b', e⟩ | ⟨q, e, h1, h2, h3⟩
-        · exact Or.inl ⟨b', by simpa [skip, hnb] using e⟩
-        · exact Or.inr ⟨q, by simpa [skip, hnb] using e, h1, by simp at h2 ⊢; omega, h3⟩
+        · exact Or.inl ⟨b', by simpa [skip, hnb, nb_comment hp] using e⟩
+        · exact Or.inr ⟨q, by simpa [skip, hnb, nb_comment hp] using e, h1, by simp at h2 ⊢; omega, h3⟩
       | false =>
         by_cases hw : c = ' ' ∨ c = '\t'
         · rcases ih false with ⟨b', e⟩ | ⟨q, e, h1, h2, h3⟩

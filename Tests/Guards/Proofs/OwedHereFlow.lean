@@ -25,19 +25,103 @@ open L4YAML.Tests.Guards.PositionalStepFacts (PT)
 
 /-! ## Landing: the scanner's walk and the grammar's separations stop at one place -/
 
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.PreprocessProduction L4YAML.Proofs.StructureCoupling
+open L4YAML.Proofs.ScanStrictCoupling
+
+private lemma comment_stop {a b : SurfPos} (ho : GOpt SCNbCommentText a b)
+    (stop : ∀ c, b.chars.head? = some c → isNbCharBool c = false) :
+    skipSep a = skipSep b := by
+  cases ho with
+  | none => rfl
+  | some =>
+    rename_i h
+    cases h with
+    | mk =>
+      rename_i rest col hs
+      have hh : skipSep ⟨'#' :: rest, col⟩ = skip true rest (col+1) := by simp [skipSep, skip]
+      rw [hh, commentChars_skip hs]
+      cases b with
+      | mk cs k =>
+        cases cs with
+        | nil => rfl
+        | cons c cs =>
+          have bad := stop c rfl
+          have w : ¬(c = ' ' ∨ c = '\t') := by
+            rintro (rfl | rfl) <;> exact absurd bad (by decide)
+          have nh : c ≠ '#' := by rintro rfl; exact absurd bad (by decide)
+          simp [skipSep, skip, w, nh, bad]
+
+private lemma loop_skip {s t : ScannerState} {sp : SurfPos} {fuel : Nat}
+    (hc : ScannerSurfCorr s sp) (h : skipToContentLoop s fuel = .ok t) :
+    ∃ q, ScannerSurfCorr t q ∧ skipSep sp = skipSep q := by
+  induction fuel generalizing s sp with
+  | zero =>
+    simp [skipToContentLoop] at h
+    subst t
+    exact ⟨_,hc,rfl⟩
+  | succ n ih =>
+    unfold skipToContentLoop at h
+    dsimp only [] at h
+    split at h
+    · cases h
+    rename_i w hw
+    obtain ⟨a,ha,hca⟩ := skipToContentWs_ok_corr s sp w hc hw
+    obtain ⟨b,hb,hcb,-⟩ := skipToContentComment_corr w a hca
+    rw [gstar_sswhite_skip ha]
+    have eq : skipSep a = skipSep b := by
+      by_cases same : skipToContentComment w = w
+      · rw [same] at hcb
+        rw [ScannerSurfCorr_unique hca hcb]
+      exact comment_stop hb fun c pk => by
+        apply Classical.byContradiction; intro hn
+        exact same (skipToContentComment_identity_of_content_peek w c
+          ((peek_eq_head_of_corr hcb).trans pk) hn)
+    rw [eq]
+    split at h
+    · rename_i c pk
+      split at h
+      · rename_i br
+        obtain ⟨q,hq,-,hcq⟩ := consumeNewline_break_prod _ _ _ hcb pk br
+        rw [sbbreak_skip hq]
+        split at h
+        · exact ih (s := { consumeNewline (skipToContentComment w) with simpleKeyAllowed := true }) (sp := q) ⟨hcq.chars_from,hcq.col_eq,hcq.end_eq,hcq.input_prefix,hcq.indent_cols_nonneg,hcq.line_col⟩ h
+        · exact ih hcq h
+      · cases h; exact ⟨_,hcb,rfl⟩
+    · cases h; exact ⟨_,hcb,rfl⟩
+
 /-- The scanner lands where every separation from its state ends. -/
 lemma land_skip {s p : ScannerState} {sp : SurfPos} {c : Char} (hc : ScannerSurfCorr s sp)
     (h : scanNextToken_preprocess s = .ok (some (p, c))) :
     ∃ sq, ScannerSurfCorr p sq ∧ skipSep sp = skipSep sq := by
-  obtain ⟨m, w, q, hd, hw, ht, hcq, hp, -⟩ := L4YAML.Proofs.StreamAccum.preprocess_some_ssl_comments_anyCol s sp p c hc h
-  obtain rfl : q = w := hp.resolve_right fun hn => by
-    rw [L4YAML.Proofs.ScannerPlainScalarValid.preprocess_peek _ _ _ h] at hn; cases hn
-  refine ⟨q, hcq, ?_⟩
-  rw [← gstar_sswhite_skip hw]
-  rcases hd with ⟨h | ⟨-, x, y, hx, hy, hz⟩, -⟩ | ⟨rfl, -⟩
-  · exact sslComments_skip h
-  · rw [optText_comment_skip (.some _ _ hx) hy, gstar_slComment_skip hz]
-  · rfl
+  unfold scanNextToken_preprocess at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  split at h
+  · cases h
+  · rename_i s_content h_skip
+    obtain ⟨sp1,hcorr1,he⟩ := loop_skip (fuel := s.inputEnd - s.offset + 1) hc h_skip
+    split at h
+    · simp at h
+    · split at h
+      · split at h
+        · simp at h
+        · split at h
+          · simp at h
+          · have h := Except.ok.inj h; injection h with h
+            obtain ⟨h1, h2⟩ := Prod.mk.inj h; subst h1; subst h2
+            have hcorr2 := unwindIndents_corr_exact s_content sp1 hcorr1 (↑s_content.col)
+            have hcorr3 : ScannerSurfCorr
+                { (unwindIndents s_content ↑s_content.col) with
+                  needIndentCheck := false } sp1 :=
+              ⟨hcorr2.chars_from, hcorr2.col_eq, hcorr2.end_eq, hcorr2.input_prefix, hcorr2.indent_cols_nonneg, hcorr2.line_col⟩
+            exact ⟨sp1, closeStaleExplicitKey_corr _ sp1 (saveSimpleKey_corr _ sp1 hcorr3),he⟩
+      · split at h
+        · simp at h
+        · split at h
+          · simp at h
+          · have h := Except.ok.inj h; injection h with h
+            obtain ⟨h1, h2⟩ := Prod.mk.inj h; subst h1; subst h2
+            exact ⟨sp1, closeStaleExplicitKey_corr _ sp1 (saveSimpleKey_corr _ sp1 hcorr1),he⟩
 
 /-- What starts off a blank and off `,` `]` `}` does not start where the separations end at one of these. -/
 lemma not_start {n : Nat} {c : YamlContext} {P : TRel} {a b q : SurfPos} {e : List Event} (hq : skipSep a = q) (he : EStop q)
