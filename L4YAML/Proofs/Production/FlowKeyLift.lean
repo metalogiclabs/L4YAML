@@ -1025,8 +1025,7 @@ lemma sepCommentedArm_at_eof_comment :
           (SCNbCommentText.mk ['c'] 4 ⟨[], 6⟩
             (GStar.cons ⟨['c'], 5⟩ ⟨[], 6⟩ ⟨[], 6⟩
               (GChar.mk (p := isCommentTextChar) 'c' [] 5
-                (by simp [isCommentTextChar, CharPredicates.isLineBreakProp,
-                  CharPredicates.isLineFeedProp, CharPredicates.isCarriageReturnProp]))
+                (by unfold isCommentTextChar isNbChar; decide))
               (GStar.nil _))))
         (SBComment.eof 6))
       (GStar.nil _),

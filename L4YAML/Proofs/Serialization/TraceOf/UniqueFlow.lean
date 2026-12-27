@@ -108,7 +108,7 @@ lemma commentChars_skip {a m : SurfPos} (h : GStar SCommentChar a m) :
     obtain ⟨c, rest, col, hc⟩ := h₁
     have hnb : ¬(c = '\n' ∨ c = '\r') := by
       intro hc'
-      apply hc
+      apply hc.1
       rcases hc' with h | h <;> simp [h, isLineBreakProp, isLineFeedProp, isCarriageReturnProp]
     simp only [skip, hnb, ite_false]
     exact ih

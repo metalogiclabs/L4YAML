@@ -1051,18 +1051,12 @@ lemma not_isLineBreak_not_newline (c : Char) (h : ¬isLineBreakBool c = true) : 
 lemma not_isLineBreak_not_cr (c : Char) (h : ¬isLineBreakBool c = true) : c ≠ '\r' := by
   intro heq; subst heq; simp [isLineBreakBool, isLineFeedBool, isCarriageReturnBool] at h
 
-/-- A non-line-break character satisfies the loose comment-text
-    predicate (see `isCommentTextChar`). -/
-lemma not_isLineBreak_isCommentTextChar (c : Char) (h : ¬isLineBreakBool c = true) :
-    isCommentTextChar c := by
-  intro hlb
-  exact h ((isLineBreak_iff c).mpr hlb)
-
-/-- A non-line-break character gives `SCommentChar` (= `GChar isCommentTextChar`). -/
-lemma not_isLineBreak_gives_SCommentChar (c : Char) (rest : List Char) (col : Nat)
-    (h : ¬isLineBreakBool c = true) :
-    GChar isCommentTextChar ⟨c :: rest, col⟩ ⟨rest, col + 1⟩ :=
-  GChar.mk c rest col (not_isLineBreak_isCommentTextChar c h)
+/-- Only characters allowed by [27] can extend a comment body. -/
+lemma nb_gives_SCommentChar (c : Char) (rest : List Char) (col : Nat)
+    (h : isNbCharBool c = true) :
+    GChar isCommentTextChar ⟨c :: rest, col⟩ ⟨rest, col + 1⟩ := by
+  apply GChar.mk
+  simpa [isCommentTextChar, isNbChar, isNbCharBool, isPrintable_iff, ← isLineBreak_iff, and_assoc] using h
 
 /-- A non-line-break printable non-BOM character satisfies `isNbChar`
     ([27] `c-printable - b-char - c-byte-order-mark`). -/
