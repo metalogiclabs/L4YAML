@@ -1,3 +1,4 @@
+import StreamGuardSource
 import GrammarPropertyGuardAll
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
@@ -192,7 +193,7 @@ instance scanNextToken_dispatchBlockIndicators_ok : npok_type% scanNextToken_dis
 instance validateAliasClose_ok : npok_type% validateAliasClose := by
   intros; unfold validateAliasClose; npokw
 lemma content_head_ok (s : ScannerState) (c : Char)
-    (h : Ready s c) : Ok tc (scanNextToken_dispatchContent s c) := by
+    (h : Ready s c) (lex : L4YAML.Tests.Guards.StreamGuardWalk.Lex s c) : Ok tc (scanNextToken_dispatchContent s c) := by
   unfold scanNextToken_dispatchContent
   simp only [bind,Except.bind,pure,Except.pure]
   npokw
@@ -203,13 +204,10 @@ lemma content_head_ok (s : ScannerState) (c : Char)
     obtain ⟨ha,hfoll⟩ := h.2.2 (beq_iff_eq.mp hc)
     simp [ha,hfoll] at hg
   · rename_i hc hg
-    obtain ⟨ha,hf,hfoll⟩ := h.2.1 (beq_iff_eq.mp hc)
-    refine ok_err ?_
-    unfold propertyScanErr
-    split
-    · rename_i hesc
-      simp [propertyScanOk,ha,hf,hfoll,hesc] at hg
-    · exact True.intro
+    have tag := beq_iff_eq.mp hc
+    obtain ⟨ha,hf,hfoll⟩ := h.2.1 tag
+    have hesc := (lex.tag tag).2
+    simp [propertyScanOk,ha,hf,hfoll,hesc] at hg
 
 instance scanNextToken_checkFlowValueIndent_ok : npok_type% scanNextToken_checkFlowValueIndent := by
   intros; unfold scanNextToken_checkFlowValueIndent; npokw
@@ -253,7 +251,8 @@ lemma step_ok {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix
         | some t => exact ok_pure _
         | none =>
           refine ok_bind inferInstance fun _ => ?_
-          refine ok_bind (content_head_ok (adOf s2) c hguard) fun t => ?_
+          refine ok_bind (content_head_ok (adOf s2) c hguard
+            (L4YAML.Tests.Guards.StreamGuardSource.lex hm path hr)) fun t => ?_
           exact ok_pure _
 
 lemma end_safe {s : ScannerState} {e : ScanError} (h : EndError s e) : RaisedBut false e := by

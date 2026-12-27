@@ -50,7 +50,7 @@ elab "stcok_type% " f:ident : term => do
 
 lemma propErr_raised (c : Char) (s : ScannerState) (r : Except ScanError ScannerState) :
     RaisedBut tc (propertyScanErr c s r) := by
-  unfold propertyScanErr; split <;> exact True.intro
+  unfold propertyScanErr; (repeat' split) <;> exact True.intro
 
 open Lean Elab Tactic Meta in
 /-- a `have` at the head of the goal's term: a join point is cut out, any other value is put in -/
