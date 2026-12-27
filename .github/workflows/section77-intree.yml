@@ -50,10 +50,13 @@ jobs:
           set -euo pipefail
           lake build +L4YAML.Output.EventsIx +L4YAML.Parser.Composition +Tests.SuiteRunner.Meta +L4YAML.Proofs.Serialization.TraceOf.UniqueDoc
           lake env lean -o .lake/build/lib/lean/Tests/TraceEnum.olean Tests/TraceEnum.lean
-          lake build +L4YAML.Proofs.Production.StreamWidth
+          lake build +L4YAML.Proofs.Production.StreamWidth +L4YAML.Proofs.Production.StreamContinuation
           lake env lean -DautoImplicit=false Tests/StreamWidth.lean | tee width.log
-          for name in savedToColon save step atColon onlyMismatch rejectedHeads endpointSpan blockAtColon; do
+          for name in savedToColon save step atColon onlyMismatch rejectedHeads endpointSpan blockAtColon nestedBoundary noWidthFreeContinuation; do
             grep -Fx "'StreamWidth.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" width.log
+          done
+          for name in StreamContinuation.next StreamContinuation.tail CommentLanding.acceptedLanding DirectiveBoundary.completedDirective; do
+            grep -Fx "'L4YAML.Proofs.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" width.log
           done
           lake env lean --run Tests/SourceParity.lean yaml-test-suite/src reference
           lake env lean --run Tests/LimitsBoundary.lean | tee limits.log
@@ -61,6 +64,8 @@ jobs:
           lake env lean --run Tests/KeySpan.lean fixed
           lake env lean --run Tests/Scope.lean
           lake env lean --run checks/WidthInteraction.lean
+          lake env lean --run checks/WidthWitness.lean | tee witness.log
+          grep -Fx "nested gap cases=64" witness.log
           lake env lean --run checks/MarkerGrid.lean | tee grid.log
           grep -Fx 'rows=2592 forbidden=432 wrong=0 differences=0' grid.log
           lake env lean --run checks/Rows.lean > rows.events 2> rows.log

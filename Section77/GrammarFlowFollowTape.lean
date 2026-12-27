@@ -222,8 +222,8 @@ lemma tCompactMapTailTape {n : Nat} {s m : SurfPos} {ev : List Event} : TCompact
   | .nil _ _, hm => (fun _ _ => .nil)
   | .cons _ _ _ _ _ _ _ h0 _ h2 h3, hm => join (one (.indent h0)) (join (tBlockMapEntryTape h2 (by safe_boundary)) (tCompactMapTailTape h3 (by safe_boundary)))
 lemma tImplicitKeyTape {s m : SurfPos} {ev : List Event} : TImplicitKey s m ev → SafeEnd m → Balanced false s m
-  | .jsonKey _ _ _ _ h0 h1, hm => join (tFlowNodeTape h0 (by safe_boundary) (by simp [inside])) (opt (fun h => one (.inlineSep h)) h1)
-  | .yamlKey _ _ _ h0 h1, hm => join (onePlain h0 (by simp [inside])) (opt (fun h => one (.inlineSep h)) h1)
+  | .jsonKey _ _ _ _ h0 h1 _, hm => join (tFlowNodeTape h0 (by safe_boundary) (by simp [inside])) (opt (fun h => one (.inlineSep h)) h1)
+  | .yamlKey _ _ _ h0 h1 _, hm => join (onePlain h0 (by simp [inside])) (opt (fun h => one (.inlineSep h)) h1)
 lemma tFlowNodeTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} : TFlowNode n c s m ev → SafeEnd m → (inside c = true → FStop n c m) → Balanced (inside c) s m
   | .alias _ _ _ _ _ h0, hm, hf => one (.alias h0.1)
   | .content _ _ _ _ _ h0, hm, hf => tFlowContentTape h0 (by safe_boundary) hf
@@ -252,9 +252,9 @@ lemma tFlowSeqEntriesTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List
   | .consEnd _ _ _ _ _ _ _ _ h0 h1 h2 h3, hm, hf => join (tFlowSeqEntryTape h0 (safeOptSep h1 (safeComma h2)) ⟨_,h1,litStop_of_lit h2 (by simp)⟩) (join (opt (fun h => one (.sep h)) h1) (join (one (.comma h2)) (opt (fun h => one (.sep h)) h3)))
 lemma tFlowSeqEntryTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} : TFlowSeqEntry n c s m ev → SafeEnd m → EFollow n c m → Balanced (inside c) s m
   | .node _ _ _ _ _ h0, hm, hf => tFlowNodeTape h0 (by safe_boundary) (fun _ => efollow_fstop hf)
-  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 _ h3 h4 h5, hm, hf => join (tFlowNodeTape h0 (safeOptSep h1 (safeColon h3)) (fun _ => key_fstop h1 h3 (Or.inr ⟨_,h4,h5⟩) hf)) (join (opt (fun h => one (.sep h)) h1) (join (one (.colon h3)) (join (one (.sep h4)) (tFlowNodeTape h5 (by safe_boundary) (fun _ => efollow_fstop hf)))))
-  | .pairEmpty _ _ _ _ _ _ _ h0 h1 _ h3, hm, hf => join (tFlowNodeTape h0 (safeOptSep h1 (safeColon h3)) (fun _ => key_fstop h1 h3 (Or.inl ⟨rfl,rfl⟩) hf)) (join (opt (fun h => one (.sep h)) h1) (one (.colon h3)))
-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 _ h3 h4 h5, hm, hf => join (tCFlowJsonNodeTape h0 (safeOptSep h1 (safeColon h3))) (join (opt (fun h => one (.sep h)) h1) (join (one (.colon h3)) (join (opt (fun h => one (.sep h)) h4) (tFlowNodeTape h5 (by safe_boundary) (fun _ => efollow_fstop hf)))))
+  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 _ _ h3 h4 h5, hm, hf => join (tFlowNodeTape h0 (safeOptSep h1 (safeColon h3)) (fun _ => key_fstop h1 h3 (Or.inr ⟨_,h4,h5⟩) hf)) (join (opt (fun h => one (.sep h)) h1) (join (one (.colon h3)) (join (one (.sep h4)) (tFlowNodeTape h5 (by safe_boundary) (fun _ => efollow_fstop hf)))))
+  | .pairEmpty _ _ _ _ _ _ _ h0 h1 _ _ h3, hm, hf => join (tFlowNodeTape h0 (safeOptSep h1 (safeColon h3)) (fun _ => key_fstop h1 h3 (Or.inl ⟨rfl,rfl⟩) hf)) (join (opt (fun h => one (.sep h)) h1) (one (.colon h3)))
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 _ _ h3 h4 h5, hm, hf => join (tCFlowJsonNodeTape h0 (safeOptSep h1 (safeColon h3))) (join (opt (fun h => one (.sep h)) h1) (join (one (.colon h3)) (join (opt (fun h => one (.sep h)) h4) (tFlowNodeTape h5 (by safe_boundary) (fun _ => efollow_fstop hf)))))
   | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6, hm, hf => join (one (.question h0)) (join (one (.sep h1)) (join (tCFlowJsonNodeTape h2 (safeOptSep h3 (safeColon h4))) (join (opt (fun h => one (.sep h)) h3) (join (one (.colon h4)) (join (opt (fun h => one (.sep h)) h5) (tFlowNodeTape h6 (by safe_boundary) (fun _ => efollow_fstop hf)))))))
   | .explicitPairValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6, hm, hf => join (one (.question h0)) (join (one (.sep h1)) (join (tFlowNodeTape h2 (safeOptSep h3 (safeColon h4)) (fun _ => key_fstop h3 h4 (Or.inr ⟨_,h5,h6⟩) hf)) (join (opt (fun h => one (.sep h)) h3) (join (one (.colon h4)) (join (one (.sep h5)) (tFlowNodeTape h6 (by safe_boundary) (fun _ => efollow_fstop hf)))))))
   | .explicitPairEmpty _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4, hm, hf => join (one (.question h0)) (join (one (.sep h1)) (join (tFlowNodeTape h2 (safeOptSep h3 (safeColon h4)) (fun _ => key_fstop h3 h4 (Or.inl ⟨rfl,rfl⟩) hf)) (join (opt (fun h => one (.sep h)) h3) (one (.colon h4)))))

@@ -1,3 +1,4 @@
+import L4YAML.Proofs.Production.StreamContinuation
 import L4YAML.Proofs.Production.StreamWidth
 open L4YAML.CharPredicates
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.CouplingBridge
@@ -163,4 +164,40 @@ theorem endpointSpan {u : ScannerState} {a p : SurfPos} {pre mid : List Char}
 #print axioms endpointSpan
 
 #print axioms blockAtColon
+
+private lemma whiteRun (n col : Nat) (xs : List Char) :
+    GStar SSWhite ⟨List.replicate n ' ' ++ xs, col⟩ ⟨xs, col + n⟩ := by
+  induction n generalizing col with
+  | zero => exact .nil _
+  | succ n ih =>
+    rw [List.replicate_succ, List.cons_append, show col+(n+1)=col+1+n by omega]
+    exact .cons _ _ _ (.space _ _) (ih _)
+
+/-- Even a two-character nested node invalidates a width-free continuation.
+    The old node, optional separation and colon premises all hold on both
+    sides of the boundary. The separating spaces are part of the key. -/
+theorem nestedBoundary (n : Nat) :
+    ∃ a b p t, SFlowNode 0 .flowIn a b ∧ SSeparateLines 0 b p ∧
+      GLit ':' p t ∧ (ImplicitKeySpan a p ↔ n ≤ 1021) := by
+  let tail := [':', ' ', 'v', ']']
+  let after := ' ' :: (List.replicate n ' ' ++ tail)
+  refine ⟨⟨'[' :: ']' :: after,1⟩, ⟨after,3⟩, ⟨tail,4+n⟩, ⟨[' ','v',']'],4+n+1⟩,
+    .content _ _ _ _ (.flowSeq _ _ _ _ (.empty _ _ _ _ _ _ (.mk _ _) (.none _) (.mk _ _))),
+    .inline _ _ _ (.whites _ _ (.mk _ _ _ (.space _ _) (whiteRun n 4 tail))), .mk _ _, ?_⟩
+  simp [ImplicitKeySpan, after, tail]
+
+theorem noWidthFreeContinuation :
+    ¬ (∀ a b p t, SFlowNode 0 .flowIn a b → SSeparateLines 0 b p →
+      GLit ':' p t → ImplicitKeySpan a p) := by
+  intro claim
+  obtain ⟨a,b,p,t,node,sep,colon,width⟩ := nestedBoundary 1022
+  have := width.mp (claim a b p t node sep colon)
+  omega
+#print axioms nestedBoundary
+#print axioms noWidthFreeContinuation
 end StreamWidth
+
+#print axioms L4YAML.Proofs.StreamContinuation.next
+#print axioms L4YAML.Proofs.StreamContinuation.tail
+#print axioms L4YAML.Proofs.CommentLanding.acceptedLanding
+#print axioms L4YAML.Proofs.DirectiveBoundary.completedDirective

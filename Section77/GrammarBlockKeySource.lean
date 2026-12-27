@@ -229,9 +229,9 @@ lemma flowSeqEntries_line {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List
 lemma flowSeqEntry_line {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event} :
     TFlowSeqEntry n c a b ev → KeyCtx c → LineSpan a b
   | .node _ _ _ _ _ h0, hc => flowNode_line h0 hc
-  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5, hc => ((((flowNode_line h0 hc).trans (optsep hc h1)).trans (literal h3 rfl)).trans (sep hc h4)).trans (flowNode_line h5 hc)
-  | .pairEmpty _ _ _ _ _ _ _ h0 h1 h2 h3, hc => ((flowNode_line h0 hc).trans (optsep hc h1)).trans (literal h3 rfl)
-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5, hc => ((((flowJsonJsonNode_line h0 hc).trans (optsep hc h1)).trans (literal h3 rfl)).trans (optsep hc h4)).trans (flowNode_line h5 hc)
+  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 _ h3 h4 h5, hc => ((((flowNode_line h0 hc).trans (optsep hc h1)).trans (literal h3 rfl)).trans (sep hc h4)).trans (flowNode_line h5 hc)
+  | .pairEmpty _ _ _ _ _ _ _ h0 h1 h2 _ h3, hc => ((flowNode_line h0 hc).trans (optsep hc h1)).trans (literal h3 rfl)
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 _ h3 h4 h5, hc => ((((flowJsonJsonNode_line h0 hc).trans (optsep hc h1)).trans (literal h3 rfl)).trans (optsep hc h4)).trans (flowNode_line h5 hc)
   | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6, hc => ((((((literal h0 rfl).trans (sep hc h1)).trans (flowJsonJsonNode_line h2 hc)).trans (optsep hc h3)).trans (literal h4 rfl)).trans (optsep hc h5)).trans (flowNode_line h6 hc)
   | .explicitPairValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6, hc => ((((((literal h0 rfl).trans (sep hc h1)).trans (flowNode_line h2 hc)).trans (optsep hc h3)).trans (literal h4 rfl)).trans (sep hc h5)).trans (flowNode_line h6 hc)
   | .explicitPairEmpty _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4, hc => ((((literal h0 rfl).trans (sep hc h1)).trans (flowNode_line h2 hc)).trans (optsep hc h3)).trans (literal h4 rfl)
