@@ -6,13 +6,23 @@ permissions:
   contents: read
 jobs:
   controls:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: Direct
+            sha: 4b59498a8589c107187f99bf76fcd65e7f23cc49
+            pin: ahead2
+          - kind: Local
+            sha: e28e962a89a8579ab619dbc276ed5d7232fb1ea0
+            pin: full_iff
     runs-on: ubuntu-latest
-    timeout-minutes: 270
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: e910e644b4a3bcf94a38406fcfea27c8a49d2d43
+          ref: ${{ matrix.sha }}
           fetch-depth: 2
           submodules: true
       - name: Pinned Lean
@@ -26,31 +36,18 @@ jobs:
           path: |
             .lake
             suite/.lake
-          key: full-e910e644
-      - name: Run all native tests
+          key: ahead-3b7fd0bf-lean4371
+      - name: Replay after PR 826 and check the suite registration
         run: |
-          mkdir -p docs/reports
           set -eo pipefail
-          lake run run-all-tests -- docs/reports 2>&1 | tee test.log | tail -35
-      - name: Stats and hygiene
-        if: always()
-        run: |
-          lake -d suite exe collect-stats --emit-lean >stats.log 2>&1 || { tail -15 stats.log; exit 1; }
-          lake run check-hygiene -- docs/reports/stats.json
-      - name: Event agreement
-        if: always()
-        run: |
-          lake -d suite exe eventscore >events.log 2>&1 || { tail -15 events.log; exit 1; }
-          tail -10 events.log
-      - name: Matrix
-        if: always()
-        run: |
-          lake -d suite exe suiterunner >matrix.log 2>&1 || { tail -15 matrix.log; exit 1; }
-          tail -10 matrix.log
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: reports
-          path: |
-            *.log
-            docs/reports
+          git rev-parse HEAD
+          git diff --check HEAD^
+          test "$(git rev-parse HEAD^)" = ae8d49e36cfc1c3d2e2852d174c285d48d102dd9
+          git diff HEAD^ -- suite/lakefile.lean
+          grep -q 'Instantiation.PlainWalkRows,' suite/lakefile.lean
+          lake -d suite build +Tests.AdversarialInstantiation.AheadRest${{ matrix.kind }} >build.log 2>&1 || { tail -65 build.log; exit 1; }
+          tail -3 build.log
+          lake -d suite env lean -DautoImplicit=false Tests/AdversarialInstantiation/AheadRest${{ matrix.kind }}.lean | tee profile.log
+          grep -q '${{ matrix.pin }}.*depends on axioms' profile.log
+          if grep -E 'sorryAx|declaration uses .sorry.' profile.log build.log; then exit 1; fi
+          git diff --exit-code
