@@ -1215,10 +1215,10 @@ lemma PendingFlowSeqEntry.finishNode {n : Nat} {c : YamlContext} {sp sp_d sp_n s
 lemma PendingFlowSeqEntry.finishPairEmpty {n : Nat} {c : YamlContext}
     {sp sp_d sp_k sp_s sp_c sp' : SurfPos}
     (pre : FlowSeqPrefix n c sp sp_d) (hkey : SFlowNode n c sp_d sp_k)
-    (hsep : GOpt (SSeparate n c) sp_k sp_s) (hcolon : GLit ':' sp_s sp_c)
+    (hsep : GOpt (SSeparate n c) sp_k sp_s) (span : ImplicitKeySpan sp_d sp_s) (hcolon : GLit ':' sp_s sp_c)
     (h_sep_tr : GOpt (SSeparate n c) sp_c sp') :
     PartialFlowSeq n c sp sp' :=
-  pre.appendEntry (SFlowSeqEntry.pairEmpty n c sp_d sp_k sp_s sp_c hkey hsep hcolon) h_sep_tr
+  pre.appendEntry (SFlowSeqEntry.pairEmpty n c sp_d sp_k sp_s sp_c hkey hsep span hcolon) h_sep_tr
 
 /-! ## §4g Explicit-`?` and empty-key flow-entry completions (Fix A, Stage B.3b)
 

@@ -1,3 +1,4 @@
+import L4YAML.Proofs.Output.EmitterScannability.FlowStackChain
 import L4YAML.Proofs.Output.EmitterScannability.ScanSteps
 open L4YAML L4YAML.Scanner L4YAML.Proofs.EmitterScannability
 namespace ImplicitKeyAudit
@@ -35,6 +36,23 @@ theorem flowValidation (s : ScannerState)
     simp only [hit, ↓reduceIte] at ok
     contradiction
 
+/-- At the same nesting depth as an opening brace, a chain that never
+    leaves that mapping does not need a bound on its rendered keys. -/
+theorem afterOpeningBrace (before s : ScannerState) {n : Nat}
+    (chain : FlowMonoChain (scanFlowMappingStart before).flowLevel
+      (scanFlowMappingStart before) n s)
+    (level : s.flowLevel = (scanFlowMappingStart before).flowLevel)
+    (hf : s.inFlow = true) (he : s.explicitKeyLine = none)
+    (hb : SavedKeyAtEntryBoundary s) (hl : EndLineOnLine s)
+    (hg : flowGluedCollectionValue s = false) :
+    scanValueValidate s = .ok () := by
+  apply (flowValidation s hf he hb hl hg).mpr
+  intro _ hs
+  unfold ScannerState.isInFlowSequence at hs
+  rw [chain.flowStack_eq rfl level] at hs
+  simp [scanFlowMappingStart] at hs
+
+#print axioms afterOpeningBrace
 #print axioms flowValidation
 #print axioms missingPremise
 end ImplicitKeyAudit

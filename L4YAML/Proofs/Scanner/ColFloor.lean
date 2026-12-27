@@ -723,10 +723,7 @@ lemma scanValueValidate_key_line {s : ScannerState} {u : Unit} (hok : scanValueV
   · exact hl
   · exfalso
     unfold scanValueValidate at hok
-    have hc : (s.simpleKey.possible && !s.inFlow && s.simpleKey.pos.line != s.line) = true := by
-      simp [hp, hnf, hl]
-    simp only [hc, ↓reduceIte] at hok
-    simp [bind, Except.bind] at hok
+    simp [hp, hnf, hl, bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at hok
 
 lemma scanValuePrepare_fields (s : ScannerState) :
     (scanValuePrepare s).line = s.line ∧ (scanValuePrepare s).col = s.col ∧
