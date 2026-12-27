@@ -62,7 +62,7 @@ theorem fresh_prepared_keyAt {s p : ScannerState} {c : Char} {landing : SurfPos}
     (he : s.explicitKeyLine = none)
     (hp : scanNextToken_preprocess s = .ok (some (p,c)))
     (hc : ScannerSurfCorr p landing) :
-    p.simpleKey.possible = true ∧ p.explicitKeyLine = none ∧ KeyAt p.input p.simpleKey landing := by
+    p.simpleKey.possible = true ∧ p.explicitKeyLine = none ∧ p.simpleKey.pos.col = landing.col ∧ KeyAt p.input p.simpleKey landing := by
   have hpos : 0 < s.flowLevel := by simpa [ScannerState.inFlow] using hf
   obtain ⟨w,hw,hp'⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_inFlow_elim hpos hp
   have hwa := (L4YAML.Proofs.EntryBoundaryLayout.skipToContent_preserves_simpleKeyAllowed_inFlow _ _ hpos hw).trans ha
@@ -80,7 +80,12 @@ theorem fresh_prepared_keyAt {s p : ScannerState} {c : Char} {landing : SurfPos}
     rw [hp',L4YAML.Proofs.ExplicitKeyCoupling.saveSimpleKey_preserves_explicitKeyLine,hwe]
   obtain ⟨pre,hpre,_⟩ := hc.input_prefix
   have hh := hc.line_col pre hpre
-  exact ⟨hposs,hep,pre,hpre,hh.2.2.2.1.symm.trans hline.symm,hh.2.2.2.2.1⟩
+  have hcol : p.simpleKey.pos.col = p.col := by
+    rw [hp']
+    unfold saveSimpleKey
+    rw [hwe,ite_eq_right (by simp),ite_eq_left hwa]
+    rfl
+  exact ⟨hposs,hep,hcol.trans hc.col_eq.symm,pre,hpre,hh.2.2.2.1.symm.trans hline.symm,hh.2.2.2.2.1⟩
 
 /-- An empty implicit key's grammar origin is the colon itself; the native
 fresh reservation therefore satisfies the line condition immediately. -/
@@ -88,9 +93,9 @@ theorem fresh_empty_key_line {s p : ScannerState} {landing : SurfPos}
     (hf : s.inFlow = true) (ha : s.simpleKeyAllowed = true)
     (he : s.explicitKeyLine = none)
     (hp : scanNextToken_preprocess s = .ok (some (p,':')))
-    (hc : ScannerSurfCorr p landing) : p.simpleKey.pos.line = p.line := by
+    (hc : ScannerSurfCorr p landing) : p.simpleKey.pos.line = p.line ∧ p.col ≤ p.simpleKey.pos.col + 1024 := by
   have hk := (fresh_prepared_keyAt hf ha he hp hc).2.2
-  exact keyLine_of_oneLine hk hc (Nat.le_refl _) (by simp [KeyOneLine])
+  exact ⟨keyLine_of_oneLine hk.2 hc (Nat.le_refl _) (by simp [KeyOneLine]), by rw [hk.1,hc.col_eq]; omega⟩
 
 #print axioms keyLine_of_oneLine
 #print axioms fresh_prepared_keyAt
@@ -105,10 +110,10 @@ certified. While held, it is exactly the actual scanner key, not a
 recomputed line guess. -/
 def PreparedOrigin (s : ScannerState) (o : Option SurfPos) : Prop :=
   ∀ sp, o = some sp →
-    s.simpleKey.possible = true ∧ s.explicitKeyLine = none ∧ KeyAt s.input s.simpleKey sp
+    s.simpleKey.possible = true ∧ s.explicitKeyLine = none ∧ s.simpleKey.pos.col = sp.col ∧ KeyAt s.input s.simpleKey sp
 
 def HeldOrigin (s : ScannerState) (o : Option SurfPos) : Prop :=
-  ∀ sp, o = some sp → KeyLive s sp
+  ∀ sp, o = some sp → Located s sp
 
 lemma PreparedOrigin.none (s : ScannerState) : PreparedOrigin s none := by
   intro sp h; cases h
@@ -117,12 +122,12 @@ lemma HeldOrigin.none (s : ScannerState) : HeldOrigin s none := by
   intro sp h; cases h
 
 lemma held_prepared_keyAt {s p : ScannerState} {c : Char} {sp : SurfPos}
-    (hf : s.inFlow = true) (hk : KeyLive s sp)
+    (hf : s.inFlow = true) (hk : Located s sp)
     (hp : scanNextToken_preprocess s = .ok (some (p,c))) :
     PreparedOrigin p (some sp) := by
   intro sp' he
   cases he
-  obtain ⟨hek,hposs,ha,hat⟩ := hk
+  obtain ⟨⟨hek,hposs,ha,hat⟩,hcol⟩ := hk
   have hpos : 0 < s.flowLevel := by simpa [ScannerState.inFlow] using hf
   obtain ⟨w,hw,hp'⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_inFlow_elim hpos hp
   have hwa := (L4YAML.Proofs.EntryBoundaryLayout.skipToContent_preserves_simpleKeyAllowed_inFlow _ _ hpos hw).trans ha
@@ -131,7 +136,7 @@ lemma held_prepared_keyAt {s p : ScannerState} {c : Char} {sp : SurfPos}
   have hin := L4YAML.Proofs.TabIndentBridge.preprocess_input hp
   have hk' : p.simpleKey = s.simpleKey := by rw [hp',hsave,hwk]
   have hep := L4YAML.Proofs.ExplicitKeyCoupling.preprocess_explicitKeyLine_none _ _ _ hp hek
-  exact ⟨by rwa [hk'],hep,by rwa [hin,hk']⟩
+  exact ⟨by rwa [hk'],hep,by rwa [hk'],by rwa [hin,hk']⟩
 
 lemma fresh_prepared_origin {s p : ScannerState} {c : Char} {sp : SurfPos}
     (hf : s.inFlow = true) (ha : s.simpleKeyAllowed = true)
@@ -150,45 +155,46 @@ theorem content_origin {s t : ScannerState} {c : Char} {land : SurfPos} {o : Opt
     (hd : scanNextToken_dispatchContent s c = .ok t) :
     HeldOrigin t o := by
   intro sp hsp
-  obtain ⟨hposs,hek,hat⟩ := ho sp hsp
+  obtain ⟨hposs,hek,hcol,hat⟩ := ho sp hsp
   by_cases ha : c = '&'
   · subst c
     obtain ⟨hk,hal⟩ := dispatchContent_anchor_simpleKey hd
-    exact ⟨(L4YAML.Proofs.ExplicitKeyCoupling.dispatchContent_preserves_explicitKeyLine _ _ _ hd).trans hek,
-      hk ▸ hposs,hal,by rw [dispatchContent_input hc hd,hk]; exact hat⟩
+    exact ⟨⟨(L4YAML.Proofs.ExplicitKeyCoupling.dispatchContent_preserves_explicitKeyLine _ _ _ hd).trans hek,
+      hk ▸ hposs,hal,by rw [dispatchContent_input hc hd,hk]; exact hat⟩, by rwa [hk]⟩
   by_cases hb : c = '!'
   · subst c
     obtain ⟨hk,hal⟩ := dispatchContent_tag_simpleKey hd
-    exact ⟨(L4YAML.Proofs.ExplicitKeyCoupling.dispatchContent_preserves_explicitKeyLine _ _ _ hd).trans hek,
-      hk ▸ hposs,hal,by rw [dispatchContent_input hc hd,hk]; exact hat⟩
+    exact ⟨⟨(L4YAML.Proofs.ExplicitKeyCoupling.dispatchContent_preserves_explicitKeyLine _ _ _ hd).trans hek,
+      hk ▸ hposs,hal,by rw [dispatchContent_input hc hd,hk]; exact hat⟩, by rwa [hk]⟩
   have hnot : c ≠ '|' ∧ c ≠ '>' := by
     constructor <;> intro he <;> subst c <;> simp [scanNextToken_dispatchContent,hf,bind,Except.bind] at hd
-  exact keyLive_of_dispatch hc ⟨hek,hposs,hat⟩ hd ha hb hnot.1 hnot.2
+  refine ⟨keyLive_of_dispatch hc ⟨hek,hposs,hat⟩ hd ha hb hnot.1 hnot.2, ?_⟩
+  rwa [(dispatchContent_value_key_facts hd ha hb hnot.1 hnot.2).1.2.2]
 
 theorem park_origin_seq {s : ScannerState} {kp : Array (Option SurfPos)} {o : Option SurfPos}
-    (h : KpSound s kp) (ho : PreparedOrigin s o) :
-    KpSound (scanFlowSequenceStart s) (kp.push o) := by
+    (h : OriginSound s kp) (ho : PreparedOrigin s o) :
+    OriginSound (scanFlowSequenceStart s) (kp.push o) := by
   apply h.push (scanFlowSequenceStart_stack_pushed s) (scanFlowSequenceStart_ek_pushed s)
   · exact (by simp [scanFlowSequenceStart,advance_input,ScannerState.emit])
   · intro sp hp; exact ho sp hp
 
 theorem park_origin_map {s : ScannerState} {kp : Array (Option SurfPos)} {o : Option SurfPos}
-    (h : KpSound s kp) (ho : PreparedOrigin s o) :
-    KpSound (scanFlowMappingStart s) (kp.push o) := by
+    (h : OriginSound s kp) (ho : PreparedOrigin s o) :
+    OriginSound (scanFlowMappingStart s) (kp.push o) := by
   apply h.push (scanFlowMappingStart_stack_pushed s) (scanFlowMappingStart_ek_pushed s)
   · exact (by simp [scanFlowMappingStart,advance_input,ScannerState.emit])
   · intro sp hp; exact ho sp hp
 
 theorem restore_origin_seq {s : ScannerState} {kp : Array (Option SurfPos)} {o : Option SurfPos}
-    (h : KpSound s (kp.push o)) :
-    KpSound (scanFlowSequenceEnd s) kp ∧ HeldOrigin (scanFlowSequenceEnd s) o := by
+    (h : OriginSound s (kp.push o)) :
+    OriginSound (scanFlowSequenceEnd s) kp ∧ HeldOrigin (scanFlowSequenceEnd s) o := by
   apply h.pop (scanFlowSequenceEnd_stack_popped s) (scanFlowSequenceEnd_ekstack_popped s)
     ((by simp [scanFlowSequenceEnd,advance_input,ScannerState.emit])) (scanFlowSequenceEnd_simpleKey_restored s)
     (scanFlowSequenceEnd_ek_restored s) rfl
 
 theorem restore_origin_map {s : ScannerState} {kp : Array (Option SurfPos)} {o : Option SurfPos}
-    (h : KpSound s (kp.push o)) :
-    KpSound (scanFlowMappingEnd s) kp ∧ HeldOrigin (scanFlowMappingEnd s) o := by
+    (h : OriginSound s (kp.push o)) :
+    OriginSound (scanFlowMappingEnd s) kp ∧ HeldOrigin (scanFlowMappingEnd s) o := by
   apply h.pop (scanFlowMappingEnd_stack_popped s) (scanFlowMappingEnd_ekstack_popped s)
     ((by simp [scanFlowMappingEnd,advance_input,ScannerState.emit])) (scanFlowMappingEnd_simpleKey_restored s)
     (scanFlowMappingEnd_ek_restored s) rfl

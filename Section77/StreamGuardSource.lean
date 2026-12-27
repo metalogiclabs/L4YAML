@@ -1,3 +1,4 @@
+import GrammarBlockColonLine
 import StreamPlainFloor
 import StreamFusion
 import StreamIndicators
@@ -518,10 +519,9 @@ lemma marker {i : String} {s p : ScannerState} {c : Char}
     rw [←hq] at he corr
     have heq := skipSep_stop (productive_sepStop hprod)
     rcases place with ⟨hw,hkey,hbefore⟩|ho|⟨⟨n,hg⟩,hbefore⟩|hne
-    · refine ⟨fun _ => ?_,hbefore p hp (by rwa [heq])⟩
+    · refine ⟨fun hsel => ?_,hbefore p hp (by rwa [heq])⟩
       have hh := StreamMarker.off path doc hp corr hq hw (Nat.le_trans hend (productive_suffix hprod).length_le)
-      have hk := hkey p hp corr
-      unfold adOf; split <;> exact ⟨hh,hk⟩
+      exact ⟨by unfold adOf; split <;> exact hh, GrammarBlockColonLine.native_block_colon_line hm path hz hp hsel⟩
     · cases ho with
       | tag h _ => obtain ⟨_,_,rfl⟩ := tag_head h; cases he
       | anchor h => obtain ⟨_,_,rfl⟩ := anchor_head h; cases he

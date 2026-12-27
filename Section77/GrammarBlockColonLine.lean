@@ -65,14 +65,20 @@ lemma implicit_no_candidate {p : ScannerState} {q r : SurfPos} {ev : List Event}
       | anchorFirst _ _ _ _ _ ha _ => obtain ⟨_,_,rfl⟩ := anchor_head ha.1; simp at hh
 
 lemma line_from_active {p : ScannerState} {key q : SurfPos}
-    (h : Active p key) (hc : ScannerSurfCorr p q) (hl : LineSpan key q) :
-    (adOf p).simpleKey.pos.line=(adOf p).line := by
-  exact reservation_line_of_oneLine (ad_active h).line (ad_corr hc) hl.suffix.length_le hl.keyLine
+    (h : Active p key) (hc : ScannerSurfCorr p q) (hl : LineSpan key q) (hw : ImplicitKeySpan key q) :
+    (adOf p).simpleKey.pos.line=(adOf p).line ∧ (adOf p).col ≤ (adOf p).simpleKey.pos.col + 1024 := by
+  constructor
+  · exact reservation_line_of_oneLine (ad_active h).line (ad_corr hc) hl.suffix.length_le hl.keyLine
+  · rw [(ad_active h).column, ← (ad_corr hc).col_eq]
+    obtain ⟨pre,he,_,hcol⟩ := hl
+    unfold ImplicitKeySpan at hw
+    rw [he,List.length_append] at hw
+    omega
 
 lemma productive_line {i : String} {s p : ScannerState} {A B : Warrant} {m n : Option SurfPos} {q r : SurfPos}
     (path : ScanPrefix i s) (hb : AtBoundary i s A q) (hphase : NativePhase i s m)
     (hprod : SProductive A B m n q r) (hp : scanNextToken_preprocess s=.ok (some (p,':')))
-    (hsel : isValueCandidate (adOf p)=true) : (adOf p).simpleKey.pos.line=(adOf p).line := by
+    (hsel : isValueCandidate (adOf p)=true) : (adOf p).simpleKey.pos.line=(adOf p).line ∧ (adOf p).col ≤ (adOf p).simpleKey.pos.col + 1024 := by
   have hsrc := scheduled_productive hprod
   have hstop := skipSep_stop (productive_sepStop hsrc)
   have hc := prepared_corr path hp hb.aligned hstop (by decide)
@@ -87,7 +93,7 @@ lemma productive_line {i : String} {s p : ScannerState} {A B : Warrant} {m n : O
   | explicitColon hr hl _ | emptyColon hr hl _ =>
     have hready := phase_ready path hphase hr (by cases hl; simp)
     have ha := mode_prepare (.fresh rfl hready) hb.depth hp hc (.refl q)
-    exact line_from_active ha hc (.refl q)
+    exact line_from_active ha hc (.refl q) (by simp [ImplicitKeySpan])
   | implicitPair _ hk _ _ _ => exact (implicit_no_candidate hk hh hc hf hsel).elim
 
 lemma key_fragment_no_candidate {i : String} {s p : ScannerState} {A : Warrant} {q r : SurfPos}
@@ -105,7 +111,7 @@ lemma key_fragment_no_candidate {i : String} {s p : ScannerState} {A : Warrant} 
 lemma body_line {i : String} {s p : ScannerState} {b e : SurfPos}
     (path : ScanPrefix i s) (hz : s.flowLevel=0) (hcur : RCursor i s b e)
     (hp : scanNextToken_preprocess s=.ok (some (p,':'))) (hsel : isValueCandidate (adOf p)=true) :
-    AtBoundary i s (RootEnv b) e ∨ (adOf p).simpleKey.pos.line=(adOf p).line := by
+    AtBoundary i s (RootEnv b) e ∨ (adOf p).simpleKey.pos.line=(adOf p).line ∧ (adOf p).col ≤ (adOf p).simpleKey.pos.col + 1024 := by
   cases hcur with
   | block hb hphase hlin =>
     rcases next_scheduled hlin hb hphase with ⟨hd,_⟩|⟨_,_,_,_,_,_,hba,hpa,hprod,_⟩
@@ -118,7 +124,7 @@ lemma body_line {i : String} {s p : ScannerState} {b e : SurfPos}
       have hcolstop := skipSep_stop (lit_sepStop hl (by decide))
       have hmode := mode_trivia hm (boundary_same_skip hb hbc) hkey hcolstop
       have hc := prepared_corr path hp hbc.aligned hcolstop (by decide)
-      exact .inr (line_from_active (mode_prepare hmode hbc.depth hp hc hlin) hc hlin)
+      exact .inr (line_from_active (mode_prepare hmode hbc.depth hp hc hlin) hc hlin (by cases hk <;> assumption))
     · exact (key_fragment_no_candidate path hba hprod hp hsel).elim
   | keyFlow _ _ _ hcut _ _ _ _ _ => have hh := collection_depth path hcut; omega
 
@@ -126,7 +132,7 @@ lemma boundary_line {i : String} {s p : ScannerState} {ready : Bool} {q f : Surf
     (path : ScanPrefix i s) (hp : scanNextToken_preprocess s=.ok (some (p,':')))
     (ht : RStreamPlan ready q f) (hend : f.chars=[]) (hb : RStreamBoundary i s ready q)
     (hsel : isValueCandidate (adOf p)=true) :
-    (adOf p).simpleKey.pos.line=(adOf p).line := by
+    (adOf p).simpleKey.pos.line=(adOf p).line ∧ (adOf p).col ≤ (adOf p).simpleKey.pos.col + 1024 := by
   induction ht with
   | @nil ready q =>
     have hs : skipSep q=q := by cases q; simp_all [skipSep,skip]
@@ -159,7 +165,7 @@ lemma boundary_line {i : String} {s p : ScannerState} {ready : Bool} {q f : Surf
 theorem native_block_colon_line {i : String} {s p : ScannerState}
     (hm : Member i) (path : ScanPrefix i s) (hz : s.flowLevel=0)
     (hp : scanNextToken_preprocess s=.ok (some (p,':'))) (hsel : isValueCandidate (adOf p)=true) :
-    (adOf p).simpleKey.pos.line=(adOf p).line := by
+    (adOf p).simpleKey.pos.line=(adOf p).line ∧ (adOf p).col ≤ (adOf p).simpleKey.pos.col + 1024 := by
   cases stream_cursor hm path with
   | boundary hb ht he => exact boundary_line path hp ht he hb hsel
   | body _ _ _ hc ht he hsub =>

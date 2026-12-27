@@ -472,10 +472,11 @@ lemma indicator_nonproperty_frames {input : String} {sc p t : ScannerState} {c :
     (B : BaseStep input sc t) (hp : scanNextToken_preprocess sc = .ok (some (p,c)))
     (hi : IndicatorStep p t c) (hc : c = '-' ∨ c = '?')
     (hn : ¬ NodeLast sc) (hpr : ¬ PropLast sc) :
-    TFrames0 ⟨input.toList,0⟩ t :=
-  ((indicator_of_frames0 B.2.2.2.2.1 B.2.1 hp hi hc (dangling_none_of_step B.1 hp)).resolve_right
-    (indicator_nonproperty_owed_false B hp hi hc hn hpr)).back_step
-    B.2.2.2.2.1 B.1 hp (hi.not_boundary hp)
+    TFrames0 ⟨input.toList,0⟩ t := by
+  letI : L4YAML.Proofs.StreamContinuation.CanStep sc := ⟨_,B.1⟩
+  exact ((indicator_of_frames0 B.2.2.2.2.1 B.2.1 hp hi hc (dangling_none_of_step B.1 hp)).resolve_right
+      (indicator_nonproperty_owed_false B hp hi hc hn hpr)).back_step
+      B.2.2.2.2.1 B.1 hp (hi.not_boundary hp)
 
 #print axioms indicator_nonproperty_frames
 

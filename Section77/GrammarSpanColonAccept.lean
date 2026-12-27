@@ -75,14 +75,14 @@ theorem tape_seek_colon {s f landing : SurfPos} {a b ps rs : List Bool} {u v : R
 
 def LineGuard (s : ScannerState) : Prop :=
   s.simpleKey.possible = true → s.isInFlowSequence = true →
-    s.explicitKeyLine = none → s.simpleKey.pos.line = s.line
+    s.explicitKeyLine = none → s.simpleKey.pos.line = s.line ∧ s.col ≤ s.simpleKey.pos.col + 1024
 
 /-- Only an origin alignment is needed if the grammar supplied an implicit
 sequence span. Empty/explicit keys and maps have their own line gate. -/
 def LineReceipt (p : ScannerState) (note : Option SpanNote) : Prop :=
   match note with
   | none => LineGuard p
-  | some n => KeyAt p.input p.simpleKey n.origin
+  | some n => p.simpleKey.pos.col = n.origin.col ∧ KeyAt p.input p.simpleKey n.origin
 
 lemma line_of_receipt {p : ScannerState} {n : Option SpanNote} {landing : SurfPos}
     (hc : ScannerSurfCorr p landing) (h : NoteAt n landing)

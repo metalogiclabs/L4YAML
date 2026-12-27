@@ -141,7 +141,7 @@ lemma enter_floor_seq {i : String} {s p t : ScannerState} {q a m : SurfPos}
   have hreal : LastTokenReal (scanFlowSequenceStart (adOf p)).tokens := by rw [htoks]; exact lastTokenReal_push (by simp)
   have hphase := seq_open_sync (Sync.zero (s:=adOf p) (m:=keyMark (adOf p).tokens (adOf p).simpleKey) haz) hsize
   have hledger := L4YAML.Tests.Guards.GrammarOriginLedger.open_seq (s:=adOf p)
-    (ks:=#[]) (o:=none) (by simp [haz]) (KpSound.empty _) (PreparedOrigin.none _)
+    (ks:=#[]) (o:=none) (by simp [haz]) (OriginSound.empty _) (PreparedOrigin.none _)
   have halign : Aligned (scanFlowSequenceStart (adOf p)) ((#[] : Array (Option SurfPos)).push none) none [] := by
     exact ⟨hledger,by simp,by simp⟩
   have hex := (L4YAML.Tests.Guards.GrammarLiveFlowKey.live_prefix (.step path hs)).explicitSize
@@ -175,7 +175,7 @@ lemma enter_floor_map {i : String} {s p t : ScannerState} {q a m : SurfPos}
   have hreal : LastTokenReal (scanFlowMappingStart (adOf p)).tokens := by rw [htoks]; exact lastTokenReal_push (by simp)
   have hphase := map_open_sync (Sync.zero (s:=adOf p) (m:=keyMark (adOf p).tokens (adOf p).simpleKey) haz) hsize
   have hledger := L4YAML.Tests.Guards.GrammarOriginLedger.open_map (s:=adOf p)
-    (ks:=#[]) (o:=none) (by simp [haz]) (KpSound.empty _) (PreparedOrigin.none _)
+    (ks:=#[]) (o:=none) (by simp [haz]) (OriginSound.empty _) (PreparedOrigin.none _)
   have halign : Aligned (scanFlowMappingStart (adOf p)) ((#[] : Array (Option SurfPos)).push none) none [] := by
     exact ⟨hledger,by simp,by simp⟩
   have hex := (L4YAML.Tests.Guards.GrammarLiveFlowKey.live_prefix (.step path hs)).explicitSize

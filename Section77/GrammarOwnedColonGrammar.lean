@@ -366,24 +366,24 @@ lemma tFlowSeqEntriesTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List
 
 lemma tFlowSeqEntryTape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} (hctx : inside c = true) : TFlowSeqEntry n c s m ev → SafeEnd m → EFollow n c m → Balanced true .entry .fresh .node s m none
   | .node _ _ _ _ _ h0, hm, hf => entryify (weaken (R:=.fresh) (S:=.node) (flowcast hctx (tFlowNodeTape h0 (by safe_boundary) (fun _ => efollow_fstop hf) (fun hf0 => by rw [hctx] at hf0; cases hf0))))
-  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 hline _ h3 h4 h5, hm, hf =>
+  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 hline hwidth h3 h4 h5, hm, hf =>
       entryify (seq (seqKeySpan
         (seq (weaken (R:=.fresh) (S:=.node) (flowcast hctx (tFlowNodeTape h0 (safeOptSep h1 (safeColon h3)) (fun _ => key_fstop h1 h3 (Or.inr ⟨_,h4,h5⟩) hf) (fun hf0 => by rw [hctx] at hf0; cases hf0))))
           (optSep (P:=.node) (fun h => oneSep (.sep h)) h1))
-        (flow_node_key_head hctx h0) (flow_node_start h0) ((gopt_suffix (fun _ _ => sSeparate_suffix) h1).trans (tFlowNode_suffix h0)) hline h3
+        (flow_node_key_head hctx h0) (flow_node_start h0) ((gopt_suffix (fun _ _ => sSeparate_suffix) h1).trans (tFlowNode_suffix h0)) (boundedNode hctx h0 h1 hline hwidth h3) h3
         (pieceWeaken (Q:=.node) (ownColon (.colon h3 (Or.inr (colon_follow_at h3 (Or.inr ⟨_,h4,h5⟩) hf))))))
         (seq (oneSep (P:=.mid) (.sep h4)) (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h5 (by safe_boundary) (fun _ => efollow_fstop hf) (fun hf0 => by rw [hctx] at hf0; cases hf0))))))
-  | .pairEmpty _ _ _ _ _ _ _ h0 h1 hline _ h3, hm, hf =>
+  | .pairEmpty _ _ _ _ _ _ _ h0 h1 hline hwidth h3, hm, hf =>
       entryify (weaken (R:=.fresh) (S:=.node) (seqKeySpan
         (seq (weaken (R:=.fresh) (S:=.node) (flowcast hctx (tFlowNodeTape h0 (safeOptSep h1 (safeColon h3)) (fun _ => key_fstop h1 h3 (Or.inl ⟨rfl,rfl⟩) hf) (fun hf0 => by rw [hctx] at hf0; cases hf0))))
           (optSep (P:=.node) (fun h => oneSep (.sep h)) h1))
-        (flow_node_key_head hctx h0) (flow_node_start h0) ((gopt_suffix (fun _ _ => sSeparate_suffix) h1).trans (tFlowNode_suffix h0)) hline h3
+        (flow_node_key_head hctx h0) (flow_node_start h0) ((gopt_suffix (fun _ _ => sSeparate_suffix) h1).trans (tFlowNode_suffix h0)) (boundedNode hctx h0 h1 hline hwidth h3) h3
         (pieceWeaken (Q:=.node) (ownColon (.colon h3 (Or.inr (colon_follow_at h3 (Or.inl ⟨rfl,rfl⟩) hf)))))))
-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 hline _ h3 h4 h5, hm, hf =>
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 hline hwidth h3 h4 h5, hm, hf =>
       entryify (seq (seqKeySpan
         (seq (weaken (R:=.fresh) (S:=.json) (flowcast hctx (tCFlowJsonNodeTape h0 (safeOptSep h1 (safeColon h3)) (fun hf0 => by rw [hctx] at hf0; cases hf0))))
           (optSep (P:=.json) (fun h => oneSep (.sep h)) h1))
-        (json_node_key_head hctx h0) (json_node_start h0) ((gopt_suffix (fun _ _ => sSeparate_suffix) h1).trans (tCFlowJsonNode_suffix h0)) hline h3 (ownGlued (.gluedColon h3)))
+        (json_node_key_head hctx h0) (json_node_start h0) ((gopt_suffix (fun _ _ => sSeparate_suffix) h1).trans (tCFlowJsonNode_suffix h0)) (boundedJson hctx h0 h1 hline hwidth h3) h3 (ownGlued (.gluedColon h3)))
         (seq (optSep (P:=.mid) (fun h => oneSep (.sep h)) h4) (weaken (R:=.mid) (S:=.node) (flowcast hctx (tFlowNodeTape h5 (by safe_boundary) (fun _ => efollow_fstop hf) (fun hf0 => by rw [hctx] at hf0; cases hf0))))))
   | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6, hm, hf =>
       entryify (seq (seqExplicitSpan h0 (question_separation h0 h1)

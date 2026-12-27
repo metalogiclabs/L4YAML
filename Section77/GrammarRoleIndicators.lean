@@ -277,7 +277,7 @@ theorem accept_flow_question {i : String} {s p : ScannerState}
 This does not assume that the scanner has accepted the value. -/
 def FlowValueReady (s : ScannerState) : Prop :=
   (s.simpleKey.possible = true → s.isInFlowSequence = true →
-    s.explicitKeyLine = none → s.simpleKey.pos.line = s.line) ∧
+    s.explicitKeyLine = none → s.simpleKey.pos.line = s.line ∧ s.col ≤ s.simpleKey.pos.col + 1024) ∧
   (s.simpleKey.possible = true → 0 < s.simpleKey.tokenIndex →
     ∀ t, s.tokens[s.simpleKey.tokenIndex-1]? = some t → t.val ≠ .value) ∧
   flowGluedCollectionValue s = false
@@ -299,7 +299,7 @@ theorem flow_value_validate_iff {s : ScannerState} (hf : s.inFlow = true) :
          bne_iff_ne,not_true_eq_false,not_false_eq_true,ite_true,ite_false,
          Bool.and_true,Bool.and_false,Except.ok.injEq,reduceCtorEq,true_imp_iff]
       <;> split <;> simp_all
-    all_goals split <;> simp_all
+    all_goals first | omega | (split <;> simp_all <;> omega)
 
 lemma clear_flow_key {s : ScannerState} (hf : s.inFlow = true)
     (hkey : s.explicitKeyLine.isSome = true → s.simpleKey.possible = true →
@@ -420,7 +420,7 @@ sequence with implicit key) and the reservation's predecessor. All other
 native flow value gates come from the grammar's ordinary/JSON distinction. -/
 def FlowEntryReady (s : ScannerState) : Prop :=
   (s.simpleKey.possible = true → s.isInFlowSequence = true →
-    s.explicitKeyLine = none → s.simpleKey.pos.line = s.line) ∧
+    s.explicitKeyLine = none → s.simpleKey.pos.line = s.line ∧ s.col ≤ s.simpleKey.pos.col + 1024) ∧
   (s.simpleKey.possible = true → 0 < s.simpleKey.tokenIndex →
     ∀ t, s.tokens[s.simpleKey.tokenIndex-1]? = some t → t.val ≠ .value)
 

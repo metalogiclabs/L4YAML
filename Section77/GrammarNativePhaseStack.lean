@@ -393,7 +393,7 @@ theorem prepared_value_iff_one_line {i : String} {s p : ScannerState} {r q : L4Y
     (hr : L4YAML.Proofs.FlowAdjacency.LastTokenReal s.tokens) (hphase : activeMark s = false) :
     scanValueValidate (scanValueClearKey p) = .ok () ↔
       (p.simpleKey.possible = true → p.isInFlowSequence = true →
-       p.explicitKeyLine = none → p.simpleKey.pos.line = p.line) := by
+       p.explicitKeyLine = none → p.simpleKey.pos.line = p.line ∧ p.col ≤ p.simpleKey.pos.col + 1024) := by
   rw [prepared_value_iff_entry_ready path hf hp hc hl hfollow]
   constructor
   · exact And.left

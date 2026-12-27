@@ -243,7 +243,7 @@ lemma content_owed_only_alias {input : String} {s p t : ScannerState} {c : Char}
       have hdir := (property_flags_of_prefix B.2.2.1 B.2.1 hdp hstay.1).2.2
       obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,hls⟩ := B.2.2.2.2.1
       exact (hopen ⟨propOpen_of_stayProp B.1 B.2.1 hp hcorr hls hstay,hdir⟩).elim
-    · exact (by have := hund.col hp hne hcol; omega)
+    · exact (by letI : L4YAML.Proofs.StreamContinuation.CanStep s := ⟨_,B.1⟩; have := hund.col hp hne hcol; omega)
     · by_cases hal : c = '*'
       · exact ⟨hal,hpl⟩
       · have hpr : c = '&' ∨ c = '!' := by
@@ -273,7 +273,7 @@ lemma content_owed_only_alias {input : String} {s p t : ScannerState} {c : Char}
             exact (getElem!_pos s.tokens _ (by have := hreal.1; omega)).trans (Option.some.inj hu)
           exact (hdup ⟨hdir,k,hk,.inr ⟨hct,by rw [hget,he]; exact hut⟩⟩).elim
         · omega
-        · exact (by have := hbad.col hp hne hcol; omega)
+        · exact (by letI : L4YAML.Proofs.StreamContinuation.CanStep s := ⟨_,B.1⟩; have := hbad.col hp hne hcol; omega)
   · exact (content_left_residue_refuted B hp hc hle hres).elim
 
 /-- The original content side is exactly one remaining alias-specific obligation. -/

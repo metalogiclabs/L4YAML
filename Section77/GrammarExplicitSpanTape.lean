@@ -1,3 +1,4 @@
+import GrammarBoundedKey
 import GrammarTrackedSpanTape
 import GrammarRoleIndicators
 open L4YAML L4YAML.Surface L4YAML.CharPredicates
@@ -24,14 +25,14 @@ inductive Tape : SurfPos → SurfPos → List Bool → List Bool → Role → Ro
       Tape s m a b r u ps qs live explicit floor lock → Tape m f b c u v qs rs [] [] floor lock → Tape s f a c r v ps rs live explicit floor lock
   | pending {origin k f : SurfPos} {owner : List Bool} {u v w : Role}
       {ps qs rs : List Bool} {floor : Nat} {lock : Bool} :
-      u = .fresh → owner ≠ [] → KeyHead origin → skipSep origin = origin → k.chars <:+ origin.chars → KeyOneLine origin k → GLit ':' k f →
+      u = .fresh → owner ≠ [] → KeyHead origin → skipSep origin = origin → k.chars <:+ origin.chars → BoundedKeyLine origin k → GLit ':' k f →
       Tape origin k owner owner u v ps qs [] [] owner.length true →
       Tape k f owner owner v w qs rs [] [] owner.length false →
       (hf : floor ≤ owner.length := by simp) → (hq : lock = true → floor < owner.length := by simp) →
       Tape origin f owner owner u w ps rs [] [] floor lock
   | started {origin s k f : SurfPos} {stack owner : List Bool} {u v w : Role}
       {ps qs rs : List Bool} {live explicit : List Origin} {floor : Nat} {lock : Bool} :
-      owner ≠ [] → skipSep origin = origin → k.chars <:+ origin.chars → KeyOneLine origin k → GLit ':' k f →
+      owner ≠ [] → skipSep origin = origin → k.chars <:+ origin.chars → BoundedKeyLine origin k → GLit ':' k f →
       Tape s k stack owner u v ps qs live explicit owner.length true →
       Tape k f owner owner v w qs rs [] [] owner.length false →
       (hf : floor ≤ owner.length := by simp) → (hq : lock = true → floor < owner.length := by simp) →
@@ -165,7 +166,7 @@ lemma seq {mode : Bool} {e₁ e₂ : Effect} {P Q R : Demand} {s m f : SurfPos}
 the exact original key-start witness; no scanner result is used. -/
 lemma seqKeySpan {P : Demand} {s k m : SurfPos}
     (h : Balanced true .quiet .fresh P s k)
-    (hkey : KeyHead s) (hhead : skipSep s = s) (hspan : k.chars <:+ s.chars) (hl : KeyOneLine s k) (hcol : GLit ':' k m)
+    (hkey : KeyHead s) (hhead : skipSep s = s) (hspan : k.chars <:+ s.chars) (hl : BoundedKeyLine s k) (hcol : GLit ':' k m)
     (h' : Balanced true .colon P .mid k m) : Balanced true .colon .fresh .mid s m := by
   intro stack hm before hb p ps hp
   obtain ⟨u,q,ht,hu,hq⟩ := h stack hm before hb p ps trivial

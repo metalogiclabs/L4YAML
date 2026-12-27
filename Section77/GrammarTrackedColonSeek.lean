@@ -77,7 +77,7 @@ theorem line_of_tracked_receipt {s p : ScannerState} {ks : Array (Option SurfPos
     (ha : L4YAML.Tests.Guards.GrammarOriginAlignment.Aligned s ks o live)
     (hn : Receipt live a.length q (some n))
     (hf : s.inFlow = true) (hp : scanNextToken_preprocess s = .ok (some (p,':')))
-    (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p q) : p.simpleKey.pos.line = p.line := by
+    (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p q) : p.simpleKey.pos.line = p.line ∧ p.col ≤ p.simpleKey.pos.col + 1024 := by
   obtain ⟨hm,hd,hq⟩ := hn n rfl
   obtain ⟨_,_,_,_,hspan,hline⟩ := ht.live_bounds n hm
   rw [←hq] at hc

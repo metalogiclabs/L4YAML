@@ -40,14 +40,14 @@ structure SpanNote where
   started : Bool
 
 def SpanNote.Valid (n : SpanNote) : Prop :=
-  n.colon.chars <:+ n.origin.chars ∧ KeyOneLine n.origin n.colon
+  n.colon.chars <:+ n.origin.chars ∧ BoundedKeyLine n.origin n.colon
 
 /-- Exact native line validation from a note and the actual reservation
 origin. The suffix fact is retained from the source grammar. -/
 theorem note_line {s : ScannerState} {n : SpanNote}
-    (h : n.Valid) (hk : KeyAt s.input s.simpleKey n.origin)
-    (hc : ScannerSurfCorr s n.colon) : s.simpleKey.pos.line = s.line := by
-  exact keyLine_of_oneLine hk hc h.1.length_le h.2
+    (h : n.Valid) (hk : s.simpleKey.pos.col = n.origin.col ∧ KeyAt s.input s.simpleKey n.origin)
+    (hc : ScannerSurfCorr s n.colon) : s.simpleKey.pos.line = s.line ∧ s.col ≤ s.simpleKey.pos.col + 1024 := by
+  exact ⟨keyLine_of_oneLine hk.2 hc h.1.length_le h.2.1, by rw [hk.1, ←hc.col_eq]; exact h.2.2⟩
 
 /-- A positioned zipper exposes the next fragment, carries all active key
 span notes, and does not discard a surrounding key span on a nested open.

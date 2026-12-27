@@ -1,3 +1,4 @@
+import GrammarBoundedKey
 import GrammarEntryPhaseTape
 open L4YAML L4YAML.Surface
 open L4YAML.Proofs.Serialization.TraceOf
@@ -16,7 +17,7 @@ inductive Tape : SurfPos → SurfPos → List Bool → List Bool → Role → Ro
   | keySpan {origin s k f : SurfPos} {stack owner : List Bool} {u v w : Role}
       {ps qs rs : List Bool} (started : Bool) :
       (started = false → s = origin) → skipSep origin = origin →
-      k.chars <:+ origin.chars → KeyOneLine origin k → GLit ':' k f →
+      k.chars <:+ origin.chars → BoundedKeyLine origin k → GLit ':' k f →
       Tape s k stack owner u v ps qs →
       Tape k f owner owner v w qs rs →
       Tape s f stack owner u w ps rs
@@ -47,7 +48,7 @@ lemma seq {mode : Bool} {e₁ e₂ : Effect} {P Q R : Demand} {s m f : SurfPos}
 the exact original key-start witness; no scanner result is used. -/
 lemma seqKeySpan {P : Demand} {s k m : SurfPos}
     (h : Balanced true .quiet .fresh P s k)
-    (hhead : skipSep s = s) (hspan : k.chars <:+ s.chars) (hl : KeyOneLine s k) (hcol : GLit ':' k m)
+    (hhead : skipSep s = s) (hspan : k.chars <:+ s.chars) (hl : BoundedKeyLine s k) (hcol : GLit ':' k m)
     (h' : Balanced true .colon P .mid k m) : Balanced true .colon .fresh .mid s m := by
   intro stack hm before hb p ps hp
   obtain ⟨u,q,ht,hu,hq⟩ := h stack hm before hb p ps trivial

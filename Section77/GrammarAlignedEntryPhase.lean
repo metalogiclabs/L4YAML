@@ -228,7 +228,7 @@ theorem accept_phase_colon {i : String} {s p : ScannerState}
     (hselect : (p.peekAt? 1).all (fun c => isBlankBool c || isFlowIndicatorBool c) = true ∨ nativeRole s = .json)
     (hfloor : ¬ (p.currentIndent ≥ 0 ∧ (p.col : Int) ≤ p.currentIndent))
     (hline : p.simpleKey.possible = true → p.isInFlowSequence = true →
-      p.explicitKeyLine = none → p.simpleKey.pos.line = p.line) :
+      p.explicitKeyLine = none → p.simpleKey.pos.line = p.line ∧ p.col ≤ p.simpleKey.pos.col + 1024) :
     ∃ t, Recipe s (some t) ∧ PhaseCut i t := by
   obtain ⟨q,col,u,v,ps,hq,hrole,hTape,hphase,hreal⟩ := ht
   obtain ⟨sp,hs⟩ := corr_of_prefix path

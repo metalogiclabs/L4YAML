@@ -50,7 +50,7 @@ theorem choose_active {s p : ScannerState} {c : Char} {ks : Array (Option SurfPo
     intro m hm hmDepth
     rcases hd.1 m hm with hmOld | ⟨_,hstart,_,_⟩
     · have hheld := h.ledger.held m.start (h.active m hmOld hmDepth)
-      have hfalse := hheld.2.2.1
+      have hfalse := hheld.1.2.2.1
       rw [hallow] at hfalse
       contradiction
     · rw [hstart]
@@ -67,10 +67,11 @@ theorem prepared_colon_line {s p : ScannerState} {c : Char} {ks : Array (Option 
     (h : Aligned s ks o old) (hn : n ∈ old) (hd : n.depth = s.flowLevel)
     (hf : s.inFlow = true) (hp : scanNextToken_preprocess s = .ok (some (p,c)))
     (hc : ScannerSurfCorr p n.colon) (hspan : n.colon.chars <:+ n.start.chars)
-    (hl : L4YAML.Proofs.Serialization.TraceOf.KeyOneLine n.start n.colon) :
-    p.simpleKey.pos.line = p.line := by
+    (hl : BoundedKeyLine n.start n.colon) :
+    p.simpleKey.pos.line = p.line ∧ p.col ≤ p.simpleKey.pos.col + 1024 := by
   have hh := h.ledger.held n.start (h.active n hn hd)
-  exact keyLine_of_oneLine (held_prepared_keyAt hf hh hp n.start rfl).2.2 hc hspan.length_le hl
+  have hk := (held_prepared_keyAt hf hh hp n.start rfl).2.2
+  exact ⟨keyLine_of_oneLine hk.2 hc hspan.length_le hl.1, by rw [hk.1, ←hc.col_eq]; exact hl.2⟩
 
 /-- Every actual flow content arm preserves the source-derived active and
 suspended reservations, even when the active key starts in this step. -/

@@ -157,7 +157,7 @@ instance scanKey_ok : ∀ s, Ok .indicator (scanKey s) := by
   intros; unfold scanKey; streamWalk
 /-- `sameLineExplicitValue`'s guard, refuted by the caller (item 836): a pending `?` with no saved key,
     outside flow, is not on this line. -/
-lemma scanValueValidate_ok (s : ScannerState) (hm : s.markerOnLine=false ∧ (s.simpleKey.possible=true → s.simpleKey.pos.line=s.line)) (hz : s.inFlow=false)
+lemma scanValueValidate_ok (s : ScannerState) (hm : s.markerOnLine=false ∧ (s.simpleKey.possible=true → s.simpleKey.pos.line=s.line ∧ s.col ≤ s.simpleKey.pos.col + 1024)) (hz : s.inFlow=false)
     (hl : ∀ ek, s.explicitKeyLine = some ek → s.simpleKey.possible = false → s.inFlow = false →
       s.line ≠ ek) : Ok .indicator (scanValueValidate s) := by
   obtain ⟨hm,hline⟩ := hm
@@ -168,8 +168,8 @@ instance scanValueIndentTabCheck_ok : streamType% scanValueIndentTabCheck := by
   intros; unfold scanValueIndentTabCheck; streamWalk
 instance scanValueTabCheck_ok : streamType% scanValueTabCheck := by
   intros; unfold scanValueTabCheck; streamWalk
-lemma scanValue_ok (s : ScannerState) (hm : s.markerOnLine=false ∧ s.simpleKey.pos.line=s.line) (hz : s.inFlow=false) (hS : Saved s) : Ok .indicator (scanValue s) := by
-  have hclear : (scanValueClearKey s).markerOnLine=false ∧ ((scanValueClearKey s).simpleKey.possible=true → (scanValueClearKey s).simpleKey.pos.line=(scanValueClearKey s).line) := by
+lemma scanValue_ok (s : ScannerState) (hm : s.markerOnLine=false ∧ s.simpleKey.pos.line=s.line ∧ s.col ≤ s.simpleKey.pos.col + 1024) (hz : s.inFlow=false) (hS : Saved s) : Ok .indicator (scanValue s) := by
+  have hclear : (scanValueClearKey s).markerOnLine=false ∧ ((scanValueClearKey s).simpleKey.possible=true → (scanValueClearKey s).simpleKey.pos.line=(scanValueClearKey s).line ∧ (scanValueClearKey s).col ≤ (scanValueClearKey s).simpleKey.pos.col + 1024) := by
     unfold scanValueClearKey
     repeat' split
     all_goals exact ⟨hm.1,fun h => by first | exact hm.2 | contradiction⟩
@@ -208,7 +208,7 @@ lemma flow_ok (s : ScannerState) (c : Char) (g : Guard s c)
   all_goals simp_all
 lemma scanNextToken_dispatchBlockIndicators_ok (s : ScannerState) (c : Char) (hS : Saved s)
     (h : s.inFlow=false ∨ c=']' ∨ c='}')
-    (hm : s.inFlow=false → c=':' → isValueCandidate s=true → s.markerOnLine=false ∧ s.simpleKey.pos.line=s.line) :
+    (hm : s.inFlow=false → c=':' → isValueCandidate s=true → s.markerOnLine=false ∧ s.simpleKey.pos.line=s.line ∧ s.col ≤ s.simpleKey.pos.col + 1024) :
     Ok .indicator (scanNextToken_dispatchBlockIndicators s c) := by
   rcases h with h|rfl|rfl
   case inr.inl | inr.inr => simp [scanNextToken_dispatchBlockIndicators]; exact ok_pure _
@@ -286,7 +286,7 @@ instance scanNextToken_checkDanglingNode_ok : streamType% scanNextToken_checkDan
 instance scanLoop_checkDanglingNode_ok : streamType% scanLoop_checkDanglingNode := by
   intros; unfold scanLoop_checkDanglingNode; streamWalk
 def Colon (s : ScannerState) : Prop :=
-  (isValueCandidate s=true → s.markerOnLine=false ∧ s.simpleKey.pos.line=s.line) ∧
+  (isValueCandidate s=true → s.markerOnLine=false ∧ s.simpleKey.pos.line=s.line ∧ s.col ≤ s.simpleKey.pos.col + 1024) ∧
   (isValueCandidate s=false → scanNextToken_checkAdjacentValue s ':'=.ok ())
 
 lemma adjacent {p : ScannerState} {c : Char}

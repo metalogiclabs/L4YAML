@@ -46,7 +46,7 @@ theorem plan_dual_colon {i : String} {s p : ScannerState}
     (hselect : (p.peekAt? 1).all (fun c => isBlankBool c || isFlowIndicatorBool c) = true ∨ nativeRole s = .json)
     (hfloor : ¬ (p.currentIndent ≥ 0 ∧ (p.col : Int) ≤ p.currentIndent))
     : ∃ note enote : Option Origin,
-      ((note=none → enote=none → nativeRole s ≠ .fresh → p.isInFlowSequence=true → p.explicitKeyLine=none → p.simpleKey.possible=true → p.simpleKey.pos.line=p.line) → ∃ t, Recipe s (some t) ∧ DualCut i t) := by
+      ((note=none → enote=none → nativeRole s ≠ .fresh → p.isInFlowSequence=true → p.explicitKeyLine=none → p.simpleKey.possible=true → p.simpleKey.pos.line=p.line ∧ p.col ≤ p.simpleKey.pos.col + 1024) → ∃ t, Recipe s (some t) ∧ DualCut i t) := by
   obtain ⟨q,col,u,v,ps,live,ex,ks,o,hq,hrole,hTape,hphase,hAlign,hExplicit,hreal,hfresh⟩ := ht
   obtain ⟨sp,hs⟩ := corr_of_prefix path
   obtain ⟨landing,hcl,hskip⟩ := land_skip hs hp
