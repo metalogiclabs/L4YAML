@@ -1,0 +1,27 @@
+name: Core public tag contract
+on:
+  push:
+    branches: [test/core-public-tags]
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Replay only the schema changes from upstream PR 302
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 https://github.com/metalogiclabs/L4YAML.git a5614c2ef0fe6a7cba76286d1debc11420c9d5c4
+          git restore --source=FETCH_HEAD -- L4YAML/Algebra/Schema.lean L4YAML/Proofs/Schema/CoreRecognizerBridge.lean L4YAML/Proofs/Schema/FlowIndicator.lean L4YAML/Proofs/Schema/SchemaComposition.lean L4YAML/Proofs/Schema/SchemaResolution.lean L4YAML/Schema/Schema.lean L4YAML/Spec/CoreSchema.lean Tests/Guards/Proofs/SchemaResolution.lean
+          git diff --stat
+          curl --retry 4 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Test the scalar constructor at the public resolver
+        run: |
+          set -euo pipefail
+          lake build Tests.Guards.Proofs.SchemaResolution L4YAML.Proofs.Schema.SchemaComposition L4YAML.Proofs.Schema.FlowIndicator L4YAML.Algebra.Schema L4YAML.Output.Dump
+          lake env lean Tests/PublicTags.lean | tee tags.log
+          if grep -E 'sorryAx|declaration uses .sorry.|native_decide' tags.log; then exit 1; fi
