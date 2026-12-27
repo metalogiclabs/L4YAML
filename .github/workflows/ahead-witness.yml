@@ -6,13 +6,23 @@ permissions:
   contents: read
 jobs:
   controls:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: Direct
+            sha: 9e5ebeed1c296c19fcd9a7e38751c68c2f2a817f
+            pin: ahead2
+          - kind: Local
+            sha: ded100b77f5f7bd5539519c19e893045b8ef7e94
+            pin: full_iff
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: 6c208108d7949fef55af5b37e96c8a0afb8e2a07
+          ref: ${{ matrix.sha }}
           fetch-depth: 2
           submodules: true
       - name: Pinned Lean
@@ -27,14 +37,17 @@ jobs:
             .lake
             suite/.lake
           key: ahead-3b7fd0bf-lean4371
-      - name: Check key-local fullness independently of the direct derivations
+      - name: Replay on item 970 and check the suite registration
         run: |
           set -eo pipefail
           git rev-parse HEAD
           git diff --check HEAD^
-          lake -d suite build +Tests.AdversarialInstantiation.AheadRestLocal >build.log 2>&1 || { tail -65 build.log; exit 1; }
+          test "$(git rev-parse HEAD^)" = 7866314748c15db4c9ce715c81dd5ab4a4fd79ac
+          git diff HEAD^ -- suite/lakefile.lean
+          grep -q 'Instantiation.PlainWalkRows,' suite/lakefile.lean
+          lake -d suite build +Tests.AdversarialInstantiation.AheadRest${{ matrix.kind }} >build.log 2>&1 || { tail -65 build.log; exit 1; }
           tail -3 build.log
-          lake -d suite env lean -DautoImplicit=false Tests/AdversarialInstantiation/AheadRestLocal.lean | tee profile.log
-          grep -q 'full_iff.*depends on axioms' profile.log
+          lake -d suite env lean -DautoImplicit=false Tests/AdversarialInstantiation/AheadRest${{ matrix.kind }}.lean | tee profile.log
+          grep -q '${{ matrix.pin }}.*depends on axioms' profile.log
           if grep -E 'sorryAx|declaration uses .sorry.' profile.log build.log; then exit 1; fi
           git diff --exit-code
