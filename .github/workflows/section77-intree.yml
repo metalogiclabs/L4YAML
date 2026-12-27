@@ -1,7 +1,7 @@
 name: In-tree Section 7.7
 on:
   push:
-    branches: [test/section77-intree]
+    branches: [test/parser-equivalence]
 permissions:
   contents: read
 jobs:
@@ -20,10 +20,41 @@ jobs:
       - name: Build both proofs and check the exported theorem
         run: |
           set -euo pipefail
-          lake build +VerifiedParser 2>&1 | tee proof.log
+          lake -d suite build +VerifiedParser 2>&1 | tee proof.log
           grep -F 'leaves=97 paid=97 open=0 refuted=0 scans=47/47 shape=49/49 trace=1/1' proof.log
           grep -F 'Direct proof matched all 3 axiom dependencies' proof.log
           if grep -E 'declaration uses .sorry.' proof.log; then exit 1; fi
           git diff --exit-code
       - name: Check the scanner tally
-        run: lake build Tests.Guards.Proofs.NarrowingWorthCensus
+        run: lake -d suite build Tests.Guards.Proofs.NarrowingWorthCensus
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: true
+      - name: Install pinned Lean
+        run: |
+          curl --retry 4 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the full upstream suite
+        run: |
+          set -euo pipefail
+          lake -d suite build > suite.log 2>&1 || { grep -E 'error:|^✖' suite.log | head -150; tail -80 suite.log; exit 1; }
+          tail -5 suite.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: suite-log
+          path: suite.log
+      - name: Check gates
+        run: |
+          for gate in check-theorem-keyword check-import-closure check-build-closure check-reflection-index check-doc-graphs check-closure-log check-serialization-proofs check-gate-vocab check-pack-births check-scripts-lean; do
+            lake run "$gate" || exit 1
+          done
+          lake run census-dashboard -- --check
+          lake run run-all-tests
+          lake -d suite exe suiterunner
+          lake -d suite exe eventscore
