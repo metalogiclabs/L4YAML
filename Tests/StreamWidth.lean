@@ -202,3 +202,5 @@ end StreamWidth
 #print axioms L4YAML.Proofs.CommentLanding.acceptedLanding
 #print axioms L4YAML.Proofs.DirectiveBoundary.completedDirective
 #print axioms StreamWidth.Property.width
+#print axioms StreamWidth.Property.parked
+#print axioms StreamWidth.Property.spanSFlowNode

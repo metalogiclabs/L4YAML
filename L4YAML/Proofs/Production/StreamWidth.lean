@@ -239,6 +239,198 @@ lemma width {a b t : SurfPos} {i : String} {k : SimpleKeyState} {s u : ScannerSt
     rw [h,List.length_append,saved,← corr.col_eq]
     omega
 
+
+lemma parked {a b : SurfPos} {k : Nat} (h : SCNsProperties 0 .blockKey a b)
+    (saved : k = a.col) : a.chars.length + k ≤ b.chars.length + b.col := by
+  have span : LineSpan a b := by
+    cases h with
+    | tagFirst _ _ ht ho =>
+      apply (tag ht).trans
+      apply opt ho
+      rintro _ _ ⟨_,_,hs,ha⟩
+      exact (inline hs).trans (anchor ha)
+    | anchorFirst _ _ ha ho =>
+      apply (anchor ha).trans
+      apply opt ho
+      rintro _ _ ⟨_,_,hs,ht⟩
+      exact (inline hs).trans (tag ht)
+  obtain ⟨mid,hmid,_,hc⟩ := span
+  rw [hmid,List.length_append]
+  omega
+
+
+def KeyCtx (c : YamlContext) : Prop := c=.blockKey ∨ c=.flowKey
+lemma KeyCtx.child {c : YamlContext} (h : KeyCtx c) : KeyCtx (inFlowCtx c) := by
+  rcases h with rfl|rfl <;> exact .inr rfl
+
+lemma sep {n : Nat} {c : YamlContext} {a b : SurfPos} (hc : KeyCtx c)
+    (h : SSeparate n c a b) : LineSpan a b := by
+  rcases hc with rfl|rfl <;> exact inline h
+lemma optsep {n : Nat} {c : YamlContext} {a b : SurfPos} (hc : KeyCtx c)
+    (h : GOpt (SSeparate n c) a b) : LineSpan a b := opt h (fun _ _ => sep hc)
+
+lemma plain_safe_nb {c : YamlContext} {ch : Char} (h : isNsPlainSafe c ch) : ¬ isLineBreakProp ch := by
+  cases c <;> first | exact h.1 | exact h.1.1
+lemma plain_first {c : YamlContext} {a b : SurfPos} (h : SNsPlainFirst c a b) : LineSpan a b := by
+  cases h with
+  | nonIndicator ch _ _ hn _ =>
+    exact literal (.mk _ _) (Bool.eq_false_iff.mpr (fun he => plain_safe_nb hn ((isLineBreak_iff _).mp he)))
+  | dashSafe | colonSafe | questionSafe => exact literal (.mk _ _) rfl
+lemma plain_char {c : YamlContext} {a b : SurfPos} (h : SNsPlainChar c a b) : LineSpan a b := by
+  cases h with
+  | safe ch _ _ hn _ _ =>
+    exact literal (.mk _ _) (Bool.eq_false_iff.mpr (fun he => plain_safe_nb hn ((isLineBreak_iff _).mp he)))
+  | colonSafe => exact literal (.mk _ _) rfl
+lemma plain_entry {c : YamlContext} {a b : SurfPos} (h : SNbNsPlainInLineEntry c a b) : LineSpan a b := by
+  cases h with
+  | hash _ hl => exact literal hl rfl
+  | mk _ _ hw hp => exact (star hw (fun _ _ => white)).trans (plain_char hp)
+lemma plain_one {c : YamlContext} {a b : SurfPos} (h : SNsPlainOneLine c a b) : LineSpan a b := by
+  cases h with | mk _ _ h1 h2 => exact (plain_first h1).trans (star h2 (fun _ _ => plain_entry))
+lemma plain {n : Nat} {c : YamlContext} {a b : SurfPos} (hc : KeyCtx c)
+    (h : SNsPlain n c a b) : LineSpan a b := by
+  rcases hc with rfl|rfl <;> exact plain_one h
+
+lemma hex_nb {ch : Char} (h : isNsHexDigit ch) : isLineBreakBool ch=false := by
+  apply Bool.eq_false_iff.mpr
+  intro hb
+  rcases (isLineBreak_iff _).mp hb with he|he
+  · have : ch='\n' := by simpa [isLineFeedProp] using he
+    subst ch
+    exact absurd h (by unfold isNsHexDigit; decide)
+  · have : ch='\r' := by simpa [isCarriageReturnProp] using he
+    subst ch
+    exact absurd h (by unfold isNsHexDigit; decide)
+lemma named_nb {ch : Char} (h : L4YAML.Grammar.isNamedEscapeChar ch) : isLineBreakBool ch=false := by
+  apply Bool.eq_false_iff.mpr; intro hb
+  rcases (isLineBreak_iff _).mp hb with he|he
+  · have : ch='\n' := by simpa [isLineFeedProp] using he
+    subst ch
+    exact absurd h (by decide)
+  · have : ch='\r' := by simpa [isCarriageReturnProp] using he
+    subst ch
+    exact absurd h (by decide)
+lemma json_nb {ch : Char} (h : isNbJsonProp ch) : isLineBreakBool ch=false :=
+  Bool.eq_false_iff.mpr (fun he => not_lineBreak_of_nbJson h ((isLineBreak_iff _).mp he))
+
+lemma double_char {a b : SurfPos} (h : SNbDoubleChar a b) : LineSpan a b := by
+  cases h with
+  | plain c _ _ hj _ _ => exact ⟨[c],rfl,by simp [json_nb hj],rfl⟩
+  | escape c _ _ hv => exact ⟨['\\',c],rfl,by simp [named_nb hv] <;> decide,rfl⟩
+  | hexEscape2 _ _ a b ha hb =>
+    exact ⟨['\\','x',a,b],rfl,by simp [hex_nb ha,hex_nb hb] <;> decide,rfl⟩
+  | hexEscape4 _ _ a b c d ha hb hc hd _ =>
+    exact ⟨['\\','u',a,b,c,d],rfl,by simp [hex_nb ha,hex_nb hb,hex_nb hc,hex_nb hd] <;> decide,rfl⟩
+  | hexEscape8 _ _ a b c d e f g j ha hb hc hd he hf hg hj _ =>
+    exact ⟨['\\','U',a,b,c,d,e,f,g,j],rfl,
+      by simp [hex_nb ha,hex_nb hb,hex_nb hc,hex_nb hd,hex_nb he,hex_nb hf,hex_nb hg,hex_nb hj] <;> decide,rfl⟩
+lemma single_char {a b : SurfPos} (h : SNbSingleChar a b) : LineSpan a b := by
+  cases h with
+  | plain c _ _ hj _ => exact ⟨[c],rfl,by simp [json_nb hj],rfl⟩
+  | escapedQuote => exact ⟨['\'','\''],rfl,rfl,rfl⟩
+lemma single {n : Nat} {c : YamlContext} {a b : SurfPos} (hc : KeyCtx c)
+    (h : SCSingleQuoted n c a b) : LineSpan a b := by
+  cases h with
+  | mk _ _ _ h1 h2 h3 =>
+    rcases hc with rfl|rfl <;> exact (literal h1 rfl).trans ((star h2 (fun _ _ => single_char)).trans (literal h3 rfl))
+lemma double {n : Nat} {c : YamlContext} {a b : SurfPos} (hc : KeyCtx c)
+    (h : SCDoubleQuoted n c a b) : LineSpan a b := by
+  cases h with
+  | mk _ _ _ h1 h2 h3 =>
+    rcases hc with rfl|rfl <;> exact (literal h1 rfl).trans ((star h2 (fun _ _ => double_char)).trans (literal h3 rfl))
+
+
+lemma alias {a b : SurfPos} (h : SCNsAliasNode a b) : LineSpan a b := by
+  cases h with | mk _ _ _ hp _ =>
+    exact (literal (.mk _ _) rfl).trans (plus hp (fun _ _ h => gchar h (fun _ he => he.1.1)))
+
+lemma props {n : Nat} {c : YamlContext} {a b : SurfPos}
+    (hc : KeyCtx c) (h : SCNsProperties n c a b) : LineSpan a b := by
+  cases h with
+  | tagFirst _ _ ht ho =>
+    apply (tag ht).trans
+    apply opt ho
+    rintro _ _ ⟨_,_,hs,ha⟩
+    exact (sep hc hs).trans (anchor ha)
+  | anchorFirst _ _ ha ho =>
+    apply (anchor ha).trans
+    apply opt ho
+    rintro _ _ ⟨_,_,hs,ht⟩
+    exact (sep hc hs).trans (tag ht)
+
+mutual
+lemma spanSFlowNode {n : Nat} {c : YamlContext} {a b : SurfPos} :
+    SFlowNode n c a b → KeyCtx c → LineSpan a b
+  | .alias _ _ _ _ h0, _hc => alias h0
+  | .content _ _ _ _ h0, hc => spanSFlowContent h0 hc
+  | .propsContent _ _ _ _ _ _ h0 h1 h2, hc => ((props hc h0).trans (sep hc h1)).trans (spanSFlowContent h2 hc)
+  | .propsEmpty _ _ _ _ h0, hc => props hc h0
+lemma spanSFlowContent {n : Nat} {c : YamlContext} {a b : SurfPos} :
+    SFlowContent n c a b → KeyCtx c → LineSpan a b
+  | .plain _ _ _ _ h0, hc => plain hc h0
+  | .flowSeq _ _ _ _ h0, hc => spanSFlowSequence h0 hc
+  | .flowMap _ _ _ _ h0, hc => spanSFlowMapping h0 hc
+  | .singleQ _ _ _ _ h0, hc => single hc h0
+  | .doubleQ _ _ _ _ h0, hc => double hc h0
+lemma spanSCFlowJsonContent {n : Nat} {c : YamlContext} {a b : SurfPos} :
+    SCFlowJsonContent n c a b → KeyCtx c → LineSpan a b
+  | .flowSeq _ _ _ _ h0, hc => spanSFlowSequence h0 hc
+  | .flowMap _ _ _ _ h0, hc => spanSFlowMapping h0 hc
+  | .singleQ _ _ _ _ h0, hc => single hc h0
+  | .doubleQ _ _ _ _ h0, hc => double hc h0
+lemma spanSCFlowJsonNode {n : Nat} {c : YamlContext} {a b : SurfPos} :
+    SCFlowJsonNode n c a b → KeyCtx c → LineSpan a b
+  | .content _ _ _ _ h0, hc => spanSCFlowJsonContent h0 hc
+  | .propsContent _ _ _ _ _ _ h0 h1 h2, hc => ((props hc h0).trans (sep hc h1)).trans (spanSCFlowJsonContent h2 hc)
+lemma spanSFlowSequence {n : Nat} {c : YamlContext} {a b : SurfPos} :
+    SFlowSequence n c a b → KeyCtx c → LineSpan a b
+  | .empty _ _ _ _ _ _ h0 h1 h2, hc => ((literal h0 rfl).trans (optsep hc h1)).trans (literal h2 rfl)
+  | .nonempty _ _ _ _ _ _ _ h0 h1 h2 h3, hc => (((literal h0 rfl).trans (optsep hc h1)).trans (spanSFlowSeqEntries h2 hc.child)).trans (literal h3 rfl)
+lemma spanSFlowSeqEntries {n : Nat} {c : YamlContext} {a b : SurfPos} :
+    SFlowSeqEntries n c a b → KeyCtx c → LineSpan a b
+  | .single _ _ _ _ _ h0 h1, hc => (spanSFlowSeqEntry h0 hc).trans (optsep hc h1)
+  | .consMore _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4, hc => ((((spanSFlowSeqEntry h0 hc).trans (optsep hc h1)).trans (literal h2 rfl)).trans (optsep hc h3)).trans (spanSFlowSeqEntries h4 hc)
+  | .consEnd _ _ _ _ _ _ _ h0 h1 h2 h3, hc => (((spanSFlowSeqEntry h0 hc).trans (optsep hc h1)).trans (literal h2 rfl)).trans (optsep hc h3)
+lemma spanSFlowSeqEntry {n : Nat} {c : YamlContext} {a b : SurfPos} :
+    SFlowSeqEntry n c a b → KeyCtx c → LineSpan a b
+  | .node _ _ _ _ h0, hc => spanSFlowNode h0 hc
+  | .pairValue _ _ _ _ _ _ _ _ h0 h1 _ h3 h4 h5, hc => ((((spanSFlowNode h0 hc).trans (optsep hc h1)).trans (literal h3 rfl)).trans (sep hc h4)).trans (spanSFlowNode h5 hc)
+  | .pairEmpty _ _ _ _ _ _ h0 h1 _ h3, hc => ((spanSFlowNode h0 hc).trans (optsep hc h1)).trans (literal h3 rfl)
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ h0 h1 _ h3 h4 h5, hc => ((((spanSCFlowJsonNode h0 hc).trans (optsep hc h1)).trans (literal h3 rfl)).trans (optsep hc h4)).trans (spanSFlowNode h5 hc)
+  | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6, hc => ((((((literal h0 rfl).trans (sep hc h1)).trans (spanSCFlowJsonNode h2 hc)).trans (optsep hc h3)).trans (literal h4 rfl)).trans (optsep hc h5)).trans (spanSFlowNode h6 hc)
+  | .explicitPairValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6, hc => ((((((literal h0 rfl).trans (sep hc h1)).trans (spanSFlowNode h2 hc)).trans (optsep hc h3)).trans (literal h4 rfl)).trans (sep hc h5)).trans (spanSFlowNode h6 hc)
+  | .explicitPairEmpty _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4, hc => ((((literal h0 rfl).trans (sep hc h1)).trans (spanSFlowNode h2 hc)).trans (optsep hc h3)).trans (literal h4 rfl)
+  | .explicitPairKeyOnly _ _ _ _ _ _ h0 h1 h2, hc => ((literal h0 rfl).trans (sep hc h1)).trans (spanSFlowNode h2 hc)
+  | .explicitPairEmptyNodes _ _ _ _ _ h0 h1, hc => (literal h0 rfl).trans (sep hc h1)
+  | .emptyKeyValue _ _ _ _ _ _ h0 h1 h2, hc => ((literal h0 rfl).trans (sep hc h1)).trans (spanSFlowNode h2 hc)
+  | .emptyKeyEmpty _ _ _ _ h0, _hc => literal h0 rfl
+  | .explicitEmptyKeyValue _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4, hc => ((((literal h0 rfl).trans (sep hc h1)).trans (literal h2 rfl)).trans (sep hc h3)).trans (spanSFlowNode h4 hc)
+  | .explicitEmptyKeyEmpty _ _ _ _ _ _ h0 h1 h2, hc => ((literal h0 rfl).trans (sep hc h1)).trans (literal h2 rfl)
+lemma spanSFlowMapping {n : Nat} {c : YamlContext} {a b : SurfPos} :
+    SFlowMapping n c a b → KeyCtx c → LineSpan a b
+  | .empty _ _ _ _ _ _ h0 h1 h2, hc => ((literal h0 rfl).trans (optsep hc h1)).trans (literal h2 rfl)
+  | .nonempty _ _ _ _ _ _ _ h0 h1 h2 h3, hc => (((literal h0 rfl).trans (optsep hc h1)).trans (spanSFlowMapEntries h2 hc.child)).trans (literal h3 rfl)
+lemma spanSFlowMapEntries {n : Nat} {c : YamlContext} {a b : SurfPos} :
+    SFlowMapEntries n c a b → KeyCtx c → LineSpan a b
+  | .single _ _ _ _ _ h0 h1, hc => (spanSFlowMapEntry h0 hc).trans (optsep hc h1)
+  | .consMore _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4, hc => ((((spanSFlowMapEntry h0 hc).trans (optsep hc h1)).trans (literal h2 rfl)).trans (optsep hc h3)).trans (spanSFlowMapEntries h4 hc)
+  | .consEnd _ _ _ _ _ _ _ h0 h1 h2 h3, hc => (((spanSFlowMapEntry h0 hc).trans (optsep hc h1)).trans (literal h2 rfl)).trans (optsep hc h3)
+lemma spanSFlowMapEntry {n : Nat} {c : YamlContext} {a b : SurfPos} :
+    SFlowMapEntry n c a b → KeyCtx c → LineSpan a b
+  | .explicitValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6, hc => ((((((literal h0 rfl).trans (sep hc h1)).trans (spanSFlowNode h2 hc)).trans (optsep hc h3)).trans (literal h4 rfl)).trans (sep hc h5)).trans (spanSFlowNode h6 hc)
+  | .explicitEmpty _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4, hc => ((((literal h0 rfl).trans (sep hc h1)).trans (spanSFlowNode h2 hc)).trans (optsep hc h3)).trans (literal h4 rfl)
+  | .explicitKeyOnly _ _ _ _ _ _ h0 h1 h2, hc => ((literal h0 rfl).trans (sep hc h1)).trans (spanSFlowNode h2 hc)
+  | .implicitValue _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4, hc => ((((spanSFlowNode h0 hc).trans (optsep hc h1)).trans (literal h2 rfl)).trans (sep hc h3)).trans (spanSFlowNode h4 hc)
+  | .implicitEmpty _ _ _ _ _ _ h0 h1 h2, hc => ((spanSFlowNode h0 hc).trans (optsep hc h1)).trans (literal h2 rfl)
+  | .jsonKeyAdjacentValue _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4, hc => ((((spanSCFlowJsonNode h0 hc).trans (optsep hc h1)).trans (literal h2 rfl)).trans (optsep hc h3)).trans (spanSFlowNode h4 hc)
+  | .explicitJsonKeyAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6, hc => ((((((literal h0 rfl).trans (sep hc h1)).trans (spanSCFlowJsonNode h2 hc)).trans (optsep hc h3)).trans (literal h4 rfl)).trans (optsep hc h5)).trans (spanSFlowNode h6 hc)
+  | .bareKey _ _ _ _ h0, hc => spanSFlowNode h0 hc
+  | .emptyKeyValue _ _ _ _ _ _ h0 h1 h2, hc => ((literal h0 rfl).trans (sep hc h1)).trans (spanSFlowNode h2 hc)
+  | .emptyKeyEmpty _ _ _ _ h0, _hc => literal h0 rfl
+  | .explicitEmptyNodes _ _ _ _ _ h0 h1, hc => (literal h0 rfl).trans (sep hc h1)
+  | .explicitEmptyKeyValue _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4, hc => ((((literal h0 rfl).trans (sep hc h1)).trans (literal h2 rfl)).trans (sep hc h3)).trans (spanSFlowNode h4 hc)
+  | .explicitEmptyKeyEmpty _ _ _ _ _ _ h0 h1 h2, hc => ((literal h0 rfl).trans (sep hc h1)).trans (literal h2 rfl)
+end
 end Property
 end StreamWidth
 end Blanket

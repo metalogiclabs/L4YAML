@@ -52,7 +52,7 @@ jobs:
           lake env lean -o .lake/build/lib/lean/Tests/TraceEnum.olean Tests/TraceEnum.lean
           lake build +L4YAML.Proofs.Production.StreamWidth +L4YAML.Proofs.Production.StreamContinuation
           lake env lean -DautoImplicit=false Tests/StreamWidth.lean | tee width.log
-          for name in savedToColon save step atColon onlyMismatch rejectedHeads endpointSpan blockAtColon nestedBoundary noWidthFreeContinuation Property.width; do
+          for name in savedToColon save step atColon onlyMismatch rejectedHeads endpointSpan blockAtColon nestedBoundary noWidthFreeContinuation Property.width Property.parked Property.spanSFlowNode; do
             grep -Fx "'StreamWidth.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" width.log
           done
           for name in StreamContinuation.next StreamContinuation.tail CommentLanding.acceptedLanding DirectiveBoundary.completedDirective; do

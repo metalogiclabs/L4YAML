@@ -1139,6 +1139,18 @@ inductive ImplicitKeyHead : SurfPos → SurfPos → Prop where
   | yaml {s s' : SurfPos} : SNsPlainOneLine .blockKey s s' → ImplicitKeyHead s s'
   | json {s s' : SurfPos} : SFlowNode 0 .blockKey s s' → ImplicitKeyHead s s'
 
+
+open StreamWidth.Property in
+lemma ImplicitKeyHead.park {a b : SurfPos} {k : Nat}
+    (h : ImplicitKeyHead a b) (saved : k = a.col) :
+    a.chars.length + k ≤ b.chars.length + b.col := by
+  have span : LineSpan a b := by
+    cases h with
+    | yaml hp => exact plain_one hp
+    | json hn => exact spanSFlowNode hn (.inl rfl)
+  obtain ⟨mid,hm,_,hc⟩ := span
+  rw [hm, List.length_append]
+  omega
 /-- **The pack family's alternative — what a park carries INSTEAD of a value-line
     pack** (item 308): the park's explicit-key register is DEAD.  A class-A `:` — the
     explicit value of a `?` frame, `[197]`'s `s-indent(n) ':'` — fires only when the
@@ -1249,7 +1261,7 @@ def ImplicitKeyPack (sc : ScannerState) (sp_start sp_scan : SurfPos) : Prop :=
     ((∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream (DocFree sc) sp_start sp_v) ∨ SeqTopKey sc) ∧
     ImplicitKeyHead sp_key sp_gram ∧
     GStar SSWhite sp_gram sp_scan ∧
-    sc.simpleKey.pos.col = k ∧
+    sc.simpleKey.pos.col = k ∧ k = sp_key.col ∧
     -- Item 93: the route's VALUE-LINE twin, at the ENTRY level (item 92's
     -- rule).  Where the entry this pack opens is the FIRST of a `[195]`
     -- compact mapping that is itself an open `[187]` explicit KEY, the
@@ -1688,7 +1700,7 @@ lemma flowKeyPack_of_close {sc : ScannerState} {g : Option ScannerState} {n kc :
       (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v) ∧
       (∀ sp_end, SFlowContent n .flowOut sp_br sp_end →
         ImplicitKeyHead sp_key sp_end ∨ True) ∧
-      kc = k ∧
+      kc = k ∧ k = sp_key.col ∧
       -- Item 196: a CHAIN, for `ImplicitKeyPack`'s own reason — this pair is
       -- handed straight to the pack's value-line conjunct, so the flow frame
       -- carries whatever the pack now states.
@@ -1729,14 +1741,14 @@ lemma flowKeyPack_of_close {sc : ScannerState} {g : Option ScannerState} {n kc :
     · by_cases h_mark : sc.docStartLine = some sc.simpleKey.pos.line
       · exact KeyPackPunt.markerLine (by rw [h_mark, h_kline]) h_kline
       · exact KeyPackPunt.noKeyContext
-  rcases h_key with ⟨k, sp_key, route, head, hkcol, h_pair, h_tw99, h_tw108⟩ | _
+  rcases h_key with ⟨k, sp_key, route, head, hkcol, saved, h_pair, h_tw99, h_tw108⟩ | _
   · rcases head sp_tok h_content with h_head | _
     -- Item 96: the frame carries the value-line pair now, and it passes
     -- through verbatim — the pack's twin is the frame's own.
     -- Item 120: and the resume twins ride the same way, so the pack a
     -- props-headed flow key hands the landed `:` keeps its context's
     -- holdings across the collection.
-    · exact Or.inl ⟨k, sp_key, sp_tok, Or.inl (fun sp_v h => DocStream.mono hF (route sp_v h)), h_head, GStar.nil _, h_kc.trans hkcol,
+    · exact Or.inl ⟨k, sp_key, sp_tok, Or.inl (fun sp_v h => DocStream.mono hF (route sp_v h)), h_head, GStar.nil _, h_kc.trans hkcol, saved,
         (h_pair.imp (fun h => ⟨RegisterWitness.markedCols sc, RegisterWitness.MarkedColsIn.self sc, fun nv hm sp_v hv sp_e he sp_i sp_c hi hc sp_w hw =>
           ResumeFrames.mono (fun _ => DocStream.mono hF) (h nv hm sp_v hv sp_e he sp_i sp_c hi hc sp_w hw)⟩) PackAlt.ofGateClose),
         -- Item 148: the frame's own resume twin carries widths and no stack —
@@ -1902,7 +1914,7 @@ lemma frameChainUnion {P : Nat → Prop} {alt : Prop}
 def PropsKeyPack (sc : ScannerState) (sp_start sp_p sp_scan : SurfPos) : Prop :=
   (∃ k : Nat,
     (∀ sp_v, SBlockMapEntry k sp_p sp_v → DocStream (DocFree sc) sp_start sp_v) ∧
-    sc.simpleKey.pos.col = k ∧
+    sc.simpleKey.pos.col = k ∧ k = sp_p.col ∧
     -- Item 94: the route's VALUE-LINE twin, at the ENTRY level — the pair
     -- `ImplicitKeyPack` carries (item 93), stated at the run's own start,
     -- because a props-headed key (`? &p a: b⏎: - w`) resolves its entry
@@ -6978,7 +6990,7 @@ structure FlowBaseRoutes (sp_start : SurfPos) (n : Nat) (sp_br : SurfPos)
     (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream (DocFree s0) sp_start sp_v) ∧
     (∀ sp_end, SFlowContent n .flowOut sp_br sp_end →
       ImplicitKeyHead sp_key sp_end ∨ True) ∧
-    kc = k ∧
+    kc = k ∧ k = sp_key.col ∧
     -- Item 96: the route's VALUE-LINE pair (`ImplicitKeyPack`'s own 8th, item
     -- 93), carried beside the route so the close's pack can hand it on —
     -- `? [1]: b⏎: - w` resolves its inner entry at the close and still owes
@@ -12767,7 +12779,7 @@ lemma flowKeyRoute_of_open {n nc m : Nat} {g : Option ScannerState} {cc : YamlCo
       (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v) ∧
       (∀ sp_end, SFlowContent m .flowOut sp_prep sp_end →
         ImplicitKeyHead sp_key sp_end ∨ True) ∧
-      s_prep.simpleKey.pos.col = k ∧
+      s_prep.simpleKey.pos.col = k ∧ k = sp_key.col ∧
       ((∀ nv ∈ RegisterWitness.markedCols s_prep,
         ∀ sp_v : SurfPos, SBlockMapEntry k sp_key sp_v →
         ∀ sp_e : SurfPos, SCompactMapTail k sp_v sp_e →
@@ -12839,7 +12851,7 @@ lemma flowKeyRoute_of_open {n nc m : Nat} {g : Option ScannerState} {cc : YamlCo
         -- Item 96: the landing branch's pair stays with the deferral — the
         -- entry nests as `[199]`/`[187]` under the awaited node, which is the
         -- landed-nesting residue (item 93's boundary), not the compact kind's.
-        refine Or.inl ⟨w, sp_prep, valueMapRoute hnw h_node h_landS h_ind', flowKeyHead, ?_,
+        refine Or.inl ⟨w, sp_prep, valueMapRoute hnw h_node h_landS h_ind', flowKeyHead, ?_, (by have := SIndent_col' h_ind'; rw [h_land.2.1] at this; omega),
           Or.inr trivial,
           -- **Item 202: the landing's entries-level twin.**  `valueMapRouteF`
           -- is `valueMapRoute` with the collection folded over the tail
@@ -12875,7 +12887,7 @@ lemma flowKeyRoute_of_open {n nc m : Nat} {g : Option ScannerState} {cc : YamlCo
           -- `[195] ns-l-compact-mapping` (`compactMapRoute`'s own wrap, tail
           -- kept), and the slot's twin reads the value line off it.
           refine Or.inl ⟨nc + 1 + w, sp_prep, compactMapRoute h_cp.1 h_ind', flowKeyHead,
-            h_col_eq, ?_,
+            h_col_eq, (by have := SIndent_col' h_ind'; rw [h_cp.2] at this; omega), ?_,
             -- **Item 202: the compact arm's, the same twin one route over.**
             -- `compactMapRoute` was filling `SCompactMap.mk`'s tail slot with
             -- `nil`; the continuation goes in that slot (`- [1]: b⏎  c: 2`).
@@ -13012,7 +13024,7 @@ lemma flowKeyRoute_of_root {m : Nat} {g : Option ScannerState} {sp_start sp_scan
       (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v) ∧
       (∀ sp_end, SFlowContent m .flowOut sp_prep sp_end →
         ImplicitKeyHead sp_key sp_end ∨ True) ∧
-      s_prep.simpleKey.pos.col = k ∧
+      s_prep.simpleKey.pos.col = k ∧ k = sp_key.col ∧
       -- Item 96: the route's VALUE-LINE pair.  The landing arm closes it off
       -- the park's own `?` frame level when `h_mapFV` names the landing's width
       -- (item 201); otherwise the root's entry has no enclosing value line —
@@ -13106,7 +13118,7 @@ lemma flowKeyRoute_of_root {m : Nat} {g : Option ScannerState} {sp_start sp_scan
              rootMapRoute_or_refused h_ref_land h_land.2.1
                (h_close (dangling_none_of_check h_dn h_ska_land)
                  (underIndented_none_of_check h_fv h_ska_land) sp_mid h_landS hfree_mid) h_ind' hFm),
-        flowKeyHead, ?_,
+        flowKeyHead, ?_, (by have := SIndent_col' h_ind'; rw [h_land.2.1] at this; omega),
         -- **Item 201: the value-line PAIR, closed off the resume below.**
         -- `ResumeFrames.close` runs every level down with its empty tail and
         -- reaches whatever the bottom owes, at ANY stack — so the pair is the
@@ -13172,7 +13184,7 @@ lemma flowKeyRoute_of_root {m : Nat} {g : Option ScannerState} {sp_start sp_scan
         refine Or.inl ⟨w, sp_prep,
           nodocMapRoute h_col0.1
             (h_col0.2 sp_scan (sslComments_refl_of_col0 h_col0.1)) h_ind' hFm,
-          flowKeyHead, ?_, Or.inr trivial,
+          flowKeyHead, ?_, (by have := SIndent_col' h_ind'; rw [h_col0.1] at this; omega), Or.inr trivial,
           -- Item 176: the seed key's entries-level twin — the mapping this
           -- collection keys is the stream's FIRST document, and the park
           -- made after its value offers the next landing the level's own
@@ -14720,7 +14732,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState) [hComplete : StreamContinuation
                -- context's holdings across the collection
                -- (`k:⏎  m:⏎    - a⏎  &p [1]:⏎    x: 1⏎  n: 2`).
                (match h_pkey, h_inherit_col with
-                | Or.inl ⟨⟨k, route, h_kcol_p, h_pair_p, h_tw99p, h_tw108p⟩, h_props, _⟩, Or.inl h_inh =>
+                | Or.inl ⟨⟨k, route, h_kcol_p, saved, h_pair_p, h_tw99p, h_tw108p⟩, h_props, _⟩, Or.inl h_inh =>
                     have h_col_p : s_prep.simpleKey.pos.col = k := h_inh.trans h_kcol_p
                     Or.inl ⟨k, sp_p, fun v h => DocStream.mono h_back (route v h),
                     fun sp_end h_content =>
@@ -14730,7 +14742,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState) [hComplete : StreamContinuation
                             (SFlowNode.propsContent 0 .blockKey sp_p sp_scan sp_prep sp_end
                               h_props h_sep' h_content'))
                       | _, _ => Or.inr trivial,
-                    h_col_p, (Or.inr trivial) /- item 408: `PropsKeyPack`'s pair is undomained (`∃ ns`) — DECLINED until 409 domains the packs -/,
+                    h_col_p, saved, (Or.inr trivial) /- item 408: `PropsKeyPack`'s pair is undomained (`∃ ns`) — DECLINED until 409 domains the packs -/,
                     -- Item 148: the frame's twin holds widths only, so the
                     -- pack's cover stops at the flow OPEN.
                     (h_tw99p.imp (fun ⟨ks, h_lt, _, r⟩ => ⟨ks, h_lt, fun v hv e he => ResumeFrames.mono (fun _ => DocStream.mono h_back) (r v hv e he)⟩) id),
@@ -29867,7 +29879,7 @@ lemma colon_fires_props_key (sc : ScannerState) [hComplete : StreamContinuation.
           exact h_run
     | noKeyContext => exact h_punt (fun h_res _ => block_dispatch_deferred_inline sp_start sp_block sp_scan' h_stream_block h_preprocess h_dispatch hcorr_result h_res ⟨sp_scan', GStar.nil _, fun _ _ => (dispatchBlock_next_of_some h_noflow (preprocess_some_peek h_preprocess) h_dispatch).gate⟩)
   | inl pack =>
-    obtain ⟨⟨k, h_route, h_kcol, h_kslot_pk, h_resF_pk, h_resFV_pk⟩,
+    obtain ⟨⟨k, h_route, h_kcol, h_saved_col, h_kslot_pk, h_resF_pk, h_resFV_pk⟩,
       h_props, h_skline, h_poss⟩ := pack
     obtain ⟨sp_mid, sp_ws, sp_prep2, h_disj, h_ws, _h_cmt, hcorr_prep2, h_pk, _⟩ :=
       preprocess_some_ssl_comments_anyCol sc sp_scan s_prep ':' h_corr h_preprocess
@@ -29922,7 +29934,7 @@ lemma colon_fires_props_key (sc : ScannerState) [hComplete : StreamContinuation.
                   h_cov.imp (fun ⟨lo, hb, hc⟩ =>
                     ⟨lo, hb, IndentStackCover.preprocess_cover h_preprocess hc⟩) id, (fun sp_v hv sp_e he => KeyFrames.mono (fun _ => ExplValueLine.mono h_dfb) (r sp_v hv sp_e he))⟩)
           · exact Or.inr h)
-        h_props h_ws h_poss h_kcol h_inh
+        h_props (StreamWidth.Property.parked h_props h_saved_col) h_ws h_poss h_kcol h_inh
         (by rw [h_inh, h_line_pp]; exact h_skline)
         (by rw [h_inh]; have := h_kbc.1 h_poss; omega)
         h_noflow h_preprocess
@@ -30107,7 +30119,7 @@ lemma colon_fires_implicit_key
                 (noflow_disp_of_noflow h_noflow) h_mid.2.1 h_dispatch).elim)
           | noKeyContext => exact h_punt (fun h_res _ => block_dispatch_deferred_inline sp_start sp_block sp_scan' h_stream_block h_preprocess h_dispatch hcorr_result h_res ⟨sp_scan', GStar.nil _, fun _ _ => (dispatchBlock_next_of_some h_noflow (preprocess_some_peek h_preprocess) h_dispatch).gate⟩)
         | inl pack =>
-          obtain ⟨k, sp_key, sp_gram, h_route, h_ol, h_tws, h_kcol, h_kslot_pk, h_rfr_pk,
+          obtain ⟨k, sp_key, sp_gram, h_route, h_ol, h_tws, h_kcol, saved, h_kslot_pk, h_rfr_pk,
             h_rfrV_pk, h_rseq_pk⟩ := pack
           -- ═══ Item 80: whether preprocessing RE-SAVED is the park's own
           -- shape, so the floor takes the inherit as a premise now.  ARMED
@@ -30166,7 +30178,7 @@ lemma colon_fires_implicit_key
                       h_cov.imp (fun ⟨lo, hb, hc⟩ =>
                         ⟨lo, hb, IndentStackCover.preprocess_cover h_preprocess hc⟩) id, (fun sp_v hv sp_e he => KeyFrames.mono (fun _ => ExplValueLine.mono h_dfb) (r sp_v hv sp_e he))⟩)
               · exact Or.inr h)
-            h_ol
+            h_ol (h_ol.park saved)
             (gstar_sswhite_append h_tws h_ws)
             hcorr_prep hcorr_result (preprocess_some_peek h_preprocess)
             (noflow_disp_of_noflow h_noflow)
@@ -36270,7 +36282,7 @@ lemma entryKeyPack_of_dispatch
             rw [h_land.2.1] at this
             omega
           exact Or.inl ⟨w, sp_prep, sp_gram2,
-                        Or.inl (valueMapRoute hnw h_node h_land.1 h_ind'), h_ol, h_tws2, h_kcol,
+                        Or.inl (valueMapRoute hnw h_node h_land.1 h_ind'), h_ol, h_tws2, h_kcol, (by rw [← h_kcol, h_pp, allowDirectives_update_simpleKey, h_sk.2, hcorr_prep.col_eq]; rfl),
                         -- ~~Item 93: the landed key belongs to a mapping
                         -- nested in a `[199] s-l+block-node` slot — no
                         -- compact alternative, so no frame twins it (the map
@@ -36430,7 +36442,7 @@ lemma entryKeyPack_of_dispatch
                 Or.inl (fun sp_v h_entry =>
                   (cont' sp_v (SCompactMapTail.cons w sp_mid sp_prep sp_v sp_v
                     h_ind' h_entry (SCompactMapTail.nil w sp_v))).close),
-                h_ol, h_tws2, h_kcol,
+                h_ol, h_tws2, h_kcol, (by rw [← h_kcol, h_pp, allowDirectives_update_simpleKey, h_sk.2, hcorr_prep.col_eq]; rfl),
                 -- Item 196: the value-line FACE still bottoms at one index —
                 -- `ExplValueLine sp_start nv` names it — so this lane answers
                 -- with the one-element chain rather than with a list it has no
@@ -36529,7 +36541,7 @@ lemma entryKeyPack_of_dispatch
                   | _, _ =>
                     Or.inl (rootMapRoute_or_refused (sc := sc) (s_prep := s_prep) (c := c) (Or.inr trivial)
                       h_land.2.1 h_stream_mid h_ind (fun e he => hRF _ (SBlankRun.of_indent h_ind) e he)))
-              exact Or.inl ⟨w, sp_prep, sp_gram2, h_route372, h_ol, h_tws2, h_kcol,
+              exact Or.inl ⟨w, sp_prep, sp_gram2, h_route372, h_ol, h_tws2, h_kcol, (by rw [← h_kcol, h_pp, allowDirectives_update_simpleKey, h_sk.2, hcorr_prep.col_eq]; rfl),
                 (if hw : w = 0 then Or.inl ⟨[], RegisterWitness.dispatchContent_markedCols h_dispatch ((h_dead (by rw [← hcorr_prep.col_eq]; have := SIndent_col h_ind; rw [h_land.2.1] at this; omega)).2.transport (by split <;> rfl) (by split <;> rfl)), fun _ h => absurd h List.not_mem_nil⟩ else Or.inr (PackAlt.step_content h_preprocess h_dispatch h_alt)),
                 Or.inl ⟨[FrameLevel.map w], fun _ h => (List.eq_of_mem_singleton h) ▸ Nat.le_refl _, Or.inr trivial,
                   ResumeFrames.one_of_route (rootMapRouteF_or_refused (sc := sc) (s_prep := s_prep) (c := c) (Or.inr trivial)
@@ -36560,7 +36572,7 @@ lemma entryKeyPack_of_dispatch
                 (hfree _ (by first | exact (sIndent_suffix h_ind).length_le | exact (sIndent_suffix h_ind').length_le))
             exact Or.inl ⟨w, sp_prep, sp_gram2,
               Or.inl (rootMapRoute_or_refused (sc := sc) (s_prep := s_prep) (c := c) (Or.inr trivial)
-                h_land.2.1 h_stream_mid h_ind (fun e he => hRF _ (SBlankRun.of_indent h_ind) e he)), h_ol, h_tws2, h_kcol,
+                h_land.2.1 h_stream_mid h_ind (fun e he => hRF _ (SBlankRun.of_indent h_ind) e he)), h_ol, h_tws2, h_kcol, (by rw [← h_kcol, h_pp, allowDirectives_update_simpleKey, h_sk.2, hcorr_prep.col_eq]; rfl),
               (if hw : w = 0 then Or.inl ⟨[], RegisterWitness.dispatchContent_markedCols h_dispatch ((h_dead (by rw [← hcorr_prep.col_eq]; have := SIndent_col h_ind; rw [h_land.2.1] at this; omega)).2.transport (by split <;> rfl) (by split <;> rfl)), fun _ h => absurd h List.not_mem_nil⟩ else Or.inr (PackAlt.step_content h_preprocess h_dispatch h_alt)),
               -- The fresh document's root level is the key's own, so the park
               -- made after its value resumes it (`ks = []`, nothing below).
@@ -36631,7 +36643,7 @@ lemma entryKeyPack_of_dispatch
             rw [h_cp.2.1] at this
             omega
           exact Or.inl ⟨n + 1 + w, sp_prep, sp_gram2,
-                        Or.inl (compactMapRoute h_cp.1 h_ind'), h_ol, h_tws2, h_kcol,
+                        Or.inl (compactMapRoute h_cp.1 h_ind'), h_ol, h_tws2, h_kcol, (by rw [← h_kcol, h_pp, allowDirectives_update_simpleKey, h_sk.2, hcorr_prep.col_eq]; rfl),
                         -- Item 93: the frame's value line, the entry and its
                         -- tail folded into the same `[195]` wrap the route
                         -- builds — this is `ImplicitKeyPack`'s twin's one
@@ -36912,7 +36924,7 @@ lemma entryPropsKeyPack_of_dispatch
           have := SIndent_col h_ind'
           rw [h_land.2.1] at this
           omega
-        exact Or.inl ⟨⟨w, valueMapRoute hnw h_node h_land.1 h_ind', h_kcol,
+        exact Or.inl ⟨⟨w, valueMapRoute hnw h_node h_land.1 h_ind', h_kcol, (by rw [← h_kcol, h_sk, allowDirectives_update_simpleKey, h_shape.2, hcorr_prep.col_eq]; rfl),
                       -- ~~Item 94: the landed run's key belongs to a mapping
                       -- nested in a `[199] s-l+block-node` slot — no compact
                       -- alternative, so no frame twins it (the props face of
@@ -37017,7 +37029,7 @@ lemma entryPropsKeyPack_of_dispatch
               fun sp_v h_entry =>
                 (cont' sp_v (SCompactMapTail.cons w sp_mid sp_prep sp_v sp_v
                   h_ind' h_entry (SCompactMapTail.nil w sp_v))).close,
-              h_kcol,
+              h_kcol, (by rw [← h_kcol, h_sk, allowDirectives_update_simpleKey, h_shape.2, hcorr_prep.col_eq]; rfl),
               -- Item 196: the one-element chain, as at the implicit twin.
                      -- Item 409: `[nv]` is not a domained chain — the resumed landing DECLINES.
               (Or.inr (PackAlt.step_content h_preprocess h_dispatch h_alt)),
@@ -37064,7 +37076,7 @@ lemma entryPropsKeyPack_of_dispatch
               h_node sp_mid (SBlockNode.emptyNode (n + 1) .blockIn sp_scan sp_mid h_land.1)
                 (hfree _ (by first | exact (sIndent_suffix h_ind).length_le | exact (sIndent_suffix h_ind').length_le))
             exact Or.inl ⟨⟨w, rootMapRoute_or_refused (sc := sc) (s_prep := s_prep) (c := c)
-                  (Or.inr trivial) h_land.2.1 h_stream_mid h_ind' (fun e he => hRF _ (SBlankRun.of_indent h_ind') e he), h_kcol,
+                  (Or.inr trivial) h_land.2.1 h_stream_mid h_ind' (fun e he => hRF _ (SBlankRun.of_indent h_ind') e he), h_kcol, (by rw [← h_kcol, h_sk, allowDirectives_update_simpleKey, h_shape.2, hcorr_prep.col_eq]; rfl),
                 (if hw : w = 0 then Or.inl ⟨[], RegisterWitness.dispatchContent_markedCols h_dispatch ((h_dead (by rw [← hcorr_prep.col_eq]; have := SIndent_col h_ind'; rw [h_land.2.1] at this; omega)).2.transport (by split <;> rfl) (by split <;> rfl)), fun _ h => absurd h List.not_mem_nil⟩ else Or.inr (PackAlt.step_content h_preprocess h_dispatch h_alt)),
                 Or.inl ⟨[FrameLevel.map w], fun _ h => (List.eq_of_mem_singleton h) ▸ Nat.le_refl _, Or.inr trivial,
                   ResumeFrames.one_of_route (rootMapRouteF_or_refused (sc := sc) (s_prep := s_prep) (c := c) (Or.inr trivial)
@@ -37090,7 +37102,7 @@ lemma entryPropsKeyPack_of_dispatch
             h_node sp_mid (SBlockNode.emptyNode (n + 1) .blockIn sp_scan sp_mid h_land.1)
                 (hfree _ (by first | exact (sIndent_suffix h_ind).length_le | exact (sIndent_suffix h_ind').length_le))
           exact Or.inl ⟨⟨w, rootMapRoute_or_refused (sc := sc) (s_prep := s_prep) (c := c)
-                (Or.inr trivial) h_land.2.1 h_stream_mid h_ind' (fun e he => hRF _ (SBlankRun.of_indent h_ind') e he), h_kcol,
+                (Or.inr trivial) h_land.2.1 h_stream_mid h_ind' (fun e he => hRF _ (SBlankRun.of_indent h_ind') e he), h_kcol, (by rw [← h_kcol, h_sk, allowDirectives_update_simpleKey, h_shape.2, hcorr_prep.col_eq]; rfl),
               (if hw : w = 0 then Or.inl ⟨[], RegisterWitness.dispatchContent_markedCols h_dispatch ((h_dead (by rw [← hcorr_prep.col_eq]; have := SIndent_col h_ind'; rw [h_land.2.1] at this; omega)).2.transport (by split <;> rfl) (by split <;> rfl)), fun _ h => absurd h List.not_mem_nil⟩ else Or.inr (PackAlt.step_content h_preprocess h_dispatch h_alt)),
               Or.inl ⟨[FrameLevel.map w], fun _ h => (List.eq_of_mem_singleton h) ▸ Nat.le_refl _, Or.inr trivial,
                 ResumeFrames.one_of_route (rootMapRouteF_or_refused (sc := sc) (s_prep := s_prep) (c := c) (Or.inr trivial)
@@ -37148,7 +37160,7 @@ lemma entryPropsKeyPack_of_dispatch
           have := SIndent_col h_ind'
           rw [h_cp.2.1] at this
           omega
-        exact Or.inl ⟨⟨n + 1 + w, compactMapRoute h_cp.1 h_ind', h_kcol,
+        exact Or.inl ⟨⟨n + 1 + w, compactMapRoute h_cp.1 h_ind', h_kcol, (by rw [← h_kcol, h_sk, allowDirectives_update_simpleKey, h_shape.2, hcorr_prep.col_eq]; rfl),
                       -- Item 94: the frame's value line — the props-headed
                       -- entry and its tail folded into the same `[195]` wrap
                       -- the route builds, exactly item 93's term
@@ -37398,7 +37410,7 @@ lemma content_dispatch_routed
           omega
         -- Item 41: the coordinates are spent HERE, into the entry's route,
         -- rather than carried to a consumer that could only spend them one way.
-        refine Or.inl ⟨⟨k, h_route_k, h_kcol,
+        refine Or.inl ⟨⟨k, h_route_k, h_kcol, (by rw [← h_kcol, h_sk, allowDirectives_update_simpleKey, h_sk_pos, hcorr_prep.col_eq]; rfl),
           -- Item 94: the run heads a landed key, and no `?` fits to its
           -- left on either branch, so no value line twins the route.
           (if hk : k = 0 then Or.inl ⟨[], RegisterWitness.dispatchContent_markedCols h_dispatch ((h_dead (by rw [← hcorr_prep.col_eq]; have := SIndent_col h_ind; rw [hcol0] at this; omega)).2.transport (by split <;> rfl) (by split <;> rfl)), fun _ h => absurd h List.not_mem_nil⟩ else Classical.byCases (fun hr : ExplicitValueRefused s_prep => have h0 := h_nomark hr; Or.inl ⟨[], RegisterWitness.dispatchContent_markedCols h_dispatch (h0.transport (by split <;> rfl) (by split <;> rfl)), fun _ h => absurd h List.not_mem_nil⟩) (fun _ => Or.inr (PackAlt.step_dispatch h_dispatch h_alt))), h_resF.imp_right (fun _ => trivial), h_resFV⟩, h_props, ?_,
@@ -37679,7 +37691,7 @@ lemma content_dispatch_routed
                               { s_prep with allowDirectives := false, documentEverStarted := true }
                             else s_prep).indents = s_prep.indents from by split <;> rfl])
                         (by rw [h_pp, allowDirectives_update_simpleKey]) h_seq),
-                      h_ol, h_tws2, h_kcol_of h_pp, (if hk : k = 0 then Or.inl ⟨[], RegisterWitness.dispatchContent_markedCols h_dispatch ((h_dead (by rw [← hcorr_prep.col_eq]; have := SIndent_col h_ind; rw [hcol0] at this; omega)).2.transport (by split <;> rfl) (by split <;> rfl)), fun _ h => absurd h List.not_mem_nil⟩ else Classical.byCases (fun hr : ExplicitValueRefused s_prep => have h0 := h_nomark hr; Or.inl ⟨[], RegisterWitness.dispatchContent_markedCols h_dispatch (h0.transport (by split <;> rfl) (by split <;> rfl)), fun _ h => absurd h List.not_mem_nil⟩) (fun _ => Or.inr (PackAlt.step_dispatch h_dispatch h_alt))),
+                      h_ol, h_tws2, h_kcol_of h_pp, (by rw [← h_kcol_of h_pp, h_pp, allowDirectives_update_simpleKey, h_sk_pos, hcorr_prep.col_eq]; rfl), (if hk : k = 0 then Or.inl ⟨[], RegisterWitness.dispatchContent_markedCols h_dispatch ((h_dead (by rw [← hcorr_prep.col_eq]; have := SIndent_col h_ind; rw [hcol0] at this; omega)).2.transport (by split <;> rfl) (by split <;> rfl)), fun _ h => absurd h List.not_mem_nil⟩ else Classical.byCases (fun hr : ExplicitValueRefused s_prep => have h0 := h_nomark hr; Or.inl ⟨[], RegisterWitness.dispatchContent_markedCols h_dispatch (h0.transport (by split <;> rfl) (by split <;> rfl)), fun _ h => absurd h List.not_mem_nil⟩) (fun _ => Or.inr (PackAlt.step_dispatch h_dispatch h_alt))),
                       h_resF.imp_right (fun _ => trivial), h_resFV, h_resQ⟩
       -- Item 109: the RESUMING context first.  It is the honest reading where
       -- it exists, and it exists exactly when the park that closed here kept
@@ -41300,10 +41312,10 @@ lemma accum_content_pending (sc : ScannerState) [hComplete : StreamContinuation.
                        rw [dispatchContent_docStartLine h_dispatch]
                        split <;> exact h_d
                    | inl hpk =>
-                     obtain ⟨⟨k, h_route_k, h_kcol, h_kslot_pk, h_resF_pk, h_resFV_pk⟩,
+                     obtain ⟨⟨k, h_route_k, h_kcol, h_saved_col, h_kslot_pk, h_resF_pk, h_resFV_pk⟩,
                        _h_props_old, h_sk_line, h_poss_old⟩ := hpk
                      refine Or.inl ⟨⟨k, (by dfm h_dfb h_route_k),
-                         h_kcol_ext h_kcol (dispatchContent_anchor_simpleKey h_dispatch).1,
+                         h_kcol_ext h_kcol (dispatchContent_anchor_simpleKey h_dispatch).1, h_saved_col,
                          -- Items 94/111: the run grows, the entry does not move
                          -- — all three twins ride.
                          (h_kslot_pk.imp (fun ⟨ns, hdom, routes⟩ => ⟨ns, MarkedColsIn.step_content h_preprocess h_dispatch hdom, (by dfm h_dfb routes)⟩) (PackAlt.step_content h_preprocess h_dispatch)),
@@ -41450,10 +41462,10 @@ lemma accum_content_pending (sc : ScannerState) [hComplete : StreamContinuation.
                          rw [dispatchContent_docStartLine h_dispatch]
                          split <;> exact h_d
                      | inl hpk =>
-                       obtain ⟨⟨k, h_route_k, h_kcol, h_kslot_pk, h_resF_pk, h_resFV_pk⟩,
+                       obtain ⟨⟨k, h_route_k, h_kcol, h_saved_col, h_kslot_pk, h_resF_pk, h_resFV_pk⟩,
                          _h_props_old, h_sk_line, h_poss_old⟩ := hpk
                        refine Or.inl ⟨⟨k, (by dfm h_dfb h_route_k),
-                           h_kcol_ext h_kcol (dispatchContent_tag_simpleKey h_dispatch).1,
+                           h_kcol_ext h_kcol (dispatchContent_tag_simpleKey h_dispatch).1, h_saved_col,
                            -- Items 94/111: as at the `&` transport above.
                            (h_kslot_pk.imp (fun ⟨ns, hdom, routes⟩ => ⟨ns, MarkedColsIn.step_content h_preprocess h_dispatch hdom, (by dfm h_dfb routes)⟩) (PackAlt.step_content h_preprocess h_dispatch)),
                            -- Item 148: the cover rides the property transport too.
@@ -41625,7 +41637,7 @@ lemma accum_content_pending (sc : ScannerState) [hComplete : StreamContinuation.
                   rw [dispatchContent_docStartLine h_dispatch]
                   split <;> exact h_d
               | inl hpk =>
-                obtain ⟨⟨k, h_route_k, h_kcol, h_kslot_pk, h_resF_pk, h_resFV_pk⟩,
+                obtain ⟨⟨k, h_route_k, h_kcol, h_saved_col, h_kslot_pk, h_resF_pk, h_resFV_pk⟩,
                   h_props_bk, h_sk_line, h_poss_old⟩ := hpk
                 -- Item 79: the same inherit, at the CONTENT step — so the head
                 -- the pack completes carries the run's own column rather than
@@ -41672,7 +41684,7 @@ lemma accum_content_pending (sc : ScannerState) [hComplete : StreamContinuation.
                         (SFlowNode.propsContent 0 .blockKey sp_p sp_scan sp_prep sp_scan'
                           h_props_bk h_sep_bk
                           (SFlowContent.doubleQ 0 .blockKey sp_prep sp_scan' h_dq)),
-                      GStar.nil _, h_kcol_of h_pp, (h_kslot_pk.imp (fun ⟨ns, hdom, routes⟩ => ⟨ns, MarkedColsIn.step_content h_preprocess h_dispatch hdom, (by dfm h_dfb routes)⟩) (PackAlt.step_content h_preprocess h_dispatch)),
+                      GStar.nil _, h_kcol_of h_pp, h_saved_col, (h_kslot_pk.imp (fun ⟨ns, hdom, routes⟩ => ⟨ns, MarkedColsIn.step_content h_preprocess h_dispatch hdom, (by dfm h_dfb routes)⟩) (PackAlt.step_content h_preprocess h_dispatch)),
                       -- Item 148: the cover rides the property transport too.
                       (h_resF_pk.imp (fun ⟨ks, h_lt, h_cov, r⟩ => ⟨ks, h_lt,
                         h_cov.imp (fun ⟨lo, hb, hc⟩ =>
@@ -41694,7 +41706,7 @@ lemma accum_content_pending (sc : ScannerState) [hComplete : StreamContinuation.
                           (SFlowNode.propsContent 0 .blockKey sp_p sp_scan sp_prep sp_scan'
                             h_props_bk h_sep_bk
                             (SFlowContent.singleQ 0 .blockKey sp_prep sp_scan' h_sq)),
-                        GStar.nil _, h_kcol_of h_pp, (h_kslot_pk.imp (fun ⟨ns, hdom, routes⟩ => ⟨ns, MarkedColsIn.step_content h_preprocess h_dispatch hdom, (by dfm h_dfb routes)⟩) (PackAlt.step_content h_preprocess h_dispatch)),
+                        GStar.nil _, h_kcol_of h_pp, h_saved_col, (h_kslot_pk.imp (fun ⟨ns, hdom, routes⟩ => ⟨ns, MarkedColsIn.step_content h_preprocess h_dispatch hdom, (by dfm h_dfb routes)⟩) (PackAlt.step_content h_preprocess h_dispatch)),
                         -- Item 148: the cover rides the property transport too.
                         (h_resF_pk.imp (fun ⟨ks, h_lt, h_cov, r⟩ => ⟨ks, h_lt,
                           h_cov.imp (fun ⟨lo, hb, hc⟩ =>
@@ -41716,7 +41728,7 @@ lemma accum_content_pending (sc : ScannerState) [hComplete : StreamContinuation.
                           (SFlowNode.propsContent 0 .blockKey sp_p sp_scan sp_prep sp_gram2
                             h_props_bk h_sep_bk
                             (SFlowContent.plain 0 .blockKey sp_prep sp_gram2 h_ol)),
-                        h_tws2, h_kcol_of (by rw [h_sk_pres]), (h_kslot_pk.imp (fun ⟨ns, hdom, routes⟩ => ⟨ns, MarkedColsIn.step_content h_preprocess h_dispatch hdom, (by dfm h_dfb routes)⟩) (PackAlt.step_content h_preprocess h_dispatch)),
+                        h_tws2, h_kcol_of (by rw [h_sk_pres]), h_saved_col, (h_kslot_pk.imp (fun ⟨ns, hdom, routes⟩ => ⟨ns, MarkedColsIn.step_content h_preprocess h_dispatch hdom, (by dfm h_dfb routes)⟩) (PackAlt.step_content h_preprocess h_dispatch)),
                         -- Item 148: the cover rides the property transport too.
                         (h_resF_pk.imp (fun ⟨ks, h_lt, h_cov, r⟩ => ⟨ks, h_lt,
                           h_cov.imp (fun ⟨lo, hb, hc⟩ =>
