@@ -1,58 +1,13 @@
 import L4YAML.Proofs.Production.StructureProduction
 import L4YAML.Proofs.Scanner.ScanStrictCoupling
 import L4YAML.Proofs.Scanner.PendingKeySound
-import L4YAML.Proofs.Scanner.ScalarWalkColFloor
+import L4YAML.Proofs.Scanner.ColFloor
 
 open L4YAML L4YAML.Scanner L4YAML.CharPredicates L4YAML.Surface
 open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.StructureProduction
-open L4YAML.Proofs.ScanStrictCoupling L4YAML.Proofs.ScalarWalkColFloor
+open L4YAML.Proofs.ScanStrictCoupling
 open L4YAML.Proofs.ScannerCorrectness
 namespace DirectiveBoundary
-/- Adapted from ColFloor.lean. Its later comment-stop lemma still assumes
-   that every comment ends at a line break or EOF. -/
-private lemma skipToContentWs_id_of_content {s : ScannerState} {c : Char} (hpk : s.peek? = some c)
-    (hws : isWhiteSpaceBool c = false) : skipToContentWs s = .ok s := by
-  have hss : skipSpaces s = s := by
-    unfold skipSpaces skipSpacesLoop
-    split
-    · rfl
-    · rw [hpk]
-      split
-      · rename_i h
-        have hc : c = ' ' := Option.some.inj h
-        subst hc; simp [isWhiteSpaceBool, isSpaceBool] at hws
-      · rfl
-  have hsw : skipWhitespace s = s := skipWhitespace_eq_of_not_ws hpk hws
-  unfold skipToContentWs
-  split
-  · dsimp only
-    rw [hss, hsw]
-    split
-    · rw [hpk]
-      split
-      · rename_i h
-        have hc : c = '\t' := Option.some.inj h
-        subst hc; simp [isWhiteSpaceBool, isTabBool] at hws
-      · rfl
-    · rfl
-  · rw [hsw]
-
-/-- (L3) `skipToContent` is the identity on a state whose cursor stands on content. -/
-private lemma skipToContent_id_of_content {s t : ScannerState} {c : Char} (h : skipToContent s = .ok t)
-    (hpk : s.peek? = some c) (hws : isWhiteSpaceBool c = false) (hcm : isCommentBool c = false)
-    (hbr : isLineBreakBool c = false) : t = s := by
-  have hcm' : skipToContentComment s = s := by
-    unfold skipToContentComment
-    rw [hpk]
-    split
-    · rename_i h
-      have hc : c = '#' := Option.some.inj h
-      subst hc; simp [isCommentBool] at hcm
-    · rfl
-  unfold skipToContent skipToContentLoop at h
-  simp only [skipToContentWs_id_of_content hpk hws, hcm', hpk, hbr, Bool.false_eq_true,
-    ite_false] at h
-  exact (Except.ok.inj h).symm
 private lemma fixedPeek {s u : ScannerState} {c d : Char}
     (pk : s.peek? = some c) (bad : isNbCharBool c = false) (br : isLineBreakBool c = false)
     (ok : scanNextToken_preprocess s = .ok (some (u,d))) : d = c := by
@@ -68,7 +23,7 @@ private lemma fixedPeek {s u : ScannerState} {c d : Char}
   split at ok
   · cases ok
   rename_i t skip
-  have et := skipToContent_id_of_content skip pk ws cm br
+  have et := L4YAML.Proofs.ColFloor.skipToContent_id_of_content skip pk ws cm br
   subst t
   split at ok
   · cases ok

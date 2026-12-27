@@ -111,3 +111,19 @@ theorem acceptedComments {s w : ScannerState} {t : Option ScannerState} {sp : Su
 
 #print axioms acceptedComments
 end CommentLanding
+
+namespace CommentLanding
+/-- Preprocessing alone cannot certify that a landing is valid. On a real
+    initial cursor the comment stops at U+0001. Dispatch then rejects it. -/
+def stopExample : Bool :=
+  let s := (ScannerState.mk' "#\x01").emit .streamStart
+  match scanNextToken_preprocess s, scanNextToken s with
+  | .ok (some (u, c)), .error (.unexpectedChar d _ _) =>
+    c == '\x01' && d == c && u.offset == 1 && !isNbCharBool c
+  | _, _ => false
+
+set_option maxRecDepth 5000 in
+set_option maxHeartbeats 1000000 in
+theorem preprocessAloneInsufficient : stopExample = true := by decide +kernel
+#print axioms preprocessAloneInsufficient
+end CommentLanding
