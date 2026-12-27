@@ -138,10 +138,10 @@ jobs:
               simp [List.takeWhile, hx, hn]
           #print axioms full_iff
 
-          def scoped (s : ScannerState) :=
+          def keyFull (s : ScannerState) :=
             fullB (s.tokens.toList.reverse.takeWhile (keep s.simpleKey.pos.offset)).reverse
           example : ∀ i ∈ [in1, in2, crossed1, crossed2], ∀ n ∈ [5,6],
-              scoped (stateAt i n) = own i n := by native_decide
+              keyFull (stateAt i n) = own i n := by native_decide
           end LocalRun
           EOF
           lake -d suite env lean -DautoImplicit=false Crossed.lean
