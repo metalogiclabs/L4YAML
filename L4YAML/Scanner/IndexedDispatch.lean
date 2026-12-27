@@ -137,7 +137,7 @@ def skipToEndOfLineLoopIx {input : String} (c : IxCursor input) :
   | fuel + 1 =>
     match c.peek? with
     | some ch =>
-      if isLineBreakBool ch then c else skipToEndOfLineLoopIx c.advance fuel
+      if !isNbCharBool ch then c else skipToEndOfLineLoopIx c.advance fuel
     | none => c
 
 /-- Skip to end of line (fuel wrapper), mirroring `skipToEndOfLine`. -/
@@ -1087,6 +1087,10 @@ def scanTagDirectiveIx {input : String} (s : ScannerStateIx input)
   let tagPrefix := r2.1
   let cAfterPrefix := r2.2
   -- [39] ns-uri-char (twin of `scanTagDirective`)
+  -- [88], [93-95] require separation and a nonempty local or global prefix.
+  if cAfterWS2.pos.offset == cAfterHandle.pos.offset ||
+      !(tagPrefix.toList.head?.any fun c => c == '!' || isTagCharBool c) then
+    throw (.directiveTrailingContent cAfterWS2.pos.line cAfterWS2.pos.col)
   if !uriEscapesOk tagPrefix.toList then
     throw (.malformedUriEscape cAfterWS2.pos.line cAfterWS2.pos.col)
   let colBeforeWs := cAfterPrefix.pos.col

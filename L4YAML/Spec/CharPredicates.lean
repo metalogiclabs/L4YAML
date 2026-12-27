@@ -811,6 +811,11 @@ def isPrintableBool (c : Char) : Bool := decide (isPrintableProp c)
 lemma isPrintable_iff (c : Char) : isPrintableBool c = true ↔ isPrintableProp c := by
   simp [isPrintableBool, decide_eq_true_eq]
 
+/-- YAML 1.2.2 [27]. Comments and reserved directive parameters use this
+    set even though their contents do not enter the representation graph. -/
+def isNbCharBool (c : Char) : Bool :=
+  !isLineBreakBool c && isPrintableBool c && c != '\uFEFF'
+
 /-! ## JSON Characters
 
 YAML 1.2.2: [2] nb-json (§5.1, https://yaml.org/spec/1.2.2/#51-character-set)

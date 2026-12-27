@@ -171,8 +171,8 @@ def sDirective : R := fun s =>
                | _ => false)
             if okRun then
               let uc : Char → Bool := fun c => decide (isUriCharProp c)
-              ((gstar sWhite s₂).filter (gnot sWhite)).flatMap fun s₃ =>
-                ((gstar (gchar uc) s₃).filter (gnot (gchar uc))).flatMap fun s₄ =>
+              ((gplus sWhite s₂).filter (fun p => gnot sWhite p && gnot (gchar isFlowIndicatorBool) p)).flatMap fun s₃ =>
+                ((gplus (gchar uc) s₃).filter (gnot (gchar uc))).flatMap fun s₄ =>
                   if uriEscapesOk (span s₃ s₄) then sSLComments s₄ else []
             else []
       else []

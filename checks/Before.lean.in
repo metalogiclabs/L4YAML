@@ -1,0 +1,29 @@
+import L4YAML.Proofs.Serialization.TraceOf.Document
+open L4YAML L4YAML.CharPredicates L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf
+namespace LooseComment
+
+private lemma body (cs : List Char) (col : Nat) (ok : ∀ c ∈ cs, ¬ isLineBreakProp c) :
+    GStar SCommentChar ⟨cs,col⟩ ⟨[],col + cs.length⟩ := by
+  induction cs generalizing col with
+  | nil => exact .nil _
+  | cons c cs ih =>
+    rw [List.length_cons, show col + (cs.length+1) = col + 1 + cs.length by omega]
+    exact .cons _ _ _ (.mk _ _ _ (ok c (by simp))) (ih _ fun d h => ok d (by simp [h]))
+
+theorem loose (cs : List Char) (h : ∀ c ∈ cs, ¬ isLineBreakProp c) :
+    TraceOf (String.ofList ('#' :: cs)) [] := by
+  unfold TraceOf
+  rw [String.toList_ofList]
+  exact ⟨_, .single _ _ _ _ [] [] (.comments _ _ (.cons _ _ _
+    (.mk _ _ _ _ (.startOfLine _) (.some _ _ (.mk _ _ _ (body cs 1 h))) (.eof _))
+    (.nil _))) (.none _) (.nil _)⟩
+
+theorem witness :
+    TraceOf "#\x01" [] ∧ ¬ isNbChar '\x01' := by
+  constructor
+  · exact loose ['\x01'] (by simp [isLineBreakProp, isLineFeedProp, isCarriageReturnProp])
+  · unfold isNbChar isPrintableProp isLineBreakProp isLineFeedProp isCarriageReturnProp
+    decide +kernel
+#print axioms loose
+#print axioms witness
+end LooseComment

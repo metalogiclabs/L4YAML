@@ -231,6 +231,10 @@ def scanTagDirective (s : ScannerState) (s_after_ws : ScannerState) (startPos : 
   let tagPrefix := result2.1
   let s_after_prefix := result2.2
   -- [39] ns-uri-char: a `%` in the prefix opens `"%" ns-hex-digit ns-hex-digit`.
+  -- [88], [93-95] require separation and a nonempty local or global prefix.
+  if s_after_ws2.offset == s_after_handle.offset ||
+      !(tagPrefix.toList.head?.any fun c => c == '!' || isTagCharBool c) then
+    throw (.directiveTrailingContent s_after_ws2.line s_after_ws2.col)
   if !uriEscapesOk tagPrefix.toList then
     throw (.malformedUriEscape s_after_ws2.line s_after_ws2.col)
   -- Validate trailing content (match scanYamlDirective behavior)

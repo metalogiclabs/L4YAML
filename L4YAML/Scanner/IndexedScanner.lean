@@ -130,9 +130,7 @@ Comment scanning is split into two halves:
 - `skipCommentTextLoop` (here) — consume the body of a comment
   starting from *after* the `'#'`. The body is `nb-char*`
   ([27] `nb-char ::= c-printable - b-char - c-byte-order-mark`):
-  every non-line-break, non-EOF character, with no inner
-  validation of `c-printable` (that's a separate spec check, not
-  scanning state).
+  Leave forbidden characters at the cursor for the scanner to reject.
 
 - `skipToContent` (Layer D, below) — composite that consumes
   whitespace, a `'#'`-introduced comment if present, the line
@@ -141,7 +139,7 @@ Comment scanning is split into two halves:
 `skipCommentText` is its own loop because:
 
 1. Its termination condition is *different* from `skipWhitespace`
-   (stops at LF/CR, not at non-whitespace).
+   (stops at LF, CR or a forbidden character).
 2. It does not produce a count — the comment text characters
    themselves are uninteresting for indent tracking (comments
    never establish indent).
@@ -149,7 +147,7 @@ Comment scanning is split into two halves:
    (the legacy scanner has a side-channel `comments` array); the
    capture is bolted onto `skipCommentTextLoop` then. -/
 
-/-- Inner loop: consume characters until a line break (or EOF).
+/-- Inner loop: consume characters while [27] holds.
     Structurally recursive on `fuel`. -/
 def skipCommentTextLoop {input : String} (c : IxCursor input) :
     Nat → IxCursor input
@@ -159,10 +157,10 @@ def skipCommentTextLoop {input : String} (c : IxCursor input) :
     else
       match c.peek? with
       | none    => c
-      | some _  => skipCommentTextLoop c.advance fuel
+      | some ch => if isNbCharBool ch then skipCommentTextLoop c.advance fuel else c
 
 /-- Consume a comment body (`nb-char*`), stopping at the first
-    line-break character or end-of-input. The leading `'#'` must
+    line break, forbidden character or end-of-input. The leading `'#'` must
     already have been consumed by the caller (Layer D / dispatch). -/
 @[inline] def skipCommentText {input : String} (c : IxCursor input) : IxCursor input :=
   skipCommentTextLoop c input.utf8ByteSize
@@ -179,10 +177,10 @@ def collectCommentTextLoop {input : String} (c : IxCursor input) (text : String)
     else
       match c.peek? with
       | none    => (text, c)
-      | some ch => collectCommentTextLoop c.advance (text.push ch) fuel
+      | some ch => if isNbCharBool ch then collectCommentTextLoop c.advance (text.push ch) fuel else (text, c)
 
 /-- Collect a comment body (`nb-char*`) starting after the `'#'`. Returns
-    the text plus the cursor at the terminating line-break (or EOF). -/
+    the text plus the cursor at the first non-body character (or EOF). -/
 @[inline] def collectCommentText {input : String} (c : IxCursor input) :
     String × IxCursor input :=
   collectCommentTextLoop c "" input.utf8ByteSize

@@ -152,11 +152,11 @@ def skipToEndOfLineLoop (s : ScannerState) (fuel : Nat) : ScannerState :=
   | 0 => s
   | fuel' + 1 =>
     match s.peek? with
-    | some c => if isLineBreakBool c then s else skipToEndOfLineLoop s.advance fuel'
+    | some c => if !isNbCharBool c then s else skipToEndOfLineLoop s.advance fuel'
     | none => s
 termination_by fuel
 
-/-- Skip to the end of the current line (stop before line break).
+/-- Skip to the end of the current line (stop before a line break or forbidden character).
     Implements `nb-char*` lookahead used by `%YAML` / `%TAG` directive
     trailing-content handling (§6.8). -/
 @[yaml_spec "5.4" 27 "nb-char"]
@@ -239,7 +239,7 @@ def skipToContentWs (s : ScannerState) : Except ScanError ScannerState :=
   else
     .ok (skipWhitespace s)
 
-/-- Helper: collect comment text characters until end-of-line or EOF.
+/-- Helper: collect the longest run of [27] characters.
 
     Structurally recursive on `fuel`.  Advances the scanner past each
     collected character while accumulating the text string. -/
@@ -250,7 +250,7 @@ def collectCommentTextLoop (s : ScannerState) (text : String) (fuel : Nat) : Str
   | 0 => (text, s)
   | fuel' + 1 =>
     match s.peek? with
-    | some c => if isLineBreakBool c then (text, s)
+    | some c => if !isNbCharBool c then (text, s)
                 else collectCommentTextLoop s.advance (text.push c) fuel'
     | none => (text, s)
 termination_by fuel

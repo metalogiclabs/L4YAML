@@ -65,26 +65,28 @@ lemma skipCommentTextLoop_offset_monotonic {input : String} (c : IxCursor input)
     · exact Nat.le_refl _
     · split
       · exact Nat.le_refl _
-      · exact Nat.le_trans (IxCursor.advance_offset_monotonic c) (ih c.advance)
+      · split
+        · exact Nat.le_trans (IxCursor.advance_offset_monotonic c) (ih c.advance)
+        · exact Nat.le_refl _
 
 lemma skipCommentText_offset_monotonic {input : String} (c : IxCursor input) :
     c.pos.offset ≤ (skipCommentText c).pos.offset :=
   skipCommentTextLoop_offset_monotonic c _
 
-/-- `skipCommentText` consumes until either (a) the cursor reaches
-    a line-break character or (b) end-of-input. The fuel bound
+/-- A comment stops at a line break, EOF, or a forbidden character. The fuel bound
     matches `skipWhitespaceLoop_terminates` — each advancing
     iteration strictly increases the byte offset. -/
 lemma skipCommentTextLoop_terminates {input : String} (c : IxCursor input)
     (fuel : Nat) (hFuel : input.utf8ByteSize - c.pos.offset ≤ fuel) :
     peekIsLineBreak (skipCommentTextLoop c fuel) = true ∨
-        (skipCommentTextLoop c fuel).peek? = none := by
+        (skipCommentTextLoop c fuel).peek? = none ∨
+        ∃ ch, (skipCommentTextLoop c fuel).peek? = some ch ∧ isNbCharBool ch ≠ true := by
   induction fuel generalizing c with
   | zero =>
     have hLe : input.utf8ByteSize ≤ c.pos.offset := by omega
     have hpe : c.peek? = none := (IxCursor.peek?_eq_none_iff c).mpr hLe
     unfold skipCommentTextLoop
-    exact Or.inr hpe
+    exact Or.inr (Or.inl hpe)
   | succ fuel ih =>
     unfold skipCommentTextLoop
     split
@@ -92,7 +94,7 @@ lemma skipCommentTextLoop_terminates {input : String} (c : IxCursor input)
       exact Or.inl hLB
     · split
       · rename_i hpe
-        exact Or.inr hpe
+        exact Or.inr (Or.inl hpe)
       · rename_i ch hpe
         -- ch is the current character; we advance and recurse.
         have hMore : c.pos.offset < input.utf8ByteSize := by
@@ -106,10 +108,13 @@ lemma skipCommentTextLoop_terminates {input : String} (c : IxCursor input)
         have hAdv : c.pos.offset < c.advance.pos.offset :=
           IxCursor.advance_offset_lt_of_hasMore c hMore
         have hFuel' : input.utf8ByteSize - c.advance.pos.offset ≤ fuel := by omega
-        exact ih c.advance hFuel'
+        split
+        · exact ih c.advance hFuel'
+        · exact Or.inr (Or.inr ⟨ch, hpe, by assumption⟩)
 
 lemma skipCommentText_terminates {input : String} (c : IxCursor input) :
-    peekIsLineBreak (skipCommentText c) = true ∨ (skipCommentText c).peek? = none := by
+    peekIsLineBreak (skipCommentText c) = true ∨ (skipCommentText c).peek? = none ∨
+      ∃ ch, (skipCommentText c).peek? = some ch ∧ isNbCharBool ch ≠ true := by
   unfold skipCommentText
   exact skipCommentTextLoop_terminates c _ (Nat.sub_le _ _)
 
