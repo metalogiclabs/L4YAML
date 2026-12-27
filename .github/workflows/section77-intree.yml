@@ -65,6 +65,20 @@ jobs:
           grep -F 'Direct proof matched all 3 axiom dependencies' proof.log
           if grep -E 'declaration uses .sorry.' proof.log; then exit 1; fi
           git diff --exit-code
+      - uses: actions/checkout@v4
+        with:
+          repository: yaml/yaml-test-suite
+          ref: 6ad3d2c62885d82fc349026c136ef560838fdf3d
+          path: reference
+          persist-credentials: false
+      - name: Qualify production 84 and the guarded Section 7.7 refinement
+        run: |
+          set -euo pipefail
+          lake build +L4YAML.Parser.IndexedComposition
+          find reference -type f -name in.yaml | sort > fixtures.txt
+          lake env lean -DautoImplicit=false --run checks/DirectiveName.lean fixtures.txt | tee directive-name.log
+          grep -Fx "'L4YAML.DirectiveName.parse_iff_grammar' depends on axioms: [propext, Classical.choice, Quot.sound]" directive-name.log
+          grep -Fx 'fixtures=402 directive cases=120 deletions=5' directive-name.log
       - name: Check the scanner tally
         run: lake build Tests.Guards.Proofs.NarrowingWorthCensus
   paired:
