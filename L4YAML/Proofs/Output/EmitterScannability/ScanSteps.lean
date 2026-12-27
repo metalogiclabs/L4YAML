@@ -1988,6 +1988,7 @@ lemma scanValueValidate_ok_of_flow_allTokensOnLine (s : ScannerState)
     (h_ek : s.explicitKeyLine = none)
     (h_entry : SavedKeyAtEntryBoundary s)
     (h_end : EndLineOnLine s)
+    (h_span : s.simpleKey.possible → s.isInFlowSequence → s.col ≤ s.simpleKey.pos.col + 1024)
     (h_glued : flowGluedCollectionValue s = false) :
     scanValueValidate s = .ok () := by
   unfold scanValueValidate EndLineOnLine SavedKeyAtEntryBoundary at *
@@ -1996,10 +1997,14 @@ lemma scanValueValidate_ok_of_flow_allTokensOnLine (s : ScannerState)
     simp only [h_glued, h_flow, Bool.false_and, Bool.not_true, Bool.and_false,
                ite_false, h_ek, reduceCtorEq]; rfl
   · -- possible = true: endLine = line from h_end
+    have spanCheck : (s.isInFlowSequence && decide (s.col > s.simpleKey.pos.col + 1024)) = false := by
+      cases hseq : s.isInFlowSequence with
+      | false => rfl
+      | true => simp [Nat.not_lt.mpr (h_span h_poss hseq)]
     have ⟨_, h_el⟩ := h_end h_poss
     -- Checks 1,3: !inFlow = false.  Check 2: the key's line = line.  Check 5: ek = none.
     simp only [h_glued, h_flow, h_el, h_ek, Bool.not_true, Bool.and_false, Bool.false_and,
-               Bool.true_and, bne_self_eq_false, ite_false, reduceCtorEq]
+               Bool.true_and, bne_self_eq_false, ite_false, reduceCtorEq, Bool.false_or, Option.isNone_none, Bool.and_true, spanCheck]
     -- Check 4: possible && inFlow && tokenIndex > 0 && slot below is `.value`
     by_cases h_ti : s.simpleKey.tokenIndex > 0
     · simp only [show (decide (s.simpleKey.tokenIndex > 0)) = true from decide_eq_true h_ti]

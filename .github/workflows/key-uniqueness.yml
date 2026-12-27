@@ -25,13 +25,18 @@ jobs:
       - name: Check the regenerated trace grammar and both scanners
         run: |
           set -euo pipefail
-          git apply --check checks/unique.patch
-          git apply checks/unique.patch
           lake build L4YAML.Output.Dump L4YAML.Output.Emitter L4YAML.Proofs.Serialization.TraceOf.UniqueDoc L4YAML.Output.EventsIx Tests.SuiteRunner.Meta
           lake exe scripts-gen-traceof --check
-          lake env lean Tests/BoundedKey.lean | tee bounded.log
-          if grep -E "sorryAx|declaration uses .sorry.|native_decide" bounded.log; then exit 1; fi
-          grep -F "ImplicitKeyAudit.wholeLanguage" bounded.log
+          for module in BoundedKey Guard SpanNecessity; do
+            lake env lean -DautoImplicit=false "Tests/$module.lean" | tee "$module.log"
+          done
+          cat BoundedKey.log Guard.log SpanNecessity.log > proof.log
+          if grep -E "sorryAx|declaration uses .sorry.|native_decide" proof.log; then exit 1; fi
+          for thm in wholeLanguage streamBound legacyGuard indexedGuard aligned flowValidation missingPremise; do
+            grep -Fx "'ImplicitKeyAudit.$thm' depends on axioms: [propext, Classical.choice, Quot.sound]" proof.log
+          done
+          lake env lean --run Tests/Scope.lean | tee scope.log
+          test "$(wc -l < scope.log)" -eq 105
           lake env lean --run Tests/SourceParity.lean yaml-test-suite/src reference
           lake env lean --run Tests/KeySpan.lean fixed
           lake env lean -o .lake/build/lib/lean/Tests/TraceEnum.olean Tests/TraceEnum.lean

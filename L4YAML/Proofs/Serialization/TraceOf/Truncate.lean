@@ -26,6 +26,11 @@ open L4YAML.Proofs.SurfaceSpan
 /-- The position `p` in the text without its last `t` characters. -/
 def cut (t : Nat) (p : SurfPos) : SurfPos := ⟨p.chars.take (p.chars.length - t), p.col⟩
 
+lemma implicitKeySpan_cut {s m : SurfPos} (t : Nat) (h : ImplicitKeySpan s m) :
+    ImplicitKeySpan (cut t s) (cut t m) := by
+  simp only [ImplicitKeySpan, cut, List.length_take] at *
+  omega
+
 /-- The last `t` characters of `cs` start a line, or are none or all of `cs`. -/
 def LineAt (t : Nat) (cs : List Char) : Prop :=
   0 < t → t < cs.length → ∃ b, cs[cs.length - t - 1]? = some b ∧ (b = '\n' ∨ b = '\r')
@@ -1494,7 +1499,7 @@ lemma tImplicitKey_cut {t : Nat} {s m : SurfPos} {ev : List Event}
     (h : TImplicitKey s m ev) (ht : t ≤ m.chars.length) (hl : LineAt t s.chars) :
     TImplicitKey (cut t s) (cut t m) ev := by
   match h with
-  | .jsonKey _ s₁ _ _ h0 h1 =>
+  | .jsonKey _ s₁ _ _ h0 h1 hspan =>
     have u0 := tFlowNode_suffix h0
     have l0 := u0.length_le
     have a0 := hl.suffix u0
@@ -1503,8 +1508,8 @@ lemma tImplicitKey_cut {t : Nat} {s m : SurfPos} {ev : List Event}
     have a1 := a0.suffix u1
     exact .jsonKey _ (cut t s₁) _ _
       (tFlowNode_cut h0 (by omega) hl)
-      ((gopt_cut sSeparateInLine_cut) h1 (by omega) a0)
-  | .yamlKey _ s₁ _ h0 h1 =>
+      ((gopt_cut sSeparateInLine_cut) h1 (by omega) a0) (implicitKeySpan_cut t hspan)
+  | .yamlKey _ s₁ _ h0 h1 hspan =>
     have u0 := snsPlain_suffix h0
     have l0 := u0.length_le
     have a0 := hl.suffix u0
@@ -1513,7 +1518,7 @@ lemma tImplicitKey_cut {t : Nat} {s m : SurfPos} {ev : List Event}
     have a1 := a0.suffix u1
     exact .yamlKey _ (cut t s₁) _
       (snsPlain_cut h0 (by omega) hl)
-      ((gopt_cut sSeparateInLine_cut) h1 (by omega) a0)
+      ((gopt_cut sSeparateInLine_cut) h1 (by omega) a0) (implicitKeySpan_cut t hspan)
 
 lemma tFlowNode_cut {n : Nat} {c : YamlContext} {t : Nat} {s m : SurfPos} {ev : List Event}
     (h : TFlowNode n c s m ev) (ht : t ≤ m.chars.length) (hl : LineAt t s.chars) :
@@ -1730,7 +1735,7 @@ lemma tFlowSeqEntry_cut {n : Nat} {c : YamlContext} {t : Nat} {s m : SurfPos} {e
     have l0 := u0.length_le
     have a0 := hl.suffix u0
     exact .node _ _ _ _ _ (tFlowNode_cut h0 (by omega) hl)
-  | .pairValue _ _ _ s₁ s₂ s₃ s₄ _ _ _ h0 h1 hkl h2 h3 h4 =>
+  | .pairValue _ _ _ s₁ s₂ s₃ s₄ _ _ _ h0 h1 hkl hspan h2 h3 h4 =>
     have u0 := tFlowNode_suffix h0
     have l0 := u0.length_le
     have a0 := hl.suffix u0
@@ -1750,10 +1755,11 @@ lemma tFlowSeqEntry_cut {n : Nat} {c : YamlContext} {t : Nat} {s m : SurfPos} {e
       (tFlowNode_cut h0 (by omega) hl)
       ((gopt_cut sSeparate_cut) h1 (by omega) a0)
       (keyOneLine_cut hkl (u1.trans u0) (by omega))
+      (implicitKeySpan_cut t hspan)
       (glit_cut h2 (by omega) a1)
       (sSeparate_cut h3 (by omega) a2)
       (tFlowNode_cut h4 (by omega) a3)
-  | .pairEmpty _ _ _ s₁ s₂ _ _ h0 h1 hkl h2 =>
+  | .pairEmpty _ _ _ s₁ s₂ _ _ h0 h1 hkl hspan h2 =>
     have u0 := tFlowNode_suffix h0
     have l0 := u0.length_le
     have a0 := hl.suffix u0
@@ -1767,8 +1773,9 @@ lemma tFlowSeqEntry_cut {n : Nat} {c : YamlContext} {t : Nat} {s m : SurfPos} {e
       (tFlowNode_cut h0 (by omega) hl)
       ((gopt_cut sSeparate_cut) h1 (by omega) a0)
       (keyOneLine_cut hkl (u1.trans u0) (by omega))
+      (implicitKeySpan_cut t hspan)
       (glit_cut h2 (by omega) a1)
-  | .pairJsonAdjacentValue _ _ _ s₁ s₂ s₃ s₄ _ _ _ h0 h1 hkl h2 h3 h4 =>
+  | .pairJsonAdjacentValue _ _ _ s₁ s₂ s₃ s₄ _ _ _ h0 h1 hkl hspan h2 h3 h4 =>
     have u0 := tCFlowJsonNode_suffix h0
     have l0 := u0.length_le
     have a0 := hl.suffix u0
@@ -1788,6 +1795,7 @@ lemma tFlowSeqEntry_cut {n : Nat} {c : YamlContext} {t : Nat} {s m : SurfPos} {e
       (tCFlowJsonNode_cut h0 (by omega) hl)
       ((gopt_cut sSeparate_cut) h1 (by omega) a0)
       (keyOneLine_cut hkl (u1.trans u0) (by omega))
+      (implicitKeySpan_cut t hspan)
       (glit_cut h2 (by omega) a1)
       ((gopt_cut sSeparate_cut) h3 (by omega) a2)
       (tFlowNode_cut h4 (by omega) a3)
@@ -3018,13 +3026,13 @@ lemma tCompactMapTail_ls {n : Nat} {s m : SurfPos} {ev : List Event}
 lemma tImplicitKey_ls {s m : SurfPos} {ev : List Event}
     (h : TImplicitKey s m ev) : LS s m := by
   match h with
-  | .jsonKey _ _ _ _ h0 h1 =>
+  | .jsonKey _ _ _ _ h0 h1 hspan =>
     intro T hT g
     have g0 := tFlowNode_ls h0 T hT g
     have u0 := (tFlowNode_suffix h0).trans hT
     have g1 := (gopt_ls sSeparateInLine_ls) h1 T u0 g0
     exact g1
-  | .yamlKey _ _ _ h0 h1 =>
+  | .yamlKey _ _ _ h0 h1 hspan =>
     intro T hT g
     have g0 := snsPlain_ls h0 T hT g
     have u0 := (snsPlain_suffix h0).trans hT
@@ -3176,7 +3184,7 @@ lemma tFlowSeqEntry_ls {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Ev
     intro T hT g
     have g0 := tFlowNode_ls h0 T hT g
     exact g0
-  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 hkl h2 h3 h4 =>
+  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 hkl hspan h2 h3 h4 =>
     intro T hT g
     have g0 := tFlowNode_ls h0 T hT g
     have u0 := (tFlowNode_suffix h0).trans hT
@@ -3188,7 +3196,7 @@ lemma tFlowSeqEntry_ls {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Ev
     have u3 := (sSeparate_suffix h3).trans u2
     have g4 := tFlowNode_ls h4 T u3 g3
     exact g4
-  | .pairEmpty _ _ _ _ _ _ _ h0 h1 hkl h2 =>
+  | .pairEmpty _ _ _ _ _ _ _ h0 h1 hkl hspan h2 =>
     intro T hT g
     have g0 := tFlowNode_ls h0 T hT g
     have u0 := (tFlowNode_suffix h0).trans hT
@@ -3196,7 +3204,7 @@ lemma tFlowSeqEntry_ls {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Ev
     have u1 := (gopt_suffix (fun _ _ h => sSeparate_suffix h) h1).trans u0
     have g2 := glit_ls h2 T u1 g1
     exact g2
-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 hkl h2 h3 h4 =>
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 hkl hspan h2 h3 h4 =>
     intro T hT g
     have g0 := tCFlowJsonNode_ls h0 T hT g
     have u0 := (tCFlowJsonNode_suffix h0).trans hT
