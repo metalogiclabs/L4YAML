@@ -33,6 +33,14 @@ jobs:
           for name in FlowWalk.surfaceTFlowNode ContentBridge.accum_step_key_pairK ContentBridge.accum_step_content_pairK ContentBridge.accum_step_flow_pairK; do
             grep -Fx "'L4YAML.Proofs.Serialization.TraceOf.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" trace.log
           done
+      - name: Check the scan loop and directive continuation
+        run: |
+          set -euo pipefail
+          lake build +L4YAML.Proofs.Serialization.TraceOf.StreamBridge +L4YAML.Proofs.Foundation.SurfaceSpanSupply
+          lake env lean -DautoImplicit=false Tests/StreamBridgeAudit.lean | sed ':a;N;$!ba;s@,\n *@, @g' | tee trace.log
+          for name in StreamBridge.scanLoop_trace_of_gap StreamBridge.scan_trace_of_gap; do
+            grep -Fx "'L4YAML.Proofs.Serialization.TraceOf.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" trace.log
+          done
       - name: Build both proofs and check the exported theorem
         run: |
           set -euo pipefail

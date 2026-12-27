@@ -101,10 +101,10 @@ lemma slDirective_suffix {a b : SurfPos} (h : SLDirective a b) :
       (gplus_suffix (fun _ _ => gchar_suffix) hd1)).trans
       (gstar_suffix (fun _ _ => sswhite_suffix) hw)).trans
       ⟨['%', 'Y', 'A', 'M', 'L'], rfl⟩
-  | .tag rest _ _ _ _ _ _ _ hw _ _ hh hw2 hp hc _ _ _ =>
+  | .tag rest _ _ _ _ _ _ _ hw _ _ hh hw2 hp _ hc _ _ _ =>
     exact (((((sslComments_suffix hc).trans
-      (gstar_suffix (fun _ _ => gchar_suffix) hp)).trans
-      (gstar_suffix (fun _ _ => sswhite_suffix) hw2)).trans
+      (gplus_suffix (fun _ _ => gchar_suffix) hp)).trans
+      (gplus_suffix (fun _ _ => sswhite_suffix) hw2)).trans
       (tagHandleRun_suffix hh)).trans
       (gstar_suffix (fun _ _ => sswhite_suffix) hw)).trans
       ⟨['%', 'T', 'A', 'G'], rfl⟩
