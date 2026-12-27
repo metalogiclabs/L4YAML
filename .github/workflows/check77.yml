@@ -44,11 +44,21 @@ jobs:
       - name: Validate proof boundary
         run: |
           git diff --exit-code -- L4YAML/Proofs/Serialization/TraceOf/Converse.lean L4YAML/Proofs/Serialization/TraceOf/Document.lean L4YAML/Parser L4YAML/Surface Tests/Guards/Proofs/IffGapCensus.lean
+          git diff --exit-code 794377fd23f766a54feb706dbe9aa926a9490fa6 HEAD -- qualification
           test -z "$(find qualification -name '*.olean' -print -quit)"
           sha256sum qualification/*.patch
+      - uses: actions/cache/restore@v4
+        id: modules
+        with:
+          path: |
+            .lake
+            qualification/*.olean
+          key: audit-kernel-794377fd23f766a54feb706dbe9aa926a9490fa6
       - name: Build pinned original dependencies
+        if: steps.modules.outputs.cache-hit != 'true'
         run: lake build L4YAML.Parser.Composition L4YAML.Proofs.Output.EmitterScannability.ScanSteps L4YAML.Proofs.Production.Acceptance.BlockIndicators L4YAML.Proofs.Production.Acceptance.BlockScalar L4YAML.Proofs.Production.Acceptance.FlowIndicators L4YAML.Proofs.Production.Acceptance.Plain L4YAML.Proofs.Production.Acceptance.Properties L4YAML.Proofs.Production.ScalarFoldAt L4YAML.Proofs.Scanner.DirectiveReplay L4YAML.Proofs.Scanner.DirectiveRuns L4YAML.Proofs.Scanner.DocStartLiveInv L4YAML.Proofs.Scanner.FlowReplay L4YAML.Proofs.Scanner.KeySlot L4YAML.Proofs.Scanner.ScalarWalkColFloor L4YAML.Proofs.Scanner.StepFacts L4YAML.Proofs.Serialization.TraceOf.UniqueDoc L4YAML.Proofs.Serialization.TraceOf.UniqueFlow Tests.Guards.Proofs.DirectiveWithoutDocument Tests.Guards.Proofs.DoubleQuotedWalk Tests.Guards.Proofs.IffGapCensus Tests.Guards.Proofs.OwedAliasRest Tests.Guards.Proofs.OwedFlowOpen Tests.Guards.Proofs.OwedHere Tests.Guards.Proofs.OwedHereFlow Tests.Guards.Proofs.OwedStart Tests.Guards.Proofs.OwedStepSplit Tests.Guards.Proofs.PositionalStepAssembly Tests.Guards.Proofs.TraceSidesCensus Tests.TraceEnum
       - name: Kernel check unified source and stream history
+        if: steps.modules.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
@@ -142,16 +152,29 @@ jobs:
           wc -l /tmp/needed
           sed 's/$/.lean/' /tmp/needed | xargs wc -l | tail -1
       - uses: actions/cache/save@v4
+        if: steps.modules.outputs.cache-hit != 'true'
         continue-on-error: true
         with:
           path: |
             .lake
             qualification/*.olean
           key: audit-kernel-794377fd23f766a54feb706dbe9aa926a9490fa6
+      - name: Recheck both root declarations
+        if: steps.modules.outputs.cache-hit == 'true'
+        run: |
+          set -eo pipefail
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          lean --root=qualification -DautoImplicit=false -o qualification/DirectSection77.olean qualification/DirectSection77.lean | tee direct.log
+          lean --root=qualification -DautoImplicit=false -o qualification/StreamCensus97.olean qualification/StreamCensus97.lean | tee census.log
+          grep -F "leaves=97 paid=97 open=0 refuted=0" census.log
+          ! grep -E 'sorryAx|declaration uses .sorry.' direct.log census.log
       - name: Expand the target and test concrete witnesses
         run: |
           set -eo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
+          lake build L4YAML.Output.Events > events-build.log
+          lean --root=fixtures -o fixtures/Bridge.olean fixtures/Bridge.lean
+          export LEAN_PATH="$LEAN_PATH:$(realpath fixtures)"
           lean -DautoImplicit=false verification/Expanded.lean 2>&1 | tee expanded.log
           ! grep -E 'sorryAx|declaration uses .sorry.' expanded.log
       - name: Replay all imported declarations into a fresh Lean environment
