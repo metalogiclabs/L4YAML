@@ -90,11 +90,7 @@ lemma directive_tail {s t : ScannerState} (hd : scanDirective s=.ok t) (h : Stru
           unfold scanTagDirective at h_inner
           dsimp only [] at h_inner
           simp only [bind, Except.bind] at h_inner
-          split at h_inner
-          · contradiction
-          split at h_inner
-          · contradiction
-          split at h_inner <;> try (split at h_inner <;> try contradiction)
+          repeat' split at h_inner
           all_goals (try contradiction)
           all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)
           all_goals

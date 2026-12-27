@@ -943,6 +943,7 @@ lemma pend_landing {s p s' : ScannerState} {c : Char} {sp : L4YAML.Surface.SurfP
   have h_nf : p.inFlow = false := by
     unfold ScannerState.inFlow; rw [preprocess_preserves_flowLevel _ _ _ h_pre, h0]; rfl
   have h_col : sp.col ≠ 0 := by rw [h_corr.col_eq]; omega
+  letI : L4YAML.Proofs.StreamContinuation.CanStep s := ⟨_, h_ok⟩
   obtain ⟨sp_mid, sp_ws, sp_p, h_disj, h_ws, -, h_corr_p, h_pk, -⟩ :=
     preprocess_some_ssl_comments_anyCol s sp p c h_corr h_pre
   rcases h_disj with ⟨-, -, -, h_save⟩ | ⟨rfl, h_line, h_ind, h_keep, -⟩
@@ -1164,6 +1165,7 @@ lemma pend_of_conflict {input : String} {s s' : ScannerState} (path : ScanPrefix
     have hsf : s.inFlow = false := by
       simp only [ScannerState.inFlow] at hnf ⊢; rw [← hfl]; exact hnf
     obtain ⟨hAline, hnic, hcol⟩ := hAl hsf
+    letI : L4YAML.Proofs.StreamContinuation.CanStep s := ⟨_, h_ok⟩
     obtain ⟨sp_mid, sp_ws, sp_p, h_disj, -⟩ :=
       preprocess_some_ssl_comments_anyCol s sp p c h_corr h_pre
     rcases h_disj with ⟨-, -, -, h_save⟩ | ⟨-, h_line, -⟩
@@ -1243,6 +1245,7 @@ open L4YAML.Proofs.StreamAccum L4YAML.Proofs.ScannerAllowDirectives L4YAML.Proof
 
 /-- A conflicting push stands outside flow, behind a fresh key's two slots. -/
 lemma conflict_fresh {input : String} {s s' : ScannerState} (path : ScanPrefix input s)
+    (h_ok : scanNextToken s = .ok (some s'))
     (hL : LastProp s) (hcf : Conflict s s') :
     s.flowLevel = 0 ∧ ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) →
       p.tokens.size = s.tokens.size + 2 := by
@@ -1289,6 +1292,7 @@ lemma conflict_fresh {input : String} {s s' : ScannerState} (path : ScanPrefix i
     have hsf : s.inFlow = false := by
       simp only [ScannerState.inFlow] at hnf ⊢; rw [← hfl]; exact hnf
     obtain ⟨hAline, hnic, hcol⟩ := hAl hsf
+    letI : L4YAML.Proofs.StreamContinuation.CanStep s := ⟨_, h_ok⟩
     obtain ⟨sp_mid, sp_ws, sp_p, h_disj, -⟩ :=
       preprocess_some_ssl_comments_anyCol s sp p c h_corr h_pre
     rcases h_disj with ⟨-, -, -, h_save⟩ | ⟨-, h_line, -⟩
@@ -1372,7 +1376,7 @@ lemma pend_block {input : String} {s s' : ScannerState} {i : Nat} (path : ScanPr
   have hcl : cl 0 (ML (some i) (vals s')) = true := by
     rcases cl_step_or_conflict h_ok hc (fun j hj => by cases hj; exact hi) with h | h
     · exact h
-    · have := (conflict_fresh path hL h).2 p c h_pre
+    · have := (conflict_fresh path h_ok hL h).2 p c h_pre
       rw [h_tok] at this; omega
   rcases hk with ⟨-, h, -⟩ | hm | ⟨-, hf⟩ | ⟨-, hI⟩ | ⟨hG, hb, hC⟩
   · omega
@@ -1550,7 +1554,7 @@ lemma pend_node {input : String} {s s' : ScannerState} {i : Nat} (path : ScanPre
   · exact h
   exfalso
   have hne : sp.col ≠ 0 := by rw [h_corr.col_eq]; omega
-  have hstop := (nodeRest_of_prefix path h0 h_nl h_corr).resolve_left hne
+  have hstop := (nodeRest_of_prefix h_ok path h0 h_nl h_corr).resolve_left hne
   have hhead := L4YAML.Proofs.LineOpenGuard.head_of_peek h_corr' (preprocess_some_peek h_pre)
   have hpfl : p.flowLevel = 0 := (preprocess_preserves_flowLevel _ _ _ h_pre).trans h0
   have h_nf : p.inFlow = false := by unfold ScannerState.inFlow; simp [hpfl]
@@ -1620,7 +1624,7 @@ lemma pend_flow {input : String} {s s' : ScannerState} {i : Nat} (path : ScanPre
   have hcl : cl 0 (ML (some i) (vals s')) = true := by
     rcases cl_step_or_conflict h_ok hc (fun j hj => by cases hj; exact hi) with h | h
     · exact h
-    · have := (conflict_fresh path hL h).1; omega
+    · have := (conflict_fresh path h_ok hL h).1; omega
   refine ⟨hcl, ?_⟩
   have B := bundle_of_prefix path
   have hsz := B.lkt.2.2

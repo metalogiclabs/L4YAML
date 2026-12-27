@@ -96,7 +96,7 @@ lemma root_atom_next {input : String} {s p q : ScannerState} {c : Char}
     · omega
   obtain ⟨sp,hcorr⟩ := corr_of_prefix path
   have hspc : 0 < sp.col := by rwa [hcorr.col_eq]
-  have hrest := (nodeRest_of_prefix path hf hn hcorr).resolve_left (by omega)
+  have hrest := (nodeRest_of_prefix hstep path hf hn hcorr).resolve_left (by omega)
   obtain ⟨mid,ws,land,hcases,hws,hcomment,hcp,hland,_⟩ :=
     preprocess_some_ssl_comments_anyCol s sp p c hcorr hpre
   rcases hcases with ⟨_,_,_,hc⟩ | ⟨rfl,_,_,_,_⟩

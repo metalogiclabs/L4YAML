@@ -110,7 +110,7 @@ lemma stayTop_actual_indicator {input : String} {sc s_prep s' : ScannerState} {c
       GStar SSWhite sp_scan sp_prep ∧ sp_scan.col ≠ 0 := by
     rintro ⟨sp_scan, sp_prep, h1, h2, hws, hne⟩
     exact L4YAML.Proofs.LineOpenGuard.LineNodeStop.no_indicator_across_whites
-      ((nodeRest_of_prefix path hf h_nl h1).resolve_left hne) hws
+      ((nodeRest_of_prefix hstep path hf h_nl h1).resolve_left hne) hws
       (L4YAML.Proofs.LineOpenGuard.head_of_peek h2
         (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre)) hc
   obtain ⟨h_eq, -, -, e, hsz, hb, he_col⟩ := topLanding_actual path hf hstep h_pre hG.1 h_nl R
@@ -272,7 +272,7 @@ lemma unarmed_node_colon_actual {input : String} {s p q : ScannerState} {c : Cha
     · omega
   obtain ⟨sp,hcorr⟩ := corr_of_prefix path
   have hspc : 0 < sp.col := by rwa [hcorr.col_eq]
-  have hrest := (nodeRest_of_prefix path hf hn hcorr).resolve_left (by omega)
+  have hrest := (nodeRest_of_prefix hstep path hf hn hcorr).resolve_left (by omega)
   obtain ⟨mid,ws,land,hcases,hws,hcomment,hcp,hland,_⟩ :=
     preprocess_some_ssl_comments_anyCol s sp p c hcorr hpre
   rcases hcases with ⟨_,_,_,hc⟩ | ⟨rfl,_,hind,hkeep,_⟩
