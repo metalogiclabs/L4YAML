@@ -1,7 +1,7 @@
 name: In-tree Section 7.7
 on:
   push:
-    branches: [test/section77-intree]
+    branches: [test/section77-flow-marker-replay]
 permissions:
   contents: read
 jobs:
@@ -27,3 +27,50 @@ jobs:
           git diff --exit-code
       - name: Check the scanner tally
         run: lake build Tests.Guards.Proofs.NarrowingWorthCensus
+  paired:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+          submodules: true
+      - uses: actions/checkout@v4
+        with:
+          repository: yaml/yaml-test-suite
+          ref: 6ad3d2c62885d82fc349026c136ef560838fdf3d
+          path: reference
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl --retry 4 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compare unchanged legacy observations and both indexed revisions
+        run: |
+          set -euo pipefail
+          file=L4YAML/Scanner/IndexedScanner.lean
+          git restore --source=04f666bcd61781382b6913564d3d0b7456f4793c -- "$file"
+          for rev in before repaired; do
+            if [ "$rev" = repaired ]; then git restore --source=HEAD -- "$file"; fi
+            lake build +L4YAML.Output.EventsIx +L4YAML.Parser.Composition
+            lake env lean --run checks/Rows.lean > "$rev.events" 2> "$rev.log" || { cat "$rev.log"; exit 1; }
+            cat "$rev.log"
+            lake env lean --run checks/MarkerGrid.lean | tee "$rev.grid"
+            grep -Fx 'ahead rows=2 accepted=2 differences=0' "$rev.log"
+            grep -Fx 'pop rows=4416 accepted=1007 differences=0' "$rev.log"
+            grep -Fx 'unsaved rows=1656 accepted=92 differences=0' "$rev.log"
+          done
+          grep -Fx 'markers rows=684 accepted=75 differences=30' before.log
+          grep -Fx 'markers rows=684 accepted=75 differences=0' repaired.log
+          cmp before.events repaired.events
+          grep -Fx "rows=2592 forbidden=432 wrong=432 differences=432" before.grid
+          grep -Fx "rows=2592 forbidden=432 wrong=0 differences=0" repaired.grid
+          lake env lean -DautoImplicit=false checks/Proof.lean | tee proof.log
+          grep -Fx "'flowMarkerStops' depends on axioms: [propext, Classical.choice, Quot.sound]" proof.log
+      - name: Run both parsers on byte-verified fixtures using the independent test reader
+        run: |
+          set -euo pipefail
+          cp checks/Meta.lean.in Tests/SuiteRunner/Meta.lean
+          lake build +Tests.SuiteRunner.Meta
+          lake env lean --run checks/SourceParity.lean yaml-test-suite/src reference
+          git diff --exit-code -- L4YAML
