@@ -384,7 +384,7 @@ def propertyScanEscapesOk (r : Except ScanError ScannerState) : Bool :=
   match r with
   | .ok s' =>
     match (s'.tokens.back?.map (·.val) : Option YamlToken) with
-    | some (.tag _ suffix) => uriEscapesOk suffix.toList
+    | some (.tag handle suffix) => tagPayloadOk handle suffix.toList
     | _ => true
   | .error _ => true
 

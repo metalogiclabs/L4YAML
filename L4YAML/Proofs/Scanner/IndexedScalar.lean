@@ -382,7 +382,9 @@ lemma collectDoubleQuotedLoopIx_offset_monotonic {input : String} (c : IxCursor 
           · -- whitespace (buffered) or regular char: advance and recurse
             split at h
             · exact Nat.le_trans (IxCursor.advance_offset_monotonic c) (ih _ _ _ h)
-            · exact Nat.le_trans (IxCursor.advance_offset_monotonic c) (ih _ _ _ h)
+            · split at h
+              · contradiction
+              exact Nat.le_trans (IxCursor.advance_offset_monotonic c) (ih _ _ _ h)
 
 lemma scanDoubleQuotedIx_offset_lt {input : String} (c : IxCursor input)
     {result : String × IxCursor input}
@@ -453,7 +455,9 @@ lemma collectSingleQuotedLoopIx_offset_monotonic {input : String} (c : IxCursor 
         · -- whitespace (buffered) or regular char: advance and recurse
           split at h
           · exact Nat.le_trans (IxCursor.advance_offset_monotonic c) (ih _ _ _ h)
-          · exact Nat.le_trans (IxCursor.advance_offset_monotonic c) (ih _ _ _ h)
+          · split at h
+            · contradiction
+            exact Nat.le_trans (IxCursor.advance_offset_monotonic c) (ih _ _ _ h)
 
 lemma scanSingleQuotedIx_offset_lt {input : String} (c : IxCursor input)
     {result : String × IxCursor input}

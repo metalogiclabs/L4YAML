@@ -66,8 +66,7 @@ of legacy `Proofs/Output/EmitterScannability.lean`. No axioms remain.
     and the core loop lemma
     `collectDoubleQuotedLoopIx_escapeString_succeeds`. Shape changes
     from legacy: `IxCursor` substitutes for `ScannerState`, `Option`
-    for `Except`, and the loop's `isNbJsonBool` check is dropped (the
-    indexed loop accepts any non-`"`/non-`\\`/non-linebreak char).
+    for `Except`. Both loops check `isNbJsonBool` for ordinary content.
 
 ## Phase 3 Step 6f cutover
 
@@ -1039,7 +1038,8 @@ lemma collectDoubleQuotedLoopIx_escapeString_succeeds {input : String}
             (by simp [List.length_cons] at h_f; omega)
           refine ⟨c', h_loop, hcorr_c', h_col_c', ?_⟩
           omega
-        · simp only [h_ws, Bool.false_eq_true, ite_false]
+        · have valid := escapeChar_output_nbJson ch ch (by rw [escapeChar_passthrough_toList ch h_ef]; simp)
+          simp only [valid, Bool.not_true, h_ws, Bool.false_eq_true, ite_false]
           rw [show acc ++ spaces ++ String.ofList (ch :: cs) =
               (acc ++ spaces).push ch ++ "" ++ String.ofList cs
               from (append_flush_push_ofList_eq acc spaces ch cs).symm]

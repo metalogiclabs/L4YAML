@@ -797,6 +797,7 @@ def collectDoubleQuotedLoopIx {input : String} (c : IxCursor input)
         -- Unescaped space/tab is layout (`s-white`) — buffer it so it stays
         -- droppable at a fold.
         collectDoubleQuotedLoopIx c.advance content (spaces.push ch) fuel
+      else if !isNbJsonBool ch then none
       else
         collectDoubleQuotedLoopIx c.advance ((content ++ spaces).push ch) "" fuel
 
@@ -851,6 +852,7 @@ def collectSingleQuotedLoopIx {input : String} (c : IxCursor input)
             (content ++ (foldQuotedNewlinesIx c).1) "" fuel
       else if isWhiteSpaceBool ch then
         collectSingleQuotedLoopIx c.advance content (spaces.push ch) fuel
+      else if !isNbJsonBool ch then none
       else
         collectSingleQuotedLoopIx c.advance ((content ++ spaces).push ch) "" fuel
 

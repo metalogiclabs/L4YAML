@@ -1422,7 +1422,7 @@ def propertyScanEscapesOkIx {input : String}
   match r with
   | .ok s' =>
     match (s'.tokens.tokens.back?.map (·.token) : Option YamlToken) with
-    | some (.tag _ suffix) => uriEscapesOk suffix.toList
+    | some (.tag handle suffix) => tagPayloadOk handle suffix.toList
     | _ => true
   | .error _ => true
 

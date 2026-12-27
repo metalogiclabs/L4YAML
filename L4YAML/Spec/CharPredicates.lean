@@ -953,6 +953,11 @@ def uriEscapesOk : List Char → Bool
   | '%' :: _ => false
   | _ :: rest => uriEscapesOk rest
 
+/-- [99] Secondary and named handles require a suffix. A lone primary
+    handle is [100]. Verbatim tags use an empty handle and check [98] separately. -/
+def tagPayloadOk (handle : String) (run : List Char) : Bool :=
+  if handle.length > 1 then !run.isEmpty && uriEscapesOk run else uriEscapesOk run
+
 /-- `[40] ns-tag-char`: `ns-uri-char - '!' - c-flow-indicator` (Prop). -/
 @[yaml_spec "5.6" 39 "ns-uri-char",
   yaml_spec "5.6" 40 "ns-tag-char"]

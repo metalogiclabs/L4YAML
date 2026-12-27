@@ -351,14 +351,14 @@ inductive TagOk : SurfPos → SurfPos → Prop where
   | secondary (srest : List Char) (col : Nat) (s' : SurfPos) :
       GStar (GChar isTagCharProp) ⟨srest, col + 2⟩ s' →
       (∀ c, s'.chars.head? = some c → ¬ isTagCharProp c) →
-      UriEscapes srest s'.chars →
+      ShorthandSuffix srest s'.chars →
       TagOk ⟨'!' :: '!' :: srest, col⟩ s'
   | named (rest : List Char) (col : Nat) (s₁ s₂ s' : SurfPos) :
       GPlus (GChar isWordCharProp) ⟨rest, col + 1⟩ s₁ →
       GLit '!' s₁ s₂ →
       GStar (GChar isTagCharProp) s₂ s' →
       (∀ c, s'.chars.head? = some c → ¬ isTagCharProp c) →
-      UriEscapes s₂.chars s'.chars →
+      ShorthandSuffix s₂.chars s'.chars →
       TagOk ⟨'!' :: rest, col⟩ s'
   | primary (rest : List Char) (col : Nat) (s₁ s' : SurfPos) :
       GStar (GChar isWordCharProp) ⟨rest, col + 1⟩ s₁ →

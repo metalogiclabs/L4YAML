@@ -227,6 +227,11 @@ the scanner/parser — the surface syntax just needs to recognize the shape. -/
 def UriEscapes (cs cs' : List Char) : Prop :=
   ∃ run, cs = run ++ cs' ∧ uriEscapesOk run = true
 
+/-- [99] The maximal tag-character run following a secondary or named
+    handle must consume at least one character, with complete URI escapes. -/
+def ShorthandSuffix (cs cs' : List Char) : Prop :=
+  ∃ run, cs = run ++ cs' ∧ (!run.isEmpty && uriEscapesOk run) = true
+
 /-- [89] c-tag-handle, read on the run between two positions: `!`, `!!`, or `!` ns-word-char+ `!`. -/
 def TagHandleRun (s₁ s₂ : SurfPos) : Prop :=
   ∃ run : List Char, s₁.chars = run ++ s₂.chars ∧
@@ -302,14 +307,14 @@ inductive SCNsTagProperty : SurfPos → SurfPos → Prop where
   | secondary (srest : List Char) (col : Nat) (s' : SurfPos) :
       GStar (GChar isTagCharProp) ⟨srest, col + 2⟩ s' →
       GNot (GChar isTagCharProp) s' →
-      UriEscapes srest s'.chars →
+      ShorthandSuffix srest s'.chars →
       SCNsTagProperty ⟨'!' :: '!' :: srest, col⟩ s'
   | named (rest : List Char) (col : Nat) (s₁ s₂ s' : SurfPos) :
       GPlus (GChar isWordCharProp) ⟨rest, col + 1⟩ s₁ →
       GLit '!' s₁ s₂ →
       GStar (GChar isTagCharProp) s₂ s' →
       GNot (GChar isTagCharProp) s' →
-      UriEscapes s₂.chars s'.chars →
+      ShorthandSuffix s₂.chars s'.chars →
       SCNsTagProperty ⟨'!' :: rest, col⟩ s'
   | nonSpecific (rest : List Char) (col : Nat) :
       GNot (GChar isTagCharProp) ⟨rest, col + 1⟩ →

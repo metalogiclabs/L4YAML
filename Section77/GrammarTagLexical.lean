@@ -70,6 +70,22 @@ lemma suffix_escape_run {sc t : ScannerState} {q r : SurfPos} {acc out : String}
       _ = run++z.chars := hrun)
   rw [hout,heq']; exact hok
 
+lemma shorthand_run {sc t : ScannerState} {q r : SurfPos} {acc out : String} {fuel : Nat}
+    (hq : ScannerSurfCorr sc q) (hr : ScannerSurfCorr t r)
+    (heq : collectTagSuffixLoop sc acc fuel=(out,t))
+    (he : ShorthandSuffix (acc.toList++q.chars) r.chars) : (!out.toList.isEmpty && uriEscapesOk out.toList)=true := by
+  obtain ⟨z,L,hcorr,hspan,hout⟩ := collectTagSuffixLoop_run fuel sc q acc hq
+  rw [heq] at hcorr hout
+  simp only at hcorr hout
+  obtain rfl := ScannerSurfCorr_unique hcorr hr
+  obtain ⟨run,hrun,hok⟩ := he
+  have heq' : acc.toList++L=run := List.append_cancel_right (by
+    calc
+      (acc.toList++L)++z.chars = acc.toList++(L++z.chars) := List.append_assoc _ _ _
+      _ = acc.toList++q.chars := by rw [←hspan]
+      _ = run++z.chars := hrun)
+  rw [hout,heq']; exact hok
+
 lemma verbatim_escape_run {sc t : ScannerState} {q a r : SurfPos} {out : String} {fuel : Nat}
     (hq : ScannerSurfCorr sc q) (hr : ScannerSurfCorr t r)
     (heq : collectVerbatimTagLoop sc "" fuel=(out,true,t))
@@ -113,7 +129,7 @@ theorem native_tag_escapes_ok (sc : ScannerState) {sp sp' : SurfPos}
         · have : uri'.length = 0 := by simpa [String.isEmpty_iff] using hn
           omega
       have he := verbatim_escape_run hadv₂ hcorr' heq hgt hesc
-      simp [scanTag,hpk₁,scanVerbatimTag,heq,hne,Functor.map,Except.map,propertyScanEscapesOk,ScannerState.emitAt,he]
+      simp [scanTag,hpk₁,scanVerbatimTag,heq,hne,Functor.map,Except.map,propertyScanEscapesOk,tagPayloadOk,ScannerState.emitAt,he,show "!!".length = 2 by decide,show "!".length = 1 by decide,show ∀ n : Nat, 1 < 1 + n + 1 by omega]
   | secondary srest col s' hsuf hmax hesc =>
     have hadv₁ := advance_corr hcorr (by decide) (by decide)
     have hpk₁ := (peek_of_corr hadv₁).1
@@ -124,8 +140,8 @@ theorem native_tag_escapes_ok (sc : ScannerState) {sp sp' : SurfPos}
         (sc.currentPos.offset + sc.advance.inputEnd - sc.advance.advance.offset) hadv₂
         (by have := (keeps_advance sc).2.1; have := (keeps_advance sc.advance).2.1
             dsimp only at hfuel ⊢; omega)
-    have he := suffix_escape_run hadv₂ hcorr' heq (by simpa using hesc)
-    simp [scanTag,hpk₁,scanSecondaryTag,heq,propertyScanEscapesOk,ScannerState.emitAt,he]
+    have he := shorthand_run hadv₂ hcorr' heq (by simpa using hesc)
+    simp [scanTag,hpk₁,scanSecondaryTag,heq,propertyScanEscapesOk,tagPayloadOk,ScannerState.emitAt,he,show "!!".length = 2 by decide,show "!".length = 1 by decide,show ∀ n : Nat, 1 < 1 + n + 1 by omega]
   | named rest col s₁ s₂ s' hhand hbang hsuf hmax hesc =>
     have hadv₁ := advance_corr hcorr (by decide) (by decide)
     have hfuel := fuel_of_corr hadv₁
@@ -143,8 +159,8 @@ theorem native_tag_escapes_ok (sc : ScannerState) {sp sp' : SurfPos}
         cases hstep with
         | mk c _ _ hc => exact ⟨c, (peek_of_corr hadv₁).1, wordChar_ne_lt_bang hc⟩
     obtain ⟨c, hpk₁, hne₁, hne₂⟩ := hpk₁
-    have he := suffix_escape_run hcorr₁ hcorr₂ heq₂ (by simpa using hesc)
-    simp [scanTag,hpk₁,hne₁,hne₂,scanNamedTag,heq₁,heq₂,propertyScanEscapesOk,ScannerState.emitAt,he]
+    have he := shorthand_run hcorr₁ hcorr₂ heq₂ (by simpa using hesc)
+    simp [scanTag,hpk₁,hne₁,hne₂,scanNamedTag,heq₁,heq₂,propertyScanEscapesOk,tagPayloadOk,ScannerState.emitAt,he,show "!!".length = 2 by decide,show "!".length = 1 by decide,show ∀ n : Nat, 1 < 1 + n + 1 by omega]
   | primary rest col s₁ s' hhand hmax hsuf hmax₂ hlt hesc =>
     have hadv₁ := advance_corr hcorr (by decide) (by decide)
     have hfuel := fuel_of_corr hadv₁
@@ -166,7 +182,7 @@ theorem native_tag_escapes_ok (sc : ScannerState) {sp sp' : SurfPos}
     cases rest with
     | nil =>
       have hpk₁ := peek_none_of_corr hadv₁
-      simp [scanTag,hpk₁,scanNamedTag,heq₁,heq₂,propertyScanEscapesOk,ScannerState.emitAt,he]
+      simp [scanTag,hpk₁,scanNamedTag,heq₁,heq₂,propertyScanEscapesOk,tagPayloadOk,ScannerState.emitAt,he,show "!!".length = 2 by decide,show "!".length = 1 by decide,show ∀ n : Nat, 1 < 1 + n + 1 by omega]
     | cons c tl =>
       have hpk₁ := (peek_of_corr hadv₁).1
       have hne₁ : c≠'<' := by intro e; subst e; exact hlt rfl
@@ -174,7 +190,7 @@ theorem native_tag_escapes_ok (sc : ScannerState) {sp sp' : SurfPos}
         cases hhand with
         | nil _ => exact (hmax c rfl).2
         | cons _ _ _ hstep _ => cases hstep with | mk _ _ _ hc => exact (wordChar_ne_lt_bang hc).2
-      simp [scanTag,hpk₁,hne₁,hne₂,scanNamedTag,heq₁,heq₂,propertyScanEscapesOk,ScannerState.emitAt,he]
+      simp [scanTag,hpk₁,hne₁,hne₂,scanNamedTag,heq₁,heq₂,propertyScanEscapesOk,tagPayloadOk,ScannerState.emitAt,he,show "!!".length = 2 by decide,show "!".length = 1 by decide,show ∀ n : Nat, 1 < 1 + n + 1 by omega]
 
 theorem original_tag_escapes {p : ScannerState} {q r : SurfPos}
     (hq : ScannerSurfCorr p q) (h : SCNsTagProperty q r) (hs : TagStop r) :

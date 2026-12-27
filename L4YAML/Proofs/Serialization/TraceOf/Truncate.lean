@@ -387,6 +387,11 @@ lemma uriEscapes_cut {t : Nat} {s m : SurfPos} (h : UriEscapes s.chars m.chars)
   obtain ⟨run, e, ok⟩ := h
   exact ⟨run, cut_span e ht, ok⟩
 
+lemma shorthandSuffix_cut {t : Nat} {s m : SurfPos} (h : ShorthandSuffix s.chars m.chars)
+    (ht : t ≤ m.chars.length) : ShorthandSuffix (cut t s).chars (cut t m).chars := by
+  obtain ⟨run, e, ok⟩ := h
+  exact ⟨run, cut_span e ht, ok⟩
+
 lemma scNsTagProperty_cut : Tr SCNsTagProperty := by
   intro t s m h ht hl
   match h with
@@ -410,7 +415,7 @@ lemma scNsTagProperty_cut : Tr SCNsTagProperty := by
     exact .secondary _ col _
       (gstar_cut gchar_cut (fun _ _ h => gchar_suffix h) h0 ht
         (hl.suffix ((List.suffix_cons _ _).trans (List.suffix_cons _ _))))
-      (gnot_gchar_cut h1 ht) (uriEscapes_cut (s := ⟨srest, col + 2⟩) hu ht)
+      (gnot_gchar_cut h1 ht) (shorthandSuffix_cut (s := ⟨srest, col + 2⟩) hu ht)
   | .named rest col s₁ s₂ _ h0 h1 h2 h3 hu =>
     have u0 := gplus_suffix (fun _ _ h => gchar_suffix h) h0
     have u1 := glit_suffix h1
@@ -423,7 +428,7 @@ lemma scNsTagProperty_cut : Tr SCNsTagProperty := by
     exact .named _ col _ _ _ (gplus_cut gchar_cut (fun _ _ h => gchar_suffix h) h0 (by omega) a)
       (glit_cut h1 (by omega) (a.suffix u0))
       (gstar_cut gchar_cut (fun _ _ h => gchar_suffix h) h2 ht ((a.suffix u0).suffix u1))
-      (gnot_gchar_cut h3 ht) (uriEscapes_cut hu ht)
+      (gnot_gchar_cut h3 ht) (shorthandSuffix_cut hu ht)
   | .nonSpecific rest col h0 =>
     rw [cut_cons (col' := col + 1) ht]
     exact .nonSpecific _ col (gnot_gchar_cut h0 ht)

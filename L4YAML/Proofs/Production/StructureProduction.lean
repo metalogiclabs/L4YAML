@@ -712,7 +712,7 @@ run.  These lemmas identify the two. -/
 
 /-- The escape test on a scan that emitted a tag is the test on that tag's suffix. -/
 lemma propertyScanEscapesOk_emitAt (s : ScannerState) (p : YamlPos) (h sfx : String) :
-    propertyScanEscapesOk (.ok (s.emitAt p (.tag h sfx))) = uriEscapesOk sfx.toList := by
+    propertyScanEscapesOk (.ok (s.emitAt p (.tag h sfx))) = tagPayloadOk h sfx.toList := by
   simp [propertyScanEscapesOk, ScannerState.emitAt]
 
 /-- `collectTagSuffixLoop` returns its accumulator followed by exactly the characters it consumed. -/
@@ -865,7 +865,7 @@ lemma scanTag_secondary_prod (sc : ScannerState) (sp : SurfPos)
       dsimp only [] at *; omega
     rw [hcol_bridge] at h_gstar
     obtain rfl : sp'' = sp' := ScannerSurfCorr_unique hcorr_run hcorr_sfx
-    have h_run : UriEscapes srest sp''.chars := ⟨L, hL, by simpa [hrun] using h_esc⟩
+    have h_run : ShorthandSuffix srest sp''.chars := ⟨L, hL, by simpa [tagPayloadOk, hrun, String.length_append, show "!!".length = 2 by decide, show "!".length = 1 by decide, show ∀ n : Nat, 1 < 1 + n + 1 by omega] using h_esc⟩
     refine ⟨sp'', SCNsTagProperty.secondary srest sc.col sp'' h_gstar h_gnot h_run, ?_⟩
     exact ⟨hcorr_sfx.chars_from, hcorr_sfx.col_eq, hcorr_sfx.end_eq, hcorr_sfx.input_prefix, hcorr_sfx.indent_cols_nonneg, hcorr_sfx.line_col⟩
   · -- fallthrough: contradicts hpeek2
@@ -939,7 +939,7 @@ lemma scanNamedTag_prod (sc : ScannerState) (rest : List Char) (col : Nat)
         collectTagSuffixLoop_run (inputEnd - (collectTagHandleLoop sc "" (inputEnd - sc.offset)).snd.snd.offset)
           _ sp_hdl "" hcorr_hdl
       obtain rfl : sp'' = sp' := ScannerSurfCorr_unique hcorr_run hcorr_sfx
-      have h_run : UriEscapes sp_hdl.chars sp''.chars := ⟨L, hL, by simpa [hrun] using h_esc⟩
+      have h_run : ShorthandSuffix sp_hdl.chars sp''.chars := ⟨L, hL, by simpa [tagPayloadOk, hrun, String.length_append, show "!!".length = 2 by decide, show "!".length = 1 by decide, show ∀ n : Nat, 1 < 1 + n + 1 by omega] using h_esc⟩
       exact ⟨sp'', SCNsTagProperty.named rest col sp_mid sp_hdl sp'' h_gplus h_glit h_gstar_tag h_gnot h_run,
              corr_of_emitAt _ _ hcorr_sfx⟩
   · -- foundBang = false → primary/non-specific tag
@@ -970,7 +970,7 @@ lemma scanNamedTag_prod (sc : ScannerState) (rest : List Char) (col : Nat)
       obtain rfl : sp'' = sp' := ScannerSurfCorr_unique hcorr_run hcorr_sfx
       have hW' : rest = W ++ sp_mid.chars := hWrun (by simpa using h_fb_false)
       have h_run : UriEscapes rest sp''.chars :=
-        ⟨W ++ L, by simp [hW', hL], by simpa [hrun, hW] using h_esc⟩
+        ⟨W ++ L, by simp [hW', hL], by simpa [tagPayloadOk, hrun, hW, show "!".length = 1 by decide] using h_esc⟩
       exact ⟨sp'', SCNsTagProperty.primary rest col sp'' (GStar_to_GPlus h_full h_ne) h_gnot h_run,
              corr_of_emitAt _ _ hcorr_sfx⟩
 
@@ -1049,7 +1049,7 @@ lemma scanTag_nonSecondary_prod (sc : ScannerState) (sp : SurfPos)
               obtain rfl : sp'' = sp' := ScannerSurfCorr_unique hcorr_run hcorr_uri
               have h_mid : sp_mid.chars = '>' :: sp''.chars := by cases h_glit; rfl
               have h_run : UriEscapes rest2 sp_mid.chars :=
-                ⟨L, by rw [h_mid]; exact hL (by simpa using h_fc_true), by simpa [hrun] using h_esc⟩
+                ⟨L, by rw [h_mid]; exact hL (by simpa using h_fc_true), by simpa [tagPayloadOk, hrun, String.length_append, show "!!".length = 2 by decide, show "!".length = 1 by decide, show ∀ n : Nat, 1 < 1 + n + 1 by omega] using h_esc⟩
               exact ⟨sp'',
                      SCNsTagProperty.verbatim ('<' :: rest2) sc.col
                        ⟨rest2, sc.col + 2⟩ sp_mid sp''
