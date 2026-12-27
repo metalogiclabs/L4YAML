@@ -6,6 +6,7 @@ def project (r : Except ScanError (Array MarkedDoc)) : Except ScanError (Array Y
   | .ok ds => .ok (ds.map MarkedDoc.doc)
   | .error e => .error e
 
+set_option maxHeartbeats 4000000 in
 lemma loop (ps : ParseState) (acc : Array MarkedDoc) (ss : StreamState) (fuel : Nat) :
     project (parseStreamMarkedLoop ps acc ss fuel) =
       parseStreamLoop ps (acc.map MarkedDoc.doc) ss fuel := by
@@ -13,18 +14,20 @@ lemma loop (ps : ParseState) (acc : Array MarkedDoc) (ss : StreamState) (fuel : 
   | zero => rfl
   | succ n ih =>
     rw [parseStreamMarkedLoop, parseStreamLoop]
-    split
-    · rfl
-    · rfl
-    · exact ih _ _ _
-    · split
-      · rfl
-      · split
-        · rfl
-        · dsimp only
-          split
-          · rfl
-          · rw [ih, Array.map_push]
+    cases h : ps.peek? with
+    | none => rfl
+    | some tok =>
+      cases tok <;> first | rfl | exact ih _ _ _ | skip
+      all_goals
+        simp only
+        split <;> try rfl
+        all_goals
+          cases hd : parseDocument ps with
+          | error => rfl
+          | ok pair =>
+            rcases pair with ⟨doc,t⟩
+            simp only
+            split <;> first | rfl | (rw [ih, Array.map_push]; try rfl)
 
 lemma documents (input : String) :
     project (parseYamlRawMarked input) = parseYamlRaw input := by

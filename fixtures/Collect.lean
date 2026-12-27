@@ -33,14 +33,14 @@ def main : IO Unit := do
       let y := unescapeTestYaml t.yaml
       let is13 := t.tags.any (fun k => k == "1.3-err" || k == "1.3-mod")
       if y.isEmpty || (is13 && !yaml13Include.contains id) then continue
-      let prefix := s!"corpus/{id}-{t.variant}"
+      let stem := s!"corpus/{id}-{t.variant}"
       let got := Events.streamToEvents y
-      IO.FS.writeFile (prefix ++ ".in") y
-      IO.FS.writeFile (prefix ++ ".ref") (String.intercalate "\n" (normEvents (unescapeTestYaml t.tree)) ++ "\n")
+      IO.FS.writeFile (stem ++ ".in") y
+      IO.FS.writeFile (stem ++ ".ref") (String.intercalate "\n" (normEvents (unescapeTestYaml t.tree)) ++ "\n")
       let result := match got with
         | .ok ev => String.intercalate "\n" (normEvents ev) ++ "\n"
         | .error _ => "ERROR\n"
-      IO.FS.writeFile (prefix ++ ".out") result
+      IO.FS.writeFile (stem ++ ".out") result
       let raw := (TokenParser.parseYamlRaw y).isOk
       let full := (TokenParser.parseYaml y).isOk
       let equal := normEvents result == normEvents (unescapeTestYaml t.tree)

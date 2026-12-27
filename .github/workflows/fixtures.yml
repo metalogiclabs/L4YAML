@@ -66,7 +66,7 @@ jobs:
         continue-on-error: true
         run: |
           set -eo pipefail
-          lake env lean fixtures/Bridge.lean > bridge.log 2>&1 || { head -100 bridge.log; exit 1; }
+          lake env lean fixtures/Bridge.lean > bridge.log 2>&1 || { grep -m15 "error:" bridge.log; tail -55 bridge.log; exit 1; }
           cat bridge.log
           ! grep -q sorryAx bridge.log
       - name: Record exact inputs and each observation
