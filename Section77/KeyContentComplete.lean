@@ -232,7 +232,7 @@ lemma remaining_key_demand_all (input : String) : RemainingKeyDemand input := by
       exact (owed_content_refuted B hp hc hz hd hko hpo hr).elim
   | ahead B hz hv hs hr hp hc ht ha hl ho =>
       exact (owed_ahead_refuted B hz hr hp hc ht ht0 hd hl ho).elim
-  | close C path => exact (L4YAML.Tests.Guards.KeyCloseComplete.owed_close_refuted C path hd).elim
+  | close C path => exact propColonKey_iff_demand.mp (KeyCloseComplete.closeKeyRest input _ _ C path) hd
 
 lemma traceAll_universal : L4YAML.Tests.Guards.IffGapCensus.TraceAll :=
   L4YAML.Tests.Guards.ContentComplete806.traceAll_of_key_only_806 (fun input _ _ _ => remaining_key_demand_all input)

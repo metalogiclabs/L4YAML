@@ -1,3 +1,4 @@
+import Tests.AdversarialInstantiation.SavedOnLineRows
 import InheritedRunComplete
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
 open L4YAML.Proofs.StreamAccum L4YAML.Proofs.ScannerCorrectness
@@ -8,33 +9,30 @@ open L4YAML.Tests.Guards.InheritedPropertyGate L4YAML.Tests.Guards.InheritedRunC
 open L4YAML.Tests.Guards.FlowMarkerGate L4YAML.Tests.Guards.FreshFlowComplete
 open L4YAML.Tests.Guards.KeyDemandFrontier
 namespace L4YAML.Tests.Guards.KeyCloseComplete
-/-- A recorded owed flow-open is impossible if its actual matching close
-has an inherited colon demand. No bound on nesting depth. -/
-lemma owed_close_refuted {input : String} {s t : ScannerState} {P : ScannerState → Prop}
-    (C : CloseStep input s t) (path : KeyOpenPathOn P input s) (hd : InheritedColon t) : False := by
-  obtain ⟨p,hp,hbound⟩ := open_path_landing (retain_open_producer path)
-  obtain ⟨a,q,c,h0,hpre,⟨heq,hP⟩,hk,hiv,hi⟩ := hp.close C.1 C.2.2.1
-  have hdocS : s.docStartLine = p.docStartLine :=
-    path_docStart hp (fun _ h => by rw [h.1])
-  have hA : s.allowDirectives = false := by
-    obtain ⟨_,_,_,_,_,_,_,_,_,ha,_,_⟩ := hp.base
-    exact ha
-  have hdoc : t.docStartLine = q.docStartLine := by
-    rw [heq]; exact (flow_step_docStart C.1 C.2.1 hA).trans hdocS
-  have hbound' : q.line ≤ s.line := by rw [heq]; exact hbound
-  have hle := step_line_le C.2.2.2.1 C.1
-  obtain ⟨_,x,y,d,hPath,hOpen,h0X,h1Y,hpreX,hResid,hPR⟩ := hP
-  have pathT := C.2.2.2.1.step C.1
-  obtain ⟨_,hposs,hkl⟩ := inherited_colon_same_line pathT C.2.2.1 hd
+
+open Tests.AdversarialInstantiation.P960 Tests.AdversarialInstantiation.SavedOnLineRows
+
+/-- The unsaved opening and the colon need only share the scanner fields in
+item 960. The live key is strictly behind the colon by the prefix invariant. -/
+lemma unsavedOnLine (input : String) : UnsavedOnLine input := by
+  intro q t p u hO _ pathT ht hk hiv hi hdoc hp hu hpk hpossP' _ hKeyLine hkeep
+  obtain ⟨x,d,hPath,h0X,hpreX,hres,y,hOpen,h1Y⟩ := hO
+  have hn := open_no_residue (dirInv_of_prefix hPath).2 hOpen h0X h1Y
+  obtain ⟨hResid,hPR⟩ := hres.resolve_left (fun h => hn (.inl h))
+  have hposs : t.simpleKey.possible = true := by rw [← hpk]; exact hpossP'
+  have hd : InheritedColon t := by
+    refine ⟨p,u,hp,hu,?_,by simp [hpossP'],?_⟩
+    · rw [hpk]
+      exact Nat.ne_of_lt (Nat.lt_of_lt_of_le ((bundle_of_prefix pathT).kbc.1 hposs)
+        (preprocess_offset_ge _ _ _ hp))
+    · rintro ⟨l,he,hne,hl⟩
+      exact ((hkeep l he).resolve_left hne).2 hl
   have hpossP : q.simpleKey.possible = true := by rw [← hk]; exact hposs
-  have hf := (L4YAML.Proofs.ColFloor.preprocess_colfloor hpreX (bundle_of_prefix hPath).cf
-    (bundle_of_prefix hPath).base).key hpossP
-  unfold L4YAML.Proofs.ColFloor.Behind at hf
-  have hln : q.simpleKey.pos.line = t.line := by rw [← hk]; exact hkl
-  have hqline : q.line = t.line := by omega
-  have hKeyLine : q.simpleKey.pos.line = q.line := by omega
+  have hqline : q.line = t.line := by
+    rw [← hKeyLine, ← hk]
+    exact (inherited_colon_same_line pathT ht hd).2.2
   by_cases hFresh : q.simpleKey.pos.offset = q.offset
-  · exact fresh_flow_open_not_owed hPath hOpen h0X h1Y hpreX pathT C.2.2.1 hd hk hi hqline hdoc hiv hFresh hResid
+  · exact fresh_flow_open_not_owed hPath hOpen h0X h1Y hpreX pathT ht hd hk hi hqline hdoc hiv hFresh hResid
   · have hnb := flow_open_not_boundary hOpen h0X h1Y hpreX
     have hbr := (open_step_bracket hOpen h0X h1Y).2 q d hpreX
     have hsDir := (open_step_bracket hOpen h0X h1Y).1
@@ -49,7 +47,7 @@ lemma owed_close_refuted {input : String} {s t : ScannerState} {P : ScannerState
         (by rcases hbr with rfl | rfl <;> decide)
         (by rcases hbr with rfl | rfl <;> decide)).resolve_right (by rcases hbr with rfl | rfl <;> decide)
     have hpl := propLast_of_kept_property hPath hdp hpreX hSt hProp
-    have hClear := future_property_clear hPath h0X hsDir hpl pathT C.2.2.1 hd
+    have hClear := future_property_clear hPath h0X hsDir hpl pathT ht hd
       (by rw [hk,hK]) (hi.trans hSt) hP0 (hL.symm.trans hqline)
       (hdoc.trans (preprocess_preserves_docStartLine _ _ _ hpreX))
       (hiv.trans (preprocess_preserves_implicitValueLine _ _ _ hpreX))
@@ -71,5 +69,10 @@ lemma owed_close_refuted {input : String} {s t : ScannerState} {P : ScannerState
     · exact hC h
     · exact hOff h
     · omega
-#print axioms owed_close_refuted
+
+lemma closeKeyRest (input : String) : SideCloseKeyRest input :=
+  closeKeyRest_of_unsaved (unsavedOnLine input)
+
+#print axioms unsavedOnLine
+#print axioms closeKeyRest
 end L4YAML.Tests.Guards.KeyCloseComplete
