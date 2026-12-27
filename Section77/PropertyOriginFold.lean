@@ -217,6 +217,7 @@ lemma FramesColonGapOrigin.framesKeyGap {KR KS : ScannerState → Prop} {input :
       · obtain ⟨s_prep, hm⟩ := Classical.not_forall.mp hm
         obtain ⟨c, hm⟩ := Classical.not_forall.mp hm
         obtain ⟨hp, hm⟩ := Classical.not_imp.mp hm
+        letI : L4YAML.Proofs.StreamContinuation.CanStep sc := ⟨_, h_ok⟩
         exact marker_of_frames0_run hD (dirInv_of_prefix path).2 hT h0 hp (Classical.not_not.mp hm)
           (dangling_none_of_step h_ok hp)
       replace h_t := h_t hdir (Classical.not_not.mp hm)

@@ -1,3 +1,4 @@
+import Tests.Guards.Proofs.PrologReading
 import GrammarTapeNext
 import L4YAML.Proofs.Serialization.TraceOf.DocBridge
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
@@ -40,9 +41,7 @@ lemma directive_receipt {s t : ScannerState} {q r : SurfPos}
     (hpk : s.peek? = some '%') (hd : scanDirective s = .ok t) :
     ∃ m, ScannerSurfCorr t m ∧ skipSep m = skipSep r := by
   obtain ⟨m,hs,hcm,htail,_⟩ := L4YAML.Proofs.Serialization.TraceOf.DocBridge.scanDirective_trace s q hc hpk t hd
-  obtain ⟨f,hf⟩ := line_tail htail
-  have hd' := L4YAML.Proofs.StreamAccum.scannedDirective_toSL hs htail hf
-  exact ⟨m,hcm,(sslComments_skip hf).trans ((directive_end hd').trans (directive_end h).symm)⟩
+  exact ⟨m,hcm,L4YAML.Tests.Guards.PrologReading.directive_step hc hpk hd hcm h⟩
 lemma neutral_seek_directive {s m q : SurfPos} (h : Neutral s m)
     (hq : skipSep s = q) (hch : q.chars.head? = some '%') :
     skipSep m = q ∨ SLDirective q m := by
