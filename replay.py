@@ -12,6 +12,6 @@ for n,s in mods.items():
     f=Path(n+'.lean')
     assert not f.exists()
     f.write_text(s)
-with open('lakefile.lean','a') as f:
-    f.write('\nlean_lib TraceReplay where\n  roots := #['+', '.join('`'+n for n in [*mods,'TraceReplay'])+']\n')
+with open('suite/lakefile.lean','a') as f:
+    f.write('\nlean_lib TraceReplay where\n  allowNonModules := true\n  roots := #['+', '.join('`'+n for n in [*mods,'TraceReplay'])+']\n')
 print(len(mods), 'proof modules')
