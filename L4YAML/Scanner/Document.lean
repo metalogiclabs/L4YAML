@@ -286,6 +286,9 @@ def scanDirective (s : ScannerState) : Except ScanError ScannerState :=
       match scanTagDirective s s_after_ws startPos with
       | .ok s' => .ok (skipToEndOfLine s')
       | .error e => .error e
+    else if name == "" then
+      -- [84] ns-directive-name requires at least one ns-char.
+      .error (.directiveTrailingContent startPos.line startPos.col)
     else
       -- [83] ns-reserved-directive: also a directive per [82]/[209] — it
       -- too requires a following `---`, so it must set `directivesPresent`.

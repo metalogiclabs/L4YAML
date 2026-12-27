@@ -129,7 +129,9 @@ lemma directive_ivl {p q : ScannerState} (h : scanDirective p = .ok q) :
             skipWhitespace_preserves_implicitValueLine,collectTagHandleDirectiveLoop_ivl,
             collectDirectiveNameLoop_ivl,advance_preserves_implicitValueLine]
         · contradiction
-      · simp only [Except.ok.injEq] at h; subst h
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h
         simp [skipToEnd_ivl,skipWhitespace_preserves_implicitValueLine,collectDirectiveNameLoop_ivl,advance_preserves_implicitValueLine]
 
 lemma structural_ivl {p q : ScannerState} {c : Char}

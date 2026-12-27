@@ -730,6 +730,8 @@ lemma scanDirective_corr (sc : ScannerState) (sp : SurfPos)
           exact ⟨sp', hcorr'⟩
         · simp at hok
       · -- reserved directive: skipToEndOfLine + directivesPresent flag
+        split at hok
+        · cases hok
         have h := Except.ok.inj hok; subst h
         obtain ⟨sp', _, hcorr'⟩ := skipToEndOfLine_corr _ sp_ws hcorr_ws
         exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩

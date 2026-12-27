@@ -126,6 +126,7 @@ lemma directive_strict {q r : SurfPos} (h : SLDirective q r) : SelectedProgress 
       (gstar_suffix (fun _ _ => sswhite_suffix) hw)).length_le
     simp at hle ⊢; omega
   | reserved rest _ _ _ _ hg _ _ _ hsk hc =>
+    have hg := L4YAML.Proofs.SurfaceSpan.gstar_of_gplus hg
     have hle := (((sslComments_suffix hc).trans
       (gstar_suffix (fun _ _ => gchar_suffix) hsk)).trans
       (gstar_suffix (fun _ _ => gchar_suffix) hg)).length_le

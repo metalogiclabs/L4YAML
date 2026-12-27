@@ -1516,7 +1516,9 @@ lemma scanDirective_explicitKeyLine {s s' : ScannerState}
                 collectDirectiveNameLoop_explicitKeyLine,
                 L4YAML.Proofs.ExplicitKeyCoupling.advance_preserves_explicitKeyLine]
         · contradiction
-      · simp only [Except.ok.injEq] at h; subst h
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h
         simp [skipToEndOfLine_explicitKeyLine, L4YAML.Proofs.ExplicitKeyCoupling.skipWhitespace_preserves_explicitKeyLine,
               collectDirectiveNameLoop_explicitKeyLine,
               L4YAML.Proofs.ExplicitKeyCoupling.advance_preserves_explicitKeyLine]
@@ -1639,7 +1641,9 @@ lemma scanDirective_explicitKeyCol {s s' : ScannerState}
                 collectDirectiveNameLoop_explicitKeyCol,
                 L4YAML.Proofs.ExplicitKeyCoupling.advance_preserves_explicitKeyCol]
         · contradiction
-      · simp only [Except.ok.injEq] at h; subst h
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h
         simp [skipToEndOfLine_explicitKeyCol, L4YAML.Proofs.ExplicitKeyCoupling.skipWhitespace_preserves_explicitKeyCol,
               collectDirectiveNameLoop_explicitKeyCol,
               L4YAML.Proofs.ExplicitKeyCoupling.advance_preserves_explicitKeyCol]

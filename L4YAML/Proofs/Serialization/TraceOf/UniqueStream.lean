@@ -411,6 +411,7 @@ lemma directive_end {s x : SurfPos} (h : SLDirective s x) :
     rw [comments_mode hc (by have := hi.2; simp at this; omega), ← hi.1]
     simp +decide [skip]
   | reserved rest col s₀ s₁ _ hn _ _ _ hcc hc =>
+    have hn := L4YAML.Proofs.SurfaceSpan.gstar_of_gplus hn
     have hi : Inl ⟨rest, col + 1⟩ s₁ :=
       (inl_star (fun _ _ => inl_gchar (fun _ h => ⟨h.1,h.2.2⟩) ns_nb) hn).trans
         (inl_star (fun _ _ => inl_commentChar) hcc)

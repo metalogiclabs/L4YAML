@@ -71,7 +71,7 @@ jobs:
           ref: 6ad3d2c62885d82fc349026c136ef560838fdf3d
           path: reference
           persist-credentials: false
-      - name: Qualify production 84 and the guarded Section 7.7 refinement
+      - name: Qualify production 84 in both native parsers and Section 7.7
         run: |
           set -euo pipefail
           lake build +L4YAML.Parser.IndexedComposition

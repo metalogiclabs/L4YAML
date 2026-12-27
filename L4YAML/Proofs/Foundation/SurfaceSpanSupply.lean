@@ -109,6 +109,7 @@ lemma slDirective_suffix {a b : SurfPos} (h : SLDirective a b) :
       (gstar_suffix (fun _ _ => sswhite_suffix) hw)).trans
       ⟨['%', 'T', 'A', 'G'], rfl⟩
   | .reserved rest _ _ _ _ hg _ _ _ hsk hc =>
+    have hg := L4YAML.Proofs.SurfaceSpan.gstar_of_gplus hg
     exact (((sslComments_suffix hc).trans
       (gstar_suffix (fun _ _ => gchar_suffix) hsk)).trans
       (gstar_suffix (fun _ _ => gchar_suffix) hg)).trans

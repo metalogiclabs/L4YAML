@@ -371,6 +371,8 @@ lemma scanDirectiveIx_offset_lt {s s' : ScannerStateIx input}
             (skipWhitespace_offset_monotonic _)
         · simp at h
       · -- reserved directive: skipToEndOfLineIx + directivesPresent flag
+        split at h
+        · cases h
         simp only [Except.ok.injEq] at h
         subst h
         show s.cursor.pos.offset < _

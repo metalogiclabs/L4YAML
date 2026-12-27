@@ -2659,7 +2659,9 @@ lemma scanDirective_peek {s s' : ScannerState} (hok : scanDirective s = .ok s') 
       · split at hok
         · have := Except.ok.inj hok; subst this; exact skipToEndOfLine_peek _
         · cases hok
-      · have := Except.ok.inj hok; subst this
+      · split at hok
+        · cases hok
+        have := Except.ok.inj hok; subst this
         exact skipToEndOfLine_peek _
 
 /-- A state parked at a break or the end of input is a `KeyFollower` state. -/

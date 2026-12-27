@@ -1008,7 +1008,9 @@ lemma scanDirective_kind (s s' : ScannerState) (h : scanDirective s = .ok s') :
             skipWhitespace_preserves_tokens, collectTagHandleDirectiveLoop_preserves_tokens,
             collectDirectiveNameLoop_preserves_tokens, advance_preserves_tokens])
         · contradiction
-      · simp only [Except.ok.injEq] at h; subst h
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h
         exact Or.inl (by simp [vals, skipToEndOfLine_preserves_tokens,
           skipWhitespace_preserves_tokens, collectDirectiveNameLoop_preserves_tokens,
           advance_preserves_tokens])

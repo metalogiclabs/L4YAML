@@ -1153,6 +1153,9 @@ def scanDirectiveIx {input : String} (s : ScannerStateIx input) :
         cAfterWS startPos hStart with
       | .ok s' => .ok { s' with cursor := skipToEndOfLineIx s'.cursor }
       | .error e => .error e
+    else if name == "" then
+      -- [84] ns-directive-name requires at least one ns-char.
+      .error (.directiveTrailingContent startPos.line startPos.col)
     else
       -- [83] ns-reserved-directive: skip its free-form parameters to end
       -- of line and record the pending directive (mirrors legacy).

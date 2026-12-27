@@ -85,7 +85,8 @@ lemma line_at {i : String} {s p : ScannerState} (m : ∃ ev, TraceOf i ev) (path
   | cons _ z _ _ _ h _ => exact ⟨r, z, hq, h.1⟩
 
 /-- `scanDirective`'s cut of a line it refuses: the name's run, the blanks behind it, the directive that refused. -/
-lemma directive_cut {p : ScannerState} {rest : List Char} {e : ScanError}
+lemma directive_cut {p : ScannerState} {rest : List Char} {e : ScanError} {z : SurfPos}
+    (hl : SLDirective ⟨'%' :: rest, p.col⟩ z)
     (hq : ScannerSurfCorr p ⟨'%' :: rest, p.col⟩) (ha : p.allowDirectives = true) (h : scanDirective p = .error e) :
     ∃ nm tail sw ws, rest = nm ++ tail ∧ GNot (GChar isNsChar) ⟨tail, p.col + 1 + nm.length⟩ ∧
       GStar SSWhite ⟨tail, p.col + 1 + nm.length⟩ sw ∧ GNot SSWhite sw ∧ ScannerSurfCorr ws sw ∧
@@ -116,7 +117,19 @@ lemma directive_cut {p : ScannerState} {rest : List Char} {e : ScanError}
       · rename_i ht _ _ hr
         obtain rfl := Except.error.inj h
         exact .inr ⟨name ht, hr⟩
-    · cases h
+    · split at h
+      · rename_i he
+        have hn : nm = [] := name he
+        subst nm
+        simp only [List.nil_append, List.length_nil, Nat.add_zero] at hl hnot
+        exfalso
+        cases hl with
+        | yaml => exact hnot _ (.mk _ _ _ (DocBridge.isNsChar_of_bool _ (by decide)))
+        | tag => exact hnot _ (.mk _ _ _ (DocBridge.isNsChar_of_bool _ (by decide)))
+        | reserved _ _ _ _ _ hp _ _ _ _ _ =>
+          cases hp with
+          | mk _ _ _ hh _ => exact hnot _ hh
+      · cases h
 
 /-- A line the scanner names `TAG` is the grammar's `%TAG` line, its handle's run behind the scanner's blanks. -/
 lemma tag_line {tail : List Char} {col : Nat} {z sw : SurfPos}
@@ -135,6 +148,7 @@ lemma tag_line {tail : List Char} {col : Nat} {z sw : SurfPos}
     have a4 := gstar_gchar_col_le (gplus_star hu)
     exact ⟨s₂, s₃, s₄, hh, hhn, hrun, gplus_star hw₂, hnw₃, gplus_star hu, hnu, hesc, hc, by omega, hw₂, hu, hflow⟩
   | reserved _ _ s₀ _ _ hs hsn _ ht _ _ =>
+    have hs := L4YAML.Proofs.SurfaceSpan.gstar_of_gplus hs
     have h3 : GStar (GChar isNsChar) ⟨'T' :: 'A' :: 'G' :: tail, col + 1⟩ ⟨tail, col + 4⟩ :=
       L4YAML.Proofs.StructureProduction.gstar_gchar_of_all ['T', 'A', 'G'] tail (col + 1) fun c hc => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
@@ -207,7 +221,7 @@ lemma line_refused {i : String} {s p : ScannerState} {e : ScanError} (m : ∃ ev
       simp only [hp, Bool.not_false, ↓reduceIte, Except.error.injEq] at h
       subst h; exact (h12 rfl).elim
   obtain ⟨r, z, hq, hl⟩ := line_at m path hpre ha
-  obtain ⟨nm, tail, sw, ws, rfl, hk⟩ := directive_cut hq ha h
+  obtain ⟨nm, tail, sw, ws, rfl, hk⟩ := directive_cut hl hq ha h
   exact ⟨nm, tail, sw, ws, z, hl, hk⟩
 
 /-- **A directive line of a string of the language is not refused with `invalidTagHandle`.** -/
@@ -358,6 +372,7 @@ lemma yaml_line {tail : List Char} {col : Nat} {z sw : SurfPos}
     obtain ⟨_, _, -, -, -, a3⟩ := plus_split h2
     exact ⟨s₂, s₃, s₄, h1, hdot, h2, hc, by cases hdot; simp only at a1 a2 a3; omega⟩
   | reserved _ _ s₀ _ _ hs hsn hy _ _ _ =>
+    have hs := L4YAML.Proofs.SurfaceSpan.gstar_of_gplus hs
     have h3 : GStar (GChar isNsChar) ⟨'Y' :: 'A' :: 'M' :: 'L' :: tail, col + 1⟩ ⟨tail, col + 5⟩ :=
       L4YAML.Proofs.StructureProduction.gstar_gchar_of_all ['Y', 'A', 'M', 'L'] tail (col + 1) fun c hc => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hc

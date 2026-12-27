@@ -1367,7 +1367,9 @@ lemma scanDirective_forbiddenFree {sc s' : ScannerState} {sp : SurfPos}
           obtain ⟨sp', hc', hi'⟩ := skipToEndOfLineLoop_inline s_tag sp₄ _ hc₄
           exact ⟨sp', hc', ((hi.trans hi₄).trans hi').free_append h0 (nil (Nat.le_refl _))⟩
         · simp at hok
-      · have h := Except.ok.inj hok; subst h
+      · split at hok
+        · cases hok
+        have h := Except.ok.inj hok; subst h
         obtain ⟨sp', hc', hi'⟩ := skipToEndOfLineLoop_inline _ sp₃ _ hc₃
         exact ⟨sp', ⟨hc'.chars_from, hc'.col_eq, hc'.end_eq, hc'.input_prefix,
           hc'.indent_cols_nonneg, hc'.line_col⟩, (hi.trans hi').free_append h0 (nil (Nat.le_refl _))⟩

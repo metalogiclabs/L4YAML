@@ -957,7 +957,9 @@ lemma scanDirective_preserves_flowStack (s : ScannerState) (s' : ScannerState)
                 collectDirectiveNameLoop_preserves_flowStack,
                 advance_preserves_flowStack]
         · contradiction
-      · simp only [Except.ok.injEq] at h; subst h
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h
         simp [skipToEndOfLine_preserves_flowStack, skipWhitespace_preserves_flowStack,
               collectDirectiveNameLoop_preserves_flowStack, advance_preserves_flowStack]
 

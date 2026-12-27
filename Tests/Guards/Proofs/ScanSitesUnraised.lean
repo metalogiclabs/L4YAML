@@ -269,8 +269,8 @@ def reach (env : Environment) (root : Name) : Array (Name × Std.HashMap Name Na
 -- One extra TAG prefix check (9), one combined block/flow implicit-key check (35).
 /-- per constructor index with a site, the number of sites; then their sum and the functions that hold one -/
 def expectedScanSites : String :=
-  "0:11 1:1 2:4 3:2 4:1 5:1 6:1 7:1 8:1 9:6 10:1 12:1 13:3 14:3 15:1 16:3 17:2 18:1 19:3 20:4 21:1 22:3 23:2 24:2 " ++
-  "25:2 26:1 30:6 32:1 33:1 34:3 35:1 36:5 37:1 38:2 40:1 41:1 42:1 43:1 44:1 45:1 46:1 sites=89 functions=41"
+  "0:11 1:1 2:4 3:2 4:1 5:1 6:1 7:1 8:1 9:7 10:1 12:1 13:3 14:3 15:1 16:3 17:2 18:1 19:3 20:4 21:1 22:3 23:2 24:2 " ++
+  "25:2 26:1 30:6 32:1 33:1 34:3 35:1 36:5 37:1 38:2 40:1 41:1 42:1 43:1 44:1 45:1 46:1 sites=90 functions=41"
 
 run_cmd do
   let env ← getEnv

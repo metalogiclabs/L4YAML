@@ -99,7 +99,9 @@ lemma directive_tail {s t : ScannerState} (hd : scanDirective s=.ok t) (h : Stru
               collectDirectiveNameLoop_preserves_tokens, advance_preserves_tokens]
             exact structural_push (by simp) rfl rfl rfl
         · contradiction
-      · simp only [Except.ok.injEq] at hd; subst hd
+      · split at hd
+        · cases hd
+        simp only [Except.ok.injEq] at hd; subst hd
         simpa [skipToEndOfLine_preserves_tokens, skipWhitespace_preserves_tokens,
           collectDirectiveNameLoop_preserves_tokens, advance_preserves_tokens] using h
 

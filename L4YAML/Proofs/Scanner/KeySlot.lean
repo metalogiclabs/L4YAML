@@ -381,7 +381,9 @@ lemma directive_slot {p s' : ScannerState} (h : scanDirective p = .ok s') :
             skipWhitespace_preserves_tokens, collectTagHandleDirectiveLoop_preserves_tokens,
             collectDirectiveNameLoop_preserves_tokens, advance_preserves_tokens]) (by simp)
         · contradiction
-      · simp only [Except.ok.injEq] at h; subst h
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h
         exact .inl ⟨by simp [skipToEndOfLine_preserves_tokens, skipWhitespace_preserves_tokens,
             collectDirectiveNameLoop_preserves_tokens, advance_preserves_tokens],
           by simp [skipToEndOfLine_preserves_simpleKeyAllowed, skipWhitespace_preserves_simpleKeyAllowed, hn,

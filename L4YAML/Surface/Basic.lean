@@ -243,8 +243,8 @@ def TagHandleRun (s₁ s₂ : SurfPos) : Prop :=
       the scanner's handle loop stops only at a non-handle character), whites (a maximal run), the
       prefix (`[39] ns-uri-char`s, a maximal nonempty run: a `#` behind the whites is the
       prefix, as the scanner reads it — item 890), then `s-l-comments`;
-    * `reserved` — any other name (`[83]`; the empty name included, as the scanner accepts
-      `%` alone), stated as the maximal ns-char run that is neither `YAML` nor `TAG`: the rest
+    * `reserved` — any other nonempty name ([83], [84]), stated as the maximal ns-char
+      run that is neither `YAML` nor `TAG`: the rest
       of the line unvalidated (`skipToEndOfLine`), then `s-l-comments`.
     Before item 367 the production was `'%'` + any non-break run + `s-l-comments`, wider than
     the scanner on every `%YAML`/`%TAG` line. -/
@@ -272,7 +272,7 @@ inductive SLDirective : SurfPos → SurfPos → Prop where
       GNot (GChar isUriCharProp) s₄ →
       SLDirective ⟨'%' :: 'T' :: 'A' :: 'G' :: rest, col⟩ s'
   | reserved (rest : List Char) (col : Nat) (s₀ s₁ s' : SurfPos) :
-      GStar (GChar isNsChar) ⟨rest, col + 1⟩ s₀ →
+      GPlus (GChar isNsChar) ⟨rest, col + 1⟩ s₀ →
       GNot (GChar isNsChar) s₀ →
       rest ≠ 'Y' :: 'A' :: 'M' :: 'L' :: s₀.chars →
       rest ≠ 'T' :: 'A' :: 'G' :: s₀.chars →

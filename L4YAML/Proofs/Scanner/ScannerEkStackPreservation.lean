@@ -953,7 +953,9 @@ lemma scanDirective_preserves_explicitKeyStack (s : ScannerState) (s' : ScannerS
                 collectDirectiveNameLoop_preserves_explicitKeyStack,
                 advance_preserves_explicitKeyStack]
         · contradiction
-      · simp only [Except.ok.injEq] at h; subst h
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h
         simp [skipToEndOfLine_preserves_explicitKeyStack, skipWhitespace_preserves_explicitKeyStack,
               collectDirectiveNameLoop_preserves_explicitKeyStack, advance_preserves_explicitKeyStack]
 

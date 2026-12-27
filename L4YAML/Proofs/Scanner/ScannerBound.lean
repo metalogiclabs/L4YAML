@@ -1146,7 +1146,9 @@ lemma scanDirective_BoundInv (s s' : ScannerState)
           cases hok
           exact skipToEndOfLine_BoundInv _ h_tag hend
         · cases hok
-      · cases hok
+      · split at hok
+        · cases hok
+        cases hok
         have h_eol := skipToEndOfLine_BoundInv _ h_ws hend
         exact ⟨h_eol.offset_le, h_eol.inputEnd_eq, h_eol.input_eq, h_eol.isValid⟩
 

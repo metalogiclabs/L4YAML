@@ -798,6 +798,8 @@ lemma scanDirective_directivesPresent {s s' : ScannerState}
           exact scanTagDirective_directivesPresent h_t
         · simp at h
       · -- reserved: the record update sets the flag directly
+        split at h
+        · cases h
         simp only [Except.ok.injEq] at h; subst h
         rfl
 
@@ -1131,7 +1133,9 @@ lemma scanDirective_seenYamlDirective {s s' : ScannerState} (h : scanDirective s
           rw [skipToEndOfLine_sy, scanTagDirective_seenYamlDirective h_t, skipWhitespace_sy,
             collectDirectiveNameLoop_sy, advance_sy]
         · simp at h
-      · simp only [Except.ok.injEq] at h; subst h
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h
         show (skipToEndOfLine _).seenYamlDirective = _
         rw [skipToEndOfLine_sy, skipWhitespace_sy, collectDirectiveNameLoop_sy, advance_sy]
 

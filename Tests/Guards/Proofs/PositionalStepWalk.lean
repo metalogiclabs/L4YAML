@@ -715,7 +715,9 @@ lemma scanDirective_preserves_docStartLine (s : ScannerState) (s' : ScannerState
                 collectDirectiveNameLoop_preserves_docStartLine,
                 advance_preserves_docStartLine]
         · contradiction
-      · simp only [Except.ok.injEq] at h; subst h
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h
         simp [skipToEndOfLine_preserves_docStartLine, skipWhitespace_preserves_docStartLine,
               collectDirectiveNameLoop_preserves_docStartLine, advance_preserves_docStartLine]
 

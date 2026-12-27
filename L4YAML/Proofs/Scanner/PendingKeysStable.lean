@@ -1051,7 +1051,9 @@ lemma scanDirective_preserves_pendingKeys {s s' : ScannerState}
                 collectDirectiveNameLoop_preserves_pendingKeys,
                 advance_pendingKeys]
         · contradiction
-      · simp only [Except.ok.injEq] at h; subst h
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h
         simp [skipToEndOfLine_preserves_pendingKeys, skipWhitespace_preserves_pendingKeys,
               collectDirectiveNameLoop_preserves_pendingKeys,
               advance_pendingKeys]

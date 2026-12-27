@@ -839,7 +839,9 @@ lemma scanDirective_new_tok_not_plain (s : ScannerState) (s' : ScannerState)
         simp only [skipToEndOfLine_preserves_tokens] at hj ⊢
         exact scanTagDirective_new_tok_not_plain s _ _ s_tag hm h_ws_tok j hj hge
       | error e => contradiction
-    · injection h_dir with h_eq; subst h_eq; exfalso
+    · split at h_dir
+      · cases h_dir
+      injection h_dir with h_eq; subst h_eq; exfalso
       rw [skipToEndOfLine_preserves_tokens, h_ws_tok] at hj; omega
 
 set_option maxHeartbeats 800000 in
@@ -980,6 +982,8 @@ lemma scanDirective_new_not_plain (s : ScannerState) (s' : ScannerState)
         exact scanTagDirective_new_not_plain s _ _ s_tag hm h_ws_tok j hj hge
       | error e => contradiction
     · -- unknown directive: tokens preserved
+      split at h_dir
+      · cases h_dir
       injection h_dir with h_eq; subst h_eq; exfalso
       rw [skipToEndOfLine_preserves_tokens, h_ws_tok] at hj; omega
 
@@ -2132,6 +2136,8 @@ lemma scanDirective_preserves_flowLevel (s s' : ScannerState)
                 collectTagHandleDirectiveLoop_preserves_flowLevel, h_ws_fl]
         | error e => contradiction
       · -- unknown directive: skipToEndOfLine
+        split at h
+        · cases h
         simp only [Except.ok.injEq] at h; subst h
         rw [skipToEndOfLine_preserves_flowLevel, h_ws_fl]
 
@@ -2261,6 +2267,8 @@ lemma scanDirective_new_tokens_not_flow (s s' : ScannerState)
         exact scanTagDirective_new_tokens_not_flow s _ _ s_tag hm h_ws_tok j hj hge
       | error e => contradiction
     · -- unknown directive: skipToEndOfLine adds no tokens
+      split at h
+      · cases h
       injection h with h_eq; subst h_eq; exfalso
       rw [skipToEndOfLine_preserves_tokens, h_ws_tok] at hj; omega
 

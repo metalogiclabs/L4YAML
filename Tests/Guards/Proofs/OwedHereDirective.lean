@@ -276,6 +276,7 @@ lemma sl_line {r : List Char} {col : Nat} {x : SurfPos} (h : SLDirective ⟨'%' 
       ((line_star (fun _ _ => line_white) hw).trans ((line_star (fun _ _ => line_gchar (fun c h => nb_comment (uri_content c (h.elim Or.inl (by rintro rfl; decide))))) hh).trans
         ((line_plus (fun _ _ => line_white) hw₂).trans (line_plus (fun _ _ => line_gchar (fun c h => nb_comment (uri_content c h))) hu)))), hc⟩
   | reserved rest _ s₀ s₁ _ hn _ _ _ hcc hc =>
+    have hn := L4YAML.Proofs.SurfaceSpan.gstar_of_gplus hn
     exact ⟨s₁, (line_star (fun _ _ => line_gchar (fun c h => nb_comment (⟨h.1,h.2.2⟩))) hn).trans (line_star (fun _ _ => line_commentChar) hcc), hc⟩
 
 /-- The scanner's directive: the line it cut. -/
@@ -295,6 +296,7 @@ lemma sc_line {r : List Char} {col : Nat} {y : SurfPos}
       ((line_star (fun _ _ => line_white) hw).trans ((line_star (fun _ _ => line_gchar (fun c h => nb_comment (uri_content c (h.elim Or.inl (by rintro rfl; decide))))) hh).trans
         ((line_plus (fun _ _ => line_white) hw₂).trans ((line_plus (fun _ _ => line_gchar (fun c h => nb_comment (uri_content c h))) hu).trans (tail ht)))))
   | reserved rest _ s₀ _ hn _ _ _ hcc =>
+    have hn := L4YAML.Proofs.SurfaceSpan.gstar_of_gplus hn
     exact (line_star (fun _ _ => line_gchar (fun c h => nb_comment (⟨h.1,h.2.2⟩))) hn).trans (line_star (fun _ _ => line_commentChar) hcc)
 
 /-- **The comments behind a directive start at the break the scanner stops at.** -/

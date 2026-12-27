@@ -1777,7 +1777,7 @@ inductive ScannedDirective : SurfPos → SurfPos → Prop where
       GNot (GChar isUriCharProp) s₄ →
       ScannedDirective ⟨'%' :: 'T' :: 'A' :: 'G' :: rest, col⟩ s'
   | reserved (rest : List Char) (col : Nat) (s₀ s' : SurfPos) :
-      GStar (GChar isNsChar) ⟨rest, col + 1⟩ s₀ →
+      GPlus (GChar isNsChar) ⟨rest, col + 1⟩ s₀ →
       GNot (GChar isNsChar) s₀ →
       rest ≠ 'Y' :: 'A' :: 'M' :: 'L' :: s₀.chars →
       rest ≠ 'T' :: 'A' :: 'G' :: s₀.chars →
@@ -2168,12 +2168,23 @@ lemma scanDirective_prod (sc : ScannerState) (sp : SurfPos)
         · simp at hok
       · -- reserved: `skipToEndOfLine` + `directivesPresent` flag (Fix B)
         rename_i h_t
+        split at hok
+        · cases hok
+        rename_i h_nonempty
+        have hplus : GPlus (GChar isNsChar) ⟨nm ++ tail, sc.col + 1⟩ ⟨tail, sc.col + 1 + nm.length⟩ := by
+          have hg := gstar_gchar_of_all nm tail (sc.col + 1) hall
+          apply GStar_to_GPlus hg
+          intro he
+          apply h_nonempty
+          have hl := congrArg SurfPos.col he
+          simp at hl
+          exact beq_iff_eq.mpr (String.ext (by rw [hname, hl]; rfl))
         have h := Except.ok.inj hok; subst h
         obtain ⟨sp', h_skip, hcorr'⟩ := skipToEndOfLine_corr _ sp_ws hcorr_ws
         have hcol' : tcol = sc.col + 1 + nm.length := hcol
         subst hcol'
         refine ⟨sp', .reserved (nm ++ tail) sc.col ⟨tail, sc.col + 1 + nm.length⟩ sp'
-          (gstar_gchar_of_all nm tail (sc.col + 1) hall) hnot ?_ ?_
+          hplus hnot ?_ ?_
           (GStar_trans (GStar_SSWhite_to_GStar_SCommentChar h_ws) h_skip),
           ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩,
           skipToEndOfLine_outside_nb_chars _ sp' hcorr'⟩

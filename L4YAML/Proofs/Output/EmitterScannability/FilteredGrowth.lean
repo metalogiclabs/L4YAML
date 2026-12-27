@@ -1096,6 +1096,8 @@ lemma scanDirective_filtered_grows (s s' : ScannerState)
           rfl
         · contradiction
       · -- RESERVED: no token emitted, contradicts h_grew
+        split at h
+        · cases h
         injection h with h_eq
         subst h_eq
         exfalso

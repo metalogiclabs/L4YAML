@@ -127,7 +127,9 @@ lemma scanDirective_preserves_implicitValueLine (s : ScannerState) (s' : Scanner
                 collectDirectiveNameLoop_preserves_implicitValueLine,
                 advance_preserves_implicitValueLine]
         · contradiction
-      · simp only [Except.ok.injEq] at h; subst h
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h
         simp [skipToEndOfLine_preserves_implicitValueLine, skipWhitespace_preserves_implicitValueLine,
               collectDirectiveNameLoop_preserves_implicitValueLine, advance_preserves_implicitValueLine]
 

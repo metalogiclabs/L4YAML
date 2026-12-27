@@ -401,7 +401,9 @@ lemma scanDirective_preserves_indents {s s' : ScannerState}
                 collectDirectiveNameLoop_preserves_indents,
                 ScannerLoopInvariant.advance_indents]
         · contradiction
-      · simp only [Except.ok.injEq] at h; subst h
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h
         simp [skipToEndOfLine_preserves_indents, skipWhitespace_preserves_indents,
               collectDirectiveNameLoop_preserves_indents,
               ScannerLoopInvariant.advance_indents]

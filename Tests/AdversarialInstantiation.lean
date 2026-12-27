@@ -27185,7 +27185,7 @@ example : TPendingNode ⟨fooInp.toList, 0⟩ (afterSeedStep fooInp) true ⟨foo
   have hd : SLDirective ⟨fooInp.toList, 0⟩ sp_mid := by
     refine SLDirective.reserved ('F' :: 'O' :: 'O' :: ' ' :: 'b' :: 'a' :: 'r' :: fooTail) 0
       ⟨' ' :: 'b' :: 'a' :: 'r' :: fooTail, 4⟩ ⟨fooTail, 8⟩ sp_mid ?_ ?_ ?_ ?_ ?_ hssl
-    · exact .cons _ _ _ (.mk _ _ _ (ns _ (.inl rfl))) (.cons _ _ _ (.mk _ _ _ (ns _ (.inr rfl)))
+    · exact .mk _ _ _ (.mk _ _ _ (ns _ (.inl rfl))) (.cons _ _ _ (.mk _ _ _ (ns _ (.inr rfl)))
         (.cons _ _ _ (.mk _ _ _ (ns _ (.inr rfl))) (.nil _)))
     · intro s' h; cases h with | mk c rest col h => exact absurd h (by unfold isNsChar; decide)
     · decide

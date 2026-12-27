@@ -76,7 +76,9 @@ lemma scanDirective_toks {s s' : ScannerState} (h : scanDirective s = .ok s') :
               collectDirectiveNameLoop_preserves_tokens, advance_preserves_tokens]
             exact ⟨_, rfl, rfl, by simp⟩
         · contradiction
-      · simp only [Except.ok.injEq] at h; subst h
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h
         left
         simp [skipToEndOfLine_preserves_tokens, skipWhitespace_preserves_tokens,
           collectDirectiveNameLoop_preserves_tokens, advance_preserves_tokens]

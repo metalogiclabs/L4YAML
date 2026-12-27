@@ -112,7 +112,9 @@ lemma structural_no_stream_start {p q : ScannerState} {c : Char}
                 subst j
                 simp []
             · contradiction
-          · simp only [Except.ok.injEq] at hd; subst hd
+          · split at hd
+            · cases hd
+            simp only [Except.ok.injEq] at hd; subst hd
             simp [skipToEndOfLine_preserves_tokens, skipWhitespace_preserves_tokens,
               collectDirectiveNameLoop_preserves_tokens, advance_preserves_tokens] at hj
             omega

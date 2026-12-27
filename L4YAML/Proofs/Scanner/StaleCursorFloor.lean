@@ -748,6 +748,8 @@ lemma scanDirective_line_ind {s s' : ScannerState}
           · rw [h_ie, h_it, h_iw, h_in, h_ip]
         · cases h
       · -- reserved directive
+        split at h
+        · cases h
         injection h with h_eq; subst h_eq
         obtain ⟨h_le, h_ie⟩ := skipToEndOfLine_line_ind
           (skipWhitespace

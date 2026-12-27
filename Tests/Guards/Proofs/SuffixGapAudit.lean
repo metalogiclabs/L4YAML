@@ -285,9 +285,9 @@ example : SNsChar ⟨['a'], 0⟩ ⟨[], 1⟩ := GChar.mk 'a' [] 0 ns_a
 example : SCommentChar ⟨['a'], 0⟩ ⟨[], 1⟩ := GChar.mk 'a' [] 0 ct_a
 example : SENode ⟨['a'], 0⟩ ⟨['a'], 0⟩ := GEps.mk _
 
-example : SLDirective ⟨['%'], 0⟩ ⟨[], 1⟩ :=
-  SLDirective.reserved [] 0 ⟨[], 1⟩ ⟨[], 1⟩ ⟨[], 1⟩ (GStar.nil _) (fun _ h => by cases h)
-    (by decide) (by decide) (GStar.nil _) (comments_eof 1)
+example : SLDirective ⟨['%', 'a'], 0⟩ ⟨[], 2⟩ :=
+  SLDirective.reserved ['a'] 0 ⟨[], 2⟩ ⟨[], 2⟩ ⟨[], 2⟩ (.mk _ _ _ (.mk _ _ _ ns_a) (.nil _)) (fun _ h => by cases h)
+    (by decide) (by decide) (GStar.nil _) (comments_eof 2)
 example : SSNbFoldedText 0 ⟨['a'], 0⟩ ⟨[], 1⟩ :=
   SSNbFoldedText.mk 0 _ ⟨['a'], 0⟩ _ (SIndent.zero _)
     (GPlus.mk _ ⟨[], 1⟩ _ (GChar.mk 'a' [] 0 ns_a) (GStar.nil _))
@@ -313,17 +313,17 @@ example : SLAnyDocument ⟨['a'], 0⟩ ⟨['a'], 0⟩ :=
   SLAnyDocument.bare _ _ (SLBareDocument.mk _ _
     (SBlockNode.emptyNode 0 .blockIn _ _ (comments_refl ['a'])) (fun _ _ _ h => by simp at h))
 
-/-- `%⏎---` — a directive, its break, and an empty explicit document. -/
-example : SLDirectiveDocument ⟨['%', '\n', '-', '-', '-'], 0⟩ ⟨[], 3⟩ :=
+/-- `%a⏎---` — a directive, its break, and an empty explicit document. -/
+example : SLDirectiveDocument ⟨['%', 'a', '\n', '-', '-', '-'], 0⟩ ⟨[], 3⟩ :=
   SLDirectiveDocument.mk _ ⟨['-', '-', '-'], 0⟩ _
     (GPlus.mk _ ⟨['-', '-', '-'], 0⟩ _
-      (SLDirective.reserved ['\n', '-', '-', '-'] 0 ⟨['\n', '-', '-', '-'], 1⟩
-        ⟨['\n', '-', '-', '-'], 1⟩ ⟨['-', '-', '-'], 0⟩ (GStar.nil _)
+      (SLDirective.reserved ['a', '\n', '-', '-', '-'] 0 ⟨['\n', '-', '-', '-'], 2⟩
+        ⟨['\n', '-', '-', '-'], 2⟩ ⟨['-', '-', '-'], 0⟩ (.mk _ _ _ (.mk _ _ _ ns_a) (.nil _))
         (fun _ h => by cases h with
           | mk _ _ _ hp => exact hp.1 ((isLineBreak_iff '\n').mp rfl))
         (by decide) (by decide) (GStar.nil _)
         (SSLComments.withComment _ ⟨['-', '-', '-'], 0⟩ _
-          (SSBComment.noSep _ _ (SBComment.break _ _ (SBBreak.lf _ 1))) (GStar.nil _)))
+          (SSBComment.noSep _ _ (SBComment.break _ _ (SBBreak.lf _ 2))) (GStar.nil _)))
       (GStar.nil _))
     (SLExplicitDocument.withContent _ ⟨[], 3⟩ _ (SCDirectivesEnd.mk [])
       (GAlt.left _ _ (SLBareDocument.mk _ _

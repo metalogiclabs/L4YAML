@@ -834,7 +834,9 @@ lemma scanDirective_fields (s s' : ScannerState) (h : scanDirective s = .ok s') 
             collectDirectiveNameLoop_preserves_tokens, advance_preserves_tokens, isDirTok] <;>
             try exact Or.inr ⟨_, rfl, rfl⟩)
         · contradiction
-      · simp only [Except.ok.injEq] at h; subst h
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h
         refine ⟨Or.inl ?_, rfl, ?_⟩
         · simp [vals, skipToEndOfLine_preserves_tokens, skipWhitespace_preserves_tokens,
             collectDirectiveNameLoop_preserves_tokens, advance_preserves_tokens]

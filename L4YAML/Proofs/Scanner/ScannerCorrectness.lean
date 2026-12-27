@@ -2009,6 +2009,8 @@ lemma scanDirective_monotonic (s : ScannerState) (s' : ScannerState)
           exact scanTagDirective_monotonic s _ _ s_inner h_ws h_inner
         · contradiction
       · -- unknown directive
+        split at h
+        · cases h
         injection h with h_eq; subst h_eq
         rw [skipToEndOfLine_preserves_tokens,
             skipWhitespace_preserves_tokens,
@@ -2693,6 +2695,8 @@ lemma scanDirective_preserves_prefix (s s' : ScannerState)
           exact scanTagDirective_preserves_prefix s _ _ s_inner h_ws h_inner i h_i
         · contradiction
       · -- Unknown directive: tokens fully preserved
+        split at h
+        · cases h
         injection h with h_eq; subst h_eq
         have h_tok : (skipToEndOfLine (skipWhitespace (collectDirectiveNameLoop s.advance ""
               (s.inputEnd - s.advance.offset)).2)).tokens = s.tokens := by
@@ -6542,6 +6546,8 @@ lemma scanDirective_preserves_simpleKey (s : ScannerState) (s' : ScannerState)
                 advance_preserves_simpleKey]
         · contradiction
       · -- unknown directive → skipToEndOfLine
+        split at h
+        · cases h
         simp only [Except.ok.injEq] at h; subst h
         simp [skipToEndOfLine_preserves_simpleKey, skipWhitespace_preserves_simpleKey,
               collectDirectiveNameLoop_preserves_simpleKey, advance_preserves_simpleKey]
@@ -6593,7 +6599,9 @@ lemma scanDirective_preserves_simpleKeyStack (s : ScannerState) (s' : ScannerSta
                 collectDirectiveNameLoop_preserves_simpleKeyStack,
                 advance_preserves_simpleKeyStack]
         · contradiction
-      · simp only [Except.ok.injEq] at h; subst h
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h
         simp [skipToEndOfLine_preserves_simpleKeyStack, skipWhitespace_preserves_simpleKeyStack,
               collectDirectiveNameLoop_preserves_simpleKeyStack, advance_preserves_simpleKeyStack]
 
@@ -6644,7 +6652,9 @@ lemma scanDirective_preserves_flowLevel (s : ScannerState) (s' : ScannerState)
                 collectDirectiveNameLoop_preserves_flowLevel,
                 advance_preserves_flowLevel]
         · contradiction
-      · simp only [Except.ok.injEq] at h; subst h
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h
         simp [skipToEndOfLine_preserves_flowLevel, skipWhitespace_preserves_flowLevel,
               collectDirectiveNameLoop_preserves_flowLevel, advance_preserves_flowLevel]
 
@@ -9860,6 +9870,8 @@ lemma scanDirective_preserves_ScanInv (s s' : ScannerState)
             (scanTagDirective_preserves_ScanInv s _ _ h_ws_inv h_pos_ge h_tok_bnd s_inner h_inner)
         · contradiction
       · -- Unknown directive: skipToEndOfLine
+        split at h_ok
+        · cases h_ok
         simp only [Except.ok.injEq] at h_ok; subst h_ok
         exact skipToEndOfLine_preserves_ScanInv _ h_ws_inv
 
@@ -11994,7 +12006,9 @@ lemma scanDirective_offset_lt (s s' : ScannerState)
           simp only [Except.ok.injEq] at h; subst h
           exact Nat.lt_of_lt_of_le h_adv
             (Nat.le_trans h_ws_ge (Nat.le_trans (scanTagDirective_offset_ge' _ _ _ _ h_td) (skipToEndOfLine_offset_ge _)))
-      · simp only [Except.ok.injEq] at h; subst h
+      · split at h
+        · cases h
+        simp only [Except.ok.injEq] at h; subst h
         exact Nat.lt_of_lt_of_le h_adv (Nat.le_trans h_ws_ge (skipToEndOfLine_offset_ge _))
 
 lemma scanVerbatimTag_offset_ge (s : ScannerState) (startPos : YamlPos)
