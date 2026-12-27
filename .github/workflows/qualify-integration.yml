@@ -15,9 +15,9 @@ jobs:
       - name: Pin source and apply exact candidate patches
         run: |
           set -euo pipefail
-          git fetch --no-tags https://github.com/nasa-jpl/L4YAML.git ce150aa4f038c68da0498308004a2b4ebb77d9a9
-          git restore --source=ce150aa4f038c68da0498308004a2b4ebb77d9a9 --staged --worktree -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
-          git diff --exit-code ce150aa4f038c68da0498308004a2b4ebb77d9a9 -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
+          git fetch --no-tags https://github.com/nasa-jpl/L4YAML.git 5e2541f96f747fcc0cac6adf55e6c2991c15a753
+          git restore --source=5e2541f96f747fcc0cac6adf55e6c2991c15a753 --staged --worktree -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
+          git diff --exit-code 5e2541f96f747fcc0cac6adf55e6c2991c15a753 -- L4YAML Tests lean-toolchain lakefile.lean lake-manifest.json DOCS.md Scripts
           test "$(git hash-object qualification/flow-plain-separator-candidate-v5.patch)" = 70ce606d03edc1b9b7ac58f66ccb97427938085f
           test "$(git hash-object qualification/landed-universal-trace.patch)" = 9ba0205d187fb3d9786dfa6ba4e4e5d6d1592b3f
           git apply --exclude=Tests/Guards/Proofs/NarrowingWorthCensus.lean --check qualification/flow-plain-separator-candidate-v5.patch
@@ -38,7 +38,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: .lake
-          key: lean-ce150aa4f038c68da0498308004a2b4ebb77d9a9-v1
+          key: lean-5e2541f96f747fcc0cac6adf55e6c2991c15a753-v1
       - name: Install pinned Lean
         run: |
           set -euo pipefail
