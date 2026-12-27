@@ -1,0 +1,22 @@
+name: Original trace statements
+on:
+  push:
+    branches: [test/four-sides-counterexample-990]
+permissions:
+  contents: read
+jobs:
+  original:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          curl --retry 4 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake -d suite build +Tests.Guards.Proofs.TraceSidesCensus
+          lake -d suite env lean -DautoImplicit=false IndicatorTest.lean | tee receipt
+          grep -F "not_all_four' depends" receipt
+          ! grep -F sorryAx receipt
