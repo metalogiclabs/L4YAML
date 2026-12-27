@@ -847,7 +847,7 @@ lemma collectCommentTextLoop_inline (sc : ScannerState) (sp : SurfPos)
     · rename_i c hpeek; split
       · exact ⟨sp, hcorr, SInline.refl sp⟩
       · rename_i hstop
-        obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr hpeek hstop
+        obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr hpeek (by simp [isNbCharBool] at hstop; simp [hstop.1.1])
         obtain ⟨sp', hc', hi'⟩ := ih sc.advance sp₁ _ hc₁
         exact ⟨sp', hc', hi₁.trans hi'⟩
     · exact ⟨sp, hcorr, SInline.refl sp⟩
@@ -1191,7 +1191,7 @@ lemma skipToEndOfLineLoop_inline (sc : ScannerState) (sp : SurfPos) (fuel : Nat)
     · rename_i c hpeek; split
       · exact ⟨sp, hcorr, SInline.refl sp⟩
       · rename_i hstop
-        obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr hpeek hstop
+        obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr hpeek (by simp [isNbCharBool] at hstop; simp [hstop.1.1])
         obtain ⟨sp', hc', hi'⟩ := ih sc.advance sp₁ hc₁
         exact ⟨sp', hc', hi₁.trans hi'⟩
     · exact ⟨sp, hcorr, SInline.refl sp⟩

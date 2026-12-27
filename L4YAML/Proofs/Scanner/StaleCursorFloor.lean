@@ -152,7 +152,7 @@ lemma collectCommentTextLoop_col_ge (fuel : Nat) :
       · exact Nat.le_refl _
       · rename_i hnb
         calc s.col ≤ s.advance.col := by
-              rw [advance_col_succ_of_peek hpk (by simpa using hnb)]; omega
+              rw [advance_col_succ_of_peek hpk (by simp [isNbCharBool] at hnb; exact hnb.1.1)]; omega
           _ ≤ _ := ih s.advance (text.push c)
     · exact Nat.le_refl _
 
@@ -635,7 +635,7 @@ private lemma skipToEndOfLineLoop_line_ind (fuel : Nat) :
       split
       · exact ⟨rfl, rfl⟩
       · rename_i hnb
-        obtain ⟨h_l, h_i⟩ := advance_line_ind_of_nb hpk (by simpa using hnb)
+        obtain ⟨h_l, h_i⟩ := advance_line_ind_of_nb hpk (by simp [isNbCharBool] at hnb; exact hnb.1.1)
         obtain ⟨h_l', h_i'⟩ := ih s.advance
         exact ⟨h_l'.trans h_l, h_i'.trans h_i⟩
     · exact ⟨rfl, rfl⟩

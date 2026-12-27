@@ -1,0 +1,62 @@
+name: Comment grammar after successful scanner steps
+on:
+  push:
+    branches: [test/comment-landing]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: yaml/yaml-test-suite
+          ref: 6ad3d2c62885d82fc349026c136ef560838fdf3d
+          path: reference
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          curl --retry 4 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Rebuild scanner proofs and verify both collectors
+        run: |
+          set -euo pipefail
+          lake build L4YAML.Output.EventsIx L4YAML.Parser.Composition Tests.SuiteRunner.Meta L4YAML.Proofs.Serialization.TraceOf.Document +L4YAML.Proofs.Scanner.LineOpenGuard
+          lake env lean -o .lake/build/lib/lean/Tests/TraceEnum.olean Tests/TraceEnum.lean
+          lake build +L4YAML.Proofs.Output.IndexedEmitterScannability.Basic \
+            +L4YAML.Proofs.Coupling.StructureCoupling \
+            +L4YAML.Proofs.Production.PreprocessProduction \
+            +L4YAML.Proofs.Scanner.StaleCursorFloor \
+            +L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree \
+            +L4YAML.Proofs.Production.StructureProduction \
+            +L4YAML.Proofs.Scanner.ScanStrictCoupling \
+            +L4YAML.Proofs.Scanner.PendingKeySound \
+            +L4YAML.Proofs.Scanner.ScalarWalkColFloor \
+            +L4YAML.Proofs.Scanner.ScannerEkStackPreservation \
+            +L4YAML.Proofs.Scanner.ScannerFlowStackPreservation \
+            +L4YAML.Proofs.Production.ScannerPlainScalarValid \
+            +L4YAML.Proofs.Serialization.TraceOf.UniqueFlow \
+            +L4YAML.Proofs.Production.FlowKeyLift 2>&1 | tee build.log
+          lake env lean -DautoImplicit=false Tests/CommentConsumption.lean | tee result.log
+          grep -Fx "'TextAudit.bodyAgreement' depends on axioms: [propext, Classical.choice, Quot.sound]" result.log
+          if grep -F 'declaration uses `sorry`' build.log result.log; then exit 1; fi
+          lake env lean -DautoImplicit=false Tests/ProductionOne.lean | tee spec.log
+          for name in spec1 missingExactly spec27 oldStopFalse stopOutsideBody stopIff; do
+            grep -Fx "'TextAudit.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" spec.log
+          done
+          lake env lean -DautoImplicit=false Tests/TextProof.lean
+          lake env lean --run Tests/LimitsBoundary.lean | tee cases.log
+          grep -Fx 'cases=566 differences=0' cases.log
+          lake env lean --run Tests/SourceParity.lean yaml-test-suite/src reference
+          lake env lean -DautoImplicit=false Tests/DirectiveBoundary.lean | tee next.log
+          for name in followedDirective completedDirective; do
+            grep -Fx "'DirectiveBoundary.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" next.log
+          done
+          lake env lean -DautoImplicit=false Tests/CommentLanding.lean | tee landing.log
+          for name in acceptedLanding acceptedComments; do
+            grep -Fx "'CommentLanding.$name' depends on axioms: [propext, Classical.choice, Quot.sound]" landing.log
+          done
