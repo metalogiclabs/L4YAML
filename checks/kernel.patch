@@ -1,0 +1,328 @@
+--- a/L4YAML/Proofs/Production/ScalarProduction.lean
++++ b/L4YAML/Proofs/Production/ScalarProduction.lean
+@@ -883,8 +883,8 @@
+     (h : isPlainSafeBool c inFlow = true) : c ≠ '\n' ∧ c ≠ '\r' := by
+   have hlb := isPlainSafe_not_linebreak h
+   constructor
+-  · intro heq; subst heq; exact hlb (by unfold isLineBreakProp; left; native_decide)
+-  · intro heq; subst heq; exact hlb (by unfold isLineBreakProp; right; native_decide)
++  · intro heq; subst heq; exact hlb (by unfold isLineBreakProp; left; decide +kernel)
++  · intro heq; subst heq; exact hlb (by unfold isLineBreakProp; right; decide +kernel)
+ 
+ /-! ## §6 Block header loop production (Layer 4a)
+ 
+@@ -913,8 +913,8 @@
+   refine ⟨?_, hdig.2⟩
+   -- '1' ≤ c from '0' ≤ c and c ≠ '0': reduce to Nat via UInt32.toNat
+   simp only [Char.le_def, UInt32.le_iff_toNat_le] at hdig ⊢
+-  have h0_val : ('0' : Char).val.toNat = 48 := by native_decide
+-  have h1_val : ('1' : Char).val.toNat = 49 := by native_decide
++  have h0_val : ('0' : Char).val.toNat = 48 := by decide +kernel
++  have h1_val : ('1' : Char).val.toNat = 49 := by decide +kernel
+   rw [h0_val] at hdig; rw [h1_val]
+   have h2' : c.val.toNat ≠ 48 := by
+     intro heq; apply hne'
+@@ -947,7 +947,7 @@
+             have := Bool.and_eq_true_iff.mp hdigit; exact this.1
+           simp only [Char.isDigit, Bool.and_eq_true, decide_eq_true_eq,
+                      UInt32.le_iff_toNat_le] at hdig
+-          have h0_val : ('0' : Char).val.toNat = 48 := by native_decide
++          have h0_val : ('0' : Char).val.toNat = 48 := by decide +kernel
+           rw [h0_val] at hdig
+           have h_ne_48 : c.val.toNat ≠ 48 := by
+             intro heq; apply hne'
+@@ -965,9 +965,9 @@
+   have hne' : c ≠ '0' := by intro heq; subst heq; simp at hne
+   simp only [Char.isDigit, Bool.and_eq_true, decide_eq_true_eq] at hdig
+   simp only [Char.le_def, UInt32.le_iff_toNat_le] at hdig ⊢
+-  have h0_val : ('0' : Char).val.toNat = 48 := by native_decide
+-  have h1_val : ('1' : Char).val.toNat = 49 := by native_decide
+-  have h9_val : ('9' : Char).val.toNat = 57 := by native_decide
++  have h0_val : ('0' : Char).val.toNat = 48 := by decide +kernel
++  have h1_val : ('1' : Char).val.toNat = 49 := by decide +kernel
++  have h9_val : ('9' : Char).val.toNat = 57 := by decide +kernel
+   have h2' : c.val.toNat ≠ 48 := by
+     intro heq; apply hne'
+     exact Char.ext (UInt32.toNat_inj.mp (by omega))
+@@ -1712,10 +1712,10 @@
+   split
+   · rename_i heq
+     show ({ s.advance with needIndentCheck := true }).line = s.line + 1
+-    exact advance_line_succ_of_break s '\n' heq (by native_decide)
++    exact advance_line_succ_of_break s '\n' heq (by decide +kernel)
+   · rename_i heq
+     have hadv : s.advance.line = s.line + 1 :=
+-      advance_line_succ_of_break s '\r' heq (by native_decide)
++      advance_line_succ_of_break s '\r' heq (by decide +kernel)
+     dsimp only []
+     split
+     · exact hadv
+@@ -2568,7 +2568,7 @@
+     (h : canStartPlainScalarBool c next inFlow = true) : isWhiteSpaceBool c = false := by
+   unfold canStartPlainScalarBool at h
+   split at h
+-  · rename_i hexc; rcases hexc with rfl | rfl | rfl <;> native_decide
++  · rename_i hexc; rcases hexc with rfl | rfl | rfl <;> decide +kernel
+   · revert h; cases isWhiteSpaceBool c <;> simp
+ 
+ -- Helper: GStar SSWhite starting at a non-WS char must be nil.
+@@ -2735,7 +2735,7 @@
+   unfold canStartPlainScalarBool at h
+   split at h
+   · rename_i hexc
+-    rcases hexc with rfl | rfl | rfl <;> cases inFlow <;> native_decide
++    rcases hexc with rfl | rfl | rfl <;> cases inFlow <;> decide +kernel
+   · simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
+     obtain ⟨⟨⟨⟨hind, hws⟩, hlb⟩, hpr⟩, hbom⟩ := h
+     have hfi : isFlowIndicatorBool c = false := by
+@@ -4882,8 +4882,8 @@
+   unfold notWsLbBom Grammar.isBlockScalarHeaderChar at *
+   simp only [Bool.or_eq_true, beq_iff_eq, Bool.and_eq_true, decide_eq_true_eq] at h
+   rcases h with (rfl | rfl) | ⟨h1, h2⟩
+-  · exact ⟨by native_decide, by native_decide, by native_decide⟩
+-  · exact ⟨by native_decide, by native_decide, by native_decide⟩
++  · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
++  · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
+   · simp only [isWhiteSpaceBool, isSpaceBool, isTabBool,
+                isLineBreakBool, isLineFeedBool, isCarriageReturnBool,
+                Bool.or_eq_false_iff, beq_eq_false_iff_ne]
+@@ -5268,13 +5268,13 @@
+             exact scanBlockScalar_unreachable_comment_without_ws
+               sc sp_adv_gen sp_hdr sp_cmt '|' rest
+               hcorr (peek_some_has_more hlit) (by decide) (by decide)
+-              ⟨by native_decide, by native_decide, by native_decide⟩
++              ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
+               hcorr_adv hcorr_hdr hcorr_ws hcorr_cmt hcnt
+           · obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hfold; subst hsp_eq
+             exact scanBlockScalar_unreachable_comment_without_ws
+               sc sp_adv_gen sp_hdr sp_cmt '>' rest
+               hcorr (peek_some_has_more hfold) (by decide) (by decide)
+-              ⟨by native_decide, by native_decide, by native_decide⟩
++              ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
+               hcorr_adv hcorr_hdr hcorr_ws hcorr_cmt hcnt
+       | cons _ sp_mid _ h_first h_rest =>
+         exact whitespace_comment_break_to_SSBComment_withWS
+--- a/L4YAML/Proofs/Production/StreamAccum.lean
++++ b/L4YAML/Proofs/Production/StreamAccum.lean
+@@ -22074,8 +22074,8 @@
+       exact ⟨⟨rest, sc.col + 1⟩, GLit.mk rest sc.col,
+              blockEntryCandidate_gnot sc rest sc.col hcorr h_candidate, hcorr'⟩
+   · -- First branch failed: '-' ≠ '?' and '-' ≠ ':' means remaining dispatch returns none
+-    have hq : ('-' == '?' : Bool) = false := by native_decide
+-    have hc : ('-' == ':' : Bool) = false := by native_decide
++    have hq : ('-' == '?' : Bool) = false := by decide +kernel
++    have hc : ('-' == ':' : Bool) = false := by decide +kernel
+     simp only [hq, hc, Bool.false_and, ite_eq_right Bool.false_ne_true] at hok
+     simp at hok
+ 
+@@ -22140,8 +22140,8 @@
+     ∃ sp', GLit ':' sp sp' ∧ ScannerSurfCorr s' sp' := by
+   unfold scanNextToken_dispatchBlockIndicators at hok
+   simp only [bind, Except.bind, pure, Except.pure] at hok
+-  have hdash : ((':' : Char) == '-' : Bool) = false := by native_decide
+-  have hq : ((':' : Char) == '?' : Bool) = false := by native_decide
++  have hdash : ((':' : Char) == '-' : Bool) = false := by decide +kernel
++  have hq : ((':' : Char) == '?' : Bool) = false := by decide +kernel
+   simp only [hdash, hq, Bool.false_and, ite_eq_right Bool.false_ne_true] at hok
+   split at hok
+   · split at hok
+@@ -22163,8 +22163,8 @@
+     ∃ sp', GLit '?' sp sp' ∧ ScannerSurfCorr s' sp' := by
+   unfold scanNextToken_dispatchBlockIndicators at hok
+   simp only [bind, Except.bind, pure, Except.pure] at hok
+-  have hdash : (('?' : Char) == '-' : Bool) = false := by native_decide
+-  have hcolon : (('?' : Char) == ':' : Bool) = false := by native_decide
++  have hdash : (('?' : Char) == '-' : Bool) = false := by decide +kernel
++  have hcolon : (('?' : Char) == ':' : Bool) = false := by decide +kernel
+   simp only [hdash, hcolon, Bool.false_and, ite_eq_right Bool.false_ne_true] at hok
+   split at hok
+   · split at hok
+--- a/L4YAML/Proofs/Production/StructureProduction.lean
++++ b/L4YAML/Proofs/Production/StructureProduction.lean
+@@ -455,9 +455,9 @@
+                 (Bool.and_eq_true_iff.mp hcond).1).1).2
+         -- c ≠ newlines: rw substitutes the literal, native_decide finishes
+         have hne_nl : c ≠ '\n' := by
+-          intro heq; rw [heq] at hlb; exact absurd hlb (by native_decide)
++          intro heq; rw [heq] at hlb; exact absurd hlb (by decide +kernel)
+         have hne_cr : c ≠ '\r' := by
+-          intro heq; rw [heq] at hlb; exact absurd hlb (by native_decide)
++          intro heq; rw [heq] at hlb; exact absurd hlb (by decide +kernel)
+         have hcorr_adv := advance_non_newline_corr sc c rest hcorr
+           hmore hne_nl hne_cr
+         have hfuel' : sc.advance.inputEnd - sc.advance.offset ≤ fuel' := by
+@@ -568,9 +568,9 @@
+         have hmore := peek_some_has_more hpeek
+         have htag : isTagCharProp c := (isTagChar_iff c).mp hcond
+         have hne_nl : c ≠ '\n' := by
+-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
++          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
+         have hne_cr : c ≠ '\r' := by
+-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
++          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
+         have hcorr_adv := advance_non_newline_corr sc c rest hcorr
+           hmore hne_nl hne_cr
+         have hfuel' : sc.advance.inputEnd - sc.advance.offset ≤ fuel' := by
+@@ -632,9 +632,9 @@
+         have hmore := peek_some_has_more hpeek
+         have huri : isUriCharProp c := (isUriChar_iff c).mp hcond
+         have hne_nl : c ≠ '\n' := by
+-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
++          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
+         have hne_cr : c ≠ '\r' := by
+-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
++          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
+         have hcorr_adv := advance_non_newline_corr sc c rest hcorr
+           hmore hne_nl hne_cr
+         obtain ⟨sp_mid, sp', h_tail, hcorr', h_gt, h_close_link, _⟩ :=
+@@ -688,9 +688,9 @@
+         have hmore := peek_some_has_more hpeek
+         have hword : isWordCharProp c := (isWordChar_iff c).mp hcond
+         have hne_nl : c ≠ '\n' := by
+-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
++          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
+         have hne_cr : c ≠ '\r' := by
+-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
++          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
+         have hcorr_adv := advance_non_newline_corr sc c rest hcorr
+           hmore hne_nl hne_cr
+         obtain ⟨sp_mid, sp', h_tail, hcorr', h_bang⟩ :=
+@@ -730,9 +730,9 @@
+         obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hpeek
+         subst hsp_eq
+         have hne_nl : c ≠ '\n' := by
+-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
++          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
+         have hne_cr : c ≠ '\r' := by
+-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
++          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
+         obtain ⟨sp', L, hcorr', hL, hrun⟩ := ih sc.advance ⟨rest, sc.col + 1⟩ (acc.push c)
+           (advance_non_newline_corr sc c rest hcorr (peek_some_has_more hpeek) hne_nl hne_cr)
+         have hL' : rest = L ++ sp'.chars := hL
+@@ -764,9 +764,9 @@
+         obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hpeek
+         subst hsp_eq
+         have hne_nl : c ≠ '\n' := by
+-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
++          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
+         have hne_cr : c ≠ '\r' := by
+-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
++          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
+         obtain ⟨sp', L, hcorr', hrun, hL⟩ := ih sc.advance ⟨rest, sc.col + 1⟩ (acc.push c)
+           (advance_non_newline_corr sc c rest hcorr (peek_some_has_more hpeek) hne_nl hne_cr)
+         refine ⟨sp', c :: L, hcorr', by simp [hrun], fun h => ?_⟩
+@@ -800,9 +800,9 @@
+         obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hpeek
+         subst hsp_eq
+         have hne_nl : c ≠ '\n' := by
+-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
++          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
+         have hne_cr : c ≠ '\r' := by
+-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
++          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
+         obtain ⟨sp', L, hcorr', hrun, hL⟩ := ih sc.advance ⟨rest, sc.col + 1⟩ (acc.push c)
+           (advance_non_newline_corr sc c rest hcorr (peek_some_has_more hpeek) hne_nl hne_cr)
+         refine ⟨sp', c :: L, hcorr', by simp [hrun], fun h => ?_⟩
+--- a/L4YAML/Proofs/Scanner/BlockScalarIndentFloor.lean
++++ b/L4YAML/Proofs/Scanner/BlockScalarIndentFloor.lean
+@@ -192,13 +192,13 @@
+             exact scanBlockScalar_unreachable_comment_without_ws
+               sc sp_adv_gen sp_hdr sp_cmt '|' rest
+               hcorr (peek_some_has_more hlit) (by decide) (by decide)
+-              ⟨by native_decide, by native_decide, by native_decide⟩
++              ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
+               hcorr_adv hcorr_hdr hcorr_ws hcorr_cmt hcnt
+           · obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hfold; subst hsp_eq
+             exact scanBlockScalar_unreachable_comment_without_ws
+               sc sp_adv_gen sp_hdr sp_cmt '>' rest
+               hcorr (peek_some_has_more hfold) (by decide) (by decide)
+-              ⟨by native_decide, by native_decide, by native_decide⟩
++              ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
+               hcorr_adv hcorr_hdr hcorr_ws hcorr_cmt hcnt
+       | cons _ sp_mid _ h_first h_rest =>
+         exact whitespace_comment_break_to_SSBComment_withWS
+--- a/L4YAML/Proofs/Scanner/ScannerPlainContent.lean
++++ b/L4YAML/Proofs/Scanner/ScannerPlainContent.lean
+@@ -110,21 +110,21 @@
+ /-- `noColonSpaceProp` for a single space string. -/
+ lemma noColonSpaceProp_space : noColonSpaceProp " " := by
+   intro ⟨i, h1, _⟩
+-  have : " ".toList = [' '] := by native_decide
++  have : " ".toList = [' '] := by decide +kernel
+   rw [this] at h1
+   cases i <;> simp at h1
+ 
+ /-- `noSpaceHashProp` for a single space string. -/
+ lemma noSpaceHashProp_space : noSpaceHashProp " " := by
+   intro ⟨i, _, h2⟩
+-  have : " ".toList = [' '] := by native_decide
++  have : " ".toList = [' '] := by decide +kernel
+   rw [this] at h2
+   cases i <;> simp at h2
+ 
+ /-- `noFlowIndicatorsProp` for a single space string. -/
+ lemma noFlowIndicatorsProp_space : noFlowIndicatorsProp " " := by
+   intro c hc
+-  have : " ".toList = [' '] := by native_decide
++  have : " ".toList = [' '] := by decide +kernel
+   rw [this] at hc; simp at hc; subst hc
+   intro h; simp [isFlowIndicatorProp] at h
+ 
+@@ -162,7 +162,7 @@
+ /-- Last character of `content ++ " "` is `' '`. -/
+ lemma getLast_append_space (content : String) :
+     (content ++ " ").toList.getLast? = some ' ' := by
+-  have htl : " ".toList = [' '] := by native_decide
++  have htl : " ".toList = [' '] := by decide +kernel
+   rw [String.toList_append, htl]
+   simp [List.getLast?_append]
+ 
+@@ -177,7 +177,7 @@
+   congr 1; exact List.getLast_replicate hne
+ 
+ /-- First character of `" "` is `' '`. -/
+-lemma head_space : " ".toList.head? = some ' ' := by native_decide
++lemma head_space : " ".toList.head? = some ' ' := by decide +kernel
+ 
+ /-- First character of `replicate n '\n'` is `'\n'` when `n > 0`. -/
+ lemma head_replicate_newline (n : Nat) (hn : n > 0) :
+--- a/L4YAML/Proofs/Scanner/ScannerPlainScalar.lean
++++ b/L4YAML/Proofs/Scanner/ScannerPlainScalar.lean
+@@ -191,7 +191,7 @@
+     isWhiteSpaceBool c = false := by
+   unfold canStartPlainScalarBool at h
+   split at h
+-  · rename_i hexc; rcases hexc with rfl | rfl | rfl <;> native_decide
++  · rename_i hexc; rcases hexc with rfl | rfl | rfl <;> decide +kernel
+   · simp only [Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at h
+     obtain ⟨⟨⟨⟨_, h2⟩, _⟩, _⟩, _⟩ := h; exact h2
+ 
+@@ -201,7 +201,7 @@
+     isLineBreakBool c = false := by
+   unfold canStartPlainScalarBool at h
+   split at h
+-  · rename_i hexc; rcases hexc with rfl | rfl | rfl <;> native_decide
++  · rename_i hexc; rcases hexc with rfl | rfl | rfl <;> decide +kernel
+   · simp only [Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at h
+     obtain ⟨⟨⟨⟨_, _⟩, h3⟩, _⟩, _⟩ := h; exact h3
+ 
+--- a/L4YAML/Proofs/Scanner/ScannerProofs.lean
++++ b/L4YAML/Proofs/Scanner/ScannerProofs.lean
+@@ -82,7 +82,7 @@
+     rcases h with h | h
+     · left; exact eq_of_beq h
+     · right; exact eq_of_beq h
+-  · rintro (rfl | rfl) <;> native_decide
++  · rintro (rfl | rfl) <;> decide +kernel
+ 
+ /--
+ Characterization of `isWhiteSpaceBool`: exactly `' '` and `'\t'`.
+@@ -144,7 +144,7 @@
+     (h : isFlowIndicatorBool c = true) : isIndicatorBool c = true := by
+   simp only [isFlowIndicatorBool, decide_eq_true_eq, List.mem_cons, List.not_mem_nil,
+     or_false] at h
+-  rcases h with rfl | rfl | rfl | rfl | rfl <;> native_decide
++  rcases h with rfl | rfl | rfl | rfl | rfl <;> decide +kernel
+ 
+ -- Non-indicator alphanumeric characters
+ lemma isIndicator_alpha : isIndicatorBool 'a' = false := by native_decide

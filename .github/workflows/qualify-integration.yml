@@ -1,7 +1,7 @@
-name: Section 7.7 upstream integration
+name: Section 7.7 kernel-only decisions
 on:
   push:
-    branches: [test/section77-current]
+    branches: [test/section77-kernel]
 permissions:
   contents: read
 jobs:
@@ -31,14 +31,11 @@ jobs:
           /^lemma contentRest_all /a lemma colonRest_all : SideAll SideColonRest := fun input _ _ _ => L4YAML.Tests.Guards.TraceColonRest.sideColonRest_complete input
           s/("colonNoKey", ``colonNoKey_all),/("colonNoKey", ``colonNoKey_all), ("colonRest", ``colonRest_all),/
           s/sides=25 paid=20 open=5/sides=25 paid=21 open=4/' Tests/Guards/Proofs/TraceSidesCensus.lean
+          git apply checks/kernel.patch
           git diff --stat
           git diff Tests/Guards/Proofs/TraceSidesCensus.lean
           git diff --binary > reconciled.log
           git diff --check
-      - uses: actions/cache@v4
-        with:
-          path: .lake
-          key: lean-5e2541f96f747fcc0cac6adf55e6c2991c15a753-v1
       - name: Install pinned Lean
         run: |
           set -euo pipefail
@@ -64,7 +61,7 @@ jobs:
           grep -F "property_lead_flags" GrammarDanglingSource.log
           grep -F "leaf36_universal" GrammarDanglingClosure.log
           grep -F "leaves=97 paid=97 open=0 refuted=0 scans=47/47 shape=49/49 trace=1/1" StreamCensus97.log
-          grep -F "UNIVERSAL SECTION 7.7 CLOSED: exact axiom set unchanged (78); no admitted proofs" StreamCensus97.log
+          grep -F "UNIVERSAL SECTION 7.7 CLOSED: exact axiom set unchanged (3); no admitted proofs" StreamCensus97.log
           grep -F "leaf30_universal" GrammarTrailingClosure.log
           grep -F "leaves=97 paid=95 open=2 refuted=0 scans=45/47 shape=49/49 trace=1/1" StreamCensus95.log
           grep -F "leaf19_universal" NodePropertyAtStep.log
@@ -118,6 +115,8 @@ jobs:
             let old ← liftCoreM (collectAxioms ``StreamCensus97.parse_iff_grammar)
             let new ← liftCoreM (collectAxioms ``independent_section77)
             unless old.size == new.size && new.all (old.contains ·) do throwError "axiom mismatch"
+            unless new.size == 3 && new.contains ``propext && new.contains ``Classical.choice && new.contains ``Quot.sound do
+              throwError "unexpected axioms: {new}"
             logInfo m!"Direct proof matched all {new.size} axiom dependencies"
           #print independent_section77
           #print axioms independent_section77

@@ -81,7 +81,7 @@ open Meta in
 run_cmd do
   let ax ← liftCoreM (collectAxioms ``parse_iff_grammar)
   let baseline ← liftCoreM (collectAxioms ``StreamCensus96.section77)
-  unless ax.size == 78 do throwError "Unexpected axiom count: {ax.size}"
+  unless ax.size == 3 do throwError "Unexpected axiom count: {ax.size}"
   if ax.contains ``sorryAx then throwError "Universal capstone depends on sorryAx"
   let added := ax.filter fun n => !baseline.contains n
   let removed := baseline.filter fun n => !ax.contains n
