@@ -1,0 +1,31 @@
+name: Verify distinct scanner interventions
+on:
+  push:
+    branches: [test/section77-audit]
+    paths: [.github/workflows/distinct.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52042991586
+          github-token: ${{ github.token }}
+      - run: |
+          set -euo pipefail
+          for s in upstream candidate; do
+            grep ^PROBE probes-$s/probes.log | LC_ALL=C sort -u > "$s"
+            wc -l "$s"
+            awk '/ true true /{a++} / false true /{b++} END{print "ok",a,"rejected",b,"residual",NR-a-b;exit (NR!=a+b)}' "$s"
+          done
+          LC_ALL=C sort -u paired/changed.tsv > distinct.tsv
+          wc -l distinct.tsv
+          cat distinct.tsv
+          awk -F '\t' '{a=$1;b=$2; sub(/ false true none$/,"",a); sub(/ true true some .*/,"",b); if(a!=b) exit 1}' distinct.tsv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distinct-scanner-deltas
+          path: distinct.tsv
