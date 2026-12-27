@@ -13,7 +13,7 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
-      - name: Build the full default target and verify the direct proof
+      - name: Build the library and verify the direct proof
         shell: bash
         run: |
           set -euo pipefail
@@ -29,7 +29,24 @@ jobs:
           grep -F "'L4YAML.Section77.parse_iff_grammar' depends on axioms: [propext, Classical.choice, Quot.sound]" proof.log
           if grep -E 'declaration uses .sorry.' proof.log library.log; then exit 1; fi
           git diff --exit-code
+      - name: Run independent native suites and production probes
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.elan/bin:$PATH"
+          suites=(scannertests explicitkeytests flowtests rawparsetests validationtests adversarialtests propertytests mutationtests)
+          lake build "${suites[@]}"
+          for suite in "${suites[@]}"; do
+            .lake/build/bin/"$suite" | tee -a focused.log
+          done
+          python3 checks/production_cases.py
+          for probe in ProductionAudit WidthInteraction WidthWitness MarkerGrid; do
+            lake env lean --run "checks/$probe.lean" | tee -a focused.log
+          done
+          lake env lean --run Tests/LimitsBoundary.lean | tee -a focused.log
+          lake env lean --run Tests/KeySpan.lean fixed | tee -a focused.log
       - name: Build all default targets
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
@@ -49,6 +66,7 @@ jobs:
         with:
           name: trace-emitter-qualification
           path: |
+            focused.log
             library.log
             build.log
             proof.log

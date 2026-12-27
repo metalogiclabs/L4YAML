@@ -15874,7 +15874,7 @@ example {sp s₁ s₂ s₃ sp' : SurfPos} {ev1 ev2 : List Event} (h1 : TFlowNode
       (.single (.node n c s₃ sp' ev2 h2) (.none sp')))
 -- `[a:`
 example {sp sp_k sp' : SurfPos} {ev : List Event} (h : TFlowNode n c sp sp_k ev) (hcol : GLit ':' sp_k sp')
-    (hl : KeyOneLine sp sp_k) :
+    (hl : KeyOneLine sp sp_k ∧ ImplicitKeySpan sp sp_k) :
     TSeqFrame n c (.colon false) sp sp' ([] ++ ev) :=
   .midColon false sp sp sp_k sp_k sp' [] ev (.init sp) h (fun h => nomatch h) (.none sp_k) hcol hl
 -- `[? a`
@@ -16173,7 +16173,7 @@ example {sp_br sp_o sp_p sp_s sp_b : SurfPos} {ev_p ev_b : List Event} (ho : GLi
 example {sp_br sp_o sp_p sp_g sp_c sp_s sp_b : SurfPos} {ev_p ev_b : List Event} (ho : GLit '[' sp_br sp_o)
     (hp : TCNsProperties n .flowIn sp_o sp_p ev_p) (hg : SSeparateLines n sp_p sp_g) (hc : GLit ':' sp_g sp_c)
     (hs : SSeparateLines n sp_c sp_s) (hb : TFlowNode n .flowIn sp_s sp_b ev_b)
-    (hl : KeyOneLine sp_o sp_g) :
+    (hl : KeyLimits sp_o sp_g) :
     TFlowOpenStack n 1 #[true] #[false] #[none] (.value false) sp_br sp_br sp_b (([] ++ ev_p) ++ ev_b) :=
   ((TFlowOpenStack.seqBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveColonPropsSep
       rfl (.inr ⟨rfl, rfl⟩) hp (.some _ _ hg) hc (fun _ => hl)).receiveNode (fun _ h => nomatch h) (.inl hs) hb (fun h => nomatch h)
@@ -16187,7 +16187,7 @@ example {sp_br sp_o sp_q sp_s sp_p sp_g sp_c : SurfPos} {ev_p : List Event} (ho 
 example {sp_br sp_o sp_p sp_s sp_b sp_c : SurfPos} {ev_p ev_b : List Event} (ho : GLit '[' sp_br sp_o)
     (hp : TCNsProperties n .flowIn sp_o sp_p ev_p) (hs : SSeparateLines n sp_p sp_s)
     (hb : TFlowContent n .flowIn sp_s sp_b ev_b) (hc : GLit ':' sp_b sp_c)
-    (hl : KeyOneLine sp_o sp_b) :
+    (hl : KeyLimits sp_o sp_b) :
     TFlowOpenStack n 1 #[true] #[false] #[none] (.colon false) sp_br sp_br sp_c ([] ++ (ev_p ++ ev_b)) :=
   (TFlowOpenStack.seqBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receivePropsNodeColon
     (kj := false) (.inl rfl) (.inr ⟨rfl, rfl⟩) hp hs hb (fun h => nomatch h) (.inr rfl) hc (fun _ _ => hl)
@@ -16503,7 +16503,7 @@ example {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c : Char} {km : Array B
 -- the same through the fold's step `accum_step_flow_pairK` (the scanner's own close): the
 -- content it returns starts at the INCOMING `TFlowStackK`'s anchor, at floor 0
 open L4YAML.Scanner L4YAML.Proofs.StreamAccum L4YAML.Proofs.ScalarProduction L4YAML.Proofs.CouplingBridge L4YAML.Proofs.FlowAdjacency L4YAML.Proofs.PreprocessIndentStable L4YAML.Proofs.ScannerCoupling L4YAML.Proofs.Serialization.TraceOf.ContentBridge in
-example {sp_base : SurfPos} {ev : List Event} (sc : ScannerState)
+example {sp_base : SurfPos} {ev : List Event} (sc : ScannerState) [L4YAML.Proofs.StreamContinuation.CanStep sc]
     (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos) (s_prep s' : ScannerState) (c : Char)
     (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
     (h_flowK : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow ev)
@@ -19521,7 +19521,7 @@ example (sp_start sp sp_prep : SurfPos) (s_prep s' : ScannerState) (ev_c : List 
   TPendingNode.docEnd_step hS h_col h_pre hcorr rest hchars hcol h_fol hok h_base
 /-- `%` from the seed's park (item 546: the closed trace is `[]`, `[202]*` alone behind the park): the handle
 (if named) is the one pending, the run opens at the landing. -/
-example (sp_start sp sp_prep : SurfPos) (s_prep s' : ScannerState)
+example (sp_start sp sp_prep : SurfPos) (s_prep s' : ScannerState) [L4YAML.Proofs.StreamContinuation.CanFinish s']
     (hS : TSLYamlStream sp_start s_prep sp [] [] []) (h_col : sp.col = 0)
     (h_nodoc : SLDocumentPrefix sp_start sp)
     (h_pre : SSLComments sp sp_prep) (hcorr : ScannerSurfCorr s_prep sp_prep)
@@ -19533,7 +19533,7 @@ example (sp_start sp sp_prep : SurfPos) (s_prep s' : ScannerState)
   TPendingNode.directive_step_noPending hS h_col h_nodoc h_pre hcorr hpeek hok h_top
 /-- `%` behind a `...` (item 546): the `[205]` closes — `endDocument` moves from open to closed — and the run
 opens at the landing. -/
-example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState) (ev_c : List Event)
+example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState) [L4YAML.Proofs.StreamContinuation.CanFinish s'] (ev_c : List Event)
     (hS : TSLYamlStream sp_start s_prep sp_block ev_c [.endDocument] []) (hm : SCDocumentEnd sp_block sp_scan)
     (h_pre : SSLComments sp_scan sp_prep) (hcorr : ScannerSurfCorr s_prep sp_prep)
     (hpeek : s_prep.peek? = some '%') (hok : scanDirective s_prep = .ok s')
@@ -19543,7 +19543,7 @@ example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState)
       TPendingNode sp_start s' true sp_prep sp' (ev_c ++ [.endDocument]) [] (declaredHandle (span sp_prep sp')).toList :=
   TPendingNode.directive_step_docEnd hS hm h_pre hcorr hpeek hok h_top
 /-- `%` inside the run `%TAG !a!`: the new handle goes in FRONT (newest first); the run's readiness rides. -/
-example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState) (ev_c : List Event)
+example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState) [L4YAML.Proofs.StreamContinuation.CanFinish s'] (ev_c : List Event)
     (hS : TSLYamlStream sp_start s_prep sp_block ev_c [] ["!a!"])
     (h_ready : TDirReady sp_start sp_block ev_c)
     (h_acc : ∀ sp_mid, SSLComments sp_scan sp_mid →
@@ -19574,7 +19574,7 @@ example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep : ScannerState) (e
     exact TPendingNode.docStart_step_run hS h_ready (fun m hm => (h_acc m hm).run) h_pre hcorr rest hchars hcol
       h_fl h_nx h_nicP h_base
 /-- The same for a further `%` (item 546): the park feeds `directive_step_run`. -/
-example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState) (ev_c : List Event) (p : List String)
+example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState) [L4YAML.Proofs.StreamContinuation.CanFinish s'] (ev_c : List Event) (p : List String)
     (hS : TSLYamlStream sp_start s_prep sp_block ev_c [] p)
     (hP : TPendingNode sp_start s_prep true sp_block sp_scan ev_c [] p)
     (h_pre : SSLComments sp_scan sp_prep) (hcorr : ScannerSurfCorr s_prep sp_prep)
@@ -19587,7 +19587,7 @@ example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState)
   | pendingDirective _ _ _ _ h_ready h_acc =>
     exact TPendingNode.directive_step_run hS h_ready h_acc h_pre hcorr hpeek hok h_top
 /-- A seed park's `%` yields a READY run: the produced park holds `TDirReady` at `[]` (item 546). -/
-example (sp_start sp sp_prep : SurfPos) (s_prep s' : ScannerState)
+example (sp_start sp sp_prep : SurfPos) (s_prep s' : ScannerState) [L4YAML.Proofs.StreamContinuation.CanFinish s']
     (hS : TSLYamlStream sp_start s_prep sp [] [] []) (h_col : sp.col = 0)
     (h_nodoc : SLDocumentPrefix sp_start sp)
     (h_pre : SSLComments sp sp_prep) (hcorr : ScannerSurfCorr s_prep sp_prep)
@@ -19598,7 +19598,7 @@ example (sp_start sp sp_prep : SurfPos) (s_prep s' : ScannerState)
   cases hP with
   | pendingDirective _ _ _ _ h_ready _ => exact h_ready
 /-- A `...` park's `%` yields a READY run at the closed trace with `endDocument` last (item 546). -/
-example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState) (ev_c : List Event)
+example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState) [L4YAML.Proofs.StreamContinuation.CanFinish s'] (ev_c : List Event)
     (hS : TSLYamlStream sp_start s_prep sp_block ev_c [.endDocument] []) (hm : SCDocumentEnd sp_block sp_scan)
     (h_pre : SSLComments sp_scan sp_prep) (hcorr : ScannerSurfCorr s_prep sp_prep)
     (hpeek : s_prep.peek? = some '%') (hok : scanDirective s_prep = .ok s')
@@ -19608,7 +19608,7 @@ example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState)
   cases hP with
   | pendingDirective _ _ _ _ h_ready _ => exact h_ready
 /-- The three starts through the one step (`directive_step_park`): a ready run parked at its start. -/
-example (sp_start sp_prep sp_run : SurfPos) (s_prep s' : ScannerState) (ev_c : List Event) (p : List String)
+example (sp_start sp_prep sp_run : SurfPos) (s_prep s' : ScannerState) [L4YAML.Proofs.StreamContinuation.CanFinish s'] (ev_c : List Event) (p : List String)
     (h_park : TPendingNode.DirectivePark sp_start s_prep sp_prep sp_run ev_c p)
     (hcorr : ScannerSurfCorr s_prep sp_prep) (hpeek : s_prep.peek? = some '%') (hok : scanDirective s_prep = .ok s')
     (h_top : s_prep.currentIndent < 0) :
@@ -20577,7 +20577,7 @@ example (sp_start sp_block sp_node sp_prep sp_a : SurfPos) (s_prep s' : ScannerS
 
 /-- One fold step behind a top-level `-` (`n = 0`), from the park's own state: the content lands at
 `s-separate(1)` and closes over its landing, or the landing is the dedent to column 0. -/
-example (sp_start sp_block sp_scan sp_prep sp_a sp_mid : SurfPos) (sc s_prep s' : ScannerState) (c : Char)
+example (sp_start sp_block sp_scan sp_prep sp_a sp_mid : SurfPos) (sc s_prep s' : ScannerState) [L4YAML.Proofs.StreamContinuation.CanStep sc] (c : Char)
     (ev_c ev_o : List Event)
     (hS : TSLYamlStream sp_start (if s_prep.allowDirectives then
         { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep) sp_block ev_c ev_o [])
@@ -20609,7 +20609,7 @@ example (sp_start sp_block sp_scan sp_prep sp_a sp_mid : SurfPos) (sc s_prep s' 
     exact Or.inr ⟨sp_l, h_l, h_c, by cases h_ind; rfl⟩
 
 /-- …and behind a nested `:` (`n = k + 1`), through the park's `.blockOut` route. -/
-example (k : Nat) (sp_start sp_block sp_scan sp_prep sp_a : SurfPos) (sc s_prep s_ad s' : ScannerState) (c : Char)
+example (k : Nat) (sp_start sp_block sp_scan sp_prep sp_a : SurfPos) (sc s_prep s_ad s' : ScannerState) [L4YAML.Proofs.StreamContinuation.CanStep sc] (c : Char)
     (ev_c ev_o : List Event)
     (hS : TSLYamlStream sp_start s_ad sp_block ev_c ev_o [])
     (h_close : ∀ sp_mid ev_n, TBlockNode (k + 2) .blockOut sp_scan sp_mid ev_n →
@@ -20632,7 +20632,7 @@ example (k : Nat) (sp_start sp_block sp_scan sp_prep sp_a : SurfPos) (sc s_prep 
     (fun h => absurd h h_no_dedent)
 
 /-- Behind `---` the reading index is 0, where no dedent exists: the step always routes. -/
-example (sp_start sp_block sp_scan sp_prep sp_a : SurfPos) (sc s_prep s_ad s' : ScannerState) (c : Char)
+example (sp_start sp_block sp_scan sp_prep sp_a : SurfPos) (sc s_prep s_ad s' : ScannerState) [L4YAML.Proofs.StreamContinuation.CanStep sc] (c : Char)
     (ev_c ed : List Event)
     (hS : TSLYamlStream sp_start s_ad sp_block ev_c (.beginDocument :: ed) [])
     (h_doc_route : ∀ sp_end eb, TLExplicitOpen sp_scan sp_end eb →
@@ -20658,7 +20658,7 @@ example (sp_start sp_block sp_scan sp_prep sp_a : SurfPos) (sc s_prep s_ad s' : 
 
 /-- Behind a property run at `k + 1` a silent value leaves the open events as they were. -/
 example (k : Nat) (sp_start sp_block sp_scan sp_node sp_p sp_prep sp_a : SurfPos)
-    (sc s_prep s_ad s' : ScannerState) (c : Char) (ev_c ev_o ev_p : List Event)
+    (sc s_prep s_ad s' : ScannerState) [L4YAML.Proofs.StreamContinuation.CanStep sc] (c : Char) (ev_c ev_o ev_p : List Event)
     (hS : TSLYamlStream sp_start s_ad sp_block ev_c (ev_o ++ ev_p) [])
     (h_sepP : SSeparate (k + 1) .flowOut sp_node sp_p)
     (h_props : TCNsProperties (k + 1) .flowOut sp_p sp_scan ev_p)
@@ -21788,7 +21788,7 @@ private lemma ordKeyA : TImplicitKey ⟨ordIn, 0⟩ ⟨[':', ' ', '*', 'b', '\n'
   .jsonKey _ ⟨[' ', ':', ' ', '*', 'b', '\n', '*', 'c', ' ', ':', ' ', '*', 'd'], 2⟩ _ _
     (.alias 0 .blockKey _ _ _ ⟨.mk _ 0 _ (.mk _ _ _ (.mk 'a' _ 1 (nsLetter 'a' (.inl rfl))) (.nil _))
       (notAnchorSp _ _), rfl⟩)
-    (.some _ _ (.whites _ _ (.mk _ _ _ (.space _ 2) (.nil _))))
+    (.some _ _ (.whites _ _ (.mk _ _ _ (.space _ 2) (.nil _)))) (by unfold ImplicitKeySpan; decide)
 
 /-- The key `*c ` at column 0 of the second line. -/
 private lemma ordKeyC : TImplicitKey ⟨['*', 'c', ' ', ':', ' ', '*', 'd'], 0⟩ ⟨[':', ' ', '*', 'd'], 3⟩
@@ -21796,7 +21796,7 @@ private lemma ordKeyC : TImplicitKey ⟨['*', 'c', ' ', ':', ' ', '*', 'd'], 0�
   .jsonKey _ ⟨[' ', ':', ' ', '*', 'd'], 2⟩ _ _
     (.alias 0 .blockKey _ _ _ ⟨.mk _ 0 _ (.mk _ _ _ (.mk 'c' _ 1 (nsLetter 'c' (.inr (.inr (.inl rfl))))) (.nil _))
       (notAnchorSp _ _), rfl⟩)
-    (.some _ _ (.whites _ _ (.mk _ _ _ (.space _ 2) (.nil _))))
+    (.some _ _ (.whites _ _ (.mk _ _ _ (.space _ 2) (.nil _)))) (by unfold ImplicitKeySpan; decide)
 
 /-- The first entry `*a : *b⏎`. -/
 lemma ordEntry1 : TBlockMapEntry 0 ⟨ordIn, 0⟩ ⟨['*', 'c', ' ', ':', ' ', '*', 'd'], 0⟩ ([.useAlias "a"] ++ [.useAlias "b"]) :=
@@ -22009,7 +22009,7 @@ lemma seedEmpty_events :
 the end of input closes the empty stream.  `B` pins the one reachable state. -/
 lemma gapEmpty : ScanTraceGap (· = StreamBridge.scanSeed "") (fun _ => False) "" where
   seed := rfl
-  block := fun sc s' h _ _ hb => by rw [hb.2, seedEmpty_none] at h; cases h
+  block := fun sc s' _ h _ _ hb => by rw [hb.2, seedEmpty_none] at h; cases h
   flowOpen := fun sc s' h _ _ hb => by rw [hb.2, seedEmpty_none] at h; cases h
   flowStep := fun _ _ _ _ _ h => h.elim
   flowClose := fun _ _ _ _ _ _ h => h.elim
@@ -22165,7 +22165,7 @@ lemma gapInd {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toList
     (h_route : ∀ s', L4YAML.Proofs.PreprocessIndentStable.IndentAt s' 1 → (c = ':' → s'.implicitValueLine = some s'.line) → TPendingNode.IndicatorRoute (TFreeStream ⟨inp.toList, 0⟩ ⟨inp.toList, 0⟩) s' ⟨inp.toList, 0⟩ ([] ++ []) c) :
     ScanTraceGap (fun sc => sc = StreamBridge.scanSeed inp ∨ IndDone inp sc) (fun _ => False) inp where
   seed := Or.inl rfl
-  block := fun sc s' h _ _ hb => by
+  block := fun sc s' _ h _ _ hb => by
     rcases hb.2 with rfl | hd
     · have := indStep hB hl h_route s' h; exact ⟨fun _ _ _ => this.2.1, Or.inr this.2.2⟩
     · rw [hd.1] at h; cases h
@@ -22597,7 +22597,7 @@ example :
   · intro h'; have := hT _ h'; revert this; decide
 -- the flow-indicator step leaving the flow, events in hand: the finished node's GRAMMAR trace and
 -- the token events are stated over the same `ev ++ ev_g` (review of the item)
-example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : ScannerState)
+example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : ScannerState) [L4YAML.Proofs.StreamContinuation.CanStep sc]
     (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos) (s_prep s' : ScannerState) (c : Char)
     (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
     (h_flowK : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow ev)
@@ -22641,7 +22641,7 @@ example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : Sca
 -- Item 554: the base close's cursor tie.  The finished node's `TFlowContent` ends at the cursor of
 -- `s'` — at EVERY position `ScannerSurfCorr s'` names, hence at the step's own `sp_scan'` — over the
 -- same `ev ++ ev_g` as the token-events equation.  Stops compiling if the close face drops the tie.
-example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : ScannerState)
+example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : ScannerState) [L4YAML.Proofs.StreamContinuation.CanStep sc]
     (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos) (s_prep s' : ScannerState) (c : Char)
     (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
     (h_flowK : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow ev)
@@ -22683,7 +22683,7 @@ example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : Sca
     exact absurd (List.append_eq_nil_iff.mp (nil0 hB)).1 h_ev
   · exact ⟨ev_g, fun sp_x hx => ScannerSurfCorr_unique hct hx ▸ ⟨h 0 (Nat.zero_le _), hgo⟩⟩
 -- the content step: coupled before, coupled after, at the T stack's own event list
-example {sp_base : SurfPos} {d : Nat} {ev ev_pre : List Event} {p : List String} (sc : ScannerState)
+example {sp_base : SurfPos} {d : Nat} {ev ev_pre : List Event} {p : List String} (sc : ScannerState) [L4YAML.Proofs.StreamContinuation.CanStep sc]
     (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos) (s_prep s' : ScannerState) (c : Char)
     (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
     (h_flowK : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow ev)
@@ -22855,7 +22855,7 @@ open L4YAML.Proofs.ScannerPlainScalarValid (AllKeysPlaceholderInv)
 the SAME `ev_g` and the same landing — the stack and the coupling the fold's `F` carries.
 Named (not an `example`) so that the dead census sees `key_step_coupled` spent, as item 548's
 `P148.scanTrace_empty` does for `scan_trace_of_gap`: the flow fold is its library consumer. -/
-lemma key_step_pair {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : ScannerState)
+lemma key_step_pair {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : ScannerState) [L4YAML.Proofs.StreamContinuation.CanStep sc]
     (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos) (s_prep s' : ScannerState) (c : Char)
     (h_stream : SLYamlStream sp_start sp_gram)
     (h_kbc : L4YAML.Proofs.ScannerCorrectness.KeysBehindCursor sc)
@@ -23010,6 +23010,7 @@ def F0 (sp_start : SurfPos) (sc : ScannerState) : Prop :=
 /-- V4: `ScanTraceGap.flowStep` for `F0`, from the three `pairK` steps and `key_step_coupled`. -/
 lemma flowStep_F0 (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNextToken sc = .ok (some s'))
     (h1 : 1 ≤ sc.flowLevel) (h1' : 1 ≤ s'.flowLevel) (hF : F0 sp_start sc) : F0 sp_start s' := by
+  letI : L4YAML.Proofs.StreamContinuation.CanStep sc := ⟨_, h_ok⟩
   obtain ⟨sp_gram, sp_block, sp_base, sp_flow, sp_scan, ev_pre, ev, p, h_stream, h_stack, h_flowK,
     h_corr, h_int, h_cpl, b⟩ := hF
   have hb' : ScanBundle s' := bundle_step h_ok b
@@ -23247,7 +23248,7 @@ open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.PreprocessIndentStable
 open L4YAML.Proofs.Serialization.TraceOf.FlowWalk
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 
-example {sp_start sp_gram sp_block sp_base sp_flow sp_scan sp_blockT : SurfPos} {sc s_pre s' : ScannerState} {c : Char}
+example {sp_start sp_gram sp_block sp_base sp_flow sp_scan sp_blockT : SurfPos} {sc s_pre s' : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {c : Char}
     {ev_c ev_o : List Event} {m : Nat}
     (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
     (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
@@ -23346,6 +23347,7 @@ example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .
     (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
     (hO : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenFacts sp_start sc s_prep c) :
     FlowInv sp_start s' ∧ ScanBundle s' := by
+  letI : L4YAML.Proofs.StreamContinuation.CanStep sc := ⟨_, h_ok⟩
   have h := flow_open_step sp_start sc s' h_ok h0 h1 (fun s_prep c h_pre => openFactsR_of_openFacts h_pre (hO s_prep c h_pre))
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, b, _⟩ := h
   exact ⟨flow_open_step sp_start sc s' h_ok h0 h1 (fun s_prep c h_pre => openFactsR_of_openFacts h_pre (hO s_prep c h_pre)), b⟩
@@ -23407,6 +23409,13 @@ lemma park_openFacts (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) (s_
   have h_saved := SavedKey.initial "--- [a]" (StreamBridge.scanSeed "--- [a]") rfl
   have hb1 : ScanBundle s1 := ScanBundle.step h_ok
     (StreamBridge.scanSeed_depth0 "--- [a]").2.2.2
+  have finished : L4YAML.Proofs.StreamContinuation.Complete (StreamBridge.scanSeed "--- [a]") := by
+    have ok : (scanLoop (StreamBridge.scanSeed "--- [a]") 20).toOption.isSome = true := by decide +kernel
+    cases he : scanLoop (StreamBridge.scanSeed "--- [a]") 20 with
+    | ok ts => exact ⟨20, .inl ⟨ts, he⟩⟩
+    | error => rw [he] at ok; cases ok
+  letI : L4YAML.Proofs.StreamContinuation.CanFinish s1 := ⟨L4YAML.Proofs.StreamContinuation.tail finished h_ok⟩
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (StreamBridge.scanSeed "--- [a]") := ⟨_, h_ok⟩
   obtain ⟨g', bl', fl', sn', b', a1, a2, a3, a4, a5, a6, _⟩ :=
     scanNextToken_accum_step (StreamBridge.scanSeed "--- [a]") ⟨"--- [a]".toList, 0⟩ sp_s sp_s sp_s sp_s s1
       (b := false) q1 s_kbc s_scf (.nil sp_s) s_fl (fun _ => s_pn) nofun s_corr (fun h => absurd h s_n1)
@@ -23431,7 +23440,7 @@ lemma park_openFacts (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) (s_
     rw [hfl0, hks] at hB ⊢
     generalize tailOf s1.tokens = tl at hB ⊢
     cases hB with
-    | nil sp tl => exact ⟨#[], #[], 0, KmSound.empty _ 0, KpSound.empty _, fun n _ => ⟨.nil _ _, by omega⟩⟩
+    | nil sp tl => exact ⟨#[], #[], 0, KmSound.empty _ 0, OriginSound.empty _, fun n _ => ⟨.nil _ _, by omega⟩⟩
     | «open» d ks km tl sp_block sp_cur h => cases h
   have hl : "--- [a]".toList = ['-', '-', '-', ' ', '[', 'a', ']'] := by decide
   have hcf : CharsFromOffset "--- [a]" 3 [' ', '[', 'a', ']'] := by
@@ -23476,6 +23485,7 @@ lemma flowInv_parked (s2 : ScannerState) (h : stateAt "--- [a]" 2 = some s2) :
       | some a, some b => decide (a.flowLevel = 0 ∧ 1 ≤ b.flowLevel) | _, _ => false) = true := by native_decide
   rw [h1, h] at hd
   have hd' : s1.flowLevel = 0 ∧ 1 ≤ s2.flowLevel := by simpa using hd
+  letI : L4YAML.Proofs.StreamContinuation.CanStep s1 := ⟨_, h_ok⟩
   exact flow_open_step _ s1 s2 h_ok hd'.1 hd'.2 (fun s_prep c h_pre => openFactsR_of_openFacts h_pre (park_openFacts s1 h1 s_prep c h_pre))
 
 /-- `PropsRight`, computed. -/
@@ -23606,6 +23616,7 @@ example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .
     (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
     (hO : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenFacts sp_start sc s_prep c) :
     FlowInv sp_start s' :=
+    letI : L4YAML.Proofs.StreamContinuation.CanStep sc := ⟨_, h_ok⟩
   flow_open_step sp_start sc s' h_ok h0 h1 (fun s_prep c h_pre => openFactsR_of_openFacts h_pre (hO s_prep c h_pre))
 /-! **Item 559, the concrete witnesses** (owed since item 555's review; widened in review): for ANY
 input whose first scanner step opens a flow collection, `OpenFacts`' line-start side is BUILT for the
@@ -23645,7 +23656,7 @@ lemma seed_openFacts (input : String) (s_prep : ScannerState) (c : Char)
     rw [h0, hks] at hB ⊢
     generalize tailOf (StreamBridge.scanSeed input).tokens = tl at hB ⊢
     cases hB with
-    | nil sp tl => exact ⟨#[], #[], 0, KmSound.empty _ 0, KpSound.empty _, fun n _ => ⟨.nil _ _, by omega⟩⟩
+    | nil sp tl => exact ⟨#[], #[], 0, KmSound.empty _ 0, OriginSound.empty _, fun n _ => ⟨.nil _ _, by omega⟩⟩
     | «open» d ks km tl sp_block sp_cur h => cases h
   exact ⟨sp, sp, sp, sp, sp, sp, [], [], 0, s1, .nil sp, h_flowT, s_pn, s_corr,
     (StreamBridge.scanSeed_depth0 input).2.2.2,
@@ -23669,6 +23680,7 @@ lemma flowInv_at (input : String) (hB : seedGoB input = true) : ∀ (k : Nat) (s
     cases h0
     have hl := h_in 0 (Nat.le_refl _)
     simp only [lvl, h] at hl
+    letI : L4YAML.Proofs.StreamContinuation.CanStep (StreamBridge.scanSeed input) := ⟨_, h_ok⟩
     exact flow_open_step _ _ s h_ok (scanSeed_depth0 input).1 hl
       (fun sp c hp => openFactsR_of_openFacts hp (seed_openFacts input sp c (seedGo_spec hB sp c hp)))
   | succ k ih =>
@@ -23948,7 +23960,7 @@ example {sp_start sp_block sp_flow : SurfPos} {sc : ScannerState} (h0 : sc.flowL
   rw [h0, hks] at hB ⊢
   generalize tailOf sc.tokens = tl at hB ⊢
   cases hB with
-  | nil sp tl => exact ⟨#[], #[], 0, KmSound.empty sc 0, KpSound.empty sc, fun n _ => ⟨.nil _ _, by omega⟩⟩
+  | nil sp tl => exact ⟨#[], #[], 0, KmSound.empty sc 0, OriginSound.empty sc, fun n _ => ⟨.nil _ _, by omega⟩⟩
   | «open» d ks km tl sp_block sp_cur h => cases h
 
 -- the producer, park side
@@ -24012,9 +24024,9 @@ def sameBuckets (xs ys : List (String × Nat)) : Bool :=
   xs.length == ys.length && ys.all xs.contains
 
 def g1 : Bool :=
-  corpus.opens == 246 && corpus.keys == 6 &&
+  corpus.opens == 244 && corpus.keys == 6 &&
     sameBuckets corpus.keyBehind [("streamStart", 5), ("blockEntry", 1)] &&
-    sameBuckets corpus.behind [("streamStart", 190), ("blockEntry", 14), ("value", 18), ("key", 2),
+    sameBuckets corpus.behind [("streamStart", 188), ("blockEntry", 14), ("value", 18), ("key", 2),
       ("documentEnd", 6), ("documentStart", 4), ("value+props", 1), ("blockEntry+props", 1), ("streamStart+props", 4)]
 
 def g2 : Bool :=
@@ -24071,9 +24083,9 @@ end P160Pins
 namespace P160Test
 def testOpenProducer (state : IO.Ref TestCollector) : IO Unit := do
   IO.println s!"P160 {repr P160Pins.corpus}"
-  check state "P160 the 247 base opens: 6 implicit keys (5 behind the stream start, 1 behind a `-`); the 241 others by the token behind them, a property run split out (`+props`): 191 stream start, 18 `:`, 14 `-`, 2 `?`, 6 document end, 4 document start, 6 behind a property run (a token proxy, not the T-side park)"
+  check state "P160 the 244 base opens: 6 implicit keys (5 behind the stream start, 1 behind a `-`); the 238 others by the token behind them, a property run split out (`+props`): 188 stream start, 18 `:`, 14 `-`, 2 `?`, 6 document end, 4 document start, 6 behind a property run (a token proxy, not the T-side park)"
     P160Pins.g1
-  check state "P160 the preprocess at an open: the `goOut` pair unmoved and only placeholders added at all 247; no parked open with a non-blank next character; 13 non-key opens cross a line, none at or left of the indentation before the preprocess, all 13 right of it after; no key open of the corpus crosses a line"
+  check state "P160 the preprocess at an open: the `goOut` pair unmoved and only placeholders added at all 244; no parked open with a non-blank next character; 13 non-key opens cross a line, none at or left of the indentation before the preprocess, all 13 right of it after; no key open of the corpus crosses a line"
     P160Pins.g2
   IO.println s!"P160 rows {repr P160Pins.rows}"
   check state "P160 fixtures, row by row (keys, token behind, goOut moved, loud preprocess, line crossed, non-key under-run, key under-run, then left of / at / right of the indentation after the preprocess, non-key and key): a key open across a line stands exactly at the indentation after the preprocess (3 rows, the dedent row included); `&a [1]: b`, `!t [1]: b` read as keys; `a:⏎  b: c⏎[d]: e` is the one loud preprocess"
@@ -24100,13 +24112,13 @@ example : Depth0 ⟨"".toList, 0⟩ (scanSeed "") := (scanSeed_depth0 "").2
 example (input : String) : SDepth0 ⟨input.toList, 0⟩ (scanSeed input) ∧ ScanBundle (scanSeed input) :=
   (scanSeed_depth0 input).2.2
 -- A block step: the S side and the bundle ride with no premise from `B`.
-example {sp : SurfPos} {sc s' : ScannerState} (h : scanNextToken sc = .ok (some s'))
+example {sp : SurfPos} {sc s' : ScannerState} [L4YAML.Proofs.StreamContinuation.CanFinish s'] (h : scanNextToken sc = .ok (some s'))
     (h0 : sc.flowLevel = 0) (h0' : s'.flowLevel = 0) (d : Depth0 sp sc) :
     SDepth0 sp s' ∧ ScanBundle s' :=
   ⟨d.2.1.step h h0 h0' d.2.2, d.2.2.step h⟩
 -- The S side does not ride a step that ends inside a flow collection: its park is asked at depth 0
 -- only, so `SDepth0.step` cannot be read without `s'.flowLevel = 0`.
-example {sp : SurfPos} {sc s' : ScannerState} (h : scanNextToken sc = .ok (some s'))
+example {sp : SurfPos} {sc s' : ScannerState} [L4YAML.Proofs.StreamContinuation.CanFinish s'] (h : scanNextToken sc = .ok (some s'))
     (h0 : sc.flowLevel = 0) (b : ScanBundle sc) (d : SDepth0 sp sc) :
     s'.flowLevel = 0 → SDepth0 sp s' := fun h0' => d.step h h0 h0' b
 -- The base close returns the whole state, the S side included.
@@ -24132,15 +24144,15 @@ def walk0 (input : String) (k : Nat) : Bool :=
 
 /-- **The block step on real scanner states**: the S side and the bundle at every state of a walk that
 stays at depth 0, the seed's carried through `SDepth0.step` and `ScanBundle.step` one step at a time. -/
-lemma sdepth0_at (input : String) : ∀ (k : Nat), walk0 input k = true →
-    ∃ s, P158.stateAt input k = some s ∧ SDepth0 ⟨input.toList, 0⟩ s ∧ ScanBundle s := by
+lemma sdepth0_at (input : String) (complete : L4YAML.Proofs.StreamContinuation.Complete (scanSeed input)) : ∀ (k : Nat), walk0 input k = true →
+    ∃ s, P158.stateAt input k = some s ∧ L4YAML.Proofs.StreamContinuation.Complete s ∧ SDepth0 ⟨input.toList, 0⟩ s ∧ ScanBundle s := by
   intro k
   induction k with
-  | zero => intro _; exact ⟨scanSeed input, rfl, (scanSeed_depth0 input).2.2⟩
+  | zero => intro _; exact ⟨scanSeed input, rfl, complete, (scanSeed_depth0 input).2.2⟩
   | succ k ih =>
     intro h
     simp only [walk0, List.all_eq_true, List.mem_range] at h ih
-    obtain ⟨s, hs, d, b⟩ := ih (fun j hj => h j (by omega))
+    obtain ⟨s, hs, doneS, d, b⟩ := ih (fun j hj => h j (by omega))
     have hk := h (k + 1) (by omega)
     have hk0 := h k (by omega)
     rw [hs] at hk0
@@ -24150,7 +24162,9 @@ lemma sdepth0_at (input : String) : ∀ (k : Nat), walk0 input k = true →
       rw [hs'] at hk
       obtain ⟨s₀, hs₀, h_ok⟩ := P158.stateAt_succ hs'
       rw [hs] at hs₀; cases hs₀
-      exact ⟨s', rfl, d.step h_ok (by simpa using hk0) (by simpa using hk) b, b.step h_ok⟩
+      have doneNext := L4YAML.Proofs.StreamContinuation.tail doneS h_ok
+      letI : L4YAML.Proofs.StreamContinuation.CanFinish s' := ⟨doneNext⟩
+      exact ⟨s', rfl, doneNext, d.step h_ok (by simpa using hk0) (by simpa using hk) b, b.step h_ok⟩
 
 /-- Block-only inputs with the number of scanner steps to the end of the scan, all at depth 0. -/
 def blockRows : List (String × Nat) :=
@@ -24186,7 +24200,15 @@ def corrRead (input : String) (s : ScannerState) : Bool :=
 
 -- The S side at the last state of each row (one application of `sdepth0_at` per row).
 example : ∀ r ∈ blockRows, ∃ s, P158.stateAt r.1 r.2 = some s ∧ SDepth0 ⟨r.1.toList, 0⟩ s ∧ ScanBundle s :=
-  fun r hr => sdepth0_at r.1 r.2 (by revert r; native_decide)
+  by
+    intro r hr
+    have ok : (scanLoop (scanSeed r.1) 30).toOption.isSome = true := by revert r; native_decide
+    have complete : L4YAML.Proofs.StreamContinuation.Complete (scanSeed r.1) := by
+      cases he : scanLoop (scanSeed r.1) 30 with
+      | ok ts => exact ⟨30, .inl ⟨ts, he⟩⟩
+      | error => rw [he] at ok; cases ok
+    obtain ⟨s, hs, _, hd⟩ := sdepth0_at r.1 complete r.2 (by clear ok complete; revert r; native_decide)
+    exact ⟨s, hs, hd⟩
 
 /-- Read without the lemma: per state of a row, the flow depth, the flow stack's size and whether the
 cursor stands inside the input and did not move back. -/
@@ -24305,7 +24327,9 @@ example {sp_start sp_scan sp_mid sp_blockT : SurfPos} {ev_c : List Event}
 example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s'))
     (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
     (hO : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenFacts sp_start sc s_prep c) :
-    FlowInv sp_start s' := flow_open_step sp_start sc s' h_ok h0 h1 (fun s_prep c h_pre => openFactsR_of_openFacts h_pre (hO s_prep c h_pre))
+    FlowInv sp_start s' := by
+  letI : L4YAML.Proofs.StreamContinuation.CanStep sc := ⟨_, h_ok⟩
+  exact flow_open_step sp_start sc s' h_ok h0 h1 (fun s_prep c h_pre => openFactsR_of_openFacts h_pre (hO s_prep c h_pre))
 end P162Examples
 namespace P162Test
 def testDocEndOpen (state : IO.Ref TestCollector) : IO Unit := do

@@ -234,8 +234,9 @@ def collectTests : IO VerifiedSuiteResult := do
   check ref "BOM in literal block scalar rejected"
     (!pipelineOk ("k: |\n  a" ++ bom ++ "b\n"))
   check ref "clean literal block scalar accepted" (pipelineOk "k: |\n  ab\n")
-  check ref "control char in comment tolerated (loose by design)"
-    (pipelineOk ("a: 1 # x" ++ ctl ++ "y"))
+  check ref "control char in comment rejected"
+    (!pipelineOk ("a: 1 # x" ++ ctl ++ "y"))
+  check ref "printable comment accepted" (pipelineOk "a: 1 # xy")
 
   -- ═══════════════════════════════════════════
   setCategory ref "Directive strictness (Fix B)"
