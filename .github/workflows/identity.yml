@@ -2,7 +2,7 @@ name: MathGraph fixture identity audit
 on:
   push:
     branches: [test/section77-audit]
-    paths: ['.github/workflows/identity.yml']
+    paths: ['.github/workflows/identity.yml', 'assurance/FixtureEvidence.lean']
 permissions:
   contents: read
   actions: read
@@ -10,10 +10,13 @@ jobs:
   provenance:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: marked-replay
-          run-id: 52043530804
+          run-id: 52043819437
           github-token: ${{ github.token }}
       - name: Compare input bytes and expected trees before trusting a pass
         run: |
@@ -42,6 +45,23 @@ jobs:
             fi
           done < rows.tsv | tee pairs.tsv
           if [ -f hidden.log ]; then cat hidden.log; fi
+      - name: Bind observed rows to the decision lower bounds
+        run: |
+          set -euo pipefail
+          test "$(grep -c '^PAIR ' pairs.tsv)" = 354
+          test "$(grep -c '^NONEXPORT ZYU8-' pairs.tsv)" = 4
+          awk '$1=="PAIR" {if($3!=$4||$4!=$5||$5!=$6||($3=="true")!=($8=="valid")) exit 1; print ($8=="invalid"||$7=="true"),($4=="true"),$10,$9}' pairs.tsv | sort | uniq -c | awk '{$1=$1; print}' | tee histogram
+          diff -u - histogram <<'ROWS'
+          6 0 1 0 0
+          3 0 1 1 0
+          7 1 0 0 0
+          1 1 0 0 1
+          86 1 0 1 1
+          11 1 1 1 0
+          240 1 1 1 1
+          ROWS
+          curl --retry 4 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          "$HOME/.elan/bin/lean" assurance/FixtureEvidence.lean
       - uses: actions/upload-artifact@v4
         with:
           name: fixture-identity
