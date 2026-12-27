@@ -25,14 +25,14 @@ jobs:
       - name: Check the regenerated trace grammar and both scanners
         run: |
           set -euo pipefail
-          lake build L4YAML.Proofs.Scanner.ColFloor L4YAML.Proofs.Output.EmitterScannability.FlowStackChain L4YAML.Proofs.Production.FlowKeyLift L4YAML.Proofs.Production.NodeProduction L4YAML.Output.Dump L4YAML.Output.Emitter L4YAML.Proofs.Serialization.TraceOf.UniqueDoc L4YAML.Output.EventsIx Tests.SuiteRunner.Meta
+          lake build L4YAML.Proofs.Output.IndexedEmitterScannability.Basic L4YAML.Proofs.Scanner.ColFloor L4YAML.Proofs.Output.EmitterScannability.FlowStackChain L4YAML.Proofs.Production.FlowKeyLift L4YAML.Proofs.Production.NodeProduction L4YAML.Output.Dump L4YAML.Output.Emitter L4YAML.Proofs.Serialization.TraceOf.UniqueDoc L4YAML.Output.EventsIx Tests.SuiteRunner.Meta
           lake exe scripts-gen-traceof --check
-          for module in BoundedKey Guard Column SpanNecessity; do
+          for module in BoundedKey Guard Width Column SpanNecessity; do
             lake env lean -DautoImplicit=false "Tests/$module.lean" | tee "$module.log"
           done
-          cat BoundedKey.log Guard.log Column.log SpanNecessity.log > proof.log
+          cat BoundedKey.log Guard.log Width.log Column.log SpanNecessity.log > proof.log
           if grep -E "sorryAx|declaration uses .sorry.|native_decide" proof.log; then exit 1; fi
-          for thm in wholeLanguage streamBound legacyGuard indexedGuard aligned flowValidation afterOpeningBrace missingPremise sameOffset spanOfOffsets mixedOffset; do
+          for thm in wholeLanguage streamBound legacyGuard indexedGuard valueBound valueBoundIx bothWidths advanceWidth advanceWidthIx cursorSpan aligned flowValidation afterOpeningBrace missingPremise sameOffset spanOfOffsets mixedOffset; do
             grep -Fx "'ImplicitKeyAudit.$thm' depends on axioms: [propext, Classical.choice, Quot.sound]" proof.log
           done
           lake env lean --run Tests/Reach.lean | tee reach.log

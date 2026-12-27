@@ -40,7 +40,36 @@ theorem aligned {p f q e : Bool} {l a c b : Nat} {s t : SurfPos}
   simp only [invalid, hp, hc, hl, ImplicitKeySpan, true_and, ne_eq, not_true_eq_false, false_or]
   omega
 
+theorem valueBound {s t : ScannerState} (ok : scanValue s = .ok t)
+    (live : s.simpleKey.possible = true) (implicit : s.explicitKeyLine = none)
+    (context : s.inFlow = false ∨ s.isInFlowSequence = true) :
+    s.simpleKey.pos.line = s.line ∧ s.col ≤ s.simpleKey.pos.col + 1024 := by
+  apply Classical.byContradiction
+  intro bad
+  have h := legacyGuard s ⟨live, context.imp_right (fun q => ⟨q, by simp [implicit]⟩),
+    by omega⟩
+  have clear : scanValueClearKey s = s := by simp [scanValueClearKey, implicit]
+  unfold scanValue at ok
+  simp only [clear, h, bind, Except.bind] at ok
+  contradiction
+
+theorem valueBoundIx {input : String} {s t : ScannerStateIx input} (ok : s.scanValueIx = .ok t)
+    (live : s.simpleKey.possible = true) (implicit : s.explicitKeyLine = none)
+    (context : s.inFlow = false ∨ s.isInFlowSequence = true) :
+    s.simpleKey.cursor.pos.line = s.cursor.pos.line ∧
+    s.cursor.pos.col ≤ s.simpleKey.cursor.pos.col + 1024 := by
+  apply Classical.byContradiction
+  intro bad
+  have h := indexedGuard s ⟨live, context.imp_right (fun q => ⟨q, by simp [implicit]⟩),
+    by omega⟩
+  have clear : s.scanValueClearKeyIx = s := by simp [ScannerStateIx.scanValueClearKeyIx, implicit]
+  unfold ScannerStateIx.scanValueIx at ok
+  simp only [clear, h, bind, Except.bind] at ok
+  contradiction
+
 #print axioms legacyGuard
 #print axioms indexedGuard
 #print axioms aligned
+#print axioms valueBound
+#print axioms valueBoundIx
 end ImplicitKeyAudit
