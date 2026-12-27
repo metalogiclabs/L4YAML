@@ -455,9 +455,9 @@ lemma collectAnchorNameLoop_prod (sc : ScannerState) (sp : SurfPos)
                 (Bool.and_eq_true_iff.mp hcond).1).1).2
         -- c ≠ newlines: rw substitutes the literal, native_decide finishes
         have hne_nl : c ≠ '\n' := by
-          intro heq; rw [heq] at hlb; exact absurd hlb (by native_decide)
+          intro heq; rw [heq] at hlb; exact absurd hlb (by decide +kernel)
         have hne_cr : c ≠ '\r' := by
-          intro heq; rw [heq] at hlb; exact absurd hlb (by native_decide)
+          intro heq; rw [heq] at hlb; exact absurd hlb (by decide +kernel)
         have hcorr_adv := advance_non_newline_corr sc c rest hcorr
           hmore hne_nl hne_cr
         have hfuel' : sc.advance.inputEnd - sc.advance.offset ≤ fuel' := by
@@ -568,9 +568,9 @@ lemma collectTagSuffixLoop_prod (sc : ScannerState) (sp : SurfPos)
         have hmore := peek_some_has_more hpeek
         have htag : isTagCharProp c := (isTagChar_iff c).mp hcond
         have hne_nl : c ≠ '\n' := by
-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
+          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
         have hne_cr : c ≠ '\r' := by
-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
+          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
         have hcorr_adv := advance_non_newline_corr sc c rest hcorr
           hmore hne_nl hne_cr
         have hfuel' : sc.advance.inputEnd - sc.advance.offset ≤ fuel' := by
@@ -632,9 +632,9 @@ lemma collectVerbatimTagLoop_prod (sc : ScannerState) (sp : SurfPos)
         have hmore := peek_some_has_more hpeek
         have huri : isUriCharProp c := (isUriChar_iff c).mp hcond
         have hne_nl : c ≠ '\n' := by
-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
+          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
         have hne_cr : c ≠ '\r' := by
-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
+          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
         have hcorr_adv := advance_non_newline_corr sc c rest hcorr
           hmore hne_nl hne_cr
         obtain ⟨sp_mid, sp', h_tail, hcorr', h_gt, h_close_link, _⟩ :=
@@ -688,9 +688,9 @@ lemma collectTagHandleLoop_prod (sc : ScannerState) (sp : SurfPos)
         have hmore := peek_some_has_more hpeek
         have hword : isWordCharProp c := (isWordChar_iff c).mp hcond
         have hne_nl : c ≠ '\n' := by
-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
+          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
         have hne_cr : c ≠ '\r' := by
-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
+          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
         have hcorr_adv := advance_non_newline_corr sc c rest hcorr
           hmore hne_nl hne_cr
         obtain ⟨sp_mid, sp', h_tail, hcorr', h_bang⟩ :=
@@ -730,9 +730,9 @@ lemma collectTagSuffixLoop_run (fuel : Nat) : ∀ (sc : ScannerState) (sp : Surf
         obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hpeek
         subst hsp_eq
         have hne_nl : c ≠ '\n' := by
-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
+          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
         have hne_cr : c ≠ '\r' := by
-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
+          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
         obtain ⟨sp', L, hcorr', hL, hrun⟩ := ih sc.advance ⟨rest, sc.col + 1⟩ (acc.push c)
           (advance_non_newline_corr sc c rest hcorr (peek_some_has_more hpeek) hne_nl hne_cr)
         have hL' : rest = L ++ sp'.chars := hL
@@ -764,9 +764,9 @@ lemma collectVerbatimTagLoop_run (fuel : Nat) : ∀ (sc : ScannerState) (sp : Su
         obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hpeek
         subst hsp_eq
         have hne_nl : c ≠ '\n' := by
-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
+          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
         have hne_cr : c ≠ '\r' := by
-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
+          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
         obtain ⟨sp', L, hcorr', hrun, hL⟩ := ih sc.advance ⟨rest, sc.col + 1⟩ (acc.push c)
           (advance_non_newline_corr sc c rest hcorr (peek_some_has_more hpeek) hne_nl hne_cr)
         refine ⟨sp', c :: L, hcorr', by simp [hrun], fun h => ?_⟩
@@ -800,9 +800,9 @@ lemma collectTagHandleLoop_run (fuel : Nat) : ∀ (sc : ScannerState) (sp : Surf
         obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hpeek
         subst hsp_eq
         have hne_nl : c ≠ '\n' := by
-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
+          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
         have hne_cr : c ≠ '\r' := by
-          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
+          intro heq; rw [heq] at hcond; exact absurd hcond (by decide +kernel)
         obtain ⟨sp', L, hcorr', hrun, hL⟩ := ih sc.advance ⟨rest, sc.col + 1⟩ (acc.push c)
           (advance_non_newline_corr sc c rest hcorr (peek_some_has_more hpeek) hne_nl hne_cr)
         refine ⟨sp', c :: L, hcorr', by simp [hrun], fun h => ?_⟩

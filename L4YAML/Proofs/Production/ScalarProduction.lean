@@ -883,8 +883,8 @@ lemma isPlainSafe_not_newline {c : Char} {inFlow : Bool}
     (h : isPlainSafeBool c inFlow = true) : c ≠ '\n' ∧ c ≠ '\r' := by
   have hlb := isPlainSafe_not_linebreak h
   constructor
-  · intro heq; subst heq; exact hlb (by unfold isLineBreakProp; left; native_decide)
-  · intro heq; subst heq; exact hlb (by unfold isLineBreakProp; right; native_decide)
+  · intro heq; subst heq; exact hlb (by unfold isLineBreakProp; left; decide +kernel)
+  · intro heq; subst heq; exact hlb (by unfold isLineBreakProp; right; decide +kernel)
 
 /-! ## §6 Block header loop production (Layer 4a)
 
@@ -913,8 +913,8 @@ lemma isDigitNotZero_isBlockHeaderChar {c : Char}
   refine ⟨?_, hdig.2⟩
   -- '1' ≤ c from '0' ≤ c and c ≠ '0': reduce to Nat via UInt32.toNat
   simp only [Char.le_def, UInt32.le_iff_toNat_le] at hdig ⊢
-  have h0_val : ('0' : Char).val.toNat = 48 := by native_decide
-  have h1_val : ('1' : Char).val.toNat = 49 := by native_decide
+  have h0_val : ('0' : Char).val.toNat = 48 := by decide +kernel
+  have h1_val : ('1' : Char).val.toNat = 49 := by decide +kernel
   rw [h0_val] at hdig; rw [h1_val]
   have h2' : c.val.toNat ≠ 48 := by
     intro heq; apply hne'
@@ -947,7 +947,7 @@ lemma parseBlockHeaderLoop_offset_preserves (sc : ScannerState) (chomp : ChompSt
             have := Bool.and_eq_true_iff.mp hdigit; exact this.1
           simp only [Char.isDigit, Bool.and_eq_true, decide_eq_true_eq,
                      UInt32.le_iff_toNat_le] at hdig
-          have h0_val : ('0' : Char).val.toNat = 48 := by native_decide
+          have h0_val : ('0' : Char).val.toNat = 48 := by decide +kernel
           rw [h0_val] at hdig
           have h_ne_48 : c.val.toNat ≠ 48 := by
             intro heq; apply hne'
@@ -965,9 +965,9 @@ lemma isDigitNotZero_indentDigit {c : Char}
   have hne' : c ≠ '0' := by intro heq; subst heq; simp at hne
   simp only [Char.isDigit, Bool.and_eq_true, decide_eq_true_eq] at hdig
   simp only [Char.le_def, UInt32.le_iff_toNat_le] at hdig ⊢
-  have h0_val : ('0' : Char).val.toNat = 48 := by native_decide
-  have h1_val : ('1' : Char).val.toNat = 49 := by native_decide
-  have h9_val : ('9' : Char).val.toNat = 57 := by native_decide
+  have h0_val : ('0' : Char).val.toNat = 48 := by decide +kernel
+  have h1_val : ('1' : Char).val.toNat = 49 := by decide +kernel
+  have h9_val : ('9' : Char).val.toNat = 57 := by decide +kernel
   have h2' : c.val.toNat ≠ 48 := by
     intro heq; apply hne'
     exact Char.ext (UInt32.toNat_inj.mp (by omega))
@@ -1712,10 +1712,10 @@ lemma consumeNewline_line_succ (s : ScannerState) (c : Char)
   split
   · rename_i heq
     show ({ s.advance with needIndentCheck := true }).line = s.line + 1
-    exact advance_line_succ_of_break s '\n' heq (by native_decide)
+    exact advance_line_succ_of_break s '\n' heq (by decide +kernel)
   · rename_i heq
     have hadv : s.advance.line = s.line + 1 :=
-      advance_line_succ_of_break s '\r' heq (by native_decide)
+      advance_line_succ_of_break s '\r' heq (by decide +kernel)
     dsimp only []
     split
     · exact hadv
@@ -1874,16 +1874,17 @@ lemma collectPlainScalarLoop_line_le (sc : ScannerState) (content spaces : Strin
         split at hok
         · rename_i hlb
           split at hok
-          · simp only [bind, Except.bind] at hok
-            split at hok <;> try contradiction
-            rename_i fold_result heq
-            cases fold_result with
-            | mk folded s_fold =>
+          · split at hok
+            · split at hok
+              · have h := Except.ok.inj hok; subst h; exact Nat.le_refl _
+              · contradiction
+            · rename_i folded s_fold heq
               split at hok
               · have h := Except.ok.inj hok; subst h; exact Nat.le_refl _
               · -- item 50: the flow floor's throw contradicts `.ok`
                 split at hok
                 · cases hok
+                dsimp only [] at hok
                 generalize h_loop : collectPlainScalarLoop s_fold _ "" fuel' inFlow
                   contentIndent inputEnd = cont_result at hok
                 cases cont_result with
@@ -2088,15 +2089,16 @@ lemma collectPlainScalarLoop_terminated_of_fuel (fuel : Nat) :
           rename_i hbr
           split at hok
           · -- flow context: fold
-            simp only [bind, Except.bind] at hok
-            split at hok <;> try contradiction
-            rename_i fold_result heq
-            cases fold_result with
-            | mk folded s_fold =>
+            split at hok
+            · split at hok
+              · injection hok with h_eq; subst h_eq; rfl
+              · contradiction
+            · rename_i folded s_fold heq
               split at hok
               · injection hok with h_eq; subst h_eq; rfl
               · split at hok
                 · cases hok
+                dsimp only [] at hok
                 generalize h_loop : collectPlainScalarLoop s_fold _ "" fuel' inFlow ci ie
                   = cont at hok
                 cases cont with
@@ -2236,11 +2238,22 @@ lemma collectPlainScalarLoop_prod (sc : ScannerState) (sp : SurfPos)
         · -- isLineBreakBool c = true
           split at hok
           · -- inFlow = true: flow line break (foldQuotedNewlines)
-            simp only [bind, Except.bind] at hok
-            split at hok <;> try contradiction
-            rename_i fold_result heq
-            cases fold_result with
-            | mk folded s_fold =>
+            split at hok
+            · split at hok
+              · -- s_fold.peek? = some '#': terminate → state = sc
+                have h := Except.ok.inj hok; subst h
+                exact ⟨sp_ent, sp_ent, ⟨c :: rest, sc.col⟩, GStar.nil _, GStar.nil _,
+                       h_ws, hcorr, (fun _ _ hpk => by
+                         simp only [hpeek, Option.some.injEq] at hpk; subst hpk
+                         first
+                         | (have hlb' : isLineBreakBool '#' = true := by assumption
+                            exact absurd hlb' (by decide))
+                         | (have hps : (!isPlainSafeBool '#' inFlow) = true := by assumption
+                            cases inFlow <;> exact absurd hps (by decide))),
+                       fun _ => rfl,
+                       fun _ hlen => absurd hlen (Nat.lt_irrefl _)⟩
+              · contradiction
+            · rename_i folded s_fold heq
               split at hok
               · -- s_fold.peek? = some '#': terminate → state = sc
                 have h := Except.ok.inj hok; subst h
@@ -2259,6 +2272,7 @@ lemma collectPlainScalarLoop_prod (sc : ScannerState) (sp : SurfPos)
                 -- item 50: the flow floor's throw contradicts `.ok`
                 split at hok
                 · cases hok
+                dsimp only [] at hok
                 generalize h_loop : collectPlainScalarLoop s_fold _ "" fuel' inFlow
                   contentIndent inputEnd = cont_result at hok
                 cases cont_result with
@@ -2554,7 +2568,7 @@ lemma canStartPlainScalar_not_ws {c : Char} {next : Option Char} {inFlow : Bool}
     (h : canStartPlainScalarBool c next inFlow = true) : isWhiteSpaceBool c = false := by
   unfold canStartPlainScalarBool at h
   split at h
-  · rename_i hexc; rcases hexc with rfl | rfl | rfl <;> native_decide
+  · rename_i hexc; rcases hexc with rfl | rfl | rfl <;> decide +kernel
   · revert h; cases isWhiteSpaceBool c <;> simp
 
 -- Helper: GStar SSWhite starting at a non-WS char must be nil.
@@ -2721,7 +2735,7 @@ lemma canStartPlain_implies_safe {c : Char} {next : Option Char} {inFlow : Bool}
   unfold canStartPlainScalarBool at h
   split at h
   · rename_i hexc
-    rcases hexc with rfl | rfl | rfl <;> cases inFlow <;> native_decide
+    rcases hexc with rfl | rfl | rfl <;> cases inFlow <;> decide +kernel
   · simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
     obtain ⟨⟨⟨⟨hind, hws⟩, hlb⟩, hpr⟩, hbom⟩ := h
     have hfi : isFlowIndicatorBool c = false := by
@@ -4868,8 +4882,8 @@ lemma headerChar_notWsLbBom (c : Char)
   unfold notWsLbBom Grammar.isBlockScalarHeaderChar at *
   simp only [Bool.or_eq_true, beq_iff_eq, Bool.and_eq_true, decide_eq_true_eq] at h
   rcases h with (rfl | rfl) | ⟨h1, h2⟩
-  · exact ⟨by native_decide, by native_decide, by native_decide⟩
-  · exact ⟨by native_decide, by native_decide, by native_decide⟩
+  · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
+  · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
   · simp only [isWhiteSpaceBool, isSpaceBool, isTabBool,
                isLineBreakBool, isLineFeedBool, isCarriageReturnBool,
                Bool.or_eq_false_iff, beq_eq_false_iff_ne]
@@ -5254,13 +5268,13 @@ lemma scanBlockScalar_prod (sc : ScannerState) (sp : SurfPos)
             exact scanBlockScalar_unreachable_comment_without_ws
               sc sp_adv_gen sp_hdr sp_cmt '|' rest
               hcorr (peek_some_has_more hlit) (by decide) (by decide)
-              ⟨by native_decide, by native_decide, by native_decide⟩
+              ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
               hcorr_adv hcorr_hdr hcorr_ws hcorr_cmt hcnt
           · obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hfold; subst hsp_eq
             exact scanBlockScalar_unreachable_comment_without_ws
               sc sp_adv_gen sp_hdr sp_cmt '>' rest
               hcorr (peek_some_has_more hfold) (by decide) (by decide)
-              ⟨by native_decide, by native_decide, by native_decide⟩
+              ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
               hcorr_adv hcorr_hdr hcorr_ws hcorr_cmt hcnt
       | cons _ sp_mid _ h_first h_rest =>
         exact whitespace_comment_break_to_SSBComment_withWS

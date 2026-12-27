@@ -1,0 +1,29 @@
+name: In-tree Section 7.7
+on:
+  push:
+    branches: [test/section77-intree]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euo pipefail
+          curl --retry 5 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build both proofs and check the exported theorem
+        run: |
+          set -euo pipefail
+          lake build +VerifiedParser 2>&1 | tee proof.log
+          grep -F 'leaves=97 paid=97 open=0 refuted=0 scans=47/47 shape=49/49 trace=1/1' proof.log
+          grep -F 'Direct proof matched all 3 axiom dependencies' proof.log
+          if grep -E 'declaration uses .sorry.' proof.log; then exit 1; fi
+          git diff --exit-code
+      - name: Check the scanner tally
+        run: lake build Tests.Guards.Proofs.NarrowingWorthCensus

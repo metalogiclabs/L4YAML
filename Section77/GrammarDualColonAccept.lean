@@ -1,0 +1,170 @@
+import GrammarDualCut
+import GrammarTrackedFlowAccept
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.CouplingBridge
+open L4YAML.Proofs.StreamAccum
+open L4YAML.Proofs.FlowSync
+open L4YAML.Proofs.ScannerCorrectness
+open L4YAML.Proofs.ScannerPlainScalarValid
+open L4YAML.Proofs.FlowAdjacency
+open L4YAML.Tests.Guards.GrammarRoleTape (Role Demand Can Need OrdinaryColonFollow)
+open L4YAML.Tests.Guards.GrammarRoleCut (RoleRel)
+open L4YAML.Tests.Guards.GrammarRoleNative
+open L4YAML.Tests.Guards.GrammarRoleIndicators
+open L4YAML.Tests.Guards.GrammarFlowCommon
+open L4YAML.Tests.Guards.GrammarFlowDirective
+open L4YAML.Tests.Guards.GrammarLiveFlowKey
+open L4YAML.Tests.Guards.GrammarAcceptancePlan
+open L4YAML.Tests.Guards.GrammarBracketReplay
+open L4YAML.Tests.Guards.GrammarEntryPhaseTape (Fragment)
+open L4YAML.Tests.Guards.GrammarNativeEntryMark
+open L4YAML.Tests.Guards.GrammarNativePhaseStack
+open L4YAML.Tests.Guards.GrammarAlignedEntryPhase (SourceColonFollower colon_fragment adOf_flow_prep colon_adjacency colon_dispatch_value)
+open L4YAML.Tests.Guards.GrammarTrackedSpanTape (Origin)
+open L4YAML.Tests.Guards.GrammarExplicitSpanTape
+open L4YAML.Tests.Guards.GrammarExplicitSpanCut
+open L4YAML.Tests.Guards.GrammarExplicitOriginAlignment
+open L4YAML.Tests.Guards.GrammarDualCut (DualCut)
+open L4YAML.Tests.Guards.GrammarTrackedCut (TrackedCut)
+open L4YAML.Tests.Guards.GrammarTrackedColonSeek (Receipt line_of_tracked_receipt)
+open L4YAML.Tests.Guards.GrammarTrackedSpanCut
+open L4YAML.Tests.Guards.GrammarOriginAlignment
+open L4YAML.Tests.Guards.GrammarKeyLineWitness
+open L4YAML.Proofs.ScannerEkStack
+open L4YAML.Tests.Guards.GrammarSpanColonAccept (LineGuard)
+open L4YAML.Tests.Guards.GrammarKeySpanCut (SpanNote KeySpanCut)
+open L4YAML.Tests.Guards.OwedStatement
+open L4YAML.Tests.Guards.OwedHere
+open L4YAML.Tests.Guards.RefusalLocal
+namespace L4YAML.Tests.Guards.GrammarDualColonAccept
+
+theorem plan_dual_colon {i : String} {s p : ScannerState}
+    (path : ScanPrefix i s) (ht : DualCut i s) (hf : s.inFlow = true)
+    (hp : scanNextToken_preprocess s = .ok (some (p,':')))
+    (hselect : (p.peekAt? 1).all (fun c => isBlankBool c || isFlowIndicatorBool c) = true ∨ nativeRole s = .json)
+    (hfloor : ¬ (p.currentIndent ≥ 0 ∧ (p.col : Int) ≤ p.currentIndent))
+    : ∃ note enote : Option Origin,
+      ((note=none → enote=none → nativeRole s ≠ .fresh → p.isInFlowSequence=true → p.explicitKeyLine=none → p.simpleKey.possible=true → p.simpleKey.pos.line=p.line) → ∃ t, Recipe s (some t) ∧ DualCut i t) := by
+  obtain ⟨q,col,u,v,ps,live,ex,ks,o,hq,hrole,hTape,hphase,hAlign,hExplicit,hreal,hfresh⟩ := ht
+  obtain ⟨sp,hs⟩ := corr_of_prefix path
+  obtain ⟨landing,hcl,hskip⟩ := land_skip hs hp
+  have hpk := L4YAML.Proofs.ScannerCorrectness.preprocess_peek_eq s p ':' hp
+  have hhead := (peek_eq_head_of_corr hcl).symm.trans hpk
+  have hstop : skipSep landing = landing := by
+    obtain ⟨chars,k⟩ := landing
+    cases chars with
+    | nil => cases hhead
+    | cons x r => simp at hhead; subst x; simp [skipSep,skip]
+  have hland : skipSep q = landing := by
+    rw [hq,surf_of_corr (prefix_input path) hs,hskip,hstop]
+  have hsync := (L4YAML.Tests.Guards.FlowEofLeaf.prefix_keys path).1
+  have hnonempty : s.flowStack.toList.reverse ≠ [] := by
+    have hh := L4YAML.Tests.Guards.GrammarRoleFlowSeek.flow_agrees (s:=s) (a:=s.flowStack.toList.reverse) rfl hsync
+    intro he
+    simp [he,hf] at hh
+  have hrole' := hrole.resolve_left hnonempty
+  have hselect' : SourceColonFollower landing ∨ u = .json := by
+    rcases hselect with he | he
+    · exact .inl (by unfold SourceColonFollower; rwa [peekAt_of_corr hcl] at he)
+    · exact .inr (hrole'.symm.trans he)
+  rcases L4YAML.Tests.Guards.GrammarExplicitColonSeek.seek hTape hnonempty hland hhead hselect' with ⟨_,_,_,hempty,_,_⟩ | ⟨r,tail,nextLive,nextEx,note,enote,hps,hpiece,hfol,hrest,hdelta,hex,hnote,henote,hlock,hnotes,henotes⟩
+  · have hh := congrArg (fun a : SurfPos => a.chars.head?) hempty
+    simp [skipSep,skip,hhead] at hh
+  · subst ps
+    have hmark : activeMark s = false := by
+      have hh := hphase.active hf
+      simpa using hh.symm
+    have hpf : p.inFlow = true := by
+      unfold ScannerState.inFlow at *
+      rw [L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hp]; exact hf
+    have had := adOf_flow_prep path hf hp
+    have hstack : agrees p s.flowStack.toList.reverse := by
+      unfold agrees
+      rw [L4YAML.Proofs.ScannerFlowStack.preprocess_preserves_flowStack _ _ _ hp]
+    have hfollow : OrdinaryColonFollow r.chars ∨ (LastTokenReal s.tokens ∧ nativeRole s = .json) := by
+      rcases hfol with he | he
+      · exact .inl he
+      · exact .inr ⟨hreal hnonempty,hrole'.trans he⟩
+    have hsel : isValueCandidate p = true := by
+      rcases hfollow with he | ⟨hr,hj⟩
+      · exact ordinary_colon_candidate hcl hpiece hpf he.1
+      · have hh := prefix_glued path hf hr hj hp
+        rwa [had] at hh
+    have halen : s.flowStack.toList.reverse.length = s.flowLevel := by
+      have h := agreesSize hstack (FlowSync_preprocess s p ':' hp hsync)
+      rw [L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hp] at h
+      exact h.symm
+    refine ⟨note,enote,?_⟩
+    intro hreceipt
+    have hline : LineGuard p := by
+      cases he : note with
+      | some n =>
+        intro _ _ _
+        exact line_of_tracked_receipt hTape.erase halen hAlign (he ▸ hnote) hf hp hcl
+      | none =>
+        by_cases hfresh' : nativeRole s = .fresh
+        · obtain ⟨ha,he⟩ := hfresh hf hfresh'
+          intro _ _ _
+          exact fresh_empty_key_line hf ha he hp hcl
+        · cases hE : enote with
+          | none =>
+            intro hposs hseq hstamp
+            exact hreceipt he hE hfresh' hseq hstamp hposs
+          | some ne =>
+            obtain ⟨hm,hnd,_⟩ := henote ne hE
+            exact explicit_line_guard hExplicit hm (hnd.trans halen) hf hp 
+    have hv := (prepared_value_iff_one_line path hf hp hcl hpiece hfollow (hreal hnonempty) hmark).mpr hline
+    obtain ⟨t,hd,hcorr,hstk,hnrole,hrreal⟩ := colon_receipt hcl hpiece hpf hsel hv hstack
+    have hdp : p.directivesPresent = false := by
+      rw [L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hp]
+      exact prefix_flow_no_directives path hf
+    have hmarker : p.col = 0 → atDocumentStart p = false ∧ atDocumentEnd p = false := by
+      intro hz
+      have hzero : p.peekAt? 0 = p.peek? := rfl
+      simp [atDocumentStart,atDocumentEnd,hzero,hpk]
+    have hstruct := inside_structural_none hpf hfloor hmarker (c:=':') (by decide)
+    have hfa := flow_other_none (s:=p) (Or.inr rfl) (colon_adjacency hsel)
+    have hrecipe : Recipe s (some t) :=
+      .indicator hp (inside_landing_guards _ _ hf) hstruct
+        (inside_content_guards _ hpf hdp) (by simpa [had] using hfa) (by simpa [had] using hd)
+    have hpSync := prep_sync path hphase (fun _ => hreal hnonempty) hp
+    have hslots := preprocess_preserves_AllKeysPlaceholderInv _ _ _ hp (L4YAML.Proofs.IndentReplay.scanBundle_of_prefix path).akpi
+    have hval := colon_dispatch_value hsel hd
+    have htSync := flow_value_sync hpSync hpf (prepared_flow_clear_identity path hf hp) hslots hval
+    have hbound : ∀ n ∈ nextLive, n.depth < s.flowLevel := by
+      intro n hn
+      have hl := (hrest.erase.live_bounds n hn).2.2.1
+      have hne := hnotes n hn
+      omega
+    have hd' := hdelta
+    rw [halen] at hd'
+    have hpLevel := L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hp
+    have ha := aligned_reset hAlign hd' hbound
+      ((scanValue_preserves_flowLevel _ _ hval).trans hpLevel)
+      ((scanValue_preserves_simpleKeyStack _ _ hval).trans (preprocess_preserves_simpleKeyStack _ _ _ hp))
+      ((scanValue_preserves_explicitKeyStack _ _ hval).trans (preprocess_preserves_explicitKeyStack _ _ _ hp))
+      ((prefix_input (.step path hrecipe.run)).trans (prefix_input path).symm)
+    have hboundEx : ∀ n ∈ nextEx, n.depth < s.flowLevel := by
+      intro n hn
+      have hl := (hrest.explicit_bounds n hn).2.2.1
+      have hne := henotes n hn
+      omega
+    have hex' := hex
+    rw [halen] at hex'
+    have heAligned := L4YAML.Tests.Guards.GrammarExplicitOriginAlignment.reset hExplicit hex' hboundEx
+      ((scanValue_preserves_flowLevel _ _ hval).trans hpLevel)
+      ((scanValue_preserves_explicitKeyStack _ _ hval).trans (preprocess_preserves_explicitKeyStack _ _ _ hp))
+    refine ⟨t,hrecipe,r,col,.mid,v,true::tail,nextLive,nextEx,ks,none,?_,Or.inr hnrole,?_,htSync,ha,heAligned,fun _ => hrreal,?_⟩
+    · rw [surf_of_corr (prefix_input (.step path hrecipe.run)) hcorr]
+    · rw [hstk]
+      exact hrest
+    · intro _ he
+      rw [hnrole] at he
+      contradiction
+
+
+
+#print axioms plan_dual_colon
+end L4YAML.Tests.Guards.GrammarDualColonAccept

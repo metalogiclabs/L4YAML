@@ -117,14 +117,17 @@ lemma collectPlainScalarLoop_content_isPrefix
         exact (terminates_preserves_all _ _ _ _ _ _ hterm).1 ▸ List.prefix_rfl
       · rename_i hterm; split at h
         · split at h
-          · simp only [bind, Except.bind] at h; split at h <;> try contradiction
-            rename_i fold_result heq; cases fold_result with
-            | mk folded s_fold =>
+          · split at h
+            · split at h
+              · injection h with h_eq; cases h_eq; exact List.prefix_rfl
+              · contradiction
+            · rename_i folded s_fold heq
               split at h
               · injection h with h_eq; cases h_eq; exact List.prefix_rfl
               · -- item 50: the flow floor's throw contradicts `.ok`
                 split at h
                 · contradiction
+                dsimp only [] at h
                 generalize h_loop : collectPlainScalarLoop s_fold (content ++ folded) "" fuel' inFlow contentIndent inputEnd = cont_result at h
                 cases cont_result with
                 | ok inner_result =>
@@ -188,7 +191,7 @@ lemma canStart_not_whitespace (c : Char) (next : Option Char) (inFlow : Bool)
     isWhiteSpaceBool c = false := by
   unfold canStartPlainScalarBool at h
   split at h
-  · rename_i hexc; rcases hexc with rfl | rfl | rfl <;> native_decide
+  · rename_i hexc; rcases hexc with rfl | rfl | rfl <;> decide +kernel
   · simp only [Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at h
     obtain ⟨⟨⟨⟨_, h2⟩, _⟩, _⟩, _⟩ := h; exact h2
 
@@ -198,7 +201,7 @@ lemma canStart_not_linebreak (c : Char) (next : Option Char) (inFlow : Bool)
     isLineBreakBool c = false := by
   unfold canStartPlainScalarBool at h
   split at h
-  · rename_i hexc; rcases hexc with rfl | rfl | rfl <;> native_decide
+  · rename_i hexc; rcases hexc with rfl | rfl | rfl <;> decide +kernel
   · simp only [Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at h
     obtain ⟨⟨⟨⟨_, _⟩, h3⟩, _⟩, _⟩ := h; exact h3
 

@@ -82,7 +82,7 @@ lemma isLineBreak_iff (c : Char) : isLineBreakBool c = true ↔ (c = '\n' ∨ c 
     rcases h with h | h
     · left; exact eq_of_beq h
     · right; exact eq_of_beq h
-  · rintro (rfl | rfl) <;> native_decide
+  · rintro (rfl | rfl) <;> decide +kernel
 
 /--
 Characterization of `isWhiteSpaceBool`: exactly `' '` and `'\t'`.
@@ -144,7 +144,7 @@ lemma isFlowIndicator_implies_isIndicator (c : Char)
     (h : isFlowIndicatorBool c = true) : isIndicatorBool c = true := by
   simp only [isFlowIndicatorBool, decide_eq_true_eq, List.mem_cons, List.not_mem_nil,
     or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl <;> native_decide
+  rcases h with rfl | rfl | rfl | rfl | rfl <;> decide +kernel
 
 -- Non-indicator alphanumeric characters
 lemma isIndicator_alpha : isIndicatorBool 'a' = false := by native_decide

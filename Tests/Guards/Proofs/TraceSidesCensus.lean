@@ -1,4 +1,5 @@
 import Lean
+import Tests.Guards.Proofs.TraceColonRest
 import Tests.Guards.Proofs.IffGapCensus
 import L4YAML.Proofs.Serialization.TraceOf.ContentTransports
 
@@ -124,6 +125,7 @@ lemma flowOpenRest_all : SideAll SideOpenRest := fun input _ _ _ => sideOpenRest
 
 /-- `SideContentRest` at every input (item 951): the content step behind no node is owed nothing. -/
 lemma contentRest_all : SideAll SideContentRest := fun input _ _ _ => ContentTransports.sideContentRest input
+lemma colonRest_all : SideAll SideColonRest := fun input _ _ _ => L4YAML.Tests.Guards.TraceColonRest.sideColonRest_complete input
 
 /-- `(side, the declaration whose type is `SideAll` of the side's statement)`. -/
 def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("directive", ``directive_all),
@@ -131,13 +133,13 @@ def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("dir
   ("flowOpenNode", ``flowOpenNode_all), ("contentNode", ``contentNode_all),
   ("indicatorNode", ``indicatorNode_all), ("colonNodeBreak", ``colonNodeBreak_all),
   ("colonKeySide", ``colonKeySide_all), ("colonExplicit", ``colonExplicit_all),
-  ("colonLine", ``colonLine_all), ("colonNoKey", ``colonNoKey_all),
+  ("colonLine", ``colonLine_all), ("colonNoKey", ``colonNoKey_all), ("colonRest", ``colonRest_all),
   ("keyStay", ``keyStay_all), ("aheadValue", ``aheadValue_all), ("aheadSeq", ``aheadSeq_all), ("closeKeySeq", ``closeKeySeq_all),
   ("flowOpenReal", ``flowOpenReal_all), ("flowOpenRest", ``flowOpenRest_all),
   ("contentRest", ``contentRest_all)]
 
 def expectedSides : String :=
-  "sides=25 paid=20 open=5 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,aheadValue,aheadSeq,aheadRest,flowOpenProp,flowOpenNode,flowOpenReal,flowOpenRest,closeLine,closeKeyValue,closeKeySeq,closeKeyRest,closeAhead]"
+  "sides=25 paid=21 open=4 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,aheadValue,aheadSeq,aheadRest,flowOpenProp,flowOpenNode,flowOpenReal,flowOpenRest,closeLine,closeKeyValue,closeKeySeq,closeKeyRest,closeAhead]"
 
 run_cmd do
   let env ← getEnv

@@ -192,13 +192,13 @@ lemma scanBlockScalar_prod_at (sc : ScannerState) (sp : SurfPos)
             exact scanBlockScalar_unreachable_comment_without_ws
               sc sp_adv_gen sp_hdr sp_cmt '|' rest
               hcorr (peek_some_has_more hlit) (by decide) (by decide)
-              ⟨by native_decide, by native_decide, by native_decide⟩
+              ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
               hcorr_adv hcorr_hdr hcorr_ws hcorr_cmt hcnt
           · obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hfold; subst hsp_eq
             exact scanBlockScalar_unreachable_comment_without_ws
               sc sp_adv_gen sp_hdr sp_cmt '>' rest
               hcorr (peek_some_has_more hfold) (by decide) (by decide)
-              ⟨by native_decide, by native_decide, by native_decide⟩
+              ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
               hcorr_adv hcorr_hdr hcorr_ws hcorr_cmt hcnt
       | cons _ sp_mid _ h_first h_rest =>
         exact whitespace_comment_break_to_SSBComment_withWS

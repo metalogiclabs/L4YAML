@@ -22074,8 +22074,8 @@ lemma dispatchBlockEntry_full_prod (sc : ScannerState) (sp : SurfPos)
       exact ⟨⟨rest, sc.col + 1⟩, GLit.mk rest sc.col,
              blockEntryCandidate_gnot sc rest sc.col hcorr h_candidate, hcorr'⟩
   · -- First branch failed: '-' ≠ '?' and '-' ≠ ':' means remaining dispatch returns none
-    have hq : ('-' == '?' : Bool) = false := by native_decide
-    have hc : ('-' == ':' : Bool) = false := by native_decide
+    have hq : ('-' == '?' : Bool) = false := by decide +kernel
+    have hc : ('-' == ':' : Bool) = false := by decide +kernel
     simp only [hq, hc, Bool.false_and, ite_eq_right Bool.false_ne_true] at hok
     simp at hok
 
@@ -22140,8 +22140,8 @@ lemma dispatchBlockValue_full_prod (sc : ScannerState) (sp : SurfPos)
     ∃ sp', GLit ':' sp sp' ∧ ScannerSurfCorr s' sp' := by
   unfold scanNextToken_dispatchBlockIndicators at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
-  have hdash : ((':' : Char) == '-' : Bool) = false := by native_decide
-  have hq : ((':' : Char) == '?' : Bool) = false := by native_decide
+  have hdash : ((':' : Char) == '-' : Bool) = false := by decide +kernel
+  have hq : ((':' : Char) == '?' : Bool) = false := by decide +kernel
   simp only [hdash, hq, Bool.false_and, ite_eq_right Bool.false_ne_true] at hok
   split at hok
   · split at hok
@@ -22163,8 +22163,8 @@ lemma dispatchBlockKey_full_prod (sc : ScannerState) (sp : SurfPos)
     ∃ sp', GLit '?' sp sp' ∧ ScannerSurfCorr s' sp' := by
   unfold scanNextToken_dispatchBlockIndicators at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
-  have hdash : (('?' : Char) == '-' : Bool) = false := by native_decide
-  have hcolon : (('?' : Char) == ':' : Bool) = false := by native_decide
+  have hdash : (('?' : Char) == '-' : Bool) = false := by decide +kernel
+  have hcolon : (('?' : Char) == ':' : Bool) = false := by decide +kernel
   simp only [hdash, hcolon, Bool.false_and, ite_eq_right Bool.false_ne_true] at hok
   split at hok
   · split at hok

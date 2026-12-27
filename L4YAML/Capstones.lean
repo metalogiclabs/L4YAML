@@ -107,14 +107,14 @@ L4YAML.Proofs.Soundness.validYaml_construct
 
 /--
 info: L4YAML.Proofs.SurfaceCoupling.SIndent_zero: pure
-L4YAML.Proofs.EndToEndCorrectness.parse_sound_deep: native
+L4YAML.Proofs.EndToEndCorrectness.parse_sound_deep: pure
 L4YAML.Proofs.ParserCompleteness.grammar_value_roundtrip: pure
 L4YAML.Proofs.ScanStrictCoupling.scan_full_consumption: pure
-L4YAML.Proofs.DocumentProduction.parse_strict_proof: native
+L4YAML.Proofs.DocumentProduction.parse_strict_proof: pure
 L4YAML.Proofs.EndToEndCorrectness.parse_complete: pure
 L4YAML.Proofs.Soundness.toYamlValue_correct: pure
 L4YAML.Proofs.SurfaceCoupling.SIndent_col: pure
-L4YAML.Proofs.DocumentProduction.scan_strict_proof: native
+L4YAML.Proofs.DocumentProduction.scan_strict_proof: pure
 L4YAML.Proofs.SurfaceCoupling.GChar_col: pure
 L4YAML.Proofs.SurfaceCoupling.SIndent_all_spaces: pure
 L4YAML.Proofs.EndToEndCorrectness.parse_sound_shallow: pure
@@ -126,7 +126,7 @@ L4YAML.Proofs.RoundTrip.escapeTag_roundtrip: native
 L4YAML.Proofs.SurfaceCoupling.SIndent_succ: pure
 L4YAML.Proofs.EndToEndCorrectness.parse_deterministic: pure
 L4YAML.Proofs.Indexed.Completeness.grammar_value_roundtrip: pure
-L4YAML.Proofs.EndToEndCorrectness.parseStream_respects_grammar_unconditional: native
+L4YAML.Proofs.EndToEndCorrectness.parseStream_respects_grammar_unconditional: pure
 L4YAML.Proofs.Indexed.Completeness.soundness_completeness_compose: pure
 L4YAML.Proofs.ParserCompleteness.soundness_completeness_compose: pure
 L4YAML.Proofs.EmitterScannability.universal_roundtrip: native

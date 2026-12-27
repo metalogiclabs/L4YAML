@@ -110,21 +110,21 @@ lemma terminates_none_colon_peekAt_nonblank (s : ScannerState) (c : Char)
 /-- `noColonSpaceProp` for a single space string. -/
 lemma noColonSpaceProp_space : noColonSpaceProp " " := by
   intro ⟨i, h1, _⟩
-  have : " ".toList = [' '] := by native_decide
+  have : " ".toList = [' '] := by decide +kernel
   rw [this] at h1
   cases i <;> simp at h1
 
 /-- `noSpaceHashProp` for a single space string. -/
 lemma noSpaceHashProp_space : noSpaceHashProp " " := by
   intro ⟨i, _, h2⟩
-  have : " ".toList = [' '] := by native_decide
+  have : " ".toList = [' '] := by decide +kernel
   rw [this] at h2
   cases i <;> simp at h2
 
 /-- `noFlowIndicatorsProp` for a single space string. -/
 lemma noFlowIndicatorsProp_space : noFlowIndicatorsProp " " := by
   intro c hc
-  have : " ".toList = [' '] := by native_decide
+  have : " ".toList = [' '] := by decide +kernel
   rw [this] at hc; simp at hc; subst hc
   intro h; simp [isFlowIndicatorProp] at h
 
@@ -162,7 +162,7 @@ lemma noFlowIndicatorsProp_replicate_newline (n : Nat) :
 /-- Last character of `content ++ " "` is `' '`. -/
 lemma getLast_append_space (content : String) :
     (content ++ " ").toList.getLast? = some ' ' := by
-  have htl : " ".toList = [' '] := by native_decide
+  have htl : " ".toList = [' '] := by decide +kernel
   rw [String.toList_append, htl]
   simp [List.getLast?_append]
 
@@ -177,7 +177,7 @@ lemma getLast_append_replicate_newline (content : String) (n : Nat) (hn : n > 0)
   congr 1; exact List.getLast_replicate hne
 
 /-- First character of `" "` is `' '`. -/
-lemma head_space : " ".toList.head? = some ' ' := by native_decide
+lemma head_space : " ".toList.head? = some ' ' := by decide +kernel
 
 /-- First character of `replicate n '\n'` is `'\n'` when `n > 0`. -/
 lemma head_replicate_newline (n : Nat) (hn : n > 0) :
@@ -354,11 +354,11 @@ lemma collectPlainScalarLoop_preserves_contentInv
         · -- isLineBreak c
           split at h
           · -- inFlow: flow line break via foldQuotedNewlines
-            simp only [bind, Except.bind] at h
-            split at h <;> try contradiction
-            rename_i fold_result heq
-            cases fold_result with
-            | mk folded s_fold =>
+            split at h
+            · split at h
+              · injection h with h_eq; cases h_eq; exact inv
+              · contradiction
+            · rename_i folded s_fold heq
               split at h
               · -- s_fold.peek? = some '#' → terminate with state = s
                 injection h with h_eq; cases h_eq; exact inv
