@@ -67,7 +67,7 @@ lemma shortestInFamily :
     (∀ n, 1024 < (source n).length - 1 → (source 1024).length ≤ (source n).length) := by
   simp only [source, List.length_cons, List.length_append, List.length_replicate, List.length_nil]
   constructor
-  · rfl
+  · trivial
   · intro n h; omega
 
 #print axioms acceptedByGrammar
