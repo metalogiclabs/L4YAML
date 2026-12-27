@@ -1,4 +1,4 @@
-import Tests.AdversarialInstantiation.SavedOnLineRows
+import SavedOnLineProof
 import InheritedRunComplete
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
 open L4YAML.Proofs.StreamAccum L4YAML.Proofs.ScannerCorrectness
