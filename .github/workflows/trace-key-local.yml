@@ -1,0 +1,33 @@
+name: Key-local same-line proof and four trace cases
+on:
+  push:
+    branches: [test/trace-key-local]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the saved-key carrier and the scanner trace
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD HEAD^{tree}
+          curl --retry 5 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean --version
+          lake build +L4YAML.Parser.Composition +L4YAML.Proofs.Serialization.TraceOf.ContentTransports
+          lake -d suite build +Tests.Guards.Proofs.TraceColonRest
+          export LEAN_PATH="$PWD/TraceReplay:$PWD/suite/.lake/build/lib/lean:$PWD/.lake/build/lib/lean"
+          cd TraceReplay
+          for m in CloseKeyRoute TraceIndicatorRoute PropertySeqAtRoute PropertyRouteCarrier PropertyOriginFold IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin IndicatorRestClosure IndicatorRestIntegration ContentFrontierClosure KeyDemandFrontier KeySeqGate KeyWhiteGate FreshWhiteComplete FinishedParkGate FlowMarkerGate FreshFlowComplete FutureKeyOrigin InheritedPropertyGate InheritedRunComplete SavedOnLineProof IntegratedKeyClose IntegratedKeyAhead IntegratedKeyContent IndicatorRestWitness; do
+            lean -DautoImplicit=false -o "$m.olean" "$m.lean" 2>&1 | tee -a replay.log
+          done
+          grep -F "KeyContentComplete.universal_scan_trace' depends on axioms:" replay.log
+          if grep -E 'declaration uses .sorry.|sorryAx' replay.log; then exit 1; fi
+          grep -F "KeyContentComplete.all_key_sides' depends on axioms:" replay.log
+          git diff --exit-code
