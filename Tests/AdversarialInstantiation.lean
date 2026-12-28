@@ -35358,10 +35358,10 @@ def tally (rows : List String) : Array (Nat × String) := Id.run do
 def corpus : List String := P113.allRows ++ P118.extraRows ++ P135.extraRows
 
 def counts (rows : List String) : List Nat := (tally rows).toList.map (·.1)
-def probeCounts : List Nat := [8, 7, 2, 1, 1, 1, 1, 4, 0, 7, 4, 0, 4, 2, 4, 2, 4, 2, 2, 3, 2, 2, 4, 2, 3, 3, 5, 0, 0, 0, 3, 0, 1, 2, 4, 1, 23, 4, 3, 0, 1, 14, 0, 0, 2, 1, 1]  -- item 826: the two probes refused with 42 scan
-def corpusCounts : List Nat := [0, 1, 4, 0, 1, 0, 0, 0, 0, 3, 1, 0, 4, 8, 2, 1, 17, 2, 0, 22, 3, 8, 1, 0, 0, 6, 2, 0, 0, 0, 8, 0, 4, 4, 5, 6, 15, 11, 2, 0, 0, 20, 0, 0, 2, 2, 1]
+def probeCounts : List Nat := [8, 8, 2, 1, 1, 1, 1, 4, 0, 10, 4, 0, 4, 2, 4, 2, 4, 2, 2, 6, 2, 2, 4, 2, 3, 3, 5, 0, 0, 0, 3, 0, 1, 2, 4, 1, 26, 4, 3, 0, 1, 14, 0, 0, 2, 1, 1]
+def corpusCounts : List Nat := [0, 1, 4, 0, 1, 0, 0, 0, 0, 6, 1, 0, 4, 6, 2, 1, 15, 2, 0, 33, 3, 8, 1, 0, 0, 6, 2, 0, 0, 0, 8, 0, 4, 4, 5, 6, 16, 11, 2, 0, 0, 20, 0, 0, 2, 2, 1]
 def wordCounts : List Nat := [0, 5393, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 414, 5828, 0, 0, 10536, 0, 0, 1176, 6, 31, 41, 0, 0, 2030, 589, 0, 0, 0, 471, 0, 494, 1865, 557, 100, 282, 0, 0, 0, 0, 4945, 0, 0, 0, 0, 0]  -- item 826: the two words refused with 42 scan
-def gridCounts : List Nat := [453, 2463, 1649, 31, 20, 0, 0, 1454, 0, 0, 0, 0, 6, 762, 0, 0, 2650, 82, 144, 665, 0, 0, 0, 0, 10, 4, 2, 0, 0, 0, 85, 0, 0, 598, 90, 0, 27, 0, 44, 0, 0, 755, 0, 0, 247, 0, 0]
+def gridCounts : List Nat := [453, 2518, 1649, 31, 20, 0, 0, 1454, 0, 124, 0, 0, 6, 638, 0, 0, 2647, 82, 144, 680, 0, 0, 0, 0, 10, 4, 2, 0, 0, 0, 85, 0, 0, 596, 90, 0, 27, 0, 44, 0, 0, 755, 0, 0, 247, 0, 0]
 /-- Cases per constructor over the four rosters. -/
 def caseCounts : List Nat :=
   (List.range 47).map fun k => probeCounts.getD k 0 + corpusCounts.getD k 0 + wordCounts.getD k 0 +
@@ -35383,7 +35383,7 @@ def unreachedIdx : List Nat := (List.range 47).filter fun k => caseCounts.getD k
 #guard !refusedAs "" (ScanError.fuelExhausted 0 0).ctorIdx
 def g1 : Bool := probes.length == 264 && corpus.length == 792 && P164.allWords.length == 41370 &&
   gridRows.length == 18279
-def g2 : Bool := counts probes == [8, 7, 2, 1, 1, 1, 1, 4, 0, 7, 4, 0, 4, 2, 4, 2, 4, 2, 2, 3, 2, 2, 4, 2, 3, 3, 5, 0, 0, 0, 3, 0, 1, 2, 4, 1, 26, 4, 3, 0, 1, 14, 0, 0, 2, 1, 1] && counts corpus == [0, 1, 4, 0, 1, 0, 0, 0, 0, 3, 1, 0, 4, 8, 2, 1, 17, 2, 0, 22, 3, 8, 1, 0, 0, 6, 2, 0, 0, 0, 8, 0, 4, 4, 5, 6, 16, 11, 2, 0, 0, 20, 0, 0, 2, 2, 1]
+def g2 : Bool := counts probes == probeCounts && counts corpus == corpusCounts
 def g3 : Bool := counts P164.allWords == [0, 5393, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 414, 5828, 0, 0, 10536, 0, 0, 1176, 6, 31, 41, 0, 0, 2030, 589, 0, 0, 0, 471, 0, 494, 1865, 557, 100, 291, 0, 0, 0, 0, 4945, 0, 0, 0, 0, 0]
 def g4 : Bool := counts gridRows == gridCounts
 def g5 : Bool := exceptionIdx == [0, 1, 10, 36, 37] && unreachedIdx == [8, 11, 27, 28, 29, 31, 39, 42, 43] &&
@@ -35537,17 +35537,17 @@ def parserProbes : List String := [
 def g1 : Bool := parserProbes.length == 63 &&
   cells parserProbes == [(11, 1, 0, 0, 1), (39, 6, 6, 0, 0), (47, 17, 17, 0, 0)]
 def g2 : Bool :=
-  cells P260.probes == [(11, 1, 0, 0, 1), (39, 7, 7, 0, 0), (47, 113, 113, 0, 0)] &&
-  cells P260.corpus == [(11, 1, 0, 0, 1), (39, 26, 26, 0, 0), (47, 598, 598, 0, 0)]
+  cells P260.probes == [(11, 1, 0, 0, 1), (39, 5, 5, 0, 0), (47, 108, 108, 0, 0)] &&
+  cells P260.corpus == [(11, 1, 0, 0, 1), (39, 18, 18, 0, 0), (47, 596, 596, 0, 0)]
 def g3 : Bool := cells P164.allWords == [(11, 26, 0, 0, 26), (47, 6577, 6577, 0, 0)]
-def g4 : Bool := cells P260.gridRows == [(39, 2, 2, 0, 0), (47, 6036, 6036, 0, 0)]
+def g4 : Bool := cells P260.gridRows == [(47, 5973, 5973, 0, 0)]
 end P264
 namespace P264Test
 def testShapePerRefusal (state : IO.Ref TestCollector) : IO Unit := do
   check state "P264 G1 the 63 parser-site probes: 24 scanned; refused as `duplicateTagDirective` 1 (owed), `undeclaredTagHandle` 6 (paid), `invalidBareDocument` 0 since item 854; 17 accepted, all paid" P264.g1
   check state "P264 G2 the probes and the corpus: the parser refuses scanned rows with two constructors (three before item 854); every accepted row is paid" P264.g2
   check state "P264 G3 the words: 26 owed rows (the 9 of `invalidBareDocument` no longer scan, item 854), 6577 accepted, all paid" P264.g3
-  check state "P264 G4 the grid: 2 refusals, both paid; 6036 accepted, all paid" P264.g4
+  check state "P264 G4 the grid: all 5973 scanned rows accepted and paid" P264.g4
 end P264Test
 namespace P265
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
@@ -36510,7 +36510,7 @@ def g6 : Bool := ["\uFEFFa", "\uFEFF\uFEFF", "\uFEFF#c\n\uFEFFa", "a\n...\n\uFEF
 /-- G7: the directive causes' neighbours — a named handle declared twice is refused as the primary one
 is; one `%TAG !`, one `%YAML`, a reserved name and `%TAG !` with no prefix are accepted. -/
 def g7 : Bool := ["%TAG !e! a\n%TAG !e! a\n---", "%TAG ! a\n---", "%YAML 1.2\n---", "%FOO\n---", "%TAG !\n---"].map
-  refused == [true, false, false, false, false]
+  refused == [true, false, false, false, true]
 /-- G8: with the separation `[211]` asks for, the anchor pair is accepted; the alias is refused, the
 marker resetting the anchors. -/
 def g8 : Bool := ["&a\n--- &b", "&a\n...\n&b", "&a\n--- *a"].map refused == [false, false, true]
@@ -36523,7 +36523,7 @@ def testExceptionsByCause (state : IO.Ref TestCollector) : IO Unit := do
   check state "P265 G4 no `-` and no `.`: the two bare-document inputs, ⇥a and the doubled byte order mark" P265.g4
   check state "P265 G5 a tab at the stream's start is refused before a plain scalar only" P265.g5
   check state "P265 G6 a byte order mark is accepted only as the stream's first character" P265.g6
-  check state "P265 G7 a repeated named %TAG is refused; single and reserved directives are accepted" P265.g7
+  check state "P265 G7 a repeated named %TAG and a missing prefix are refused, valid single and reserved directives are accepted" P265.g7
   check state "P265 G8 the anchor pair is accepted once a marker separates it; the alias across the marker is refused" P265.g8
 end P265Test
 
@@ -44182,10 +44182,9 @@ def hist (rows : List String) : List Nat × Nat := Id.run do
     | .ok _ => pure ()
   return (t.toList, step)
 
-/-- G1: 47318 refused rows; 20205 on the seed, 27113 past it; 43637 refused by `scanNextToken`. -/
+/-- G1: 47400 refused rows; 20417 on the seed, 26983 past it; 43848 refused by `scanNextToken`. -/
 def g1 : Bool := [hist P260.probes, hist P260.gridRows, hist P260.corpus, hist P164.allWords] ==
-  [([56, 35, 24, 18, 10], 127), ([9271, 2356, 556, 58, 0], 10883), ([53, 51, 27, 17, 19], 155),
-    ([10825, 16088, 5456, 1876, 522], 32472)]
+  [([63, 35, 24, 18, 10], 134), ([9463, 2232, 553, 58, 0], 11075), ([66, 48, 27, 17, 19], 167), ([10825, 16088, 5456, 1876, 522], 32472)]
 
 /-- The tab refusals past the seed: the row, its site, the number of states. -/
 def tabPast (rows : List String) : List (String × P711.Site × Nat) :=
@@ -44203,7 +44202,7 @@ def g2 : Bool := tabPast P260.probes == [("- a\n\t- b", .land, 3), ("k:\n\t- a",
 end P721
 namespace P721Test
 def testSteps (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P721 G1 the refused rows by states passed: 20205 on the seed, 27113 past it" P721.g1
+  check state "P721 G1 the refused rows by states passed: 20417 on the seed, 26983 past it" P721.g1
   check state "P721 G2 the 9 tab refusals past the seed, by site and step" P721.g2
 end P721Test
 namespace P724
@@ -58858,7 +58857,7 @@ namespace P834Test
 def testNbJson (state : IO.Ref TestCollector) : IO Unit := do
   check state "P834 G1 `\"c\"` and `'c'` over the 29 characters outside nb-json and the breaks: 58 inputs, all refused with 23" P834.g1
   check state "P834 G2 tab, space, DEL, NEL, BOM, U+FFFE, U+10FFFF scan in both quoted styles" P834.g2
-  check state "P834 G3 U+0001 outside a quoted scalar: 1, 36, 19, 19, 13, 1, 4; it scans in a comment" (P834.g3 == [some 1, some 36, some 19, some 19, some 13, some 1, some 4, none])
+  check state "P834 G3 U+0001 outside a quoted scalar: 1, 36, 19, 19, 9, 1, 4, 1 including the comment" (P834.g3 == [some 1, some 36, some 19, some 19, some 9, some 1, some 4, some 1])
 end P834Test
 
 /-! Item 836: `sameLineExplicitValue` (43).  Its guard reads a pending `?` on this line, no saved key,

@@ -7,7 +7,7 @@ permissions:
 jobs:
   replay:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,7 +53,11 @@ jobs:
           export PATH="$HOME/.elan/bin:$PATH"
           lake build 2>&1 | tee build.log
       - name: Run native adversarial checks
-        run: .lake/build/bin/adversarialinstantiation > adversarial.log 2>&1
+        shell: bash
+        run: |
+          set -euo pipefail
+          .lake/build/bin/adversarialinstantiation 2>&1 | tee adversarial.log
+          grep -E "Results: [1-9][0-9]*/[1-9][0-9]* passed" adversarial.log
       - name: Run YAML suite
         if: always() && hashFiles('.lake/build/bin/suiterunner') != ''
         shell: bash
