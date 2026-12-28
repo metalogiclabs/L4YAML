@@ -162,4 +162,97 @@ theorem minimum {R : Type} (r : Walk → R)
 #print axioms exact_iff
 #print axioms section_code
 #print axioms minimum
+
+-- Block j contains j possible targets. Reserve rank 0 for no return.
+def tri : Nat → Nat
+  | 0 => 0
+  | n+1 => tri n + (n+1)
+
+theorem mono {a b : Nat} (h : a ≤ b) : tri a ≤ tri b := by
+  induction b with
+  | zero =>
+    have : a = 0 := by omega
+    subst a; exact Nat.le_refl _
+  | succ b ih =>
+    by_cases e : a = b+1
+    · rw [e]
+    have := ih (by omega)
+    rw [tri]; omega
+
+def rank (c : Code k) := if c.j = k+1 then 0 else tri (c.j-1) + c.i + 1
+
+theorem bounds (c : Code k) (h : c.j ≤ k) :
+    tri (c.j-1) < rank c ∧ rank c ≤ tri c.j := by
+  have l := c.lt
+  have eq : tri ((c.j-1)+1) = tri (c.j-1) + ((c.j-1)+1) := rfl
+  rw [show c.j-1+1 = c.j by omega] at eq
+  rw [rank,ite_eq_right (by omega)]
+  omega
+
+theorem inj (a b : Code k) (h : rank a = rank b) : a = b := by
+  have ba := a.bound
+  have bb := b.bound
+  have j : a.j = b.j := by
+    by_cases ha : a.j = k+1
+    · have z : rank a = 0 := by rw [rank,ite_eq_left ha]
+      by_cases he : b.j = k+1
+      · omega
+      have := bounds b (by omega)
+      omega
+    by_cases hb : b.j = k+1
+    · have ra := bounds a (by omega)
+      have z : rank b = 0 := by rw [rank,ite_eq_left hb]
+      omega
+    have ra := bounds a (by omega)
+    have rb := bounds b (by omega)
+    by_cases u : a.j < b.j
+    · have := mono (show a.j ≤ b.j-1 by omega)
+      omega
+    by_cases v : b.j < a.j
+    · have := mono (show b.j ≤ a.j-1 by omega)
+      omega
+    omega
+  have i : a.i = b.i := by
+    by_cases z : a.j = k+1
+    · exact (a.sentinel z).trans (b.sentinel (by omega)).symm
+    simp only [rank, j, ite_eq_right (show b.j ≠ k+1 by omega)] at h
+    omega
+  cases a; cases b; simp only at j i; cases j; cases i; rfl
+
+theorem place (n k : Nat) (p : 0 < n) (h : n ≤ tri k) :
+    ∃ j, 0 < j ∧ j ≤ k ∧ tri (j-1) < n ∧ n ≤ tri j := by
+  induction k with
+  | zero => simp [tri] at h; omega
+  | succ k ih =>
+    by_cases b : n ≤ tri k
+    · obtain ⟨j,l,u,r⟩ := ih b
+      exact ⟨j,l,by omega,r⟩
+    exact ⟨k+1,by omega,by omega,by simpa using (show tri k < n by omega),h⟩
+
+theorem range_exact (k n : Nat) :
+    (∃ x : Walk, rank (code k x) = n) ↔ n ≤ tri k := by
+  constructor
+  · rintro ⟨x,rfl⟩
+    let c := code k x
+    change rank c ≤ tri k
+    have b := c.bound
+    by_cases e : c.j = k+1
+    · rw [rank,ite_eq_left e]; omega
+    exact Nat.le_trans (bounds c (by omega)).2 (mono (by omega))
+  · intro h
+    by_cases z : n = 0
+    · let c : Code k := ⟨k+1,0,by omega,by omega,fun _ => rfl⟩
+      exact ⟨realize c,by rw [section_code,rank,ite_eq_left (show c.j = k+1 from rfl),z]⟩
+    obtain ⟨j,l,u,p,b⟩ := place n k (by omega) h
+    have eq : tri ((j-1)+1) = tri (j-1) + ((j-1)+1) := rfl
+    rw [show j-1+1 = j by omega] at eq
+    let c : Code k := ⟨j,n-tri (j-1)-1,by omega,by omega,by omega⟩
+    refine ⟨realize c,?_⟩
+    rw [section_code,rank,ite_eq_right (show c.j ≠ k+1 from show j ≠ k+1 by omega)]
+    change tri (j-1) + (n-tri (j-1)-1) + 1 = n
+    omega
+
+#print axioms range_exact
+#print axioms inj
+
 end Orbit
