@@ -37,7 +37,7 @@ theorem closure (m : Nat) : Request m ↔ m ∈ joins := by
     rcases List.mem_append.mp h with h | h
     · apply Request.single
       simp [base] at h
-      simp [clients]; tauto
+      simpa [clients] using h
     · simp at h
       rcases h with rfl | rfl | rfl
       · exact Request.pair (m:=63) (n:=94) (.single (by decide)) (.single (by decide))
@@ -59,10 +59,10 @@ theorem distinct {a b : Nat} (ha : a ∈ joins) (hb : b ∈ joins)
   exact h _ ha _ hb e
 
 -- Any exact catalog assigns different slots to all eleven masks.
-theorem minimum {I : Type} (view : I → Nat → Nat → Prop) (slot : Nat → I)
-    (ok : ∀ m, m ∈ joins → Exact m (view (slot m)))
-    (a b : Nat) (ha : a ∈ joins) (hb : b ∈ joins) (e : slot a = slot b) : a = b := by
-  apply distinct ha hb
+theorem minimum (menu : List Nat) (sub : ∀ m, m ∈ menu → m ∈ joins) {I : Type} (view : I → Nat → Nat → Prop) (slot : Nat → I)
+    (ok : ∀ m, m ∈ menu → Exact m (view (slot m)))
+    (a b : Nat) (ha : a ∈ menu) (hb : b ∈ menu) (e : slot a = slot b) : a = b := by
+  apply distinct (sub _ ha) (sub _ hb)
   unfold signature
   apply List.map_congr_left
   intro i hi
@@ -75,6 +75,9 @@ theorem minimum {I : Type} (view : I → Nat → Nat → Prop) (slot : Nat → I
   have g := ok b hb _ _ z v
   rw [probe] at g
   grind
+
+theorem menus : (∀ m, m ∈ base → m ∈ joins) ∧ (∀ m, m ∈ joins → m ∈ joins) :=
+  ⟨fun _ h => List.mem_append_left _ h, fun _ h => h⟩
 
 theorem counts :
     clients.eraseDups = base ∧ base.length = 8 ∧ joins.Nodup ∧ joins.length = 11 := by decide
@@ -112,4 +115,35 @@ theorem need_four {I : Type} (x y : I → Nat)
 #print axioms counts
 #print axioms need_four
 #print axioms four_suffice
+
+-- For the two child collections an edit flips one Boolean value and
+-- propagates to the other path precisely when the two collections coincide.
+structure PairState where
+  x : Bool
+  y : Bool
+  shared : Bool
+
+def edit (p : PairState) (right : Bool) : PairState :=
+  ⟨if !right || p.shared then !p.x else p.x,
+   if right || p.shared then !p.y else p.y, p.shared⟩
+
+def see (p : PairState) (w : List Bool) :=
+  let q := w.foldl edit p
+  (q.x,q.y)
+
+theorem edit_iff (p q : PairState) :
+    (∀ w, see p w = see q w) ↔ p = q := by
+  constructor
+  · intro h
+    have a := h []
+    have b := h [false]
+    cases p with
+    | mk x y s =>
+      cases q with
+      | mk u v t =>
+        simp [see, edit] at a b
+        obtain ⟨rfl,rfl⟩ := a
+        cases s <;> cases t <;> cases y <;> simp_all
+  · rintro rfl w; rfl
+#print axioms edit_iff
 end Catalog
