@@ -1,0 +1,31 @@
+name: Receiver catalog
+on:
+  push:
+    branches: [research/receiver-algebras]
+    paths: ['.github/catalog/**','.github/workflows/catalog.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set -eo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH" LEAN_PATH="$PWD"
+          cp .github/orbit/Orbit.lean .
+          lean -DautoImplicit=false -o Orbit.olean Orbit.lean | tee audit
+          if grep -E 'sorryAx|ofReduceBool' audit; then exit 1; fi
+          leanchecker Orbit
+          for name in Windows Catalog; do
+            if test -f .github/catalog/$name.lean; then
+              cp .github/catalog/$name.lean .
+              lean -DautoImplicit=false -o $name.olean $name.lean | tee audit
+              if grep -E 'sorryAx|ofReduceBool' audit; then exit 1; fi
+              leanchecker $name
+            fi
+          done
