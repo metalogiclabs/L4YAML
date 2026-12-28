@@ -211,6 +211,11 @@ lean_exe tracesidesweep where
 lean_exe aheadrestsweep where
   root := `Tests.AdversarialInstantiation.AheadRestClassSweep
 
+/-- Search instrument: item 1012's asked rows of `aheadRest` by the disjunct of `KeyOwed` on the large populations, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe aheadrestrefused where
+  root := `Tests.AdversarialInstantiation.AheadRestRefusedSweep
+
 /-- Search instrument: `SavedOnLine`'s rows on the large populations, read by hand. Proves nothing. -/
 @[default_target]
 lean_exe savedonlinesweep where
@@ -225,6 +230,11 @@ lean_exe scalarbaresweep where
 @[default_target]
 lean_exe scalarpropsweep where
   root := `Tests.AdversarialInstantiation.ScalarPropMain
+
+/-- Search instrument: the rows of `IndOpen` and `PreInd` on member and non-member inputs, with and without a step, read by hand. Proves nothing. -/
+@[default_target]
+lean_exe indentopensweep where
+  root := `Tests.AdversarialInstantiation.IndentOpenMain
 
 lean_lib «Tests.AdversarialInstantiation» where
   roots := #[`Tests.AdversarialInstantiation, `Tests.AdversarialInstantiation.FoldStep,
@@ -270,6 +280,9 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.HereDirectiveRows,
     `Tests.AdversarialInstantiation.AheadRestCheck,
     `Tests.AdversarialInstantiation.AheadRestClasses,
+    `Tests.AdversarialInstantiation.AheadRestNoColon,
+    `Tests.AdversarialInstantiation.AheadRestNoColonCollect,
+    `Tests.AdversarialInstantiation.AheadRestRefused,
     `Tests.AdversarialInstantiation.PropWalkRows,
     `Tests.AdversarialInstantiation.SingleQuotedBareRows,
     `Tests.AdversarialInstantiation.HeadPeelBareRows,
@@ -299,7 +312,9 @@ lean_lib «Tests.AdversarialInstantiation» where
     `Tests.AdversarialInstantiation.PlainSidesCollect,
     `Tests.AdversarialInstantiation.ScalarPropRows,
     `Tests.AdversarialInstantiation.ScalarPropCollect,
-    `Tests.AdversarialInstantiation.PropRunFullCollect]
+    `Tests.AdversarialInstantiation.PropRunFullCollect,
+    `Tests.AdversarialInstantiation.IndentOpenRows,
+    `Tests.AdversarialInstantiation.IndentOpenCollect]
 
 -- A library of its own: it imports `ScanSweep`, whose root-level `main` keeps it out of the runner.
 @[default_target]
