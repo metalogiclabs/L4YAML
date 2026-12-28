@@ -1,0 +1,45 @@
+name: Indicator regression on 942e243f
+on:
+  push:
+    branches: [ci/replay-858-942e243f]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: af6b9ea15cf7275911885b6a3aedc1151dc9bbef
+          fetch-depth: 2
+          submodules: true
+          persist-credentials: false
+      - name: Check pinned merge and upstream delta
+        run: |
+          test "$(git rev-parse HEAD)" = 'af6b9ea15cf7275911885b6a3aedc1151dc9bbef'
+          test "$(git rev-parse HEAD^2)" = '942e243f0ea7098e643e53662f66c7d4b22f1ea0'
+          git diff --stat HEAD^2 HEAD
+          git diff --check HEAD^2 HEAD
+          curl --retry 5 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build regression
+        run: |
+          lean --version
+          lake -d suite build +Tests.AdversarialInstantiation.IndicatorRestWitness
+      - name: Build root and complete suite
+        run: |
+          lake build
+          lake -d suite build
+      - name: Guards and census
+        run: |
+          for gate in check-theorem-keyword check-import-closure check-build-closure check-reflection-index check-doc-graphs check-closure-log check-serialization-proofs check-gate-vocab check-pack-births check-scripts-lean; do
+            lake run "$gate"
+          done
+          lake run census-dashboard -- --check
+          lake run census-dashboard -- --diff HEAD^2
+      - name: Native and YAML tests
+        run: |
+          lake run run-all-tests
+          suite/.lake/build/bin/adversarialinstantiation
+          git diff --exit-code
