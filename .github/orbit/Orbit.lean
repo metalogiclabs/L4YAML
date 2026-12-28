@@ -285,3 +285,70 @@ theorem policy_split (x : Walk) (k : Nat) :
 #print axioms policy_split
 
 end Orbit
+
+namespace Binding
+-- n nested unary collections, the outermost anchored at depth 0.
+-- Openings are recorded in increasing depth order. All use the same name.
+-- The final alias follows the whole nest. A target at depth d has n-1-d
+-- unary wrappers before the empty sequence. Observations are lengths and
+-- successful child steps. No cycle policy is involved.
+structure Nest (n : Nat) where
+  depth : Fin n
+  events : List Nat
+  first : events.head? = some 0
+  last : events.getLast? = some depth.val
+  ordered : events.Pairwise (· < ·)
+
+variable {n : Nat}
+def start (x : Nest n) := x.events.getLast?
+def finish (x : Nest n) := x.events.reverse.getLast?
+def query (x : Nest n) (steps : Nat) := steps + x.depth.val < n
+
+theorem finish_loses (x : Nest n) : finish x = some 0 := by
+  simpa [finish] using x.first
+
+theorem start_exact (x y : Nest n) :
+    start x = start y ↔ ∀ steps, query x steps ↔ query y steps := by
+  unfold start query
+  rw [x.last, y.last, Option.some.injEq]
+  constructor
+  · intro h steps; rw [h]
+  · intro h
+    have a := h (n-1-x.depth.val)
+    have b := h (n-1-y.depth.val)
+    have hx := x.depth.isLt
+    have := y.depth.isLt
+    omega
+
+def exampleAt (d : Fin n) : Nest n := by
+  by_cases h : d.val = 0
+  · exact ⟨d,[0],rfl,by simp [h],by simp⟩
+  · exact ⟨d,[0,d.val],rfl,rfl,by simp <;> omega⟩
+
+-- At least n different supplementary labels if the completion-order
+-- result is the only other information available. Depth itself suffices.
+theorem lower {R : Type} (tag : Nest n → R)
+    (ok : ∀ x y, finish x = finish y → tag x = tag y →
+      ∀ steps, query x steps ↔ query y steps)
+    (a b : Fin n) (e : tag (exampleAt a) = tag (exampleAt b)) : a = b := by
+  have h := (start_exact _ _).mpr (ok _ _ ((finish_loses _).trans
+    (finish_loses _).symm) e)
+  unfold start at h
+  rw [(exampleAt a).last,(exampleAt b).last, Option.some.injEq] at h
+  have same (d : Fin n) : (exampleAt d).depth = d := by
+    unfold exampleAt
+    split <;> rfl
+  rw [same,same] at h
+  exact Fin.ext h
+
+theorem upper (x y : Nest n) :
+    x.depth = y.depth ↔ ∀ steps, query x steps ↔ query y steps := by
+  rw [← start_exact]
+  unfold start
+  rw [x.last,y.last,Option.some.injEq]
+  exact ⟨fun e => congrArg Fin.val e, Fin.ext⟩
+
+#print axioms finish_loses
+#print axioms upper
+#print axioms lower
+end Binding
