@@ -175,7 +175,7 @@ theorem mono {a b : Nat} (h : a ≤ b) : tri a ≤ tri b := by
     subst a; exact Nat.le_refl _
   | succ b ih =>
     by_cases e : a = b+1
-    · rw [e]
+    · rw [e]; exact Nat.le_refl _
     have := ih (by omega)
     rw [tri]; omega
 
@@ -254,5 +254,34 @@ theorem range_exact (k n : Nat) :
 
 #print axioms range_exact
 #print axioms inj
+
+-- Distinct operational semantics, equivalent information requirement.
+-- Initially unmarked. Mark one visited node, then read at another visit.
+def shared (x : Walk) (i j : Nat) : Bool := decide (x.v i = x.v j)
+def localEdit (i j : Nat) : Bool := decide (i = j)
+
+theorem shared_iff (k : Nat) (x y : Walk) :
+    (∀ i j, i ≤ k → j ≤ k → shared x i j = shared y i j) ↔
+      code k x = code k y := by
+  rw [exact_iff]
+  simp only [Same, shared, decide_eq_decide]
+
+theorem policy_split (x : Walk) (k : Nat) :
+    (∃ i j, i ≤ k ∧ j ≤ k ∧ shared x i j ≠ localEdit i j) ↔ (code k x).j ≤ k := by
+  have f := correct k x
+  have l := (code k x).lt
+  constructor
+  · rintro ⟨i,j,a,b,e⟩
+    by_cases u : (code k x).j ≤ k
+    · exact u
+    exfalso
+    apply e
+    simp only [localEdit,shared,decide_eq_decide]
+    exact ⟨fun h => early f (by omega) (by omega) h, fun h => congrArg x.v h⟩
+  · intro b
+    refine ⟨_,_,Nat.le_trans (Nat.le_of_lt l) b,b,?_⟩
+    simp [shared,localEdit,f.2 b,Nat.ne_of_lt l]
+#print axioms shared_iff
+#print axioms policy_split
 
 end Orbit
