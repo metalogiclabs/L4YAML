@@ -1,0 +1,33 @@
+name: Receiver census
+on:
+  push:
+    branches: [research/receiver-algebras]
+    paths: ['.github/census/**','.github/workflows/census.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: metalogiclabs/mathgraph
+          ref: 9a8b7079ee071e7d7afb277c3b7ff634c1ae0ad8
+          path: mg
+          persist-credentials: false
+      - run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/lean" --version
+      - name: Replay native views and independent partitions
+        run: |
+          set -eo pipefail
+          export LEAN_PATH="$PWD" PYTHONPATH="$PWD/mg"
+          python3 -m pip install --only-binary=:all: PyYAML==6.0.3
+          sed 's/L4YAML.Algebra.Equivalence/L4YAML.Schema.Schema/' .github/receiver/build.py >/tmp/build.py
+          python3 /tmp/build.py
+          python3 .github/census/discover.py
