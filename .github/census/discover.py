@@ -97,6 +97,32 @@ def discover(transfer):
         p=part(zip(*(p for i,p in enumerate(parts) if mask>>i&1)))
         joins.setdefault(p,mask)
     print("JOINS",len(joins),[(mask,len(set(p))) for p,mask in joins.items()])
+    # Infer axes from all one-coordinate interventions, then require the
+    # resulting mask to reproduce every equality (including joint changes).
+    import re
+    lean=open('.github/catalog/Catalog.lean').read()
+    expected=json.loads(re.search(r'def clients : List Nat := (.*)',lean)[1])
+    words=[int(''.join(map(str,s)),2) for s in data]
+    assert set(words)=={z for z in range(256) if not z&1 or z>>1&1==z>>2&1}
+    def infer(p):
+        m=0
+        for i,j in it.combinations(range(len(words)),2):
+            delta=words[i]^words[j]
+            if delta.bit_count()==1 and p[i]!=p[j]: m |= delta
+        assert part(z&m for z in words)==p
+        return m
+    masks=list(map(infer,parts))
+    print("MASKS",masks)
+    assert masks==expected
+    for mask in range(1,512):
+        union=0
+        for j,m in enumerate(masks):
+            if mask>>j&1: union |= m
+        combined=part(zip(*(p for j,p in enumerate(parts) if mask>>j&1)))
+        assert combined==part(z&union for z in words)
+    assert len(witnesses)==4
+    assert [words[b]^words[a] for (a,b),_ in witnesses]==[1,8,16,64]
+    print("CERTIFIED MODEL INPUT matched all 511 nonempty requests")
     for name,p in zip(names,parts):
         rep=Repair.fit(zip(parts[3],p))
         assert all(rep.read(r,rep.tag(r,a))==a for r,a in zip(parts[3],p))
