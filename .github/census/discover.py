@@ -75,7 +75,7 @@ def discover(transfer):
         # Sort this two-key schema by selecting the native typed result
         # with x first. Key z is constant throughout.
         unordered=rows[ix[s[:4]+(0,)+s[5:]]][4]
-        native.append([doc,r,(c,v),v,t,unordered,(unordered,g)])
+        native.append([doc,r,(c,v),v,t,unordered,(unordered,int("alias" in r))])
         reference.append(oracle(doc))
         edges.append((ix[s[:5]+(1-x,y^g,g)],ix[s[:5]+(x^g,1-y,g)]))
     parts=[part(col) for col in zip(*native)]
@@ -132,3 +132,27 @@ def discover(transfer):
 
 assert discover(False)==discover(True)
 print("PASS transfer")
+
+# Additional native replay for the strict hierarchy. Follow raw sequence
+# identities using the LibYAML event stack, independently of L4YAML.
+from yaml.events import SequenceStartEvent,AliasEvent
+rings=["&a "+"["*p+"*a"+"]"*p for p in range(1,34)]
+rr=subprocess.run(['lean','--run','.github/census/Probe.lean'],
+        input='\n'.join(rings)+'\n',text=True,capture_output=True,check=True)
+ringrows=[json.loads(t[4:]) for t in rr.stdout.splitlines() if t.startswith("ROW ")]
+assert len(ringrows)==33
+for p,(doc,r,c,v,t) in enumerate(ringrows,1):
+    assert doc==rings[p-1]
+    events=list(yaml.parse(doc,Loader=yaml.CLoader))
+    openings=[e.anchor for e in events if isinstance(e,SequenceStartEvent)]
+    aliases=[e.anchor for e in events if isinstance(e,AliasEvent)]
+    assert openings==["a"]+[None]*(p-1) and aliases==["a"]
+    assert "alias" in r and "alias" in v
+    node=yaml.compose(doc,Loader=yaml.CLoader)
+    seen=[]
+    for _ in range(2*p+1):
+        seen.append(node)
+        node=node.value[0]
+    assert all((seen[i] is seen[i+d])==(d%p==0)
+               for i in range(p+1) for d in range(p+1))
+print("RINGS 33 native raw parses and independent graph checks, 32 adjacent separations")

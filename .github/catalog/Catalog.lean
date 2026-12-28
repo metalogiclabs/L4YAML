@@ -27,7 +27,7 @@ inductive Request : Nat → Prop where
 theorem closure (m : Nat) : Request m ↔ m ∈ joins := by
   have sub : clients.all (fun i => joins.contains i) = true := by decide
   have closed : joins.all (fun i => joins.all (fun j => joins.contains (i ||| j))) = true := by decide
-  simp only [List.all_eq_true,List.contains_iff] at sub closed
+  simp only [List.all_eq_true,List.contains_iff_mem] at sub closed
   constructor
   · intro h
     induction h with
@@ -78,6 +78,12 @@ theorem minimum (menu : List Nat) (sub : ∀ m, m ∈ menu → m ∈ joins) {I :
 
 theorem menus : (∀ m, m ∈ base → m ∈ joins) ∧ (∀ m, m ∈ joins → m ∈ joins) :=
   ⟨fun _ h => List.mem_append_left _ h, fun _ h => h⟩
+
+-- With decoding allowed the original record supports every projection.
+theorem one_record (m x y : Nat) (e : x = y) : Same m x y := by
+  subst y; exact fun _ _ => rfl
+
+theorem attainable (m : Nat) : Exact m (Same m) := fun _ _ _ _ => Iff.rfl
 
 theorem counts :
     clients.eraseDups = base ∧ base.length = 8 ∧ joins.Nodup ∧ joins.length = 11 := by decide
