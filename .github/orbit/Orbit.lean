@@ -24,7 +24,7 @@ def Fits (x : Walk) (c : Code k) : Prop :=
   (∀ a b, a < b → b < c.j → x.v a ≠ x.v b) ∧
   (c.j ≤ k → x.v c.i = x.v c.j)
 
-lemma existsCode (x : Walk) (k : Nat) : ∃ c : Code k, Fits x c := by
+theorem existsCode (x : Walk) (k : Nat) : ∃ c : Code k, Fits x c := by
   induction k with
   | zero =>
     refine ⟨⟨1,0,by decide,by decide,fun _ => rfl⟩, ?_⟩
@@ -56,7 +56,7 @@ lemma existsCode (x : Walk) (k : Nat) : ∃ c : Code k, Fits x c := by
       · intro h'
         omega
 
-lemma early {x : Walk} {c : Code k} (h : Fits x c)
+theorem early {x : Walk} {c : Code k} (h : Fits x c)
     {a b : Nat} (ha : a < c.j) (hb : b < c.j) (e : x.v a = x.v b) : a = b := by
   by_cases f : a < b
   · exact False.elim (h.1 a b f hb e)
@@ -64,7 +64,7 @@ lemma early {x : Walk} {c : Code k} (h : Fits x c)
   · exact False.elim (h.1 b a g ha e.symm)
   omega
 
-lemma unique {x : Walk} {c d : Code k} (h : Fits x c) (g : Fits x d) : c = d := by
+theorem unique {x : Walk} {c d : Code k} (h : Fits x c) (g : Fits x d) : c = d := by
   have bc := c.bound
   have bd := d.bound
   have e : c.j = d.j := by
@@ -80,19 +80,19 @@ lemma unique {x : Walk} {c d : Code k} (h : Fits x c) (g : Fits x d) : c = d := 
     · exact (c.sentinel (by omega)).trans (d.sentinel (by omega)).symm
   cases c; cases d; simp only at e f; cases e; cases f; rfl
 
-lemma shift (x : Walk) (i j : Nat) (e : x.v i = x.v j) (a : Nat) :
+theorem shift (x : Walk) (i j : Nat) (e : x.v i = x.v j) (a : Nat) :
     x.v (i+a) = x.v (j+a) := by
   induction a with
   | zero => exact e
   | succ a ih => exact x.step _ _ ih
 
-lemma reduce {x : Walk} {c : Code k} (h : Fits x c) {n : Nat}
+theorem reduce {x : Walk} {c : Code k} (h : Fits x c) {n : Nat}
     (a : c.j ≤ n) (b : n ≤ k) : x.v n = x.v (c.i + (n-c.j)) := by
   have e := shift x _ _ (h.2 (Nat.le_trans a b)) (n-c.j)
   rw [show c.j + (n-c.j) = n by omega] at e
   exact e.symm
 
-lemma sameCode {x y : Walk} {c : Code k} (h : Fits x c) (g : Fits y c)
+theorem sameCode {x y : Walk} {c : Code k} (h : Fits x c) (g : Fits y c)
     (m n : Nat) (hm : m ≤ k) (hn : n ≤ k) :
     x.v m = x.v n ↔ y.v m = y.v n := by
   have l := c.lt
@@ -108,7 +108,7 @@ termination_by m+n
 decreasing_by all_goals omega
 
 noncomputable def code (k : Nat) (x : Walk) := (existsCode x k).choose
-lemma correct (k : Nat) (x : Walk) : Fits x (code k x) := (existsCode x k).choose_spec
+theorem correct (k : Nat) (x : Walk) : Fits x (code k x) := (existsCode x k).choose_spec
 
 theorem exact_iff (k : Nat) (x y : Walk) : code k x = code k y ↔ Same k x y := by
   constructor
@@ -132,7 +132,7 @@ def run (c : Code k) : Nat → Nat
 def realize (c : Code k) : Walk :=
   ⟨run c, fun _ _ e => congrArg (next c) e⟩
 
-lemma before (c : Code k) (a : Nat) (h : a < c.j) : run c a = a := by
+theorem before (c : Code k) (a : Nat) (h : a < c.j) : run c a = a := by
   induction a with
   | zero => rfl
   | succ a ih => rw [run,ih (by omega),next,ite_eq_right (by omega)]
@@ -149,8 +149,7 @@ theorem section_code (c : Code k) : code k (realize c) = c := by
     have l := c.lt
     rw [before c _ l]
     have e : run c c.j = next c (run c (c.j-1)) := by
-      conv => lhs; arg 2; rw [show c.j = c.j-1+1 by omega]
-      rfl
+      exact (congrArg (run c) (show c.j = c.j-1+1 by omega))
     rw [e,before c _ (by omega),next,ite_eq_left (by omega)]
 
 -- Every sufficient record contains an injective copy of all the codes.
