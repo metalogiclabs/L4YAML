@@ -32,3 +32,13 @@ jobs:
           export LEAN_PATH="$PWD" PYTHONPATH="$PWD/mg"
           lean --run .github/receiver/Probe.lean | tee /tmp/raw
           python3 .github/receiver/search.py
+      - name: Check the actual composition and client interface
+        if: always()
+        run: |
+          set -eo pipefail
+          export LEAN_PATH="$PWD"
+          cp .github/orbit/Orbit.lean .github/receiver/Witness.lean .
+          lean -o Orbit.olean Orbit.lean
+          lean -o Witness.olean Witness.lean | tee /tmp/claims
+          if grep -E 'sorryAx|ofReduceBool' /tmp/claims; then exit 1; fi
+          leanchecker Witness
