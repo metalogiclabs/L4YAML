@@ -1,0 +1,56 @@
+name: Indicator regression on 04d8e184
+on:
+  push:
+    branches: [ci/replay-858-04d8e184]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 04d8e1849222b60fd18a01a121aa83880036b940
+          fetch-depth: 0
+          submodules: true
+          persist-credentials: true
+      - name: Check pinned merge and upstream delta
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '04d8e1849222b60fd18a01a121aa83880036b940'
+          git fetch origin af6b9ea15cf7275911885b6a3aedc1151dc9bbef
+          git diff -U1 942e243f0ea7098e643e53662f66c7d4b22f1ea0 af6b9ea15cf7275911885b6a3aedc1151dc9bbef | git apply --index -C1
+          test "$(git diff --cached --name-only | wc -l)" -eq 5
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          candidate=$(git commit-tree "$(git write-tree)" -p af6b9ea15cf7275911885b6a3aedc1151dc9bbef -p 04d8e1849222b60fd18a01a121aa83880036b940 -m "Merge #871 and retain item 997 alongside the NoColon witnesses")
+          git checkout --detach "$candidate"
+          git push origin "HEAD:refs/heads/qualification/indicator-04d8e184"
+          git config --local --unset-all http.https://github.com/.extraheader || true
+          test "$(git rev-parse HEAD^2)" = '04d8e1849222b60fd18a01a121aa83880036b940'
+          git diff --stat HEAD^2 HEAD
+          git diff --check HEAD^2 HEAD
+          curl --retry 5 --retry-all-errors -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build regression
+        run: |
+          lean --version
+          lake -d suite build +Tests.AdversarialInstantiation.IndicatorRestWitness
+      - name: Build root and complete suite
+        run: |
+          lake build
+          lake -d suite build
+      - name: Guards and census
+        run: |
+          for gate in check-theorem-keyword check-import-closure check-build-closure check-reflection-index check-doc-graphs check-closure-log check-serialization-proofs check-gate-vocab check-pack-births check-scripts-lean; do
+            lake run "$gate"
+          done
+          lake run census-dashboard -- --check
+          lake run census-dashboard -- --diff HEAD^2
+      - name: Native and YAML tests
+        run: |
+          lake run run-all-tests
+          suite/.lake/build/bin/adversarialinstantiation
+          git diff --exit-code
