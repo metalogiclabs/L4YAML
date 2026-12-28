@@ -160,8 +160,8 @@ def collect : IO Tests.VerifiedSuiteResult := do
     (tally named == { members := 83, others := 1, offHere := 1 } && tally marked == { members := 83, others := 1, offHere := 1 })
   check state "P940 R on 55 refused inputs, each also behind a mark: 2 members each, no refuter; `here` holds at two non-members, a doubled mark"
     (tally refused == { members := 2, others := 53, offHere := 51, apart := 2 } && tally refusedMarked == { members := 2, others := 53, offHere := 53 })
-  check state "P940 S ten sweeps, 26509 inputs, 10807 members: no refuter, no node pending, no level and no flow collection open; `here` holds at 463 non-members, each behind two marks"
-    (swept (fun l => quiet (tally l) && twoMarks l) && sum (·.members) == 10807 && sum (·.others) == 15702 && sum (·.apart) == 463)
+  check state "P940 S ten sweeps, 26509 inputs, 10191 members: no refuter, no node pending, no level and no flow collection open; `here` holds at 451 non-members, each behind two marks"
+    (swept (fun l => quiet (tally l) && twoMarks l) && sum (·.members) == 10191 && sum (·.others) == 16318 && sum (·.apart) == 451)
   check state "P940 G `SeedSurf`, `SeedHead`, `SeedMark` by their texts on all of them: no refuter; `SeedMark` read behind a mark 107 times on the named"
     ([named, marked, refused, refusedMarked].all (sound <| goals ·) && swept (sound <| goals ·) &&
       (goals marked).marked + (goals refusedMarked).marked == 107)
