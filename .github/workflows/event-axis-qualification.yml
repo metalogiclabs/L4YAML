@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+          fetch-depth: 20
           persist-credentials: false
       - name: Install pinned Lean
         run: |
@@ -23,7 +24,11 @@ jobs:
         run: |
           set -euxo pipefail
           git rev-parse HEAD HEAD^
-          test "$(git rev-parse HEAD^)" = 089222862fecaeb6f2173024da6955469a5bb4b9
+          git merge-base --is-ancestor 089222862fecaeb6f2173024da6955469a5bb4b9 HEAD
+          test "$(git hash-object .github/workflows/test-coverage.yml)" = 29c2315fc7a114ea315c4267af0fdaca676548ff
+          test "$(git hash-object Tests/Reflections.lean)" = cf9b2e178f3cc504482eb2a7ffb48bcea61730ac
+          test "$(git hash-object Tests/SuiteRunner/EventScore.lean)" = 49e4a9a6da6bac7d5f9a40a64df4680f1d1694b4
+          test "$(git hash-object Tests/Reflections/DocumentSuffixEvents.lean)" = 68c91233ed2d2fe07cd38d6d9d4a264a2a93bc57
           test "$(git -C yaml-test-suite rev-parse HEAD)" = 478062b90533880678b1c9243891957c0f2a1b2b
           lean --version
           lake --version
