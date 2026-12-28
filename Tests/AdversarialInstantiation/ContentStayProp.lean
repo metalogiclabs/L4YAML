@@ -64,7 +64,7 @@ def hist (rs : List String) : List ((Nat × String × String × String × Bool) 
 #guard (hist (pop 3 ++ P914.pop2 3 ++ P914.pop 3)).all fun e => e.1.2.2.2.1 != "none" && e.1.2.2.2.2
 -- (steps at parsed strings, at refused ones); none at an alias
 #guard (hist (pop 3)).foldl (fun a e => if e.1.1 == 0 then (a.1 + e.2.1, a.2) else (a.1, a.2 + e.2.1)) (0, 0) ==
-  (674, 16824)
+  (674, 16747)
 #guard (hist (pop 3)).all fun e => e.1.2.1 != "*"
 -- the run restarts at a pushed property: the landing's node off the crossing or the excess, the
 -- step's off its start column

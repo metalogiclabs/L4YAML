@@ -111,8 +111,8 @@ def tally (rs : List String) : List (Nat × Nat) :=
   (76020, 100185), (0, 0), (0, 0), (121000, 178775), (0, 0), (0, 0), (0, 0)]
 
 #guard tally (P918.pop 3) ==
-  [(0, 553), (0, 0), (24, 1848), (0, 0), (24, 1135), (0, 0), (8597, 11401), (0, 0), (385, 3026), (0, 0), (26616, 32886),
-  (0, 0), (0, 0), (36559, 50239), (0, 0), (0, 0), (0, 0)]
+  [(0, 553), (0, 0), (24, 1848), (0, 0), (24, 1135), (0, 0), (8579, 11419), (0, 0), (385, 3013), (0, 0), (26562, 32804),
+  (0, 0), (0, 0), (36487, 50311), (0, 0), (0, 0), (0, 0)]
 
 #guard tally P931.extra ==
   [(0, 0), (0, 0), (0, 0), (0, 0), (9, 0), (0, 0), (28, 27), (0, 0), (5, 0), (0, 0), (112, 43), (0, 0), (0, 0), (179, 91),
@@ -140,15 +140,17 @@ open L4YAML.Proofs.Serialization.TraceOf.ContentTransports in
 lemma sides_of_aboveLeft {input : String} (hl : P945.AboveLeft input) : SideContentRest input :=
   P937.sides_of_rest
     { stayProp := fun _ _ _ _ A R h => R.2.2.2.1 (propOpen_down_of_stayProp A.1 A.2.2.1 h)
-      underRun := fun _ _ _ _ A R hU => by
+      underRun := fun sc _ _ _ A R hU => by
         obtain ⟨m, sp_scan, sp_prep, sp_mid, -, -, -, hfl, -, h₁, h₂, hssl, h0, hu⟩ := id hU
+        letI : L4YAML.Proofs.StreamContinuation.CanStep sc := ⟨_, A.1.1⟩
         exact not_underRun_of_right A.1.2.2.1 A.1.2.1 A.2.2.1 A.2.2.2.2.2.1 R.1 hfl h₁ h₂ hssl h0 hu
       anchor := fun _ _ _ A R h =>
         R.2.2.1 (propDup_of_last A.1.2.2.1 A.2.2.1 R.1 (.inl ⟨rfl, h⟩))
       tag := fun _ _ _ A R h =>
         R.2.2.1 (propDup_of_last A.1.2.2.1 A.2.2.1 R.1 (.inr ⟨rfl, h⟩))
-      propUnderRun := fun _ _ _ _ A R _ _ hU => by
+      propUnderRun := fun sc _ _ _ A R _ _ hU => by
         obtain ⟨m, sp_scan, sp_prep, sp_mid, hfl, h₁, h₂, hssl, h0, hu⟩ := id hU
+        letI : L4YAML.Proofs.StreamContinuation.CanStep sc := ⟨_, A.1.1⟩
         exact not_underRun_of_right A.1.2.2.1 A.1.2.1 A.2.2.1 A.2.2.2.2.2.1 R.1 hfl h₁ h₂ hssl h0 hu
       directives := fun _ _ _ _ A h_left h_dir => by
         have := right_of_directives A.1 A.2.2.1 h_dir

@@ -179,7 +179,7 @@ def sDirective : R := fun s =>
     | _ => []
   let reserved : List SurfPos := match s with
     | ⟨'%' :: rest, col⟩ =>
-      ((gstar sNsChar ⟨rest, col + 1⟩).filter (gnot sNsChar)).flatMap fun s₀ =>
+      ((gplus sNsChar ⟨rest, col + 1⟩).filter (gnot sNsChar)).flatMap fun s₀ =>
         if rest != 'Y' :: 'A' :: 'M' :: 'L' :: s₀.chars && rest != 'T' :: 'A' :: 'G' :: s₀.chars
         then gseq (gstar sCommentChar) sSLComments s₀ else []
     | _ => []
@@ -198,11 +198,11 @@ def sTagProperty : R := fun s =>
     let secondary := match rest with
       | '!' :: srest =>
         let a : SurfPos := ⟨srest, col + 2⟩
-        (gstar (gchar tagCh) a).filter fun s' => gnot (gchar tagCh) s' && uriEscapesOk (span a s')
+        (gplus (gchar tagCh) a).filter fun s' => gnot (gchar tagCh) s' && uriEscapesOk (span a s')
       | _ => []
     let named := (gplus (gchar (fun c => decide (isWordCharProp c))) s₀).flatMap fun s₁ =>
       (glit '!' s₁).flatMap fun s₂ =>
-        (gstar (gchar tagCh) s₂).filter fun s' => gnot (gchar tagCh) s' && uriEscapesOk (span s₂ s')
+        (gplus (gchar tagCh) s₂).filter fun s' => gnot (gchar tagCh) s' && uriEscapesOk (span s₂ s')
     let nonSpecific := if gnot (gchar tagCh) s₀ then [s₀] else []
     let primary := (gplus (gchar tagCh) s₀).filter fun s' =>
       gnot (gchar tagCh) s' && uriEscapesOk (span s₀ s')

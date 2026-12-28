@@ -6,8 +6,8 @@ public meta import Tests.AdversarialInstantiation
 /-!
 # Item 869: the fold's step and the trace sides along a scan prefix
 
-What the forward `scans` invariant (`P828.Fwd.tied`) asks of the trace side, stated at every state
-of a `ScanPrefix`, whether or not the scan is later refused.  The sweeps below are searches.
+The strict trace fold uses a completing continuation at each block step. Cursor agreement alone
+holds for every prefix, including prefixes ending in a refusal. The sweeps below include both.
 -/
 
 @[expose] public section
@@ -26,15 +26,15 @@ def FoldInv (B BF : ScannerState → Prop) (input : String) (sc : ScannerState) 
   (sc.flowLevel = 0 → Depth0 ⟨input.toList, 0⟩ sc ∧ B sc) ∧
   (1 ≤ sc.flowLevel → (FlowInv ⟨input.toList, 0⟩ sc ∨ FlowKeyOnly ⟨input.toList, 0⟩ sc) ∧ BF sc)
 
-/-- (i) One `scanNextToken` step keeps the fold's state, given the gap. -/
+/-- (i) One `scanNextToken` step with a completing continuation keeps the fold's state, given the gap. -/
 def FoldStep : Prop :=
   ∀ (B BF : ScannerState → Prop) (input : String), ScanTraceGap B BF input →
-    ∀ sc s', FoldInv B BF input sc → scanNextToken sc = .ok (some s') → FoldInv B BF input s'
+    ∀ sc s', L4YAML.Proofs.StreamContinuation.Complete s' → FoldInv B BF input sc → scanNextToken sc = .ok (some s') → FoldInv B BF input s'
 
-/-- (i) along a prefix: every state of a scan prefix carries the fold's state, given the gap. -/
+/-- (i) along a prefix: every state of a completing scan prefix carries the fold's state, given the gap. -/
 def FoldPrefix : Prop :=
   ∀ (B BF : ScannerState → Prop) (input : String), ScanTraceGap B BF input →
-    ∀ sc, ScanPrefix input sc → FoldInv B BF input sc
+    ∀ sc, ScanPrefix input sc → L4YAML.Proofs.StreamContinuation.Complete sc → FoldInv B BF input sc
 
 /-- (ii) A side with no premise, at members only, and under `TraceSidesCensus.SideAll`'s premise. -/
 def SideEvery (S : String → Prop) : Prop := ∀ input, S input
@@ -56,11 +56,28 @@ lemma foldInv_seed {B BF : ScannerState → Prop} {input : String} (g : ScanTrac
       have h' : 1 ≤ (StreamBridge.scanSeed input).flowLevel := h1
       rw [h_fl] at h'; exact absurd h' (by decide)⟩
 
+/-- Cursor agreement needs only the steps already taken. -/
+lemma cursor_of_prefix {input : String} {sc : ScannerState} (path : ScanPrefix input sc) :
+    Cursor sc := by
+  induction path with
+  | seed =>
+    obtain ⟨-, -, hSD, -⟩ := scanSeed_depth0 input
+    obtain ⟨_, _, _, _, sp, -, -, -, -, hc, -⟩ := hSD
+    exact ⟨sp, hc⟩
+  | step _ hs ih =>
+    obtain ⟨sp, hc⟩ := ih
+    exact L4YAML.Proofs.ScanStrictCoupling.scanNextToken_corr _ sp hc _ hs
+
 /-- `FoldStep` gives `FoldPrefix`: the seed's state, then one step at a time. -/
 lemma foldPrefix_of_step (h : FoldStep) : FoldPrefix := fun B BF input g sc path => by
   induction path with
-  | seed => exact foldInv_seed g
-  | step _ hs ih => exact h B BF input g _ _ ih hs
+  | seed => exact fun _ => foldInv_seed g
+  | @step a b _ hs ih =>
+    intro hb
+    refine h B BF input g a b hb (ih ?_) hs
+    obtain ⟨n, hn⟩ := hb
+    refine ⟨n + 1, ?_⟩
+    simpa only [scanLoop, scanLoopFull, hs, bind, Except.bind] using hn
 
 lemma tied_of_foldInv {B BF : ScannerState → Prop} {input : String} {sc : ScannerState}
     (h : FoldInv B BF input sc) : Tied input sc :=
@@ -77,8 +94,10 @@ lemma cursor_of_tied {input : String} {sc : ScannerState} (h : Tied input sc) : 
     · obtain ⟨⟨_, _, _, _, sp, _, _, _, _, _, _, _, _, hc, _⟩, _⟩ := hK
       exact ⟨sp, hc⟩
 
-/-- (i) proved: the `some s'` branch of `scanLoop_trace_of_gap`, which reads nothing of the loop's result. -/
-lemma foldStep : FoldStep := fun B BF input g sc s' hinv h_some => by
+/-- (i) proved: the `some s'` branch of `scanLoop_trace_of_gap`, with its continuation premise. -/
+lemma foldStep : FoldStep := fun B BF input g sc s' done hinv h_some => by
+  letI : L4YAML.Proofs.StreamContinuation.CanFinish s' := ⟨done⟩
+  letI : L4YAML.Proofs.StreamContinuation.CanStep sc := ⟨_, h_some⟩
   obtain ⟨hA, hI, h0, hF⟩ := hinv
   refine ⟨L4YAML.Proofs.ScannerCorrectness.scanNextToken_preserves_AllKeysValid sc s' hA h_some,
     L4YAML.Proofs.DirectiveRuns.DirInv_scanNextToken sc s' hA hI h_some, fun h' => ?_, fun h' => ?_⟩
@@ -134,11 +153,11 @@ lemma foldStep : FoldStep := fun B BF input g sc s' hinv h_some => by
 
 lemma foldPrefix : FoldPrefix := foldPrefix_of_step foldStep
 
-/-- The sides at an input give `Tied` at every state of its prefix, given `FoldStep`. -/
+/-- The sides at an input give `Tied` at every state of a completing prefix, given `FoldStep`. -/
 lemma tied_of_sides (h : FoldStep) {input : String} (S : TraceSides input) {sc : ScannerState}
-    (path : ScanPrefix input sc) : Tied input sc := by
+    (path : ScanPrefix input sc) (done : L4YAML.Proofs.StreamContinuation.Complete sc) : Tied input sc := by
   obtain ⟨B, BF, g⟩ := scanTraceGap_of_sides S
-  exact tied_of_foldInv (foldPrefix_of_step h B BF input g sc path)
+  exact tied_of_foldInv (foldPrefix_of_step h B BF input g sc path done)
 
 /-! ## (ii) the sides along a prefix, by the class of the input: searches, no proof
 
@@ -212,7 +231,7 @@ def stops (r : String) : List String := (P757.stopsAll r).eraseDups
 #guard ["", "a", "a: b", "[a]", "- a"].all fun r => cls r == 0 && (stops r).isEmpty
 -- No named refusal of item 828 has a stop before it.
 #guard namedStops.all fun (_, _, n) => n == 0
--- Up to 3 characters: 693 parsed, 2 scanned and unparsed, 416 refused; no stop.
-#guard sweep "a:-? \n[]&!".toList 3 == ([693, 2, 416], [])
+-- Up to 3 characters: 688 parsed, 0 scanned and unparsed, 423 refused; no stop.
+#guard sweep "a:-? \n[]&!".toList 3 == ([688, 0, 423], [])
 
 end Tests.AdversarialInstantiation.P869

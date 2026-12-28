@@ -67,7 +67,7 @@ def hist (rs : List String) :
 #guard (hist (pop 3)).all fun e => !e.1.2.2.2.1
 -- (accepted, refused) steps of that shape: the stops of the item's price, now clear
 #guard ((hist (pop 3)).foldl (fun a e => if e.1.2.2.2.2 == (false, true, false, true, true, true) then
-  (if e.1.1 then (a.1 + e.2, a.2) else (a.1, a.2 + e.2)) else a) (0, 0)) == (368, 5230)
+  (if e.1.1 then (a.1 + e.2, a.2) else (a.1, a.2 + e.2)) else a) (0, 0)) == (368, 5164)
 -- the two accepted stops of item 911 clear, and a refused twin
 #guard ["a:\n  b: !\n! :", "a:\n  b: !\nc: d", "a:\n  b: !\n- c"].map (fun r => (P737.parses r, rows r)) ==
   [(true, [("property", ":", false, false, true, false, true, true, true)]),

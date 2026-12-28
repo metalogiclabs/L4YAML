@@ -163,13 +163,13 @@ def factHist (rs : List String) :=
       match a.find? (·.1 == key) with
       | some _ => a.map fun e => if e.1 == key then (e.1, e.2.1 + 1, e.2.2) else e
       | none => a ++ [(key, 1, r)]) a) []
--- the dangling node stays behind every such step (12,709), whatever arm gave it
+-- the dangling node stays behind every such step (12,589), whatever arm gave it
 -- (item 917: the decider clears each)
 #guard (factHist (pop2 3 ++ pop 3)).map (fun e => (e.1, e.2.1)) ==
-  [((2, "!", true, "start", "start"), 3744), ((2, "body", true, "start", "start"), 6604),
+  [((2, "!", true, "start", "start"), 3640), ((2, "body", true, "start", "start"), 6604),
    ((2, "body", true, "cross", "cross"), 356), ((2, "body", true, "excess", "excess"), 356),
-   ((0, "!", true, "start", "start"), 194), ((2, "!", true, "cross", "start"), 130),
-   ((2, "!", true, "excess", "start"), 130), ((2, "&", true, "start", "start"), 273),
+   ((0, "!", true, "start", "start"), 194), ((2, "!", true, "cross", "start"), 122),
+   ((2, "!", true, "excess", "start"), 122), ((2, "&", true, "start", "start"), 273),
    ((0, "body", true, "start", "start"), 810), ((0, "body", true, "cross", "cross"), 54),
    ((0, "body", true, "excess", "excess"), 54), ((0, "!", true, "cross", "start"), 2),
    ((0, "!", true, "excess", "start"), 2)]

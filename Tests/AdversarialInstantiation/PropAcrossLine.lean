@@ -116,8 +116,8 @@ def tally (rs : List String) : List ((Bool × Bool × Bool × Bool) × Nat) :=
 
 -- every step a side stops at leaves `StayProp` behind it; 15 of 46 are behind a dedent (item 911:
 -- 107 of the 138 crossed stops left; the 31 are `key`'s left of the level; item 912: the 15 clear)
-#guard tally (pop 3) == [((false, false, true, true), 130), ((true, false, true, false), 19),
-  ((false, true, true, true), 31), ((false, false, false, true), 15)]
+#guard tally (pop 3) == [((false, false, true, true), 122), ((true, false, true, false), 18),
+  ((false, true, true, true), 29), ((false, false, false, true), 14)]
 
 /-- `stayProp_of_crossed` by its text, at every `&` / `!` content step at depth 0: (its premises
 (`PropAbove`, an open level at the column), its conclusion (`danglingNodePos?` some)). -/
@@ -151,8 +151,8 @@ def factTally (rs : List String) : List ((Bool × Bool × Bool) × Nat) :=
       | none => a ++ [(k, 1)]) a) []
 
 -- no step has the premises without the conclusion; the conclusion fails where they do
-#guard factTally (pop 3) == [((true, false, false), 3163), ((false, false, false), 3472),
-  ((false, false, true), 56), ((false, true, true), 138)]
+#guard factTally (pop 3) == [((true, false, false), 3129), ((false, false, false), 3485),
+  ((false, false, true), 54), ((false, true, true), 129)]
 #guard (factTally ins).filter (fun e => e.1.2.1) == [((true, true, true), 11), ((false, true, true), 3)]
 #guard (factTally (pop 3 ++ ins)).all fun e => !(e.1.2.1 && !e.1.2.2)
 

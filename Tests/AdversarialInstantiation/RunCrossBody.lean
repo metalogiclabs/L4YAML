@@ -56,7 +56,7 @@ def pop : List String := popOf openers gaps
 -- The second cell was the scanner defect item 924 fixed; it and the third, the converse, are empty.
 #guard pop.length == 111860
 #guard tally pop == [29635, 0, 0, 82225]
-#guard tally (P918.pop 3) == [8597, 0, 0, 11401]
+#guard tally (P918.pop 3) == [8579, 0, 0, 11419]
 #guard tally (P917.pop 3) == [1387, 0, 0, 56469]
 
 end Tests.AdversarialInstantiation.P922

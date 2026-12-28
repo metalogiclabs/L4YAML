@@ -6,7 +6,7 @@ public meta import Tests.AdversarialInstantiation.FoldStep
 /-!
 # Item 874: `SideContentRest` refuted at accepted inputs
 
-A content step of a scan prefix that satisfies `ContentOwed` behind no node refutes `TraceSides` at
+A content step of a completing scan prefix that satisfies `ContentOwed` behind no node refutes `TraceSides` at
 its input (through `P869.foldPrefix`).  Two parsed inputs have such a step.  The sweep is a search.
 -/
 
@@ -16,14 +16,15 @@ namespace Tests.AdversarialInstantiation.P874
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 
-/-- A content step of a scan prefix that owes `ContentOwed` behind no node refutes the sides. -/
+/-- A content step of a completing scan prefix that owes `ContentOwed` behind no node refutes the sides. -/
 lemma not_sides_of_owed {r : String} {sc s' p : ScannerState} {c : Char} (path : ScanPrefix r sc)
+    (done : L4YAML.Proofs.StreamContinuation.Complete sc)
     (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0) (h0' : s'.flowLevel = 0)
     (hp : scanNextToken_preprocess sc = .ok (some (p, c))) (hg : BlockGate p c)
     (hn : scanNextToken_dispatchBlockIndicators (adOf p) c = .ok none) (hcs : ContentStep p s' c)
     (hnl : ¬ NodeLast sc) (hO : ContentOwed ⟨r.toList, 0⟩ sc p c) : ¬ TraceSides r := fun S => by
   have g := (framesColonGap_of_sides S).framesKeyGap.framesFlowGap.framesGap.gap
-  obtain ⟨-, -, hb, -⟩ := P869.foldPrefix _ _ r g sc path
+  obtain ⟨-, -, hb, -⟩ := P869.foldPrefix _ _ r g sc path done
   obtain ⟨hD, hT, hK, -⟩ := hb h0
   exact S.contentRest sc s' p c ⟨h_ok, h0, path, hD, hT, hK⟩ h0' hp hg hn hcs hnl hO
 
@@ -52,13 +53,14 @@ def armB (r : String) (k : Nat) (c : Char) : Bool :=
     P287.okN (scanNextToken_dispatchFlowIndicators (adOf p) c) &&
     P287.okN (scanNextToken_dispatchBlockIndicators (adOf p) c) && !P269.nodeLastB sc
 
-lemma not_sides_of_arm {r : String} {k : Nat} {c : Char} (h : armB r k c = true)
+lemma not_sides_of_arm {r : String} {k : Nat} {c : Char}
+    (done : L4YAML.Proofs.StreamContinuation.Complete (st r k)) (h : armB r k c = true)
     (hO : ContentOwed ⟨r.toList, 0⟩ (st r k) (P205.prepS (st r k)) c) : ¬ TraceSides r := by
   simp only [armB, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq, Bool.not_eq_true'] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨hs, h0⟩, h0'⟩, ha⟩, h1⟩, h2⟩, h3⟩, hnl⟩ := h
   have h_ok := step_of (hs k (by omega))
   obtain ⟨hp, hcs, -⟩ := P287.contentStep_of ha h_ok
-  exact not_sides_of_owed (prefix_of k fun j hj => hs j (by omega)) h_ok h0 h0' hp
+  exact not_sides_of_owed (prefix_of k fun j hj => hs j (by omega)) done h_ok h0 h0' hp
     ⟨P287.okN_eq h1, P287.okN_eq h2⟩ (P287.okN_eq h3) hcs (P269.not_nodeLast_of hnl) hO
 
 -- `a: !⏎! :` parses.  Item 911: the second `!`, at the mapping's column behind a property, owes nothing
