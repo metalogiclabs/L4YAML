@@ -11,6 +11,7 @@
 
 # Group 1 — pipeline composition
 L4YAML/Proofs/Composition.lean:parseYaml_pipeline
+L4YAML/Proofs/Output/EventPipelineAgreement.lean:marked_raw_agreement
 
 # Group 2 — scanner correctness
 L4YAML/Proofs/Scanner/ScanStrictCoupling.lean:scan_full_consumption

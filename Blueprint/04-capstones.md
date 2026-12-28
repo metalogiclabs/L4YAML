@@ -168,6 +168,9 @@ down how the layers fit together.
 | 1.4 | `parseYaml_of_parseYamlRaw_ok` | `Composition` | ✅ |
 | 1.5 | `parseYamlIx_ok_iff` (the indexed cutover's name for `parseYaml_ok_iff`, 6f.3b) | [`Completeness`](../L4YAML/Proofs/Completeness.lean) | ✅ |
 | 1.6 | error-propagation theorems (`parseYamlRaw_scan_error`, `parseYamlRaw_parse_error`) | `Composition` | ✅ |
+| 1.7 | `marked_raw_agreement` (output pipeline) — forgetting document markers yields exactly the raw parse, including errors, independently for both readers | [`EventPipelineAgreement`](../L4YAML/Proofs/Output/EventPipelineAgreement.lean) | ✅ |
+
+**1.7 significance:** prevents the event-specific marked parser from silently disagreeing with the corresponding raw parser. This is README event-axis step 3; it does not establish marker correctness, rendering correctness or cross-reader equivalence.
 
 **Role**: the "plumbing" theorems — if `scanFiltered` succeeds with
 tokens *T* and `parseStream T` succeeds with docs *D*, then

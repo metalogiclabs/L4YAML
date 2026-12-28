@@ -6,6 +6,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import L4YAML.Proofs.Composition
+public import L4YAML.Proofs.Output.EventPipelineAgreement
 public import L4YAML.Proofs.Scanner.ScanStrictCoupling
 public import L4YAML.Proofs.EndToEndCorrectness
 public import L4YAML.Proofs.Soundness
@@ -63,7 +64,7 @@ so that any drift **fails the build**:
 
 | Group | Capstones (short names) |
 |-------|-------------------------|
-| 1 pipeline | `parseYaml_pipeline` |
+| 1 pipeline | `parseYaml_pipeline`, `marked_raw_agreement` |
 | 2 scanner | `scan_full_consumption` |
 | 3 parser | `parseStream_respects_grammar_unconditional`, `soundness_completeness_compose` ×2, `grammar_value_roundtrip` ×2 (indexed twins) |
 | 4 end-to-end | `parse_sound_shallow`, `parse_sound_deep`, `parse_complete`, `parse_deterministic` |
@@ -100,6 +101,7 @@ L4YAML.Proofs.ParserCompleteness.soundness_completeness_compose
 L4YAML.Proofs.EmitterScannability.universal_roundtrip
 L4YAML.Proofs.EmitterScannability.emit_roundtrip_content_eq
 L4YAML.Proofs.ScannerEmitBridge.canonical_roundtrip_conditional
+L4YAML.Events.EventPipelineAgreement.marked_raw_agreement
 L4YAML.Proofs.Soundness.validYaml_construct
 -/
 #guard_msgs in
@@ -132,6 +134,7 @@ L4YAML.Proofs.ParserCompleteness.soundness_completeness_compose: pure
 L4YAML.Proofs.EmitterScannability.universal_roundtrip: native
 L4YAML.Proofs.EmitterScannability.emit_roundtrip_content_eq: native
 L4YAML.Proofs.ScannerEmitBridge.canonical_roundtrip_conditional: pure
+L4YAML.Events.EventPipelineAgreement.marked_raw_agreement: pure
 L4YAML.Proofs.Soundness.validYaml_construct: pure
 -/
 #guard_msgs in
