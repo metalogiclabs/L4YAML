@@ -24658,10 +24658,10 @@ def g1 : Bool :=
   n == 41370 && refused == 34767 && cells == [6577, 0, 0, 0, 0, 0, 0, 26] &&
     count cls "propAlias" == 0 && count cls "dupTag" == 26 && cls.length == 1 && others.isEmpty
 
-/-- G2: the corpus's 165 refusals fall under 29 scanner errors; the reference lexer refuses 18 of them. -/
+/-- G2: the 177 refusals fall under 29 scanner errors. The reference lexer refuses 18. -/
 def g2 : Bool :=
   let (kinds, ref) := refusals (P113.allRows ++ P118.extraRows ++ P135.extraRows)
-  kinds.length == 29 && (kinds.map (·.2)).sum == 167 && ref == 18 &&
+  kinds.length == 29 && (kinds.map (·.2)).sum == 177 && ref == 18 &&
     count kinds "L4YAML.ScanError.undefinedAlias" == 20
 
 /-- G3: the words' 34,758 refusals fall under 17 scanner errors (item 826: the two `misindentedExplicitValue`
@@ -24739,14 +24739,14 @@ def parked (r : Row) : Bool := r.1 != "streamStart" && r.1 != "documentEnd"
 /-- The 45 opens behind a park token: the facts hold at the largest floor, fail one above it, and
 the bracket stands at or right of the floor. -/
 def g1 : Bool :=
-  count (fun _ => true) == 246 && count parked == 45 &&
+  count (fun _ => true) == 244 && count parked == 45 &&
     count (fun r => parked r && r.2.1 == false && r.2.2.1 && !r.2.2.2.1 && r.2.2.2.2.1 ≤ r.2.2.2.2.2) == 45
 
 /-- The 196 opens at the stream start have no floor (`needIndentCheck` is set): the line-start side
 is not a `ContentPark`. -/
 def g2 : Bool :=
-  count (fun r => r.1 == "streamStart") == 195 &&
-    count (fun r => r.1 == "streamStart" && r.2.1 && !r.2.2.1) == 195
+  count (fun r => r.1 == "streamStart") == 193 &&
+    count (fun r => r.1 == "streamStart" && r.2.1 && !r.2.2.1) == 193
 
 def rows : List (List (Row × Nat)) := P160.fixtures.map fun r => tally [r]
 
@@ -25084,8 +25084,8 @@ def corpus : Row := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 def fixtures : List String :=
   ["[a]", "a:\n  - b\nc: [d]", "- - a\n- [b]", "%TAG !e! x\n--- !e!a\n...\n[b]", "&x [a]", "a\n...\n[b]", ""]
 
-def g1 : Bool := corpus.1 == corpus.2.1 && corpus.2.2.2.2.2 == 0 && corpus.1 == 3090
-def g2 : Bool := corpus.2.2.1 == 2169 && corpus.2.2.2.1 ≥ 1
+def g1 : Bool := corpus.1 == corpus.2.1 && corpus.2.2.2.2.2 == 0 && corpus.1 == 3077
+def g2 : Bool := corpus.2.2.1 == 2165 && corpus.2.2.2.1 ≥ 1
 def g3 : Bool := let t := tally fixtures; t.1 == t.2.1 && t.2.2.2.2.2 == 0 && t.2.2.2.1 ≥ 2
 #guard g1
 #guard g2
@@ -25097,7 +25097,7 @@ example {sc s_prep : ScannerState} {c : Char} (h : scanNextToken_preprocess sc =
 
 /-- The seed of any input whose first step preprocesses to a value character: the producer's
 conclusion, with the two premises it still takes. -/
-lemma seed_open (input : String) {s_prep : ScannerState} {c : Char}
+lemma seed_open (input : String) {s_prep : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep (scanSeed input)] {c : Char}
     (h_pre : scanNextToken_preprocess (scanSeed input) = .ok (some (s_prep, c)))
     (h_c : c = '[' ∨ c = '{') :
     OpenFacts ⟨input.toList, 0⟩ (scanSeed input) s_prep c ∨ OpenResidue (scanSeed input) ∨
@@ -25105,7 +25105,7 @@ lemma seed_open (input : String) {s_prep : ScannerState} {c : Char}
   open_facts_of_depth0 (scanSeed_depth0 input).2 (scanSeed_depth0 input).1 h_pre h_c
 
 -- any depth-0 state of the fold
-example {sp : SurfPos} {sc s_prep : ScannerState} {c : Char} (hD : Depth0 sp sc) (h0 : sc.flowLevel = 0)
+example {sp : SurfPos} {sc s_prep : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {c : Char} (hD : Depth0 sp sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_c : c = '[' ∨ c = '{') :
     OpenFacts sp sc s_prep c ∨ OpenResidue sc ∨ OpenFinished sp sc ∨ OpenUnderRun sp sc s_prep c :=
   open_facts_of_depth0 hD h0 h_pre h_c
@@ -25223,7 +25223,7 @@ def directRows : List String := P113.allRows ++ P118.extraRows ++ P135.extraRows
 /-- info: { noPeek := [], refute := [], stuck := [] } -/
 #guard_msgs in
 #eval directCases directRows
-def g7 : Bool := direct == (2830, 2830, 1321, 1321, 260, 0) &&
+def g7 : Bool := direct == (2818, 2818, 1303, 1303, 259, 0) &&
   directFixtures.map (fun s => directTally [s]) ==
     [(3, 3, 1, 1, 0, 0), (1, 1, 1, 1, 0, 0), (1, 1, 1, 1, 1, 0), (0, 0, 0, 0, 1, 0), (0, 0, 0, 0, 1, 0),
      (1, 1, 1, 1, 0, 0), (2, 2, 1, 1, 0, 0), (2, 2, 1, 1, 0, 0), (2, 2, 2, 2, 0, 0), (1, 1, 1, 1, 0, 0)]
@@ -25342,7 +25342,7 @@ open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 
 -- a statement instance only (it calls the lemma); the independent check of the conclusion is the
 -- reader `landCol` below, proved sound against the grammar without the lemma
-example {sc s_prep : ScannerState} {c : Char} {sp_block sp_scan sp_prep : SurfPos}
+example {sc s_prep : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {c : Char} {sp_block sp_scan sp_prep : SurfPos}
     (h_marker : SCDocumentEnd sp_block sp_scan) (h_line : L4YAML.Proofs.LineOpenGuard.LineTailSuffix sp_scan.chars)
     (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc) (h_corr : ScannerSurfCorr sc sp_scan)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_corr' : ScannerSurfCorr s_prep sp_prep) :
@@ -25377,7 +25377,7 @@ def afterBreak : List Char → Option (List Char)
     else none
 def toBreak : List Char → Option (List Char)
   | [] => none
-  | c :: cs => if c = '\n' ∨ c = '\r' then afterBreak (c :: cs) else toBreak cs
+  | c :: cs => if c = '\n' ∨ c = '\r' then afterBreak (c :: cs) else if L4YAML.CharPredicates.isNbCharBool c then toBreak cs else none
 def lineEnd : List Char → Option (List Char)
   | [] => none
   | c :: cs => if c = '#' then toBreak cs else afterBreak (c :: cs)
@@ -25460,13 +25460,18 @@ example :
       · simp only [h1, ite_true] at h
         exact ⟨_, .nil _, afterBreak_sound _ _ r col h⟩
       · simp only [h1, ite_false] at h
-        obtain ⟨s₂, hs, hb⟩ := ih (col + 1) h
-        refine ⟨s₂, .cons _ _ _ (.mk c _ col ?_) hs, hb⟩
-        intro hlb
-        apply h1
-        rcases hlb with hlb | hlb
-        · left; simpa [isLineFeedProp] using hlb
-        · right; simpa [isCarriageReturnProp] using hlb
+
+        split at h
+        · rename_i hn
+          obtain ⟨s₂, hs, hb⟩ := ih (col + 1) h
+          exact ⟨s₂, .cons _ _ _ (L4YAML.Proofs.CouplingBridge.nb_gives_SCommentChar c _ col hn) hs, hb⟩
+        · contradiction
+
+
+
+
+
+
   have lineEnd_sound : ∀ (l l' r : List Char) (col : Nat), lineEnd l = some l' →
       ∃ s₂, GOpt SCNbCommentText ⟨l ++ r, col⟩ s₂ ∧ SBComment s₂ ⟨l' ++ r, 0⟩ := by
     intro l l' r col h
@@ -25694,7 +25699,7 @@ example {sp : SurfPos} {sc s_prep : ScannerState} {c : Char} (h : OpenUnderRun s
   have := hfl.2; omega
 
 -- the producer on any depth-0 state: four sides, no landing premise
-example {sp : SurfPos} {sc s_prep : ScannerState} {c : Char} (hD : Depth0 sp sc) (h0 : sc.flowLevel = 0)
+example {sp : SurfPos} {sc s_prep : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {c : Char} (hD : Depth0 sp sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_c : c = '[' ∨ c = '{')
     (hR : ¬ OpenResidue sc) (hF : ¬ OpenFinished sp sc) (hU : ¬ OpenUnderRun sp sc s_prep c) :
     OpenFacts sp sc s_prep c :=
@@ -25775,7 +25780,7 @@ def fixtureRows : List ((Nat × Nat × Nat × Nat × Nat) × (Nat × Nat × Nat 
 -- corpus: 3,733 states, 77 with the flag, 63 with a handle pending (53 a named one, 10 only `!` / `!!`); none
 -- pending with the flag clear or a closed run
 -- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
-#guard corpus == (3729, 77, 63, 0, 0)
+#guard corpus == (3704, 74, 61, 0, 0)
 -- fixtures: three directive runs refused before a bracket, five closed by `---`, three closers refused at depth 0
 #guard fixtureRows ==
   [((0, 0, 0, 0, 0), (1, 1, 0, 0), some false), ((0, 0, 0, 0, 0), (1, 0, 0, 0), some false),
@@ -25848,7 +25853,7 @@ def corpus : Nat × Nat × Nat :=
 /-- `P170`'s ten fixtures, and three more refused under-runs with text behind the close. -/
 def fixtures : List String := P170.fixtures ++ ["k:\n[a] # c\nb: c", "k:\n[a]\nb: c", "k:\n[a]\n"]
 -- corpus: 254 base closes; §8.1's reader is set after none, §9.2's after one (the finished side's)
-#guard corpus == (253, 1, 0)
+#guard corpus == (251, 1, 0)
 -- §8.1's reader is set after the close of EVERY under-run off an empty park, accepted or refused
 #guard fixtures.map read ==
   [([⟨false, true⟩], .ok), ([⟨false, true⟩], .ok), ([⟨false, true⟩], .ok), ([⟨false, true⟩], .ok),
@@ -26084,7 +26089,7 @@ def fixtures : List String :=
    "&x a\n--- *x", "---\n---\n---", "...\n...\n...", "--- ---", "--- ...", "... ---", "---\n... a"]
 
 /-- G1: the corpus — 792 rows, 627 accepted, 158 of them with a `[206]` line start, 0 differ. -/
-def g1 : Bool := corpusRows.length == 792 && tally corpusRows == (625, 158, 0)
+def g1 : Bool := corpusRows.length == 792 && tally corpusRows == (615, 157, 0)
 
 /-- G2: 66 fixtures at the walks that cross a break (block scalar, quoted, comment, directive,
 blank lines, BOM, `\r`) — 59 accepted, 0 differ; and no fixture the scanner refuses is one the
@@ -26243,7 +26248,7 @@ def walk (rows : List String) : Nat × Nat × Nat := Id.run do
   return (n, cross, bad)
 
 /-- G1: 187740 returning runs, 5211 across a line, 0 with a `[206]` line start in the span. -/
-def g1 : Bool := walk (P174.corpusRows ++ P174.fixtures) == (187548, 5211, 0)
+def g1 : Bool := walk (P174.corpusRows ++ P174.fixtures) == (186348, 5196, 0)
 
 /-- G2: the reading refuses where it must.  On `a⏎--- b` the walk stops at offset 1, so its span
 has length 1 (free); length 2, through the break, is still free (the marker's line start, index
@@ -26304,12 +26309,12 @@ def g5 : Bool :=
 
 /-- G3: 139329 runs with non-empty accumulators and three limits, 9474 across a line, 0 not
 free. -/
-def g3 : Bool := walkAcc (P174.corpusRows ++ P174.fixtures) == (139185, 9474, 0)
+def g3 : Bool := walkAcc (P174.corpusRows ++ P174.fixtures) == (138285, 9456, 0)
 
 /-- G4: `scanPlainScalar` itself — 11822 steps that return, 1143 across a line, 0 not free; on
 `a⏎--- b` it stops at offset 1, on `a⏎ b⏎--- c` at offset 4 (it folds one line, not the marker's). -/
 def g4 : Bool :=
-  walkStep (P174.corpusRows ++ P174.fixtures) == (11810, 1143, 0) &&
+  walkStep (P174.corpusRows ++ P174.fixtures) == (11735, 1140, 0) &&
     (scanPlainScalar (ScannerState.mk' "a\n--- b")).toOption.map (·.offset) == some 1 &&
     (scanPlainScalar (ScannerState.mk' "a\n b\n--- c")).toOption.map (·.offset) == some 4
 
@@ -26973,12 +26978,12 @@ def count (h : List (String × Nat)) (k : String) : Nat := (h.find? (·.1 == k))
 def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- seven arms, no other; 1,260 steps
 -- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
-#guard corpus.steps == 1258 && corpus.arms.length == 7 && (corpus.arms.map (·.2)).sum == 1258
+#guard corpus.steps == 1244 && corpus.arms.length == 7 && (corpus.arms.map (·.2)).sum == 1244
 -- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
-#guard corpus.arms == [("content", 664), ("colon", 171), ("docStart", 115), ("docEnd", 97), ("dash", 118), ("question", 29), ("directive", 64)]
+#guard corpus.arms == [("content", 652), ("colon", 171), ("docStart", 114), ("docEnd", 97), ("dash", 118), ("question", 29), ("directive", 63)]
 -- 854 steps off a park `TDepth0` carries, 77 behind a close, 318 on an indicator's route, 11 on the frames
 -- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
-#guard corpus.needs == [("park", 852), ("route:implicitKey", 122), ("close", 77), ("route:root", 114), ("route:nested", 35), ("route:resume", 40), ("frames", 11), ("route:props", 7)]
+#guard corpus.needs == [("park", 838), ("route:implicitKey", 122), ("close", 77), ("route:root", 114), ("route:nested", 35), ("route:resume", 40), ("frames", 11), ("route:props", 7)]
 #guard count corpus.needs "unpriced" == 0 && corpus.pops == (7, 5)
 
 def fixtures : List String :=
@@ -26996,9 +27001,9 @@ def fixtureNeeds : List (List (String × Nat)) := fixtures.map fun s => (tally [
    [], [("route:root", 1), ("park", 2), ("route:resume", 1)], [("park", 3)], [("park", 4), ("close", 1)],
    [("park", 3), ("route:implicitKey", 1), ("route:resume", 1)]]
 
-def g1 : Bool := corpus.steps == 1258 && corpus.arms.length == 7 && (corpus.arms.map (·.2)).sum == 1258
-def g2 : Bool := count corpus.needs "unpriced" == 0 && (corpus.needs.map (·.2)).sum == 1258
-def g3 : Bool := count corpus.needs "park" == 852 && count corpus.needs "close" == 77
+def g1 : Bool := corpus.steps == 1244 && corpus.arms.length == 7 && (corpus.arms.map (·.2)).sum == 1244
+def g2 : Bool := count corpus.needs "unpriced" == 0 && (corpus.needs.map (·.2)).sum == 1244
+def g3 : Bool := count corpus.needs "park" == 838 && count corpus.needs "close" == 77
 def g4 : Bool := count corpus.needs "frames" == 11 &&
   (["route:implicitKey", "route:root", "route:nested", "route:resume", "route:props"].map (count corpus.needs)).sum == 318
 end P180
@@ -27075,11 +27080,11 @@ def tally (rows : List String) : Tally := Id.run do
 
 def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- the 64 directive steps are `P180`'s directive arm; each starts with the flag up and leaves a run
-#guard corpus.dir == 64 && corpus.dirArm == 64 && corpus.armOnly == 0
-#guard corpus.dirFlagUp == 64 && corpus.dirPresent == 64 && corpus.pctOther == 0
+#guard corpus.dir == 63 && corpus.dirArm == 63 && corpus.armOnly == 0
+#guard corpus.dirFlagUp == 63 && corpus.dirPresent == 63 && corpus.pctOther == 0
 -- `h_nodir`: the flag is down after every step but a directive and a `...`
 -- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
-#guard corpus.after == [("other:down", 2520), ("docEnd:up", 97), ("directive:up", 64)]
+#guard corpus.after == [("other:down", 2499), ("docEnd:up", 97), ("directive:up", 63)]
 
 def fixtures : List String :=
   ["%YAML 1.2\n---\na", "%YAML 1.2\n%TAG !e! tag:x\n---\na", "a\n...\n%YAML 1.2\n---\nb", "%FOO bar\n---\na",
@@ -27093,9 +27098,9 @@ def fixtureReads : List (Bool × Nat × Nat × Nat) :=
    (false, 0, 0, 0), (false, 0, 0, 0), (false, 0, 0, 0), (false, 0, 0, 0), (true, 1, 1, 0), (true, 1, 1, 0),
    (true, 1, 1, 0), (true, 1, 1, 0), (true, 1, 1, 0), (true, 1, 1, 0), (true, 2, 2, 0)]
 
-def g1 : Bool := corpus.dir == 64 && corpus.dirArm == 64 && corpus.armOnly == 0
-def g2 : Bool := corpus.dirFlagUp == 64 && corpus.dirPresent == 64 && corpus.pctOther == 0
-def g3 : Bool := corpus.after == [("other:down", 2520), ("docEnd:up", 97), ("directive:up", 64)]
+def g1 : Bool := corpus.dir == 63 && corpus.dirArm == 63 && corpus.armOnly == 0
+def g2 : Bool := corpus.dirFlagUp == 63 && corpus.dirPresent == 63 && corpus.pctOther == 0
+def g3 : Bool := corpus.after == [("other:down", 2499), ("docEnd:up", 97), ("directive:up", 63)]
 def g4 : Bool :=
   fixtureReads.map (fun r => (r.1, r.2.1)) ==
     [(true, 1), (true, 2), (true, 1), (true, 1), (true, 0), (false, 0), (false, 0), (false, 0), (false, 0),
@@ -27155,7 +27160,7 @@ def traceReads (rows : List String) : (Nat × Nat × Nat) × List TraceBad := Id
 def corpusTrace : (Nat × Nat × Nat) × List TraceBad :=
   traceReads (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 def fixtureTrace : (Nat × Nat × Nat) × List TraceBad := traceReads fixtures
-def g5 : Bool := corpusTrace == ((64, 64, 50), []) && fixtureTrace == ((13, 13, 5), [])
+def g5 : Bool := corpusTrace == ((63, 63, 49), []) && fixtureTrace == ((13, 13, 5), [])
 -- a refutation fails the build WITH its counterexamples (input, expected, got)
 #eval show IO Unit from do
   unless g5 do
@@ -27220,13 +27225,13 @@ example : TPendingNode ⟨fooInp.toList, 0⟩ (afterSeedStep fooInp) true ⟨foo
   exact TDirAcc.one hT (fun ⟨_, hr, _⟩ => by simp [fooInp] at hr)
 
 -- The seed's `%` step: the fold's own state, no premise but the scanner's three readings.
-example (inp : String) (s_prep s' : ScannerState)
+example (inp : String) (s_prep s' : ScannerState) [L4YAML.Proofs.StreamContinuation.CanStep (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanSeed inp)] [L4YAML.Proofs.StreamContinuation.CanFinish s']
     (h_pre : scanNextToken_preprocess (scanSeed inp) = .ok (some (s_prep, '%'))) (h_col : s_prep.col = 0)
     (hok : scanDirective s_prep = .ok s') : TDepth0 ⟨inp.toList, 0⟩ s' :=
   directive_of_depth0 (scanSeed_depth0 inp).2 (scanSeed_depth0 inp).1 h_pre h_col hok
 
 -- Any later `%` step (a second directive, one behind `...`): `Depth0` rides it.
-example {sp_start : SurfPos} {sc s_prep s' : ScannerState} (hD : Depth0 sp_start sc) (h0 : sc.flowLevel = 0)
+example {sp_start : SurfPos} {sc s_prep s' : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] [L4YAML.Proofs.StreamContinuation.CanFinish s'] (hD : Depth0 sp_start sc) (h0 : sc.flowLevel = 0)
     (h_step : scanNextToken sc = .ok (some s')) (h0' : s'.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, '%'))) (h_col : s_prep.col = 0)
     (hok : scanDirective s_prep = .ok s') : Depth0 sp_start s' :=
@@ -27353,16 +27358,16 @@ def fixtureReads : List (Bool × Nat × Nat × Nat × Nat) :=
   fixtures.map fun s => let t := (tally [s]).1; ((scan s).toOption.isSome, t.starts, t.ends, t.traceOk, t.armOnly)
 
 /-- G1: the corpus' marker steps at depth 0 are `P180`'s two arms (115 `---`, 97 `...`), neither more. -/
-def g1 : Bool := corpus.1.starts == 115 && corpus.1.ends == 97 && corpus.1.armOk == 212 && corpus.1.armOnly == 0
+def g1 : Bool := corpus.1.starts == 114 && corpus.1.ends == 97 && corpus.1.armOk == 211 && corpus.1.armOnly == 0
 #guard g1
 /-- G2: no `...` behind an open directive run (the scanner refuses it); 58 `---` flush one. -/
-def g2 : Bool := corpus.1.endInRun == 0 && corpus.1.startInRun == 58
+def g2 : Bool := corpus.1.endInRun == 0 && corpus.1.startInRun == 57
 #guard g2
 /-- G3: 133 of the 212 park off column 0 (the landing crosses a line break); 2 read `#` at the park. -/
-def g3 : Bool := corpus.1.offCol0 == 133 && corpus.1.hashAtPark == 2
+def g3 : Bool := corpus.1.offCol0 == 132 && corpus.1.hashAtPark == 2
 #guard g3
 /-- G4: the conclusion's events, read without the lemma, on every corpus step. -/
-def g4 : Bool := corpus.1.traceOk == 212 && corpus.2.isEmpty
+def g4 : Bool := corpus.1.traceOk == 211 && corpus.2.isEmpty
 #eval show Lean.Elab.Command.CommandElabM Unit from do
   unless g4 do throwError "P185 G4 refuted: {repr corpus.2}"
 /-- G5: the fixtures: acceptance, `---` steps, `...` steps, steps whose reading holds, arm-only steps.
@@ -27378,12 +27383,12 @@ def g5 : Bool := fixtureReads ==
 #guard g5
 
 -- The lemma on its own inputs: either side of `MarkerStep`, any park.
-example {sp : SurfPos} {sc s_prep : ScannerState} {c : Char} (hD : Depth0 sp sc)
+example {sp : SurfPos} {sc s_prep : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {c : Char} (hD : Depth0 sp sc)
     (hI : L4YAML.Proofs.DirectiveRuns.DirInv sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_at : atDocumentStart s_prep = true)
     (h_nd : s_prep.simpleKeyAllowed = true → ParkClear sc) :
     TDepth0 sp (scanDocumentStart s_prep) := marker_of_depth0 hD hI h0 h_pre (.inl ⟨h_at, rfl⟩) h_nd
-example {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char} (hD : Depth0 sp sc)
+example {sp : SurfPos} {sc s_prep s' : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {c : Char} (hD : Depth0 sp sc)
     (hI : L4YAML.Proofs.DirectiveRuns.DirInv sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_at : atDocumentEnd s_prep = true)
     (hok : scanDocumentEnd s_prep = .ok s')
@@ -27599,14 +27604,14 @@ def tally (rows : List String) : Tally × List (String × String) := Id.run do
 def corpus : Tally × List (String × String) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 
 /-- G1: the corpus' content steps at depth 0 are `P180`'s `content` arm (666), neither more. -/
-def g1 : Bool := corpus.1.steps == 664 && corpus.1.armOk == 664 && corpus.1.armOnly == 0
+def g1 : Bool := corpus.1.steps == 652 && corpus.1.armOk == 652 && corpus.1.armOnly == 0
 #guard g1
 /-- G2: 642 are the fold's; the residue is 24: 11 behind a finished node, 11 properties or aliases
 behind a held run, 2 below the floor. -/
-def g2 : Bool := corpus.1.sides == [("fold", 641), ("finished", 11), ("props", 10), ("below", 2)]
+def g2 : Bool := corpus.1.sides == [("fold", 629), ("finished", 11), ("props", 10), ("below", 2)]
 #guard g2
 /-- G3: the conclusion's events, read without the lemma, on every corpus step. -/
-def g3 : Bool := corpus.1.traceOk == 664 && corpus.2.isEmpty
+def g3 : Bool := corpus.1.traceOk == 652 && corpus.2.isEmpty
 #eval show Lean.Elab.Command.CommandElabM Unit from do
   unless g3 do throwError "P186 G3 refuted: {repr corpus.2}"
 
@@ -27748,7 +27753,7 @@ example : TSLYamlStream ⟨startAInp.toList, 0⟩ (P185.secondStep startAInp).2 
 
 /-- The statement on its own premises: a content step off the fold's state lands in `TDepth0` or in
 the residue; a step that is in neither refutes `Depth0`. -/
-example {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+example {sp_start : SurfPos} {sc s_prep s' : ScannerState} [L4YAML.Proofs.StreamContinuation.CanStep sc] {c : Char}
     (hD : Depth0 sp_start sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_c : ContentStep s_prep s' c)
     (h_res : ¬ ContentResidue sp_start sc s_prep c) : TDepth0At sp_start sc s' :=
@@ -27860,22 +27865,22 @@ def tally (rows : List String) : Tally := Id.run do
 
 def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
-#guard corpus.steps == 1258
+#guard corpus.steps == 1244
 -- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
-#guard corpus.depth == [("0", 867), ("1", 331), ("2", 57), ("3+", 3)]
+#guard corpus.depth == [("0", 853), ("1", 331), ("2", 57), ("3+", 3)]
 -- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
-#guard corpus.move == [("park/stay", 852), ("route:implicitKey/push", 109), ("close/stay", 58), ("route:root/push", 114), ("route:nested/push", 27), ("route:nested/stay", 8), ("route:resume/stay", 40), ("close/pop", 19), ("frames/stay", 11), ("route:implicitKey/stay", 13), ("route:props/push", 5), ("route:props/stay", 2)]
+#guard corpus.move == [("park/stay", 838), ("route:implicitKey/push", 109), ("close/stay", 58), ("route:root/push", 114), ("route:nested/push", 27), ("route:nested/stay", 8), ("route:resume/stay", 40), ("close/pop", 19), ("frames/stay", 11), ("route:implicitKey/stay", 13), ("route:props/push", 5), ("route:props/stay", 2)]
 #guard corpus.pushOnto == [("0", 209), ("1", 43), ("2+", 3)]
 #guard corpus.land == [("dash/sameKind", 21), ("colon/sameKind", 37), ("dash/otherKind", 5)]
 #guard corpus.framesAt == [("under2/closed0", 1), ("under1/closed0", 5), ("under1/closed1", 3), ("under2/closed1", 2)]
 -- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
-#guard corpus.after == [("0", 677), ("1", 478), ("2+", 103)]
+#guard corpus.after == [("0", 663), ("1", 478), ("2+", 103)]
 -- behind an open park and pushing nothing: 4 indentless `-`, 3 sequence siblings, 3 `:` completing a `?` key
 #guard corpus.openStay == [("-\n- a", 1), ("a:\n- b", 2), ("a:\n- - b", 2), ("?\n: ", 1), ("? \n: ", 1),
   ("a:\n- b\n- c", 2), ("a:\n  -\n  - b", 6), ("- &a\n- *a", 4), ("? &a\n: *a", 4), ("k:\n- a", 2)]
 
 def pushes : Nat := ((corpus.move.filter (·.1.endsWith "/push")).map (·.2)).sum
-def g1 : Bool := corpus.steps == 1258 && pushes == 255 && (corpus.pushOnto.map (·.2)).sum == 255
+def g1 : Bool := corpus.steps == 1244 && pushes == 255 && (corpus.pushOnto.map (·.2)).sum == 255
 def g2 : Bool := P180.count corpus.pushOnto "1" + P180.count corpus.pushOnto "2+" == 46
 def g3 : Bool := (corpus.land.map (·.2)).sum == 63 && P180.count corpus.land "dash/otherKind" == 5
 def g4 : Bool := (corpus.framesAt.map (·.2)).sum == 11 &&
@@ -28011,11 +28016,11 @@ def tally (rows : List String) : Tally := Id.run do
 
 def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
-#guard corpus.steps == 1258 && corpus.agree == 1258
+#guard corpus.steps == 1244 && corpus.agree == 1244
 -- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
-#guard corpus.move == [("park/same", 852), ("route:implicitKey/cons", 109), ("close/same", 58), ("route:root/cons", 114), ("route:nested/cons", 27), ("route:nested/same", 8), ("route:resume/same", 40), ("close/suffix", 19), ("frames/same", 11), ("route:implicitKey/same", 13), ("route:props/cons", 5), ("route:props/same", 2)]
+#guard corpus.move == [("park/same", 838), ("route:implicitKey/cons", 109), ("close/same", 58), ("route:root/cons", 114), ("route:nested/cons", 27), ("route:nested/same", 8), ("route:resume/same", 40), ("close/suffix", 19), ("frames/same", 11), ("route:implicitKey/same", 13), ("route:props/cons", 5), ("route:props/same", 2)]
 -- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
-#guard corpus.content == [("same", 664)]
+#guard corpus.content == [("same", 652)]
 #guard corpus.frames == [("level/same", 11)]
 #guard corpus.openStay == [("-\n- a", 1, [(0, true)], "same"), ("a:\n- b", 2, [(0, false)], "same"),
   ("a:\n- - b", 2, [(0, false)], "same"), ("?\n: ", 1, [(0, false)], "same"),
@@ -28031,7 +28036,7 @@ def g2 : Bool := corpus.openStay.length == 10 && corpus.openStay.all (·.2.2.2 =
     P180.count corpus.move "route:implicitKey/same" + P180.count corpus.move "route:props/same" == 63
 def g3 : Bool := P180.count corpus.move "close/suffix" == 19 && corpus.popEmpty == 19
 def g4 : Bool := corpus.frames == [("level/same", 11)]
-def g5 : Bool := corpus.content == [("same", 664)] && others == 0 && corpus.agree == 1258
+def g5 : Bool := corpus.content == [("same", 652)] && others == 0 && corpus.agree == 1244
 #guard g1 && g2 && g3 && g4 && g5
 
 -- `TFrames0` BUILT by hand, no step lemma: the stream, the park over `levelsOf` and the cursor behind
@@ -28133,6 +28138,20 @@ example : TFrames0 ⟨dashNlDashA.toList, 0⟩ (P185.secondStep dashNlDashA).2 :
 -- The frames' state gives `TDepth0` back (every level closed): what the fold's lemmas read.
 lemma frames0_depth0 {sp_start : SurfPos} {sc : ScannerState} (h : TFrames0 sp_start sc) : TDepth0 sp_start sc := h.depth0
 end P191
+private lemma stepOfCheck {s : ScannerState} (ok : (scanNextToken s).toOption.isSome = true) :
+    L4YAML.Proofs.StreamContinuation.CanStep s := by
+  constructor
+  cases he : scanNextToken s with
+  | ok t => exact ⟨t, rfl⟩
+  | error e => rw [he] at ok; cases ok
+
+private lemma finishOfCheck {s : ScannerState} (ok : (scanLoop s 50).toOption.isSome = true) :
+    L4YAML.Proofs.StreamContinuation.CanFinish s := by
+  refine ⟨50, .inl ?_⟩
+  cases he : scanLoop s 50 with
+  | ok t => exact ⟨t, rfl⟩
+  | error e => rw [he] at ok; cases ok
+
 namespace P193
 /-! **Priority 193 (item 593): the pushes onto a non-empty level list, by where the pusher stands.**
 Over `P180`'s depth-0 steps: each `cons` onto a non-empty `P191.lv`, by `P180.needOf` and by whether
@@ -28354,10 +28373,11 @@ lemma dashA_content {s_prep s' : ScannerState} {c : Char}
     (h_c : ContentStep s_prep s' c) :
     TFrames0At ⟨P191.dashA.toList, 0⟩ (P182.afterSeedStep P191.dashA) s' ∨ ContentResidue ⟨P191.dashA.toList, 0⟩ (P182.afterSeedStep P191.dashA) s_prep c ∨
       (s_prep.col : Int) ≤ s_prep.currentIndent :=
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (P182.afterSeedStep P191.dashA) := stepOfCheck (by decide +kernel)
   content_of_frames0 P191.dashA_frames (by native_decide) h_pre h_c
 
-def g1 : Bool := corpus.byKey == [("start/empty/dir", 616), ("other/empty/nodir", 725), ("other/levels/nodir", 618), ("docEnd/empty/dir", 97), ("other/empty/dir", 64)] && corpus.states == 2120
-def g2 : Bool := corpus.content == [("same", 659), ("moved", 5)] &&
+def g1 : Bool := corpus.byKey == [("start/empty/dir", 606), ("other/empty/nodir", 710), ("other/levels/nodir", 618), ("docEnd/empty/dir", 97), ("other/empty/dir", 63)] && corpus.states == 2094
+def g2 : Bool := corpus.content == [("same", 647), ("moved", 5)] &&
   (moved (P113.allRows ++ P118.extraRows ++ P135.extraRows)).all fun (_, _, a, b) =>
     b.length < a.length && a.drop (a.length - b.length) == b
 #guard g1 && g2
@@ -28399,7 +28419,7 @@ def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P1
 
 /-- G1: the levels move only on a landing at the top level, and only behind a finished node (5); every
 step right of the top keeps them (653: the 642 the fold pays and the 11 behind a property run). -/
-def g1 : Bool := corpus == [("fold/same/right", 641), ("finished/same/at", 6), ("props/same/right", 10), ("finished/moved/at", 5), ("below/same/at", 2)]
+def g1 : Bool := corpus == [("fold/same/right", 629), ("finished/same/at", 6), ("props/same/right", 10), ("finished/moved/at", 5), ("below/same/at", 2)]
 #guard g1
 
 -- `levelsOf_content_of_right`'s statement, read off the scanner WITHOUT the lemma: no step right of the
@@ -28580,6 +28600,7 @@ lemma dashA_rootOpen {s_prep s' : ScannerState} {c : Char}
     (h_pre : scanNextToken_preprocess (scanSeed P191.dashA) = .ok (some (s_prep, c)))
     (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?') :
     TFrames0At ⟨P191.dashA.toList, 0⟩ (scanSeed P191.dashA) s' :=
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed P191.dashA) := stepOfCheck (by decide +kernel)
   rootOpen_of_frames0 dashA_seed (by native_decide) (by native_decide) h_pre h_c hc
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
@@ -28600,6 +28621,7 @@ lemma qA_rootOpen {s_prep s' : ScannerState} {c : Char}
     (h_pre : scanNextToken_preprocess (scanSeed qA) = .ok (some (s_prep, c)))
     (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?') :
     TFrames0At ⟨qA.toList, 0⟩ (scanSeed qA) s' :=
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed qA) := stepOfCheck (by decide +kernel)
   rootOpen_of_frames0 qA_seed (by native_decide) (by native_decide) h_pre h_c hc
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
@@ -28625,6 +28647,7 @@ lemma endDashA_rootOpen {s_prep s' : ScannerState} {c : Char}
     (h_pre : scanNextToken_preprocess (P182.afterSeedStep endDashA) = .ok (some (s_prep, c)))
     (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?') :
     TFrames0At ⟨endDashA.toList, 0⟩ (P182.afterSeedStep endDashA) s' :=
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (P182.afterSeedStep endDashA) := stepOfCheck (by decide +kernel)
   rootOpen_of_frames0 endDashA_frames (by native_decide) (by native_decide) h_pre h_c hc
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
@@ -28635,6 +28658,7 @@ lemma startDashA_rootOpen {s_prep s' : ScannerState} {c : Char}
     (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?') :
     TFrames0At ⟨startDashA.toList, 0⟩ (P182.afterSeedStep startDashA) s' := by
   have hl : levelsOf (P182.afterSeedStep startDashA) = [] := by native_decide
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (P182.afterSeedStep startDashA) := stepOfCheck (by decide +kernel)
   refine rootOpen_of_docStart (sp_block := ⟨startDashA.toList, 0⟩) (sp_scan := ⟨['\n', '-', ' ', 'a'], 3⟩)
     (ev_c := []) (ed := [])
     ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩
@@ -28768,7 +28792,7 @@ def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 def g1 : Bool := corpus.push == [("kept/right/atCol", 18)]
 def g2 : Bool := corpus.park == [("blockEntry/-/adj/seqAt", 10), ("blockEntry/-/adj/mapAt", 1),
   ("blockEntry/?/adj/seqAt", 2), ("blockEntry/:/adj/seqAt", 3), ("key/-/adj/mapAt", 2)]
-def g3 : Bool := corpus.mono == (1258, 1258)
+def g3 : Bool := corpus.mono == (1244, 1244)
 #guard g1 && g2 && g3
 
 /-- The step off the first token's state: does the preprocess keep the levels, land right of the top
@@ -28813,6 +28837,7 @@ lemma dashQA_open {s_prep s' : ScannerState} {c : Char}
     (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?') :
     TFrames0At ⟨dashQA.toList, 0⟩ (P182.afterSeedStep dashQA) s' ∨ IndicatorOpenResidue ⟨dashQA.toList, 0⟩ (P182.afterSeedStep dashQA) s_prep c ∨
       (s_prep.col : Int) ≤ s_prep.currentIndent :=
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (P182.afterSeedStep dashQA) := stepOfCheck (by decide +kernel)
   indicatorOpen_of_frames0 dashQA_frames (by native_decide) h_pre h_c hc
 
 def dashDashA : String := "- - a"
@@ -28843,6 +28868,7 @@ lemma dashDashA_open {s_prep s' : ScannerState} {c : Char}
     (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?') :
     TFrames0At ⟨dashDashA.toList, 0⟩ (P182.afterSeedStep dashDashA) s' ∨ IndicatorOpenResidue ⟨dashDashA.toList, 0⟩ (P182.afterSeedStep dashDashA) s_prep c ∨
       (s_prep.col : Int) ≤ s_prep.currentIndent :=
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (P182.afterSeedStep dashDashA) := stepOfCheck (by decide +kernel)
   indicatorOpen_of_frames0 dashDashA_frames (by native_decide) h_pre h_c hc
 end P200
 namespace P200Test
@@ -28936,7 +28962,7 @@ def g1 : Bool := corpus.colon == [("allowed/saved/id/slots/noEk", 3)]
 def g2 : Bool := corpus.dash == [("allowed/adj/mapAt", 2)]
 def g3 : Bool := corpus.behind == [("value", 157), ("key", 26)]
 def g4 : Bool := corpus.offKey == [("content/same", 21), (":/later", 3), ("-/same", 2)]
-def g5 : Bool := corpus.slots == (1258, 1258)
+def g5 : Bool := corpus.slots == (1244, 1244)
 #guard g1 && g2 && g3 && g4 && g5
 
 /-- The preprocessed state of the second step of `inp`, NAMED. -/
@@ -29034,7 +29060,7 @@ lemma dashColonA_frames : TFrames0 ⟨dashColonA.toList, 0⟩ (postOf dashColonA
     ⟨.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
       by native_decide, by native_decide, ⟨['-', ' '], by native_decide⟩, by native_decide,
       lineCol_of (['-', ' ']) (by native_decide) (by native_decide)⟩
-    (.cons _ _ _ (.space _ _) (.nil _)) (by native_decide) (by native_decide) (P879s.sound_of (by native_decide))
+    (.cons _ _ _ (.space _ _) (.nil _)) (by native_decide) (P879s.sound_of (by native_decide))
   rw [P879s.pl_of hl (by native_decide)]
   refine TResumeFrames.imp (P := TFreeStream ⟨['-', ' ', ':', ' ', 'a'], 0⟩ ⟨['-', ' ', ':', ' ', 'a'], 0⟩) (Q := TDocStream _ _) (fun _ _ f _ => f (free_of_noTriple (by decide))) ?_
   simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', ':', ' ', 'a'] 0)
@@ -29203,7 +29229,7 @@ def g4 : Bool := corpus.ekDash == [("noEk/same/cons", 3), ("noEk/same/same", 1)]
 def g5 : Bool := corpus.all == 172 &&
   corpus.sides == [("right/cons", 134), ("left/same", 18), ("right/same", 14), ("left/suffix", 6)]
 /-- `colonOpen_of_frames0`'s two scanner premises, read WITHOUT the lemma over every depth-0 step. -/
-def g6 : Bool := corpus.dirk.1 == corpus.dirk.2 && corpus.dirk.1 == 551 &&
+def g6 : Bool := corpus.dirk.1 == corpus.dirk.2 && corpus.dirk.1 == 542 &&
   corpus.markc.1 == corpus.markc.2 && 0 < corpus.markc.1 && corpus.rootAllowed == (114, 22)
 #guard g1 && g2 && g3 && g4 && g5 && g6
 -- H4's hand-written row and H5's are accepted (H4's refused until item 826: the `:` behind the `-` is an empty key).
@@ -29248,14 +29274,15 @@ lemma colonA_open {s_prep s' : ScannerState}
     (h_c : IndicatorStep s_prep s' ':') :
     TFrames0At ⟨colonA.toList, 0⟩ (scanSeed colonA) s' ∨ ColonOpenResidue ⟨colonA.toList, 0⟩ (scanSeed colonA) s_prep := by
   have he := prepS_eq h_pre
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed colonA) := stepOfCheck (by decide +kernel)
   rcases colonOpen_of_frames0 colonA_seed (by native_decide)
-    (L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv colonA _ rfl).2.2 (P879s.sound_of (by native_decide)) h_pre h_c (P727h.walk_of h_c (by subst he; native_decide)) with h | h | h | ⟨l, h, hne⟩
+    (L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv colonA _ rfl).2.2 (P879s.sound_of (by native_decide)) h_pre h_c (P727h.walk_of h_c (by subst he; native_decide)) with h | h | h
   · exact .inl h
   · exact .inr h
   · subst he; exact absurd h (by native_decide)
-  · subst he
-    have : (prepS (scanSeed colonA)).explicitKeyLine = none := by native_decide
-    rw [this] at h; cases h
+
+
+
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
 /-- The `...` side: the frames' state behind the marker of `...⏎: a`, built by hand. -/
@@ -29281,14 +29308,15 @@ lemma endColonA_open {s_prep s' : ScannerState}
     TFrames0At ⟨endColonA.toList, 0⟩ (P182.afterSeedStep endColonA) s' ∨
       ColonOpenResidue ⟨endColonA.toList, 0⟩ (P182.afterSeedStep endColonA) s_prep := by
   have he := prepS_eq h_pre
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (P182.afterSeedStep endColonA) := stepOfCheck (by decide +kernel)
   rcases colonOpen_of_frames0 endColonA_frames (by native_decide) (P203.akpi_of (by native_decide)) (P879s.sound_of (by native_decide))
-    h_pre h_c (P727h.walk_of h_c (by subst he; native_decide)) with h | h | h | ⟨l, h, hne⟩
+    h_pre h_c (P727h.walk_of h_c (by subst he; native_decide)) with h | h | h
   · exact .inl h
   · exact .inr h
   · subst he; exact absurd h (by native_decide)
-  · subst he
-    have : (prepS (P182.afterSeedStep endColonA)).explicitKeyLine = none := by native_decide
-    rw [this] at h; cases h
+
+
+
 end P205
 namespace P205Test
 def testColonStep (state : IO.Ref TestCollector) : IO Unit := do
@@ -29365,16 +29393,16 @@ def tally (rows : List String) : Tally := Id.run do
 
 def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- K1: the cursor is at column 3 behind every `---` (115 of 115): `MarkerLine`'s `col ≠ 0`.
-#guard corpus.markCol == [("3", 115)]
+#guard corpus.markCol == [("3", 114)]
 -- K2: a simple key is allowed at every seed (618) and behind every `...` (97): the parks' `h_key`.
 -- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
-#guard corpus.seedKey == (616, 616) && corpus.endKey == (97, 97)
+#guard corpus.seedKey == (606, 606) && corpus.endKey == (97, 97)
 -- Directives allowed with no run pending is the seed or behind `...`, nowhere else.
 -- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
-#guard corpus.dirBehind == [("streamStart", 616), ("documentEnd", 72)]
+#guard corpus.dirBehind == [("streamStart", 606), ("documentEnd", 72)]
 -- K3: `AllKeysPlaceholderInv`'s twin at every state (2,688; 1,181 with a stacked key) and across every step.
 -- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
-#guard corpus.akpi == (2681, 2681, 1177) && corpus.akpiStep == (2681, 2681)
+#guard corpus.akpi == (2659, 2659, 1171) && corpus.akpiStep == (2659, 2659)
 end P206
 
 namespace P206Test
@@ -29479,6 +29507,7 @@ lemma nlDashA_frames {s_prep s' : ScannerState}
     (h_c : IndicatorStep s_prep s' '-') : TFrames0At ⟨nlDashA.toList, 0⟩ (P182.afterSeedStep nlDashA) s' := by
   have hl : levelsOf (P182.afterSeedStep nlDashA) = [FrameLevel.seq 0] := by native_decide
   have he := P205.prepS_eq h_pre
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (P182.afterSeedStep nlDashA) := stepOfCheck (by decide +kernel)
   rcases nestedOpen_of_park (sp_block := ⟨nlDashA.toList, 0⟩) (sp_scan := ⟨['\n', ' ', ' ', '-', ' ', 'a'], 1⟩)
     (ev_c := []) (ev := []) (m := 1)
     ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩
@@ -29508,6 +29537,7 @@ lemma nlQDashA_frames {s_prep s' : ScannerState}
     (h_c : IndicatorStep s_prep s' '-') : TFrames0At ⟨nlQDashA.toList, 0⟩ (P182.afterSeedStep nlQDashA) s' := by
   have hl : levelsOf (P182.afterSeedStep nlQDashA) = [FrameLevel.map 0] := by native_decide
   have he := P205.prepS_eq h_pre
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (P182.afterSeedStep nlQDashA) := stepOfCheck (by decide +kernel)
   rcases nestedOpen_of_park (sp_block := ⟨nlQDashA.toList, 0⟩) (sp_scan := ⟨['\n', ' ', ' ', '-', ' ', 'a'], 1⟩)
     (ev_c := []) (ev := []) (m := 1)
     ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩
@@ -29747,6 +29777,7 @@ CONSUMED off the hand-built state; the directive-run side is refuted by the scan
 lemma dashEnd_marker {s_prep s' : ScannerState} {c : Char}
     (h_pre : scanNextToken_preprocess (P182.afterSeedStep dashEnd) = .ok (some (s_prep, c)))
     (h_m : MarkerStep s_prep s') : TFrames0 ⟨dashEnd.toList, 0⟩ s' := by
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (P182.afterSeedStep dashEnd) := stepOfCheck (by decide +kernel)
   rcases marker_of_frames0 dashEnd_frames (by native_decide) h_pre h_m (fun _ => by native_decide) with h | h
   · exact h
   · exfalso; revert h; native_decide
@@ -29780,6 +29811,7 @@ CONSUMED off the hand-built state; the directive-run side is refuted by the scan
 lemma dashStart_marker {s_prep s' : ScannerState} {c : Char}
     (h_pre : scanNextToken_preprocess (P182.afterSeedStep dashStart) = .ok (some (s_prep, c)))
     (h_m : MarkerStep s_prep s') : TFrames0 ⟨dashStart.toList, 0⟩ s' := by
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (P182.afterSeedStep dashStart) := stepOfCheck (by decide +kernel)
   rcases marker_of_frames0 dashStart_frames (by native_decide) h_pre h_m (fun _ => by native_decide) with h | h
   · exact h
   · exfalso; revert h; native_decide
@@ -29900,8 +29932,10 @@ lemma dashADashB_stay {p1 t2 p2 s3 : ScannerState}
     unfold s2 contS P146.ad
     rw [h]
   have he2 := P205.prepS_eq h_pre2
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (P182.afterSeedStep dashADashB) := stepOfCheck (by decide +kernel)
   rcases content_of_frames0 dashADashB_frames (by native_decide) h_pre1 h_c1 with hT | hr | hl
-  · rcases resumeStay_of_frames0 (ks := []) (hT.back (fun e _ => docFree_of_noTriple (by native_decide) e)) (by subst ht2; native_decide) h_pre2 h_c2 (.inl rfl)
+  · letI : L4YAML.Proofs.StreamContinuation.CanStep t2 := stepOfCheck (by subst ht2; decide +kernel)
+    rcases resumeStay_of_frames0 (ks := []) (hT.back (fun e _ => docFree_of_noTriple (by native_decide) e)) (by subst ht2; native_decide) h_pre2 h_c2 (.inl rfl)
       (by subst he2; subst ht2; native_decide) (.inl (by subst he2; subst ht2; native_decide))
       (fun _ => by subst ht2; native_decide) with h | h
     · exact .inl (h.back (by docfree_nd))
@@ -30020,7 +30054,7 @@ def tally : Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
   return (inputs, n, ft, dash, atMap, slot, tf)
 
 -- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
-#guard tally == (650, 2802, 106, 106, 13, 13, 3)
+#guard tally == (638, 2778, 106, 106, 13, 13, 3)
 -- C1: every `false → true` is a step that emits a `-` on that column.  C2: at a mapping's own
 -- indent each such step has a node slot awaited (the scanner's own test, so not independent).
 def g1 : Bool := tally.2.2.1 == tally.2.2.2.1 && tally.2.2.2.2.1 == tally.2.2.2.2.2.1
@@ -30107,7 +30141,7 @@ def atFirstProp (rs : List String) : Nat × Nat × Nat := Id.run do
 
 #guard (own.filter fun r => (P107.stepsOf r).isNone).length == 4
 -- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
-#guard tally == (2982, 211, 0, 0, 42, 0)
+#guard tally == (2958, 211, 0, 0, 42, 0)
 #guard atFirstProp P215.underMapValue == (0, 11, 0)
 #guard atFirstProp P215.sharedColumn == (3, 3, 0)
 #guard atFirstProp P215.keyBetween == (0, 1, 0)
@@ -30326,8 +30360,10 @@ lemma qAColonB_stay {p1 t2 p2 s3 : ScannerState}
     unfold s2 P214.contS P146.ad
     rw [h]
   have he2 := P205.prepS_eq h_pre2
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (P182.afterSeedStep qAColonB) := stepOfCheck (by decide +kernel)
   rcases content_of_frames0 qAColonB_frames (by native_decide) h_pre1 h_c1 with hT | hr | hl
-  · rcases colonStay_of_frames0 (ks := []) (hT.back (fun e _ => docFree_of_noTriple (by native_decide) e)) (by subst ht2; native_decide)
+  · letI : L4YAML.Proofs.StreamContinuation.CanStep t2 := stepOfCheck (by subst ht2; decide +kernel)
+    rcases colonStay_of_frames0 (ks := []) (hT.back (fun e _ => docFree_of_noTriple (by native_decide) e)) (by subst ht2; native_decide)
       (P203.akpi_of (by subst ht2; native_decide)) (P879s.sound_of (by subst ht2; native_decide))
       h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht2; native_decide))
       (by subst he2; subst ht2; native_decide) (by subst he2; subst ht2; native_decide)
@@ -30450,7 +30486,7 @@ def g4 : Bool := total (sel fun k => has k "|plain|") == 106 && total (sel fun k
   total (sel fun k => has k "|flow|") == 6 && total (sel fun k => has k "|prop|") == 4
 /-- G5 (K5): a key the next preprocess keeps stands only behind content (628 of 666); behind `-` (118)
 and a directive (64) a saved key is stale (a new one is allowed); behind `:`, `?`, `---`, `...` none. -/
-def g5 : Bool := corpus.after == [("content/live", 626), ("colon/dead", 171), ("docStart/dead", 115), ("docEnd/dead", 97), ("dash/stale", 118), ("question/dead", 29), ("directive/stale", 64), ("content/dead", 38)]
+def g5 : Bool := corpus.after == [("content/live", 614), ("colon/dead", 171), ("docStart/dead", 114), ("docEnd/dead", 97), ("dash/stale", 118), ("question/dead", 29), ("directive/stale", 63), ("content/dead", 38)]
 /-- G6: `keyColon_of_keyFrames0`'s scanner premises hold at the 109 pushes and at no keep; 73 of them
 stand right behind a one-line plain scalar where directives are allowed (`keyContent_of_frames0`),
 20 behind one where they are closed. -/
@@ -30501,9 +30537,11 @@ lemma aB_open {p1 t1 p2 s2 : ScannerState}
     unfold s1 P214.contS P146.ad
     rw [h]
   have he2 := P205.prepS_eq h_pre2
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed aB) := stepOfCheck (by decide +kernel)
   rcases keyContent_of_root aB_seed (by native_decide) (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with hK | hr
-  · rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
+  · letI : L4YAML.Proofs.StreamContinuation.CanStep t1 := stepOfCheck (by subst ht1; decide +kernel)
+    rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
       (P203.akpi_of (by subst ht1; native_decide)) (P879s.sound_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht1; native_decide))
       (by subst he2; subst ht1; native_decide)
       (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
@@ -30649,10 +30687,13 @@ lemma dashNlAB_open {p1 t1 p2 t2 p3 s3 : ScannerState}
     unfold s2 P214.contS P146.ad
     rw [h]
   have he3 := P205.prepS_eq h_pre3
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed dashNlAB) := stepOfCheck (by decide +kernel)
   have hF1 := rootOpen_of_frames0 dashNlAB_seed (by native_decide) (by native_decide) h_pre1 h_c1 (.inl rfl)
+  letI : L4YAML.Proofs.StreamContinuation.CanStep t1 := stepOfCheck (by subst ht1; decide +kernel)
   rcases keyContent_of_frames0 (hF1.back (fun e _ => docFree_of_noTriple (by native_decide) e)) (by subst ht1; native_decide) h_pre2 (fun e _ => docFree_of_noTriple (by subst ht1; native_decide) e) h_c2 (by decide)
     (by subst ht2; subst he2; subst ht1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
-  · rcases keyColon_of_keyFrames0 hK (by subst ht2; native_decide)
+  · letI : L4YAML.Proofs.StreamContinuation.CanStep t2 := stepOfCheck (by subst ht2; decide +kernel)
+    rcases keyColon_of_keyFrames0 hK (by subst ht2; native_decide)
       (P203.akpi_of (by subst ht2; native_decide)) (P879s.sound_of (by subst ht2; native_decide)) h_pre3 h_c3 (P727h.walk_of h_c3 (by subst he3; subst ht2; native_decide))
       (by subst he3; subst ht2; native_decide)
       (by subst he3; subst ht2; native_decide) (by subst he3; subst ht2; native_decide)
@@ -31131,9 +31172,11 @@ lemma aBcD_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
     unfold s4 P214.contS P146.ad
     rw [h]
   have he5 := P205.prepS_eq h_pre5
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed aBcD) := stepOfCheck (by decide +kernel)
   rcases keyContent_of_frames0 aBcD_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
-  · rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
+  · letI : L4YAML.Proofs.StreamContinuation.CanStep t1 := stepOfCheck (by subst ht1; decide +kernel)
+    rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
       (P203.akpi_of (by subst ht1; native_decide)) (P879s.sound_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht1; native_decide))
       (by subst he2; subst ht1; native_decide)
       (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
@@ -31141,14 +31184,17 @@ lemma aBcD_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
         subst he2; subst ht1
         have : (P205.prepS s1).explicitKeyLine = none := by native_decide
         rw [this] at h; cases h) with hF2 | h
-    · rcases content_of_frames0 (hF2.back (by docfree_nd)) (by subst ht2; native_decide) h_pre3 h_c3 with hF3 | hr | hl
-      · rcases keyStay_of_frames0 (ks := []) (hF3.back (by docfree_nd)) (by subst ht3; native_decide)
+    · letI : L4YAML.Proofs.StreamContinuation.CanStep t2 := stepOfCheck (by subst ht2; decide +kernel)
+      rcases content_of_frames0 (hF2.back (by docfree_nd)) (by subst ht2; native_decide) h_pre3 h_c3 with hF3 | hr | hl
+      · letI : L4YAML.Proofs.StreamContinuation.CanStep t3 := stepOfCheck (by subst ht3; decide +kernel)
+        rcases keyStay_of_frames0 (ks := []) (hF3.back (by docfree_nd)) (by subst ht3; native_decide)
           h_pre4 (by docfree_nd) h_c4 (by decide)
           (by subst ht4; subst he4; subst ht3; native_decide)
           (by subst he4; subst ht3; native_decide)
           (fun _ => by subst ht3; native_decide)
                     (fun _ hc => h_c4.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre4)) with hK4 | hr
-        · rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
+        · letI : L4YAML.Proofs.StreamContinuation.CanStep t4 := stepOfCheck (by subst ht4; decide +kernel)
+          rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
             (P203.akpi_of (by subst ht4; native_decide)) (P879s.sound_of (by subst ht4; native_decide)) h_pre5 h_c5 (P727h.walk_of h_c5 (by subst he5; subst ht4; native_decide))
             (by subst he5; subst ht4; native_decide)
             (by subst he5; subst ht4; native_decide) (by subst he5; subst ht4; native_decide)
@@ -31265,9 +31311,11 @@ lemma popStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 t5 p6 t6 p7 t7 : ScannerState}
     unfold u6 P214.contS P146.ad
     rw [h]
   have he7 := P205.prepS_eq h_pre7
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed popStr) := stepOfCheck (by decide +kernel)
   rcases keyContent_of_frames0 popStr_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK1⟩ | hr | hr | hl
-  · rcases keyColon_of_keyFrames0 hK1 (by subst ht1; native_decide)
+  · letI : L4YAML.Proofs.StreamContinuation.CanStep t1 := stepOfCheck (by subst ht1; decide +kernel)
+    rcases keyColon_of_keyFrames0 hK1 (by subst ht1; native_decide)
                     (P203.akpi_of (by subst ht1; native_decide)) (P879s.sound_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht1; native_decide))
                     (by subst he2; subst ht1; native_decide)
                     (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
@@ -31275,9 +31323,11 @@ lemma popStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 t5 p6 t6 p7 t7 : ScannerState}
                       subst he2; subst ht1
                       have : (P205.prepS u1).explicitKeyLine = none := by native_decide
                       rw [this] at h; cases h) with hF2 | h
-    · rcases keyContent_of_frames0 (hF2.back (by docfree_nd)) (by subst ht2; native_decide) h_pre3 (by docfree_nd) h_c3 (by decide)
+    · letI : L4YAML.Proofs.StreamContinuation.CanStep t2 := stepOfCheck (by subst ht2; decide +kernel)
+      rcases keyContent_of_frames0 (hF2.back (by docfree_nd)) (by subst ht2; native_decide) h_pre3 (by docfree_nd) h_c3 (by decide)
         (by subst ht3; subst he3; subst ht2; native_decide) with ⟨-, hK3⟩ | hr | hr | hl
-      · rcases keyColon_of_keyFrames0 hK3 (by subst ht3; native_decide)
+      · letI : L4YAML.Proofs.StreamContinuation.CanStep t3 := stepOfCheck (by subst ht3; decide +kernel)
+        rcases keyColon_of_keyFrames0 hK3 (by subst ht3; native_decide)
                     (P203.akpi_of (by subst ht3; native_decide)) (P879s.sound_of (by subst ht3; native_decide)) h_pre4 h_c4 (P727h.walk_of h_c4 (by subst he4; subst ht3; native_decide))
                     (by subst he4; subst ht3; native_decide)
                     (by subst he4; subst ht3; native_decide) (by subst he4; subst ht3; native_decide)
@@ -31285,14 +31335,17 @@ lemma popStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 t5 p6 t6 p7 t7 : ScannerState}
                       subst he4; subst ht3
                       have : (P205.prepS u3).explicitKeyLine = none := by native_decide
                       rw [this] at h; cases h) with hF4 | h
-        · rcases content_of_frames0 (hF4.back (by docfree_nd)) (by subst ht4; native_decide) h_pre5 h_c5 with hF5 | hr | hl
-          · rcases keyStay_of_frames0 (ks := []) (hF5.back (by docfree_nd)) (by subst ht5; native_decide)
+        · letI : L4YAML.Proofs.StreamContinuation.CanStep t4 := stepOfCheck (by subst ht4; decide +kernel)
+          rcases content_of_frames0 (hF4.back (by docfree_nd)) (by subst ht4; native_decide) h_pre5 h_c5 with hF5 | hr | hl
+          · letI : L4YAML.Proofs.StreamContinuation.CanStep t5 := stepOfCheck (by subst ht5; decide +kernel)
+            rcases keyStay_of_frames0 (ks := []) (hF5.back (by docfree_nd)) (by subst ht5; native_decide)
               h_pre6 (by docfree_nd) h_c6 (by decide)
               (by subst ht6; subst he6; subst ht5; native_decide)
               (by subst he6; subst ht5; native_decide)
               (fun _ => by subst ht5; native_decide)
                     (fun _ hc => h_c6.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre6)) with hK6 | hr
-            · rcases keyColon_of_keyStay0 hK6 (by subst ht6; native_decide)
+            · letI : L4YAML.Proofs.StreamContinuation.CanStep t6 := stepOfCheck (by subst ht6; decide +kernel)
+              rcases keyColon_of_keyStay0 hK6 (by subst ht6; native_decide)
                     (P203.akpi_of (by subst ht6; native_decide)) (P879s.sound_of (by subst ht6; native_decide)) h_pre7 h_c7 (P727h.walk_of h_c7 (by subst he7; subst ht6; native_decide))
                     (by subst he7; subst ht6; native_decide)
                     (by subst he7; subst ht6; native_decide) (by subst he7; subst ht6; native_decide)
@@ -31459,9 +31512,11 @@ lemma openStr_keep {p1 t1 p2 t2 p3 t3 p4 s4 : ScannerState}
     unfold o3 P214.contS P146.ad
     rw [h]
   have he4 := P205.prepS_eq h_pre4
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed openStr) := stepOfCheck (by decide +kernel)
   rcases keyContent_of_frames0 openStr_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
-  · rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
+  · letI : L4YAML.Proofs.StreamContinuation.CanStep t1 := stepOfCheck (by subst ht1; decide +kernel)
+    rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
       (P203.akpi_of (by subst ht1; native_decide)) (P879s.sound_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht1; native_decide))
       (by subst he2; subst ht1; native_decide)
       (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
@@ -31469,13 +31524,15 @@ lemma openStr_keep {p1 t1 p2 t2 p3 t3 p4 s4 : ScannerState}
         subst he2; subst ht1
         have : (P205.prepS o1).explicitKeyLine = none := by native_decide
         rw [this] at h; cases h) with hF2 | h
-    · rcases keyStay_of_frames0 (ks := []) (hF2.back (by docfree_nd)) (by subst ht2; native_decide)
+    · letI : L4YAML.Proofs.StreamContinuation.CanStep t2 := stepOfCheck (by subst ht2; decide +kernel)
+      rcases keyStay_of_frames0 (ks := []) (hF2.back (by docfree_nd)) (by subst ht2; native_decide)
         h_pre3 (by docfree_nd) h_c3 (by decide)
         (by subst ht3; subst he3; subst ht2; native_decide)
         (by subst he3; subst ht2; native_decide)
         (fun _ => by subst ht2; native_decide)
                     (fun _ hc => h_c3.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre3)) with hK3 | hr
-      · rcases keyColon_of_keyStay0 hK3 (by subst ht3; native_decide)
+      · letI : L4YAML.Proofs.StreamContinuation.CanStep t3 := stepOfCheck (by subst ht3; decide +kernel)
+        rcases keyColon_of_keyStay0 hK3 (by subst ht3; native_decide)
           (P203.akpi_of (by subst ht3; native_decide)) (P879s.sound_of (by subst ht3; native_decide)) h_pre4 h_c4 (P727h.walk_of h_c4 (by subst he4; subst ht3; native_decide))
           (by subst he4; subst ht3; native_decide)
           (by subst he4; subst ht3; native_decide) (by subst he4; subst ht3; native_decide)
@@ -31572,9 +31629,11 @@ lemma dashStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
     unfold d4 P214.contS P146.ad
     rw [h]
   have he5 := P205.prepS_eq h_pre5
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed dashStr) := stepOfCheck (by decide +kernel)
   rcases keyContent_of_frames0 dashStr_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
-  · rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
+  · letI : L4YAML.Proofs.StreamContinuation.CanStep t1 := stepOfCheck (by subst ht1; decide +kernel)
+    rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
       (P203.akpi_of (by subst ht1; native_decide)) (P879s.sound_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht1; native_decide))
       (by subst he2; subst ht1; native_decide)
       (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
@@ -31582,15 +31641,18 @@ lemma dashStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
         subst he2; subst ht1
         have : (P205.prepS d1).explicitKeyLine = none := by native_decide
         rw [this] at h; cases h) with hF2 | h
-    · rcases indicatorOpen_of_frames0 (hF2.back (by docfree_nd)) (by subst ht2; native_decide) h_pre3 h_c3 (.inl rfl)
+    · letI : L4YAML.Proofs.StreamContinuation.CanStep t2 := stepOfCheck (by subst ht2; decide +kernel)
+      rcases indicatorOpen_of_frames0 (hF2.back (by docfree_nd)) (by subst ht2; native_decide) h_pre3 h_c3 (.inl rfl)
         with hF3 | hr | hl
-      · rcases keyStay_of_frames0 (ks := []) (hF3.back (by docfree_nd)) (by subst ht3; native_decide)
+      · letI : L4YAML.Proofs.StreamContinuation.CanStep t3 := stepOfCheck (by subst ht3; decide +kernel)
+        rcases keyStay_of_frames0 (ks := []) (hF3.back (by docfree_nd)) (by subst ht3; native_decide)
           h_pre4 (by docfree_nd) h_c4 (by decide)
           (by subst ht4; subst he4; subst ht3; native_decide)
           (by subst he4; subst ht3; native_decide)
           (fun _ => by subst ht3; native_decide)
                     (fun _ hc => h_c4.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre4)) with hK4 | hr
-        · rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
+        · letI : L4YAML.Proofs.StreamContinuation.CanStep t4 := stepOfCheck (by subst ht4; decide +kernel)
+          rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
             (P203.akpi_of (by subst ht4; native_decide)) (P879s.sound_of (by subst ht4; native_decide)) h_pre5 h_c5 (P727h.walk_of h_c5 (by subst he5; subst ht4; native_decide))
             (by subst he5; subst ht4; native_decide)
             (by subst he5; subst ht4; native_decide) (by subst he5; subst ht4; native_decide)
@@ -31672,8 +31734,8 @@ def walkS (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.ru
 /-- The offset the step returns at from the start of `i`. -/
 def off (i : String) : Option Nat := (scanBlockScalar (ScannerState.mk' i)).toOption.map (·.offset)
 
-def g1 : Bool := walkL rows == (384384, 41964, 0, 0, 12384, 0)
-def g2 : Bool := walkS rows == (66, 65, 0, 4537, 0, 0)
+def g1 : Bool := walkL rows == (381984, 41886, 0, 0, 12352, 0)
+def g2 : Bool := walkS rows == (66, 65, 0, 4474, 0, 0)
 def g3 : Bool :=
   [("|\n---\n", 2), ("|\n a\n--- b", 5), ("|\n ---\n", 7), ("|\n---x\n", 7), ("|\r\n... ", 3),
    ("|\n\n\n--- a", 4), ("|1\n ---\n", 8), ("|\n---", 2)].all fun (i, k) => off i == some k
@@ -31753,7 +31815,7 @@ def expected : List (String × Nat) :=
    ("pre0|ska=true|saved=true|first=false|off0=false|dash", 1),
    ("pre0|ska=true|saved=true|first=false|off0=false|colon", 1),
    ("pre0|ska=true|saved=true|first=true|off0=false|percent", 2)]
-def g1 : Bool := corpus == [("pre0|ska=true|saved=true|first=true|off0=true|content", 207), ("pre0|ska=true|saved=true|first=true|off0=true|marker", 74), ("pre0|ska=true|saved=true|first=true|off0=true|dash", 53), ("pre0|ska=true|saved=true|first=true|off0=true|colon", 7), ("pre0|ska=true|saved=true|first=true|off0=true|question", 21), ("pre0|ska=true|saved=true|first=true|off0=true|percent", 47), ("pre0|ska=true|saved=true|first=true|off0=false|colon", 1), ("pre0|ska=true|saved=true|first=true|off0=false|marker", 3), ("post0|ska=true|content", 9), ("pre0|ska=true|saved=true|first=false|off0=false|marker", 2), ("pre0|ska=true|saved=true|first=true|off0=false|content", 6), ("pre0|ska=true|saved=true|first=false|off0=false|content", 1), ("pre0|ska=true|saved=true|first=false|off0=false|dash", 1), ("pre0|ska=true|saved=true|first=false|off0=false|colon", 1), ("pre0|ska=true|saved=true|first=true|off0=false|percent", 2)]
+def g1 : Bool := corpus == [("pre0|ska=true|saved=true|first=true|off0=true|content", 200), ("pre0|ska=true|saved=true|first=true|off0=true|marker", 74), ("pre0|ska=true|saved=true|first=true|off0=true|dash", 53), ("pre0|ska=true|saved=true|first=true|off0=true|colon", 7), ("pre0|ska=true|saved=true|first=true|off0=true|question", 21), ("pre0|ska=true|saved=true|first=true|off0=true|percent", 46), ("pre0|ska=true|saved=true|first=true|off0=false|colon", 1), ("pre0|ska=true|saved=true|first=true|off0=false|marker", 3), ("post0|ska=true|content", 9), ("pre0|ska=true|saved=true|first=false|off0=false|marker", 2), ("pre0|ska=true|saved=true|first=true|off0=false|content", 6), ("pre0|ska=true|saved=true|first=false|off0=false|content", 1), ("pre0|ska=true|saved=true|first=false|off0=false|dash", 1), ("pre0|ska=true|saved=true|first=false|off0=false|colon", 1), ("pre0|ska=true|saved=true|first=true|off0=false|percent", 2)]
 #guard g1
 
 def blkStr : String := "a: |\n x\nb: c"
@@ -31836,9 +31898,11 @@ lemma blkStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
     unfold s4 P214.contS P146.ad
     rw [h]
   have he5 := P205.prepS_eq h_pre5
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed blkStr) := stepOfCheck (by decide +kernel)
   rcases keyContent_of_frames0 blkStr_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
-  · rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
+  · letI : L4YAML.Proofs.StreamContinuation.CanStep t1 := stepOfCheck (by subst ht1; decide +kernel)
+    rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
       (P203.akpi_of (by subst ht1; native_decide)) (P879s.sound_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht1; native_decide))
       (by subst he2; subst ht1; native_decide)
       (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
@@ -31846,14 +31910,17 @@ lemma blkStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
         subst he2; subst ht1
         have : (P205.prepS s1).explicitKeyLine = none := by native_decide
         rw [this] at h; cases h) with hF2 | h
-    · rcases content_of_frames0 (hF2.back (by docfree_nd)) (by subst ht2; native_decide) h_pre3 h_c3 with hF3 | hr | hl
-      · rcases keyStay_of_frames0 (ks := []) (hF3.back (by docfree_nd)) (by subst ht3; native_decide)
+    · letI : L4YAML.Proofs.StreamContinuation.CanStep t2 := stepOfCheck (by subst ht2; decide +kernel)
+      rcases content_of_frames0 (hF2.back (by docfree_nd)) (by subst ht2; native_decide) h_pre3 h_c3 with hF3 | hr | hl
+      · letI : L4YAML.Proofs.StreamContinuation.CanStep t3 := stepOfCheck (by subst ht3; decide +kernel)
+        rcases keyStay_of_frames0 (ks := []) (hF3.back (by docfree_nd)) (by subst ht3; native_decide)
           h_pre4 (by docfree_nd) h_c4 (by decide)
           (by subst ht4; subst he4; subst ht3; native_decide)
           (by subst he4; subst ht3; native_decide)
           (fun _ => by subst ht3; native_decide)
                     (fun _ hc => h_c4.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre4)) with hK4 | hr
-        · rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
+        · letI : L4YAML.Proofs.StreamContinuation.CanStep t4 := stepOfCheck (by subst ht4; decide +kernel)
+          rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
             (P203.akpi_of (by subst ht4; native_decide)) (P879s.sound_of (by subst ht4; native_decide)) h_pre5 h_c5 (P727h.walk_of h_c5 (by subst he5; subst ht4; native_decide))
             (by subst he5; subst ht4; native_decide)
             (by subst he5; subst ht4; native_decide) (by subst he5; subst ht4; native_decide)
@@ -32010,10 +32077,13 @@ lemma dashAB_open {p1 t1 p2 t2 p3 s3 : ScannerState}
     unfold dashAB2 P214.contS P146.ad
     rw [h]
   have he3 := P205.prepS_eq h_pre3
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed dashABStr) := stepOfCheck (by decide +kernel)
   have hF1 := rootOpen_of_frames0 dashAB_seed (by native_decide) (by native_decide) h_pre1 h_c1 (.inl rfl)
+  letI : L4YAML.Proofs.StreamContinuation.CanStep t1 := stepOfCheck (by subst ht1; decide +kernel)
   rcases keyContent_of_frames0 (hF1.back (fun e _ => docFree_of_noTriple (by native_decide) e)) (by subst ht1; native_decide) h_pre2 (fun e _ => docFree_of_noTriple (by subst ht1; native_decide) e) h_c2 (by decide)
     (by subst ht2; subst he2; subst ht1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
-  · rcases keyColon_of_keyFrames0 hK (by subst ht2; native_decide)
+  · letI : L4YAML.Proofs.StreamContinuation.CanStep t2 := stepOfCheck (by subst ht2; decide +kernel)
+    rcases keyColon_of_keyFrames0 hK (by subst ht2; native_decide)
       (P203.akpi_of (by subst ht2; native_decide)) (P879s.sound_of (by subst ht2; native_decide)) h_pre3 h_c3 (P727h.walk_of h_c3 (by subst he3; subst ht2; native_decide))
       (by subst he3; subst ht2; native_decide)
       (by subst he3; subst ht2; native_decide) (by subst he3; subst ht2; native_decide)
@@ -32083,10 +32153,13 @@ lemma qAB_open {p1 t1 p2 t2 p3 s3 : ScannerState}
     unfold qAB2 P214.contS P146.ad
     rw [h]
   have he3 := P205.prepS_eq h_pre3
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed qABStr) := stepOfCheck (by decide +kernel)
   have hF1 := rootOpen_of_frames0 qAB_seed (by native_decide) (by native_decide) h_pre1 h_c1 (.inr rfl)
+  letI : L4YAML.Proofs.StreamContinuation.CanStep t1 := stepOfCheck (by subst ht1; decide +kernel)
   rcases keyContent_of_frames0 (hF1.back (fun e _ => docFree_of_noTriple (by native_decide) e)) (by subst ht1; native_decide) h_pre2 (fun e _ => docFree_of_noTriple (by subst ht1; native_decide) e) h_c2 (by decide)
     (by subst ht2; subst he2; subst ht1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
-  · rcases keyColon_of_keyFrames0 hK (by subst ht2; native_decide)
+  · letI : L4YAML.Proofs.StreamContinuation.CanStep t2 := stepOfCheck (by subst ht2; decide +kernel)
+    rcases keyColon_of_keyFrames0 hK (by subst ht2; native_decide)
       (P203.akpi_of (by subst ht2; native_decide)) (P879s.sound_of (by subst ht2; native_decide)) h_pre3 h_c3 (P727h.walk_of h_c3 (by subst he3; subst ht2; native_decide))
       (by subst he3; subst ht2; native_decide)
       (by subst he3; subst ht2; native_decide) (by subst he3; subst ht2; native_decide)
@@ -32163,9 +32236,9 @@ def walkD (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.ru
           | .error _ => pure ()
   return (n, cross, bad, m, mbad, endBad)
 def off (i : String) : Option Nat := (skipToContent (ScannerState.mk' i)).toOption.map (·.offset)
-def g1 : Bool := walkP rows == (48808, 3286, 0, 0, 1600, 0)
+def g1 : Bool := walkP rows == (48508, 3277, 0, 0, 1596, 0)
 /-- Off a `%` the step is refuted: the premise `sc.peek? = some '%'` is part of the statement. -/
-def g2 : Bool := walkD rows == (182, 0, 0, 15367, 1123, 0)
+def g2 : Bool := walkD rows == (176, 0, 0, 8044, 1119, 0)
 def g3 : Bool :=
   [("\n---", 1), (" \n...", 2), ("# c\n---", 4), ("\n\n--- a", 2), (" ---", 1), ("#---", 4)].all
     fun (i, k) => off i == some k
@@ -32317,9 +32390,11 @@ lemma dq_open {p1 t1 p2 s2 : ScannerState}
     unfold dq1 P214.contS P146.ad
     rw [h]
   have he2 := P205.prepS_eq h_pre2
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed dqStr) := stepOfCheck (by decide +kernel)
   rcases keyContent_of_frames0 dq_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
-  · rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
+  · letI : L4YAML.Proofs.StreamContinuation.CanStep t1 := stepOfCheck (by subst ht1; decide +kernel)
+    rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
       (P203.akpi_of (by subst ht1; native_decide)) (P879s.sound_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht1; native_decide))
       (by subst he2; subst ht1; native_decide)
       (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
@@ -32382,9 +32457,11 @@ lemma sq_open {p1 t1 p2 s2 : ScannerState}
     unfold sq1 P214.contS P146.ad
     rw [h]
   have he2 := P205.prepS_eq h_pre2
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed sqStr) := stepOfCheck (by decide +kernel)
   rcases keyContent_of_frames0 sq_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
-  · rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
+  · letI : L4YAML.Proofs.StreamContinuation.CanStep t1 := stepOfCheck (by subst ht1; decide +kernel)
+    rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
       (P203.akpi_of (by subst ht1; native_decide)) (P879s.sound_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht1; native_decide))
       (by subst he2; subst ht1; native_decide)
       (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
@@ -32466,11 +32543,11 @@ def walkF (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
       if !P176.spanFree i d sc.offset c then bad := bad + 1
       if !P176.spanFree i 0 sc.offset 0 then bad0 := bad0 + 1
   return (n, bad, bad0, withM)
-def g1 : Bool := walkS [0] rows == (2869, 409, 0, 376, 0, 0, 0)
-def g2 : Bool := walkS [1, 2] rows == (4505, 621, 0, 412, 0, 0, 0)
+def g1 : Bool := walkS [0] rows == (2845, 407, 0, 375, 0, 0, 0)
+def g2 : Bool := walkS [1, 2] rows == (4494, 621, 0, 411, 0, 0, 0)
 /-- F holds from the last marker's end (0 not free) and is refuted from the stream's start (678):
 the base of the span is part of the statement. -/
-def g3 : Bool := walkF rows == (4148, 0, 678, 688)
+def g3 : Bool := walkF rows == (4123, 0, 676, 686)
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
@@ -32676,14 +32753,17 @@ lemma amp_open {p1 t1 p2 t2 p3 s3 : ScannerState}
     unfold amp2 P214.contS P146.ad
     rw [h]
   have he3 := P205.prepS_eq h_pre3
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed ampStr) := stepOfCheck (by decide +kernel)
   rcases keyContent_of_frames0 amp_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
   · have hK1 : TKeyFramesOn true (pendLevels t1) ⟨ampStr.toList, 0⟩ t1 := hK.1
+    letI : L4YAML.Proofs.StreamContinuation.CanStep t1 := stepOfCheck (by subst ht1; decide +kernel)
     rcases keyContentOn_of_props hK1 (by subst ht1; native_decide) h_pre2 h_c2 (by decide)
       (by subst ht2; subst he2; subst ht1; native_decide) (by docfree_nd) with ⟨hK2, -⟩ | hr | hr
     · have hK3 : TKeyFrames0 false ⟨ampStr.toList, 0⟩ t2 :=
         ⟨by rw [show pendLevels t2 = pendLevels t1 from by subst ht2; subst ht1; native_decide]; exact hK2,
           keyLeft_of (by subst ht2; native_decide)⟩
+      letI : L4YAML.Proofs.StreamContinuation.CanStep t2 := stepOfCheck (by subst ht2; decide +kernel)
       rcases keyColon_of_keyFrames0 hK3 (by subst ht2; native_decide)
         (P203.akpi_of (by subst ht2; native_decide)) (P879s.sound_of (by subst ht2; native_decide)) h_pre3 h_c3 (P727h.walk_of h_c3 (by subst he3; subst ht2; native_decide))
         (by subst he3; subst ht2; native_decide)
@@ -32768,14 +32848,17 @@ lemma tag_open {p1 t1 p2 t2 p3 s3 : ScannerState}
     unfold tag2 P214.contS P146.ad
     rw [h]
   have he3 := P205.prepS_eq h_pre3
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed tagStr) := stepOfCheck (by decide +kernel)
   rcases keyContent_of_frames0 tag_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
   · have hK1 : TKeyFramesOn true (pendLevels t1) ⟨tagStr.toList, 0⟩ t1 := hK.1
+    letI : L4YAML.Proofs.StreamContinuation.CanStep t1 := stepOfCheck (by subst ht1; decide +kernel)
     rcases keyContentOn_of_props hK1 (by subst ht1; native_decide) h_pre2 h_c2 (by decide)
       (by subst ht2; subst he2; subst ht1; native_decide) (by docfree_nd) with ⟨hK2, -⟩ | hr | hr
     · have hK3 : TKeyFrames0 false ⟨tagStr.toList, 0⟩ t2 :=
         ⟨by rw [show pendLevels t2 = pendLevels t1 from by subst ht2; subst ht1; native_decide]; exact hK2,
           keyLeft_of (by subst ht2; native_decide)⟩
+      letI : L4YAML.Proofs.StreamContinuation.CanStep t2 := stepOfCheck (by subst ht2; decide +kernel)
       rcases keyColon_of_keyFrames0 hK3 (by subst ht2; native_decide)
         (P203.akpi_of (by subst ht2; native_decide)) (P879s.sound_of (by subst ht2; native_decide)) h_pre3 h_c3 (P727h.walk_of h_c3 (by subst he3; subst ht2; native_decide))
         (by subst he3; subst ht2; native_decide)
@@ -32860,12 +32943,12 @@ def walkN (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat
             if !P177.h0 i m then rbad := rbad + 1
   return (z, mk, nm, bad, rf, rbad)
 /-- H1 fails on 15 of 946 column-0 states (behind a byte-order mark), H2 on 153, both on 5. -/
-def g1 : Bool := walkH rows == (4148, 946, 15, 153, 5)
+def g1 : Bool := walkH rows == (4123, 946, 15, 153, 5)
 /-- R on 13700 pairs of reached states of one document: 0 not free. -/
-def g2 : Bool := walkP 0 rows == (13682, 0)
+def g2 : Bool := walkP 0 rows == (13616, 0)
 /-- H2 holds where the step returns a state and emits no marker (0 of 710); 2 refused steps fail it. -/
-def g3 : Bool := walkN [0] rows == (946, 157, 710, 0, 79, 2)
-def g4 : Bool := walkN [1, 2] rows == (782, 273, 362, 0, 147, 29)
+def g3 : Bool := walkN [0] rows == (946, 157, 697, 0, 92, 2)
+def g4 : Bool := walkN [1, 2] rows == (779, 272, 360, 0, 147, 29)
 /-- Control for R: without H2 the restricted span is not free (a marker behind a byte-order mark,
 and a mid-line `---` read at column 0). -/
 def g5 : Bool :=
@@ -32904,7 +32987,7 @@ lemma empty_out : TFlowContent 3 .flowOut k0 k2 [] :=
 /-- `[]: b`: the closed `[]` is the implicit key, no events; the residue side is refuted on the span. -/
 lemma empty_key : TImplicitKey k0 k2 [] := by
   rcases flowKey_of_closed empty_out with h | h | h
-  · exact h _ (.nil _)
+  · exact h _ (.nil _) (fun _ => by unfold ImplicitKeySpan; decide)
   · obtain ⟨pre, hsp, ch, hmem, hbr⟩ := h
     have : pre = ['[', ']'] := by
       have hsp' : "[]: b".toList = pre ++ ": b".toList := hsp
@@ -32919,7 +33002,7 @@ lemma empty_key : TImplicitKey k0 k2 [] := by
 
 open L4YAML.Proofs.FlowKeyLift in
 /-- The node form of the same: `[]` as a `[161]` node. -/
-lemma empty_keyNode : (∀ sp_ind, GStar SSWhite k2 sp_ind → TImplicitKey k0 sp_ind []) ∨ SepResidue k0 k2 :=
+lemma empty_keyNode : (∀ sp_ind, GStar SSWhite k2 sp_ind → (L4YAML.Proofs.StreamAccum.ImplicitKeyHead k0 k2 → ImplicitKeySpan k0 sp_ind) → TImplicitKey k0 sp_ind []) ∨ SepResidue k0 k2 :=
   flowKey_of_closedNode (.content _ _ _ _ _ empty_out)
 
 /-- `[[]]` read as ordinary flow content: the outer `[161]` at `.flowOut`, its entry `[]` at `.flowIn`. -/
@@ -33033,9 +33116,11 @@ lemma only_open {p1 t1 p2 s2 : ScannerState}
     unfold only1 P214.contS P146.ad
     rw [h]
   have he2 := P205.prepS_eq h_pre2
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed onlyStr) := stepOfCheck (by decide +kernel)
   rcases keyContent_of_frames0 only_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
   · have hK1 : TKeyFrames0 true ⟨onlyStr.toList, 0⟩ t1 := hK
+    letI : L4YAML.Proofs.StreamContinuation.CanStep t1 := stepOfCheck (by subst ht1; decide +kernel)
     rcases keyColon_of_keyFrames0 hK1 (by subst ht1; native_decide)
       (P203.akpi_of (by subst ht1; native_decide)) (P879s.sound_of (by subst ht1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht1; native_decide))
       (by subst he2; subst ht1; native_decide)
@@ -33131,11 +33216,11 @@ def walkP (d : Nat) (rows : List String) : Nat × Nat := Id.run do
               e := P176.advN 1 e
           | .error _ => pure ()
   return (n, bad)
-def g1 : Bool := walkS [0] P234.rows == (3245, 0, 0, 376, 0, 0, 2869, 0)
-def g2 : Bool := walkS [1, 2] P234.rows == (4917, 0, 0, 412, 0, 0, 4505, 0)
-def g3 : Bool := walkP 0 P234.rows == (321130, 0)
+def g1 : Bool := walkS [0] P234.rows == (3220, 0, 0, 375, 0, 0, 2845, 0)
+def g2 : Bool := walkS [1, 2] P234.rows == (4905, 0, 0, 411, 0, 0, 4494, 0)
+def g3 : Bool := walkP 0 P234.rows == (319077, 0)
 /-- Control: the prefix form is the landing's; one character further it is refuted. -/
-def g4 : Bool := walkP 1 P234.rows == (334928, 19857)
+def g4 : Bool := walkP 1 P234.rows == (332834, 19808)
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
@@ -33211,12 +33296,12 @@ def walkE (rows : List String) : Nat × Nat := Id.run do
       | _ => pure ()
     | none => pure ()
   return (n, bad)
-def g1 : Bool := walkB [0] P234.rows == (2869, 0, 376, 0)
-def g2 : Bool := walkB [1, 2] P234.rows == (4505, 0, 412, 0)
+def g1 : Bool := walkB [0] P234.rows == (2845, 0, 375, 0)
+def g2 : Bool := walkB [1, 2] P234.rows == (4494, 0, 411, 0)
 /-- The fifth component is the control: column 0 without a line start, behind a byte-order mark. -/
-def g3 : Bool := walkC [0] P234.rows == (4148, 931, 0, 946, 15, 3245, 1290, 0)
-def g4 : Bool := walkC [1, 2] P234.rows == (8296, 782, 0, 782, 0, 4917, 728, 0)
-def g5 : Bool := walkE P234.rows == (736, 0)
+def g3 : Bool := walkC [0] P234.rows == (4123, 931, 0, 946, 15, 3220, 1274, 0)
+def g4 : Bool := walkC [1, 2] P234.rows == (8246, 779, 0, 779, 0, 4905, 725, 0)
+def g5 : Bool := walkE P234.rows == (724, 0)
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
@@ -33262,8 +33347,8 @@ def walk (js : List Nat) (rows : List String) :
         | _ => pure ()
   return (n, ls, bad, z, conv, pn, pls, pbad)
 /-- The fifth component is the control. -/
-def g1 : Bool := walk [0] P234.rows == (4148, 43, 0, 946, 15, 3410, 528, 0)
-def g2 : Bool := walk [1, 2] P234.rows == (8296, 778, 0, 782, 0, 6037, 865, 0)
+def g1 : Bool := walk [0] P234.rows == (4123, 43, 0, 946, 15, 3397, 525, 0)
+def g2 : Bool := walk [1, 2] P234.rows == (8246, 775, 0, 779, 0, 6025, 862, 0)
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
@@ -33330,8 +33415,8 @@ def walk (js : List Nat) (rows : List String) :
             | _ => pure ()
   return (n, z, conv, convC, mis, misC, mk, mkBad)
 /-- The fourth and sixth components are the controls. -/
-def g1 : Bool := walk [0] P234.rows == (4148, 946, 0, 15, 0, 10, 376, 0)
-def g2 : Bool := walk [1, 2] P234.rows == (8296, 782, 0, 0, 0, 0, 0, 0)
+def g1 : Bool := walk [0] P234.rows == (4123, 946, 0, 15, 0, 10, 375, 0)
+def g2 : Bool := walk [1, 2] P234.rows == (8246, 779, 0, 0, 0, 0, 0, 0)
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
@@ -33380,8 +33465,8 @@ def walk (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat 
           | _ => pure ()
   return (n, bad, btw, pn, pbad, pbtw)
 /-- The first control is the 1 / 2 character advance: a plain `advance` over the `\n` of a `\r\n` counts twice. -/
-def g1 : Bool := walk [0] rows == (4224, 0, 0, 3470, 0, 0)
-def g2 : Bool := walk [1, 2] rows == (8448, 14, 21, 0, 0, 0)
+def g1 : Bool := walk [0] rows == (4199, 0, 0, 3457, 0, 0)
+def g2 : Bool := walk [1, 2] rows == (8398, 14, 21, 0, 0, 0)
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
 /-- The count on a `\r\n`: the pair is one break, a lone `\r` or `\n` one each. -/
@@ -33436,8 +33521,8 @@ def bom (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run 
         | _ => pure ()
   return (r, n, at0, b1, bad, raw)
 /-- The last component is the control: no marker step keeps its base. -/
-def g1 : Bool := walk [0] P234.rows == (3245, 376, 0, 0, 0)
-def g2 : Bool := walk [1, 2] P234.rows == (4917, 412, 0, 0, 0)
+def g1 : Bool := walk [0] P234.rows == (3220, 375, 0, 0, 0)
+def g2 : Bool := walk [1, 2] P234.rows == (4905, 411, 0, 0, 0)
 /-- The last component is the control: `ScannerState.mk'` stands at the mark on all 15 rows. -/
 def g3 : Bool := bom P234.rows == (15, 47, 0, 15, 0, 15)
 
@@ -33500,9 +33585,9 @@ def behind (rows : List String) : Nat × Nat := Id.run do
       | none => bad := bad + 1000000
   return (n, bad)
 /-- The last component is the control: no marker's dispatch keeps the base. -/
-def g1 : Bool := walk [0] P234.rows == (3245, 0, 2869, 0, 376, 0)
-def g2 : Bool := walk [1, 2] P234.rows == (4917, 0, 4505, 0, 412, 0)
-def g3 : Bool := behind P234.rows == (4148, 0)
+def g1 : Bool := walk [0] P234.rows == (3220, 0, 2845, 0, 375, 0)
+def g2 : Bool := walk [1, 2] P234.rows == (4905, 0, 4494, 0, 411, 0)
+def g3 : Bool := behind P234.rows == (4123, 0)
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
 example : g3 = true := by native_decide
@@ -33563,8 +33648,8 @@ def walk (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat 
         | _, _ => pure ()
   return (n, pairs, bad, land, mk, mkBad)
 /-- The last component is the control: every marker's step has an end it does not carry back. -/
-def g1 : Bool := walk [0] P234.rows == (2869, 16295, 0, 0, 376, 376)
-def g2 : Bool := walk [1, 2] P234.rows == (4505, 19782, 0, 0, 412, 412)
+def g1 : Bool := walk [0] P234.rows == (2845, 16250, 0, 0, 375, 375)
+def g2 : Bool := walk [1, 2] P234.rows == (4494, 19766, 0, 0, 411, 411)
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
 /-- The transport, as the library states it. -/
@@ -33691,7 +33776,7 @@ lemma empty_close {p1 s1 s2 : ScannerState}
       lineCol_of ([]) (by native_decide) (by native_decide)⟩
   rcases flowKeyOpen_of_entry empty_stream hD.2.1 hD.2.2 h_ok1 (by native_decide)
     (by subst hs1; native_decide) h_pre1 hcp (by subst he1; native_decide) (by subst he1; native_decide)
-    (by subst he1; native_decide) empty_route with hF | hd
+    (by subst he1; native_decide) (by subst he1; native_decide) empty_route with hF | hd
   · exact keyFrames_of_flowClosed
       ((flow_fold_step e0 s1 s2 h_ok2 (by subst hs1; native_decide) hF).2 (by subst hs2; subst hs1; native_decide))
       (by subst hs2; subst hs1; native_decide) (by subst hs2; subst hs1; native_decide)
@@ -33853,6 +33938,7 @@ lemma fa_open {p1 s1 s2 s3 pc sc' : ScannerState}
         ((levelsOf_flow_step h_ok2 (by subst hs1; native_decide) (by subst hs2; subst hs1; native_decide)).trans
         (by subst hs1; native_decide)))
       have hK0 : TKeyFrames0 false fa0 s3 := ⟨by rw [show pendLevels s3 = pendLevels (scanSeed faStr) from by subst hs3; subst hs2; subst hs1; native_decide]; exact hK, keyLeft_of (by subst hs3; subst hs2; subst hs1; native_decide)⟩
+      letI : L4YAML.Proofs.StreamContinuation.CanStep s3 := stepOfCheck (by subst hs3; subst hs2; subst hs1; decide +kernel)
       rcases keyColon_of_keyFrames0 hK0 (by subst hs3; subst hs2; subst hs1; native_decide)
         (P203.akpi_of (by subst hs3; subst hs2; subst hs1; native_decide)) (P879s.sound_of (by subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc (P727h.walk_of h_cc (by subst hec; subst hs3; subst hs2; subst hs1; native_decide))
         (by subst hec; subst hs3; subst hs2; subst hs1; native_decide)
@@ -33913,6 +33999,7 @@ lemma fm_open {p1 s1 s2 s3 s4 s5 pc sc' : ScannerState}
         ((levelsOf_flow_step h_ok2 (by subst hs1; native_decide) (by subst hs2; subst hs1; native_decide)).trans
         (by subst hs1; native_decide)))))
       have hK0 : TKeyFrames0 false fm0 s5 := ⟨by rw [show pendLevels s5 = pendLevels (scanSeed fmStr) from by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide]; exact hK, keyLeft_of (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)⟩
+      letI : L4YAML.Proofs.StreamContinuation.CanStep s5 := stepOfCheck (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; decide +kernel)
       rcases keyColon_of_keyFrames0 hK0 (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
         (P203.akpi_of (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) (P879s.sound_of (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc (P727h.walk_of h_cc (by subst hec; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide))
         (by subst hec; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
@@ -33972,7 +34059,9 @@ lemma fd_open {p0 p1 s1 s2 s3 s4 pc sc' : ScannerState}
   have hs4 := P239.stepS_eq h_ok4
   have hec := P205.prepS_eq h_prec
   have hD := (scanSeed_depth0 fdStr).2
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed fdStr) := stepOfCheck (by decide +kernel)
   have hT1 := rootOpen_of_frames0 fd_seed (by native_decide) (by native_decide) h_pre0 h_c0 (.inl rfl)
+  letI : L4YAML.Proofs.StreamContinuation.CanFinish s1 := finishOfCheck (by subst hs1; decide +kernel)
   have hSD1 := SDepth0.step h_ok1 (by native_decide) (by subst hs1; native_decide) hD.2.2 hD.2.1
   have hB1 := ScanBundle.step h_ok1 hD.2.2
   have he1 := P205.prepS_eq h_pre1
@@ -33997,6 +34086,7 @@ lemma fd_open {p0 p1 s1 s2 s3 s4 pc sc' : ScannerState}
         ((levelsOf_flow_step h_ok3 (by subst hs2; subst hs1; native_decide) (by subst hs3; subst hs2; subst hs1; native_decide)).trans
         (by subst hs2; subst hs1; native_decide)))
       have hK0 : TKeyFrames0 false fd0 s4 := ⟨by rw [show pendLevels s4 = pendLevels s1 from by subst hs4; subst hs3; subst hs2; subst hs1; native_decide]; exact hK, keyLeft_of (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)⟩
+      letI : L4YAML.Proofs.StreamContinuation.CanStep s4 := stepOfCheck (by subst hs4; subst hs3; subst hs2; subst hs1; decide +kernel)
       rcases keyColon_of_keyFrames0 hK0 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
         (P203.akpi_of (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) (P879s.sound_of (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc (P727h.walk_of h_cc (by subst hec; subst hs4; subst hs3; subst hs2; subst hs1; native_decide))
         (by subst hec; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
@@ -34079,13 +34169,19 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
   have hec := P205.prepS_eq h_prec
   have hD := (scanSeed_depth0 fsStr).2
   have hB1 := ScanBundle.step h_ok1 hD.2.2
+  letI : L4YAML.Proofs.StreamContinuation.CanFinish s1 := finishOfCheck (by subst hs1; decide +kernel)
   have hSD1 := SDepth0.step h_ok1 (by native_decide) (by subst hs1; native_decide) hD.2.2 hD.2.1
   have hB2 := ScanBundle.step h_ok2 hB1
+  letI : L4YAML.Proofs.StreamContinuation.CanFinish s2 := finishOfCheck (by subst hs2; subst hs1; decide +kernel)
   have hSD2 := SDepth0.step h_ok2 (by subst hs1; native_decide) (by subst hs2; subst hs1; native_decide) hB1 hSD1
   have hB3 := ScanBundle.step h_ok3 hB2
+  letI : L4YAML.Proofs.StreamContinuation.CanFinish s3 := finishOfCheck (by subst hs3; subst hs2; subst hs1; decide +kernel)
   have hSD3 := SDepth0.step h_ok3 (by subst hs2; subst hs1; native_decide) (by subst hs3; subst hs2; subst hs1; native_decide) hB2 hSD2
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed fsStr) := stepOfCheck (by decide +kernel)
   rcases keyContent_of_frames0 fs_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst hs1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
+  letI : L4YAML.Proofs.StreamContinuation.CanStep s1 := ⟨_, h_ok2⟩
+  letI : L4YAML.Proofs.StreamContinuation.CanStep s2 := ⟨_, h_ok3⟩
   · rcases keyColon_of_keyFrames0 hK (by subst hs1; native_decide)
       (P203.akpi_of (by subst hs1; native_decide)) (P879s.sound_of (by subst hs1; native_decide)) h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst hs1; native_decide))
       (by subst he2; subst hs1; native_decide)
@@ -34108,6 +34204,7 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
               have : (P205.prepS (P239.stepS (P239.stepS (P239.stepS (P239.stepS (P239.stepS (P239.stepS (scanSeed fsStr)))))))).explicitKeyLine = none := by native_decide
               rw [this] at h; cases h)))
           · have hK0 : TKeyStay0 false fs0 s6 := ⟨[], hK6, .inl (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)⟩
+            letI : L4YAML.Proofs.StreamContinuation.CanStep s6 := stepOfCheck (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; decide +kernel)
             rcases keyColon_of_keyStay0 hK0 (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
               (P203.akpi_of (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) (P879s.sound_of (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc (P727h.walk_of h_cc (by subst hec; subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide))
               (by subst hec; subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
@@ -34200,7 +34297,7 @@ def landPeek (i : String) : List Bool := (P239.states i).filterMap fun s =>
   | _ => none
 -- Refutable: on every preprocess landing of the corpus the returned character is the peek.
 #guard rows.all fun i => (landPeek i).all id
-#guard (rows.map fun i => (landPeek i).length).sum == 3470
+#guard (rows.map fun i => (landPeek i).length).sum == 3457
 end P244
 
 namespace P248
@@ -34268,8 +34365,8 @@ def tally (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat :
     (bs.filter fun b => b.2.2.1).length, (bs.filter fun b => !b.2.2.2.1).length,
     (bs.filter fun b => b.2.2.2.2.2).length, (bs.filter fun b => b.2.2.2.2.2 && !b.2.2.2.2.1).length)
 -- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
-#guard steps P244.rows == (3303, 357, 320, 2626, 0, 337)
-#guard tally (P244.rows ++ P244.crossed) == (269, 0, 0, 6, 0, 8, 0)
+#guard steps P244.rows == (3278, 357, 318, 2603, 0, 337)
+#guard tally (P244.rows ++ P244.crossed) == (267, 0, 0, 6, 0, 8, 0)
 -- The crossed collections restore the open's key and are not confirmed at a `:`.
 #guard (P244.crossed.flatMap bases).all fun b => b.1 == 0 && b.2.1 && !b.2.2.2.2.1 && !b.2.2.2.2.2
 #guard (P244.crossed.flatMap bases).length == P244.crossed.length
@@ -34294,7 +34391,7 @@ def closes (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.r
             | _ => pure ()
         | _ => pure ()
   return (n, b1, b0, l, back, fwd)
-#guard closes (P244.rows ++ P244.crossed) == (269, 0, 0, 36, 0, 22)
+#guard closes (P244.rows ++ P244.crossed) == (267, 0, 0, 36, 0, 22)
 end P248
 
 namespace P249
@@ -34319,7 +34416,7 @@ def landings (rows : List String) : Nat × Nat × Nat × Nat × Nat := Id.run do
           else if p.simpleKey.pos.line != p.line then ctl := ctl + 1
       | _ => pure ()
   return (n, np, nc, nl, ctl)
-#guard landings (P244.rows ++ P244.crossed) == (1874, 0, 0, 0, 10)
+#guard landings (P244.rows ++ P244.crossed) == (1871, 0, 0, 0, 10)
 /-- Base opens: (opens, key possible, of those: off the cursor's column, off the cursor's line). -/
 def opens (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
   let mut n := 0; let mut po := 0; let mut nc := 0; let mut nl := 0
@@ -34452,6 +34549,7 @@ example (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
 /-- The adapter's block field hands the frames on from a content step right of the top level off no
 residue: `FramesGap.block`'s own answer is not consulted (`K` alone is). -/
 example {K BF : ScannerState → Prop} {input : String} (g : FramesGap K BF input) {sc s' : ScannerState}
+    [L4YAML.Proofs.StreamContinuation.CanFinish s']
     (h : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0) (h0' : s'.flowLevel = 0)
     (hD : Depth0 ⟨input.toList, 0⟩ sc) (hT : TFrames0 ⟨input.toList, 0⟩ sc) (hK : K sc) :
     TFrames0 ⟨input.toList, 0⟩ s' ∧ K s' := (g.gap.block sc s' h h0 h0' ⟨hD, hT, hK⟩).2
@@ -34486,15 +34584,15 @@ def sides (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat �
   return (n, m, mr, c, cl, i, il, k, d)
 
 def corpus := sides (P113.allRows ++ P118.extraRows ++ P135.extraRows)
--- 1,260 block steps: 212 markers (58 behind a pending run), 666 content (13 at or left of the top
--- level), 147 `-` / `?` (26 at or left), 171 `:`, 64 directives
+-- 1,260 block steps: 211 markers (57 behind a pending run), 666 content (13 at or left of the top
+-- level), 147 `-` / `?` (26 at or left), 171 `:`, 63 directives
 -- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
-#guard corpus == (1258, 212, 58, 664, 13, 147, 26, 171, 64)
-def g1 : Bool := corpus.1 == 1258 && corpus.2.1 + corpus.2.2.2.1 + corpus.2.2.2.2.2.1 +
-  corpus.2.2.2.2.2.2.2.1 + corpus.2.2.2.2.2.2.2.2 == 1258
-/-- The producers the adapter calls stand before 926 steps; 332 are on a side `FramesGap.block` owes. -/
-def g2 : Bool := (212 - 58) + (664 - 13) + (147 - 26) == 926 && 58 + 13 + 26 + 171 + 64 == 332 &&
-  corpus == (1258, 212, 58, 664, 13, 147, 26, 171, 64)
+#guard corpus == (1244, 211, 57, 652, 13, 147, 26, 171, 63)
+def g1 : Bool := corpus.1 == 1244 && corpus.2.1 + corpus.2.2.2.1 + corpus.2.2.2.2.2.1 +
+  corpus.2.2.2.2.2.2.2.1 + corpus.2.2.2.2.2.2.2.2 == 1244
+/-- The producers the adapter calls stand before 914 steps; 330 are on a side `FramesGap.block` owes. -/
+def g2 : Bool := (211 - 57) + (652 - 13) + (147 - 26) == 914 && 57 + 13 + 26 + 171 + 63 == 330 &&
+  corpus == (1244, 211, 57, 652, 13, 147, 26, 171, 63)
 end P251
 namespace P252
 open L4YAML L4YAML.Scanner L4YAML.Surface
@@ -34527,8 +34625,8 @@ def flows (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.ru
 def corpus := flows (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- 247 base opens, 37 over an open level, none behind a pop; 247 base closes, none at column 0 with no
 -- key allowed, none on another stack than its open left
-#guard corpus == (246, 37, 0, 246, 0, 0)
-def g1 : Bool := corpus.1 == 246 && corpus.2.2.2.1 == 246 && corpus.2.1 == 37
+#guard corpus == (244, 37, 0, 244, 0, 0)
+def g1 : Bool := corpus.1 == 244 && corpus.2.2.2.1 == 244 && corpus.2.1 == 37
 def g2 : Bool := corpus.2.2.1 == 0 && corpus.2.2.2.2 == (0, 0)
 
 /-- **`- [a]`: the frames behind the base close** (the `- [a]` of `- [a]: b`): `rootOpen_of_frames0` (the
@@ -34549,7 +34647,9 @@ lemma fd_close {p0 p1 s1 s2 s3 s4 : ScannerState}
   have hs3 := P239.stepS_eq h_ok3
   have hs4 := P239.stepS_eq h_ok4
   have hD := (scanSeed_depth0 P242.fdStr).2
+  letI : L4YAML.Proofs.StreamContinuation.CanStep (scanSeed P242.fdStr) := stepOfCheck (by decide +kernel)
   have hT1 := rootOpen_of_frames0 P242.fd_seed (by native_decide) (by native_decide) h_pre0 h_c0 (.inl rfl)
+  letI : L4YAML.Proofs.StreamContinuation.CanFinish s1 := finishOfCheck (by subst hs1; decide +kernel)
   have hSD1 := SDepth0.step h_ok1 (by native_decide) (by subst hs1; native_decide) hD.2.2 hD.2.1
   have hB1 := ScanBundle.step h_ok1 hD.2.2
   rcases flowOpen_of_frames0 (hT1.back (by docfree_nd)) hSD1 hB1 h_ok2 (by subst hs1; native_decide)
