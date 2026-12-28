@@ -1,0 +1,72 @@
+name: Event axis qualification
+on:
+  push:
+    branches: [qualification/event-axis-0892228]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify revision and toolchain
+        run: |
+          set -euxo pipefail
+          git rev-parse HEAD HEAD^
+          test "$(git rev-parse HEAD^)" = 089222862fecaeb6f2173024da6955469a5bb4b9
+          test "$(git -C yaml-test-suite rev-parse HEAD)" = 478062b90533880678b1c9243891957c0f2a1b2b
+          lean --version
+          lake --version
+      - name: Build exact upstream CI target set
+        run: |
+          set -o pipefail
+          lake -d suite build L4YAML/L4YAML \
+            suiterunner L4YAML/tryparse L4YAML/tryroundtrip L4YAML/trydump \
+            tests demo explicitkeytests flowtests \
+            validationtests dumproundtrip rawparsetests \
+            specexamples schemadump derivingconsumer scannertests scannerspecexamples \
+            adversarialtests mutationtests propertytests productioncoverage \
+            limittests \
+            flowregressioncheck errorstagediag scalarstagediag \
+            L4YAML/l4yaml-fmt aligntest traceenum \
+            Tests.Guards Tests.Reflections eventscore \
+            L4YAML/l4yaml-event L4YAML/l4yaml-json \
+            L4YAML/l4yaml-event-ix L4YAML/l4yaml-json-ix \
+            2>&1 | tee "$RUNNER_TEMP/lake-build.log"
+      - name: Gate both event readers
+        run: |
+          suite/.lake/build/bin/eventscore --suite yaml-test-suite --gate
+          suite/.lake/build/bin/eventscore --suite yaml-test-suite --indexed --gate
+      - name: Kernel-check serialization proofs
+        run: lake -d suite run check-serialization-proofs
+      - name: Run Lean test suites
+        run: |
+          mkdir -p docs/reports
+          lake -d suite run run-all-tests -- "$(realpath docs/reports)"
+      - name: Check keyword discipline
+        if: success() || failure()
+        run: lake -d suite run check-theorem-keyword
+      - name: Check reflection index
+        if: success() || failure()
+        run: lake -d suite run check-reflection-index
+      - name: Check import closure
+        if: success() || failure()
+        run: lake -d suite run check-import-closure
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: event-axis-qualification
+          path: |
+            ${{ runner.temp }}/lake-build.log
+            docs/reports/
+          if-no-files-found: warn
