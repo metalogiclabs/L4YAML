@@ -1,0 +1,112 @@
+name: Marked raw agreement qualification
+on:
+  push:
+    branches: [qualification/marked-raw-agreement-27a4f1d]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 20
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify revision and toolchain
+        run: |
+          set -euxo pipefail
+          git rev-parse HEAD HEAD^ HEAD^^
+          test "$(git rev-parse HEAD^)" = b8848c650d23341c30e62a87dae215fb0d842c89
+          test "$(git rev-parse HEAD^^)" = 27a4f1d08a76bf78a8c3f0aec951b75f4deadbf5
+          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/marked-raw-qualification.yml
+          test "$(git hash-object Blueprint/04-capstones.md)" = 5d9a1a06d7a3739458aff92c09822983876b859f
+          test "$(git hash-object L4YAML/Capstones.lean)" = 940b3666bb8a5440a0ff6bd630d12f288fa0bbbc
+          test "$(git hash-object L4YAML/Proofs/Output/EventPipelineAgreement.lean)" = 88edbcd404d693347821219c1d1c0146cf061ab6
+          test "$(git hash-object Tests/AdversarialInstantiation.lean)" = d025d61c0599a4f72aa671dacc2eed6ba0a3a1bf
+          test "$(git hash-object Tests/AdversarialInstantiation/MarkedStreamAgreement.lean)" = a9c4a8e56e226fcd9c4dfe435e01e08a18f22656
+          test "$(git hash-object scripts/capstones.txt)" = 3b7e05389707c06808a7cc6ff6224e8c93e7b1df
+          git diff --exit-code HEAD^^ HEAD^ -- L4YAML/Output/Events.lean L4YAML/Output/Json.lean
+          test "$(git -C yaml-test-suite rev-parse HEAD)" = 478062b90533880678b1c9243891957c0f2a1b2b
+          lean --version
+          lake --version
+      - name: Build exact upstream CI target set and proof guards
+        run: |
+          set -euo pipefail
+          lake -d suite build L4YAML/L4YAML \
+            suiterunner L4YAML/tryparse L4YAML/tryroundtrip L4YAML/trydump \
+            tests demo explicitkeytests flowtests \
+            validationtests dumproundtrip rawparsetests \
+            specexamples schemadump derivingconsumer scannertests scannerspecexamples \
+            adversarialtests mutationtests propertytests productioncoverage \
+            limittests \
+            flowregressioncheck errorstagediag scalarstagediag \
+            L4YAML/l4yaml-fmt aligntest traceenum \
+            Tests.Guards Tests.Reflections \
+            L4YAML/l4yaml-event L4YAML/l4yaml-json \
+            L4YAML/l4yaml-event-ix L4YAML/l4yaml-json-ix \
+            2>&1 | tee "$RUNNER_TEMP/lake-build.log"
+          JOBS=$(grep -oE '\([0-9]+ jobs\)' "$RUNNER_TEMP/lake-build.log" | tail -1 | grep -oE '[0-9]+')
+          echo "BUILD_JOBS_TOTAL=$JOBS" >> "$GITHUB_ENV"
+          echo "BUILD_JOBS_PASSED=$JOBS" >> "$GITHUB_ENV"
+      - name: Check marked-raw capstone and axiom profile
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/MarkedRawCheck.lean" <<'EOF'
+          import L4YAML
+          open L4YAML.Events.EventPipelineAgreement
+          #check marked_raw_agreement
+          #print axioms marked_raw_agreement
+          EOF
+          lake env lean "$RUNNER_TEMP/MarkedRawCheck.lean" 2>&1 | tee "$RUNNER_TEMP/marked-raw-check.log"
+          lake -d suite build Tests.AdversarialInstantiation.MarkedStreamAgreement 2>&1 | tee "$RUNNER_TEMP/marked-raw-probe.log"
+      - name: Kernel-check serialization proofs
+        run: |
+          set -o pipefail
+          lake -d suite run check-serialization-proofs 2>&1 | tee "$RUNNER_TEMP/serialization-check.log"
+      - name: Run all Lean test suites
+        run: |
+          set -euo pipefail
+          mkdir -p docs/reports
+          lake -d suite run run-all-tests -- "$(realpath docs/reports)" 2>&1 | tee "$RUNNER_TEMP/lean-suites.log"
+      - name: Collect kernel-accurate axiom and sorry counts
+        run: |
+          set -euo pipefail
+          lake -d suite run test-reports -- "$(realpath docs/reports)"
+          lake -d suite exe collect-stats --emit-lean 2>&1 | tee "$RUNNER_TEMP/collect-stats.log"
+          test -f docs/reports/stats.json
+      - name: Check theorem keyword
+        run: |
+          set -o pipefail
+          lake -d suite run check-theorem-keyword 2>&1 | tee "$RUNNER_TEMP/keyword.log"
+      - name: Check import and reflection closure
+        run: |
+          set -euo pipefail
+          lake -d suite run check-import-closure 2>&1 | tee "$RUNNER_TEMP/import-closure.log"
+          lake -d suite run check-reflection-index 2>&1 | tee "$RUNNER_TEMP/reflection-index.log"
+      - name: Check remaining proof hygiene and census
+        run: |
+          set -euo pipefail
+          lake -d suite run check-doc-graphs
+          lake -d suite run check-closure-log
+          lake -d suite build scripts-check-ledger
+          lake -d suite run check-scripts-lean
+          lake -d suite run check-pack-births
+          lake -d suite run dead-census -- --check
+          lake -d suite run census-dashboard -- --check --html "$(realpath docs/reports)/census-dashboard.html"
+          lake -d suite run check-hygiene -- "$(realpath docs/reports)/stats.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: marked-raw-agreement-qualification
+          path: |
+            ${{ runner.temp }}/*.log
+            docs/reports/
+          if-no-files-found: warn
