@@ -53277,8 +53277,8 @@ def tally (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
         if ok && pr && !checkTokenGrammar ts then t.2.2.2 + 1 else t.2.2.2)
   return t
 def g3 : Bool := [tally P264.parserProbes, tally P260.probes, tally P260.corpus] ==
-  [(24, 17, 0, 0), (121, 113, 0, 0), (625, 598, 0, 0)]
-def g4 : Bool := [tally P164.allWords, tally P260.gridRows] == [(6603, 6577, 0, 0), (6038, 6036, 0, 0)]  -- item 854: -9 words, an alias behind a property across a break; item 817: +7 words, a column-0 marker behind an indented collection; item 826: +2, a `:` on the empty key behind a `?`
+  [(24, 17, 0, 0), (114, 108, 0, 0), (615, 596, 0, 0)]
+def g4 : Bool := [tally P164.allWords, tally P260.gridRows] == [(6603, 6577, 0, 0), (5973, 5973, 0, 0)]  -- item 854: -9 words, an alias behind a property across a break; item 817: +7 words, a column-0 marker behind an indented collection; item 826: +2, a `:` on the empty key behind a `?`
 /-- the statement applies to any token array under its four premises -/
 example (ts : Toks) (docs : Array YamlDocument) (hP : L4YAML.Proofs.StreamShape.PropsShaped ts)
     (hD : L4YAML.Proofs.Serialization.ParseCheckFrom.DirectivesClosed ts) (hB : L4YAML.Proofs.StreamShape.BlocksClosed ts)
@@ -56265,11 +56265,11 @@ def g4 : Bool := ((P887.adjacency ++ P887.secondValue).filter fun i => (i.drop 1
   let o := (P868.states i).map (flowExplicitOpen i)
   o.any id && (((o.dropWhile (!·)).dropWhile id).all (!·))
 /-- item 889's `%TAG` forms (the neighbours and the two refused members of `TagPrefixCommentRefused`, a file item 890 removed): behind each
-directive that scans the park is `.directive`; the five the scanner refuses stop at the seed, never parked so -/
+directive that scans the park is `.directive`; the six the scanner refuses stop at the seed, never parked so -/
 def tags : List String := ["%TAG ! a #%\n---", "%TAG ! a # a\n---", "%TAG !\n---", "%TAG ! #a\n---", "%TAG ! #%41\n---",
   "%TAG ! %\n---", "%TAG ! a b\n---", "%TAG ! #% a\n---", "%TAG ! #%\n---", "%TAG ! # a\n---"]
 def g5 : Bool := (tags.map fun i => (P868.states i).map fun s => parkOf s == .directive) ==
-  [[false, true, false], [false, true, false], [false, true, false], [false, true, false], [false, true, false],
+  [[false, true, false], [false, true, false], [false], [false, true, false], [false, true, false],
    [false], [false], [false], [false], [false]]
 end P888
 
@@ -56624,7 +56624,7 @@ def gC : Bool := (List.range 4).all fun k => (at' k).all fun (i, _, s') => (rewi
   (P868.states i).any (·.offset == s₀.offset) || (k != 1 && ((i.toList.head? == some '\uFEFF' && s₀.offset == 0) ||
     (s₀.col == 0 && (charBefore i s₀.offset).any fun c => c == '\n' || c == '\r')))
 /-- 626 inputs, 3515 steps; no content step stands behind anything else -/
-def counts : Bool := (rows.length, steps.length, (at' 4).length) == (626, 3515, 0)
+def counts : Bool := (rows.length, steps.length, (at' 4).length) == (626, 3513, 0)
 /-- anchor, alias, tag, block scalar, double quoted, single quoted, plain × property, indicator, stream start, finished node -/
 def g1 : Bool := table == [[8, 109, 31, 6, 0], [0, 15, 0, 0, 0], [42, 50, 9, 3, 0], [2, 14, 2, 0, 0], [2, 54, 3, 2, 0], [2, 23, 3, 2, 0],
   [126, 778, 129, 50, 0]]
@@ -56673,7 +56673,7 @@ def members : List String := [
   "", "\n", "\r\n", "\uFEFF", "\uFEFF\n#c\n", "#c", "#c\n#d\n", "\n\n", " \n\t\n#c", "a", "\n\n#c\na", " a",
   "%YAML 1.2\n---", "%YAML 1.2\n---\na", "%YAML 1.2 #c\n---\na", "%YAML 1.2\n#c\n\n---\na", "\uFEFF%YAML 1.2\n---\na", "#c\n\n%YAML 1.2\n---\na",
   "%YAML 1.2\r\n---\r\na\r\n", "%YAML 1.2\r---\ra", "%YAML 1.2\n---\na\n...\n%YAML 1.2\n---\nb", "%YAML 1.2\n%YAMLX 1\n---\na",
-  "%TAG ! a\n---", "%TAG ! a\n%YAML 1.2\n%FOO\n--- b", "%TAG !e! tag:e,2000:\n--- !e!a b", "%TAG !\n---", "%TAG ! \n---", "%TAG !  #c\n---",
+  "%TAG ! a\n---", "%TAG ! a\n%YAML 1.2\n%FOO\n--- b", "%TAG !e! tag:e,2000:\n--- !e!a b", "%TAG !  #c\n---",
   "%TAG ! a#b\n---", "%TAG ! a #c\n---", "%TAG !\ta\n---", "%TAG ! a\t#c\n---", "%TAG ! #c\r\n---", "%TAG ! #%41\n---",
   "%FOO\n---", "%FOO bar baz\n---\na", "%FOO #c\n---\na", "%FOO\n%BAR\n%YAML 1.2\n--- a\n", "%F\n \n\t#c\n---",
   "...", "...\n", "... #c\n", "...\n...\n%FOO\n---\na", "a\n...\n%FOO\n---\nb", "--- a\n...\n%YAML 1.2\n---\nb", "--- a\n...\n#c\n%TAG ! x\n--- b\n...",
@@ -56681,12 +56681,12 @@ def members : List String := [
   "--- a\n%FOO\n--- b", "--- |\n%FOO\n", "%FOO\n--- a\n%BAR\n---", "--- |\n %YAML 1.2\n %FOO\n", "|\n %FOO\n...\n%FOO\n---\na", "a: |\n  %x\n...\n%FOO\n---", "\"%FOO\"", "a %FOO", "a\n %FOO", "[a,\n b%c]"]
 /-- not in the language: a directive with no document, `%YAML` twice, item 889's prefixes, a `%` at a line start inside a
 document, a block scalar's body, a flow collection or a quoted scalar -/
-def strangers : List String := [
+def strangers : List String := ["%TAG !\n---", "%TAG ! \n---",
   "%YAML 1.2", "%YAML 1.2\n", "%FOO", "%FOO\n#c\n", "%YAML 1.2\n%YAML 1.2\n---\na", "%YAML 1.2\n%FOO\n%YAML 1.1\n---", "%TAG ! #%\n---", "%TAG ! # a\n---",
   "%YAML 1.2\na", "%FOO\n...", "%FOO\n ---\na", "%FOO\n---a", "a\n...\n%FOO", "--- a\n...\n%FOO\nb", "\ta", "\"a\"\n%FOO\n---", "a: b\n%FOO\n---", "[\n%FOO\n]", " %FOO\n---",
   "%FOO\n\uFEFF---\na", "a\n...\n\uFEFF---\nb"]
 def r1 : Bool := members.all (fun i => member i.toList) && strangers.all fun i => !member i.toList
-def r2 : Bool := tally members == (62, 125, 44, 0, 0) && members.all fun i => refusal i == none
+def r2 : Bool := tally members == (60, 121, 42, 0, 0) && members.all fun i => refusal i == none
 /-- the twin is refuted on strangers: at the seed or behind a directive the rest of the input is no such text -/
 def r3 : List Nat := strangers.map fun i => (counts i).2.2
 def words : List String := ["%YAML 1.2\n", "%TAG ! #\n", "%FOO", "---", "...", "a", "|\n", "[", " ", "#c", "\n", "\r\n", "\uFEFF"]
@@ -56717,15 +56717,16 @@ def site (i : String) : Option Char :=
         | .ok none, .error _ => some 'B'
         | _, _ => none
     | _ => none
-def siteA : List String := ["%YAML 1.2\n...", "%FOO\n...\n", "%TAG ! a\n... #c\n", "%TAG !\n...", "%YAML 1.2\r\n...\r\n", "%FOO\r...", "\uFEFF%FOO\n...",
+def siteA : List String := ["%YAML 1.2\n...", "%FOO\n...\n", "%TAG ! a\n... #c\n", "%YAML 1.2\r\n...\r\n", "%FOO\r...", "\uFEFF%FOO\n...",
   "#c\n%FOO\n\n#d\n...", "%FOO\n%BAR\n%YAML 1.2\n...", "a\n...\n%FOO\n...", "...\n%FOO\n...\n---\na", "--- a\n... #c\n%TAG ! a\n...", "%FOO\n... a", "%FOO\n...\n%FOO\n---"]
 def siteB : List String := ["%YAML 1.2\na", "%FOO\n- a", "%FOO\n a: b", "%TAG ! a\n!x y", "%YAML 1.2\r\na\r\n", "%FOO\ra", "\uFEFF%FOO\na", "%FOO\n[a]", "%FOO\n|\n a",
   "%FOO\n\"a\"", "%FOO\n ---\na", "%FOO\n---a", "%FOO\n--", "%FOO\n....", "%FOO\n ...", "%FOO\n %BAR\n---", "%FOO\n\uFEFF---", "%FOO\n@", "%FOO\n: a", "%FOO\n? a", "%FOO\n&a b",
   "%FOO\n\n#c\n a", "a\n...\n%FOO\nb", "--- a\n...\n%YAML 1.2\n%FOO\nb: c\n--- d", "%FOO\n]", "%FOO\n,\n---"]
-def siteC : List String := ["%YAML 1.2", "%YAML 1.2\n", "%FOO", "%", "%\n", "%FOO #c", "%TAG ! a", "%TAG !\n", "%FOO\r\n", "%FOO\r", "\uFEFF%FOO", "%FOO\n\n \n\t#c", "%FOO\n%BAR", "#c\n%FOO\n#d",
+def siteC : List String := ["%YAML 1.2", "%YAML 1.2\n", "%FOO", "%FOO #c", "%TAG ! a", "%FOO\r\n", "%FOO\r", "\uFEFF%FOO", "%FOO\n\n \n\t#c", "%FOO\n%BAR", "#c\n%FOO\n#d",
   "a\n...\n%FOO", "--- a\n...\n%YAML 1.2\n", "...\n%TAG ! a\n#c\n", "%YAML 1.2\n---\na\n...\n%YAML 1.2"]
 /-- each row reaches its site, is refused with 13 and has no trace by the mirror -/
-def s1 : Bool := [(siteA, 'A'), (siteB, 'B'), (siteC, 'C')].all fun (l, k) =>
+def s1 : Bool := (["%TAG !\n...", "%", "%\n", "%TAG !\n"].all fun i =>
+  refusal i == some 9 && !member i.toList) && [(siteA, 'A'), (siteB, 'B'), (siteC, 'C')].all fun (l, k) =>
   l.all fun i => site i == some k && refusal i == some 13 && !member i.toList
 /-- over rows: those refused with 13 at each site, and those of them no site is read for or with a trace -/
 def sites (rows : List String) : Nat × Nat × Nat × Nat := rows.foldl (fun t i =>
@@ -57187,14 +57188,15 @@ def frames : List (String × String) := [("%TAG ", " p\n---"), ("%TAG\t", "\tp\n
   ("%TAG ", " p\r\n---\r\n"), ("%TAG ", " p\r---"), ("a\n...\n%TAG ", " p\n--- b"), ("--- a\n... #c\n%TAG ", " tag:yaml.org,2002:\n--- b\n..."),
   ("%YAML 1.2\n%TAG ", " p\n---"), ("%FOO\n%TAG ", " p\n%YAML 1.2\n---"), ("%TAG ", " p #c\n---"), ("%TAG ", " #c\n---"), ("%TAG ", " p#c\n---"),
   ("%TAG ", "\n---"), ("%TAG ", " \n---"), ("#c\n\n%TAG ", " !x\n--- !a!b c"), ("%TAG ! p\n%TAG ", " q\n---")]
-/-- a shaped handle's line is a member's and is not refused; any other is refused with 37 at the line and is no member -/
+/-- A shaped handle needs a prefix. An invalid handle is refused first. -/
 def h1 : Bool := frames.all fun (a, b) => handles.all fun (h, ok) =>
   let i := a ++ h ++ b
   shaped h.toList == ok && isTagHandleShaped h == ok &&
-    if ok then member i.toList && refusal i == none else raisedAt i 37 && !member i.toList
-/-- no document behind the line: a shaped handle is refused with 13, any other with 37 first -/
+    if ok && (b == "\n---" || b == " \n---") then raisedAt i 9 && !member i.toList
+    else if ok then member i.toList && refusal i == none else raisedAt i 37 && !member i.toList
+/-- no document behind the line: a valid line raises 13, a missing prefix 9, an invalid handle 37 first -/
 def h2 : Bool := handles.all fun (h, ok) => ["%TAG " ++ h ++ " p", "%TAG " ++ h ++ " p\n", "%TAG " ++ h, "a\n...\n%TAG " ++ h ++ " p\n#c"].all fun i =>
-  !member i.toList && if ok then refusal i == some 13 else raisedAt i 37
+  !member i.toList && if ok && i == "%TAG " ++ h then raisedAt i 9 else if ok then refusal i == some 13 else raisedAt i 37
 /-- over rows: `%TAG` lines read, those whose handle run the scanner collects and judges as `shaped` does, members among
 the rows, and their lines refused with 37 -/
 def tally (rows : List String) : Nat × Nat × Nat × Nat := rows.foldl (fun t i =>
@@ -57231,7 +57233,9 @@ def lineOk : List Char → Option Bool
       | _ => some false
   | '%' :: 'T' :: 'A' :: 'G' :: r =>
     if (r.head?.map fun c => decide (isNsChar c)).getD false then none else
-      some (tailOk ((((r.dropWhile blank).dropWhile hchar).dropWhile blank).dropWhile isUriCharBool))
+      let ws := (r.dropWhile blank).dropWhile hchar
+      let run := ws.dropWhile blank
+      some (ws != run && run != run.dropWhile isUriCharBool && tailOk (run.dropWhile isUriCharBool))
   | _ => none
 /-- versions and what stands behind them; `true` where the line is a directive's -/
 def versions : List (String × Bool) := [("1.2", true), ("1.2 #c", true), ("1.2\t#c", true), ("1.2 ", true), ("12.34", true), ("1.2 \t # c", true),
@@ -57241,7 +57245,7 @@ def yframes : List (String × String) := [("%YAML ", "\n---"), ("%YAML\t", "\n--
   ("a\n...\n%YAML ", "\n--- b"), ("--- a\n... #c\n%YAML ", "\n--- b\n..."), ("%TAG ! p\n%YAML ", "\n---"), ("#c\n\n%FOO\n%YAML ", "\n%TAG !a! q\n---")]
 /-- prefixes and what stands behind them, behind `%TAG ! ` -/
 def prefixes : List (String × Bool) := [("!x", true), ("tag:yaml.org,2002:", true), ("p%41", true), ("p #c", true), ("p#c", true), ("#c", true), ("p\t#c", true),
-  ("", true), (" ", true), ("p  ", true), ("!x!y", true), ("p x", false), ("p q #c", false), ("é", false), ("p é", false), ("pé", false), ("p #c\n#", true),
+  ("", false), (" ", false), ("p  ", true), ("!x!y", true), ("p x", false), ("p q #c", false), ("é", false), ("p é", false), ("pé", false), ("p #c\n#", true),
   ("p \"", false), ("p ,", false), ("p\uFEFF", false)]
 def tframes : List (String × String) := [("%TAG ! ", "\n---"), ("%TAG\t!a!\t", "\n--- a\n"), ("%TAG !! ", "\r\n---\r\n"), ("%TAG ! ", "\r---"), ("\uFEFF%TAG ! ", "\n---"),
   ("a\n...\n%TAG ! ", "\n--- b"), ("%YAML 1.2\n%TAG ! ", "\n---"), ("%TAG ! p\n%TAG !a! ", "\n%YAML 1.2\n---")]
@@ -58099,8 +58103,8 @@ def testPerSite (state : IO.Ref TestCollector) : IO Unit := do
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
   check state "P815 G2 11 boundary token arrays with every premise: accepted and paid" P815.g2
-  check state "P815 G3 the probes and the corpus: 770 scanned, no premise fails, no accepted row owed" P815.g3
-  check state "P815 G4 the words and the grid: 12641 scanned, no premise fails, no accepted row owed" P815.g4
+  check state "P815 G3 the probes and the corpus: 753 scanned, no premise fails, no accepted row owed" P815.g3
+  check state "P815 G4 the words and the grid: 12576 scanned, no premise fails, no accepted row owed" P815.g4
   check state "P819 G1 the balance statement refuses a block end at depth 0, a boundary in an open collection and an open end" P819.g1
   check state "P819 G2 26 named inputs: every scanner state has the stack's depth and clean saved keys, every scan is closed" P819.g2
   check state "P819 G3 the probes, the corpus and the grid: no state off, no scan not closed" P819.g3
@@ -58161,7 +58165,7 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P888 G2 `flowExplicitOpen` at each state of 20 flow `?` inputs: from the `?` to its `:` or `,`, not inside a nested collection" P888.g2
   check state "P888 G3 no state of an input with no flow `?` has `flowExplicitOpen`: item 887's adjacency and second-value rows, the named inputs, items 868's and 855's rows, the directives, a block `?`" P888.g3
   check state "P888 G4 item 887's rows with a `?`: open on one run of states only, closed from the first `:`" P888.g4
-  check state "P888 G5 item 889's 10 `%TAG` forms: the park is `.directive` behind each of the 5 that scan, and the 5 refused stop at the seed" P888.g5
+  check state "P888 G5 item 889's 10 `%TAG` forms: the park is `.directive` behind each of the 4 that scan, and the 6 refused stop at the seed" P888.g5
   check state "P894 G1 each of the ten arms with an open `start` leaf is taken: 16 nodes in 23 frames, block scalars, aliases, the inputs of items 874, 887, 888 and 889" P894.g1
   check state "P894 G2 the directive arm: no node pending in front of it or behind it" P894.g2
   check state "P894 G3 the 7 arms that push a node or a property: the start is the state behind's start, the state behind or a later line's start" P894.g3
@@ -58191,16 +58195,16 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P898 A2 item 874's three inputs, the directive forms, the flow `?` family, the marker inputs, items 868's and 855's: the same" P898.a2
   check state "P898 A3 every concatenation of ≤ 3 words of three alphabets, and of one behind three anchored fronts (75 alias steps): the same" (P898.a3 && P898.clean2 P898.a5 && P898.a5.1 == 75)
   check state "P898 A4 off the premises: an alias inside flow, none, one in another document: not counted" P898.a4
-  check state "P900 G1 626 inputs, 3515 steps: each of the seven content arms behind a property, an indicator, the stream's start and a finished node, by count" (P900.counts && P900.g1)
+  check state "P900 G1 626 inputs, 3513 steps: each of the seven content arms behind a property, an indicator, the stream's start and a finished node, by count" (P900.counts && P900.g1)
   check state "P900 G2 behind a property the start is the one the state in front already had, no key saved at either" P900.gA
   check state "P900 G3 behind an indicator, a marker or an open bracket the start is the state in front, no key saved; its park is no finished node, no property in front" P900.gB
   check state "P900 G4 at every state behind a last token with a width the cursor is the token's offset plus the width" P900.gI
   check state "P900 G5 the start's offset is a scan state's at all 1043 steps behind an indicator; not at 18 of 182 behind a property, 14 of 177 behind the stream's start, 49 of 63 behind a finished node" (P900.ho == [(182, 164), (1043, 1043), (177, 163), (63, 14)])
   check state "P900 G6 each of those 81 is byte 0 in front of a leading mark or the first column of a line" P900.gC
-  check state "P905 R1 62 members and 21 strangers, by the mirror" P905.r1
-  check state "P905 R2 the prolog's reading at every state of the 62 members with a directive allowed: 125, one pending at 44" P905.r2
-  check state "P905 R3 the reading's twin is refuted at every such state of the 21 strangers" (P905.r3 == [2, 2, 2, 2, 2, 3, 1, 1, 2, 2, 2, 2, 3, 3, 1, 1, 1, 1, 1, 2, 2])
-  check state "P905 R4 every concatenation of ≤ 4 of 13 words: the reading holds on the 12702 members, a pending directive is allowed on every input" (P905.r4 == (12702, 13951, 363, 0, 0))
+  check state "P905 R1 60 members and 23 strangers, by the mirror" P905.r1
+  check state "P905 R2 the prolog's reading at every state of the 60 members with a directive allowed: 121, one pending at 42" P905.r2
+  check state "P905 R3 the reading's twin is refuted at every such state of the 23 strangers" (P905.r3 == [1, 1, 2, 2, 2, 2, 2, 3, 1, 1, 2, 2, 2, 2, 3, 3, 1, 1, 1, 1, 1, 2, 2])
+  check state "P905 R4 every concatenation of ≤ 4 of 13 words: the reading holds on the 12273 members, a pending directive is allowed on every input" (P905.r4 == (12273, 13509, 358, 0, 0))
   check state "P905 R5 behind a `...`, a `---`, a directive line or a block scalar's header, every concatenation of ≤ 3 of 9 words: the same on 2160 members" (P905.r5 == (2160, 3203, 148, 0, 0))
   check state "P909 N the merged `hN` of `cursor_alias`, by its text, at `&x a:⏎  b:⏎*x : c` (a member): refuted, every other premise and the repaired forms hold" P909.r1
   check state "P909 T the merged `hT`, by its text, at `&x a:⏎- b⏎*x : c` (a member) and at `&x a: *x`: refuted, every other premise and the repaired forms hold" (P909.r2 && P909.r3)
@@ -58215,29 +58219,29 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P910 a `ColonAtIndent` at each of the 85,733 states of the sweep's scans" (P910.colon (P910.sweep ++ P910.sameLine) == (85733, 0))
   check state "P910 b behind a finished node on the alias's line (11 inputs) the scanner refuses before the alias step; at the sweep's 360 alias steps outside flow with no property in front a simple key is allowed at the preprocessed state, and `cursor_alias`'s `hf'`, `hp'`, `hpk'`, `ha`, `hE`, `hK` hold" (P910.tally P910.sameLine == (11, 0, 0) && P910.stepFacts P910.sameLine == (0, 0, 0, 0, [0, 0, 0, 0, 0], 0, 0) && P910.stepFacts P910.sweep == (360, 0, 0, 0, [0, 0, 0, 0, 0], 0, 0))
   check state "P910 b the state-only form at each of the 85,733 states: outside flow a simple key is allowed, or a property is the last token, or the cursor is off a line start behind a finished node's token; with no property in front and no key allowed the park is a finished node" (P910.armed (P910.sweep ++ P910.sameLine) == (85733, 0, 0))
-  check state "P910 D the state-only fact as proved (four disjuncts) behind `%YAML`, `%TAG` and reserved directives, with and without `---`: 61 inputs (23 with a trace), 196 states, 66 with a directive pending, no failure; the directive disjunct alone holds at none of them, nor at any of the sweep's 85,685 states (2 with a directive pending)" (P910.pending P910.pendingRows == ((61, 23), 196, 66, 0, 0) && P910.pending P910.sweep == ((15939, 3553), 85685, 2, 0, 0))
-  check state "P910 T directed rows for three thin `here` arms, the leaf's text as in H: a tag (46 inputs, 43 with a trace) hypotheses at 41 + 7 + 2 steps (block, flow, property); a block scalar (40, 34) at 35 + 0 + 3; a directive (40, 30) at 31 + 0 + 0; no conclusion fails, `Owed` in front of every step" (P910.thin 13 P910.tagRows == ((46, 43, 42), [41, 0, 7, 0, 2, 0, 0, 0, 0]) && P910.thin 14 P910.blockScalarRows == ((40, 34, 34), [35, 0, 0, 0, 3, 0, 0, 0, 0]) && P910.thin 2 P910.directiveRows == ((40, 30, 30), [31, 0, 0, 0, 0, 0, 0, 0, 0]))
-  check state "P905 S1 inputs that reach each site of `directiveWithoutDocument`, 14 at a `...`, 26 at content, 18 at the end: refused with 13, no trace" P905.s1
-  check state "P905 S2 every concatenation of ≤ 4 of 13 words: 9069 refused with 13, at the three sites, none with a trace" (P905.s2 == (332, 4520, 4217, 0))
+  check state "P910 D the state-only fact as proved (four disjuncts) behind `%YAML`, `%TAG` and reserved directives, with and without `---`: 61 inputs (21 with a trace), 190 states, 64 with a directive pending, no failure; the directive disjunct alone holds at none of them, nor at any of the sweep's 85,685 states (2 with a directive pending)" (P910.pending P910.pendingRows == ((61, 21), 190, 64, 0, 0) && P910.pending P910.sweep == ((15939, 3553), 85685, 2, 0, 0))
+  check state "P910 T directed rows for three thin `here` arms, the leaf's text as in H: a tag (46 inputs, 43 with a trace) hypotheses at 41 + 7 + 2 steps (block, flow, property); a block scalar (40, 34) at 35 + 0 + 3; a directive (40, 28) at 29 + 0 + 0; no conclusion fails, `Owed` in front of every step" (P910.thin 13 P910.tagRows == ((46, 43, 42), [41, 0, 7, 0, 2, 0, 0, 0, 0]) && P910.thin 14 P910.blockScalarRows == ((40, 34, 34), [35, 0, 0, 0, 3, 0, 0, 0, 0]) && P910.thin 2 P910.directiveRows == ((40, 28, 28), [29, 0, 0, 0, 0, 0, 0, 0, 0]))
+  check state "P905 S1 inputs that reach each site of `directiveWithoutDocument`, 13 at a `...`, 26 at content, 15 at the end refused with 13, four malformed lines with 9, no trace" P905.s1
+  check state "P905 S2 every concatenation of ≤ 4 of 13 words: 9059 refused with 13, at the three sites, none with a trace" (P905.s2 == (327, 5030, 3702, 0))
   check state "P905 S3 the rows of R5: 1651 refused with 13, none with a trace" (P905.s3 == (133, 575, 943, 0))
   check state "P907 D1 31 inputs that reach `scanYamlDirective`'s first check: refused with 10 at a `%YAML` in column 0, a directive allowed, one read and pending, the reading's twin refused, no trace" (P907.dups.length == 31 && P907.d1)
   check state "P907 N1 28 neighbours (one `%YAML`, a later document's own, behind `--- a` with no `...`, `%YAMLX`, `%YAM`, `%yaml`, indented, in a comment, in a block scalar): none refused with 10; one 12, two 13, 25 members" (P907.n1 == [(99, true), (99, true), (99, true), (99, true), (13, false), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (12, false), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (13, false), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true)])
-  check state "P907 S2 every concatenation of ≤ 4 of 15 words: each of the 1636 refusals with 10 at the site with its five facts, none with a trace; the scanner's name is `YAML` exactly at a `%YAML` head, at 52535 landings" (P907.s2 == (1636, 1636, 0, 52535, 0))
+  check state "P907 S2 every concatenation of ≤ 4 of 15 words: each of the 1636 refusals with 10 at the site with its five facts, none with a trace; the scanner's name is `YAML` exactly at a `%YAML` head, at 52486 landings" (P907.s2 == (1636, 1636, 0, 52486, 0))
   check state "P907 S3 behind a `%YAML` line, a `...`, `--- a`, a later document, a mark, every concatenation of ≤ 3 of 10 words: the same, 1488 refusals, 14898 landings" (P907.s3 == (1488, 1488, 0, 14898, 0))
-  check state "P908 H1 14 handles in 17 frames (both blanks, a mark, both breaks, a second document, a comment behind the prefix, no prefix): a shaped one is a member's and scans; any other is refused with 37 at the line and has no trace" P908.h1
-  check state "P908 H2 no document behind the line: a shaped handle is refused with 13, any other with 37 first, none a member" P908.h2
-  check state "P908 H3 the 238 rows of H1 and item 905's 62 members: at every `%TAG` line the scanner collects the handle run read off the text and judges it as `TagHandleRun`'s three shapes do; no line of a member is refused with 37" (P908.tally P908.rows1 == (234, 234, 85, 0) && P908.tally P905.members == (13, 13, 62, 0))
-  check state "P908 H4 44816 lines `%TAG`, a blank and ≤ 4 of `! a - # %` and both blanks, behind four starts, in front of four ends: the same on 2272 members" (P908.tally P908.sweep == (44816, 44816, 2272, 0))
+  check state "P908 H1 14 handles in 17 frames. Invalid handles raise 37, missing prefixes raise 9, valid lines scan and have a trace" P908.h1
+  check state "P908 H2 no document behind the line: a valid line raises 13, a missing prefix 9, an invalid handle 37 first, none a member" P908.h2
+  check state "P908 H3 the 238 rows of H1 and item 905's 60 members: at every `%TAG` line the scanner collects the handle run read off the text and judges it as `TagHandleRun`'s three shapes do; no line of a member is refused with 37" (P908.tally P908.rows1 == (234, 234, 75, 0) && P908.tally P905.members == (11, 11, 60, 0))
+  check state "P908 H4 44816 lines `%TAG`, a blank and ≤ 4 of `! a - # %` and both blanks, behind four starts, in front of four ends: the same on 1088 members" (P908.tally P908.sweep == (44816, 44816, 1088, 0))
   check state "P908 H5 38608 of them refused with 37, 136 of H1's rows and item 905's: each at a directive line of the prolog, none with a trace" (P908.refused37 P908.sweep == (38608, 38608, 0) && P908.refused37 (P908.rows1 ++ P905.members ++ P905.strangers) == (136, 136, 0))
   check state "P908 T1 22 versions in 9 frames, 20 prefixes in 8 (both blanks, a mark, both breaks, a second document, a comment behind the line): a directive's line is a member's and scans; any other is refused with 9 at the line and has no trace" P908.t1
   check state "P908 T2 no document behind the line: a directive's line is refused with 13, any other with 9 first, none a member" P908.t2
-  check state "P908 T3 the 358 rows of T1, H1's and item 905's: a `%YAML` or `%TAG` line is refused with 9 exactly when its text, cut as `SLDirective` cuts it, is no directive; no line of a member is refused with 9" (P908.tails P908.rows2 == (438, 438, 150, 0) && P908.tails (P908.rows1 ++ P905.members) == (145, 145, 147, 0))
-  check state "P908 T4 37320 lines, `%YAML` and ≤ 4 of `1 . # x` and both blanks, `%TAG ! ` and ≤ 4 of `p # é !` and both blanks, behind four starts, in front of three ends: the same on 13352 members" (P908.tails P908.sweep9 == (24888, 24888, 13352, 0))
-  check state "P908 T5 17292 of them refused with 9, 209 of the rows above: each at a directive line of the prolog, none with a trace" (P908.refused 9 P908.sweep9 == (17292, 17292, 0) && P908.refused 9 (P908.rows1 ++ P908.rows2 ++ P905.members ++ P905.strangers) == (209, 209, 0))
+  check state "P908 T3 the 358 rows of T1, H1's and item 905's: a `%YAML` or `%TAG` line is refused with 9 exactly when its text, cut as `SLDirective` cuts it, is no directive; no line of a member is refused with 9" (P908.tails P908.rows2 == (436, 436, 134, 0) && P908.tails (P908.rows1 ++ P905.members) == (143, 143, 135, 0))
+  check state "P908 T4 37320 lines, `%YAML` and ≤ 4 of `1 . # x` and both blanks, `%TAG ! ` and ≤ 4 of `p # é !` and both blanks, behind four starts, in front of three ends: the same on 13104 members" (P908.tails P908.sweep9 == (24888, 24888, 13104, 0))
+  check state "P908 T5 17664 of them refused with 9, 237 of the rows above: each at a directive line of the prolog, none with a trace" (P908.refused 9 P908.sweep9 == (17664, 17664, 0) && P908.refused 9 (P908.rows1 ++ P908.rows2 ++ P905.members ++ P905.strangers) == (237, 237, 0))
   check state "P908 E1 25 prefixes in 8 frames (local, global, `%41`, `%4`, `%zz`, a `%` at the end, a comment behind): escapes whole, a member's line that scans; any other is refused with 38 at the line and has no trace" P908.e1
   check state "P908 E2 no document behind the line: escapes whole, refused with 13; any other with 38 first, none a member" P908.e2
-  check state "P908 E3 the 200 rows of E1, T1's, H1's and item 905's: at every `%TAG` line the scanner collects the prefix run read off the text and refuses it with 38 exactly when `uriEscapesOk` fails on it; no line of a member is refused with 38" (P908.escaped P908.rows3 == (225, 225, 80, 0) && P908.escaped (P908.rows1 ++ P908.rows2 ++ P905.members) == (319, 319, 297, 0))
-  check state "P908 E4 33612 lines `%TAG ! ` and ≤ 4 of `p % 4 z #` and both blanks, behind four starts, in front of three ends: the same on 9728 members; 12876 refused with 38, 121 of the rows above, each at a directive line of the prolog, none with a trace" (P908.escaped P908.sweep38 == (33612, 33612, 9728, 0) && P908.refused 38 P908.sweep38 == (12876, 12876, 0) && P908.refused 38 (P908.rows1 ++ P908.rows2 ++ P908.rows3 ++ P905.members ++ P905.strangers) == (121, 121, 0))
+  check state "P908 E3 the 200 rows of E1, T1's, H1's and item 905's: at every `%TAG` line the scanner collects the prefix run read off the text and refuses it with 38 exactly when `uriEscapesOk` fails on it; no line of a member is refused with 38" (P908.escaped P908.rows3 == (225, 225, 80, 0) && P908.escaped (P908.rows1 ++ P908.rows2 ++ P905.members) == (317, 317, 269, 0))
+  check state "P908 E4 33612 lines `%TAG ! ` and ≤ 4 of `p % 4 z #` and both blanks, behind four starts, in front of three ends: the same on 9480 members; 12876 refused with 38, 121 of the rows above, each at a directive line of the prolog, none with a trace" (P908.escaped P908.sweep38 == (33612, 33612, 9480, 0) && P908.refused 38 P908.sweep38 == (12876, 12876, 0) && P908.refused 38 (P908.rows1 ++ P908.rows2 ++ P908.rows3 ++ P905.members ++ P905.strangers) == (121, 121, 0))
   check state "P908 E5 the other site of 38, a tag at a node, six inputs: refused with 38, not at a directive line, no member" P908.e5
   check state "P913 A 77 scalars (35 + 14 the grammar reads: every escape form, folded, escaped and blank lines, both breaks; 21 + 7 refused) in 62 frames (block and flow, key and value, behind each property, a mark, a tab, a comment, nested, a second document): 4774 inputs, 2908 members, 18151 states, the twin at 13239; each of the 8 sites raised (222, 302, 180, 48, 235, 217, 175, 115), none at a member's state, none where the twin holds; the `here` leaves at 2838 steps, none lost" (P913.clean P913.tA && P913.shape P913.tA == ((4774, 2908, 18151, 13239, 4620, 218), [222, 302, 180, 48, 235, 217, 175, 115], [1092, 570, 282, 72, 440, 236, 116, 30]))
   check state "P913 F the scalar at 0, 1 and 2 characters from the end of the input, two scalars on a line: 23 inputs, 9 members, 59 states; 12 raises, none at a member's state, none where the twin holds; 18 `here` steps, none lost" (P913.clean P913.tF && P913.shape P913.tF == ((23, 9, 59, 39, 32, 2), [0, 1, 0, 1, 5, 5, 0, 0], [6, 3, 0, 0, 6, 3, 0, 0]))
@@ -58245,11 +58249,11 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P913 T every concatenation of ≤ 3 of 11 words (both quotes, two escapes, flow and block indicators, a comment) behind 6 starts: 8784 inputs, 2517 members, 22476 states; 1674 raises at 3 sites, none at a member's state, none where the twin holds; 98 `here` steps, none lost" (P913.clean P913.tT && P913.shape P913.tT == ((8784, 2517, 22476, 7053, 2044, 162), [138, 0, 0, 0, 701, 835, 0, 0], [34, 1, 12, 0, 37, 1, 13, 0]))
   check state "P913 Q `QuoteReading` by its text (the premise `site_4` takes beside `Owed`, open): at the 2838, 18, 112 and 98 landings on a quote of members' states where the twin holds, the mirror reads a quoted scalar from the landing; none fails" ((P913.quoteReading P913.named, P913.quoteReading P913.fuel, P913.quoteReading (P913.sweep P913.starts P913.words 3), P913.quoteReading (P913.sweep P913.starts P913.words2 3)) == ((2838, 0), (18, 0), (112, 0), (98, 0)))
   check state "P916 F `FirstRead table` by its text, the node at 0, 1 and 2 characters from the end of the input and two nodes on a line: 43 inputs, 22 members, 85 states, the twin at 45; no row fails at a member's state where the twin holds; landings per row 1, 1, 2, 3, 2, 4, 3, 1, 1, 4" (P916.holds P916.tF && P916.shape P916.tF == ((43, 22, 85, 45), [[1, 0, 0, 0], [1, 0, 0, 0], [2, 0, 0, 0], [3, 0, 0, 0], [2, 0, 0, 0], [4, 0, 0, 0], [3, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0], [4, 0, 0, 0]], [2, 2, 3, 0, 2, 0, 0, 5, 3, 0]))
-  check state "P916 A 60 nodes (38 the grammar reads, 22 refused or misplaced) in 69 frames (item 913's 62 and 7: a property on the line before in block and flow, CRLF and a tab inside flow): 4140 inputs, 2279 members, 18995 states, the twin at 12543; no row fails at a member's state where the twin holds; per row the landings in block, in flow, behind a property, both: no `*` behind a property, no `|` or `>` in flow; off the premises the reading fails at every row but `!` (a lone `!` is a tag)" (P916.holds P916.tA && P916.shape P916.tA == ((4140, 2279, 18995, 12543), [[86, 52, 32, 12], [64, 36, 22, 8], [369, 133, 11, 7], [338, 175, 101, 32], [32, 12, 0, 0], [78, 0, 31, 0], [66, 0, 27, 0], [558, 265, 69, 16], [404, 166, 39, 16], [1118, 1337, 381, 210]], [134, 67, 121, 0, 121, 141, 74, 597, 359, 182]))
+  check state "P916 A 60 nodes (38 the grammar reads, 22 refused or misplaced) in 69 frames (item 913's 62 and 7: a property on the line before in block and flow, CRLF and a tab inside flow): 4140 inputs, 2231 members, 18920 states, the twin at 12334; no row fails at a member's state where the twin holds; per row the landings in block, in flow, behind a property, both: no `*` behind a property, no `|` or `>` in flow; off the premises the reading fails at every row but `!` (a lone `!` is a tag)" (P916.holds P916.tA && P916.shape P916.tA == ((4140, 2231, 18920, 12334), [[86, 52, 32, 12], [64, 36, 22, 8], [363, 131, 11, 7], [309, 163, 96, 30], [32, 12, 0, 0], [78, 0, 31, 0], [66, 0, 27, 0], [548, 263, 68, 16], [399, 166, 39, 16], [1100, 1332, 380, 210]], [134, 67, 121, 0, 121, 141, 74, 609, 363, 182]))
   check state "P916 S every concatenation of ≤ 3 of 17 words (each indicator, both closes, a scalar, a space, a break, `: `, `, `, `- `) behind 7 starts: 36540 inputs, 4773 members, 92528 states, the twin at 14693; no row fails at a member's state where the twin holds" (P916.holds P916.tS && P916.shape P916.tS == ((36540, 4773, 92528, 14693), [[68, 2, 44, 0], [68, 2, 44, 0], [1300, 50, 174, 0], [1277, 44, 113, 0], [545, 50, 3, 0], [134, 0, 102, 0], [134, 0, 102, 0], [159, 2, 26, 0], [159, 2, 26, 0], [1855, 50, 702, 0]], [2812, 2810, 0, 0, 0, 2788, 2788, 7664, 7664, 1128]))
-  check state "P916 D directed: an alias behind a property (18 inputs, 6 landings behind the twin, all in block with the property on the line before: the grammar gives an alias no property on its line or inside flow) and, behind a property inside flow, 60 nodes and every concatenation of ≤ 2 of the 17 words in 9 closed frames: 3159 inputs, 695 members, 15961 states, the twin at 4969; no row fails; flow + property landings 36, 27, 73, 140, 0, 0, 0, 45, 45, 270" (P916.holds P916.tD && P916.shape P916.tD == ((3159, 695, 15961, 4969), [[0, 0, 0, 36], [0, 0, 0, 27], [5, 397, 0, 73], [1, 324, 1, 140], [0, 12, 6, 0], [0, 0, 0, 0], [0, 0, 0, 0], [381, 181, 0, 45], [308, 9, 0, 45], [8, 466, 0, 270]], [216, 207, 16, 0, 16, 243, 234, 1873, 1209, 232]))
-  check state "P916 E the extent rows `anchorEnd`, `tagEnd` (`TagExtent`), `aliasEnd` by their text, on the fuel, named, sweep and directed populations: none fails at a member's state where the twin holds (520 + 1524 + 475 anchors, 646 + 1434 + 466 tags, 44 + 598 + 18 aliases); off the premises `tagEnd` fails 67, 1414 and 54 times, where `tag` never does" ((P916.extents P916.fuel, P916.extents P916.named, P916.extents (P913.sweep P916.starts P916.words 3), P916.extents (P916.aliasProp ++ P916.flowProp)) == ([(2, 0, 3), (3, 0, 0), (2, 0, 2)], [(520, 0, 121), (646, 0, 67), (44, 0, 121)], [(1524, 0, 879), (1434, 0, 1414), (598, 0, 879)], [(475, 0, 34), (466, 0, 54), (18, 0, 34)]))
-  check state "P916 T item 910's lists (its sweep, its tag, block scalar and directive rows): 16065 inputs, 3660 members, 86188 states, the twin at 21362; no row of the table fails; the extent rows land 3056, 60 and 854 times and fail at none" (P916.holds P916.tT && P916.shape P916.tT == ((16065, 3660, 86188, 21362), [[1, 0, 0, 0], [280, 0, 37, 0], [2860, 193, 3, 0], [46, 7, 7, 0], [673, 177, 4, 0], [33, 0, 4, 0], [5, 0, 0, 0], [257, 19, 3, 0], [216, 10, 3, 0], [2707, 108, 2519, 135]], [0, 0, 0, 0, 4, 4, 0, 4526, 4499, 4]) && P916.extents (P910.sweep ++ P910.tagRows ++ P910.blockScalarRows ++ P910.directiveRows) == [(3056, 0, 0), (60, 0, 0), (854, 0, 467)])
+  check state "P916 D directed: an alias behind a property (18 inputs, 6 landings behind the twin, all in block with the property on the line before: the grammar gives an alias no property on its line or inside flow) and, behind a property inside flow, 60 nodes and every concatenation of ≤ 2 of the 17 words in 9 closed frames: 3159 inputs, 692 members, 15954 states, the twin at 4952; no row fails; flow + property landings 36, 27, 73, 137, 0, 0, 0, 45, 45, 270" (P916.holds P916.tD && P916.shape P916.tD == ((3159, 692, 15954, 4952), [[0, 0, 0, 36], [0, 0, 0, 27], [5, 394, 0, 73], [1, 324, 1, 137], [0, 12, 6, 0], [0, 0, 0, 0], [0, 0, 0, 0], [378, 180, 0, 45], [308, 9, 0, 45], [8, 466, 0, 270]], [216, 207, 16, 0, 16, 243, 234, 1877, 1209, 232]))
+  check state "P916 E the extent rows `anchorEnd`, `tagEnd` (`TagExtent`), `aliasEnd` by their text, on the fuel, named, sweep and directed populations: none fails at a member's state where the twin holds (512 + 1524 + 472 anchors, 598 + 1434 + 463 tags, 44 + 598 + 18 aliases); off the premises `tagEnd` fails 121, 1414 and 61 times, where `tag` never does" ((P916.extents P916.fuel, P916.extents P916.named, P916.extents (P913.sweep P916.starts P916.words 3), P916.extents (P916.aliasProp ++ P916.flowProp)) == ([(2, 0, 3), (3, 0, 0), (2, 0, 2)], [(512, 0, 121), (598, 0, 121), (44, 0, 121)], [(1524, 0, 879), (1434, 0, 1414), (598, 0, 879)], [(472, 0, 34), (463, 0, 61), (18, 0, 34)]))
+  check state "P916 T item 910's lists (its sweep, its tag, block scalar and directive rows): 16065 inputs, 3658 members, 86182 states, the twin at 21354; no row of the table fails; the extent rows land 3056, 60 and 854 times and fail at none" (P916.holds P916.tT && P916.shape P916.tT == ((16065, 3658, 86182, 21354), [[1, 0, 0, 0], [280, 0, 37, 0], [2860, 193, 3, 0], [46, 7, 7, 0], [673, 177, 4, 0], [33, 0, 4, 0], [5, 0, 0, 0], [257, 19, 3, 0], [216, 10, 3, 0], [2705, 108, 2519, 135]], [0, 0, 0, 0, 4, 4, 0, 4526, 4499, 4]) && P916.extents (P910.sweep ++ P910.tagRows ++ P910.blockScalarRows ++ P910.directiveRows) == [(3056, 0, 0), (60, 0, 0), (854, 0, 467)])
   check state "P923 F nine double-quoted sites by their text, item 913's fuel rows: 23 inputs, 9 members, 59 states, 17 quotes, the replay agrees with the dispatch's constructor at each; raises at sites C294 5, C331 1, C81 1, none at a member's state; the fuel's arm C291 at none" (P923.shape P923.tF == ((23, 9, 59, 17, 0), [0, 5, 1, 1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]))
   check state "P923 A 82 double-quoted texts (item 913's 56 and 26 continuation lines) in its 62 frames: 5084 inputs, 2904 members, 19056 states, 4922 quotes, the replay agrees at each; every one of the nine sites raised (237, 48, 302, 180, 122, 184, 81, 237, 175), the fuel's arm at none; none at a member's state, twin or not: no site's statement refuted. THE ROUTE: where the mirror reads a double-quoted scalar from the landing (any n ≤ col + 1, any context) sites C294, C331, C81, C100, C351 never raise; C315 raises at 120, C340 at 180 (`---` at column 0 inside the quotes), C317 at 73, C343 at 213; at n = currentIndent + 1 C317 and C343 at none, C315 at 74 and C340 at 111" (P923.shape P923.tA == ((5084, 2904, 19056, 4922, 0), [0, 237, 48, 302, 180, 122, 184, 81, 237, 175], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 120, 180, 73, 213, 0], [0, 0, 0, 0, 0, 74, 111, 0, 0, 0]) && P923.tA.read == [none, none, none, none, none, some "\"a\\\n--- b\"", some "\"a\n--- b\"", some "- \"a\\\n...\"", some "- \"a\n...\"", none])
   check state "P923 S every concatenation of ≤ 3 of 10 words (the quote, a backslash, a break with and without a space, both markers, a control) behind 6 starts: 6666 inputs, 3110 members, 20264 states, 929 quotes, the replay agrees at each; none of the raises at a member's state; C343 raised where the mirror reads at 5 (`- \"\\n\"`)" (P923.shape P923.tS == ((6666, 3110, 20264, 929, 0), [0, 507, 60, 6, 0, 0, 12, 5, 81, 120], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 5, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]))

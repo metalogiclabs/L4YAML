@@ -79,7 +79,7 @@ def dedent : List String :=
 -- The transport: `PropFull sc` at an anchor or tag gives the conjunct.  Rows it is read at, and counterexamples.
 #guard count P918.pop2 (·.2.2.1) == (88, 2656)
 #guard count P926.pop (·.2.2.1) == (3090, 9965)
-#guard count (P918.pop 3) (·.2.2.1) == (22, 2508)
+#guard count (P918.pop 3) (·.2.2.1) == (22, 2417)
 #guard count P918.pop2 (fun x => x.2.2.1 && !x.1) == (0, 0)
 #guard count P926.pop (fun x => x.2.2.1 && !x.1) == (0, 0)
 #guard count (P918.pop 3) (fun x => x.2.2.1 && !x.1) == (0, 0)

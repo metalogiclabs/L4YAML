@@ -99,7 +99,7 @@ lemma blockStack_refl {a b : SurfPos} (h : BlockStack a b) : a = b := by
 lemma park_carriers_absorb_nothing {s0 : ScannerState} {sp_start sp_gram sp_block sp_flow : SurfPos}
     {tl : FrameTail}
     (hb : BlockStack sp_gram sp_block)
-    (hf : FlowStackB sp_start 0 0 none s0 0 #[] #[] tl sp_block sp_flow) :
+    (hf : FlowStackB sp_start 0 0 none s0 0 #[] ⟨#[], #[]⟩ tl sp_block sp_flow) :
     sp_gram = sp_flow := by
   rw [blockStack_refl hb, FlowStackB.pos_eq_of_depth_zero hf]
 
@@ -416,7 +416,7 @@ def expectedEndsLit : List String :=
 -- 2026-12-20 (item 811): prods 190 → 192 — `LS`, `Behind` (see `DispatchPrice.expectedAlphabet`).
 def expectedLine : String :=
   "pop=10 sites=13 spend=6 nospend=7 len1=6 ends=GStar(SSWhite)+SIndent \
-depth=3 prods=193 ctors=338 \
+depth=3 prods=197 ctors=338 \
 endsLit=48 minus=1 question=3 colon=26 chainEnds=0 blockArms=1 seqArms=10 \
 mapArms=10 streamArms=4 streamHonest=3"
 
