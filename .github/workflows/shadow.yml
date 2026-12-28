@@ -1,0 +1,27 @@
+name: Receiver shadow
+on:
+  push:
+    branches: [research/receiver-algebras]
+    paths: ['.github/shadow/**','.github/workflows/shadow.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set -eo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH" LEAN_PATH="$PWD"
+          python3 -m pip install --only-binary=:all: PyYAML==6.0.3
+          sed '/^build(.L4YAML.Algebra/d' .github/receiver/build.py >/tmp/build.py
+          python3 /tmp/build.py
+          cp .github/shadow/Shadow.lean .
+          lean -o Shadow.olean Shadow.lean | tee /tmp/law
+          leanchecker Shadow
+          lean --run Shadow.lean | tee /tmp/raw
+          python3 .github/shadow/check.py
