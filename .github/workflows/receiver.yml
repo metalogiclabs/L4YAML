@@ -1,0 +1,34 @@
+name: Receiver algebra
+on:
+  push:
+    branches: [research/receiver-algebras]
+    paths: ['.github/receiver/**','.github/workflows/receiver.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: metalogiclabs/mathgraph
+          ref: 9a8b7079ee071e7d7afb277c3b7ff634c1ae0ad8
+          path: mg
+          persist-credentials: false
+      - run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/lean" --version
+      - name: Build parser and equality imports
+        run: |
+          export LEAN_PATH="$PWD"
+          python3 .github/receiver/build.py
+      - name: Probe native parser
+        run: |
+          export LEAN_PATH="$PWD" PYTHONPATH="$PWD/mg"
+          lean --run .github/receiver/Probe.lean | tee /tmp/raw
+          python3 .github/receiver/search.py
