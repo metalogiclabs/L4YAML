@@ -1,0 +1,134 @@
+name: PR 392 census reconciliation and qualification
+on:
+  push:
+    branches: [qualification/reconcile-pr392-27a4f1d]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 20
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify exact reconciliation
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD^)" = 8962e3dd5b0adcaa97b702b02dd110f68b6c6b71
+          test "$(git rev-parse HEAD^^2)" = 27a4f1d08a76bf78a8c3f0aec951b75f4deadbf5
+          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/reconcile-pr392.yml
+          test "$(git rev-parse HEAD^^)" = 1f7505632a77524735f623244b9a5835cfca43c0
+          test "$(git rev-parse HEAD^1^{tree})" = 2a3eae04d5255f32f40d5a3b1c9088ecca369275
+          test "$(git hash-object DOCS.md)" = afbae7c0b9b36e585d4bc5685c1c47723ad0e3b2
+          test "$(git hash-object L4YAML/Proofs/Production/StreamAccum.lean)" = c4fb27650c1a5c0bf3c1b298f51521fa5b16fb72
+          test "$(git hash-object Tests/AdversarialInstantiation.lean)" = e9ef3bdc18c8249e2fa30fd9a943d5daf836f015
+          test "$(git hash-object Tests/Guards/Proofs/DispatchPrice.lean)" = 69159238f4f7f52b3f1d226d2c7f7d9386bc3094
+          test "$(git hash-object Tests/Guards/Proofs/GhostIndexCensus.lean)" = 5c29e4067f55c01843e9f11ea87766e79c9c9163
+          test "$(git hash-object Tests/Guards/Proofs/HypothesisReaderCensus.lean)" = 1649d8434fd1b4157849e060d413423d21cc77ee
+          test "$(git hash-object Tests/Guards/Proofs/MapValueFloorUnconditional.lean)" = f4de4274287ccc440907b41b14d53cfc995e14bb
+          test "$(git hash-object Tests/Guards/Proofs/OrTrueAudit.lean)" = 7c6b4df21bed5b67c8200e7f8418b90a55ba2e80
+          test "$(git hash-object Tests/Guards/Proofs/ValueLinePacks.lean)" = d5ea81e9b774492d10ed3e40f570899cda1feeb2
+          test "$(git -C yaml-test-suite rev-parse HEAD)" = 478062b90533880678b1c9243891957c0f2a1b2b
+          lean --version
+      - name: Measure changed scanner guard pins without modifying sources
+        id: guard_preflight
+        run: |
+          set -euo pipefail
+          lake -d suite build L4YAML/L4YAML Tests.Guards.Proofs.CapstonePathAudit Tests.Guards.Proofs.CloseStackCover Tests.Guards.Proofs.DeadDeclarationCensus Tests.Guards.Proofs.DispatchPrice Tests.Guards.Proofs.GhostIndexCensus Tests.Guards.Proofs.HypothesisReaderCensus Tests.Guards.Proofs.MapValueFloorUnconditional Tests.Guards.Proofs.NarrowingWorthCensus Tests.Guards.Proofs.OrTrueAudit Tests.Guards.Proofs.PaidLeafDelta Tests.Guards.Proofs.ParkGapWidth Tests.Guards.Proofs.PremiseNecessityCensus Tests.Guards.Proofs.PuntCoverInputs Tests.Guards.Proofs.ValueLineOrigins Tests.Guards.Proofs.ValueLinePacks 2>&1 | tee "$RUNNER_TEMP/targeted-build.log"
+      - name: Report repository-native repin proposals on failure
+        if: failure() && steps.guard_preflight.outcome == 'failure'
+        run: |
+          set -o pipefail
+          lake -d suite exe scripts-repin "$RUNNER_TEMP/targeted-build.log" "$GITHUB_WORKSPACE" --check 2>&1 | tee "$RUNNER_TEMP/repin-proposals.log"
+      - name: Build full Lean target set and scanner proof guards
+        run: |
+          set -euo pipefail
+          lake -d suite build L4YAML/L4YAML \
+            suiterunner L4YAML/tryparse L4YAML/tryroundtrip L4YAML/trydump \
+            tests demo explicitkeytests flowtests \
+            validationtests dumproundtrip rawparsetests \
+            specexamples schemadump derivingconsumer scannertests scannerspecexamples \
+            adversarialtests mutationtests propertytests productioncoverage \
+            limittests flowregressioncheck errorstagediag scalarstagediag \
+            L4YAML/l4yaml-fmt aligntest traceenum Tests.Guards Tests.Reflections \
+            L4YAML/l4yaml-event L4YAML/l4yaml-json L4YAML/l4yaml-event-ix L4YAML/l4yaml-json-ix \
+            2>&1 | tee "$RUNNER_TEMP/lake-build.log"
+          JOBS=$(grep -oE '\([0-9]+ jobs\)' "$RUNNER_TEMP/lake-build.log" | tail -1 | grep -oE '[0-9]+')
+          echo "BUILD_JOBS_TOTAL=$JOBS" >> "$GITHUB_ENV"
+          echo "BUILD_JOBS_PASSED=$JOBS" >> "$GITHUB_ENV"
+      - name: Measure dead census and preserve exact repin diff
+        run: |
+          set -euo pipefail
+          roster=Tests/Guards/Proofs/DeadDeclarationRoster.lean
+          pin=Tests/Guards/Proofs/DeadDeclarationCensus.lean
+          git show "HEAD:$roster" | sed -n '/^def expectedDeadRoster : String := r"$/,/^"$/p' | sed '1d;$d' | sort > "$RUNNER_TEMP/before-roster.txt"
+          test -s "$RUNNER_TEMP/before-roster.txt"
+          lake -d suite run dead-census -- --write 2>&1 | tee "$RUNNER_TEMP/dead-census-measure.log"
+          sed -n '/^def expectedDeadRoster : String := r"$/,/^"$/p' "$roster" | sed '1d;$d' | sort > "$RUNNER_TEMP/after-roster.txt"
+          test -s "$RUNNER_TEMP/after-roster.txt"
+          git diff --check
+          git diff --binary -- "$pin" "$roster" > "$RUNNER_TEMP/measured-census.patch"
+          comm -13 "$RUNNER_TEMP/before-roster.txt" "$RUNNER_TEMP/after-roster.txt" > "$RUNNER_TEMP/roster-entered.txt"
+          if test -s "$RUNNER_TEMP/roster-entered.txt"; then
+            cat "$RUNNER_TEMP/roster-entered.txt"
+            echo 'New dead-roster names require owner review.'
+            exit 1
+          fi
+          git add -- "$pin" "$roster"
+          git diff --cached --check
+      - name: Rebuild measured proof gates and verify census
+        run: |
+          set -euo pipefail
+          lake -d suite build Tests.Guards Tests.Reflections Tests.AdversarialInstantiation 2>&1 | tee "$RUNNER_TEMP/repinned-build.log"
+          lake -d suite run dead-census -- --check 2>&1 | tee "$RUNNER_TEMP/dead-census-check.log"
+      - name: Kernel-check serialization proofs
+        run: |
+          set -o pipefail
+          lake -d suite run check-serialization-proofs 2>&1 | tee "$RUNNER_TEMP/serialization-check.log"
+      - name: Run all Lean test suites
+        run: |
+          set -euo pipefail
+          mkdir -p docs/reports
+          lake -d suite run run-all-tests -- "$(realpath docs/reports)" 2>&1 | tee "$RUNNER_TEMP/lean-suites.log"
+      - name: Collect stats and enforce proof hygiene
+        run: |
+          set -euo pipefail
+          lake -d suite run test-reports -- "$(realpath docs/reports)"
+          lake -d suite exe collect-stats --emit-lean
+          lake -d suite run check-theorem-keyword
+          lake -d suite run check-import-closure
+          lake -d suite run check-reflection-index
+          lake -d suite run check-doc-graphs
+          lake -d suite run check-closure-log
+          lake -d suite build scripts-check-ledger
+          lake -d suite run check-scripts-lean
+          lake -d suite run check-pack-births
+          lake -d suite run dead-census -- --check
+          lake -d suite run census-dashboard -- --check --html "$(realpath docs/reports)/census-dashboard.html"
+          lake -d suite run check-hygiene -- "$(realpath docs/reports)/stats.json"
+      - name: Record qualified source tree without fork workflow
+        run: |
+          set -euo pipefail
+          git rm --cached .github/workflows/reconcile-pr392.yml
+          git write-tree | tee "$RUNNER_TEMP/qualified-review-tree-sha.txt"
+          git hash-object Tests/Guards/Proofs/DeadDeclarationCensus.lean Tests/Guards/Proofs/DeadDeclarationRoster.lean | tee "$RUNNER_TEMP/measured-census-blob-shas.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr392-census-reconciliation
+          path: |
+            ${{ runner.temp }}/*.log
+            ${{ runner.temp }}/*.patch
+            ${{ runner.temp }}/*roster*.txt
+            ${{ runner.temp }}/*sha*.txt
+            docs/reports/
+          if-no-files-found: warn
