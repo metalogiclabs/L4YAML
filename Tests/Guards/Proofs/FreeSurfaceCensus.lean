@@ -79,11 +79,10 @@ conclusion.  Three come from item 236 — `inYamlLanguage_everything`,
 `stream_refl` to one `SSLComments` hypothesis.  A theorem is free when any of
 them typechecks, and it survives β.5 when `stream_refl` alone does it. -/
 
-/-- The three modules the census does not read.  They are reported rather than
+/-- The module the census does not read.  It is reported rather than
     assumed: a census names what it could not see. -/
 def expectedUnread : List Name :=
-  [`L4YAML.Output.Events, `L4YAML.Output.EventsIx,
-   `L4YAML.Output.JsonIx]
+  [`L4YAML.Output.JsonIx]
 
 -- 2026-11-12 (item 486, S3 slice (4) PR 1): 280 → 281, `Proofs.Serialization.TraceOf.ContentBridge`.
 -- 2026-11-08 (item 466, S3 slice (3) PR 2a): 279 → 280, `Proofs.Serialization.TraceOf.FlowWalk`.
@@ -93,7 +92,8 @@ def expectedUnread : List Name :=
 -- and which the umbrella reached through no import before (it left `expectedUnread`).
 -- 2026-12-23 (item 892): 300 → 301, `Proofs.Scanner.AnchorReplay`.
 -- 2026-12-23 (item 891): 301 → 302, `Proofs.Scanner.DirectiveReplay`.
-def expectedClosure : String := "modulesSeen=306"
+-- EventPipelineAgreement brings Output.EventsIx and Output.Events into the closure.
+def expectedClosure : String := "modulesSeen=309"
 -- 268 → 271 on 2026-11-05: `Proofs.Scanner.ScannerDirectivesPresent`, `Proofs.Scanner.DirectiveRuns`,
 -- `Proofs.Serialization.ScannerShape` (S3 obligation (b), `scanFiltered_DirectivesClosed`).
 -- 265 → 266 on 2026-10-28: `Proofs.Serialization.ParseCheckFrom` (S5 slice 1, `parse_ok_checkFrom`)
