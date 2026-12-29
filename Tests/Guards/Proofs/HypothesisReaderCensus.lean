@@ -303,6 +303,7 @@ is `colon_fires_implicit_key` alone.  Disjoint readers, from the term. -/
 -- the one the census meets first in the term, which the `[206]` premise's new binders reordered.  Not traced further.
 def expectedCalibration : List String :=
   [ "FIELD block_dispatch_deferred#5 (h_arm)",
+    "RELAY block_dispatch_deferred_stamp_offcol#8 (h_arm)",
     "RELAY block_dispatch_deferred_stamp_nopack#7 (h_arm)",
     "RELAY block_dispatch_deferred_inline#7 (h_arm)",
     "RELAY accum_block_on_closeThenBlock#17 (h_park)",
@@ -322,6 +323,7 @@ run_cmd do
   let env ← getEnv
   let rows : List (Name × Nat × Name) :=
     [ (``block_dispatch_deferred, 5, `h_arm),
+      (``block_dispatch_deferred_stamp_offcol, 8, `h_arm),
       (``block_dispatch_deferred_stamp_nopack, 7, `h_arm),
       (``block_dispatch_deferred_inline, 7, `h_arm),
       (``accum_block_on_closeThenBlock, 17, `h_park),
@@ -645,6 +647,9 @@ adds.**   `constants` counts the module's non-internal constants, generated ones
 -- `scanValue_km_transport` join the walk; `KeyArm.colonQuestion.h_lead` loses its `∨ sp_prep = sp_flow` disjunct.
 -- 2026-11-17 (item 524, the deletion): constants 1763 → 1760, decls 1393 → 1391, RELAY 2917 → 2913 — the three `StreamAccum`
 -- preservation lemmas deleted on the owner's ruling (item 520's roster); eta / FIELD / READ unmoved.
+-- 2026-11-26: RELAY +1 measured by the compiler: the existing h_sound
+-- invariant is passed from accum_block_pending to accum_block_on_noPending
+-- to pay the root key-slot supply. No declaration or UNUSED count changes.
 def expectedModuleTally : String :=
   -- 2026-10-26 (item 365): RELAY 2830 → 2836 — `h_sound` ×3, `h_fl0` ×2 and `h_alt` ×1 passed whole from
   -- `accum_step_content`/`accum_content_pending`/the `_indented` pair to the content lane's payers.
@@ -670,8 +675,18 @@ def expectedModuleTally : String :=
   -- 2026-12-14 (item 655): constants +8, decls +7, READ +3, RELAY +18 — `ValueTail.walk_ext`, `preprocess_walk`, `content_walk`, `any_subset`, `content_step`, `content_step_back`, `dash_open` and one generated matcher; the relays are their step hypotheses and `h_noSeq'`.
   -- item 823: constants +22, decls +16, eta +7, FIELD +4, READ +14, RELAY +64 — the key carriers (`KeyAt`, `KeyLive`, `ColonLine`, `KpSound`), their lemmas and the `kp` / line binders relayed down the flow routes.
   -- 2026-12-21 (item 837): constants, decls, READ +1 and RELAY +3: `crossed_push_prop_same` moved here from `PropsAdjacent`.
-  "constants=1850 decls=1474 eta=623 FIELD=185 READ=1513 RELAY=3207 RETURN=66 \
-UNUSED=24"
+  -- item 853: constants 1852 → 1857, decls 1476 → 1480, RELAY 3212 → 3221 — `dispatchContent_colon_start`, `NextIsSep.not_dispatch`,
+  -- `peekAt_eq_of_corr_pair`, `nextIsSep_of_verbatimKeyColonOk` in, `NextIsSep.not_content` out; the two other new constants
+  -- (one with a Prop binder) are generated and were not identified by name.
+  -- 2026-12-23 (Lean v4.37.0): constants 1857 → 1935, decls 1480 → 1533, eta 623 → 664, RELAY 3221 → 3262 — 78
+  -- generated constants and no hand-written one (a declaration dump of both builds): 53 `….match_N.congr_eq_K`,
+  -- 13 `eq_def`, and the 12 matcher `eq_N` lemmas v4.36.0 had stopped realizing (`FrameTail.leadFree`,
+  -- `propertyScanFollowerOk`, `SNbDoubleText`).  Their hypotheses read `eta` / `RELAY`; FIELD, READ, RETURN, UNUSED held.
+  -- 2026-12-24 (item 924): constants, decls +3 and RELAY +8 — `bodyLineCrossPos?_none_of_last`,
+  -- `isNodeProperty_not_isNodeBody`, `runLineCrossDanglingPos?_of_level`, and the body-crossing premise of
+  -- `danglingNodePos?_congr`, `danglingNodePos?_none_mono` and `runLineCrossDanglingPos?_none_of` at their callers.
+  "constants=1938 decls=1536 eta=664 FIELD=185 READ=1514 RELAY=3270 RETURN=66 \
+UNUSED=27"
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.
 
@@ -692,6 +707,9 @@ def expectedUnused : List String :=
     "block_dispatch_deferred_stamp_nopack#10 (_h_src)",
     "block_dispatch_deferred_stamp_nopack#11 (_h_indent)",
     "block_dispatch_deferred_stamp_nopack#12 (_h_park)",
+    "block_dispatch_deferred_stamp_offcol#11 (_h_src)",
+    "block_dispatch_deferred_stamp_offcol#12 (_h_indent)",
+    "block_dispatch_deferred_stamp_offcol#13 (_h_ne)",
     "flowKeyPack_of_close#13 (_)",
     "ofGateClose#2 (_h)",
     "ofPark#2 (_h)",
