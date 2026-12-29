@@ -1,0 +1,196 @@
+name: PR 384 census reconciliation and qualification
+on:
+  push:
+    branches: [qualification/reconcile-pr384-27a4f1d-r9]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 20
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify exact reconciliation
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD^)" = cbce7edfbb7eb394b5896e4de1620642e7aa8931
+          test "$(git rev-parse HEAD^^2)" = 27a4f1d08a76bf78a8c3f0aec951b75f4deadbf5
+          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/reconcile-pr384.yml
+          test "$(git rev-parse HEAD^^)" = d9c61442e0b33486f1cba1dfbe9a4598b75c5028
+          test "$(git rev-parse HEAD^1^{tree})" = f7e4d96d48c27045a8f1984a45508adf7c60edf3
+          test "$(git hash-object L4YAML/Proofs/Production/StreamAccum.lean)" = ce4165b80fb17257cf22d9dfe8ea7991d53d68fc
+          test "$(git hash-object Tests/AdversarialInstantiation.lean)" = 85a7a5c9c2d2332ee51840ecef6bdbb15f4d69c5
+          test "$(git hash-object Tests/Guards/Proofs/BlockDeferralClasses.lean)" = d4423ce6425ef84e7c3fa3b168c23378ba03aeaa
+          test "$(git hash-object Tests/Guards/Proofs/CarrierArmPrice.lean)" = d3f74c0c9cf82b20334bf6991570f03ee53558fb
+          test "$(git hash-object Tests/Guards/Proofs/CloseLandingWidth.lean)" = 7f4534759c27a420ff6dd913acab1242e6878458
+          test "$(git hash-object Tests/Guards/Proofs/CloseSplitFrames.lean)" = 4ac3ab80cf9f3dbf84ea1e8316323e923a28bcfe
+          test "$(git hash-object Tests/Guards/Proofs/ConclusionRouteCensus.lean)" = 7f55a377f852352fde426dc39a2db121920aa162
+          test "$(git hash-object Tests/Guards/Proofs/FlipConsumerSurface.lean)" = 17dcd0357a35c20e161853d1fb4789c2a44673b2
+          test "$(git hash-object Tests/Guards/Proofs/FreeSurfaceCensus.lean)" = 5b30855f43f19f084e8c58ebe067f06eb02566ad
+          test "$(git hash-object Tests/Guards/Proofs/IndexCensus.lean)" = 23f555f1389d01b97e08617fc6b1f0590aac07c8
+          test "$(git hash-object Tests/Guards/Proofs/OpenEntryRoute.lean)" = 788a340e44b1e9f185ee7288b911aba8b138fc7f
+          test "$(git hash-object Tests/Guards/Proofs/OrTrueAudit.lean)" = ad11c1366ab9dc2339cbbc9ad9021975afb2c27d
+          test "$(git hash-object Tests/Guards/Proofs/ParkBill.lean)" = cb05282617ffb1ff1c5ab2c4fc60a3983e9d83e2
+          test "$(git hash-object Tests/Guards/Proofs/ParkGapProduction.lean)" = 076d26f8d20f82c4e9c9b6f2db2ddb8bf1da5b95
+          test "$(git hash-object Tests/Guards/Proofs/ProducerDerivation.lean)" = 5f8a4c96534ec433830bfb65507f32671b85f0f7
+          test "$(git hash-object Tests/Guards/Proofs/RelaySupplyCensus.lean)" = 371bc57b183039336ac30d98606bb44fbac78fbd
+          test "$(git hash-object Tests/Guards/Proofs/RepairChoice.lean)" = 6f66275e4db82aa48bb34906b2e1369e2976eb4a
+          test "$(git hash-object Tests/Guards/Proofs/RouteShapes.lean)" = 4cb74f9d2f06f74a685feb73cb239a1f15755a24
+          test "$(git hash-object Tests/Guards/Proofs/StreamCompositions.lean)" = 825fa39ef48150b5acd395b49f58a2af97252215
+          test "$(git hash-object Tests/Guards/Proofs/ValueLinePacks.lean)" = a2462d223a995ee10deceb5ff7c73f8ea7c0f5fa
+          test "$(git hash-object Tests/Guards/Proofs/DispatchPrice.lean)" = 85654ecdb5bcc7ca311b4f13b00f658071529416
+          test "$(git hash-object Tests/Guards/Proofs/ArmSpendCensus.lean)" = 8ddfb3b54ef6362c44e4b904db9b252e7e023af2
+          test "$(git hash-object Tests/Guards/Proofs/CapstonePathAudit.lean)" = cebf61fe526d3f018da164988fa00b3e198bfea4
+          test "$(git hash-object Tests/Guards/Proofs/HypothesisReaderCensus.lean)" = c287e1f129a5e491ada3f8c707d11f8fe7076384
+          test "$(git hash-object Tests/Guards/Proofs/ParkGapWidth.lean)" = 04262a489819d46667a194980f5434a7d34070b4
+          test "$(git hash-object Tests/Guards/Proofs/CloseStackCover.lean)" = 6e0af232806ea6b55ff69e4a8ca376c8a311e3bd
+          test "$(git hash-object Tests/Guards/Proofs/PaidLeafDelta.lean)" = 9f2a22563add3ff68f7af53f50267ae1baafe870
+          test "$(git hash-object Tests/Guards/Proofs/PuntCoverInputs.lean)" = 1da364135ad274876cc477ad8e93b4bd9fbfd927
+          test "$(git hash-object Tests/Guards/Proofs/PremiseNecessityCensus.lean)" = 2c7e017cd6eca9a37cf8d048900aa2a6f5b14f5a
+          test "$(git hash-object Tests/Guards/Proofs/NarrowingWorthCensus.lean)" = fe40c8485501a20bb98b54f44ed007e3f28931b5
+          test "$(git -C yaml-test-suite rev-parse HEAD)" = 478062b90533880678b1c9243891957c0f2a1b2b
+          lean --version
+      - name: Measure changed scanner guard pins without modifying sources
+        id: guard_preflight
+        run: |
+          set -euo pipefail
+          lake -d suite build L4YAML/L4YAML Tests.Guards.Proofs.ArmSpendCensus Tests.Guards.Proofs.BlockDeferralClasses Tests.Guards.Proofs.CapstonePathAudit Tests.Guards.Proofs.CarrierArmPrice Tests.Guards.Proofs.CloseLandingWidth Tests.Guards.Proofs.CloseSplitFrames Tests.Guards.Proofs.CloseStackCover Tests.Guards.Proofs.ConclusionRouteCensus Tests.Guards.Proofs.DeadDeclarationCensus Tests.Guards.Proofs.DispatchPrice Tests.Guards.Proofs.FlipConsumerSurface Tests.Guards.Proofs.FreeSurfaceCensus Tests.Guards.Proofs.HypothesisReaderCensus Tests.Guards.Proofs.IndexCensus Tests.Guards.Proofs.NarrowingWorthCensus Tests.Guards.Proofs.OpenEntryRoute Tests.Guards.Proofs.OrTrueAudit Tests.Guards.Proofs.PaidLeafDelta Tests.Guards.Proofs.ParkBill Tests.Guards.Proofs.ParkGapProduction Tests.Guards.Proofs.ParkGapWidth Tests.Guards.Proofs.PremiseNecessityCensus Tests.Guards.Proofs.ProducerDerivation Tests.Guards.Proofs.PuntCoverInputs Tests.Guards.Proofs.RelaySupplyCensus Tests.Guards.Proofs.RepairChoice Tests.Guards.Proofs.RouteShapes Tests.Guards.Proofs.StreamCompositions Tests.Guards.Proofs.ValueLineOrigins Tests.Guards.Proofs.ValueLinePacks 2>&1 | tee "$RUNNER_TEMP/targeted-build.log"
+      - name: Report repository-native repin proposals on failure
+        if: failure() && steps.guard_preflight.outcome == 'failure'
+        run: |
+          set -o pipefail
+          lake -d suite exe scripts-repin "$RUNNER_TEMP/targeted-build.log" "$GITHUB_WORKSPACE" --check 2>&1 | tee "$RUNNER_TEMP/repin-proposals.log"
+      - name: Report all mismatches in failed guard modules only (diagnostic)
+        if: failure() && steps.guard_preflight.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          # Derive a restricted file list from strict Lean errors, never external input.
+          # This step cannot qualify the tree and does not change the strict result.
+          python3 - "$RUNNER_TEMP/targeted-build.log" "$RUNNER_TEMP/diagnostic-targets.txt" <<'PY'
+          from pathlib import Path
+          import re, sys
+          log = Path(sys.argv[1]).read_text()
+          files = sorted(set(re.findall(r'error: \.\./(Tests/Guards/Proofs/[A-Za-z0-9_]+\.lean):\d+:\d+:', log)))
+          Path(sys.argv[2]).write_text("\n".join(files))
+          PY
+          mapfile -t files < "$RUNNER_TEMP/diagnostic-targets.txt"
+          if (( ${#files[@]} == 0 )); then exit 0; fi
+          trap 'git restore -- "${files[@]}"' EXIT
+          python3 - "${files[@]}" <<'PY'
+          from pathlib import Path
+          import re, sys
+          for f in sys.argv[1:]:
+              p = Path(f)
+              s = p.read_text()
+              i = s.find("\nrun_cmd ")
+              if i < 0:
+                  print(f"Diagnostic source has no run_cmd: {f}")
+                  continue
+              a, b = s[:i], s[i:]
+              b = re.sub(r'(?m)^(\s*)throwError "', r'\1logError m!"', b)
+              b = re.sub(r'\b(do|then) throwError "', r'\1 logError m!"', b)
+              p.write_text(a + b)
+          PY
+          targets=()
+          for f in "${files[@]}"; do target=${f%.lean}; targets+=("${target//\//.}"); done
+          set +e
+          lake -d suite build "${targets[@]}" 2>&1 | tee "$RUNNER_TEMP/diagnostic-all-mismatches.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          git restore -- "${files[@]}"
+          trap - EXIT
+          git diff --exit-code
+          echo "Diagnostic status: $status (strict preflight remains failed)"
+      - name: Build full Lean target set and scanner proof guards
+        run: |
+          set -euo pipefail
+          lake -d suite build L4YAML/L4YAML \
+            suiterunner L4YAML/tryparse L4YAML/tryroundtrip L4YAML/trydump \
+            tests demo explicitkeytests flowtests \
+            validationtests dumproundtrip rawparsetests \
+            specexamples schemadump derivingconsumer scannertests scannerspecexamples \
+            adversarialtests mutationtests propertytests productioncoverage \
+            limittests flowregressioncheck errorstagediag scalarstagediag \
+            L4YAML/l4yaml-fmt aligntest traceenum Tests.Guards Tests.Reflections \
+            L4YAML/l4yaml-event L4YAML/l4yaml-json L4YAML/l4yaml-event-ix L4YAML/l4yaml-json-ix \
+            2>&1 | tee "$RUNNER_TEMP/lake-build.log"
+          JOBS=$(grep -oE '\([0-9]+ jobs\)' "$RUNNER_TEMP/lake-build.log" | tail -1 | grep -oE '[0-9]+')
+          echo "BUILD_JOBS_TOTAL=$JOBS" >> "$GITHUB_ENV"
+          echo "BUILD_JOBS_PASSED=$JOBS" >> "$GITHUB_ENV"
+      - name: Measure dead census and preserve exact repin diff
+        run: |
+          set -euo pipefail
+          roster=Tests/Guards/Proofs/DeadDeclarationRoster.lean
+          pin=Tests/Guards/Proofs/DeadDeclarationCensus.lean
+          git show "HEAD:$roster" | sed -n '/^def expectedDeadRoster : String := r"$/,/^"$/p' | sed '1d;$d' | sort > "$RUNNER_TEMP/before-roster.txt"
+          test -s "$RUNNER_TEMP/before-roster.txt"
+          lake -d suite run dead-census -- --write 2>&1 | tee "$RUNNER_TEMP/dead-census-measure.log"
+          sed -n '/^def expectedDeadRoster : String := r"$/,/^"$/p' "$roster" | sed '1d;$d' | sort > "$RUNNER_TEMP/after-roster.txt"
+          test -s "$RUNNER_TEMP/after-roster.txt"
+          git diff --check
+          git diff --binary -- "$pin" "$roster" > "$RUNNER_TEMP/measured-census.patch"
+          comm -13 "$RUNNER_TEMP/before-roster.txt" "$RUNNER_TEMP/after-roster.txt" > "$RUNNER_TEMP/roster-entered.txt"
+          if test -s "$RUNNER_TEMP/roster-entered.txt"; then
+            cat "$RUNNER_TEMP/roster-entered.txt"
+            echo 'New dead-roster names require owner review.'
+            exit 1
+          fi
+          git add -- "$pin" "$roster"
+          git diff --cached --check
+      - name: Rebuild measured proof gates and verify census
+        run: |
+          set -euo pipefail
+          lake -d suite build Tests.Guards Tests.Reflections Tests.AdversarialInstantiation 2>&1 | tee "$RUNNER_TEMP/repinned-build.log"
+          lake -d suite run dead-census -- --check 2>&1 | tee "$RUNNER_TEMP/dead-census-check.log"
+      - name: Kernel-check serialization proofs
+        run: |
+          set -o pipefail
+          lake -d suite run check-serialization-proofs 2>&1 | tee "$RUNNER_TEMP/serialization-check.log"
+      - name: Run all Lean test suites
+        run: |
+          set -euo pipefail
+          mkdir -p docs/reports
+          lake -d suite run run-all-tests -- "$(realpath docs/reports)" 2>&1 | tee "$RUNNER_TEMP/lean-suites.log"
+      - name: Collect stats and enforce proof hygiene
+        run: |
+          set -euo pipefail
+          lake -d suite run test-reports -- "$(realpath docs/reports)"
+          lake -d suite exe collect-stats --emit-lean
+          lake -d suite run check-theorem-keyword
+          lake -d suite run check-import-closure
+          lake -d suite run check-reflection-index
+          lake -d suite run check-doc-graphs
+          lake -d suite run check-closure-log
+          lake -d suite build scripts-check-ledger
+          lake -d suite run check-scripts-lean
+          lake -d suite run check-pack-births
+          lake -d suite run dead-census -- --check
+          lake -d suite run census-dashboard -- --check --html "$(realpath docs/reports)/census-dashboard.html"
+          lake -d suite run check-hygiene -- "$(realpath docs/reports)/stats.json"
+      - name: Record qualified source tree without fork workflow
+        run: |
+          set -euo pipefail
+          git rm --cached .github/workflows/reconcile-pr384.yml
+          git write-tree | tee "$RUNNER_TEMP/qualified-review-tree-sha.txt"
+          git hash-object Tests/Guards/Proofs/DeadDeclarationCensus.lean Tests/Guards/Proofs/DeadDeclarationRoster.lean | tee "$RUNNER_TEMP/measured-census-blob-shas.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr384-census-reconciliation
+          path: |
+            ${{ runner.temp }}/*.log
+            ${{ runner.temp }}/*.patch
+            ${{ runner.temp }}/*roster*.txt
+            ${{ runner.temp }}/*sha*.txt
+            docs/reports/
+          if-no-files-found: warn
