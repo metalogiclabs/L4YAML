@@ -1,0 +1,89 @@
+name: Reconcile PR 858 qualification
+on:
+  push:
+    branches: [qualification/reconcile-pr858-27a4f1d]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 20
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify exact reconciliation
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD^)" = 8ddd6125702a80bc07f4daf4aacc2a766dc8121c
+          test "$(git rev-parse HEAD^^2)" = 27a4f1d08a76bf78a8c3f0aec951b75f4deadbf5
+          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/reconcile-pr858.yml
+          test "$(git hash-object DOCS.md)" = 3ba1eeb4d1d23cf1814203c171a71165470be922
+          test "$(git hash-object Scripts/Docs/ClosureLog.lean)" = c924faff36cf6437f5d4986d0455f29f1efc85e5
+          test "$(git hash-object Tests/AdversarialInstantiation/IndicatorRestWitness.lean)" = cb1eb2a097c3fd76f76d76ce1c14d6ec6ca179b4
+          test "$(git hash-object Tests/AdversarialInstantiation/Runner.lean)" = 76d173c9f62921b6d8dca6ee271efd489cf52f69
+          test "$(git hash-object suite/lakefile.lean)" = f017f45e1ef008bc3e61d7217028596b69307df2
+          test "$(git -C yaml-test-suite rev-parse HEAD)" = 478062b90533880678b1c9243891957c0f2a1b2b
+          lean --version
+      - name: Prove exact indicator-rest witness and check closure log
+        run: |
+          set -euo pipefail
+          lake -d suite build Tests.AdversarialInstantiation.IndicatorRestWitness 2>&1 | tee "$RUNNER_TEMP/witness.log"
+          lake -d suite run check-closure-log 2>&1 | tee "$RUNNER_TEMP/closure-log.log"
+      - name: Build exact upstream Lean tests and proof guards
+        run: |
+          set -euo pipefail
+          lake -d suite build L4YAML/L4YAML \
+            suiterunner L4YAML/tryparse L4YAML/tryroundtrip L4YAML/trydump \
+            tests demo explicitkeytests flowtests \
+            validationtests dumproundtrip rawparsetests \
+            specexamples schemadump derivingconsumer scannertests scannerspecexamples \
+            adversarialtests mutationtests propertytests productioncoverage \
+            limittests flowregressioncheck errorstagediag scalarstagediag \
+            L4YAML/l4yaml-fmt aligntest traceenum Tests.Guards Tests.Reflections \
+            L4YAML/l4yaml-event L4YAML/l4yaml-json L4YAML/l4yaml-event-ix L4YAML/l4yaml-json-ix \
+            2>&1 | tee "$RUNNER_TEMP/lake-build.log"
+          JOBS=$(grep -oE '\([0-9]+ jobs\)' "$RUNNER_TEMP/lake-build.log" | tail -1 | grep -oE '[0-9]+')
+          echo "BUILD_JOBS_TOTAL=$JOBS" >> "$GITHUB_ENV"
+          echo "BUILD_JOBS_PASSED=$JOBS" >> "$GITHUB_ENV"
+      - name: Kernel-check serialization proofs
+        run: |
+          set -o pipefail
+          lake -d suite run check-serialization-proofs 2>&1 | tee "$RUNNER_TEMP/serialization-check.log"
+      - name: Run all Lean test suites
+        run: |
+          set -euo pipefail
+          mkdir -p docs/reports
+          lake -d suite run run-all-tests -- "$(realpath docs/reports)" 2>&1 | tee "$RUNNER_TEMP/lean-suites.log"
+      - name: Collect stats and enforce proof hygiene
+        run: |
+          set -euo pipefail
+          lake -d suite run test-reports -- "$(realpath docs/reports)"
+          lake -d suite exe collect-stats --emit-lean
+          lake -d suite run check-theorem-keyword
+          lake -d suite run check-import-closure
+          lake -d suite run check-reflection-index
+          lake -d suite run check-doc-graphs
+          lake -d suite run check-closure-log
+          lake -d suite build scripts-check-ledger
+          lake -d suite run check-scripts-lean
+          lake -d suite run check-pack-births
+          lake -d suite run dead-census -- --check
+          lake -d suite run census-dashboard -- --check --html "$(realpath docs/reports)/census-dashboard.html"
+          lake -d suite run check-hygiene -- "$(realpath docs/reports)/stats.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr858-reconcile-evidence
+          path: |
+            ${{ runner.temp }}/*.log
+            docs/reports/
+          if-no-files-found: warn
