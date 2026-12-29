@@ -1,0 +1,216 @@
+name: Qualify exact P930 prefix proof
+on:
+  push:
+    branches: [qualification/p930-prefix-item-1020]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 12f68a4d23568058c42572d8c8969cea0546a895
+          submodules: recursive
+          fetch-depth: 20
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify exact candidate
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = 12f68a4d23568058c42572d8c8969cea0546a895
+          test "$(git rev-parse HEAD^)" = 8a9954b63240b063cc4e4b13baec4a20de8f9166
+          test "$(git rev-parse HEAD^{tree})" = aa791d4f92bcd8644e55cd75f3000608d38cdbb1
+          test "$(git hash-object Tests/AdversarialInstantiation/AliasRest.lean)" = 02c0cf427c353069c3f7c413192278fa03ff285b
+          test "$(git diff --name-only HEAD^ HEAD)" = Tests/AdversarialInstantiation/AliasRest.lean
+          test "$(git -C yaml-test-suite rev-parse HEAD)" = 478062b90533880678b1c9243891957c0f2a1b2b
+          git rev-parse HEAD | tee "$RUNNER_TEMP/clean-preflight-sha.txt"
+          lean --version
+      - name: Build complete native suite and root targets
+        run: |
+          set -euo pipefail
+          lake -d suite build 2>&1 | tee "$RUNNER_TEMP/lake-build.log"
+          lake build 2>&1 | tee "$RUNNER_TEMP/root-build.log"
+          JOBS=$(grep -oE '\([0-9]+ jobs\)' "$RUNNER_TEMP/lake-build.log" | tail -1 | grep -oE '[0-9]+')
+          echo "BUILD_JOBS_TOTAL=$JOBS" >> "$GITHUB_ENV"
+          echo "BUILD_JOBS_PASSED=$JOBS" >> "$GITHUB_ENV"
+      - name: Measure dead census and preserve exact repin diff
+        run: |
+          set -euo pipefail
+          roster=Tests/Guards/Proofs/DeadDeclarationRoster.lean
+          pin=Tests/Guards/Proofs/DeadDeclarationCensus.lean
+          git show "HEAD:$roster" | sed -n '/^def expectedDeadRoster : String := r"$/,/^"$/p' | sed '1d;$d' | sort > "$RUNNER_TEMP/before-roster.txt"
+          test -s "$RUNNER_TEMP/before-roster.txt"
+          lake -d suite run dead-census -- --write 2>&1 | tee "$RUNNER_TEMP/dead-census-measure.log"
+          sed -n '/^def expectedDeadRoster : String := r"$/,/^"$/p' "$roster" | sed '1d;$d' | sort > "$RUNNER_TEMP/after-roster.txt"
+          test -s "$RUNNER_TEMP/after-roster.txt"
+          git diff --check
+          git diff --binary -- "$pin" "$roster" > "$RUNNER_TEMP/measured-census.patch"
+          comm -13 "$RUNNER_TEMP/before-roster.txt" "$RUNNER_TEMP/after-roster.txt" > "$RUNNER_TEMP/roster-entered.txt"
+          if test -s "$RUNNER_TEMP/roster-entered.txt"; then
+            cat "$RUNNER_TEMP/roster-entered.txt"
+            echo 'New dead-roster names require owner review.'
+            exit 1
+          fi
+          git add -- "$pin" "$roster"
+          git diff --cached --check
+      - name: Rebuild measured proof gates and verify census
+        run: |
+          set -euo pipefail
+          lake -d suite build Tests.Guards Tests.Reflections Tests.AdversarialInstantiation 2>&1 | tee "$RUNNER_TEMP/repinned-build.log"
+          lake -d suite run dead-census -- --check 2>&1 | tee "$RUNNER_TEMP/dead-census-check.log"
+      - name: Audit compiled consumers of the exact sweep
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/P930Audit.lean" <<'LEAN'
+          import Tests.AdversarialInstantiation.Runner
+          import Lean
+          open Lean Elab Command
+          run_cmd do
+            let env ← getEnv
+            let target := `Tests.AdversarialInstantiation.P930.steps
+            let mut rev : Std.HashMap Name (Array Name) := {}
+            for (nm, ci) in env.constants.toList do
+              if !(`Tests.AdversarialInstantiation).isPrefixOf nm &&
+                  !(toString nm).startsWith "_private.Tests.AdversarialInstantiation." then continue
+              let some v := ci.value? (allowOpaque := true) | continue
+              for dep in v.getUsedConstants do
+                rev := rev.insert dep ((rev[dep]?.getD #[]).push nm)
+            let mut seen : NameSet := {}
+            let mut todo := [target]
+            for _ in [0:200000] do
+              match todo with
+              | [] => break
+              | n :: ns =>
+                todo := ns
+                if !seen.contains n then
+                  seen := seen.insert n
+                  todo := (rev[n]?.getD #[]).toList ++ todo
+            if !todo.isEmpty then throwError "P930 dependency audit exceeded its bound"
+            let direct := (rev[target]?.getD #[]).toList
+            for n in direct do
+              if !n.isInternalDetail then logInfo m!"P930_DIRECT {n}"
+            for n in seen.toList do
+              if n != target && (`Tests.AdversarialInstantiation).isPrefixOf n && !n.isInternalDetail then
+                logInfo m!"P930_COVERED {n}"
+            if direct.isEmpty then throwError "P930 has no compiled consumers"
+          #check Tests.AdversarialInstantiation.P930.steps_prefix
+          #print axioms Tests.AdversarialInstantiation.P930.steps_prefix
+          LEAN
+          lake -d suite env lean "$RUNNER_TEMP/P930Audit.lean" 2>&1 | tee "$RUNNER_TEMP/p930-audit.log"
+          grep -F 'P930_DIRECT' "$RUNNER_TEMP/p930-audit.log"
+          grep -F "steps_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/p930-audit.log"
+          lake -d suite run census-dashboard -- --diff 8a9954b63240b063cc4e4b13baec4a20de8f9166 2>&1 | tee "$RUNNER_TEMP/census-diff.log"
+      - name: Pre-suite source proof hygiene
+        run: |
+          set -euo pipefail
+          lake -d suite run check-theorem-keyword 2>&1 | tee "$RUNNER_TEMP/early-keyword.log"
+          lake -d suite run check-import-closure 2>&1 | tee "$RUNNER_TEMP/early-import.log"
+          lake -d suite run check-reflection-index 2>&1 | tee "$RUNNER_TEMP/early-reflection.log"
+          lake -d suite run check-doc-graphs 2>&1 | tee "$RUNNER_TEMP/early-doc-graphs.log"
+          lake -d suite run check-closure-log 2>&1 | tee "$RUNNER_TEMP/early-closure-log.log"
+          lake -d suite build scripts-check-ledger 2>&1 | tee "$RUNNER_TEMP/early-ledger.log"
+          lake -d suite run check-scripts-lean 2>&1 | tee "$RUNNER_TEMP/early-scripts.log"
+          lake -d suite run check-pack-births 2>&1 | tee "$RUNNER_TEMP/early-pack-births.log"
+      - name: Kernel-check serialization proofs
+        run: |
+          set -o pipefail
+          lake -d suite run check-serialization-proofs 2>&1 | tee "$RUNNER_TEMP/serialization-check.log"
+      - name: Run all Lean test suites
+        run: |
+          set -euo pipefail
+          mkdir -p docs/reports
+          lake -d suite run run-all-tests -- "$(realpath docs/reports)" 2>&1 | tee "$RUNNER_TEMP/lean-suites.log"
+      - name: Collect stats and enforce proof hygiene
+        run: |
+          set -euo pipefail
+          lake -d suite run test-reports -- "$(realpath docs/reports)" 2>&1 | tee "$RUNNER_TEMP/hygiene-3.log"
+          lake -d suite exe collect-stats --emit-lean 2>&1 | tee "$RUNNER_TEMP/hygiene-4.log"
+          lake -d suite run check-theorem-keyword 2>&1 | tee "$RUNNER_TEMP/hygiene-5.log"
+          lake -d suite run check-import-closure 2>&1 | tee "$RUNNER_TEMP/hygiene-6.log"
+          lake -d suite run check-reflection-index 2>&1 | tee "$RUNNER_TEMP/hygiene-7.log"
+          lake -d suite run check-doc-graphs 2>&1 | tee "$RUNNER_TEMP/hygiene-8.log"
+          lake -d suite run check-closure-log 2>&1 | tee "$RUNNER_TEMP/hygiene-9.log"
+          lake -d suite build scripts-check-ledger 2>&1 | tee "$RUNNER_TEMP/hygiene-10.log"
+          lake -d suite run check-scripts-lean 2>&1 | tee "$RUNNER_TEMP/hygiene-11.log"
+          lake -d suite run check-pack-births 2>&1 | tee "$RUNNER_TEMP/hygiene-12.log"
+          lake -d suite run dead-census -- --check 2>&1 | tee "$RUNNER_TEMP/hygiene-13.log"
+          lake -d suite run census-dashboard -- --check --html "$(realpath docs/reports)/census-dashboard.html" 2>&1 | tee "$RUNNER_TEMP/hygiene-14.log"
+          lake -d suite run check-hygiene -- "$(realpath docs/reports)/stats.json" 2>&1 | tee "$RUNNER_TEMP/hygiene-15.log"
+      - name: Write exact item from measured build and compiled consumers
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP" <<'PY'
+          from pathlib import Path
+          import sys, re, json
+          t=Path(sys.argv[1])
+          log=(t/'p930-audit.log').read_text()
+          direct=sorted(set(re.findall(r'P930_DIRECT ([^\s]+)', log)))
+          covered=sorted(set(re.findall(r'P930_COVERED ([^\s]+)', log)))
+          assert direct and covered
+          stats=json.load(open('docs/reports/stats.json'))
+          env=stats['env']; suite=stats['test_suites']; by=stats['build_jobs']; yaml=stats['yaml_test_suite']
+          assert env['theorems_with_transitive_sorry']==env['theorems_with_custom_axiom']==0
+          assert suite['total_passed']==suite['total_tests'] and yaml['correct']==yaml['applicable']
+          assert not (t/'roster-entered.txt').read_text().strip()
+          count=re.findall(r'Adversarial Instantiation Tests .*? (\d+/\d+)',(t/'lean-suites.log').read_text())[-1]
+          warnings=sum('warning:' in line for line in (t/'lake-build.log').read_text().splitlines())
+          pin=(t/'measured-census.patch').read_text()
+          pin_note='The native dead census did not move.' if not pin.strip() else 'The exact native dead-census measurement is recorded in the diff; no roster names entered.'
+          doc=Path('DOCS.md')
+          before=doc.read_bytes()
+          assert b'### Item 1019 (2026-12-28)' in before and b'### Item 1020 (' not in before
+          direct_text=', '.join('`'+n+'`' for n in direct)
+          covered_text=', '.join('`'+n+'`' for n in covered)
+          item=f"""### Item 1020 (2026-12-29)
+
+          **BUILT — the sweep's quantifier, on the exact producer.**  Item 1019's NEXT: `First the quantifier lemma: every state of P930.steps i satisfies ScanPrefix i, as stated above, stop 82; its entry lists by build every landed sweep the tie covers.`
+
+          **Predictions for the full qualification (after the local proof).** P1: the one lemma compiles with only the three standard axioms; P2: no runtime, directed leaf or protected-roster change; P3: a compiled dependency audit finds the sweep users, not merely their source spelling.
+
+          `P930.steps_prefix` in `Tests/AdversarialInstantiation/AliasRest.lean` maintains an invariant over the exact loop's state, output pairs and go flag. Every pair begins at a `ScanPrefix i` state and satisfies `scanNextToken p.1 = .ok (some p.2)`; the final state is a `ScanPrefix i` even if the next step rejects. The 50 added lines include the axiom print; no runtime or proof-carrier changes. The old separate `stepN` rows remain measurements, not the proof. No Owed leaf or trace side is paid by this item.
+
+          **Compiled tie coverage.** Direct named uses (including the tie): {direct_text}.
+
+          Named transitive test consumers ({len(covered)}), by compiled expression dependency: {covered_text}.
+
+          **Gates.** Full suite build {by['passed']}/{by['total']} jobs, {warnings} warning lines; {suite['total_passed']}/{suite['total_tests']} suite tests, adversarial instantiation {count}, {yaml['correct']}/{yaml['applicable']} applicable YAML verdicts. {env['theorems']} theorems, zero direct/transitive sorry and zero custom axioms; {env['replay_validated_axioms']} replay-validated Boolean claims. {pin_note} The strict proof, source and census gates pass. Scope is the quantifier, not completeness of the grammar mirror.
+
+          **Predictions, scored.** P1 HELD, printed standard three only; P2 HELD for runtime and no new roster names, the census diff is separately recorded; P3 HELD, compiled dependency list above.
+
+          **NEXT — item 1019's tier-1 standing instrument, unchanged in scope.**  The open Owed cases' sides on the exact constants or through one-direction compiled ties; run time stated and per case which sides it evaluates and cannot. Keep the ordered later loop/grammar facts separate.
+
+          """
+          # Strip indentation introduced by YAML's literal block, if any.
+          item='\n'.join(line.removeprefix('          ') for line in item.split('\n'))
+          doc.write_bytes(before.rstrip(b'\n')+b'\n\n'+item.encode())
+          (t/'item-1020.txt').write_text(item)
+          PY
+          git diff --check
+          lake -d suite run check-doc-graphs 2>&1 | tee "$RUNNER_TEMP/final-doc-graphs.log"
+          lake -d suite run check-closure-log 2>&1 | tee "$RUNNER_TEMP/final-closure-log.log"
+          lake -d suite run census-dashboard -- --check --html "$(realpath docs/reports)/census-dashboard.html" 2>&1 | tee "$RUNNER_TEMP/final-dashboard.log"
+          git add DOCS.md
+          git diff --cached --check
+          git diff --name-only HEAD | tee "$RUNNER_TEMP/final-changed-paths.log"
+          git write-tree | tee "$RUNNER_TEMP/qualified-review-tree-sha.txt"
+          git hash-object DOCS.md Tests/Guards/Proofs/DeadDeclarationCensus.lean Tests/Guards/Proofs/DeadDeclarationRoster.lean | tee "$RUNNER_TEMP/qualified-blob-shas.txt"
+          git diff --cached --binary HEAD > "$RUNNER_TEMP/final-measured.patch"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p930-prefix-qualified-review
+          path: |
+            ${{ runner.temp }}/*.log
+            ${{ runner.temp }}/*.patch
+            ${{ runner.temp }}/*roster*.txt
+            ${{ runner.temp }}/*sha*.txt
+            ${{ runner.temp }}/item-1020.txt
+            docs/reports/
+          if-no-files-found: warn
