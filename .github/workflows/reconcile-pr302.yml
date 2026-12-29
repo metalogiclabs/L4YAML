@@ -1,0 +1,133 @@
+name: PR 302 census reconciliation and qualification
+on:
+  push:
+    branches: [qualification/reconcile-pr302-27a4f1d]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 20
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify exact reconciliation
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD^)" = 8ff37475b63f9a3c6d00dc699c6156b7c68dd238
+          test "$(git rev-parse HEAD^^2)" = 27a4f1d08a76bf78a8c3f0aec951b75f4deadbf5
+          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/reconcile-pr302.yml
+          test "$(git hash-object Blueprint/04-capstones.md)" = c322fdb6600d2b11b364216883a04e0716aea4e2
+          test "$(git hash-object Blueprint/06-discipline.md)" = 933591b0f4c773cee8a0d12c4d5a0f8df5b49e15
+          test "$(git hash-object DOCS.md)" = f5f3873c8244b617f9d26005aa2470afd54e4094
+          test "$(git hash-object L4YAML/Algebra/Schema.lean)" = 2d31b21998d3b041c06d91f73b38e93bfeda6613
+          test "$(git hash-object L4YAML/Capstones.lean)" = 5402afe0405e0c4cbaf40328ae6196735aa7197a
+          test "$(git hash-object L4YAML/Proofs/Schema/CoreRecognizerBridge.lean)" = e310c96f1b2380411734834c44f20380fc160d87
+          test "$(git hash-object L4YAML/Proofs/Schema/FlowIndicator.lean)" = 4aeb2d85d3da3fe6d6df5021b111253ab2177832
+          test "$(git hash-object L4YAML/Proofs/Schema/SchemaComposition.lean)" = db80a96eedac0fe5f59f2bcc0c8db56e1e5a212e
+          test "$(git hash-object L4YAML/Proofs/Schema/SchemaResolution.lean)" = 2153a0dd73688a794587689df8c8f5770b1a4407
+          test "$(git hash-object L4YAML/Schema/Schema.lean)" = bda62ed5cad86edcf2a1a40abe297053e80af226
+          test "$(git hash-object L4YAML/Spec/CoreSchema.lean)" = 94145db07d86ebd957d116b617827b00737fc9d3
+          test "$(git hash-object README.md)" = de61b7538c5522ca53c3219d9825abbfa8c0e801
+          test "$(git hash-object Tests/AdversarialInstantiation.lean)" = 80425d540ef495a23a3da3ab3c8ba07e95be29bd
+          test "$(git hash-object Tests/Guards/ApiRoot.lean)" = f16dfd7a35194e0be7059b257d527bb6f9f02c95
+          test "$(git hash-object Tests/Guards/Proofs/DropDependents.lean)" = 06061b0d305b2fa75e0bfa0f63b8a4367e014d7a
+          test "$(git hash-object Tests/Guards/Proofs/FreeSurfaceCensus.lean)" = 9f887fa99bd63f37a8754a50ed33e84bc076d210
+          test "$(git hash-object Tests/Guards/Proofs/ParkBill.lean)" = ac16e2ef244edc472901d6b6a1eba4bca331fd55
+          test "$(git hash-object Tests/Guards/Proofs/SchemaResolution.lean)" = d3e92c080b74c08ca90b92df0e0cf3d07ffd4a0a
+          test "$(git hash-object scripts/blueprint-capstones.txt)" = b43371ec49d6cc9798287e0f1e3129dc82b6da05
+          test "$(git hash-object scripts/capstones.txt)" = 0f05d5df7c610d31ac80603b6730d7b6574ffff0
+          test "$(git -C yaml-test-suite rev-parse HEAD)" = 478062b90533880678b1c9243891957c0f2a1b2b
+          lean --version
+      - name: Build full Lean target set and schema proof guards
+        run: |
+          set -euo pipefail
+          lake -d suite build L4YAML/L4YAML \
+            suiterunner L4YAML/tryparse L4YAML/tryroundtrip L4YAML/trydump \
+            tests demo explicitkeytests flowtests \
+            validationtests dumproundtrip rawparsetests \
+            specexamples schemadump derivingconsumer scannertests scannerspecexamples \
+            adversarialtests mutationtests propertytests productioncoverage \
+            limittests flowregressioncheck errorstagediag scalarstagediag \
+            L4YAML/l4yaml-fmt aligntest traceenum Tests.Guards Tests.Reflections \
+            L4YAML/l4yaml-event L4YAML/l4yaml-json L4YAML/l4yaml-event-ix L4YAML/l4yaml-json-ix \
+            2>&1 | tee "$RUNNER_TEMP/lake-build.log"
+          JOBS=$(grep -oE '\([0-9]+ jobs\)' "$RUNNER_TEMP/lake-build.log" | tail -1 | grep -oE '[0-9]+')
+          echo "BUILD_JOBS_TOTAL=$JOBS" >> "$GITHUB_ENV"
+          echo "BUILD_JOBS_PASSED=$JOBS" >> "$GITHUB_ENV"
+      - name: Measure dead census and preserve exact repin diff
+        run: |
+          set -euo pipefail
+          roster=Tests/Guards/Proofs/DeadDeclarationRoster.lean
+          pin=Tests/Guards/Proofs/DeadDeclarationCensus.lean
+          git show "HEAD:$roster" | sed -n '/^def expectedDeadRoster : String := r"$/,/^"$/p' | sed '1d;$d' | sort > "$RUNNER_TEMP/before-roster.txt"
+          test -s "$RUNNER_TEMP/before-roster.txt"
+          lake -d suite run dead-census -- --write 2>&1 | tee "$RUNNER_TEMP/dead-census-measure.log"
+          sed -n '/^def expectedDeadRoster : String := r"$/,/^"$/p' "$roster" | sed '1d;$d' | sort > "$RUNNER_TEMP/after-roster.txt"
+          test -s "$RUNNER_TEMP/after-roster.txt"
+          git diff --check
+          git diff --binary -- "$pin" "$roster" > "$RUNNER_TEMP/measured-census.patch"
+          comm -13 "$RUNNER_TEMP/before-roster.txt" "$RUNNER_TEMP/after-roster.txt" > "$RUNNER_TEMP/roster-entered.txt"
+          if test -s "$RUNNER_TEMP/roster-entered.txt"; then
+            cat "$RUNNER_TEMP/roster-entered.txt"
+            echo 'New dead-roster names require owner review.'
+            exit 1
+          fi
+          git add -- "$pin" "$roster"
+          git diff --cached --check
+      - name: Rebuild measured proof gates and verify census
+        run: |
+          set -euo pipefail
+          lake -d suite build Tests.Guards Tests.Reflections Tests.AdversarialInstantiation 2>&1 | tee "$RUNNER_TEMP/repinned-build.log"
+          lake -d suite run dead-census -- --check 2>&1 | tee "$RUNNER_TEMP/dead-census-check.log"
+      - name: Kernel-check serialization proofs
+        run: |
+          set -o pipefail
+          lake -d suite run check-serialization-proofs 2>&1 | tee "$RUNNER_TEMP/serialization-check.log"
+      - name: Run all Lean test suites
+        run: |
+          set -euo pipefail
+          mkdir -p docs/reports
+          lake -d suite run run-all-tests -- "$(realpath docs/reports)" 2>&1 | tee "$RUNNER_TEMP/lean-suites.log"
+      - name: Collect stats and enforce proof hygiene
+        run: |
+          set -euo pipefail
+          lake -d suite run test-reports -- "$(realpath docs/reports)"
+          lake -d suite exe collect-stats --emit-lean
+          lake -d suite run check-theorem-keyword
+          lake -d suite run check-import-closure
+          lake -d suite run check-reflection-index
+          lake -d suite run check-doc-graphs
+          lake -d suite run check-closure-log
+          lake -d suite build scripts-check-ledger
+          lake -d suite run check-scripts-lean
+          lake -d suite run check-pack-births
+          lake -d suite run dead-census -- --check
+          lake -d suite run census-dashboard -- --check --html "$(realpath docs/reports)/census-dashboard.html"
+          lake -d suite run check-hygiene -- "$(realpath docs/reports)/stats.json"
+      - name: Record qualified source tree without fork workflow
+        run: |
+          set -euo pipefail
+          git rm --cached .github/workflows/reconcile-pr302.yml
+          git write-tree | tee "$RUNNER_TEMP/qualified-review-tree-sha.txt"
+          git hash-object Tests/Guards/Proofs/DeadDeclarationCensus.lean Tests/Guards/Proofs/DeadDeclarationRoster.lean | tee "$RUNNER_TEMP/measured-census-blob-shas.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr302-census-reconciliation
+          path: |
+            ${{ runner.temp }}/*.log
+            ${{ runner.temp }}/*.patch
+            ${{ runner.temp }}/*roster*.txt
+            ${{ runner.temp }}/*sha*.txt
+            docs/reports/
+          if-no-files-found: warn
