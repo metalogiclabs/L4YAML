@@ -1,0 +1,178 @@
+name: PR 392 census reconciliation and qualification
+on:
+  push:
+    branches: [qualification/reconcile-pr392-f5fd187-r2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 110b6050775816068b7b9dda62156861b6fb6396
+          submodules: recursive
+          fetch-depth: 20
+          persist-credentials: false
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify exact reconciliation
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD^)" = 1f7505632a77524735f623244b9a5835cfca43c0
+          test "$(git rev-parse HEAD^2)" = f5fd187bc816cd0b5a9e8b661ffde93f3427257e
+          test "$(git rev-parse HEAD^{tree})" = f43b56be0c89e97698467e7ec873bcdfcc4040b1
+          git rev-parse HEAD | tee "$RUNNER_TEMP/clean-preflight-sha.txt"
+          test "$(git -C yaml-test-suite rev-parse HEAD)" = 478062b90533880678b1c9243891957c0f2a1b2b
+          lean --version
+      - name: Measure changed scanner guard pins without modifying sources
+        id: guard_preflight
+        run: |
+          set -euo pipefail
+          lake -d suite build L4YAML/L4YAML Tests.Guards.Proofs.CapstonePathAudit Tests.Guards.Proofs.CloseStackCover Tests.Guards.Proofs.DeadDeclarationCensus Tests.Guards.Proofs.DispatchPrice Tests.Guards.Proofs.GhostIndexCensus Tests.Guards.Proofs.HypothesisReaderCensus Tests.Guards.Proofs.MapValueFloorUnconditional Tests.Guards.Proofs.NarrowingWorthCensus Tests.Guards.Proofs.OrTrueAudit Tests.Guards.Proofs.PaidLeafDelta Tests.Guards.Proofs.ParkGapWidth Tests.Guards.Proofs.PremiseNecessityCensus Tests.Guards.Proofs.PuntCoverInputs Tests.Guards.Proofs.ValueLineOrigins Tests.Guards.Proofs.ValueLinePacks Tests.Guards 2>&1 | tee "$RUNNER_TEMP/targeted-build.log"
+      - name: Report repository-native repin proposals on failure
+        if: failure() && steps.guard_preflight.outcome == 'failure'
+        run: |
+          set -o pipefail
+          lake -d suite exe scripts-repin "$RUNNER_TEMP/targeted-build.log" "$GITHUB_WORKSPACE" --check 2>&1 | tee "$RUNNER_TEMP/repin-proposals.log"
+      - name: Report all mismatches in failed guard modules only (diagnostic)
+        if: failure() && steps.guard_preflight.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          # Derive a restricted file list from strict Lean errors, never external input.
+          # This step only measures a temporary copy to expose downstream pins. Strict preflight remains failed; no diagnostic output is qualification.
+          python3 - "$RUNNER_TEMP/targeted-build.log" "$RUNNER_TEMP/diagnostic-targets.txt" <<'PY'
+          from pathlib import Path
+          import re, sys
+          log = Path(sys.argv[1]).read_text()
+          files = sorted(set(re.findall(r'error: \.\./(Tests/Guards/Proofs/[A-Za-z0-9_]+\.lean):\d+:\d+:', log)))
+          Path(sys.argv[2]).write_text("\n".join(files))
+          PY
+          mapfile -t files < "$RUNNER_TEMP/diagnostic-targets.txt"
+          if (( ${#files[@]} == 0 )); then exit 0; fi
+          trap 'git restore -- "${files[@]}"' EXIT
+          python3 - "${files[@]}" <<'PY'
+          from pathlib import Path
+          import re, sys
+          for f in sys.argv[1:]:
+              p = Path(f)
+              s = p.read_text()
+              i = s.find("\nrun_cmd ")
+              if i < 0:
+                  print(f"Diagnostic source has no run_cmd: {f}")
+                  continue
+              a, b = s[:i], s[i:]
+              b = re.sub(r'(?m)^(\s*)throwError "', r'\1logWarning m!"', b)
+              b = re.sub(r'\b(do|then) throwError "', r'\1 logWarning m!"', b)
+              p.write_text(a + b)
+          PY
+          targets=()
+          for f in "${files[@]}"; do target=${f%.lean}; targets+=("${target//\//.}"); done
+          set +e
+          lake -d suite build "${targets[@]}" Tests.Guards 2>&1 | tee "$RUNNER_TEMP/diagnostic-all-mismatches.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          git restore -- "${files[@]}"
+          trap - EXIT
+          git diff --exit-code
+          echo "Diagnostic status: $status (strict preflight remains failed)"
+      - name: Build full Lean target set and scanner proof guards
+        run: |
+          set -euo pipefail
+          lake -d suite build L4YAML/L4YAML \
+            suiterunner L4YAML/tryparse L4YAML/tryroundtrip L4YAML/trydump \
+            tests demo explicitkeytests flowtests \
+            validationtests dumproundtrip rawparsetests \
+            specexamples schemadump derivingconsumer scannertests scannerspecexamples \
+            adversarialtests mutationtests propertytests productioncoverage \
+            limittests flowregressioncheck errorstagediag scalarstagediag \
+            L4YAML/l4yaml-fmt aligntest traceenum Tests.Guards Tests.Reflections \
+            L4YAML/l4yaml-event L4YAML/l4yaml-json L4YAML/l4yaml-event-ix L4YAML/l4yaml-json-ix \
+            2>&1 | tee "$RUNNER_TEMP/lake-build.log"
+          JOBS=$(grep -oE '\([0-9]+ jobs\)' "$RUNNER_TEMP/lake-build.log" | tail -1 | grep -oE '[0-9]+')
+          echo "BUILD_JOBS_TOTAL=$JOBS" >> "$GITHUB_ENV"
+          echo "BUILD_JOBS_PASSED=$JOBS" >> "$GITHUB_ENV"
+      - name: Measure dead census and preserve exact repin diff
+        run: |
+          set -euo pipefail
+          roster=Tests/Guards/Proofs/DeadDeclarationRoster.lean
+          pin=Tests/Guards/Proofs/DeadDeclarationCensus.lean
+          git show "HEAD:$roster" | sed -n '/^def expectedDeadRoster : String := r"$/,/^"$/p' | sed '1d;$d' | sort > "$RUNNER_TEMP/before-roster.txt"
+          test -s "$RUNNER_TEMP/before-roster.txt"
+          lake -d suite run dead-census -- --write 2>&1 | tee "$RUNNER_TEMP/dead-census-measure.log"
+          sed -n '/^def expectedDeadRoster : String := r"$/,/^"$/p' "$roster" | sed '1d;$d' | sort > "$RUNNER_TEMP/after-roster.txt"
+          test -s "$RUNNER_TEMP/after-roster.txt"
+          git diff --check
+          git diff --binary -- "$pin" "$roster" > "$RUNNER_TEMP/measured-census.patch"
+          comm -13 "$RUNNER_TEMP/before-roster.txt" "$RUNNER_TEMP/after-roster.txt" > "$RUNNER_TEMP/roster-entered.txt"
+          if test -s "$RUNNER_TEMP/roster-entered.txt"; then
+            cat "$RUNNER_TEMP/roster-entered.txt"
+            echo 'New dead-roster names require owner review.'
+            exit 1
+          fi
+          git add -- "$pin" "$roster"
+          git diff --cached --check
+      - name: Rebuild measured proof gates and verify census
+        run: |
+          set -euo pipefail
+          lake -d suite build Tests.Guards Tests.Reflections Tests.AdversarialInstantiation 2>&1 | tee "$RUNNER_TEMP/repinned-build.log"
+          lake -d suite run dead-census -- --check 2>&1 | tee "$RUNNER_TEMP/dead-census-check.log"
+      - name: Pre-suite source proof hygiene
+        run: |
+          set -euo pipefail
+          lake -d suite run check-theorem-keyword 2>&1 | tee "$RUNNER_TEMP/early-keyword.log"
+          lake -d suite run check-import-closure 2>&1 | tee "$RUNNER_TEMP/early-import.log"
+          lake -d suite run check-reflection-index 2>&1 | tee "$RUNNER_TEMP/early-reflection.log"
+          lake -d suite run check-doc-graphs 2>&1 | tee "$RUNNER_TEMP/early-doc-graphs.log"
+          lake -d suite run check-closure-log 2>&1 | tee "$RUNNER_TEMP/early-closure-log.log"
+          lake -d suite build scripts-check-ledger 2>&1 | tee "$RUNNER_TEMP/early-ledger.log"
+          lake -d suite run check-scripts-lean 2>&1 | tee "$RUNNER_TEMP/early-scripts.log"
+          lake -d suite run check-pack-births 2>&1 | tee "$RUNNER_TEMP/early-pack-births.log"
+      - name: Kernel-check serialization proofs
+        run: |
+          set -o pipefail
+          lake -d suite run check-serialization-proofs 2>&1 | tee "$RUNNER_TEMP/serialization-check.log"
+      - name: Run all Lean test suites
+        run: |
+          set -euo pipefail
+          mkdir -p docs/reports
+          lake -d suite run run-all-tests -- "$(realpath docs/reports)" 2>&1 | tee "$RUNNER_TEMP/lean-suites.log"
+      - name: Collect stats and enforce proof hygiene
+        run: |
+          set -euo pipefail
+          lake -d suite run test-reports -- "$(realpath docs/reports)" 2>&1 | tee "$RUNNER_TEMP/hygiene-3.log"
+          lake -d suite exe collect-stats --emit-lean 2>&1 | tee "$RUNNER_TEMP/hygiene-4.log"
+          lake -d suite run check-theorem-keyword 2>&1 | tee "$RUNNER_TEMP/hygiene-5.log"
+          lake -d suite run check-import-closure 2>&1 | tee "$RUNNER_TEMP/hygiene-6.log"
+          lake -d suite run check-reflection-index 2>&1 | tee "$RUNNER_TEMP/hygiene-7.log"
+          lake -d suite run check-doc-graphs 2>&1 | tee "$RUNNER_TEMP/hygiene-8.log"
+          lake -d suite run check-closure-log 2>&1 | tee "$RUNNER_TEMP/hygiene-9.log"
+          lake -d suite build scripts-check-ledger 2>&1 | tee "$RUNNER_TEMP/hygiene-10.log"
+          lake -d suite run check-scripts-lean 2>&1 | tee "$RUNNER_TEMP/hygiene-11.log"
+          lake -d suite run check-pack-births 2>&1 | tee "$RUNNER_TEMP/hygiene-12.log"
+          lake -d suite run dead-census -- --check 2>&1 | tee "$RUNNER_TEMP/hygiene-13.log"
+          lake -d suite run census-dashboard -- --check --html "$(realpath docs/reports)/census-dashboard.html" 2>&1 | tee "$RUNNER_TEMP/hygiene-14.log"
+          lake -d suite run check-hygiene -- "$(realpath docs/reports)/stats.json" 2>&1 | tee "$RUNNER_TEMP/hygiene-15.log"
+      - name: Record qualified source tree without fork workflow
+        run: |
+          set -euo pipefail
+          git write-tree | tee "$RUNNER_TEMP/qualified-review-tree-sha.txt"
+          git hash-object Tests/Guards/Proofs/DeadDeclarationCensus.lean Tests/Guards/Proofs/DeadDeclarationRoster.lean | tee "$RUNNER_TEMP/measured-census-blob-shas.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pr392-census-reconciliation
+          path: |
+            ${{ runner.temp }}/*.log
+            ${{ runner.temp }}/*.patch
+            ${{ runner.temp }}/*roster*.txt
+            ${{ runner.temp }}/*sha*.txt
+            docs/reports/
+          if-no-files-found: warn
