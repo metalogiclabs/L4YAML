@@ -34,6 +34,56 @@ def steps (input : String) : List (ScannerState × ScannerState) × ScannerState
       | _ => go := false
   return (out.toList, s)
 
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (ScanPrefix scanSeed) in
+/-- Each recorded pair is an actual successful scanner transition from the input's
+seed; the final state is reachable even when the stopping transition rejects.
+This ties the exact row producer (not a search twin) to ScanPrefix. -/
+lemma steps_prefix (i : String) :
+    (∀ p ∈ (steps i).1, ScanPrefix i p.1 ∧ scanNextToken p.1 = .ok (some p.2)) ∧
+      ScanPrefix i (steps i).2 := by
+  have seedEq :
+      (if ((ScannerState.mk' i).emit .streamStart).peek? == some '\uFEFF' then
+        ((ScannerState.mk' i).emit .streamStart).consumeBOM else
+        (ScannerState.mk' i).emit .streamStart) = scanSeed i := by
+    unfold scanSeed
+    cases h : ((ScannerState.mk' i).emit .streamStart).peek? with
+    | none => simp
+    | some c => by_cases hc : c = '\uFEFF' <;> simp_all
+  unfold steps
+  simp only [Id.run, Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size,
+    Nat.sub_zero, Nat.add_sub_cancel, Nat.div_one, seedEq]
+  let good (r : ScannerState × Array (ScannerState × ScannerState) × Bool) : Prop :=
+    (∀ p ∈ r.2.1.toList, ScanPrefix i p.1 ∧ scanNextToken p.1 = .ok (some p.2)) ∧ ScanPrefix i r.1
+  have loop (xs : List Nat) (r : ScannerState × Array (ScannerState × ScannerState) × Bool) (hr : good r) :
+      good (forIn xs r (fun _ st =>
+        if st.2.2 = true then
+          match scanNextToken st.1 with
+          | .ok (some t) => pure (.yield (t, st.2.1.push (st.1,t), st.2.2))
+          | _ => pure (.yield (st.1, st.2.1, false))
+        else pure (.yield (st.1, st.2.1, st.2.2))) : Id _) := by
+    induction xs generalizing r with
+    | nil => simpa only [List.forIn_nil, pure] using hr
+    | cons x xs ih =>
+      rw [List.forIn_cons]
+      obtain ⟨st, a, go⟩ := r
+      cases go
+      · simp only [Bool.false_eq_true, ↓reduceIte, bind, pure]
+        exact ih _ hr
+      · simp only [↓reduceIte, bind, pure]
+        cases h : scanNextToken st with
+        | error e => exact ih _ hr
+        | ok res =>
+          cases res with
+          | none => exact ih _ hr
+          | some t =>
+            apply ih
+            refine ⟨fun p hp => ?_, .step hr.2 h⟩
+            rw [Array.toList_push, List.mem_append, List.mem_singleton] at hp
+            exact hp.elim (hr.1 p) (fun hp => hp ▸ ⟨hr.2, h⟩)
+  exact loop _ _ ⟨by simp, .seed⟩
+
+#print axioms steps_prefix
+
 /-- `AliasStep`'s last two conjuncts at a step of a scan: the preprocessed state -/
 def aliasAt (s s' : ScannerState) : Option ScannerState :=
   match scanNextToken_preprocess s with
