@@ -1,0 +1,61 @@
+name: Qualify parser fuel closure
+on:
+  push:
+    branches: [test/verify-parser-fuel]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 3
+          ref: e590d97060ffba36836410b5004e7a3ae016b9d8
+      - name: Verify exact source
+        run: |
+          set -eux
+          test "$(git rev-parse HEAD~2)" = 73b95608692204369a91c27f727a73e18d0d60b6
+          git diff --check HEAD~2 HEAD
+          git diff --stat HEAD~2 HEAD
+          git diff --exit-code HEAD~2 HEAD -- L4YAML
+          test "$(git diff --name-only HEAD~2 HEAD | wc -l)" = 2
+      - name: Install pinned Lean toolchain
+        run: |
+          set -eux
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Compile proof and exact census
+        run: |
+          set -o pipefail
+          lake -d suite build +Tests.Guards.Proofs.IffGapCensus 2>&1 | tee census.log
+      - name: Audit exact theorem axioms
+        run: |
+          set -eux
+          cat > /tmp/FuelAudit.lean <<'EOF'
+          import Tests.Guards.Proofs.IffGapCensus
+          #print axioms L4YAML.Tests.Guards.FuelClosure.parseStream_noFuelError
+          #print axioms L4YAML.Tests.Guards.IffGapCensus.shapeAt_28
+          #eval L4YAML.Tests.Guards.IffGapCensus.expectedLeaves
+          EOF
+          set -o pipefail
+          lake -d suite env lean /tmp/FuelAudit.lean | tee audit.log
+          grep -F 'leaves=97 paid=58 open=39 refuted=0 scans=13/47 shape=45/49 trace=0/1' audit.log
+          test "$(grep -F 'depends on axioms: [propext, Classical.choice, Quot.sound]' audit.log | wc -l)" = 2
+      - name: Run guards and census dashboard
+        run: |
+          set -eo pipefail
+          lake -d suite build Tests.Guards > guards.log 2>&1 || { grep -m 25 'error:' guards.log; exit 1; }
+          lake run census-dashboard --diff | tee dashboard.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parser-fuel-proof
+          path: |
+            census.log
+            audit.log
+            guards.log
+            dashboard.log
