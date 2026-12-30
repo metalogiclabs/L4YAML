@@ -1,4 +1,4 @@
-name: Independent ARM64 parser audit and composition with PR 901
+name: Parser 49 and composition with PR 901 after measured guard updates
 on:
   push:
     branches: [test/section77-transfer]
@@ -6,12 +6,16 @@ permissions:
   contents: read
 jobs:
   parser:
-    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 70
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: 425d86e23cc8a684fd249d667772a911f09d4ff4
+          ref: 3fc66b017895206855ac5c7f0e8e270145263f87
           path: candidate
           fetch-depth: 0
           persist-credentials: false
@@ -20,7 +24,7 @@ jobs:
           path: |
             candidate/.lake
             candidate/suite/.lake
-          key: arm-parser-63c567a3e536eb5ea1b4fb47dc0ad15d43b7cb37
+          key: parser-${{ matrix.os }}-63c567a3e536eb5ea1b4fb47dc0ad15d43b7cb37
       - name: Check proof-only diff and compile against existing upstream guards
         working-directory: candidate
         run: |
@@ -71,7 +75,10 @@ jobs:
         run: |
           set -eo pipefail
           git fetch --no-tags https://github.com/metalogiclabs/L4YAML.git 28581367049a1985b4e875fe19f60df607611a32
-          git diff 28581367049a1985b4e875fe19f60df607611a32^ 28581367049a1985b4e875fe19f60df607611a32 -- ':!*IffGapCensus.lean' | git apply
+          git diff 28581367049a1985b4e875fe19f60df607611a32^ 28581367049a1985b4e875fe19f60df607611a32 -- 'Tests/Guards/Proofs/Trace*.lean' | git apply
+          git checkout 28581367049a1985b4e875fe19f60df607611a32 -- Tests/Guards/Proofs/{ExplicitRoutePrice,QuoteSitesPrice}.lean
+          sed -i 's/payers=58 /payers=63 /' Tests/Guards/Proofs/QuoteSitesPrice.lean
+          sed -i '52,56{s@344/417@345/418@;s@78/180@79/181@;s@13/45@13/46@;s@23/48@24/49@;}' Tests/Guards/Proofs/ExplicitRoutePrice.lean
           python3 - <<'PY'
           from pathlib import Path
           p = Path("Tests/Guards/Proofs/IffGapCensus.lean")
@@ -80,7 +87,7 @@ jobs:
           s = s.replace("/-- The number of constructors of", "lemma traceAll : TraceAll := fun input _ _ _ => L4YAML.Tests.Guards.KeyContentComplete.trace_witnesses input\n\n/-- The number of constructors of")
           p.write_text(s.replace("paid=62 open=35","paid=63 open=34").replace("trace=0/1","trace=1/1"))
           PY
-          lake -d suite build +Tests.Guards.Proofs.IffGapCensus >combined.log 2>&1 || { tail -50 combined.log; exit 1; }
+          lake -d suite build +Tests.Guards.Proofs.IffGapCensus +Tests.Guards.Proofs.ExplicitRoutePrice +Tests.Guards.Proofs.QuoteSitesPrice >combined.log 2>&1 || { tail -50 combined.log; exit 1; }
           tail -3 combined.log
       - uses: actions/cache/save@v4
         if: always()
@@ -89,9 +96,9 @@ jobs:
           path: |
             candidate/.lake
             candidate/suite/.lake
-          key: arm-parser-${{ github.sha }}
+          key: parser-${{ matrix.os }}-${{ github.sha }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: arm-parser-replay
+          name: parser-${{ matrix.os }}-replay
           path: candidate/*.log
