@@ -1,0 +1,151 @@
+name: Flow plain separator qualification
+on:
+  push:
+    branches: [qualification/flow-plain-separator-0629e12]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 20
+          persist-credentials: false
+      - name: Verify exact repair tree
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD^)" = f75186c72bbbd32c98ee7c3eb8f10cecd56a9d06
+          test "$(git rev-parse HEAD^^)" = 0629e129a6d955276ea2c206783420e2a53378e1
+          test "$(git rev-parse HEAD^^{tree})" = dbf053afddb3cc58ec5f61d68484a454d41ddf87
+          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/qualify-flow-separator.yml
+          test "$(git -C yaml-test-suite rev-parse HEAD)" = 478062b90533880678b1c9243891957c0f2a1b2b
+      - name: Install pinned Lean
+        run: |
+          set -euxo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check wrapper policy before expensive compilation
+        run: |
+          set -euxo pipefail
+          lake run check-scripts-lean
+      - name: Measure actual no-op tally and verify generated declarations
+        run: |
+          set -euxo pipefail
+          if lake -d suite build +Tests.Guards.Proofs.NarrowingWorthCensus 2>&1 | tee "$RUNNER_TEMP/noop-measure.log"; then
+            echo 'Expected native tally measurement did not change'
+            exit 1
+          fi
+          grep -F 'the no-op conclusion tally moved.' "$RUNNER_TEMP/noop-measure.log"
+          grep -F 'expected: theorems=7671 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0' "$RUNNER_TEMP/noop-measure.log"
+          grep -F 'got:      theorems=7673 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0' "$RUNNER_TEMP/noop-measure.log"
+          cat > "$RUNNER_TEMP/FlowCensusNames.lean" <<'LEAN'
+          import Tests.Guards.Proofs.PremiseNecessityCensus
+          open Lean Elab Command
+          run_cmd do
+            let env ← getEnv
+            for name in ["L4YAML.Scanner.collectPlainScalarLoop.match_9.congr_eq_1",
+                         "L4YAML.Scanner.collectPlainScalarLoop.match_9.congr_eq_2"] do
+              let found := env.constants.toList.any fun (nm, ci) =>
+                nm.toString == name && (match ci with | .thmInfo _ => true | _ => false)
+              unless found do throwError "missing generated theorem {name}"
+              logInfo m!"verified generated theorem {name}"
+          LEAN
+          lake -d suite env lean "$RUNNER_TEMP/FlowCensusNames.lean" 2>&1 | tee "$RUNNER_TEMP/noop-names.log"
+          git show HEAD:Tests/Guards/Proofs/NarrowingWorthCensus.lean | sed '/^def expectedNoopTally : String := "theorems=7671 /s/theorems=7671 /theorems=7673 /' > "$RUNNER_TEMP/noop-pin.expected"
+          cp "$RUNNER_TEMP/noop-pin.expected" Tests/Guards/Proofs/NarrowingWorthCensus.lean
+          test "$(git diff --name-only)" = Tests/Guards/Proofs/NarrowingWorthCensus.lean
+          grep -Fx 'def expectedNoopTally : String := "theorems=7673 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"' Tests/Guards/Proofs/NarrowingWorthCensus.lean
+          lake -d suite build +Tests.Guards.Proofs.NarrowingWorthCensus 2>&1 | tee "$RUNNER_TEMP/noop-strict.log"
+      - name: Build new upstream PlainArmConclusions consumer
+        run: |
+          set -euxo pipefail
+          lake -d suite build +Tests.AdversarialInstantiation.PlainArmConclusions 2>&1 | tee "$RUNNER_TEMP/plain-arm-conclusions.log"
+      - name: Build every native suite and gate
+        run: |
+          set -euxo pipefail
+          lean --version
+          lake -d suite build 2>&1 | tee "$RUNNER_TEMP/lake-suite-build.log"
+          lake build 2>&1 | tee "$RUNNER_TEMP/lake-root-build.log"
+      - name: Measure dead census on actual combined tree
+        run: |
+          set -euxo pipefail
+          lake run dead-census -- --write 2>&1 | tee "$RUNNER_TEMP/dead-census-measure.log"
+          git diff --exit-code -- Tests/Guards/Proofs/DeadDeclarationRoster.lean
+          git show HEAD:Tests/Guards/Proofs/DeadDeclarationCensus.lean | sed '/^  "population=16961 thm=12508 def=3001 /s/population=16961 thm=12508 def=3001 /population=16963 thm=12508 def=3003 /' > "$RUNNER_TEMP/dead-pin.expected"
+          cmp "$RUNNER_TEMP/dead-pin.expected" Tests/Guards/Proofs/DeadDeclarationCensus.lean
+          cmp "$RUNNER_TEMP/noop-pin.expected" Tests/Guards/Proofs/NarrowingWorthCensus.lean
+          test "$(git diff --name-only)" = "$(printf '%s\n%s\n' Tests/Guards/Proofs/DeadDeclarationCensus.lean Tests/Guards/Proofs/NarrowingWorthCensus.lean)"
+          git diff -- Tests/Guards/Proofs/DeadDeclarationCensus.lean Tests/Guards/Proofs/NarrowingWorthCensus.lean | tee "$RUNNER_TEMP/measured-census.patch"
+          lake -d suite build 2>&1 | tee "$RUNNER_TEMP/lake-final-suite-build.log"
+          lake build 2>&1 | tee "$RUNNER_TEMP/lake-final-root-build.log"
+          lake run dead-census -- --check
+      - name: Serialization and strict gates
+        run: |
+          set -euxo pipefail
+          lake run check-serialization-proofs
+          lake run check-theorem-keyword
+          lake run check-import-closure
+          lake run check-build-closure
+          lake run check-reflection-index
+          lake run check-doc-graphs
+          lake run check-closure-log
+          lake run check-gate-vocab
+          lake run check-scripts-lean
+          lake run check-pack-births
+          lake run dead-census -- --check
+          lake run census-dashboard -- --check
+      - name: Native runtime and event scoring
+        run: |
+          set -euxo pipefail
+          mkdir -p docs/reports
+          lake run run-all-tests -- docs/reports 2>&1 | tee "$RUNNER_TEMP/lean-suites.log"
+          lake -d suite exe flowtests 2>&1 | tee "$RUNNER_TEMP/flow-tests.log"
+          lake -d suite exe explicitkeytests 2>&1 | tee "$RUNNER_TEMP/explicit-key-tests.log"
+          lake -d suite exe eventscore --suite yaml-test-suite 2>&1 | tee "$RUNNER_TEMP/eventscore.log"
+      - name: Proof hygiene and controlled generated documentation
+        run: |
+          set -euxo pipefail
+          lake run test-reports -- docs/reports
+          git diff --exit-code HEAD -- . ':(exclude)Tests/Guards/Proofs/NarrowingWorthCensus.lean' ':(exclude)Tests/Guards/Proofs/DeadDeclarationCensus.lean'
+          lake -d suite exe collect-stats --emit-lean
+          lake run check-hygiene -- docs/reports/stats.json
+          generated=doc/Doc/L4YAML/StatsData.lean
+          git diff --name-only HEAD -- . ':(exclude)Tests/Guards/Proofs/NarrowingWorthCensus.lean' ':(exclude)Tests/Guards/Proofs/DeadDeclarationCensus.lean' | tee "$RUNNER_TEMP/generated-paths.txt"
+          test "$(cat "$RUNNER_TEMP/generated-paths.txt")" = "$generated"
+          git diff --numstat HEAD -- "$generated" | tee "$RUNNER_TEMP/generated-numstat.txt"
+          test "$(cat "$RUNNER_TEMP/generated-numstat.txt")" = "$(printf '1\t1\t%s' "$generated")"
+          git show "HEAD:$generated" | grep -Fx 'def statsJson? : Option String := none'
+          grep -q '^def statsJson? : Option String := some "' "$generated"
+          git diff HEAD -- "$generated" > "$RUNNER_TEMP/generated-doc.patch"
+          git restore --source=HEAD --worktree -- "$generated"
+      - name: Verify source remains unchanged
+        run: |
+          set -euxo pipefail
+          git diff --exit-code HEAD -- . ':(exclude)Tests/Guards/Proofs/NarrowingWorthCensus.lean' ':(exclude)Tests/Guards/Proofs/DeadDeclarationCensus.lean'
+          test "$(git diff --name-only HEAD)" = "$(printf '%s\n%s\n' Tests/Guards/Proofs/DeadDeclarationCensus.lean Tests/Guards/Proofs/NarrowingWorthCensus.lean)"
+          git diff HEAD -- Tests/Guards/Proofs/DeadDeclarationCensus.lean Tests/Guards/Proofs/NarrowingWorthCensus.lean | cmp "$RUNNER_TEMP/measured-census.patch" -
+          cmp "$RUNNER_TEMP/noop-pin.expected" Tests/Guards/Proofs/NarrowingWorthCensus.lean
+          cmp "$RUNNER_TEMP/dead-pin.expected" Tests/Guards/Proofs/DeadDeclarationCensus.lean
+          index="$RUNNER_TEMP/source-final.index"
+          GIT_INDEX_FILE="$index" git read-tree HEAD^
+          GIT_INDEX_FILE="$index" git add Tests/Guards/Proofs/DeadDeclarationCensus.lean Tests/Guards/Proofs/NarrowingWorthCensus.lean
+          GIT_INDEX_FILE="$index" git write-tree | tee "$RUNNER_TEMP/qualified-source-tree.txt"
+          git hash-object Tests/Guards/Proofs/DeadDeclarationCensus.lean Tests/Guards/Proofs/NarrowingWorthCensus.lean | tee "$RUNNER_TEMP/qualified-pin-blobs.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flow-separator-qualification
+          path: |
+            ${{ runner.temp }}/*.log
+            ${{ runner.temp }}/measured-census.patch
+            ${{ runner.temp }}/generated-doc.patch
+            ${{ runner.temp }}/generated-paths.txt
+            ${{ runner.temp }}/generated-numstat.txt
+            ${{ runner.temp }}/qualified-pin-blobs.txt
+            ${{ runner.temp }}/qualified-source-tree.txt
+            docs/reports/
+          if-no-files-found: warn
