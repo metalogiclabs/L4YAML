@@ -1,4 +1,4 @@
-name: Standalone trace closure
+name: Parser and universal trace on upstream
 on:
   push:
     branches: [test/section77-transfer]
@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 240
     env:
       MODE: ${{ matrix.mode }}
-      BASE: 73b95608692204369a91c27f727a73e18d0d60b6
+      BASE: 4d4b308ee374778f0803714f6b77b2dd90de00a7
       FIX: 44c703bd053d7e7f2649023a2e457af38adf30bb
     steps:
       - uses: actions/checkout@v5
@@ -86,13 +86,13 @@ jobs:
           path: |
             candidate/.lake
             candidate/suite/.lake
-          key: transfer-${{ env.BASE }}-${{ matrix.mode }}
+          key: transfer-73b95608692204369a91c27f727a73e18d0d60b6-${{ matrix.mode }}
       - name: Build current native dependencies
         working-directory: candidate
         run: |
           set -eo pipefail
           lean --version
-          lake -d suite build +Tests.Guards.Proofs.TraceSidesCensus +Tests.Guards.Proofs.OwedAliasRest +Tests.Guards.Proofs.OwedFlowOpen +Tests.Guards.Proofs.OwedHere +Tests.Guards.Proofs.OwedHereFlow +Tests.Guards.Proofs.OwedStart +Tests.Guards.Proofs.OwedStepSplit +Tests.Guards.Proofs.PositionalStepAssembly +L4YAML.Proofs.Scanner.DirectiveRuns +L4YAML.Proofs.Scanner.KeySlot +L4YAML.Proofs.Scanner.StepFacts +L4YAML.Proofs.Scanner.DirectiveReplay +L4YAML.Proofs.Production.StreamAccum > build.log 2>&1 || { tail -50 build.log; exit 1; }
+          lake -d suite build L4YAML.Parser.Composition L4YAML.Proofs.Output.EmitterScannability.ScanSteps L4YAML.Proofs.Production.Acceptance.BlockIndicators L4YAML.Proofs.Production.Acceptance.BlockScalar L4YAML.Proofs.Production.Acceptance.FlowIndicators L4YAML.Proofs.Production.Acceptance.Plain L4YAML.Proofs.Production.Acceptance.Properties L4YAML.Proofs.Production.ScalarFoldAt L4YAML.Proofs.Scanner.DirectiveReplay L4YAML.Proofs.Scanner.DirectiveRuns L4YAML.Proofs.Scanner.DocStartLiveInv L4YAML.Proofs.Scanner.FlowReplay L4YAML.Proofs.Scanner.KeySlot L4YAML.Proofs.Scanner.ScalarWalkColFloor L4YAML.Proofs.Scanner.StepFacts L4YAML.Proofs.Serialization.TraceOf.UniqueDoc L4YAML.Proofs.Serialization.TraceOf.UniqueFlow Tests.Guards.Proofs.DirectiveWithoutDocument Tests.Guards.Proofs.DoubleQuotedWalk Tests.Guards.Proofs.IffGapCensus Tests.Guards.Proofs.OwedAliasRest Tests.Guards.Proofs.OwedFlowOpen Tests.Guards.Proofs.OwedHere Tests.Guards.Proofs.OwedHereFlow Tests.Guards.Proofs.OwedStart Tests.Guards.Proofs.OwedStepSplit Tests.Guards.Proofs.PositionalStepAssembly Tests.Guards.Proofs.TraceSidesCensus Tests.TraceEnum > build.log 2>&1 || { tail -50 build.log; exit 1; }
       - uses: actions/cache/save@v4
         continue-on-error: true
         with:
@@ -113,14 +113,15 @@ jobs:
             while read -r child; do visit "$child"; done < <(sed -nE 's/^(public )?import ([a-zA-Z0-9_]+) *$/\2/p' "qualification/$n.lean")
             echo "$n"
           }
-          for root in KeyContentComplete; do
+          for root in FuelClosure AliasFrontier KeyContentComplete UniversalShape27 CompleteParserCensus GrammarStreamClosure StreamGuardSource StreamFresh DirectSection77; do
             seen=()
             visit "$root" > "$root-closure.log"
             echo "$root $(wc -l < "$root-closure.log") modules"
             sed 's@^@qualification/@;s/$/.lean/' "$root-closure.log" | xargs wc -l | tail -1
           done
           loose="CloseKeyRoute TraceIndicatorRoute PropertySeqAtRoute PropertyRouteCarrier RepairedTraceCut PropertyOriginFold IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin ContentFrontierClosure AliasBoundedTransport ContentComplete806 KeyDemandFrontier KeySeqGate KeyWhiteGate FreshWhiteComplete FinishedParkGate FlowMarkerGate FreshFlowComplete FutureKeyOrigin InheritedPropertyGate InheritedRunComplete KeyCloseComplete KeyAheadComplete KeyContentComplete BlockParserFloor LineBoundClosure TopDepthBasis TopKeyTransport TopBlockClosure TokenLines ParserFloor DocumentRaised S0Closure EntrySiteClosure TrailingFrontier KeySiteCoordinateReduction FlowFollowGate TypedFlowClosure FlowFollowTransport AllBlockTop FlowInterior FlowLoopNoSeparator DocumentProgress InitialExpect FlowCloseReduction TypedStackSpan FlowEndpointReduction TypedDepthBridge FlowCloserType FlowFloorPayer FlowNodeEnd FlowAlphabet FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness BlockOpeningFollower ImplicitValueGate FrozenBlockPrefix ValueProducerOrigin ValueStampPersistence BlockStartOrigin PendingLineOrigin KeyProducerOrigin FrozenKeyPrefix BlockOwnerSpan ValueOwnerReceipt PropertyProducerOrigin ScannerOrder PropertyIndentFloor ExplicitLineClosure TopBlockPayer NarrowFrontier PropertySiteFloor AtLevelPropertyGuard PropertyOrder CrossedPropertyGuard DanglingContentRelay DanglingStepCases PropertyReservation CompletedDanglingColon DanglingFlowRelay ReservationMarks CompletedParkFacts CompletedGapRefutation FlowGapRefutation PropertyParkRefutation FirstPropertyClosure SecondPropertyClosure RootBoundaryGuards ShapeFrontierAll UniversalShape27 FuelClosure AliasFrontier UniversalParserPaid BoundaryOnlyFrontier BlockLoopStops RootDepthBasis RootBlockExit PreRootBlockEnd DispatchRootEnd RawRootBlockFollower FilteredRootBlockFollower RootAtomNext LiveRootReservation RootAtomColon RootAtomProducer RootAtomTransition ActualBlockTopLanding ActualRearmedBodyMarker ActualBlockLineStart ResolvedSiblingPair ActualSiblingPair ActualPropertySibling ActualFlowSibling ActualIndicatorSibling ActualAtomFollower ActualUnwindLanding ActualUnwindFollower RawRootAtomFollower FilteredRootAtomFollower RootAtomicParser RootIndicatorExclusion RootEntryDepth ActualBlockOwner ActualIndentlessReceipt ActualBalanceComposition ActualMappingChild ActualContentBalance ActualMappingKey ActualMapFlag ActualClosedSpan ActualMapNodeClosure RootSavedGap RootPropertyRun RootHeadDepth RawAliasOrigin RootAliasGuard AliasColonContinuation AliasDispatchColon RootAliasDepth RootAliasPredecessor RootPropertyParserDepth RootAliasClosure RootFlowEntryDepth RootStreamStartUniqueness RootParserReduction RootBlockBalanceReduction ActualParserFrontier ActualPropertyFrontier ActualAliasSeparation ActualTripleSeparation CompleteParserCensus"
-          for f in CloseKeyRoute TraceIndicatorRoute PropertySeqAtRoute PropertyRouteCarrier RepairedTraceCut PropertyOriginFold IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin ContentFrontierClosure AliasBoundedTransport ContentComplete806 KeyDemandFrontier KeySeqGate KeyWhiteGate FreshWhiteComplete FinishedParkGate FlowMarkerGate FreshFlowComplete FutureKeyOrigin InheritedPropertyGate InheritedRunComplete KeyCloseComplete KeyAheadComplete KeyContentComplete; do
+          for f in CloseKeyRoute TraceIndicatorRoute PropertySeqAtRoute PropertyRouteCarrier RepairedTraceCut PropertyOriginFold IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin ContentFrontierClosure AliasBoundedTransport ContentComplete806 KeyDemandFrontier KeySeqGate KeyWhiteGate FreshWhiteComplete FinishedParkGate FlowMarkerGate FreshFlowComplete FutureKeyOrigin InheritedPropertyGate InheritedRunComplete KeyCloseComplete KeyAheadComplete KeyContentComplete BlockParserFloor LineBoundClosure TopDepthBasis TopKeyTransport TopBlockClosure TokenLines ParserFloor DocumentRaised S0Closure EntrySiteClosure TrailingFrontier KeySiteCoordinateReduction FlowFollowGate TypedFlowClosure FlowFollowTransport AllBlockTop FlowInterior FlowLoopNoSeparator DocumentProgress InitialExpect FlowCloseReduction TypedStackSpan FlowEndpointReduction TypedDepthBridge FlowCloserType FlowFloorPayer FlowNodeEnd FlowAlphabet FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness BlockOpeningFollower ImplicitValueGate FrozenBlockPrefix ValueProducerOrigin ValueStampPersistence BlockStartOrigin PendingLineOrigin KeyProducerOrigin FrozenKeyPrefix BlockOwnerSpan ValueOwnerReceipt PropertyProducerOrigin ScannerOrder PropertyIndentFloor ExplicitLineClosure TopBlockPayer NarrowFrontier PropertySiteFloor AtLevelPropertyGuard PropertyOrder CrossedPropertyGuard DanglingContentRelay DanglingStepCases PropertyReservation CompletedDanglingColon DanglingFlowRelay ReservationMarks CompletedParkFacts CompletedGapRefutation FlowGapRefutation PropertyParkRefutation FirstPropertyClosure SecondPropertyClosure RootBoundaryGuards ShapeFrontierAll UniversalShape27 FuelClosure AliasFrontier UniversalParserPaid BoundaryOnlyFrontier BlockLoopStops RootDepthBasis RootBlockExit PreRootBlockEnd DispatchRootEnd RawRootBlockFollower FilteredRootBlockFollower RootAtomNext LiveRootReservation RootAtomColon RootAtomProducer RootAtomTransition ActualBlockTopLanding ActualRearmedBodyMarker ActualBlockLineStart ResolvedSiblingPair ActualSiblingPair ActualPropertySibling ActualFlowSibling ActualIndicatorSibling ActualAtomFollower ActualUnwindLanding ActualUnwindFollower RawRootAtomFollower FilteredRootAtomFollower RootAtomicParser RootIndicatorExclusion RootEntryDepth ActualBlockOwner ActualIndentlessReceipt ActualBalanceComposition ActualMappingChild ActualContentBalance ActualMappingKey ActualMapFlag ActualClosedSpan ActualMapNodeClosure RootSavedGap RootPropertyRun RootHeadDepth RawAliasOrigin RootAliasGuard AliasColonContinuation AliasDispatchColon RootAliasDepth RootAliasPredecessor RootPropertyParserDepth RootAliasClosure RootFlowEntryDepth RootStreamStartUniqueness RootParserReduction RootBlockBalanceReduction ActualParserFrontier ActualPropertyFrontier ActualAliasSeparation ActualTripleSeparation CompleteParserCensus Section77Residual; do
+            if [[ -s qualification/$f.olean && $f != RepairedTraceCut && $f != DirectSection77 && $f != StreamCensus97 ]]; then echo "CACHED $f" >> modules.log; continue; fi
             flags=()
             if [[ " $loose " != *" $f "* ]]; then flags=(-DautoImplicit=false); fi
             if lean --root=qualification "${flags[@]}" -o "qualification/$f.olean" "qualification/$f.lean" > "$f.log" 2>&1 && ! grep -E 'declaration uses .sorry.' "$f.log"; then
@@ -128,7 +129,7 @@ jobs:
             else
               rm -f "qualification/$f.olean"
               echo "FAIL $f" >> modules.log
-              if ! grep -Eq "unknown module prefix|object file .* does not exist" "$f.log"; then head -c 3400 "$f.log"; echo; fi
+              if ! grep -Eq "unknown module prefix|object file .* does not exist" "$f.log"; then head -c 3200 "$f.log"; echo; fi
             fi
           done
       - uses: actions/cache/save@v4
@@ -148,13 +149,31 @@ jobs:
               echo "PASS $key $decl" | tee -a results.log
             else echo "FAIL $key $decl" | tee -a results.log; cat "$key.log"; fi
           done <<'FIELDS'
+          shape.27 UniversalShape27 L4YAML.Tests.Guards.UniversalShape27.shape27 ShapeAt 27
+          shape.28 UniversalParserPaid L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_28 ShapeAt 28
+          shape.41 UniversalParserPaid L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_41 ShapeAt 41
+          shape.30 CompleteParserCensus L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_30 ShapeAt 30
+          shape.36 CompleteParserCensus L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_36 ShapeAt 36
           trace KeyContentComplete L4YAML.Tests.Guards.KeyContentComplete.traceAll_universal TraceAll
           FIELDS
-          cat modules.log | sort | uniq -c | tail -2
+          cut -d " " -f1 modules.log | sort | uniq -c
           grep -c "^PASS " results.log
-          test "$(grep -c '^PASS ' results.log)" = 1
-          cat trace.log
-          "$(lean --print-prefix)/bin/leanchecker" --fresh -v KeyContentComplete > fresh.log 2>&1
+          test "$(grep -c '^PASS ' results.log)" = 6
+          cat > qualification/Reduction.lean <<'LEAN'
+          import CompleteParserCensus
+          import KeyContentComplete
+          import Section77Residual
+          open L4YAML.Tests.Guards
+          open L4YAML.Tests.Guards.Section77Residual
+          theorem only_scanner_remains : Section77 ↔ ScannerComplete :=
+            section77_iff_scanner UniversalShape27.shape27 UniversalParserPaid.shapeAt_28
+              CompleteParserCensus.shapeAt_30 CompleteParserCensus.shapeAt_36
+              UniversalParserPaid.shapeAt_41 KeyContentComplete.traceAll_universal
+          #print axioms only_scanner_remains
+          LEAN
+          lean -DautoImplicit=false --root=qualification -o qualification/Reduction.olean qualification/Reduction.lean | tee reduction.log
+          if grep -q sorryAx reduction.log; then exit 1; fi
+          "$(lean --print-prefix)/bin/leanchecker" --fresh -v Reduction > fresh.log 2>&1
           tail -4 fresh.log
       - uses: actions/upload-artifact@v4
         if: always()
