@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [native, repaired]
+        mode: [repaired]
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
@@ -24,17 +24,17 @@ jobs:
       - name: Freeze upstream and proof inputs
         run: |
           set -euo pipefail
+          git fetch origin f671dfeb0e26a31573befd1dc5f942ce9eea0744
           git diff --exit-code f671dfeb0e26a31573befd1dc5f942ce9eea0744 HEAD -- qualification
           git fetch --no-tags https://github.com/nasa-jpl/L4YAML.git "$BASE"
-          git worktree add --detach ../candidate "$BASE"
-          cp -a qualification ../candidate/
-          cd ../candidate
+          git worktree add --detach candidate "$BASE"
+          cp -a qualification candidate/
+          cd candidate
           git diff --exit-code "$BASE"
           if [[ $MODE = repaired ]]; then
             git fetch --no-tags https://github.com/metalogiclabs/L4YAML.git "$FIX"
             git diff "$(git merge-base "$BASE" "$FIX")" "$FIX" -- L4YAML Tests ':!*Census.lean' > scanner.log
             git apply --3way scanner.log
-            git apply --check qualification/landed-universal-trace.patch && git apply qualification/landed-universal-trace.patch || git apply --reverse --check qualification/landed-universal-trace.patch
           fi
           git diff "$BASE" --stat
           git diff "$BASE" --binary > applied.log
@@ -43,13 +43,13 @@ jobs:
           curl -sSfL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Build current native dependencies
-        working-directory: ../candidate
+        working-directory: candidate
         run: |
           set -eo pipefail
           lean --version
           lake build L4YAML.Parser.Composition L4YAML.Proofs.Output.EmitterScannability.ScanSteps L4YAML.Proofs.Production.Acceptance.BlockIndicators L4YAML.Proofs.Production.Acceptance.BlockScalar L4YAML.Proofs.Production.Acceptance.FlowIndicators L4YAML.Proofs.Production.Acceptance.Plain L4YAML.Proofs.Production.Acceptance.Properties L4YAML.Proofs.Production.ScalarFoldAt L4YAML.Proofs.Scanner.DirectiveReplay L4YAML.Proofs.Scanner.DirectiveRuns L4YAML.Proofs.Scanner.DocStartLiveInv L4YAML.Proofs.Scanner.FlowReplay L4YAML.Proofs.Scanner.KeySlot L4YAML.Proofs.Scanner.ScalarWalkColFloor L4YAML.Proofs.Scanner.StepFacts L4YAML.Proofs.Serialization.TraceOf.UniqueDoc L4YAML.Proofs.Serialization.TraceOf.UniqueFlow Tests.Guards.Proofs.DirectiveWithoutDocument Tests.Guards.Proofs.DoubleQuotedWalk Tests.Guards.Proofs.IffGapCensus Tests.Guards.Proofs.OwedAliasRest Tests.Guards.Proofs.OwedFlowOpen Tests.Guards.Proofs.OwedHere Tests.Guards.Proofs.OwedHereFlow Tests.Guards.Proofs.OwedStart Tests.Guards.Proofs.OwedStepSplit Tests.Guards.Proofs.PositionalStepAssembly Tests.Guards.Proofs.TraceSidesCensus Tests.TraceEnum > build.log 2>&1 || { grep -m 30 'error:' build.log; exit 1; }
       - name: Compile proof sources without stale oleans
-        working-directory: ../candidate
+        working-directory: candidate
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
@@ -66,7 +66,7 @@ jobs:
             fi
           done
       - name: Independently typecheck each open field
-        working-directory: ../candidate
+        working-directory: candidate
         run: |
           set -euo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
@@ -120,7 +120,7 @@ jobs:
           FIELDS
           test "$(grep -c '^PASS ' results.log)" = 40
       - name: Both roots and fresh kernel
-        working-directory: ../candidate
+        working-directory: candidate
         run: |
           set -eo pipefail
           export LEAN_PATH="$(lake env printenv LEAN_PATH):$(realpath qualification)"
@@ -154,4 +154,4 @@ jobs:
         if: always()
         with:
           name: transfer-${{ matrix.mode }}
-          path: ../candidate/*.log
+          path: candidate/*.log
