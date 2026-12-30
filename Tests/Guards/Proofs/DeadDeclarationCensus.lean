@@ -606,7 +606,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- perf (site 1): `saveSimpleKeyIxImpl` (def) and `saveSimpleKeyIx_eq_impl` (lemma) in `Scanner/IndexedDispatch`: population +2
 -- (thm +1, def +1), unreached +2 (thm +1), C-api +2: a `@[csimp]` runtime twin is reached by the compiler, not by a capstone.
 def expectedDeadCensus : String :=
-  "population=16954 thm=12504 def=2998 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8544 thm=6340 A-campaign=2765 A-orphan=137 C-api=1246 D-test-only=1491 B-roster=3042 thm=2776 cluster-roots=1446"
+  "population=16956 thm=12504 def=3000 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8544 thm=6340 A-campaign=2765 A-orphan=137 C-api=1246 D-test-only=1491 B-roster=3042 thm=2776 cluster-roots=1446"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

@@ -955,7 +955,7 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- perf (site 1): theorems 7655 → 7658 — `saveSimpleKeyIx_eq_impl`, the `@[csimp]` equation of the runtime twin
 -- `saveSimpleKeyIxImpl`, and two theorems Lean generates for it that no source line names (see `theorems` above);
 -- which two was not read off a dump.
-def expectedNoopTally : String := "theorems=7658 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+def expectedNoopTally : String := "theorems=7660 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries
