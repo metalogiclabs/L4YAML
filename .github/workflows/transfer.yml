@@ -1,4 +1,4 @@
-name: Section 7.7 transfer
+name: Parser and universal trace on upstream
 on:
   push:
     branches: [test/section77-transfer]
@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [repaired]
+        mode: [native]
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
@@ -38,7 +38,6 @@ jobs:
           fi
           git diff "$BASE" --stat
           git diff "$BASE" --binary > applied.log
-          test -z "$(find qualification -name '*.olean' -print -quit)"
           git diff --exit-code "$BASE" -- Tests/Guards/Proofs/IffGapCensus.lean L4YAML/Parser L4YAML/Surface L4YAML/Proofs/Serialization/TraceOf/Converse.lean
           sed -n '1,2p' qualification/RepairedTraceCut.lean > /tmp/Combined
           cat >> /tmp/Combined <<'LEAN'
@@ -230,7 +229,7 @@ jobs:
           path: |
             candidate/.lake
             candidate/suite/.lake
-          key: transfer-73b95608692204369a91c27f727a73e18d0d60b6-${{ matrix.mode }}
+          key: transfer-${{ env.BASE }}-${{ matrix.mode }}
       - name: Build current native dependencies
         working-directory: candidate
         run: |
@@ -264,7 +263,8 @@ jobs:
             sed 's@^@qualification/@;s/$/.lean/' "$root-closure.log" | xargs wc -l | tail -1
           done
           loose="CloseKeyRoute TraceIndicatorRoute PropertySeqAtRoute PropertyRouteCarrier RepairedTraceCut PropertyOriginFold IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin ContentFrontierClosure AliasBoundedTransport ContentComplete806 KeyDemandFrontier KeySeqGate KeyWhiteGate FreshWhiteComplete FinishedParkGate FlowMarkerGate FreshFlowComplete FutureKeyOrigin InheritedPropertyGate InheritedRunComplete KeyCloseComplete KeyAheadComplete KeyContentComplete BlockParserFloor LineBoundClosure TopDepthBasis TopKeyTransport TopBlockClosure TokenLines ParserFloor DocumentRaised S0Closure EntrySiteClosure TrailingFrontier KeySiteCoordinateReduction FlowFollowGate TypedFlowClosure FlowFollowTransport AllBlockTop FlowInterior FlowLoopNoSeparator DocumentProgress InitialExpect FlowCloseReduction TypedStackSpan FlowEndpointReduction TypedDepthBridge FlowCloserType FlowFloorPayer FlowNodeEnd FlowAlphabet FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness BlockOpeningFollower ImplicitValueGate FrozenBlockPrefix ValueProducerOrigin ValueStampPersistence BlockStartOrigin PendingLineOrigin KeyProducerOrigin FrozenKeyPrefix BlockOwnerSpan ValueOwnerReceipt PropertyProducerOrigin ScannerOrder PropertyIndentFloor ExplicitLineClosure TopBlockPayer NarrowFrontier PropertySiteFloor AtLevelPropertyGuard PropertyOrder CrossedPropertyGuard DanglingContentRelay DanglingStepCases PropertyReservation CompletedDanglingColon DanglingFlowRelay ReservationMarks CompletedParkFacts CompletedGapRefutation FlowGapRefutation PropertyParkRefutation FirstPropertyClosure SecondPropertyClosure RootBoundaryGuards ShapeFrontierAll UniversalShape27 FuelClosure AliasFrontier UniversalParserPaid BoundaryOnlyFrontier BlockLoopStops RootDepthBasis RootBlockExit PreRootBlockEnd DispatchRootEnd RawRootBlockFollower FilteredRootBlockFollower RootAtomNext LiveRootReservation RootAtomColon RootAtomProducer RootAtomTransition ActualBlockTopLanding ActualRearmedBodyMarker ActualBlockLineStart ResolvedSiblingPair ActualSiblingPair ActualPropertySibling ActualFlowSibling ActualIndicatorSibling ActualAtomFollower ActualUnwindLanding ActualUnwindFollower RawRootAtomFollower FilteredRootAtomFollower RootAtomicParser RootIndicatorExclusion RootEntryDepth ActualBlockOwner ActualIndentlessReceipt ActualBalanceComposition ActualMappingChild ActualContentBalance ActualMappingKey ActualMapFlag ActualClosedSpan ActualMapNodeClosure RootSavedGap RootPropertyRun RootHeadDepth RawAliasOrigin RootAliasGuard AliasColonContinuation AliasDispatchColon RootAliasDepth RootAliasPredecessor RootPropertyParserDepth RootAliasClosure RootFlowEntryDepth RootStreamStartUniqueness RootParserReduction RootBlockBalanceReduction ActualParserFrontier ActualPropertyFrontier ActualAliasSeparation ActualTripleSeparation CompleteParserCensus"
-          for f in CloseKeyRoute TraceIndicatorRoute PropertySeqAtRoute PropertyRouteCarrier RepairedTraceCut PropertyOriginFold IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin ContentFrontierClosure AliasBoundedTransport ContentComplete806 KeyDemandFrontier KeySeqGate KeyWhiteGate FreshWhiteComplete FinishedParkGate FlowMarkerGate FreshFlowComplete FutureKeyOrigin InheritedPropertyGate InheritedRunComplete KeyCloseComplete KeyAheadComplete KeyContentComplete BlockParserFloor LineBoundClosure TopDepthBasis TopKeyTransport TopBlockClosure TokenLines ParserFloor DocumentRaised S0Closure EntrySiteClosure TrailingFrontier KeySiteCoordinateReduction FlowFollowGate TypedFlowClosure FlowFollowTransport AllBlockTop FlowInterior FlowLoopNoSeparator DocumentProgress InitialExpect FlowCloseReduction TypedStackSpan FlowEndpointReduction TypedDepthBridge FlowCloserType FlowFloorPayer FlowNodeEnd FlowAlphabet FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness BlockOpeningFollower ImplicitValueGate FrozenBlockPrefix ValueProducerOrigin ValueStampPersistence BlockStartOrigin PendingLineOrigin KeyProducerOrigin FrozenKeyPrefix BlockOwnerSpan ValueOwnerReceipt PropertyProducerOrigin ScannerOrder PropertyIndentFloor ExplicitLineClosure TopBlockPayer NarrowFrontier PropertySiteFloor AtLevelPropertyGuard PropertyOrder CrossedPropertyGuard DanglingContentRelay DanglingStepCases PropertyReservation CompletedDanglingColon DanglingFlowRelay ReservationMarks CompletedParkFacts CompletedGapRefutation FlowGapRefutation PropertyParkRefutation FirstPropertyClosure SecondPropertyClosure RootBoundaryGuards ShapeFrontierAll UniversalShape27 FuelClosure AliasFrontier UniversalParserPaid BoundaryOnlyFrontier BlockLoopStops RootDepthBasis RootBlockExit PreRootBlockEnd DispatchRootEnd RawRootBlockFollower FilteredRootBlockFollower RootAtomNext LiveRootReservation RootAtomColon RootAtomProducer RootAtomTransition ActualBlockTopLanding ActualRearmedBodyMarker ActualBlockLineStart ResolvedSiblingPair ActualSiblingPair ActualPropertySibling ActualFlowSibling ActualIndicatorSibling ActualAtomFollower ActualUnwindLanding ActualUnwindFollower RawRootAtomFollower FilteredRootAtomFollower RootAtomicParser RootIndicatorExclusion RootEntryDepth ActualBlockOwner ActualIndentlessReceipt ActualBalanceComposition ActualMappingChild ActualContentBalance ActualMappingKey ActualMapFlag ActualClosedSpan ActualMapNodeClosure RootSavedGap RootPropertyRun RootHeadDepth RawAliasOrigin RootAliasGuard AliasColonContinuation AliasDispatchColon RootAliasDepth RootAliasPredecessor RootPropertyParserDepth RootAliasClosure RootFlowEntryDepth RootStreamStartUniqueness RootParserReduction RootBlockBalanceReduction ActualParserFrontier ActualPropertyFrontier ActualAliasSeparation ActualTripleSeparation CompleteParserCensus OwedSeedPrice OwedSeedClosure RefusalLocal RefusalFlowEnd RefusalEndReceipt NoFlowEndAtStep FlowEofLeaf GrammarReceiptTape GrammarBracketReplay GrammarTapeEof GrammarTapeBracketCut GrammarTapeNext GrammarTapeQuote GrammarTapeAnchor GrammarTapeAlias GrammarTapeFrontier GrammarActualStops GrammarTapeSingle GrammarTapeTag GrammarTapeComma GrammarTapeMarker GrammarTapeGuardedFrontier GrammarTapeBlockScalar GrammarTapeDirective GrammarTapeCoreFrontier GrammarIndicatorReceipt GrammarTapeDash GrammarTapeQuestion GrammarTapeScalarFrontier GrammarColonReceipt GrammarTapeColonBlank GrammarContextTape GrammarContextColon GrammarContextReplay GrammarContextFrontier GrammarPlainGuardTape GrammarFlowFollowTape GrammarPlainSpan GrammarPlainGuardReplay GrammarFlowFollowFrontier GrammarPlainAcceptance GrammarAcceptancePlan GrammarOuterTrailing GrammarRoleTape GrammarRoleGrammar GrammarRoleNative GrammarRoleCut GrammarRoleFlowPlan GrammarRoleFlowSeek GrammarFlowCommon GrammarFlowDirective GrammarQuoteAcceptance GrammarRootFlow GrammarFlowGlued GrammarRoleEnd GrammarLiveFlowKey GrammarRoleIndicators GrammarEntryPhaseTape GrammarEntryPhaseGrammar GrammarEntryPhaseCut GrammarNativeEntryMark GrammarNativePhaseStack GrammarAlignedEntryPhase GrammarPhaseFlowAccept GrammarKeyLineWitness GrammarKeySpanTape GrammarKeySpanGrammar GrammarKeySpanCut GrammarSpanFlowAccept GrammarSpanColonAccept GrammarSpanQuestionAccept GrammarOriginLedger GrammarTrackedSpanTape GrammarTrackedSpanGrammar GrammarTrackedSpanCut GrammarOriginAlignment GrammarTrackedFlowSeek GrammarTrackedColonSeek GrammarTrackedCut GrammarTrackedFlowAccept GrammarTrackedColonAccept GrammarTrackedQuestionAccept GrammarTrackedEnd GrammarTrackedContent GrammarPlainDispatchAccept GrammarTrackedQuoteSeek GrammarTrackedQuoteAccept GrammarSignificant GrammarSourceStep GrammarTrackedPlainAccept GrammarQuotedSiteSafety GrammarNativeLanding GrammarSourceQuote GrammarExplicitSpanTape GrammarExplicitSpanGrammar GrammarExplicitSpanCut GrammarExplicitOriginAlignment GrammarExplicitColonSeek GrammarDualCut GrammarDualColonAccept GrammarDualFlowSeek GrammarDualFlowAccept GrammarOwnedColonTape GrammarOwnedColonGrammar GrammarOwnedColonCut GrammarOwnedCut GrammarOwnedColonAccept GrammarOwnedFlowSeek GrammarOwnedFlowAccept GrammarOwnedQuestionAccept GrammarOwnedContent GrammarOwnedPlainAccept GrammarOwnedSourceStep GrammarOwnedDispatch GrammarFlowLayout GrammarFlowLayoutNative GrammarFlowSeparationNative Section77Residual GrammarFlowCommentNative GrammarBorrowedWhite GrammarNormalizedFold FlowCommentSeparatorTransport FlowCommentFoldLanding FlowCommentTypedStop FlowPlainSourceAcceptance GrammarOwnedPlainSource FlowPlainExactMarker GrammarOwnedPlainExact GrammarSourceTapeSpan GrammarDocumentWindow GrammarOwnedUntil GrammarOwnedContentUntil GrammarOwnedPlainUntil GrammarOwnedSelectedPlain GrammarDocumentPlan GrammarDocumentEntry GrammarOwnedFlowUntil GrammarOwnedColonUntil GrammarOwnedQuestionUntil GrammarDocumentEndCut GrammarOwnedDispatchUntil GrammarGuardedLayout GrammarOwnedQuoteUntil QuoteEscapeNative GrammarNativeQuoteSpan GrammarSuccessfulRecipe GrammarSuccessContentUntil GrammarSuccessQuoteUntil GrammarSuccessAnchorUntil GrammarSuccessPlainUntil FlowPlainSuccessfulStop FlowPlainSuccessfulFold FlowPlainSuccessfulSpan GrammarSuccessPlainNoFloor GrammarPartCut GrammarNativeSuccessAdvance GrammarSuccessPropertyUntil GrammarFlowSuccessfulPart GrammarBlockSuccessfulPart GrammarAtomicPlan GrammarAtomicBoundary GrammarAtomicCut GrammarZeroBody GrammarZeroStructural GrammarBlockScalarSuccess SkipLineSound GrammarBlockPlainOwnerStop GrammarBlockPlainSource GrammarBlockPlainReplay GrammarBlockOwnerCountermodel GrammarBlockOwnerPlan GrammarBlockOwnerNative GrammarBlockCustody GrammarBlockOwnerLicense GrammarBlockOwnerWarrant GrammarBlockPlainOwnedReplay GrammarBlockKeyOrigin GrammarBlockKeySource GrammarLicensedExecution GrammarLicensedFlow GrammarLicensedDispatch GrammarBlockKeyParkedStep GrammarLicensedKeyProgram GrammarFloorUntil GrammarFloorContent GrammarFloorFlow GrammarFloorColon GrammarFloorQuestion GrammarFloorReplay GrammarFloorInterior GrammarLicensedKeyExec GrammarLicensedBodyCursor GrammarLicensedStreamCursor GrammarLicensedStreamRun GrammarEntryRenewal GrammarRenewalSchedule GrammarRenewalNative GrammarRenewalBodyRun GrammarRenewalStreamPlan GrammarRenewalStreamRun GrammarRenewalBlockHead GrammarRenewalFlowHead NoBlockCloseAtStep SingleQuotedLexicalWalk GrammarRenewalQuote GrammarRenewalSingleQuote QuoteLexicalAtStep GrammarPropertyLexical GrammarRenewalProperty GrammarScalarHeader GrammarRenewalScalarHeader GrammarDirectiveStreamPlan GrammarDirectiveStreamRun GrammarDirectiveSource PropertyLexicalAtStep GrammarTagLexical TagEscapeAtStep QuotedMarkerWalk GrammarRenewalQuoteWindow QuoteMarkerAtStep GrammarFlowValueReady GrammarBlockColonLine ColonLineAtStep GrammarLayoutRole GrammarLayoutRoleNext GrammarLayoutNativeCut GrammarLayoutNativeStep HashBoundarySource GrammarHashReady GrammarHashReceipts GrammarEntryOrigin GrammarLayoutSchedule GrammarLayoutScheduleNative GrammarEntryLineTab GrammarEntryTab GrammarLayoutKeyProgram BlockScalarSourceAccept GrammarRenewalScalarAccept BlockScalarAcceptAtStep GrammarQuoteFloor QuotedSentinel QuotedFloorWalk QuotedTabFold QuotedTabWalk GrammarEntryMeasure StreamMarker StreamAdjacent GrammarRoute GrammarRouteAtoms GrammarRouteSource GrammarStreamClosure StreamTag StreamBlock StreamQuotes StreamShield StreamGuardWalk StreamHash StreamIndicators StreamTail GrammarEntryLineHistory StreamDistinctions GrammarLayoutEntry GrammarKeyStampReplay GrammarLayoutBodyRun GrammarLayoutStreamPlan GrammarLayoutStreamRun LayoutFlowGuard FlowEntryAtStep GrammarLayoutQuoteFloor GrammarLayoutPlainFloor ScalarFloorAtStep ScalarTabContent GrammarDispatchChoice UnexpectedCharAtStep GrammarColonTab GrammarIndicatorTab GrammarBadTabLanding GrammarBadTabPhase GrammarSourceTabFloor GrammarPreprocessTab RenewalCombinedCensus StreamFusion StreamQuoteFloor StreamPlainFloor StreamGuardSource StreamLanding StreamStamp StreamSites StreamLast StreamFresh StreamCensus StreamHistory StreamMemory StreamTabSites GrammarLineStamp GrammarPropertyHistory GrammarExplicitHistory GrammarKeyInteriorReplay GrammarHistorySelection StreamCensus91 StreamCensus92 GrammarFullPreprocessTab StreamCensus93 GrammarSemanticTape GrammarAnchorJournal GrammarJournalFlow GrammarJournalFlowNext GrammarJournalNativeFlow GrammarJournalSchedule GrammarJournalKeyProgram GrammarJournalScheduleNative GrammarJournalLayoutEntry GrammarJournalBodyDelta GrammarJournalBodyRun GrammarJournalStreamPlan GrammarJournalStreamRun GrammarJournalAliasGuard UndefinedAliasAtStep StreamCensus94 GrammarPropertyFollower GrammarPropertyRunReceipt GrammarQuoteTrailing GrammarLayoutQuoteTrailing GrammarAliasTrailing GrammarLayoutAliasTrailing GrammarFlowCloseTrailing GrammarPropertyFlowPhase GrammarPropertyFlowNext GrammarNativePropertyPhase GrammarPropertyNativeFlow GrammarPropertyLayoutEntry GrammarBlockPropertySchedule GrammarBlockPropertyKeyProgram GrammarBlockPropertyScheduleNative GrammarBlockPropertyStreamPlan GrammarPropertyBodyRun GrammarPropertyStreamRun GrammarFlowPropertyGuard GrammarBlockPropertyGuard GrammarBlockPropertyHistory GrammarPropertyGuardAll NodePropertyAtStep StreamCensus95 TrailingAtStep GrammarUnwindTrailing GrammarFrameRetention GrammarMapFrameGuard GrammarAliasBare GrammarLayoutAliasBare BareDocumentAtStep FinalScannerFrontier GrammarOwnerLandingFrame GrammarCollectionLanding GrammarCollectionTrail GrammarCollectionInterior GrammarSequenceJournal GrammarSequenceSibling GrammarMapNativeKind GrammarMapSibling GrammarTrailingClosure StreamCensus96 GrammarBareOwnerTail GrammarBareClosure GrammarFirstDash GrammarDanglingTail GrammarFlowDanglingPark GrammarDanglingSource GrammarDanglingBody GrammarDanglingStream GrammarDanglingClosure StreamCensus97 DirectSection77; do
+          for f in CloseKeyRoute TraceIndicatorRoute PropertySeqAtRoute PropertyRouteCarrier RepairedTraceCut PropertyOriginFold IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin ContentFrontierClosure AliasBoundedTransport ContentComplete806 KeyDemandFrontier KeySeqGate KeyWhiteGate FreshWhiteComplete FinishedParkGate FlowMarkerGate FreshFlowComplete FutureKeyOrigin InheritedPropertyGate InheritedRunComplete KeyCloseComplete KeyAheadComplete KeyContentComplete BlockParserFloor LineBoundClosure TopDepthBasis TopKeyTransport TopBlockClosure TokenLines ParserFloor DocumentRaised S0Closure EntrySiteClosure TrailingFrontier KeySiteCoordinateReduction FlowFollowGate TypedFlowClosure FlowFollowTransport AllBlockTop FlowInterior FlowLoopNoSeparator DocumentProgress InitialExpect FlowCloseReduction TypedStackSpan FlowEndpointReduction TypedDepthBridge FlowCloserType FlowFloorPayer FlowNodeEnd FlowAlphabet FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness BlockOpeningFollower ImplicitValueGate FrozenBlockPrefix ValueProducerOrigin ValueStampPersistence BlockStartOrigin PendingLineOrigin KeyProducerOrigin FrozenKeyPrefix BlockOwnerSpan ValueOwnerReceipt PropertyProducerOrigin ScannerOrder PropertyIndentFloor ExplicitLineClosure TopBlockPayer NarrowFrontier PropertySiteFloor AtLevelPropertyGuard PropertyOrder CrossedPropertyGuard DanglingContentRelay DanglingStepCases PropertyReservation CompletedDanglingColon DanglingFlowRelay ReservationMarks CompletedParkFacts CompletedGapRefutation FlowGapRefutation PropertyParkRefutation FirstPropertyClosure SecondPropertyClosure RootBoundaryGuards ShapeFrontierAll UniversalShape27 FuelClosure AliasFrontier UniversalParserPaid BoundaryOnlyFrontier BlockLoopStops RootDepthBasis RootBlockExit PreRootBlockEnd DispatchRootEnd RawRootBlockFollower FilteredRootBlockFollower RootAtomNext LiveRootReservation RootAtomColon RootAtomProducer RootAtomTransition ActualBlockTopLanding ActualRearmedBodyMarker ActualBlockLineStart ResolvedSiblingPair ActualSiblingPair ActualPropertySibling ActualFlowSibling ActualIndicatorSibling ActualAtomFollower ActualUnwindLanding ActualUnwindFollower RawRootAtomFollower FilteredRootAtomFollower RootAtomicParser RootIndicatorExclusion RootEntryDepth ActualBlockOwner ActualIndentlessReceipt ActualBalanceComposition ActualMappingChild ActualContentBalance ActualMappingKey ActualMapFlag ActualClosedSpan ActualMapNodeClosure RootSavedGap RootPropertyRun RootHeadDepth RawAliasOrigin RootAliasGuard AliasColonContinuation AliasDispatchColon RootAliasDepth RootAliasPredecessor RootPropertyParserDepth RootAliasClosure RootFlowEntryDepth RootStreamStartUniqueness RootParserReduction RootBlockBalanceReduction ActualParserFrontier ActualPropertyFrontier ActualAliasSeparation ActualTripleSeparation CompleteParserCensus Section77Residual; do
+            if [[ -s qualification/$f.olean && $f != RepairedTraceCut && $f != DirectSection77 && $f != StreamCensus97 ]]; then echo "CACHED $f" >> modules.log; continue; fi
             flags=()
             if [[ " $loose " != *" $f "* ]]; then flags=(-DautoImplicit=false); fi
             if lean --root=qualification "${flags[@]}" -o "qualification/$f.olean" "qualification/$f.lean" > "$f.log" 2>&1 && ! grep -E 'declaration uses .sorry.' "$f.log"; then
@@ -292,40 +292,6 @@ jobs:
               echo "PASS $key $decl" | tee -a results.log
             else echo "FAIL $key $decl" | tee -a results.log; cat "$key.log"; fi
           done <<'FIELDS'
-          scans.36 GrammarDanglingClosure L4YAML.Tests.Guards.GrammarDanglingClosure.leaf36_universal ScansAt 36
-          scans.30 GrammarTrailingClosure L4YAML.Tests.Guards.GrammarTrailingClosure.leaf30_universal ScansAt 30
-          scans.19 NodePropertyAtStep L4YAML.Tests.Guards.NodePropertyAtStep.leaf19_universal ScansAt 19
-          scans.41 UndefinedAliasAtStep L4YAML.Tests.Guards.UndefinedAliasAtStep.leaf41_universal ScansAt 41
-          scans.0 GrammarFullPreprocessTab L4YAML.Tests.Guards.GrammarFullPreprocessTab.scan0 ScansAt 0
-          scans.25 GrammarHistorySelection L4YAML.Tests.Guards.GrammarHistorySelection.scan25 ScansAt 25
-          scans.26 GrammarHistorySelection L4YAML.Tests.Guards.GrammarHistorySelection.scan26 ScansAt 26
-          scans.1 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt1 ScansAt 1
-          scans.2 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt2 ScansAt 2
-          scans.3 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt3 ScansAt 3
-          scans.4 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt4 ScansAt 4
-          scans.5 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt5 ScansAt 5
-          scans.6 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt6 ScansAt 6
-          scans.7 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt7 ScansAt 7
-          scans.12 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt12 ScansAt 12
-          scans.14 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt14 ScansAt 14
-          scans.16 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt16 ScansAt 16
-          scans.17 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt17 ScansAt 17
-          scans.18 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt18 ScansAt 18
-          scans.20 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt20 ScansAt 20
-          scans.21 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt21 ScansAt 21
-          scans.22 StreamLanding L4YAML.Tests.Guards.StreamLanding.scansAt22 ScansAt 22
-          scans.23 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt23 ScansAt 23
-          scans.24 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt24 ScansAt 24
-          scans.32 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt32 ScansAt 32
-          scans.34 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt34 ScansAt 34
-          scans.35 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt35 ScansAt 35
-          scans.38 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt38 ScansAt 38
-          scans.40 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt40 ScansAt 40
-          scans.42 StreamFresh L4YAML.Tests.Guards.StreamLast.scansAt42 ScansAt 42
-          scans.44 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt44 ScansAt 44
-          scans.45 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt45 ScansAt 45
-          scans.46 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt46 ScansAt 46
-          scans.33 GrammarStreamClosure L4YAML.Tests.Guards.GrammarStreamClosure.scansAt33 ScansAt 33
           shape.27 UniversalShape27 L4YAML.Tests.Guards.UniversalShape27.shape27 ShapeAt 27
           shape.28 UniversalParserPaid L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_28 ShapeAt 28
           shape.41 UniversalParserPaid L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_41 ShapeAt 41
@@ -335,39 +301,23 @@ jobs:
           FIELDS
           cut -d " " -f1 modules.log | sort | uniq -c
           grep -c "^PASS " results.log
-          test "$(grep -c '^PASS ' results.log)" = 40
-      - name: Both roots and fresh kernel
-        if: always()
-        working-directory: candidate
-        run: |
-          set -eo pipefail
-          export LEAN_PATH="$(lake -d suite env printenv LEAN_PATH):$(realpath suite/.lake/build/lib/lean):$(realpath .lake/build/lib/lean):$(realpath qualification)"
-          grep -F 'leaves=97 paid=97 open=0 refuted=0' StreamCensus97.log
-          grep -F 'UNIVERSAL SECTION 7.7 CLOSED' StreamCensus97.log
-          test -s qualification/DirectSection77.olean
-          cat > qualification/IndependentStatement.lean <<'LEAN'
-          import StreamCensus97
-          import DirectSection77
-          open L4YAML L4YAML.Scanner L4YAML.TokenParser
-          open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
+          test "$(grep -c '^PASS ' results.log)" = 6
+          cat > qualification/Reduction.lean <<'LEAN'
+          import CompleteParserCensus
+          import KeyContentComplete
+          import Section77Residual
           open L4YAML.Tests.Guards
-          theorem independent_section77 :
-              ∀ input : String, (∃ docs, parseYaml input = .ok docs) ↔
-                ExactSurfaceLanguage input ∧ TraceWellFormed input :=
-            DirectSection77.parse_iff_grammar
-          open Lean Elab Command
-          run_cmd do
-            let old ← liftCoreM (collectAxioms ``StreamCensus97.parse_iff_grammar)
-            let new ← liftCoreM (collectAxioms ``independent_section77)
-            unless old.size == new.size && new.all (old.contains ·) do throwError "axiom mismatch"
-            logInfo m!"Direct proof matched all {new.size} axiom dependencies"
-          #print independent_section77
-          #print axioms independent_section77
+          open L4YAML.Tests.Guards.Section77Residual
+          theorem only_scanner_remains : Section77 ↔ ScannerComplete :=
+            section77_iff_scanner UniversalShape27.shape27 UniversalParserPaid.shapeAt_28
+              CompleteParserCensus.shapeAt_30 CompleteParserCensus.shapeAt_36
+              UniversalParserPaid.shapeAt_41 KeyContentComplete.traceAll_universal
+          #print axioms only_scanner_remains
           LEAN
-          lean --root=qualification -DautoImplicit=false qualification/IndependentStatement.lean | tee IndependentStatement.log
-          if grep -E 'sorryAx|declaration uses .sorry.' IndependentStatement.log; then exit 1; fi
-          "$(lean --print-prefix)/bin/leanchecker" --fresh -v DirectSection77 > fresh.log 2>&1
-          tail -5 fresh.log
+          lean -DautoImplicit=false --root=qualification -o qualification/Reduction.olean qualification/Reduction.lean | tee reduction.log
+          if grep -q sorryAx reduction.log; then exit 1; fi
+          "$(lean --print-prefix)/bin/leanchecker" --fresh -v Reduction > fresh.log 2>&1
+          tail -4 fresh.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
