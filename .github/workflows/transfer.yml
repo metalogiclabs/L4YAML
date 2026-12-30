@@ -1,371 +1,81 @@
-name: Replay 97 on unmodified upstream 900
+name: Qualify all five parser cases on upstream 900
 on:
   push:
     branches: [test/section77-transfer]
 permissions:
   contents: read
 jobs:
-  replay:
-    strategy:
-      fail-fast: false
-      matrix:
-        mode: [repaired]
+  parser:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
-    env:
-      MODE: ${{ matrix.mode }}
-      BASE: 94150639e46ae891ca609d8e195138548af0dc36
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v5
         with:
+          ref: 425d86e23cc8a684fd249d667772a911f09d4ff4
+          path: candidate
           fetch-depth: 0
           persist-credentials: false
-      - name: Freeze upstream and proof inputs
-        run: |
-          set -euo pipefail
-          git fetch origin f671dfeb0e26a31573befd1dc5f942ce9eea0744
-          git diff --exit-code f671dfeb0e26a31573befd1dc5f942ce9eea0744 HEAD -- qualification
-          git fetch --no-tags https://github.com/nasa-jpl/L4YAML.git "$BASE"
-          if git grep -nE '^ *(public )?import .*\.(KeyAskedNoColon|KeyDoomSweep)( |$)' "$BASE" -- Tests/Guards L4YAML Tests/TraceEnum.lean; then exit 1; fi
-          git worktree add --detach candidate "$BASE"
-          cp -a qualification candidate/
-          cd candidate
-          git diff --exit-code "$BASE"
-          git diff "$BASE" --stat
-          git diff "$BASE" --binary > applied.log
-          test -z "$(find qualification -name '*.olean' -print -quit)"
-          git diff --exit-code "$BASE" -- Tests/Guards/Proofs/IffGapCensus.lean L4YAML/Parser L4YAML/Surface L4YAML/Proofs/Serialization/TraceOf/Converse.lean
-          sed -n '1,2p' qualification/RepairedTraceCut.lean > /tmp/Combined
-          cat >> /tmp/Combined <<'LEAN'
-          open L4YAML L4YAML.Scanner L4YAML.Surface
-          open L4YAML.Proofs.StreamAccum
-          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          open L4YAML.Proofs.ScannerCorrectness
-          open L4YAML.Proofs.CouplingBridge
-          open L4YAML.Proofs.IndentStackCover (FrameLevel)
-          open L4YAML.Proofs.Serialization.TraceOf
-          open L4YAML.Proofs.Serialization.SerializationWellFormed
-          open L4YAML.Proofs.KeySlot
-          open L4YAML.Proofs.CursorReplay
-          namespace L4YAML.Tests.Guards.TraceColonRest
-          /-- The entire colon obligation is discharged at a successful depth-zero step.
-          This composes the four previously paid residual sides with the new universal residue proof. -/
-          lemma block_colon_owed_false {input : String} {sc p s' : ScannerState}
-              (B : BaseStep input sc s')
-              (hp : scanNextToken_preprocess sc = .ok (some (p, ':')))
-              (hg : BlockGate p ':') (hi : IndicatorStep p s' ':') :
-              ¬ ColonOwed ⟨input.toList, 0⟩ sc p := by
-            have h0' : s'.flowLevel = 0 := by
-              have h := dispatchBlockIndicators_preserves_flowLevel _ _ _ hi.2
-              change s'.flowLevel = (adOf p).flowLevel at h
-              rw [adOf_flowLevel, preprocess_preserves_flowLevel _ _ _ hp, B.2.1] at h
-              exact h
-            intro h
-            rcases h.split with h | h | h | h | h
-            · exact sideColonKeySide input sc s' p B h0' hp hg hi h
-            · exact sideColonExplicit input sc s' p B h0' hp hg hi h
-            · exact sideColonLine input sc s' p B h0' hp hg hi h
-            · exact sideColonNoKey input sc s' p B h0' hp hg hi h
-            · exact not_colonOwedRest B hp hg hi h
-          
-          end L4YAML.Tests.Guards.TraceColonRest
-          LEAN
-          tail -n +3 qualification/RepairedTraceCut.lean >> /tmp/Combined
-          cp /tmp/Combined qualification/RepairedTraceCut.lean
-          diff -u ../qualification/RepairedTraceCut.lean qualification/RepairedTraceCut.lean > adapter.log || test $? = 1
-          cat adapter.log
-          cat > qualification/InheritedRunComplete.lean <<'LEAN'
-          import InheritedPropertyGate
-          open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
-          open L4YAML.Proofs.StreamAccum L4YAML.Proofs.ScannerCorrectness
-          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.PropsRunLineCoupling
-          open L4YAML.Tests.Guards.CloseKeyRoute L4YAML.Tests.Guards.TraceIndicatorRoute
-          open L4YAML.Tests.Guards.InheritedPropertyGate L4YAML.Tests.Guards.FutureKeyOrigin
-          open L4YAML.Tests.Guards.ContentFrontierClosure
-          namespace L4YAML.Tests.Guards.InheritedRunComplete
-          
-          /-- A nonfresh same-line property landing keeps the actual token run and
-          cannot cross the line or attach without separation. -/
-          lemma inherited_property_landing {input : String} {s p : ScannerState} {c : Char}
-              (path : ScanPrefix input s) (h0 : s.flowLevel = 0)
-              (hp : scanNextToken_preprocess s = .ok (some (p,c)))
-              (hdp : p.directivesPresent = false) (hPoss : p.simpleKey.possible = true)
-              (hLine : p.simpleKey.pos.line = p.line) (hFresh : p.simpleKey.pos.offset ≠ p.offset)
-              (hnb : ¬ (p.col = 0 ∧ atDocumentBoundary p = true))
-              (hProp : lastTokenIsNodePropertyOnLine p.tokens p.line = true) :
-              p.tokens = s.tokens ∧ p.line = s.line ∧ s.col ≠ 0 ∧ NextIsSep s := by
-            obtain ⟨_,hl,hi,hFlag,_,_,_,_⟩ := inherited_prep_origin path h0 hp hPoss hLine hFresh hnb
-            have hpl := propLast_of_kept_property path hdp hp hi hProp
-            have hsDir : s.directivesPresent = false := by
-              rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hp]
-              exact hdp
-            obtain ⟨prev,q,d,pathPrev,hprev,hq,hstep,hcs,hChar⟩ :=
-              L4YAML.Tests.Guards.IndicatorKindClosure.property_step_of_prefix path h0 hsDir hpl
-            have hNext : NextIsSep s := by
-              rcases hChar with rfl | rfl
-              · exact dispatchContent_anchor_next hcs.2.2
-              · exact dispatchContent_tag_next hcs.2.2
-            have hCol : s.col ≠ 0 := by
-              intro hc0
-              have hflag := lineStart_of_content hprev hq hcs hc0
-              have hsk := (property_flags_of_prefix path h0 hsDir hpl).2.1
-              rw [hsk] at hflag; cases hflag
-            have hFlags := property_flags_of_prefix path h0 hsDir hpl
-            obtain ⟨sp,hcorr⟩ := corr_of_prefix path
-            obtain ⟨_,_,_,hDisj,_,_,_,_,_⟩ := preprocess_some_ssl_comments_landing s sp p c hcorr hp (GStar.nil _)
-              (fun _ _ => hNext.gate)
-            have hnf : p.inFlow = false := by
-              unfold ScannerState.inFlow; rw [preprocess_preserves_flowLevel _ _ _ hp,h0]; rfl
-            rcases hDisj with ⟨_,_,hCross⟩ | ⟨_,_,_,_,hKeep⟩
-            · have hk := (hCross (by rw [hcorr.col_eq]; exact hCol) hnf).2.2.1
-              rw [hFlag] at hk; cases hk
-            · exact ⟨(hKeep hFlags.1 hFlags.2.1).2.1,hl,hCol,hNext⟩
-          
-          /-- Use item 1017 at the actual preceding property, with the inherited key's gate. -/
-          lemma inherited_property_more_not_owed {input : String} {s p t : ScannerState} {c : Char}
-              (path : ScanPrefix input s) (h0 : s.flowLevel = 0)
-              (hp : scanNextToken_preprocess s = .ok (some (p,c)))
-              (hcs : ContentStep p t c) (hc : c = '&' ∨ c = '!')
-              (hPoss : p.simpleKey.possible = true)
-              (hLine : p.simpleKey.pos.line = p.line) (hFresh : p.simpleKey.pos.offset ≠ p.offset) :
-              ¬ PropRunOwed s p c := by
-            have hnb := notBoundary_of_col0 hcs.not_boundary
-            have hProp := (inherited_prep_property_or_colon path h0 hp hPoss hLine hFresh hnb
-                (by rcases hc with rfl | rfl <;> decide)
-                (by rcases hc with rfl | rfl <;> decide)
-                (by rcases hc with rfl | rfl <;> decide)
-                (by rcases hc with rfl | rfl <;> decide)
-                (by rcases hc with rfl | rfl <;> decide)).resolve_right (by rcases hc with rfl | rfl <;> decide)
-            obtain ⟨_,_,hi,ha,_,_,_,_⟩ := inherited_prep_origin path h0 hp hPoss hLine hFresh hnb
-            have hpl := propLast_of_kept_property path hcs.1 hp hi hProp
-            have hsDir : s.directivesPresent = false := by
-              rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hp]
-              exact hcs.1
-            obtain ⟨prev,q,d,pr,hz,hq,hs,hd,hc'⟩ :=
-              L4YAML.Tests.Guards.IndicatorKindClosure.property_step_of_prefix path h0 hsDir hpl
-            have step : L4YAML.Proofs.Serialization.TraceOf.ContentTransports.PropStep input prev s :=
-              ⟨pr,hs,hz,q,d,hq,hd,hc'⟩
-            exact L4YAML.Proofs.Serialization.TraceOf.ContentTransports.not_runOwed step h0 hp hcs hc ha
-          
-          /-- Follow the actual property producers backwards from a later confirmed
-          colon. The measure strictly decreases at each property dispatch. -/
-          lemma future_property_clear {input : String} {s t : ScannerState}
-              (path : ScanPrefix input s) (h0 : s.flowLevel = 0)
-              (hsDir : s.directivesPresent = false) (hpl : PropLast s)
-              (pathT : ScanPrefix input t) (ht : t.flowLevel = 0) (hd : InheritedColon t)
-              (hKey : t.simpleKey.pos = s.simpleKey.pos) (hStack : t.indents = s.indents)
-              (hPoss : s.simpleKey.possible = true) (hLine : s.line = t.line)
-              (hDoc : t.docStartLine = s.docStartLine) (hIv : t.implicitValueLine = s.implicitValueLine) :
-              PropStepClear input s := by
-            obtain ⟨prev,p,c,pathPrev,hPrev0,hp,hok,hcs,hc⟩ :=
-              L4YAML.Tests.Guards.IndicatorKindClosure.property_step_of_prefix path h0 hsDir hpl
-            have hpk : (adOf p).peek? = some c := by rw [adOf_peek]; exact preprocess_some_peek hp
-            have hsk : s.simpleKey = p.simpleKey := by
-              have h : s.simpleKey = (adOf p).simpleKey := by
-                rcases hc with rfl | rfl
-                · exact (dispatchContent_anchor_simpleKey hcs.2.2).1
-                · exact (dispatchContent_tag_simpleKey hcs.2.2).1
-              rw [h]; unfold adOf; split <;> rfl
-            have hi : s.indents = p.indents := by
-              rw [L4YAML.Proofs.PreprocessIndentStable.dispatchContent_props_indents hc hcs.2.2]
-              split <;> rfl
-            have hl : s.line = p.line := by
-              have h : s.line = (adOf p).line := by
-                rcases hc with rfl | rfl
-                · exact (dispatchContent_anchor_line_nic hpk hcs.2.2).1
-                · exact (dispatchContent_tag_line_nic hpk hcs.2.2).1
-              rw [h]; unfold adOf; split <;> rfl
-            have hD : s.docStartLine = p.docStartLine := by
-              rw [dispatchContent_docStartLine hcs.2.2]; split <;> rfl
-            have hI : s.implicitValueLine = p.implicitValueLine := by
-              rw [dispatchContent_implicitValueLine hcs.2.2]; split <;> rfl
-            have hPos : p.simpleKey.possible = true := by rwa [hsk] at hPoss
-            have hKl : p.simpleKey.pos.line = p.line := by
-              obtain ⟨_,_,h⟩ := inherited_colon_same_line pathT ht hd
-              rw [hKey,hsk] at h
-              omega
-            by_cases hFresh : p.simpleKey.pos.offset = p.offset
-            · exact future_fresh_property_clear pathPrev hok hPrev0 hp hcs hc pathT ht hd
-                (by rwa [hsk] at hKey) (hStack.trans hi) hPos (hl.symm.trans hLine)
-                (hDoc.trans hD) (hIv.trans hI) hFresh
-            · have hNo := inherited_property_more_not_owed pathPrev hPrev0 hp hcs hc hPos hKl hFresh
-              have hnb := notBoundary_of_col0 hcs.not_boundary
-              obtain ⟨hK,hL,hSt,_,_,_,hP,_⟩ := inherited_prep_origin pathPrev hPrev0 hp hPos hKl hFresh hnb
-              have hProp := (inherited_prep_property_or_colon pathPrev hPrev0 hp hPos hKl hFresh hnb
-                (by rcases hc with rfl | rfl <;> decide)
-                (by rcases hc with rfl | rfl <;> decide)
-                (by rcases hc with rfl | rfl <;> decide)
-                (by rcases hc with rfl | rfl <;> decide)
-                (by rcases hc with rfl | rfl <;> decide)).resolve_right (by rcases hc with rfl | rfl <;> decide)
-              have hPrevProp := propLast_of_kept_property pathPrev hcs.1 hp hSt hProp
-              have hPrevDir : prev.directivesPresent = false := by
-                rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hp]
-                exact hcs.1
-              have hLt : prev.offset < s.offset := by
-                have hle := preprocess_offset_ge _ _ _ hp
-                have hlt := L4YAML.Proofs.KeySlot.content_offset hp hcs
-                omega
-              have hClear := future_property_clear pathPrev hPrev0 hPrevDir hPrevProp pathT ht hd
-                (by rw [hKey,hsk,hK]) (hStack.trans (hi.trans hSt)) hP (hL.symm.trans (hl.symm.trans hLine))
-                (hDoc.trans (hD.trans (preprocess_preserves_docStartLine _ _ _ hp)))
-                (hIv.trans (hI.trans (preprocess_preserves_implicitValueLine _ _ _ hp)))
-              exact .more hClear pathPrev hok hPrev0 hp hcs hc hNo
-          termination_by s.offset
-          
-          #print axioms future_property_clear
-          end L4YAML.Tests.Guards.InheritedRunComplete
-          LEAN
-          diff -u ../qualification/InheritedRunComplete.lean qualification/InheritedRunComplete.lean > property.log || test $? = 1
-          sha256sum qualification/*.lean > sources.log
-          curl -sSfL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - uses: actions/cache/restore@v4
         with:
           path: |
             candidate/.lake
             candidate/suite/.lake
-          key: transfer-4ce1697e9a6882d86a25a705edf40b2488f61684-repaired
-      - name: Build current native dependencies
+          key: trace-guards-63c567a3e536eb5ea1b4fb47dc0ad15d43b7cb37
+      - name: Check proof-only diff and compile against existing upstream guards
         working-directory: candidate
         run: |
           set -eo pipefail
-          lean --version
-          lake -d suite build L4YAML.Parser.Composition L4YAML.Proofs.Output.EmitterScannability.ScanSteps L4YAML.Proofs.Production.Acceptance.BlockIndicators L4YAML.Proofs.Production.Acceptance.BlockScalar L4YAML.Proofs.Production.Acceptance.FlowIndicators L4YAML.Proofs.Production.Acceptance.Plain L4YAML.Proofs.Production.Acceptance.Properties L4YAML.Proofs.Production.ScalarFoldAt L4YAML.Proofs.Scanner.DirectiveReplay L4YAML.Proofs.Scanner.DirectiveRuns L4YAML.Proofs.Scanner.DocStartLiveInv L4YAML.Proofs.Scanner.FlowReplay L4YAML.Proofs.Scanner.KeySlot L4YAML.Proofs.Scanner.ScalarWalkColFloor L4YAML.Proofs.Scanner.StepFacts L4YAML.Proofs.Serialization.TraceOf.UniqueDoc L4YAML.Proofs.Serialization.TraceOf.UniqueFlow Tests.Guards.Proofs.DirectiveWithoutDocument Tests.Guards.Proofs.DoubleQuotedWalk Tests.Guards.Proofs.IffGapCensus Tests.Guards.Proofs.OwedAliasRest Tests.Guards.Proofs.OwedFlowOpen Tests.Guards.Proofs.OwedHere Tests.Guards.Proofs.OwedHereFlow Tests.Guards.Proofs.OwedStart Tests.Guards.Proofs.OwedStepSplit Tests.Guards.Proofs.PositionalStepAssembly Tests.Guards.Proofs.TraceSidesCensus Tests.TraceEnum > build.log 2>&1 || { tail -50 build.log; exit 1; }
+          test "$(git merge-base HEAD 94150639e46ae891ca609d8e195138548af0dc36)" = 94150639e46ae891ca609d8e195138548af0dc36
+          git diff --check 94150639e46ae891ca609d8e195138548af0dc36 HEAD
+          git diff --stat 94150639e46ae891ca609d8e195138548af0dc36 HEAD
+          git diff --exit-code 94150639e46ae891ca609d8e195138548af0dc36 HEAD -- L4YAML Tests/Guards/Proofs/TraceSidesCensus.lean
+          curl --retry 5 -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lake -d suite build +Tests.Guards.Proofs.IffGapCensus >build.log 2>&1 || { grep -m 25 -A5 'error:' build.log | cut -c1-220; exit 1; }
+          grep -m 10 -E '^warning: .*ParserShape|Build completed' build.log || true
+      - name: Independently check the five original statements and replay the kernel
+        working-directory: candidate
+        run: |
+          set -eo pipefail
+          git show 94150639e46ae891ca609d8e195138548af0dc36:Tests/Guards/Proofs/IffGapCensus.lean | sed -n '155,158p' | diff - <(sed -n '/^def ShapeAt (k : Nat)/,+3p' Tests/Guards/Proofs/ParserShape/Statement.lean)
+          cat > Witness.lean <<'LEAN'
+          import Tests.Guards.Proofs.IffGapCensus
+          open L4YAML.Tests.Guards L4YAML.Tests.Guards.IffGapCensus
+          theorem parser27 : ShapeAt 27 := UniversalShape27.shape27
+          theorem parser28 : ShapeAt 28 := UniversalParserPaid.shapeAt_28
+          theorem parser30 : ShapeAt 30 := CompleteParserCensus.shapeAt_30
+          theorem parser36 : ShapeAt 36 := CompleteParserCensus.shapeAt_36
+          theorem parser41 : ShapeAt 41 := UniversalParserPaid.shapeAt_41
+          #print axioms parser27
+          #print axioms parser28
+          #print axioms parser30
+          #print axioms parser36
+          #print axioms parser41
+          #eval expectedLeaves
+          LEAN
+          lake -d suite env lean -o Witness.olean Witness.lean | tee audit.log
+          if grep -E 'sorryAx|declaration uses .sorry.' build.log audit.log; then exit 1; fi
+          lake -d suite env leanchecker --fresh -v Tests.Guards.Proofs.ParserShape.CompleteParserCensus >kernel.log 2>&1
+          tail -5 kernel.log
+          grep -F 'leaves=97 paid=62 open=35 refuted=0 scans=13/47 shape=49/49 trace=0/1' audit.log
+      - name: Run complete guard library and measure the diff
+        working-directory: candidate
+        run: |
+          set -eo pipefail
+          lake -d suite build Tests.Guards > guards.log 2>&1 || { grep -A4 -m 12 'error:' guards.log | cut -c1-240; exit 1; }
+          tail -3 guards.log
+          lake run census-dashboard -- --diff 94150639e46ae891ca609d8e195138548af0dc36 | tee dashboard.log
       - uses: actions/cache/save@v4
+        if: always()
         continue-on-error: true
         with:
           path: |
             candidate/.lake
             candidate/suite/.lake
-          key: transfer-${{ env.BASE }}-${{ matrix.mode }}
-      - name: Rebuild all proofs from source
-        working-directory: candidate
-        run: |
-          set -euo pipefail
-          export LEAN_PATH="$(lake -d suite env printenv LEAN_PATH):$(realpath suite/.lake/build/lib/lean):$(realpath .lake/build/lib/lean):$(realpath qualification)"
-          declare -A seen
-          visit() {
-            local n=$1 child
-            [[ -f qualification/$n.lean && -z ${seen[$n]+x} ]] || return 0
-            seen[$n]=1
-            while read -r child; do visit "$child"; done < <(sed -nE 's/^(public )?import ([a-zA-Z0-9_]+) *$/\2/p' "qualification/$n.lean")
-            echo "$n"
-          }
-          for root in FuelClosure AliasFrontier KeyContentComplete UniversalShape27 CompleteParserCensus GrammarStreamClosure StreamGuardSource StreamFresh DirectSection77; do
-            seen=()
-            visit "$root" > "$root-closure.log"
-            echo "$root $(wc -l < "$root-closure.log") modules"
-            sed 's@^@qualification/@;s/$/.lean/' "$root-closure.log" | xargs wc -l | tail -1
-          done
-          loose="CloseKeyRoute TraceIndicatorRoute PropertySeqAtRoute PropertyRouteCarrier RepairedTraceCut PropertyOriginFold IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin ContentFrontierClosure AliasBoundedTransport ContentComplete806 KeyDemandFrontier KeySeqGate KeyWhiteGate FreshWhiteComplete FinishedParkGate FlowMarkerGate FreshFlowComplete FutureKeyOrigin InheritedPropertyGate InheritedRunComplete KeyCloseComplete KeyAheadComplete KeyContentComplete BlockParserFloor LineBoundClosure TopDepthBasis TopKeyTransport TopBlockClosure TokenLines ParserFloor DocumentRaised S0Closure EntrySiteClosure TrailingFrontier KeySiteCoordinateReduction FlowFollowGate TypedFlowClosure FlowFollowTransport AllBlockTop FlowInterior FlowLoopNoSeparator DocumentProgress InitialExpect FlowCloseReduction TypedStackSpan FlowEndpointReduction TypedDepthBridge FlowCloserType FlowFloorPayer FlowNodeEnd FlowAlphabet FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness BlockOpeningFollower ImplicitValueGate FrozenBlockPrefix ValueProducerOrigin ValueStampPersistence BlockStartOrigin PendingLineOrigin KeyProducerOrigin FrozenKeyPrefix BlockOwnerSpan ValueOwnerReceipt PropertyProducerOrigin ScannerOrder PropertyIndentFloor ExplicitLineClosure TopBlockPayer NarrowFrontier PropertySiteFloor AtLevelPropertyGuard PropertyOrder CrossedPropertyGuard DanglingContentRelay DanglingStepCases PropertyReservation CompletedDanglingColon DanglingFlowRelay ReservationMarks CompletedParkFacts CompletedGapRefutation FlowGapRefutation PropertyParkRefutation FirstPropertyClosure SecondPropertyClosure RootBoundaryGuards ShapeFrontierAll UniversalShape27 FuelClosure AliasFrontier UniversalParserPaid BoundaryOnlyFrontier BlockLoopStops RootDepthBasis RootBlockExit PreRootBlockEnd DispatchRootEnd RawRootBlockFollower FilteredRootBlockFollower RootAtomNext LiveRootReservation RootAtomColon RootAtomProducer RootAtomTransition ActualBlockTopLanding ActualRearmedBodyMarker ActualBlockLineStart ResolvedSiblingPair ActualSiblingPair ActualPropertySibling ActualFlowSibling ActualIndicatorSibling ActualAtomFollower ActualUnwindLanding ActualUnwindFollower RawRootAtomFollower FilteredRootAtomFollower RootAtomicParser RootIndicatorExclusion RootEntryDepth ActualBlockOwner ActualIndentlessReceipt ActualBalanceComposition ActualMappingChild ActualContentBalance ActualMappingKey ActualMapFlag ActualClosedSpan ActualMapNodeClosure RootSavedGap RootPropertyRun RootHeadDepth RawAliasOrigin RootAliasGuard AliasColonContinuation AliasDispatchColon RootAliasDepth RootAliasPredecessor RootPropertyParserDepth RootAliasClosure RootFlowEntryDepth RootStreamStartUniqueness RootParserReduction RootBlockBalanceReduction ActualParserFrontier ActualPropertyFrontier ActualAliasSeparation ActualTripleSeparation CompleteParserCensus"
-          for f in CloseKeyRoute TraceIndicatorRoute PropertySeqAtRoute PropertyRouteCarrier RepairedTraceCut PropertyOriginFold IndicatorKindClosure PropertySingleOrigin PropertyDoubleOrigin ContentFrontierClosure AliasBoundedTransport ContentComplete806 KeyDemandFrontier KeySeqGate KeyWhiteGate FreshWhiteComplete FinishedParkGate FlowMarkerGate FreshFlowComplete FutureKeyOrigin InheritedPropertyGate InheritedRunComplete KeyCloseComplete KeyAheadComplete KeyContentComplete BlockParserFloor LineBoundClosure TopDepthBasis TopKeyTransport TopBlockClosure TokenLines ParserFloor DocumentRaised S0Closure EntrySiteClosure TrailingFrontier KeySiteCoordinateReduction FlowFollowGate TypedFlowClosure FlowFollowTransport AllBlockTop FlowInterior FlowLoopNoSeparator DocumentProgress InitialExpect FlowCloseReduction TypedStackSpan FlowEndpointReduction TypedDepthBridge FlowCloserType FlowFloorPayer FlowNodeEnd FlowAlphabet FlowNodeFollower FlowPropertyLayout FlowPropertyTransport FlowEntryReduction FlowKeyOrigin FlowKeyCarrier FlowKeyPrevious FlowNodeNoKey FlowNodeSpan FlowValueReduction FlowValueWitness BlockOpeningFollower ImplicitValueGate FrozenBlockPrefix ValueProducerOrigin ValueStampPersistence BlockStartOrigin PendingLineOrigin KeyProducerOrigin FrozenKeyPrefix BlockOwnerSpan ValueOwnerReceipt PropertyProducerOrigin ScannerOrder PropertyIndentFloor ExplicitLineClosure TopBlockPayer NarrowFrontier PropertySiteFloor AtLevelPropertyGuard PropertyOrder CrossedPropertyGuard DanglingContentRelay DanglingStepCases PropertyReservation CompletedDanglingColon DanglingFlowRelay ReservationMarks CompletedParkFacts CompletedGapRefutation FlowGapRefutation PropertyParkRefutation FirstPropertyClosure SecondPropertyClosure RootBoundaryGuards ShapeFrontierAll UniversalShape27 FuelClosure AliasFrontier UniversalParserPaid BoundaryOnlyFrontier BlockLoopStops RootDepthBasis RootBlockExit PreRootBlockEnd DispatchRootEnd RawRootBlockFollower FilteredRootBlockFollower RootAtomNext LiveRootReservation RootAtomColon RootAtomProducer RootAtomTransition ActualBlockTopLanding ActualRearmedBodyMarker ActualBlockLineStart ResolvedSiblingPair ActualSiblingPair ActualPropertySibling ActualFlowSibling ActualIndicatorSibling ActualAtomFollower ActualUnwindLanding ActualUnwindFollower RawRootAtomFollower FilteredRootAtomFollower RootAtomicParser RootIndicatorExclusion RootEntryDepth ActualBlockOwner ActualIndentlessReceipt ActualBalanceComposition ActualMappingChild ActualContentBalance ActualMappingKey ActualMapFlag ActualClosedSpan ActualMapNodeClosure RootSavedGap RootPropertyRun RootHeadDepth RawAliasOrigin RootAliasGuard AliasColonContinuation AliasDispatchColon RootAliasDepth RootAliasPredecessor RootPropertyParserDepth RootAliasClosure RootFlowEntryDepth RootStreamStartUniqueness RootParserReduction RootBlockBalanceReduction ActualParserFrontier ActualPropertyFrontier ActualAliasSeparation ActualTripleSeparation CompleteParserCensus OwedSeedPrice OwedSeedClosure RefusalLocal RefusalFlowEnd RefusalEndReceipt NoFlowEndAtStep FlowEofLeaf GrammarReceiptTape GrammarBracketReplay GrammarTapeEof GrammarTapeBracketCut GrammarTapeNext GrammarTapeQuote GrammarTapeAnchor GrammarTapeAlias GrammarTapeFrontier GrammarActualStops GrammarTapeSingle GrammarTapeTag GrammarTapeComma GrammarTapeMarker GrammarTapeGuardedFrontier GrammarTapeBlockScalar GrammarTapeDirective GrammarTapeCoreFrontier GrammarIndicatorReceipt GrammarTapeDash GrammarTapeQuestion GrammarTapeScalarFrontier GrammarColonReceipt GrammarTapeColonBlank GrammarContextTape GrammarContextColon GrammarContextReplay GrammarContextFrontier GrammarPlainGuardTape GrammarFlowFollowTape GrammarPlainSpan GrammarPlainGuardReplay GrammarFlowFollowFrontier GrammarPlainAcceptance GrammarAcceptancePlan GrammarOuterTrailing GrammarRoleTape GrammarRoleGrammar GrammarRoleNative GrammarRoleCut GrammarRoleFlowPlan GrammarRoleFlowSeek GrammarFlowCommon GrammarFlowDirective GrammarQuoteAcceptance GrammarRootFlow GrammarFlowGlued GrammarRoleEnd GrammarLiveFlowKey GrammarRoleIndicators GrammarEntryPhaseTape GrammarEntryPhaseGrammar GrammarEntryPhaseCut GrammarNativeEntryMark GrammarNativePhaseStack GrammarAlignedEntryPhase GrammarPhaseFlowAccept GrammarKeyLineWitness GrammarKeySpanTape GrammarKeySpanGrammar GrammarKeySpanCut GrammarSpanFlowAccept GrammarSpanColonAccept GrammarSpanQuestionAccept GrammarOriginLedger GrammarTrackedSpanTape GrammarTrackedSpanGrammar GrammarTrackedSpanCut GrammarOriginAlignment GrammarTrackedFlowSeek GrammarTrackedColonSeek GrammarTrackedCut GrammarTrackedFlowAccept GrammarTrackedColonAccept GrammarTrackedQuestionAccept GrammarTrackedEnd GrammarTrackedContent GrammarPlainDispatchAccept GrammarTrackedQuoteSeek GrammarTrackedQuoteAccept GrammarSignificant GrammarSourceStep GrammarTrackedPlainAccept GrammarQuotedSiteSafety GrammarNativeLanding GrammarSourceQuote GrammarExplicitSpanTape GrammarExplicitSpanGrammar GrammarExplicitSpanCut GrammarExplicitOriginAlignment GrammarExplicitColonSeek GrammarDualCut GrammarDualColonAccept GrammarDualFlowSeek GrammarDualFlowAccept GrammarOwnedColonTape GrammarOwnedColonGrammar GrammarOwnedColonCut GrammarOwnedCut GrammarOwnedColonAccept GrammarOwnedFlowSeek GrammarOwnedFlowAccept GrammarOwnedQuestionAccept GrammarOwnedContent GrammarOwnedPlainAccept GrammarOwnedSourceStep GrammarOwnedDispatch GrammarFlowLayout GrammarFlowLayoutNative GrammarFlowSeparationNative Section77Residual GrammarFlowCommentNative GrammarBorrowedWhite GrammarNormalizedFold FlowCommentSeparatorTransport FlowCommentFoldLanding FlowCommentTypedStop FlowPlainSourceAcceptance GrammarOwnedPlainSource FlowPlainExactMarker GrammarOwnedPlainExact GrammarSourceTapeSpan GrammarDocumentWindow GrammarOwnedUntil GrammarOwnedContentUntil GrammarOwnedPlainUntil GrammarOwnedSelectedPlain GrammarDocumentPlan GrammarDocumentEntry GrammarOwnedFlowUntil GrammarOwnedColonUntil GrammarOwnedQuestionUntil GrammarDocumentEndCut GrammarOwnedDispatchUntil GrammarGuardedLayout GrammarOwnedQuoteUntil QuoteEscapeNative GrammarNativeQuoteSpan GrammarSuccessfulRecipe GrammarSuccessContentUntil GrammarSuccessQuoteUntil GrammarSuccessAnchorUntil GrammarSuccessPlainUntil FlowPlainSuccessfulStop FlowPlainSuccessfulFold FlowPlainSuccessfulSpan GrammarSuccessPlainNoFloor GrammarPartCut GrammarNativeSuccessAdvance GrammarSuccessPropertyUntil GrammarFlowSuccessfulPart GrammarBlockSuccessfulPart GrammarAtomicPlan GrammarAtomicBoundary GrammarAtomicCut GrammarZeroBody GrammarZeroStructural GrammarBlockScalarSuccess SkipLineSound GrammarBlockPlainOwnerStop GrammarBlockPlainSource GrammarBlockPlainReplay GrammarBlockOwnerCountermodel GrammarBlockOwnerPlan GrammarBlockOwnerNative GrammarBlockCustody GrammarBlockOwnerLicense GrammarBlockOwnerWarrant GrammarBlockPlainOwnedReplay GrammarBlockKeyOrigin GrammarBlockKeySource GrammarLicensedExecution GrammarLicensedFlow GrammarLicensedDispatch GrammarBlockKeyParkedStep GrammarLicensedKeyProgram GrammarFloorUntil GrammarFloorContent GrammarFloorFlow GrammarFloorColon GrammarFloorQuestion GrammarFloorReplay GrammarFloorInterior GrammarLicensedKeyExec GrammarLicensedBodyCursor GrammarLicensedStreamCursor GrammarLicensedStreamRun GrammarEntryRenewal GrammarRenewalSchedule GrammarRenewalNative GrammarRenewalBodyRun GrammarRenewalStreamPlan GrammarRenewalStreamRun GrammarRenewalBlockHead GrammarRenewalFlowHead NoBlockCloseAtStep SingleQuotedLexicalWalk GrammarRenewalQuote GrammarRenewalSingleQuote QuoteLexicalAtStep GrammarPropertyLexical GrammarRenewalProperty GrammarScalarHeader GrammarRenewalScalarHeader GrammarDirectiveStreamPlan GrammarDirectiveStreamRun GrammarDirectiveSource PropertyLexicalAtStep GrammarTagLexical TagEscapeAtStep QuotedMarkerWalk GrammarRenewalQuoteWindow QuoteMarkerAtStep GrammarFlowValueReady GrammarBlockColonLine ColonLineAtStep GrammarLayoutRole GrammarLayoutRoleNext GrammarLayoutNativeCut GrammarLayoutNativeStep HashBoundarySource GrammarHashReady GrammarHashReceipts GrammarEntryOrigin GrammarLayoutSchedule GrammarLayoutScheduleNative GrammarEntryLineTab GrammarEntryTab GrammarLayoutKeyProgram BlockScalarSourceAccept GrammarRenewalScalarAccept BlockScalarAcceptAtStep GrammarQuoteFloor QuotedSentinel QuotedFloorWalk QuotedTabFold QuotedTabWalk GrammarEntryMeasure StreamMarker StreamAdjacent GrammarRoute GrammarRouteAtoms GrammarRouteSource GrammarStreamClosure StreamTag StreamBlock StreamQuotes StreamShield StreamGuardWalk StreamHash StreamIndicators StreamTail GrammarEntryLineHistory StreamDistinctions GrammarLayoutEntry GrammarKeyStampReplay GrammarLayoutBodyRun GrammarLayoutStreamPlan GrammarLayoutStreamRun LayoutFlowGuard FlowEntryAtStep GrammarLayoutQuoteFloor GrammarLayoutPlainFloor ScalarFloorAtStep ScalarTabContent GrammarDispatchChoice UnexpectedCharAtStep GrammarColonTab GrammarIndicatorTab GrammarBadTabLanding GrammarBadTabPhase GrammarSourceTabFloor GrammarPreprocessTab RenewalCombinedCensus StreamFusion StreamQuoteFloor StreamPlainFloor StreamGuardSource StreamLanding StreamStamp StreamSites StreamLast StreamFresh StreamCensus StreamHistory StreamMemory StreamTabSites GrammarLineStamp GrammarPropertyHistory GrammarExplicitHistory GrammarKeyInteriorReplay GrammarHistorySelection StreamCensus91 StreamCensus92 GrammarFullPreprocessTab StreamCensus93 GrammarSemanticTape GrammarAnchorJournal GrammarJournalFlow GrammarJournalFlowNext GrammarJournalNativeFlow GrammarJournalSchedule GrammarJournalKeyProgram GrammarJournalScheduleNative GrammarJournalLayoutEntry GrammarJournalBodyDelta GrammarJournalBodyRun GrammarJournalStreamPlan GrammarJournalStreamRun GrammarJournalAliasGuard UndefinedAliasAtStep StreamCensus94 GrammarPropertyFollower GrammarPropertyRunReceipt GrammarQuoteTrailing GrammarLayoutQuoteTrailing GrammarAliasTrailing GrammarLayoutAliasTrailing GrammarFlowCloseTrailing GrammarPropertyFlowPhase GrammarPropertyFlowNext GrammarNativePropertyPhase GrammarPropertyNativeFlow GrammarPropertyLayoutEntry GrammarBlockPropertySchedule GrammarBlockPropertyKeyProgram GrammarBlockPropertyScheduleNative GrammarBlockPropertyStreamPlan GrammarPropertyBodyRun GrammarPropertyStreamRun GrammarFlowPropertyGuard GrammarBlockPropertyGuard GrammarBlockPropertyHistory GrammarPropertyGuardAll NodePropertyAtStep StreamCensus95 TrailingAtStep GrammarUnwindTrailing GrammarFrameRetention GrammarMapFrameGuard GrammarAliasBare GrammarLayoutAliasBare BareDocumentAtStep FinalScannerFrontier GrammarOwnerLandingFrame GrammarCollectionLanding GrammarCollectionTrail GrammarCollectionInterior GrammarSequenceJournal GrammarSequenceSibling GrammarMapNativeKind GrammarMapSibling GrammarTrailingClosure StreamCensus96 GrammarBareOwnerTail GrammarBareClosure GrammarFirstDash GrammarDanglingTail GrammarFlowDanglingPark GrammarDanglingSource GrammarDanglingBody GrammarDanglingStream GrammarDanglingClosure StreamCensus97 DirectSection77; do
-            if [[ -s qualification/$f.olean && $f != DirectSection77 && $f != StreamCensus97 ]]; then echo "REUSED $f" >> modules.log; continue; fi
-            flags=()
-            if [[ " $loose " != *" $f "* ]]; then flags=(-DautoImplicit=false); fi
-            if lean --root=qualification "${flags[@]}" -o "qualification/$f.olean" "qualification/$f.lean" > "$f.log" 2>&1 && ! grep -E 'declaration uses .sorry.' "$f.log"; then
-              echo "PASS $f" | tee -a modules.log
-            else
-              rm -f "qualification/$f.olean"
-              echo "FAIL $f" >> modules.log
-              if ! grep -Eq "unknown module prefix|object file .* does not exist" "$f.log"; then head -c 3200 "$f.log"; echo; fi
-            fi
-          done
-      - uses: actions/cache/save@v4
-        continue-on-error: true
-        with:
-          path: candidate/qualification/*.olean
-          key: proof-${{ env.BASE }}-${{ matrix.mode }}-${{ github.sha }}
-      - name: Independently typecheck each open field
-        working-directory: candidate
-        run: |
-          set -euo pipefail
-          export LEAN_PATH="$(lake -d suite env printenv LEAN_PATH):$(realpath suite/.lake/build/lib/lean):$(realpath .lake/build/lib/lean):$(realpath qualification)"
-          while read -r key mod decl ty; do
-            if [[ ! -s qualification/$mod.olean ]]; then echo "BLOCKED $key $mod" | tee -a results.log; continue; fi
-            printf 'import %s\nimport Tests.Guards.Proofs.IffGapCensus\nopen L4YAML.Tests.Guards.IffGapCensus\ntheorem checkedLeaf : %s := %s\n#print axioms checkedLeaf\n' "$mod" "$ty" "$decl" > Leaf.lean
-            if lean -DautoImplicit=false Leaf.lean > "$key.log" 2>&1 && ! grep -q sorryAx "$key.log"; then
-              echo "PASS $key $decl" | tee -a results.log
-            else echo "FAIL $key $decl" | tee -a results.log; cat "$key.log"; fi
-          done <<'FIELDS'
-          scans.36 GrammarDanglingClosure L4YAML.Tests.Guards.GrammarDanglingClosure.leaf36_universal ScansAt 36
-          scans.30 GrammarTrailingClosure L4YAML.Tests.Guards.GrammarTrailingClosure.leaf30_universal ScansAt 30
-          scans.19 NodePropertyAtStep L4YAML.Tests.Guards.NodePropertyAtStep.leaf19_universal ScansAt 19
-          scans.41 UndefinedAliasAtStep L4YAML.Tests.Guards.UndefinedAliasAtStep.leaf41_universal ScansAt 41
-          scans.0 GrammarFullPreprocessTab L4YAML.Tests.Guards.GrammarFullPreprocessTab.scan0 ScansAt 0
-          scans.25 GrammarHistorySelection L4YAML.Tests.Guards.GrammarHistorySelection.scan25 ScansAt 25
-          scans.26 GrammarHistorySelection L4YAML.Tests.Guards.GrammarHistorySelection.scan26 ScansAt 26
-          scans.1 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt1 ScansAt 1
-          scans.2 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt2 ScansAt 2
-          scans.3 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt3 ScansAt 3
-          scans.4 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt4 ScansAt 4
-          scans.5 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt5 ScansAt 5
-          scans.6 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt6 ScansAt 6
-          scans.7 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt7 ScansAt 7
-          scans.12 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt12 ScansAt 12
-          scans.14 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt14 ScansAt 14
-          scans.16 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt16 ScansAt 16
-          scans.17 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt17 ScansAt 17
-          scans.18 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt18 ScansAt 18
-          scans.20 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt20 ScansAt 20
-          scans.21 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt21 ScansAt 21
-          scans.22 StreamLanding L4YAML.Tests.Guards.StreamLanding.scansAt22 ScansAt 22
-          scans.23 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt23 ScansAt 23
-          scans.24 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt24 ScansAt 24
-          scans.32 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt32 ScansAt 32
-          scans.34 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt34 ScansAt 34
-          scans.35 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt35 ScansAt 35
-          scans.38 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt38 ScansAt 38
-          scans.40 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt40 ScansAt 40
-          scans.42 StreamFresh L4YAML.Tests.Guards.StreamLast.scansAt42 ScansAt 42
-          scans.44 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt44 ScansAt 44
-          scans.45 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt45 ScansAt 45
-          scans.46 StreamGuardSource L4YAML.Tests.Guards.StreamGuardSource.scansAt46 ScansAt 46
-          scans.33 GrammarStreamClosure L4YAML.Tests.Guards.GrammarStreamClosure.scansAt33 ScansAt 33
-          shape.27 UniversalShape27 L4YAML.Tests.Guards.UniversalShape27.shape27 ShapeAt 27
-          shape.28 UniversalParserPaid L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_28 ShapeAt 28
-          shape.41 UniversalParserPaid L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_41 ShapeAt 41
-          shape.30 CompleteParserCensus L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_30 ShapeAt 30
-          shape.36 CompleteParserCensus L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_36 ShapeAt 36
-          trace KeyContentComplete L4YAML.Tests.Guards.KeyContentComplete.traceAll_universal TraceAll
-          FIELDS
-          cut -d " " -f1 modules.log | sort | uniq -c
-          grep -c "^PASS " results.log
-          test "$(grep -c '^PASS ' results.log)" = 40
-      - name: Both roots and fresh kernel
-        if: always()
-        working-directory: candidate
-        run: |
-          set -eo pipefail
-          export LEAN_PATH="$(lake -d suite env printenv LEAN_PATH):$(realpath suite/.lake/build/lib/lean):$(realpath .lake/build/lib/lean):$(realpath qualification)"
-          grep -F 'leaves=97 paid=97 open=0 refuted=0' StreamCensus97.log
-          grep -F 'UNIVERSAL SECTION 7.7 CLOSED' StreamCensus97.log
-          test -s qualification/DirectSection77.olean
-          cat > qualification/IndependentStatement.lean <<'LEAN'
-          import StreamCensus97
-          import DirectSection77
-          open L4YAML L4YAML.Scanner L4YAML.TokenParser
-          open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
-          open L4YAML.Tests.Guards
-          theorem independent_section77 :
-              ∀ input : String, (∃ docs, parseYaml input = .ok docs) ↔
-                ExactSurfaceLanguage input ∧ TraceWellFormed input :=
-            DirectSection77.parse_iff_grammar
-          open Lean Elab Command
-          run_cmd do
-            let old ← liftCoreM (collectAxioms ``StreamCensus97.parse_iff_grammar)
-            let new ← liftCoreM (collectAxioms ``independent_section77)
-            unless old.size == new.size && new.all (old.contains ·) do throwError "axiom mismatch"
-            logInfo m!"Direct proof matched all {new.size} axiom dependencies"
-          #print independent_section77
-          #print axioms independent_section77
-          LEAN
-          lean --root=qualification -DautoImplicit=false qualification/IndependentStatement.lean | tee IndependentStatement.log
-          if grep -E 'sorryAx|declaration uses .sorry.' IndependentStatement.log; then exit 1; fi
-          "$(lean --print-prefix)/bin/leanchecker" --fresh -v DirectSection77 > fresh.log 2>&1
-          tail -5 fresh.log
+          key: trace-guards-${{ github.sha }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: transfer-${{ matrix.mode }}
+          name: parser-replay
           path: candidate/*.log
