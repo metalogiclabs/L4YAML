@@ -16,6 +16,7 @@ import Tests.Guards.Proofs.DuplicateTagDirectiveRefused
 import Tests.Guards.Proofs.UndeclaredTagHandleRefused
 import Tests.Guards.Proofs.ContentOnDocStartLineUnraised
 import Tests.Guards.Proofs.PositionalStepAssembly
+import Tests.Guards.Proofs.ParserShape.CompleteParserCensus
 
 /-!
 # The open fields of 7.7's biconditional (item 569), and their leaves (item 787)
@@ -150,11 +151,6 @@ leaf's statement before item 840.  It is not a leaf; a proof of it pays the leaf
 def ShapeAtBare (k : Nat) : Prop :=
   ∀ input tokens e, scanFiltered input = .ok tokens → parseStream tokens = .error e → e.ctorIdx = k →
     ExactSurfaceLanguage input → TraceWellFormed input → TokenGrammar tokens
-
-/-- `shape` at the tokens the parser refuses with one constructor, the scan's trace in hand (item 840). -/
-def ShapeAt (k : Nat) : Prop :=
-  ∀ input tokens e, scanFiltered input = .ok tokens → parseStream tokens = .error e → e.ctorIdx = k →
-    (∃ B BF, ScanTraceGap B BF input) → ExactSurfaceLanguage input → TraceWellFormed input → TokenGrammar tokens
 
 /-- Item 840: a leaf proved without the trace pays the restated leaf; the premise is dropped. -/
 lemma shapeAt_of_bare {k : Nat} (h : ShapeAtBare k) : ShapeAt k :=
@@ -386,13 +382,18 @@ def leafPayers : List (String × Name) :=
    ("shape.34", ``shapeAt_34), ("shape.35", ``shapeAt_35), ("shape.37", ``shapeAt_37), ("shape.38", ``shapeAt_38),
    ("shape.39", ``shapeAt_39),
    ("shape.40", ``shapeAt_40), ("shape.42", ``shapeAt_42), ("shape.43", ``shapeAt_43), ("shape.44", ``shapeAt_44),
+   ("shape.27", ``L4YAML.Tests.Guards.UniversalShape27.shape27),
+   ("shape.28", ``L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_28),
+   ("shape.30", ``L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_30),
+   ("shape.36", ``L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_36),
+   ("shape.41", ``L4YAML.Tests.Guards.UniversalParserPaid.shapeAt_41),
    ("shape.45", ``shapeAt_45), ("shape.46", ``shapeAt_46)]
 
 /-- `(leaf, the declaration that proves its negation)`. -/
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=57 open=40 refuted=0 scans=13/47 shape=44/49 trace=0/1"
+  "leaves=97 paid=62 open=35 refuted=0 scans=13/47 shape=49/49 trace=0/1"
 
 open Meta in
 run_cmd do
