@@ -11,24 +11,24 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: edf1185cf762a3572f20773cabb7442f73d0aa38
+          ref: 830b6764e8451c162f1ad4756589afa1d05bf9a8
           path: candidate
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/cache/restore@v4
         with:
           path: |
             candidate/.lake
             candidate/suite/.lake
-          key: transfer-4d4b308ee374778f0803714f6b77b2dd90de00a7-native
+          key: trace-guards-a4230ed4497f090ffd508a7434513ecae98e16ce
       - name: Check proof-only diff and compile against existing upstream guards
         working-directory: candidate
         run: |
           set -eo pipefail
-          test "$(git rev-parse HEAD^)" = 4d4b308ee374778f0803714f6b77b2dd90de00a7
-          git diff --check HEAD^ HEAD
-          git diff --stat HEAD^ HEAD
-          git diff --exit-code HEAD^ HEAD -- L4YAML Tests/Guards/Proofs/TraceSidesCensus.lean
+          test "$(git rev-parse HEAD~2)" = 4d4b308ee374778f0803714f6b77b2dd90de00a7
+          git diff --check HEAD~2 HEAD
+          git diff --stat HEAD~2 HEAD
+          git diff --exit-code HEAD~2 HEAD -- L4YAML Tests/Guards/Proofs/TraceSidesCensus.lean
           curl --retry 5 -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
           export PATH="$HOME/.elan/bin:$PATH"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
