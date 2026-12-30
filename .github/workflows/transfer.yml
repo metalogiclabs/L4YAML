@@ -1,4 +1,4 @@
-name: Qualify all five parser cases on upstream 900
+name: Independent ARM64 parser audit and composition with PR 901
 on:
   push:
     branches: [test/section77-transfer]
@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   parser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 70
     steps:
       - uses: actions/checkout@v5
@@ -20,7 +20,7 @@ jobs:
           path: |
             candidate/.lake
             candidate/suite/.lake
-          key: trace-guards-63c567a3e536eb5ea1b4fb47dc0ad15d43b7cb37
+          key: arm-parser-63c567a3e536eb5ea1b4fb47dc0ad15d43b7cb37
       - name: Check proof-only diff and compile against existing upstream guards
         working-directory: candidate
         run: |
@@ -66,6 +66,22 @@ jobs:
           lake -d suite build Tests.Guards > guards.log 2>&1 || { grep -A4 -m 12 'error:' guards.log | cut -c1-240; exit 1; }
           tail -3 guards.log
           lake run census-dashboard -- --diff 94150639e46ae891ca609d8e195138548af0dc36 | tee dashboard.log
+      - name: Check composition with PR 901
+        working-directory: candidate
+        run: |
+          set -eo pipefail
+          git fetch --no-tags https://github.com/metalogiclabs/L4YAML.git 28581367049a1985b4e875fe19f60df607611a32
+          git diff 28581367049a1985b4e875fe19f60df607611a32^ 28581367049a1985b4e875fe19f60df607611a32 -- ':!*IffGapCensus.lean' | git apply
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("Tests/Guards/Proofs/IffGapCensus.lean")
+          s = "import Tests.Guards.Proofs.TraceKeyCompletion\n" + p.read_text()
+          s = s.replace('shapeAt_46)]', 'shapeAt_46), ("trace", ``traceAll)]')
+          s = s.replace("/-- The number of constructors of", "lemma traceAll : TraceAll := fun input _ _ _ => L4YAML.Tests.Guards.KeyContentComplete.trace_witnesses input\n\n/-- The number of constructors of")
+          p.write_text(s.replace("paid=62 open=35","paid=63 open=34").replace("trace=0/1","trace=1/1"))
+          PY
+          lake -d suite build +Tests.Guards.Proofs.IffGapCensus >combined.log 2>&1 || { tail -50 combined.log; exit 1; }
+          tail -3 combined.log
       - uses: actions/cache/save@v4
         if: always()
         continue-on-error: true
@@ -73,9 +89,9 @@ jobs:
           path: |
             candidate/.lake
             candidate/suite/.lake
-          key: trace-guards-${{ github.sha }}
+          key: arm-parser-${{ github.sha }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: parser-replay
+          name: arm-parser-replay
           path: candidate/*.log
