@@ -10,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          submodules: true
+          submodules: false
           fetch-depth: 0
           persist-credentials: false
       - name: Prepare
@@ -19,86 +19,25 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           git submodule status
       - run: |
-          cp ReleaseAudit.lean Readers.lean Contract.lean /tmp/
+          cp Independent.lean oracle.py ReleaseAudit.lean /tmp/
           git checkout --detach 9d4ca281e85038a407854bbd6f3e1aed70671789
           git config user.name audit
           git config user.email audit@example.invalid
       - uses: actions/cache/restore@v4
         with:
-          path: |
-            .lake
-            suite/.lake
-          key: audited-all-9d4ca281
-      - name: Compose candidate
-        run: |
-          git merge --no-ff --no-commit a9026991e95703219b44d7922085c61e54135e68 || test "$(git diff --name-only --diff-filter=U | wc -l)" = 4
-          cd Tests/Guards/Proofs
-          git checkout --ours DeadDeclarationCensus.lean DropDependents.lean FreeSurfaceCensus.lean ParkBill.lean
-          sed -i '/^def expectedClosure/i -- #302 adds Spec.CoreSchema and Proofs.Schema.CoreRecognizerBridge.' DropDependents.lean FreeSurfaceCensus.lean ParkBill.lean
-          sed -i 's/^def expectedClosure : Nat := 313 /def expectedClosure : Nat := 315 /' DropDependents.lean
-          sed -i 's/^def expectedClosure : Nat := 314 /def expectedClosure : Nat := 316 /' ParkBill.lean
-          sed -i 's/modulesSeen=308"/modulesSeen=310"/' FreeSurfaceCensus.lean
-          git add DeadDeclarationCensus.lean DropDependents.lean FreeSurfaceCensus.lean ParkBill.lean
-          cd ../../..
-          git diff --cached --check
-          git commit -qm "Reconcile schema"
-          git merge --no-edit 1cd61ad00352038bdf795f9fb2c787fd44476b26
-          git cherry-pick f97ef3c7f611d322662aa221af050cbf0a5a3afd 497bbd4f9fb3dd09a0d2fa479720816ae7147467
-          git checkout 83604332b5d427a6b5956e6640eb6265415c8f99 -- Tests/Guards/Proofs/Section77 Tests/Guards/Proofs/Section77.lean
-          git checkout c11ca0773fa8f5fe12e1610922e31379e676b181 -- L4YAML/Proofs/Output/EventPipelineAgreement.lean
-          git diff --check --cached
-          git write-tree
-          lake build +L4YAML.Output.JsonIx +L4YAML.Output.EventsIx +L4YAML.Config.Limits +L4YAML.Proofs.Parser.ParserScannableBase +L4YAML.Proofs.Output.EventPipelineAgreement > fast.log 2>&1 || { grep -A8 -m10 'error:' fast.log | cut -c1-225; exit 1; }
-          lake env lean --run /tmp/ReleaseAudit.lean
-      - name: Build release library and proof targets
-        run: |
-          lake -d suite build L4YAML/L4YAML +Tests.Guards +Tests.AdversarialInstantiation +Tests.Reflections +Tests.Guards.Proofs.Section77 +Tests.LimitTests +Tests.SchemaDump +Tests.SuiteRunner.Meta >build.log 2>&1 || { grep -A6 -m18 'error:' build.log | cut -c1-200; tail -5 build.log; exit 1; }
-          tail -4 build.log
-      - uses: actions/cache/save@v4
-        if: always()
-        with:
-          path: |
-            .lake
-            suite/.lake
-          key: combined-9d4ca281-a
-      - name: Check theorem and real suite
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y libyaml-pp-perl
-          (cd yaml-test-suite && mkdir -p data && perl bin/suite-to-data.pl src/*.yaml)
-          find yaml-test-suite/data -type f -name in.yaml -printf '%h\n' | sort > fixtures
-          lake -d suite env lean --run /tmp/Readers.lean --suite yaml-test-suite | tee audit.log
-          grep -F 'OFFICIAL 402/402 mismatch=0 semantic=0' audit.log
-          lake -d suite env lean /tmp/Contract.lean > contract.log
-          lake -d suite env leanchecker --fresh Tests.Guards.Proofs.Section77
-      - name: Measure and verify the combined census
-        run: |
-          lake run dead-census -- --write > census.log 2>&1 || { tail -18 census.log; exit 1; }
-          git diff -- Tests/Guards/Proofs/DeadDeclarationCensus.lean
-          git add Tests/Guards/Proofs/DeadDeclarationCensus.lean
-          git diff --cached --binary 9d4ca281e85038a407854bbd6f3e1aed70671789 > /tmp/Combined.patch
-          git write-tree
-          lake run dead-census -- --check
-      - name: Test release
-        run: |
+          path: .lake
+          key: outputs-9d4ca281
+      - run: |
           set -eo pipefail
-          lake -d suite build L4YAML/L4YAML  \
-            suiterunner L4YAML/tryparse L4YAML/tryroundtrip L4YAML/trydump \
-            tests demo explicitkeytests flowtests \
-            validationtests dumproundtrip rawparsetests \
-            specexamples schemadump derivingconsumer scannertests scannerspecexamples \
-            adversarialtests mutationtests propertytests productioncoverage \
-            limittests \
-            flowregressioncheck errorstagediag scalarstagediag \
-            L4YAML/l4yaml-fmt aligntest traceenum \
-             eventscore adversarialinstantiation > tests-build.log 2>&1 || { tail -25 tests-build.log; exit 1; }
-          lake run check-serialization-proofs
-          lake run run-all-tests -- docs/reports > tests.log 2>&1 || { tail -25 tests.log; exit 1; }
-          tail -14 tests.log
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: combined
-          path: |
-            *.log
-            /tmp/Combined.patch
+          cp /tmp/{Independent.lean,oracle.py} .
+          chmod +x oracle.py
+          curl -fsSL --retry 3 -o repair.py https://raw.githubusercontent.com/metalogiclabs/mathgraph/9a8b7079ee071e7d7afb277c3b7ff634c1ae0ad8/mathgraph_check/repair.py
+          curl -fsSL --retry 3 -o casebook.py https://raw.githubusercontent.com/metalogiclabs/mathgraph/18134a45d2fcf63247898426ff1e63e6695d30e5/mathgraph_check/casebook.py
+          python3 -m pip install PyYAML==6.0.2
+          for scope in upstream candidate; do
+            if [ "$scope" = candidate ]; then git cherry-pick f97ef3c7f611d322662aa221af050cbf0a5a3afd 497bbd4f9fb3dd09a0d2fa479720816ae7147467; fi
+            lake build +L4YAML.Output.JsonIx +L4YAML.Output.EventsIx +L4YAML.Config.Limits >build.log 2>&1 || { tail -24 build.log; exit 1; }
+            lake env lean Independent.lean
+            python3 oracle.py "$scope"
+          done
+          lake env lean --run /tmp/ReleaseAudit.lean
