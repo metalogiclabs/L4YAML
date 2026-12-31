@@ -155,11 +155,6 @@ def ShapeAtBare (k : Nat) : Prop :=
   ∀ input tokens e, scanFiltered input = .ok tokens → parseStream tokens = .error e → e.ctorIdx = k →
     ExactSurfaceLanguage input → TraceWellFormed input → TokenGrammar tokens
 
-/-- `shape` at the tokens the parser refuses with one constructor, the scan's trace in hand (item 840). -/
-def ShapeAt (k : Nat) : Prop :=
-  ∀ input tokens e, scanFiltered input = .ok tokens → parseStream tokens = .error e → e.ctorIdx = k →
-    (∃ B BF, ScanTraceGap B BF input) → ExactSurfaceLanguage input → TraceWellFormed input → TokenGrammar tokens
-
 /-- Item 840: a leaf proved without the trace pays the restated leaf; the premise is dropped. -/
 lemma shapeAt_of_bare {k : Nat} (h : ShapeAtBare k) : ShapeAt k :=
   fun input tokens e hs hp he _ => h input tokens e hs hp he
