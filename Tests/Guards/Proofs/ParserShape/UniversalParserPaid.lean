@@ -1,4 +1,5 @@
 import Tests.Guards.Proofs.ParserShape.UniversalShape27
+import Tests.Guards.Proofs.ParserShape.FuelClosure
 import Tests.Guards.Proofs.ParserShape.AliasFrontier
 open L4YAML.Tests.Guards.IffGapCensus
 open L4YAML.Proofs.Serialization.TraceOf.Converse
