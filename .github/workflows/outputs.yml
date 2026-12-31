@@ -29,7 +29,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y libyaml-pp-perl
           (cd yaml-test-suite && mkdir -p data && perl bin/suite-to-data.pl src/*.yaml)
-          lake build +L4YAML.Parser.Composition > build.log 2>&1 || { tail -20 build.log; exit 1; }
+          lake build +L4YAML.Proofs.Output.EventPipelineAgreement > build.log 2>&1 || { tail -20 build.log; exit 1; }
           lake env lean -o Erase.olean Erase.lean
           chmod +x counts.py
           python3 counts.py
+          LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)" lean -o Preserve.olean Preserve.lean
