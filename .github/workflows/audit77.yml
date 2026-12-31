@@ -1,0 +1,230 @@
+name: Independent §7.7 replay
+on:
+  push:
+    branches: [qualify/section77-audit-cdd23172]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: e808c90f081e5dcba692e5943ddbb51418e56565
+          persist-credentials: false
+      - name: Compile only the capstone import closure
+        run: |
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lake -d suite build +Tests.Guards.Proofs.Section77 >build.log 2>&1 || { grep -m15 -A4 'error:' build.log; exit 1; }
+          tail -3 build.log
+          ! grep -E 'sorryAx|declaration uses .sorry.' build.log
+      - name: Independently elaborate the 97 original statements
+        run: |
+          cat >Audit.lean <<'EOF'
+          import Tests.Guards.Proofs.Section77
+          open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.IffGapCensus
+          open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
+          example : ScansAt 0 := L4YAML.Tests.Guards.GrammarFullPreprocessTab.scan0
+          example : ScansAt 1 := L4YAML.Tests.Guards.StreamGuardSource.scansAt1
+          example : ScansAt 2 := L4YAML.Tests.Guards.StreamGuardSource.scansAt2
+          example : ScansAt 3 := L4YAML.Tests.Guards.StreamGuardSource.scansAt3
+          example : ScansAt 4 := L4YAML.Tests.Guards.StreamGuardSource.scansAt4
+          example : ScansAt 5 := L4YAML.Tests.Guards.StreamGuardSource.scansAt5
+          example : ScansAt 6 := L4YAML.Tests.Guards.StreamGuardSource.scansAt6
+          example : ScansAt 7 := L4YAML.Tests.Guards.StreamGuardSource.scansAt7
+          example : ScansAt 8 := L4YAML.Tests.Guards.IffGapCensus.scansAt_8
+          example : ScansAt 9 := L4YAML.Tests.Guards.IffGapCensus.scansAt_9
+          example : ScansAt 10 := L4YAML.Tests.Guards.IffGapCensus.scansAt_10
+          example : ScansAt 11 := L4YAML.Tests.Guards.IffGapCensus.scansAt_11
+          example : ScansAt 12 := L4YAML.Tests.Guards.StreamGuardSource.scansAt12
+          example : ScansAt 13 := L4YAML.Tests.Guards.IffGapCensus.scansAt_13
+          example : ScansAt 14 := L4YAML.Tests.Guards.StreamGuardSource.scansAt14
+          example : ScansAt 15 := L4YAML.Tests.Guards.IffGapCensus.scansAt_15
+          example : ScansAt 16 := L4YAML.Tests.Guards.StreamGuardSource.scansAt16
+          example : ScansAt 17 := L4YAML.Tests.Guards.StreamGuardSource.scansAt17
+          example : ScansAt 18 := L4YAML.Tests.Guards.StreamGuardSource.scansAt18
+          example : ScansAt 19 := L4YAML.Tests.Guards.NodePropertyAtStep.leaf19_universal
+          example : ScansAt 20 := L4YAML.Tests.Guards.StreamGuardSource.scansAt20
+          example : ScansAt 21 := L4YAML.Tests.Guards.StreamGuardSource.scansAt21
+          example : ScansAt 22 := L4YAML.Tests.Guards.StreamLanding.scansAt22
+          example : ScansAt 23 := L4YAML.Tests.Guards.StreamGuardSource.scansAt23
+          example : ScansAt 24 := L4YAML.Tests.Guards.StreamGuardSource.scansAt24
+          example : ScansAt 25 := L4YAML.Tests.Guards.GrammarHistorySelection.scan25
+          example : ScansAt 26 := L4YAML.Tests.Guards.GrammarHistorySelection.scan26
+          example : ScansAt 27 := L4YAML.Tests.Guards.IffGapCensus.scansAt_27
+          example : ScansAt 28 := L4YAML.Tests.Guards.IffGapCensus.scansAt_28
+          example : ScansAt 29 := L4YAML.Tests.Guards.IffGapCensus.scansAt_29
+          example : ScansAt 30 := L4YAML.Tests.Guards.GrammarTrailingClosure.leaf30_universal
+          example : ScansAt 31 := L4YAML.Tests.Guards.IffGapCensus.scansAt_31
+          example : ScansAt 32 := L4YAML.Tests.Guards.StreamGuardSource.scansAt32
+          example : ScansAt 33 := L4YAML.Tests.Guards.GrammarStreamClosure.scansAt33
+          example : ScansAt 34 := L4YAML.Tests.Guards.StreamGuardSource.scansAt34
+          example : ScansAt 35 := L4YAML.Tests.Guards.StreamGuardSource.scansAt35
+          example : ScansAt 36 := L4YAML.Tests.Guards.GrammarDanglingClosure.leaf36_universal
+          example : ScansAt 37 := L4YAML.Tests.Guards.IffGapCensus.scansAt_37
+          example : ScansAt 38 := L4YAML.Tests.Guards.StreamGuardSource.scansAt38
+          example : ScansAt 39 := L4YAML.Tests.Guards.IffGapCensus.scansAt_39
+          example : ScansAt 40 := L4YAML.Tests.Guards.StreamGuardSource.scansAt40
+          example : ScansAt 41 := L4YAML.Tests.Guards.UndefinedAliasAtStep.leaf41_universal
+          example : ScansAt 42 := L4YAML.Tests.Guards.StreamLast.scansAt42
+          example : ScansAt 43 := L4YAML.Tests.Guards.IffGapCensus.scansAt_43
+          example : ScansAt 44 := L4YAML.Tests.Guards.StreamGuardSource.scansAt44
+          example : ScansAt 45 := L4YAML.Tests.Guards.StreamGuardSource.scansAt45
+          example : ScansAt 46 := L4YAML.Tests.Guards.StreamGuardSource.scansAt46
+          example : ShapeAt 0 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_0
+          example : ShapeAt 1 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_1
+          example : ShapeAt 2 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_2
+          example : ShapeAt 3 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_3
+          example : ShapeAt 4 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_4
+          example : ShapeAt 5 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_5
+          example : ShapeAt 6 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_6
+          example : ShapeAt 7 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_7
+          example : ShapeAt 8 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_8
+          example : ShapeAt 9 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_9
+          example : ShapeAt 10 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_10
+          example : ShapeAt 11 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_11
+          example : ShapeAt 12 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_12
+          example : ShapeAt 13 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_13
+          example : ShapeAt 14 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_14
+          example : ShapeAt 15 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_15
+          example : ShapeAt 16 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_16
+          example : ShapeAt 17 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_17
+          example : ShapeAt 18 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_18
+          example : ShapeAt 19 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_19
+          example : ShapeAt 20 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_20
+          example : ShapeAt 21 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_21
+          example : ShapeAt 22 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_22
+          example : ShapeAt 23 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_23
+          example : ShapeAt 24 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_24
+          example : ShapeAt 25 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_25
+          example : ShapeAt 26 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_26
+          example : ShapeAt 27 := L4YAML.Tests.Guards.UniversalShape27.shape27
+          example : ShapeAt 28 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_28
+          example : ShapeAt 29 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_29
+          example : ShapeAt 30 := L4YAML.Tests.Guards.ActualTripleSeparation.actual_last_two.1
+          example : ShapeAt 31 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_31
+          example : ShapeAt 32 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_32
+          example : ShapeAt 33 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_33
+          example : ShapeAt 34 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_34
+          example : ShapeAt 35 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_35
+          example : ShapeAt 36 := L4YAML.Tests.Guards.ActualTripleSeparation.actual_last_two.2
+          example : ShapeAt 37 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_37
+          example : ShapeAt 38 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_38
+          example : ShapeAt 39 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_39
+          example : ShapeAt 40 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_40
+          example : ShapeAt 41 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_41
+          example : ShapeAt 42 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_42
+          example : ShapeAt 43 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_43
+          example : ShapeAt 44 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_44
+          example : ShapeAt 45 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_45
+          example : ShapeAt 46 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_46
+          example : ShapeProps := shapeProps
+          example : ShapeBlocks := shapeBlocks
+          example : TraceAll := L4YAML.Tests.Guards.KeyContentComplete.traceAll_universal
+          #print axioms L4YAML.Tests.Guards.Section77.parse_iff_grammar
+          EOF
+          test "$(grep -c '^example :' Audit.lean)" = 97
+          lake -d suite env lean -DautoImplicit=false Audit.lean | tee profile.log
+          ! grep -E 'sorryAx|declaration uses .sorry.' profile.log
+      - name: Kernel replay
+        run: |
+          lake -d suite env leanchecker --fresh -v Tests.Guards.Proofs.Section77 >fresh.log 2>&1 || { tail -25 fresh.log; exit 1; }
+          tail -4 fresh.log
+      - name: Map every file by actual proof dependencies
+        run: |
+          cat >Map.lean <<'EOF'
+          import Tests.Guards.Proofs.Section77
+          import Lean
+          open Lean Elab Command
+          def walkProof (label : String) (seed : Name) : CommandElabM Unit := do
+            let env ← getEnv
+            let mut pending := [seed]
+            let mut seen : NameSet := {}
+            let mut mods : NameSet := {}
+            let mut lines := #[]
+            repeat
+              let n :: rest := pending | break
+              pending := rest
+              if seen.contains n then continue
+              seen := seen.insert n
+              let some i := env.getModuleIdxFor? n | continue
+              let m := env.header.moduleNames[i]!
+              unless m.toString.startsWith "Tests.Guards.Proofs.Section77" do continue
+              let some ci := env.find? n | throwError "missing {n}"
+              mods := mods.insert m
+              lines := lines.push s!"{m}\t{n}"
+              for dep in ci.getUsedConstantsAsSet do
+                pending := dep :: pending
+            liftIO <| IO.FS.writeFile (label ++ ".tsv") (String.intercalate "\n" lines.toList)
+            logInfo m!"proof term uses {lines.size} declarations in {mods.toList.length} modules"
+          
+          run_cmd walkProof "scan0" ``L4YAML.Tests.Guards.GrammarFullPreprocessTab.scan0
+          run_cmd walkProof "scan1" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt1
+          run_cmd walkProof "scan2" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt2
+          run_cmd walkProof "scan3" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt3
+          run_cmd walkProof "scan4" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt4
+          run_cmd walkProof "scan5" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt5
+          run_cmd walkProof "scan6" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt6
+          run_cmd walkProof "scan7" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt7
+          run_cmd walkProof "scan12" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt12
+          run_cmd walkProof "scan14" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt14
+          run_cmd walkProof "scan16" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt16
+          run_cmd walkProof "scan17" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt17
+          run_cmd walkProof "scan18" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt18
+          run_cmd walkProof "scan19" ``L4YAML.Tests.Guards.NodePropertyAtStep.leaf19_universal
+          run_cmd walkProof "scan20" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt20
+          run_cmd walkProof "scan21" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt21
+          run_cmd walkProof "scan22" ``L4YAML.Tests.Guards.StreamLanding.scansAt22
+          run_cmd walkProof "scan23" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt23
+          run_cmd walkProof "scan24" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt24
+          run_cmd walkProof "scan25" ``L4YAML.Tests.Guards.GrammarHistorySelection.scan25
+          run_cmd walkProof "scan26" ``L4YAML.Tests.Guards.GrammarHistorySelection.scan26
+          run_cmd walkProof "scan30" ``L4YAML.Tests.Guards.GrammarTrailingClosure.leaf30_universal
+          run_cmd walkProof "scan32" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt32
+          run_cmd walkProof "scan33" ``L4YAML.Tests.Guards.GrammarStreamClosure.scansAt33
+          run_cmd walkProof "scan34" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt34
+          run_cmd walkProof "scan35" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt35
+          run_cmd walkProof "scan36" ``L4YAML.Tests.Guards.GrammarDanglingClosure.leaf36_universal
+          run_cmd walkProof "scan38" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt38
+          run_cmd walkProof "scan40" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt40
+          run_cmd walkProof "scan41" ``L4YAML.Tests.Guards.UndefinedAliasAtStep.leaf41_universal
+          run_cmd walkProof "scan42" ``L4YAML.Tests.Guards.StreamLast.scansAt42
+          run_cmd walkProof "scan44" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt44
+          run_cmd walkProof "scan45" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt45
+          run_cmd walkProof "scan46" ``L4YAML.Tests.Guards.StreamGuardSource.scansAt46
+          run_cmd walkProof "shape27" ``L4YAML.Tests.Guards.UniversalShape27.shape27
+          run_cmd walkProof "shape30" ``L4YAML.Tests.Guards.ActualTripleSeparation.actual_last_two
+          run_cmd walkProof "shape36" ``L4YAML.Tests.Guards.ActualTripleSeparation.actual_last_two
+          run_cmd walkProof "trace" ``L4YAML.Tests.Guards.KeyContentComplete.traceAll_universal
+          EOF
+          lake -d suite env lean Map.lean
+          python3 - <<'PY'
+          from pathlib import Path
+          from collections import defaultdict
+          uses=defaultdict(set)
+          for f in Path('.').glob('*.tsv'):
+              for line in f.read_text().splitlines():
+                  uses[line.split('\t')[0].split('.')[-1]].add(f.stem)
+          root=Path("Tests/Guards/Proofs/Section77")
+          files=sorted(root.glob('*.lean'))
+          assert len(files)==419
+          with open('review.tsv','w') as o:
+              print('Module','Lines','Leaves using declarations','Imports',sep='\t',file=o)
+              for f in files:
+                  s=f.read_text().splitlines()
+                  print(f.stem,len(s),','.join(sorted(uses[f.stem])) or 'import only',','.join(x.split('.')[-1] for x in s if x.startswith('import Tests.Guards.Proofs.Section77.')),sep='\t',file=o)
+          print('mapped',len(files),'direct or transitive term use',len(uses))
+          PY
+          cat review.tsv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-97
+          path: |
+            *.tsv
+            *.log
+            Audit.lean
+            Map.lean
