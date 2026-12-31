@@ -1,0 +1,62 @@
+name: Row Q scanner exclusion
+on:
+  push:
+    branches: [qualify/row-q-e652da1a]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      UP: e652da1a3d222350fdf639b33e88fab55ee98db9
+      SOURCE: 18a0ac2319eb3fffc86585fb59227d8546c54add
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pin integration tree and use its original ShapeAt
+        run: |
+          set -euo pipefail
+          git fetch --no-tags https://github.com/nasa-jpl/L4YAML.git "$UP"
+          git worktree add --detach candidate "$UP"
+          git archive "$SOURCE" Tests/Guards/Proofs/ParserShape | tar x -C candidate
+          cp RowQ.lean CheckQ.lean candidate/
+          cd candidate
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('Tests/Guards/Proofs/ParserShape/Statement.lean')
+          s=p.read_text().split('def ShapeAt (k')[1].split('\n\n')[0]
+          assert 'def ShapeAt (k'+s in Path('Tests/Guards/Proofs/IffGapCensus.lean').read_text()
+          p.write_text('import Tests.Guards.Proofs.IffGapCensus\n')
+          PY
+          git diff --exit-code "$UP"
+          git rev-parse HEAD
+          sha256sum Tests/AdversarialInstantiation/PhaseStepRows.lean RowQ.lean CheckQ.lean
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            candidate/.lake
+            candidate/suite/.lake
+          key: row-q-${{ env.UP }}-v1
+      - name: Build unmodified census and Row Q with proof dependencies
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          lean --version
+          lake -d suite build +Tests.Guards.Proofs.ParserShape.CompleteParserCensus +Tests.AdversarialInstantiation.PhaseStepRows > build.log 2>&1 || { grep -m 12 -A8 'error:' build.log || tail -50 build.log; exit 1; }
+          tail -6 build.log
+          git diff --exit-code "$UP" -- Tests L4YAML
+      - name: Check both modes, three native leaves and exact P1060 sweep
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          export LEAN_PATH="$PWD:$(lake -d suite env printenv LEAN_PATH)"
+          lean -DautoImplicit=false -o RowQ.olean RowQ.lean | tee proof.log
+          lean -DautoImplicit=false -o CheckQ.olean CheckQ.lean | tee check.log
+          if grep -E 'sorryAx|declaration uses .sorry.' build.log proof.log check.log; then exit 1; fi
+          leanchecker --fresh -v RowQ
+          leanchecker --fresh -v CheckQ
