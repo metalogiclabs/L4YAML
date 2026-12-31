@@ -457,6 +457,10 @@ def lookup (v : YamlValue) (key : String) : Option YamlValue :=
 def testComposeEquivalence (state : IO.Ref TestCollector) : IO Unit := do
   setCategory state "Compose Equivalence"
 
+  -- #925: a line break after a property must preserve the flow key's reservation.
+  for src in ["{&a\nK: }", "{!!str\nK: }", "{!\nK: }", "{a: {!\nK: }}"] do
+    check state s!"flow key after property: {repr src}" (parseOk src && composeAgrees src)
+
   -- §7.1: an alias binds to the most recent *preceding* definition
   let rebound := "a: &x 1\nb: *x\nc: &x 2\nd: *x\n"
   check state "rebound anchor: safe compose matches unlimited compose"
