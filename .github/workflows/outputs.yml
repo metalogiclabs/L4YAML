@@ -1,0 +1,36 @@
+name: Output agreement
+on:
+  push:
+    branches: [qualify/section77-outputs-9d4ca281]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Lean
+        run: |
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        id: data
+        with:
+          path: .lake
+          key: outputs-9d4ca281
+      - name: Build both native pipelines
+        run: |
+          git grep -l -e adaptForFlowContext -- L4YAML/Proofs | while read f; do grep -q hasFlowIndicator "$f" && echo "FGM candidate $f" || true; done
+          lake build +L4YAML.Proofs.Output.EventPipelineAgreement +L4YAML.Output.JsonIx > build.log 2>&1 || { tail -35 build.log; exit 1; }
+      - uses: actions/cache/save@v4
+        if: always() && steps.data.outputs.cache-hit != 'true'
+        with:
+          path: .lake
+          key: outputs-9d4ca281
+      - name: Replay and test
+        run: |
+          set -eo pipefail
+          lake env lean -o Outputs.olean Outputs.lean | tee output.log
+          ! grep -q sorryAx output.log
+          export LEAN_PATH="$(lake env printenv LEAN_PATH):$PWD"
+          "$(lean --print-prefix)/bin/leanchecker" --fresh -v Outputs
