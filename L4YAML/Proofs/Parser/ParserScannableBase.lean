@@ -347,13 +347,9 @@ lemma compose_value_scannable_ordered
           simp only [YamlValue.resolveAliasesOrdered]
         rw [h2]; exact h_fold.2
       | some a =>
-        have h2 : ((YamlValue.sequence style items tag (some a)).resolveAliasesOrdered anchors env).snd
-            = (a, (YamlValue.sequence style
-                (YamlValue.resolveAliasesOrdered.goList anchors items.toList env).fst.toArray
-                tag (some a)).stripAnchors.adaptForFlowContext)
-              :: (YamlValue.resolveAliasesOrdered.goList anchors items.toList env).snd := by
-          simp only [YamlValue.resolveAliasesOrdered]
-        rw [h2]
+        simp only [YamlValue.resolveAliasesOrdered]
+        split
+        · exact h_fold.2
         refine WellFormedEnvS.cons h_fold.2 a _ (fun ctx => ?_)
         rw [adaptForFlowContext_stripAnchors, stripAnchors_stripAnchors]
         exact adaptForFlowContext_scannable_forall _ inFlow h_scan_v' ctx
@@ -410,13 +406,9 @@ lemma compose_value_scannable_ordered
           simp only [YamlValue.resolveAliasesOrdered]
         rw [h2]; exact h_fold.2
       | some a =>
-        have h2 : ((YamlValue.mapping style pairs tag (some a)).resolveAliasesOrdered anchors env).snd
-            = (a, (YamlValue.mapping style
-                (YamlValue.resolveAliasesOrdered.goPairs anchors pairs.toList env).fst.toArray
-                tag (some a)).stripAnchors.adaptForFlowContext)
-              :: (YamlValue.resolveAliasesOrdered.goPairs anchors pairs.toList env).snd := by
-          simp only [YamlValue.resolveAliasesOrdered]
-        rw [h2]
+        simp only [YamlValue.resolveAliasesOrdered]
+        split
+        · exact h_fold.2
         refine WellFormedEnvS.cons h_fold.2 a _ (fun ctx => ?_)
         rw [adaptForFlowContext_stripAnchors, stripAnchors_stripAnchors]
         exact adaptForFlowContext_scannable_forall _ inFlow h_scan_v' ctx
