@@ -6,6 +6,23 @@ used={l.split('\t')[0].split('.')[-1] for l in Path('used.log').read_text().spli
 src={p.stem:p.read_text() for p in d.glob('*.lean')}
 drop=set(src)-used
 print("Absent from proof term",len(drop),sorted(drop),flush=True)
+unused={}
+for line in Path('unused.log').read_text().splitlines():
+    m,n,a,b=line.split('\t')
+    unused.setdefault(m.split('.')[-1],[]).append((n,int(a)-1,int(b)))
+def prune(m,s):
+    lines=s.splitlines()
+    kill=set()
+    for n,a,b in unused.get(m,[]):
+        if a<0 or b>len(lines): continue
+        chunk='\n'.join(lines[a:b])
+        match=re.search(r'(?m)^(?:private |protected |noncomputable )?(?:lemma|theorem|def|abbrev) ([^\s(:{]+)',chunk)
+        if not match or not n.endswith('.'+match[1]): continue
+        if re.search(r'(?m)^(?:namespace|end |open |import |section )',chunk): continue
+        if not lines[a].startswith(('/--','lemma ','theorem ','def ','abbrev ','private ','noncomputable ')): continue
+        kill.update(range(a,b))
+    if not kill: return s
+    return '\n'.join(l for i,l in enumerate(lines) if i not in kill)+'\n'
 def expand(m):
     if m not in drop: return [base+m]
     result=[]
@@ -16,11 +33,14 @@ for p in [*d.glob('*.lean'),d.with_suffix('.lean')]:
     if p.stem in drop:
         p.unlink()
         continue
-    s=p.read_text()
+    s=prune(p.stem,p.read_text())
     def rewrite(a):
         return '\n'.join('import '+n for n in expand(a[1]))
     s=re.sub(r'(?m)^import Tests\.Guards\.Proofs\.Section77\.(\w+) *$',rewrite,s)
     for n in drop:
-        s=s.replace('open L4YAML.Tests.Guards.'+n+'\n','')
+        s=re.sub(r'(?m)^open L4YAML\.Tests\.Guards\.'+n+r'(?: +\(.*\))? *
+    p.write_text(s)
+print("Retained files",len(list(d.glob('*.lean')))+1)
+,'',s)
     p.write_text(s)
 print("Retained files",len(list(d.glob('*.lean')))+1)

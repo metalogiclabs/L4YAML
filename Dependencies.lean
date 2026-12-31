@@ -22,3 +22,12 @@ run_cmd do
       pending := dep :: pending
   liftIO <| IO.FS.writeFile "used.log" (String.intercalate "\n" lines.toList)
   logInfo m!"proof term uses {lines.size} declarations in {mods.toList.length} modules"
+  let mut unused := #[]
+  for (n, _) in env.constants do
+    let some i := env.getModuleIdxFor? n | continue
+    let m := env.header.moduleNames[i]!
+    unless mods.contains m do continue
+    if seen.contains n then continue
+    let some r ← findDeclarationRanges? n | continue
+    unused := unused.push s!"{m}\t{n}\t{r.range.pos.line}\t{r.range.endPos.line}"
+  liftIO <| IO.FS.writeFile "unused.log" (String.intercalate "\n" unused.toList)
