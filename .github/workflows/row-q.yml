@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 90
     env:
-      UP: e652da1a3d222350fdf639b33e88fab55ee98db9
+      UP: 1488c719f0ec1e47810f369ae97f86a2b042dc4e
       SOURCE: 18a0ac2319eb3fffc86585fb59227d8546c54add
     steps:
       - uses: actions/checkout@v5
@@ -43,6 +43,7 @@ jobs:
             candidate/.lake
             candidate/suite/.lake
           key: row-q-arm-${{ env.UP }}-v1
+          restore-keys: row-q-arm-e652da1a3d222350fdf639b33e88fab55ee98db9-v1
       - name: Build unmodified census and Row Q with proof dependencies
         working-directory: candidate
         run: |
