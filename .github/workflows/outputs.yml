@@ -1,7 +1,7 @@
 name: Contract audit
 on:
   push:
-    branches: [qualify/section77-assurance-9d4ca281]
+    branches: [qualify/section77-outputs-9d4ca281]
 permissions:
   contents: read
 jobs:
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake
-          key: outputs-9d4ca281
+          key: assurance-9d4ca281
       - run: |
           git diff --exit-code 9d4ca281e85038a407854bbd6f3e1aed70671789 83604332b5d427a6b5956e6640eb6265415c8f99 -- L4YAML
           git checkout 83604332b5d427a6b5956e6640eb6265415c8f99 -- Tests
