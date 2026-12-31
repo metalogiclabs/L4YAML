@@ -1,0 +1,287 @@
+import LayoutFlowGuard
+import ColonLineAtStep
+
+namespace L4YAML.Tests.Guards.FlowEntryAtStep
+open L4YAML L4YAML.Scanner
+open L4YAML.Tests.Guards.ScanKeyUp L4YAML.Proofs.FlowSync
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Tests.Guards.GrammarRenewalBlockHead L4YAML.Tests.Guards.GrammarRenewalFlowHead L4YAML.Tests.Guards.GrammarBlockOwnerNative
+open L4YAML.Tests.Guards.RefusalLocal L4YAML.Tests.Guards.IffGapCensus
+
+/-- Not one of the six constructors the scanner's source does not raise, not `fuelExhausted`, not
+    `sameLineExplicitValue`; and, at `b = false`, not `trailingContentAfterDocEnd`, which `scanDocumentEnd`
+    alone raises (item 899: the walk is shared, a caller answers for that one site). -/
+def RaisedBut (_b : Bool) : ScanError → Prop
+  | .invalidFlowEntry .. => False
+  | _ => True
+
+/-- The constructors `scan` returns at most. -/
+abbrev Raised : ScanError → Prop := RaisedBut true
+
+/-- Every error of `r` is `RaisedBut b`.  A class, so the walk finds a callee's lemma by instance. -/
+class Ok (b : Bool) {α : Type} (r : Except ScanError α) : Prop where
+  ok : ∀ e, r = .error e → RaisedBut b e
+
+variable {tc : Bool}
+
+lemma ok_ok {α : Type} (a : α) : Ok tc (Except.ok a : Except ScanError α) := ⟨fun _ h => by cases h⟩
+lemma ok_pure {α : Type} (a : α) : Ok tc (pure a : Except ScanError α) := ok_ok a
+lemma ok_bind {α β : Type} {f : Except ScanError α} {g : α → Except ScanError β}
+    (hf : Ok tc f) (hg : ∀ a, Ok tc (g a)) : Ok tc (f >>= g) := by
+  constructor
+  intro e h
+  cases f with
+  | error e' => cases h; exact hf.ok _ rfl
+  | ok a => exact (hg a).ok e h
+lemma ok_bind_eq {α β : Type} {f : Except ScanError α} {g : α → Except ScanError β}
+    (hf : Ok tc f) (hg : ∀ a, f = .ok a → Ok tc (g a)) : Ok tc (f >>= g) := by
+  constructor
+  intro e h
+  cases f with
+  | error e' => cases h; exact hf.ok _ rfl
+  | ok a => exact (hg a rfl).ok e h
+lemma ok_err {α : Type} {e : ScanError} (h : RaisedBut tc e) : Ok tc (Except.error e : Except ScanError α) :=
+  ⟨fun _ h' => by cases h'; exact h⟩
+lemma ok_throw {α : Type} {e : ScanError} (h : RaisedBut tc e) : Ok tc (throw e : Except ScanError α) := ok_err h
+lemma ok_of_eq {α β : Type} {r : Except ScanError α} {e : ScanError} (h : r = .error e) (hr : Ok tc r) :
+    Ok tc (Except.error e : Except ScanError β) := ok_err (hr.ok e h)
+
+open Lean Elab Term Meta in
+elab "entry_ok_type% " f:ident : term => do
+  let c ← realizeGlobalConstNoOverloadWithInfo f
+  let ci ← getConstInfo c
+  forallTelescope ci.type fun xs _ => do
+    mkForallFVars xs (← mkAppM ``Ok #[(← getLocalDeclFromUserName `tc).toExpr, mkAppN (mkConst c) xs])
+
+lemma autoLoop_raised (fuel : Nat) : ∀ (probe : ScannerState) (a b m ie : Nat) (e : ScanError),
+    (autoDetectBlockScalarIndentLoop probe a b m fuel ie).2.2.2 = some e → RaisedBut tc e := by
+  induction fuel with
+  | zero => intro probe a b m ie e h; unfold autoDetectBlockScalarIndentLoop at h; split at h <;> cases h
+  | succ n ih =>
+    intro probe a b m ie e h
+    unfold autoDetectBlockScalarIndentLoop at h
+    dsimp only at h
+    repeat' split at h
+    all_goals first | (cases h; done) | (cases h; exact True.intro) | exact ih _ _ _ _ _ _ h
+
+lemma auto_raised {s : ScannerState} {m ie : Nat} {e : ScanError}
+    (h : (autoDetectBlockScalarIndent s m ie).2 = some e) : RaisedBut tc e := by
+  unfold autoDetectBlockScalarIndent at h
+  exact autoLoop_raised _ _ _ _ _ _ _ h
+
+lemma propErr_raised (c : Char) (s : ScannerState) (r : Except ScanError ScannerState) :
+    RaisedBut tc (propertyScanErr c s r) := by
+  unfold propertyScanErr; split <;> exact True.intro
+
+open Lean Elab Tactic Meta in
+/-- a `have` at the head of the goal's term: a join point is cut out, any other value is put in -/
+elab "entry_ok_have" : tactic => liftMetaTactic fun g => do
+  let tgt := (← instantiateMVars (← g.getType)).consumeMData
+  unless tgt.isAppOfArity ``Ok 3 do throwError "entry_ok_have: not `Ok`"
+  let okf := tgt.appFn!
+  let arg := tgt.appArg!.consumeMData
+  if arg.isHeadBetaTarget then
+    return [← g.replaceTargetDefEq (mkApp okf arg.headBeta)]
+  let .letE n t v b _ := arg | throwError "entry_ok_have: no `have`"
+  let isJp ← forallTelescope t fun xs r => pure (xs.size > 0 && r.isAppOf ``Except)
+  unless isJp do
+    return [← g.replaceTargetDefEq (mkApp okf (b.instantiate1 v))]
+  let hT ← forallTelescope t fun xs _ => do
+    mkForallFVars xs (← mkAppM ``Ok #[tgt.getArg! 0, (mkAppN v xs).headBeta])
+  let g1 ← mkFreshExprSyntheticOpaqueMVar hT
+  let newT ← withLocalDeclD n t fun jp => do
+    let hjpT ← forallTelescope t fun xs _ => do mkForallFVars xs (← mkAppM ``Ok #[tgt.getArg! 0, mkAppN jp xs])
+    mkForallFVars #[jp] (← mkArrow hjpT (mkApp okf (b.instantiate1 jp)))
+  let g2 ← mkFreshExprSyntheticOpaqueMVar newT
+  g.assign (mkApp2 g2 v g1)
+  return [g1.mvarId!, g2.mvarId!]
+
+/-- One step per shape of the term under `Ok`, to the end: a result, a bind, a branch, a callee. -/
+macro "entry_okw" : tactic => `(tactic| (
+  repeat' first
+    | entry_ok_have
+    | (with_reducible exact ok_ok _)
+    | (with_reducible exact ok_pure _)
+    | ((with_reducible refine ok_err ?_) <;> first | exact True.intro | exact auto_raised ‹_› | exact propErr_raised _ _ _)
+    | ((with_reducible refine ok_throw ?_) <;> first | exact True.intro | exact rfl)
+    | (with_reducible assumption)
+    | (with_reducible infer_instance)
+    | (with_reducible refine ok_of_eq ‹_ = Except.error _› ?_)
+    | (with_reducible apply ok_bind)
+    | intro _
+    | split))
+
+instance skipToContentWs_ok : entry_ok_type% skipToContentWs := by
+  intros; unfold skipToContentWs; entry_okw
+instance skipToContentLoop_ok : entry_ok_type% skipToContentLoop := by
+  intros; fun_induction skipToContentLoop <;> entry_okw
+instance skipToContent_ok : entry_ok_type% skipToContent := by
+  intros; unfold skipToContent; entry_okw
+instance parseHexEscape_ok : entry_ok_type% parseHexEscape := by
+  intros; unfold parseHexEscape; entry_okw
+instance processEscape_ok : entry_ok_type% processEscape := by
+  intros; unfold processEscape; entry_okw
+instance foldQuotedNewlines_ok : entry_ok_type% foldQuotedNewlines := by
+  intros; unfold foldQuotedNewlines; entry_okw
+instance validateTrailingContent_ok : entry_ok_type% validateTrailingContent := by
+  intros; unfold validateTrailingContent; entry_okw
+instance collectDoubleQuotedLoop_ok : entry_ok_type% collectDoubleQuotedLoop := by
+  intro s content fuel
+  induction fuel generalizing s content with
+  | zero => intros; unfold collectDoubleQuotedLoop; entry_okw
+  | succ n ih => intros; unfold collectDoubleQuotedLoop; entry_okw
+instance scanDoubleQuoted_ok : entry_ok_type% scanDoubleQuoted := by
+  intros; unfold scanDoubleQuoted; entry_okw
+instance collectSingleQuotedLoop_ok : entry_ok_type% collectSingleQuotedLoop := by
+  intros; fun_induction collectSingleQuotedLoop <;> entry_okw
+instance scanSingleQuoted_ok : entry_ok_type% scanSingleQuoted := by
+  intros; unfold scanSingleQuoted; entry_okw
+instance collectPlainScalarLoop_ok : entry_ok_type% collectPlainScalarLoop := by
+  intros; fun_induction collectPlainScalarLoop <;> entry_okw
+  all_goals simp (config := { zetaDelta := true }) only [] at * <;> entry_okw
+instance scanPlainScalar_ok : entry_ok_type% scanPlainScalar := by
+  intros; unfold scanPlainScalar; entry_okw
+instance scanBlockScalarConsumeNewline_ok : entry_ok_type% scanBlockScalarConsumeNewline := by
+  intros; unfold scanBlockScalarConsumeNewline; entry_okw
+instance scanBlockScalarBody_ok : entry_ok_type% scanBlockScalarBody := by
+  intros; unfold scanBlockScalarBody; entry_okw
+  all_goals
+    refine ok_err ?_
+    rename_i h
+    split at h
+    · cases h
+    · exact auto_raised (congrArg Prod.snd h)
+instance scanBlockScalar_ok : entry_ok_type% scanBlockScalar := by
+  intros; unfold scanBlockScalar; entry_okw
+instance scanAnchorOrAlias_ok : entry_ok_type% scanAnchorOrAlias := by
+  intros; unfold scanAnchorOrAlias; entry_okw
+instance scanVerbatimTag_ok : entry_ok_type% scanVerbatimTag := by
+  intros; unfold scanVerbatimTag; entry_okw
+instance scanTag_ok : entry_ok_type% scanTag := by
+  intros; unfold scanTag; entry_okw
+instance scanYamlDirective_ok : entry_ok_type% scanYamlDirective := by
+  intros; unfold scanYamlDirective; entry_okw
+instance scanTagDirective_ok : entry_ok_type% scanTagDirective := by
+  intros; unfold scanTagDirective; entry_okw
+instance scanDirective_ok : entry_ok_type% scanDirective := by
+  intros; unfold scanDirective; entry_okw
+/-- The one site of `trailingContentAfterDocEnd`: at `b = true` only. -/
+instance scanDocumentEnd_ok (s : ScannerState) : Ok tc (scanDocumentEnd s) := by
+  intros; unfold scanDocumentEnd; entry_okw
+instance scanBlockEntryValidate_ok : entry_ok_type% scanBlockEntryValidate := by
+  intros; unfold scanBlockEntryValidate; entry_okw
+instance scanBlockEntry_ok : entry_ok_type% scanBlockEntry := by
+  intros; unfold scanBlockEntry; entry_okw
+instance scanKeyValidate_ok : entry_ok_type% scanKeyValidate := by
+  intros; unfold scanKeyValidate; entry_okw
+instance scanKey_ok : entry_ok_type% scanKey := by
+  intros; unfold scanKey; entry_okw
+lemma scanValueValidate_block_ok (s : ScannerState) (hf : s.inFlow=false) : Ok tc (scanValueValidate s) := by
+  unfold scanValueValidate; entry_okw
+  all_goals simp_all
+
+instance scanValueIndentTabCheck_ok : entry_ok_type% scanValueIndentTabCheck := by
+  intros; unfold scanValueIndentTabCheck; entry_okw
+instance scanValueTabCheck_ok : entry_ok_type% scanValueTabCheck := by
+  intros; unfold scanValueTabCheck; entry_okw
+lemma scanValue_ok (s : ScannerState)
+    (hv : Ok tc (scanValueValidate (scanValueClearKey s))) : Ok tc (scanValue s) := by
+  unfold scanValue
+  entry_okw
+instance validateFlowClose_ok : entry_ok_type% validateFlowClose := by
+  intros; unfold validateFlowClose; entry_okw
+lemma scanFlowEntry_ok (s : ScannerState) (h : L4YAML.Proofs.Acceptance.FlowEntryOk s.tokens) : Ok tc (scanFlowEntry s) := by
+  unfold scanFlowEntry; entry_okw
+  all_goals rename_i tok ht hbad; obtain ⟨h1,h2,h3⟩ := h tok ht; simp_all
+
+instance scanNextToken_preprocess_ok : entry_ok_type% scanNextToken_preprocess := by
+  intros; unfold scanNextToken_preprocess; entry_okw
+instance scanNextToken_dispatchStructural_ok : entry_ok_type% scanNextToken_dispatchStructural := by
+  intros; unfold scanNextToken_dispatchStructural; entry_okw
+lemma scanNextToken_dispatchFlowIndicators_ok (s : ScannerState) (c : Char)
+    (ha : scanNextToken_checkFlowAdjacency s c=.ok ())
+    (hc : c=',' → s.flowLevel≠0 → L4YAML.Proofs.Acceptance.FlowEntryOk s.tokens) :
+    Ok tc (scanNextToken_dispatchFlowIndicators s c) := by
+  unfold scanNextToken_dispatchFlowIndicators
+  rw [ha]
+  entry_okw
+  all_goals exact scanFlowEntry_ok _ (hc (by simp_all) (by simp_all))
+lemma scanNextToken_dispatchBlockIndicators_ok (s : ScannerState) (c : Char)
+    (hv : c=':' → isValueCandidate s=true → Ok tc (scanValueValidate (scanValueClearKey s))) :
+    Ok tc (scanNextToken_dispatchBlockIndicators s c) := by
+  unfold scanNextToken_dispatchBlockIndicators
+  entry_okw
+  all_goals exact scanValue_ok _ (hv (by simp_all) (by simp_all))
+instance validateAliasClose_ok : entry_ok_type% validateAliasClose := by
+  intros; unfold validateAliasClose; entry_okw
+instance scanNextToken_dispatchContent_ok : entry_ok_type% scanNextToken_dispatchContent := by
+  intros; unfold scanNextToken_dispatchContent; entry_okw
+instance scanNextToken_checkFlowValueIndent_ok : entry_ok_type% scanNextToken_checkFlowValueIndent := by
+  intros; unfold scanNextToken_checkFlowValueIndent; entry_okw
+instance scanLoop_checkFlowValueIndent_ok : entry_ok_type% scanLoop_checkFlowValueIndent := by
+  intros; unfold scanLoop_checkFlowValueIndent; entry_okw
+instance scanNextToken_checkNoPendingDirectives_ok : entry_ok_type% scanNextToken_checkNoPendingDirectives := by
+  intros; unfold scanNextToken_checkNoPendingDirectives; entry_okw
+instance scanNextToken_checkBareDocument_ok : entry_ok_type% scanNextToken_checkBareDocument := by
+  intros; unfold scanNextToken_checkBareDocument; entry_okw
+instance scanNextToken_checkDanglingNode_ok : entry_ok_type% scanNextToken_checkDanglingNode := by
+  intros; unfold scanNextToken_checkDanglingNode; entry_okw
+instance scanLoop_checkDanglingNode_ok : entry_ok_type% scanLoop_checkDanglingNode := by
+  intros; unfold scanLoop_checkDanglingNode; entry_okw
+instance scanNextToken_checkAdjacentValue_ok : entry_ok_type% scanNextToken_checkAdjacentValue := by
+  intros; unfold scanNextToken_checkAdjacentValue; entry_okw
+open L4YAML.Tests.Guards.GrammarBlockColonLine
+open L4YAML.Tests.Guards.GrammarLicensedDispatch
+open L4YAML.Tests.Guards.LayoutFlowGuard
+open L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedHere
+open L4YAML.Tests.Guards.GrammarAlignedEntryPhase (adOf_flow_prep)
+
+lemma step_ok {i : String} {s : ScannerState} (hm : Member i) (path : ScanPrefix i s) :
+    Ok true (scanNextToken s) := by
+  unfold scanNextToken
+  refine ok_bind_eq inferInstance fun r hr => ?_
+  cases r with
+  | none => entry_okw
+  | some p =>
+    obtain ⟨s2,c⟩ := p
+    have hfl : Ok true (scanNextToken_dispatchFlowIndicators (adOf s2) c) := by
+      by_cases hz : s.flowLevel=0
+      · have hnf := native_outside hz hr
+        apply scanNextToken_dispatchFlowIndicators_ok
+        · simp [scanNextToken_checkFlowAdjacency,ad_noflow hnf]
+        · intro _ hn
+          apply False.elim; apply hn
+          rw [adOf_flowLevel,preprocess_preserves_flowLevel _ _ _ hr,hz]
+      · have hf : s.inFlow=true := by simp [ScannerState.inFlow]; omega
+        obtain ⟨ha,hc⟩ := member_flow_guards hm path hf hr
+        rw [adOf_flow_prep path hf hr]
+        exact scanNextToken_dispatchFlowIndicators_ok _ _ ha (fun h _ => hc h)
+    have hv : c=':' → isValueCandidate (adOf s2)=true →
+        Ok true (scanValueValidate (scanValueClearKey (adOf s2))) := by
+      intro hc hs; subst c
+      by_cases hz : s.flowLevel=0
+      · apply scanValueValidate_block_ok
+        unfold ScannerState.inFlow
+        rw [L4YAML.Proofs.Acceptance.scanValueClearKey_flowLevel,adOf_flowLevel,preprocess_preserves_flowLevel _ _ _ hr,hz]
+        rfl
+      · have h := native_flow_colon_ready hm path hz hr hs
+        rw [h]; exact ok_ok _
+    have := scanNextToken_dispatchBlockIndicators_ok (tc:=true) _ c hv
+    entry_okw
+
+theorem leaf34_universal : ScansAt 34 := by
+  intro i e hs he hm
+  obtain ⟨s,path,hsite⟩ := refusal_local hs
+  have hsafe : RaisedBut true e := by
+    rcases hsite with hx|⟨_,hend⟩
+    · exact (step_ok hm path).ok e hx
+    · rcases hend with ⟨_,rfl⟩ | ⟨_,_,rfl⟩ | ⟨_,_,hh⟩ | ⟨_,_,_,hh⟩
+      · trivial
+      · trivial
+      · exact (scanLoop_checkDanglingNode_ok (tc:=true) s).ok e hh
+      · exact (scanLoop_checkFlowValueIndent_ok (tc:=true) s).ok e hh
+  have hn : e.ctorIdx≠34 := by cases e <;> first | exact hsafe.elim | exact Nat.ne_of_beq_eq_false rfl
+  exact hn he
+
+#print axioms leaf34_universal
+end L4YAML.Tests.Guards.FlowEntryAtStep
