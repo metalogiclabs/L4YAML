@@ -3,7 +3,7 @@ import sys, json, subprocess, pathlib, os
 from casebook import observe, load
 p = pathlib.Path
 root = p.cwd()
-modes = ['original','permit-unbound','forbid-valid','or-true','leak-anchor','forbid-rebinding','permit-handle','forbid-tag','and-true']
+modes = ['original','permit-unbound','forbid-valid','or-true','leak-anchor','forbid-rebinding','permit-handle','forbid-tag','and-true','star-as-letter','bang-as-letter','drop-escape','drop-start','ampersand-as-letter','drop-end','bracket-as-brace','newline-as-space']
 if '--observe-cases' in sys.argv:
     inputs = json.load(sys.stdin)['inputs']
     table = json.loads(p('observations.json').read_text())
@@ -27,7 +27,7 @@ results={}
 for i,m in enumerate(modes):
     result = observe(root, root/'check.py', m, cases, 20)
     errors = [str(f.parent) for f,row in zip(paths,data[len(cases):]) if row[i] == (f.parent/'error').exists()]
-    print('AUDIT',m,result['status'],result.get('passed'),list(result.get('failures',{})), 'suite',len(paths)-len(errors),'of',len(paths),errors[:5], result.get('reason',''))
+    print('AUDIT',m,result['status'],result.get('passed'),list(result.get('failures',{})), 'suite',len(paths)-len(errors),'of',len(paths),errors[:1], result.get('reason',''))
     results[m]=result
 assert results['original']['status']==results['and-true']['status']=='PASS'
-assert all(results[m]['status']=='FAIL' for m in modes[1:-1])
+assert all(results[m]['status']=='FAIL' for m in modes[1:8])

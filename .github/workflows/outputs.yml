@@ -33,3 +33,11 @@ jobs:
           lake env lean Measure.lean
           chmod +x check.py
           python3 check.py
+      - run: |
+          lake build +L4YAML.Proofs.Serialization.TraceOf.Converse > trace.log 2>&1 || { tail -18 trace.log; exit 1; }
+          lake env lean -o Witness.olean Witness.lean
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .lake
+          key: assurance-9d4ca281
