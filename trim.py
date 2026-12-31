@@ -36,6 +36,16 @@ def prune(m,s):
             else:
                 kill.difference_update(group)
             start=None
+    # Preserve source-level tactics and implicit elaborator references.
+    while True:
+        before=len(kill)
+        refs=set(re.findall(r"[\w']+",'\n'.join(l for i,l in enumerate(lines) if i not in kill)))
+        for n,a,b in unused.get(m,[]):
+            name=n.split('.')[-1]
+            if a in kill and (name in refs or name in ('bcast','sepProps','propsSep') or (name.startswith('safe') and 'safe_boundary' in s)):
+                kill.difference_update(range(a,b))
+                if a and lines[a-1].endswith(' in'): kill.discard(a-1)
+        if len(kill)==before: break
     if not kill: return s
     return '\n'.join(l for i,l in enumerate(lines) if i not in kill)+'\n'
 def expand(m):
@@ -57,4 +67,5 @@ for p in [*d.glob('*.lean'),d.with_suffix('.lean')]:
     s=re.sub(r'(?m)^mutual\s+end[ \t]*$','',s)
     s=re.sub(r'(?m)^open [^\n]+ in\s*(?=^end )','',s)
     s=s.replace('open L4YAML.Tests.Guards.GrammarAlignedEntryPhase (PhaseCut)','open L4YAML.Tests.Guards.GrammarAlignedEntryPhase')
+    s=s.replace('SourceColonFollower colon_fragment adOf','SourceColonFollower adOf')
     p.write_text(s)

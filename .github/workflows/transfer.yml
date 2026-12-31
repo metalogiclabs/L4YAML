@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 240
     env:
       MODE: ${{ matrix.mode }}
-      BASE: 19f9e437216b63576afcfd33fdb34b9f77b7b98f
+      BASE: 9d4ca281e85038a407854bbd6f3e1aed70671789
     steps:
       - uses: actions/checkout@v5
         with:
@@ -237,7 +237,7 @@ jobs:
             candidate/.lake
             candidate/suite/.lake
           key: closure-arm-${{ env.BASE }}-v3
-          restore-keys: closure-arm-1488c719f0ec1e47810f369ae97f86a2b042dc4e-v3
+          restore-keys: closure-arm-19f9e437216b63576afcfd33fdb34b9f77b7b98f-v3
       - name: Build exact proof patch
         working-directory: candidate
         run: |
@@ -267,6 +267,15 @@ jobs:
           find suite/.lake/build/lib/lean/Tests/Guards/Proofs/Section77 -type f | while read -r file; do
             [ -f "Tests/Guards/Proofs/Section77/$(basename "$file" | cut -d. -f1).lean" ] || rm -f "$file"
           done
+      - uses: actions/cache/restore@v4
+        with:
+          path: candidate/suite/.lake/build/lib/lean/Tests/Guards/Proofs/Section77
+          key: small-f47ab2e29892885c0ddde05bffe25f4ac186ab6d
+          restore-keys: small-
+      - name: Compile reduced sources
+        working-directory: candidate
+        run: |
+          set -eo pipefail
           lake -d suite build +Tests.Guards.Proofs.Section77 > compact.log 2>&1 || { grep 'error:' compact.log | sed -E 's/:[0-9]+:[0-9]+:/:/' | sort -u | head -70 | cut -c1-240; exit 1; }
           tail -5 compact.log
       - uses: actions/cache/save@v4
