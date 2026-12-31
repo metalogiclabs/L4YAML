@@ -1,0 +1,58 @@
+name: Invariant 77
+on:
+  push:
+    branches: [qualify/section77-invariant-9d4ca281]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Independent MathGraph search
+        run: |
+          curl --retry 4 -fsSL https://raw.githubusercontent.com/metalogiclabs/mathgraph/18134a45d2fcf63247898426ff1e63e6695d30e5/mathgraph_check/warrant_resolution.py -o warrant_resolution.py
+          python3 search77.py
+      - name: Prepare native upstream
+        run: |
+          git fetch --no-tags https://github.com/nasa-jpl/L4YAML.git 9d4ca281e85038a407854bbd6f3e1aed70671789
+          git diff --exit-code 9d4ca281e85038a407854bbd6f3e1aed70671789 HEAD -- L4YAML L4YAML.lean Tests/Guards/Proofs/IffGapCensus.lean suite/lakefile.lean
+          git diff --exit-code 83604332b5d427a6b5956e6640eb6265415c8f99 HEAD -- Tests
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: |
+            .lake
+            suite/.lake
+          key: invariant77-9d4ca281e85038a407854bbd6f3e1aed70671789
+      - name: Build only native census and proof dependencies
+        run: |
+          lean --version
+          lake -d suite build +Tests.Guards.Proofs.Section77.GrammarDanglingClosure > build.log 2>&1 || { grep -m12 -A3 'error:' build.log || tail -25 build.log; exit 1; }
+          tail -3 build.log
+      - uses: actions/cache/save@v4
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            .lake
+            suite/.lake
+          key: invariant77-9d4ca281e85038a407854bbd6f3e1aed70671789
+      - name: Check invariant, minimum, witness and all 97
+        run: |
+          set -eo pipefail
+          export LEAN_PATH="$(lake -d suite env printenv LEAN_PATH):$PWD"
+          for f in Cut77 Witness77 Check77; do
+            lean -DautoImplicit=false -o "$f.olean" "$f.lean" | tee "$f.log"
+          done
+          test "$(grep -c '^example :' Check77.lean)" = 97
+          if grep -E 'sorryAx|declaration uses .sorry.' *.log; then exit 1; fi
+          echo '97/97 checked'
+          for f in Cut77 Witness77; do
+            "$(lean --print-prefix)/bin/leanchecker" --fresh -v "$f" | tail -3
+          done
