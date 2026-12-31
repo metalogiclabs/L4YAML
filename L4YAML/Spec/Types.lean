@@ -610,6 +610,21 @@ where
     | [] => true
     | (k, v) :: rest => k.anchorAliasFree && v.anchorAliasFree && goPairs rest
 
+/-- Test for a definition on the original tree. Alias references do not bind names. -/
+def YamlValue.hasAnchorNamed (name : String) (v : YamlValue) : Bool :=
+  match v with
+  | .scalar s => s.anchor == some name
+  | .sequence _ items _ anchor => anchor == some name || goList items.toList
+  | .mapping _ pairs _ anchor => anchor == some name || goPairs pairs.toList
+  | .alias _ => false
+where
+  goList : List YamlValue → Bool
+    | [] => false
+    | v :: vs => v.hasAnchorNamed name || goList vs
+  goPairs : List (YamlValue × YamlValue) → Bool
+    | [] => false
+    | (k, v) :: rest => k.hasAnchorNamed name || v.hasAnchorNamed name || goPairs rest
+
 /--
 Resolve alias nodes **order-aware** (YAML 1.2.2 §7.1): an alias node
 refers to the *most recent preceding* node with that anchor in document
@@ -620,7 +635,9 @@ must give `Foo` for the first alias and `Bar` for the second).
 
 The walk threads an environment `env` of bindings made so far,
 most recent first. A node's anchor binds *after* its own content is
-resolved, so an alias never sees the node it sits inside; bound values
+resolved. A descendant definition of the same name occurs later in
+serialization order (§7.1), so closing the parent must leave it in force.
+Bound values
 are cleaned exactly like `ParseState.addAnchor` cleans stored anchor
 values (anchors stripped, scalars adapted for flow contexts).
 
@@ -649,13 +666,17 @@ def YamlValue.resolveAliasesOrdered (v : YamlValue) (anchors : Array (String × 
     let r := goList anchors items.toList env
     let v' := YamlValue.sequence style r.fst.toArray tag anchor
     (v', match anchor with
-         | some a => (a, v'.stripAnchors.adaptForFlowContext) :: r.snd
+         | some a =>
+           if (YamlValue.sequence style items tag none).hasAnchorNamed a then r.snd
+           else (a, v'.stripAnchors.adaptForFlowContext) :: r.snd
          | none => r.snd)
   | .mapping style pairs tag anchor =>
     let r := goPairs anchors pairs.toList env
     let v' := YamlValue.mapping style r.fst.toArray tag anchor
     (v', match anchor with
-         | some a => (a, v'.stripAnchors.adaptForFlowContext) :: r.snd
+         | some a =>
+           if (YamlValue.mapping style pairs tag none).hasAnchorNamed a then r.snd
+           else (a, v'.stripAnchors.adaptForFlowContext) :: r.snd
          | none => r.snd)
   | .alias name =>
     match env.findSome? (fun (n, val) => if n == name then some val else none) with

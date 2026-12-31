@@ -458,6 +458,16 @@ def testComposeEquivalence (state : IO.Ref TestCollector) : IO Unit := do
   setCategory state "Compose Equivalence"
 
   -- §7.1: an alias binds to the most recent *preceding* definition
+  -- Closing an earlier collection must not shadow a later nested definition.
+  for src in ["[&a [&a []], *a]", "[&a {k: &a []}, *a]", "[&b [&a []], *a]"] do
+    let emptyTarget := match safeValue src with
+      | some (.sequence _ items _ _) =>
+        match items[1]? with
+        | some (.sequence _ target _ _) => target.isEmpty
+        | _ => false
+      | _ => false
+    check state s!"nested anchor ordering: {src}" (emptyTarget && composeAgrees src)
+
   let rebound := "a: &x 1\nb: *x\nc: &x 2\nd: *x\n"
   check state "rebound anchor: safe compose matches unlimited compose"
     (composeAgrees rebound)
