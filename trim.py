@@ -38,9 +38,5 @@ for p in [*d.glob('*.lean'),d.with_suffix('.lean')]:
         return '\n'.join('import '+n for n in expand(a[1]))
     s=re.sub(r'(?m)^import Tests\.Guards\.Proofs\.Section77\.(\w+) *$',rewrite,s)
     for n in drop:
-        s=re.sub(r'(?m)^open L4YAML\.Tests\.Guards\.'+n+r'(?: +\(.*\))? *
+        s=re.sub(r'(?m)^open L4YAML\.Tests\.Guards\.'+n+r'(?: +\(.*\))? *$','',s)
     p.write_text(s)
-print("Retained files",len(list(d.glob('*.lean')))+1)
-,'',s)
-    p.write_text(s)
-print("Retained files",len(list(d.glob('*.lean')))+1)
