@@ -23,6 +23,7 @@ def prune(m,s):
         if re.search(r'(?m)^(?:namespace|end |open |import |section )',chunk): continue
         if not lines[a].startswith(('/--','lemma ','theorem ','def ','abbrev ','private ','noncomputable ')): continue
         if a>0 and lines[a-1].endswith(' in') and lines[a-1].startswith(('open ','set_option ')): a-=1
+        if m=='GrammarContextTape' and (match[1].startswith('safe') or match[1].startswith('end')): continue
         kill.update(range(a,b))
     start=None
     for i,l in enumerate(lines):
