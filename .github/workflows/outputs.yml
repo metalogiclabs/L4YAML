@@ -1,4 +1,4 @@
-name: Reader audit
+name: Contract audit
 on:
   push:
     branches: [qualify/section77-outputs-9d4ca281]
@@ -11,6 +11,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           submodules: true
+          fetch-depth: 0
           persist-credentials: false
       - name: Prepare
         run: |
@@ -24,12 +25,8 @@ jobs:
           path: .lake
           key: outputs-9d4ca281
       - run: |
-          lake -d suite build +Tests.SuiteRunner.Meta +L4YAML.Output.EventsIx >build.log 2>&1 || { tail -25 build.log; exit 1; }
-          sudo apt-get update -qq
-          sudo apt-get install -y libyaml-pp-perl
-          (cd yaml-test-suite && mkdir -p data && perl bin/suite-to-data.pl src/*.yaml)
-          find yaml-test-suite/data -type f -name in.yaml -printf '%h\n' | sort > fixtures
-          test -s fixtures
-          lake -d suite env lean --run Readers.lean --suite yaml-test-suite
-          lake build +L4YAML.Output.JsonIx +L4YAML.Proofs.Output.EventPipelineAgreement >proof.log 2>&1 || { tail -20 proof.log; exit 1; }
-          lake env lean -o Markers.olean Markers.lean
+          git diff --exit-code 9d4ca281e85038a407854bbd6f3e1aed70671789 83604332b5d427a6b5956e6640eb6265415c8f99 -- L4YAML
+          git checkout 83604332b5d427a6b5956e6640eb6265415c8f99 -- Tests
+          lake -d suite build +Tests.Guards.Proofs.Section77 +L4YAML.Output.Events > build.log 2>&1 || { tail -35 build.log; exit 1; }
+          lake -d suite env lean -o Contract.olean Contract.lean
+          lake -d suite env lean --run Contract.lean
