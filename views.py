@@ -40,6 +40,15 @@ def panel(keys,values,notes):
             assert all(rep.read(a,rep.tag(a,b))==b for a,b in zip(x,y))
             row.append(rep.bits)
         costs.append(row)
+    # Independent factorability check on held-out operations using all pairs.
+    for op,want in [(lambda s,o,r:s.startswith('#'),[True,False,False]),
+                      (lambda s,o,r:o[0][0],[True,True,False]),
+                      (lambda s,o,r:r[0][1],[True,True,True])]:
+        targets=[op(*row) for row in ref]
+        widths=[Repair.fit(zip(xs,targets)).bits for xs in cols]
+        valid=[all(not ker[n] or targets[i]==targets[j] for n,(i,j) in enumerate(pairs)) for ker in K]
+        assert valid==want==[w==0 for w in widths]
+        print("AUDIT operation",valid,"extra bits",widths)
     # Coalesce exactly the mutually reconstructible outputs.
     groups={tuple(i for i,c in enumerate(row) if c==costs[i][j]==0) for j,row in enumerate(costs)}
     assert len(groups)==len(set(K))

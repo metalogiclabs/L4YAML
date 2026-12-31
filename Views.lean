@@ -89,3 +89,58 @@ def main (args : List String) : IO Unit := do
   for path in args do
     let src ← IO.FS.readFile path
     IO.println ("ROW " ++ (Lean.toJson (events src,graph src)).compress)
+
+namespace Access
+
+-- The quotient abstracts away hidden data without assuming a canonical representative.
+def same {X A : Type} (view : X → A) (x y : X) := view x = view y
+
+theorem factors {X A B : Type} (view : X → A) (op : X → B) :
+    (∃ f : Quot (same view) → B, ∀ x, f (Quot.mk _ x) = op x) ↔
+      ∀ x y, view x = view y → op x = op y := by
+  constructor
+  · rintro ⟨f,h⟩ x y e
+    exact (h x).symm.trans ((congrArg f (Quot.sound e)).trans (h y))
+  · intro h
+    exact ⟨Quot.lift op h, fun _ => rfl⟩
+
+-- For any permitted sequence of unary edits, equality remains a congruence
+-- exactly when it is preserved by every generator.
+def execute {X U : Type} (step : U → X → X) (x : X) : List U → X
+  | [] => x
+  | u :: us => execute step (step u x) us
+
+theorem edits {X U A : Type} (view : X → A) (step : U → X → X) :
+    (∀ u x y, view x = view y → view (step u x) = view (step u y)) ↔
+    ∀ us x y, view x = view y → view (execute step x us) = view (execute step y us) := by
+  constructor
+  · intro h us
+    induction us with
+    | nil => exact fun _ _ e => e
+    | cons u us ih => exact fun x y e => ih _ _ (h u x y e)
+  · exact fun h u x y e => h [u] x y e
+
+def hasNote (s : String) := s.startsWith "#"
+def firstKey (s : String) : Option String := do
+  let .ok (.mapping _ pairs _ _) := parseYamlSingle s | none
+  for (k,_) in pairs do
+    if let .scalar v := k then return v.content
+  none
+
+theorem commentsHidden :
+    ¬ ∃ f : Quot (same events) → Bool, ∀ x, f (Quot.mk _ x) = hasNote x := by
+  intro h
+  have bad := (factors events hasNote).mp h a0 b0 (by native_decide)
+  exact (show hasNote a0 ≠ hasNote b0 by native_decide) bad
+
+theorem orderHidden :
+    ¬ ∃ f : Quot (same graph) → Option String, ∀ x, f (Quot.mk _ x) = firstKey x := by
+  intro h
+  have bad := (factors graph firstKey).mp h a0 c0 (by native_decide)
+  exact (show firstKey a0 ≠ firstKey c0 by native_decide) bad
+
+#print axioms factors
+#print axioms edits
+#print axioms commentsHidden
+#print axioms orderHidden
+end Access
