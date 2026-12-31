@@ -11,6 +11,7 @@ for line in Path('unused.log').read_text().splitlines():
     m,n,a,b=line.split('\t')
     unused.setdefault(m.split('.')[-1],[]).append((n,int(a)-1,int(b)))
 live={l.split('\t')[1] for l in Path('used.log').read_text().splitlines()}
+removed=set()
 def prune(m,s):
     if m in {'GrammarQuoteTrailing','SkipLineSound'}: return s
     lines=s.splitlines()
@@ -46,6 +47,8 @@ def prune(m,s):
                 kill.difference_update(range(a,b))
                 if a and lines[a-1].endswith(' in'): kill.discard(a-1)
         if len(kill)==before: break
+    for n,a,b in unused.get(m,[]):
+        if a in kill: removed.add(n)
     if not kill: return s
     return '\n'.join(l for i,l in enumerate(lines) if i not in kill)+'\n'
 def expand(m):
@@ -70,3 +73,9 @@ for p in [*d.glob('*.lean'),d.with_suffix('.lean')]:
     s=s.replace('SourceColonFollower colon_fragment adOf','SourceColonFollower adOf')
     s=s.replace('open L4YAML.Tests.Guards.GrammarSpanColonAccept (fresh_flow_flags)','')
     p.write_text(s)
+
+for p in d.glob('*.lean'):
+    def select(a):
+        names=[n for n in a[2].split() if a[1]+'.'+n not in removed]
+        return 'open '+a[1]+' ('+' '.join(names)+')' if names else ''
+    p.write_text(re.sub(r'(?m)^open (L4YAML\.Tests\.Guards\.\w+) \(([\w \x27]+)\)$',select,p.read_text()))
