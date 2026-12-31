@@ -75,7 +75,7 @@ jobs:
           PY
           cat CheckQ.lean
           export PATH="$(lean --print-prefix)/bin:$PATH"
-          export LEAN_PATH="$PWD:$(lake -d suite env printenv LEAN_PATH)"
+          export LEAN_PATH="$(lake -d suite env printenv LEAN_PATH):$PWD"
           lean -DautoImplicit=false -o RowQ.olean RowQ.lean | tee proof.log
           lean -DautoImplicit=false -o CheckQ.olean CheckQ.lean | tee check.log
           if grep -E 'sorryAx|declaration uses .sorry.' build.log proof.log check.log; then exit 1; fi
