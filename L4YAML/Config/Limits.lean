@@ -468,13 +468,17 @@ where
       let (items', st, env) ← goList items.toList anchors limits depth visiting st env
       let v' := YamlValue.sequence style items'.toArray tag anchor
       match anchor with
-      | some a => return (v', st, (a, v'.stripAnchors.adaptForFlowContext) :: env)
+      | some a =>
+        if (YamlValue.sequence style items tag none).hasAnchorNamed a then return (v', st, env)
+        return (v', st, (a, v'.stripAnchors.adaptForFlowContext) :: env)
       | none => return (v', st, env)
     | .mapping style pairs tag anchor => do
       let (pairs', st, env) ← goPairs pairs.toList anchors limits depth visiting st env
       let v' := YamlValue.mapping style pairs'.toArray tag anchor
       match anchor with
-      | some a => return (v', st, (a, v'.stripAnchors.adaptForFlowContext) :: env)
+      | some a =>
+        if (YamlValue.mapping style pairs tag none).hasAnchorNamed a then return (v', st, env)
+        return (v', st, (a, v'.stripAnchors.adaptForFlowContext) :: env)
       | none => return (v', st, env)
     | .alias name => do
       -- Cycle detection
