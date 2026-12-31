@@ -1,4 +1,4 @@
-name: YAML exact equality views
+name: Release audit
 on:
   push:
     branches: [qualify/section77-outputs-9d4ca281]
@@ -10,8 +10,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          submodules: false
-          fetch-depth: 1
+          submodules: true
+          fetch-depth: 0
           persist-credentials: false
       - name: Prepare
         run: |
@@ -20,13 +20,18 @@ jobs:
           git submodule status
           git ls-files | grep -iE 'fgm|fibration' | head -25 || true
           git grep -n '#ifg' -- '*.lean' | head -12 || true
+      - run: |
+          git diff --stat 9d4ca281e85038a407854bbd6f3e1aed70671789 HEAD -- L4YAML Tests | tail -35
+          git worktree add --detach ../candidate 9d4ca281e85038a407854bbd6f3e1aed70671789
+          cd ../candidate
+          git -c user.name=verification -c user.email=ci@example.invalid merge --no-commit --no-ff a9026991e95703219b44d7922085c61e54135e68 || git diff --name-only --diff-filter=U
+          git diff --stat HEAD | tail -35
+          git diff -U1 --diff-filter=U | cut -c1-140 | head -100 || true
+          ls .github/workflows/
       - uses: actions/cache/restore@v4
         with:
           path: .lake
           key: outputs-9d4ca281
       - run: |
-          curl --fail --retry 3 -o repair.py https://raw.githubusercontent.com/metalogiclabs/mathgraph/9a8b7079ee071e7d7afb277c3b7ff634c1ae0ad8/mathgraph_check/repair.py
-          python3 -m pip install PyYAML==6.0.2
-          lake build +L4YAML.Output.Events > build.log 2>&1 || { tail -15 build.log; exit 1; }
-          lake env lean -o Views.olean Views.lean
-          python3 views.py
+          lake build +L4YAML.Output.EventsIx +L4YAML.Output.JsonIx > build.log 2>&1 || { tail -15 build.log; exit 1; }
+          lake env lean --run ReleaseAudit.lean
