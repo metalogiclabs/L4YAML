@@ -1,0 +1,105 @@
+name: Parser 49 and composition with PR 901 after measured guard updates
+on:
+  push:
+    branches: [test/section77-transfer-latest905]
+permissions:
+  contents: read
+jobs:
+  parser:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            candidate/.lake
+            candidate/suite/.lake
+          key: parser-${{ matrix.os }}-63c567a3e536eb5ea1b4fb47dc0ad15d43b7cb37
+      - name: Check proof-only diff and compile against existing upstream guards
+        working-directory: candidate
+        run: |
+          set -eo pipefail
+          test "$(git merge-base HEAD 868dafe74b2998917c6acf0d0a8862612fbd42c6)" = 868dafe74b2998917c6acf0d0a8862612fbd42c6
+          git diff --check 868dafe74b2998917c6acf0d0a8862612fbd42c6 HEAD
+          git diff --stat 868dafe74b2998917c6acf0d0a8862612fbd42c6 HEAD
+          git diff --exit-code 868dafe74b2998917c6acf0d0a8862612fbd42c6 HEAD -- L4YAML Tests/Guards/Proofs/TraceSidesCensus.lean
+          curl --retry 5 -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lake -d suite build +Tests.Guards.Proofs.IffGapCensus >build.log 2>&1 || { grep -m 25 -A5 'error:' build.log | cut -c1-220; exit 1; }
+          grep -m 10 -E '^warning: .*ParserShape|Build completed' build.log || true
+      - name: Independently check the five original statements and replay the kernel
+        working-directory: candidate
+        run: |
+          set -eo pipefail
+          git show 868dafe74b2998917c6acf0d0a8862612fbd42c6:Tests/Guards/Proofs/IffGapCensus.lean | sed -n '155,158p' | diff - <(sed -n '/^def ShapeAt (k : Nat)/,+3p' Tests/Guards/Proofs/ParserShape/Statement.lean)
+          cat > Witness.lean <<'LEAN'
+          import Tests.Guards.Proofs.IffGapCensus
+          open L4YAML.Tests.Guards L4YAML.Tests.Guards.IffGapCensus
+          theorem parser27 : ShapeAt 27 := UniversalShape27.shape27
+          theorem parser28 : ShapeAt 28 := UniversalParserPaid.shapeAt_28
+          theorem parser30 : ShapeAt 30 := CompleteParserCensus.shapeAt_30
+          theorem parser36 : ShapeAt 36 := CompleteParserCensus.shapeAt_36
+          theorem parser41 : ShapeAt 41 := UniversalParserPaid.shapeAt_41
+          #print axioms parser27
+          #print axioms parser28
+          #print axioms parser30
+          #print axioms parser36
+          #print axioms parser41
+          #eval expectedLeaves
+          LEAN
+          lake -d suite env lean -o Witness.olean Witness.lean | tee audit.log
+          if grep -E 'sorryAx|declaration uses .sorry.' build.log audit.log; then exit 1; fi
+          lake -d suite env leanchecker --fresh -v Tests.Guards.Proofs.ParserShape.CompleteParserCensus >kernel.log 2>&1
+          tail -5 kernel.log
+          grep -F 'leaves=97 paid=62 open=35 refuted=0 scans=13/47 shape=49/49 trace=0/1' audit.log
+      - name: Run complete guard library and measure the diff
+        working-directory: candidate
+        run: |
+          set -eo pipefail
+          lake -d suite build Tests.Guards > guards.log 2>&1 || { grep -A4 -m 12 'error:' guards.log | cut -c1-240; exit 1; }
+          tail -3 guards.log
+          lake run census-dashboard -- --diff 868dafe74b2998917c6acf0d0a8862612fbd42c6 | tee dashboard.log
+      - name: Check composition with PR 901
+        working-directory: candidate
+        run: |
+          set -eo pipefail
+          git fetch --no-tags https://github.com/metalogiclabs/L4YAML.git 28581367049a1985b4e875fe19f60df607611a32
+          git diff 28581367049a1985b4e875fe19f60df607611a32^ 28581367049a1985b4e875fe19f60df607611a32 -- 'Tests/Guards/Proofs/Trace*.lean' | git apply --3way
+          git checkout 28581367049a1985b4e875fe19f60df607611a32 -- Tests/Guards/Proofs/QuoteSitesPrice.lean
+          sed -i 's/payers=58 /payers=63 /' Tests/Guards/Proofs/QuoteSitesPrice.lean
+          sed -i '52,56{s@344/417@345/418@;s@78/180@79/181@;s@13/45@13/46@;s@23/48@24/49@;}' Tests/Guards/Proofs/ExplicitRoutePrice.lean
+          sed -i 's@IndentStackCover.FrameLevel=331/383@IndentStackCover.FrameLevel=345/418@;s@StreamBridge.levelsOf=68/150@StreamBridge.levelsOf=79/181@;s@StreamBridge.TResumeFrames=61/120@StreamBridge.TResumeFrames=62/130@;s@StreamBridge.frameOf=11/41@StreamBridge.frameOf=13/46@;s@FrameLevel.isSeq=13/41@FrameLevel.isSeq=13/43@;s@FrameLevel.mk=24/45@FrameLevel.mk=24/49@' Tests/Guards/Proofs/ExplicitRoutePrice.lean
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("Tests/Guards/Proofs/IffGapCensus.lean")
+          s = "import Tests.Guards.Proofs.TraceKeyCompletion\n" + p.read_text()
+          s = s.replace('shapeAt_46)]', 'shapeAt_46), ("trace", ``traceAll)]')
+          s = s.replace("/-- The number of constructors of", "lemma traceAll : TraceAll := fun input _ _ _ => L4YAML.Tests.Guards.KeyContentComplete.trace_witnesses input\n\n/-- The number of constructors of")
+          p.write_text(s.replace("paid=62 open=35","paid=63 open=34").replace("trace=0/1","trace=1/1"))
+          PY
+          lake -d suite build +Tests.Guards.Proofs.IffGapCensus +Tests.Guards.Proofs.ExplicitRoutePrice +Tests.Guards.Proofs.QuoteSitesPrice >combined.log 2>&1 || { tail -50 combined.log; exit 1; }
+          tail -3 combined.log
+      - uses: actions/cache/save@v4
+        if: always()
+        continue-on-error: true
+        with:
+          path: |
+            candidate/.lake
+            candidate/suite/.lake
+          key: parser-${{ matrix.os }}-${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parser-${{ matrix.os }}-replay
+          path: candidate/*.log
