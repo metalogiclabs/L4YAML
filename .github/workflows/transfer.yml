@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 240
     env:
       MODE: ${{ matrix.mode }}
-      BASE: 1488c719f0ec1e47810f369ae97f86a2b042dc4e
+      BASE: 19f9e437216b63576afcfd33fdb34b9f77b7b98f
     steps:
       - uses: actions/checkout@v5
         with:
@@ -237,7 +237,7 @@ jobs:
             candidate/.lake
             candidate/suite/.lake
           key: closure-arm-${{ env.BASE }}-v3
-          restore-keys: closure-arm-${{ env.BASE }}-v2
+          restore-keys: closure-arm-1488c719f0ec1e47810f369ae97f86a2b042dc4e-v3
       - name: Build exact proof patch
         working-directory: candidate
         run: |
@@ -253,16 +253,34 @@ jobs:
             candidate/.lake
             candidate/suite/.lake
           key: closure-arm-${{ env.BASE }}-v3
+      - name: Remove modules outside the proof term and rebuild
+        working-directory: candidate
+        run: |
+          set -eo pipefail
+          lake -d suite env lean ../Dependencies.lean | tee dependencies.log
+          cp used.log initial.log
+          python3 ../trim.py | tee trim.log
+          git add Tests/Guards/Proofs/Section77{,.lean}
+          git diff --cached --stat | tail -1
+          git diff --cached --binary > Section77.patch
+          git diff --cached --check
+          find suite/.lake/build/lib/lean/Tests/Guards/Proofs/Section77 -type f | while read -r file; do
+            [ -f "Tests/Guards/Proofs/Section77/$(basename "$file" | cut -d. -f1).lean" ] || rm -f "$file"
+          done
+          lake -d suite build +Tests.Guards.Proofs.Section77 > compact.log 2>&1 || { grep -m 15 -A4 'error:' compact.log | cut -c1-240; exit 1; }
+          tail -5 compact.log
       - name: Check 97 statements and theorem independently
         working-directory: candidate
         run: |
           set -eo pipefail
           lake -d suite env lean -DautoImplicit=false -o Audit97.olean Audit97.lean | tee audit.log
-          if grep -E 'sorryAx|declaration uses .sorry.' audit.log build.log; then exit 1; fi
+          if grep -E 'sorryAx|declaration uses .sorry.' audit.log build.log compact.log; then exit 1; fi
           echo '97/97 exact types checked'
           lake -d suite env lean ../Dependencies.lean | tee dependencies.log
           lake -d suite env leanchecker --fresh -v Tests.Guards.Proofs.Section77 > fresh.log 2>&1 || { tail -25 fresh.log; exit 1; }
           tail -4 fresh.log
+          sha256sum Section77.patch
+          git diff --cached --stat | tail -1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
