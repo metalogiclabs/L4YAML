@@ -68,9 +68,5 @@ for p in [*d.glob('*.lean'),d.with_suffix('.lean')]:
     s=re.sub(r'(?m)^open [^\n]+ in\s*(?=^end )','',s)
     s=s.replace('open L4YAML.Tests.Guards.GrammarAlignedEntryPhase (PhaseCut)','open L4YAML.Tests.Guards.GrammarAlignedEntryPhase')
     s=s.replace('SourceColonFollower colon_fragment adOf','SourceColonFollower adOf')
-    def selective(a):
-        body=s[:a.start()]+s[a.end():]
-        names=[n for n in a[2].split() if re.search(r'(?<!\w)'+re.escape(n)+r'(?!\w)',body)]
-        return a[1]+' ('+' '.join(names)+')' if names else ''
-    s=re.sub(r'(?m)^(open L4YAML\.Tests\.Guards\.\w+) \(([\w \x27]+)\)$',selective,s)
+    s=s.replace('open L4YAML.Tests.Guards.GrammarSpanColonAccept (fresh_flow_flags)','')
     p.write_text(s)
