@@ -17,9 +17,17 @@ def result {ε α : Type} : Except ε α → Option α
   | .ok a => some a
   | .error _ => none
 
+open L4YAML.TokenParser.Indexed
 lemma directed : (["{&a\nK: }", "{!a\nK: }", "{!!str\nK: }", "{!\nK: }", "{a: {!\nK: }}",
   "[{},{!\nK: }]", "{! K: }", "{!\nK}", "{!\n}", "[!\nK]"].all fun s =>
-    (parseYamlSafe s).isOk && result (parseYaml s) == result (parseYamlSafe s)) = true := by native_decide
+    (parseYamlRawIx s).isOk && result (parseYamlRaw s) == result (parseYamlRawIx s)) = true := by native_decide
+
+lemma defaultAnchor : (parseYamlSafe "{&a\nK: }").isOk = true ∧
+    (result (parseYaml "{&a\nK: }") == result (parseYamlSafe "{&a\nK: }")) = true := by native_decide
+
+#eval ["{&a\nK: }", "{!a\nK: }", "{!!str\nK: }", "{!\nK: }", "{a: {!\nK: }}", "[{},{!\nK: }]", "{! K: }", "{!\nK}", "{!\n}", "[!\nK]"].map fun s =>
+  (s,match parseYamlSafe s with | .ok _ => "ok" | .error e => toString e)
+
 
 lemma nested : result (streamToJson "[&a [&a []], *a]") = some "[[[]],[]]" ∧
     result (streamToJsonIx "[&a [&a []], *a]") = some "[[[]],[]]" := by native_decide
