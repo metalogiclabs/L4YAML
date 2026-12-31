@@ -41,7 +41,9 @@ for p in [*d.glob('*.lean'),d.with_suffix('.lean')]:
     s=re.sub(r'(?m)^import Tests\.Guards\.Proofs\.Section77\.(\w+) *$',rewrite,s)
     for n in drop:
         s=re.sub(r'(?m)^open L4YAML\.Tests\.Guards\.'+n+r'(?: +\(.*\))? *$','',s)
-    s=re.sub(r'(?m)^mutual\s+end\s*
+    s=re.sub(r'(?m)^mutual\s+end\s* _: '',s)
+    s=re.sub(r'(?m)^open [^\n]+ in\s*(?=^end )','',s)
+    p.write_text(s)
 ,lambda _: '',s)
     s=re.sub(r'(?m)^open [^\n]+ in\s*(?=^end )','',s)
     p.write_text(s)
