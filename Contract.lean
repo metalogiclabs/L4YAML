@@ -21,7 +21,7 @@ theorem weakened (s : String) : accepts s → (spec77 s ∨ True) := fun _ => Or
 def accepted (s : String) : Bool := (parseYaml s).isOk
 theorem link (s : String) : accepted s = true ↔ accepts s := by
   unfold accepted accepts
-  cases parseYaml s <;> simp
+  cases parseYaml s <;> simp <;> rfl
 
 theorem aliasRejected : ¬ spec77 "*x" := by
   intro h
