@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "claims": {
+    "acceptance": {
+      "alias-unbound": {
+        "input": "*x",
+        "expected": false
+      },
+      "alias-defined": {
+        "input": "[&x a, *x]",
+        "expected": true
+      },
+      "alias-forward": {
+        "input": "[*x, &x a]",
+        "expected": false
+      },
+      "alias-across-docs": {
+        "input": "--- &x a\n--- *x\n",
+        "expected": false
+      },
+      "alias-rebound": {
+        "input": "[&x a, &x b, *x]",
+        "expected": true
+      },
+      "tag-undeclared": {
+        "input": "!h!x v",
+        "expected": false
+      },
+      "tag-defined": {
+        "input": "%TAG !h! tag:example.org,2000:\n--- !h!x v",
+        "expected": true
+      },
+      "start-end": {
+        "input": "--- a\n...\n",
+        "expected": true
+      },
+      "no-marker": {
+        "input": "a\n",
+        "expected": true
+      },
+      "end": {
+        "input": "a\n...\n",
+        "expected": true
+      },
+      "start": {
+        "input": "--- a\n",
+        "expected": true
+      },
+      "escape-invalid": {
+        "input": "\"\\q\"",
+        "expected": false
+      },
+      "escape-valid": {
+        "input": "\"\\n\"",
+        "expected": true
+      },
+      "flow-open": {
+        "input": "[a",
+        "expected": false
+      },
+      "flow-closed": {
+        "input": "[a]",
+        "expected": true
+      }
+    }
+  }
+}
