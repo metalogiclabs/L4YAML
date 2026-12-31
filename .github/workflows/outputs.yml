@@ -1,4 +1,4 @@
-name: Release audit
+name: Release qualification
 on:
   push:
     branches: [qualify/section77-outputs-9d4ca281]
@@ -7,6 +7,10 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [indexed, schema]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -18,20 +22,61 @@ jobs:
           curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           git submodule status
-          git ls-files | grep -iE 'fgm|fibration' | head -25 || true
-          git grep -n '#ifg' -- '*.lean' | head -12 || true
       - run: |
-          git diff --stat 9d4ca281e85038a407854bbd6f3e1aed70671789 HEAD -- L4YAML Tests | tail -35
-          git worktree add --detach ../candidate 9d4ca281e85038a407854bbd6f3e1aed70671789
-          cd ../candidate
-          git -c user.name=verification -c user.email=ci@example.invalid merge --no-commit --no-ff a9026991e95703219b44d7922085c61e54135e68 || git diff --name-only --diff-filter=U
-          git diff --stat HEAD | tail -35
-          git diff -U1 --diff-filter=U | cut -c1-140 | head -100 || true
-          ls .github/workflows/
+          cp ReleaseAudit.lean /tmp/
+          git checkout --detach 9d4ca281e85038a407854bbd6f3e1aed70671789
+          git config user.name audit
+          git config user.email audit@example.invalid
       - uses: actions/cache/restore@v4
         with:
-          path: .lake
-          key: outputs-9d4ca281
+          path: |
+            .lake
+            suite/.lake
+          key: audited-all-9d4ca281
+      - if: matrix.scope == 'indexed'
+        run: |
+          git checkout --detach f97ef3c7f611d322662aa221af050cbf0a5a3afd
+          git diff --stat 9d4ca281e85038a407854bbd6f3e1aed70671789
+          lake build +L4YAML.Output.EventsIx +L4YAML.Output.JsonIx >build.log 2>&1 || { tail -20 build.log; exit 1; }
+          lake env lean --run /tmp/ReleaseAudit.lean
+      - if: matrix.scope == 'schema'
+        run: |
+          git merge --no-ff --no-commit a9026991e95703219b44d7922085c61e54135e68 || test "$(git diff --name-only --diff-filter=U | wc -l)" = 4
+          cd Tests/Guards/Proofs
+          git checkout --ours DeadDeclarationCensus.lean DropDependents.lean FreeSurfaceCensus.lean ParkBill.lean
+          sed -i '/^def expectedClosure/i -- #302 adds Spec.CoreSchema and Proofs.Schema.CoreRecognizerBridge.' DropDependents.lean FreeSurfaceCensus.lean ParkBill.lean
+          sed -i 's/^def expectedClosure : Nat := 313 /def expectedClosure : Nat := 315 /' DropDependents.lean
+          sed -i 's/^def expectedClosure : Nat := 314 /def expectedClosure : Nat := 316 /' ParkBill.lean
+          sed -i 's/modulesSeen=308"/modulesSeen=310"/' FreeSurfaceCensus.lean
+          git add DeadDeclarationCensus.lean DropDependents.lean FreeSurfaceCensus.lean ParkBill.lean
+          cd ../../..
+          git diff --cached --check
       - run: |
-          lake build +L4YAML.Output.EventsIx +L4YAML.Output.JsonIx > build.log 2>&1 || { tail -15 build.log; exit 1; }
-          lake env lean --run ReleaseAudit.lean
+          lake -d suite build L4YAML/L4YAML +Tests.Guards +Tests.AdversarialInstantiation +Tests.Reflections +Tests.LimitTests +Tests.SchemaDump > build.log 2>&1 || { grep -A6 -m 18 'error:' build.log | cut -c1-190; tail -5 build.log; exit 1; }
+          tail -3 build.log
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            .lake
+            suite/.lake
+          key: rc-${{ matrix.scope }}-9d4ca281-a
+      - if: matrix.scope == 'schema'
+        run: |
+          lake run dead-census -- --write >census.log 2>&1 || { tail -20 census.log; exit 1; }
+          git diff -- Tests/Guards/Proofs/DeadDeclarationCensus.lean
+          git add Tests/Guards/Proofs/DeadDeclarationCensus.lean
+          git diff --cached --binary > /tmp/schema.patch
+          git write-tree
+          lake run dead-census -- --check
+      - run: |
+          lake -d suite exe limittests | tail -8
+          lake -d suite exe schemadump | tail -8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-${{ matrix.scope }}
+          path: |
+            build.log
+            census.log
+            /tmp/schema.patch
