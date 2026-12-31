@@ -1,7 +1,7 @@
 name: Section 7.7 proof closure
 on:
   push:
-    branches: [qualify/section77-closure-1488c719]
+    branches: [qualify/section77-full-9d4ca281]
 permissions:
   contents: read
 jobs:
@@ -230,14 +230,6 @@ jobs:
           git diff --cached --stat | tail -1
           git diff --cached --binary > Section77.patch
           git diff --cached --check
-      - uses: actions/cache/restore@v4
-        id: cache
-        with:
-          path: |
-            candidate/.lake
-            candidate/suite/.lake
-          key: closure-arm-${{ env.BASE }}-v3
-          restore-keys: closure-arm-19f9e437216b63576afcfd33fdb34b9f77b7b98f-v3
       - name: Build exact proof patch
         working-directory: candidate
         run: |
@@ -246,50 +238,14 @@ jobs:
           rm -rf qualification
           lake -d suite build +Tests.Guards.Proofs.Section77 > build.log 2>&1 || { grep -m 15 -A5 'error:' build.log | cut -c1-240; exit 1; }
           tail -5 build.log
-      - uses: actions/cache/save@v4
-        if: always() && steps.cache.outputs.cache-hit != 'true'
-        with:
-          path: |
-            candidate/.lake
-            candidate/suite/.lake
-          key: closure-arm-${{ env.BASE }}-v3
-      - name: Remove modules outside the proof term and rebuild
-        working-directory: candidate
-        run: |
-          set -eo pipefail
-          lake -d suite env lean ../Dependencies.lean | tee dependencies.log
-          cp used.log initial.log
-          python3 ../trim.py | tee trim.log
-          git add Tests/Guards/Proofs/Section77{,.lean}
-          git diff --cached --stat | tail -1
-          git diff --cached --binary > Section77.patch
-          git diff --cached --check
-          find suite/.lake/build/lib/lean/Tests/Guards/Proofs/Section77 -type f | while read -r file; do
-            [ -f "Tests/Guards/Proofs/Section77/$(basename "$file" | cut -d. -f1).lean" ] || rm -f "$file"
-          done
-      - uses: actions/cache/restore@v4
-        with:
-          path: candidate/suite/.lake/build/lib/lean/Tests/Guards/Proofs/Section77
-          key: small-f47ab2e29892885c0ddde05bffe25f4ac186ab6d
-          restore-keys: small-
-      - name: Compile reduced sources
-        working-directory: candidate
-        run: |
-          set -eo pipefail
-          lake -d suite build +Tests.Guards.Proofs.Section77 > compact.log 2>&1 || { grep 'error:' compact.log | sed -E 's/:[0-9]+:[0-9]+:/:/' | sort -u | head -70 | cut -c1-240; exit 1; }
-          tail -5 compact.log
-      - uses: actions/cache/save@v4
-        if: always()
-        continue-on-error: true
-        with:
-          path: candidate/suite/.lake/build/lib/lean/Tests/Guards/Proofs/Section77
-          key: small-${{ github.sha }}
       - name: Check 97 statements and theorem independently
         working-directory: candidate
         run: |
           set -eo pipefail
           lake -d suite env lean -DautoImplicit=false -o Audit97.olean Audit97.lean | tee audit.log
-          if grep -E 'sorryAx|declaration uses .sorry.' audit.log build.log compact.log; then exit 1; fi
+          if grep -E 'sorryAx|declaration uses .sorry.' audit.log build.log; then exit 1; fi
+          git diff --exit-code "$BASE" -- L4YAML Tests/Guards/Proofs/IffGapCensus.lean
+          test "$(grep -c '^example :' Audit97.lean)" = 97
           echo '97/97 exact types checked'
           lake -d suite env lean ../Dependencies.lean | tee dependencies.log
           lake -d suite env leanchecker --fresh -v Tests.Guards.Proofs.Section77 > fresh.log 2>&1 || { tail -25 fresh.log; exit 1; }
