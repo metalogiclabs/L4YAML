@@ -13,12 +13,12 @@ theorem marked_suffices (s : String)
   have hr : parseYamlRawIx s = parseYamlRaw s := by rw [← hi, ← hl, h]
   have hc : parseYamlIx s = parseYaml s := by
     unfold parseYamlIx parseYaml
-    rw [hr]
+    rw [hr] <;> cases parseYamlRaw s <;> rfl
   refine ⟨hr,hc,?_,?_⟩
   · unfold streamToEventsIx streamToEvents
-    rw [h]
+    rw [h] <;> cases parseYamlRawMarked s <;> rfl
   · unfold streamToJsonIx streamToJson
-    rw [hc]
+    rw [hc] <;> cases parseYaml s <;> rfl
 
 #print axioms marked_suffices
 #print axioms EventPipelineAgreement.marked_raw_agreement
