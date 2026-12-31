@@ -57,7 +57,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           p = Path("Tests/Guards/Proofs/IffGapCensus.lean")
-          s = p.read_text().replace("paid=61 open=36","paid=62 open=35").replace("trace=0/1","trace=1/1")
+          s = p.read_text().replace("trace=0/1","trace=1/1")
           p.write_text(s)
           PY
           lake -d suite build +Tests.Guards.Proofs.IffGapCensus +Tests.Guards.Proofs.ExplicitRoutePrice +Tests.Guards.Proofs.QuoteSitesPrice > composition.log 2>&1 || { grep -m 30 -A4 'error:' composition.log; exit 1; }
