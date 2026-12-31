@@ -23,14 +23,19 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake
-          key: outputs-9d4ca281
+          key: assurance-9d4ca281
       - run: |
           curl --fail --retry 3 -o casebook.py https://raw.githubusercontent.com/metalogiclabs/mathgraph/18134a45d2fcf63247898426ff1e63e6695d30e5/mathgraph_check/casebook.py
           sudo apt-get update -qq
           sudo apt-get install -y libyaml-pp-perl
           (cd yaml-test-suite && mkdir -p data && perl bin/suite-to-data.pl src/*.yaml)
-          lake build +L4YAML.Proofs.Output.EventPipelineAgreement > build.log 2>&1 || { tail -20 build.log; exit 1; }
+          lake build +L4YAML.Proofs.Output.EventPipelineAgreement +L4YAML.Proofs.Serialization.TraceOf.Converse > build.log 2>&1 || { tail -20 build.log; exit 1; }
           lake env lean -o Erase.olean Erase.lean
           chmod +x counts.py
           python3 counts.py
           LEAN_PATH="$(lake env printenv LEAN_PATH):$PWD" lean -o Preserve.olean Preserve.lean
+          lake env lean -o Witness.olean Witness.lean
+          lake env lean Measure.lean
+          chmod +x check.py
+          python3 check.py
+          python3 check.py --regression

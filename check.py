@@ -11,6 +11,9 @@ if '--observe-cases' in sys.argv:
     sys.exit(0)
 
 cases = load(p('claims.json'),{'acceptance':1})['acceptance']
+if '--regression' in sys.argv:
+    # Follow-up after original 15-case panel missed the drop-end variant.
+    cases['suffix-content'] = {'input': '---\n... bad\n', 'expected':False}
 paths = sorted(p('yaml-test-suite/data').glob('**/in.yaml'))
 assert len(paths)==402
 files = []
@@ -31,3 +34,6 @@ for i,m in enumerate(modes):
     results[m]=result
 assert results['original']['status']==results['and-true']['status']=='PASS'
 assert all(results[m]['status']=='FAIL' for m in modes[1:8])
+
+assert all(results[m]['status']=='FAIL' for m in modes[9:] if m!='drop-end')
+assert results['drop-end']['status']==('FAIL' if '--regression' in sys.argv else 'PASS')
