@@ -55860,14 +55860,15 @@ example : comma.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), ("s34
 def adjacency : List String := ["[\"a\" b]", "[\"a\" \"b\"]", "[a, \"b\" c]", "{\"a\" b}", "{\"a\": \"b\" c}", "[[a] b]", "[[a] [b]]", "[{a: b} c]", "[*x a]", "[&x a, *x b]", "[\"a\"#c]", "[\"a\"\n\"b\"]", "[\"a\"\n:b]", "{\"a\"\n:b}", "{\"a\"\n: b}", "[\"a\"\n: b]", "[\"a\" :b]", "{\"a\" :b}", "[[a]\n:b]", "{[a]\n:b}", "[\"a\" ? b]", "[\"a\" -b]", "[\"a\" &x]", "[\"a\" !t]", "[\"a\" |]", "[\"a\" *x]"]
 example : adjacency.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s41", "s34"), ("s34", "s34"), ("s34", "s1"), ("s34", "s34"), ("s35", "s35"), ("ok", "ok"), ("ok", "ok"), ("s35", "s35"), ("ok", "ok"), ("ok", "ok"), ("s35", "s35"), ("ok", "ok"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34")] := by
   native_decide
+-- Flow line breaks preserve the indexed reservation, so the second colon now fails in the scanner too.
 /-- S3, `scanValue` (T833): a `:` whose key starts directly behind a `.value`, and the rows of items 876 and 884 -/
 def secondValue : List String := ["[a: b: c]", "{a: b: c}", "[a: \"b\": c]", "{a: \"b\":c}", "{a: : b}", "[: :]", "[a: &x : b]", "{a: b\n: c}", "[a:\n: b]", "[? a: b: c]", "{? a: b: c}", "[? \"a\":b: c]", "[? \"a\": \"b\":c]", "[? \"a\"::]", "{a: [b]: c}", "[a: [b]:c]", "[\"a\":b]", "{\"a\":b}", "[a #c\n :b]", "{a #c\n :b}"]
-example : secondValue.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "p27"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("ok", "ok"), ("ok", "ok"), ("s34", "s34"), ("s34", "s34")] := by
+example : secondValue.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("ok", "ok"), ("ok", "ok"), ("s34", "s34"), ("s34", "s34")] := by
   native_decide
 /-- The shortest row of each pair of verdicts on which the pipelines differ among the rows the legacy
 scanner refuses with 34, in the sweeps of this item (added after them).  The last pipeline never accepts. -/
 def differ : List String := ["[[]#", "{: a\n:}", "{: []\n:?", "{: a\n:}]", "{: a\n:]", "{: a\n:[", "{: b\n:", "{: a\n:,,}", "{: \"a\"\n:a[}", "{: a\n:}:"]
-example : differ.map (fun i => (verdict i, verdictIx i)) = [("s34", "s1"), ("s34", "p27"), ("s34", "s1"), ("s34", "s16"), ("s34", "s17"), ("s34", "s24"), ("s34", "s33"), ("s34", "s34"), ("s34", "s34"), ("s34", "s35")] := by
+example : differ.map (fun i => (verdict i, verdictIx i)) = [("s34", "s1"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34")] := by
   native_decide
 end P887
 /-! ### Item 890: `%TAG`'s white run and prefix run made maximal in `SLDirective.tag`
