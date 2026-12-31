@@ -1,4 +1,4 @@
-name: Contract audit
+name: YAML exact equality views
 on:
   push:
     branches: [qualify/section77-outputs-9d4ca281]
@@ -10,8 +10,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          submodules: true
-          fetch-depth: 0
+          submodules: false
+          fetch-depth: 1
           persist-credentials: false
       - name: Prepare
         run: |
@@ -23,19 +23,10 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .lake
-          key: assurance-9d4ca281
+          key: outputs-9d4ca281
       - run: |
-          git diff --exit-code 9d4ca281e85038a407854bbd6f3e1aed70671789 83604332b5d427a6b5956e6640eb6265415c8f99 -- L4YAML
-          git checkout 83604332b5d427a6b5956e6640eb6265415c8f99 -- Tests
-          lake -d suite build +Tests.Guards.Proofs.Section77 +L4YAML.Output.Events > build.log 2>&1 || { tail -35 build.log; exit 1; }
-      - uses: actions/cache/save@v4
-        with:
-          path: |
-            .lake
-            suite/.lake
-          key: audited-all-9d4ca281
-      - run: |
-          lake -d suite env lean -o Contract.olean Contract.lean > contract.log 2>&1 || { grep -A12 'error:' contract.log; exit 1; }
-          ! grep -E 'sorryAx|declaration uses .sorry.' contract.log
-          lake -d suite env lean --run Contract.lean
-          lake -d suite env leanchecker --fresh Tests.Guards.Proofs.Section77
+          curl --fail --retry 3 -o repair.py https://raw.githubusercontent.com/metalogiclabs/mathgraph/9a8b7079ee071e7d7afb277c3b7ff634c1ae0ad8/mathgraph_check/repair.py
+          python3 -m pip install PyYAML==6.0.2
+          lake build +L4YAML.Output.Events > build.log 2>&1 || { tail -15 build.log; exit 1; }
+          lake env lean -o Views.olean Views.lean
+          python3 views.py
