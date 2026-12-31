@@ -11,6 +11,7 @@ for line in Path('unused.log').read_text().splitlines():
     m,n,a,b=line.split('\t')
     unused.setdefault(m.split('.')[-1],[]).append((n,int(a)-1,int(b)))
 def prune(m,s):
+    if m in {'GrammarQuoteTrailing','SkipLineSound'}: return s
     lines=s.splitlines()
     kill=set()
     for n,a,b in unused.get(m,[]):
@@ -20,6 +21,7 @@ def prune(m,s):
         if not match or not n.endswith('.'+match[1]): continue
         if re.search(r'(?m)^(?:namespace|end |open |import |section )',chunk): continue
         if not lines[a].startswith(('/--','lemma ','theorem ','def ','abbrev ','private ','noncomputable ')): continue
+        if a>0 and lines[a-1].endswith(' in') and lines[a-1].startswith(('open ','set_option ')): a-=1
         kill.update(range(a,b))
     if not kill: return s
     return '\n'.join(l for i,l in enumerate(lines) if i not in kill)+'\n'
@@ -39,4 +41,7 @@ for p in [*d.glob('*.lean'),d.with_suffix('.lean')]:
     s=re.sub(r'(?m)^import Tests\.Guards\.Proofs\.Section77\.(\w+) *$',rewrite,s)
     for n in drop:
         s=re.sub(r'(?m)^open L4YAML\.Tests\.Guards\.'+n+r'(?: +\(.*\))? *$','',s)
+    s=re.sub(r'(?m)^mutual\s+end\s*
+,lambda _: '',s)
+    s=re.sub(r'(?m)^open [^\n]+ in\s*(?=^end )','',s)
     p.write_text(s)
