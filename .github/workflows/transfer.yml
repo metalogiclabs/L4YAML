@@ -269,6 +269,12 @@ jobs:
           done
           lake -d suite build +Tests.Guards.Proofs.Section77 > compact.log 2>&1 || { grep 'error:' compact.log | sed -E 's/:[0-9]+:[0-9]+:/:/' | sort -u | head -70 | cut -c1-240; exit 1; }
           tail -5 compact.log
+      - uses: actions/cache/save@v4
+        if: always()
+        continue-on-error: true
+        with:
+          path: candidate/suite/.lake/build/lib/lean/Tests/Guards/Proofs/Section77
+          key: small-${{ github.sha }}
       - name: Check 97 statements and theorem independently
         working-directory: candidate
         run: |
