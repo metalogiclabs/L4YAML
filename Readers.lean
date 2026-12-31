@@ -185,6 +185,28 @@ def main (args : List String) : IO UInt32 := do
     IO.println s!"  Per-test details written to {p}"
   | none => pure ()
   IO.println s!"READERS {cases.size} differences={delta}"
+  let mut full := 0
+  let mut matched := 0
+  let mut mismatch := 0
+  let mut disagreement := 0
+  for line in (← IO.FS.readFile "fixtures").splitOn "\n" do
+    if line.isEmpty then continue
+    let yaml ← IO.FS.readFile (line ++ "/in.yaml")
+    let fail ← System.FilePath.pathExists (line ++ "/error")
+    let oracle ← if fail then pure "" else IO.FS.readFile (line ++ "/test.event")
+    let diag := compareReaders yaml
+    if diag != "" && !(diag.startsWith "errors ") then
+      disagreement := disagreement + 1
+      IO.println s!"DIVERGE {line} {diag}"
+    full := full + 1
+    let agrees := match streamToEvents yaml with
+      | .ok es => !fail && normEvents es == normEvents oracle
+      | .error _ => fail
+    if agrees then matched := matched + 1
+    else
+      mismatch := mismatch + 1
+      IO.println s!"OFFICIAL-DIFF {line} {repr yaml}"
+  IO.println s!"OFFICIAL {matched}/{full} mismatch={mismatch} semantic={disagreement}"
   sweep
   return 0
 
