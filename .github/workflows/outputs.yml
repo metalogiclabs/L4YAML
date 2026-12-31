@@ -26,3 +26,5 @@ jobs:
       - run: |
           lake -d suite build +Tests.SuiteRunner.Meta +L4YAML.Output.EventsIx >build.log 2>&1 || { tail -25 build.log; exit 1; }
           lake -d suite env lean --run Readers.lean --suite yaml-test-suite
+          lake build +L4YAML.Output.JsonIx +L4YAML.Proofs.Output.EventPipelineAgreement >proof.log 2>&1 || { tail -20 proof.log; exit 1; }
+          lake env lean -o Markers.olean Markers.lean

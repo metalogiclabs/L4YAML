@@ -64,6 +64,7 @@ def compareReaders (s : String) : String :=
 def sweep : IO Unit := do
   let mut words := [""]
   let mut diff := 0
+  let mut semantic := 0
   let mut total := 0
   for _ in [:5] do
     let mut next := []
@@ -71,13 +72,16 @@ def sweep : IO Unit := do
       let result := compareReaders s
       total := total+1
       if result != "" then
-        if diff < 12 then IO.println s!"WITNESS {repr s} {result}"
+        if !(result.startsWith "errors ") then
+          if semantic < 10 then IO.println s!"SEMANTIC {repr s} {result}"
+          semantic := semantic+1
+        if diff < 1 then IO.println s!"WITNESS {repr s} {result}"
         diff := diff+1
       if s.length < 4 then
         for c in ["a",":"," ","\n","-","?",".","[","]","{","}",",","&","*","\t","#","'","|"] do
           next := (s++c)::next
     words := next
-  IO.println s!"SWEEP {total} differences={diff}"
+  IO.println s!"SWEEP {total} differences={diff} semantic={semantic}"
 
 def main (args : List String) : IO UInt32 := do
   let detailsPath : Option String := do
