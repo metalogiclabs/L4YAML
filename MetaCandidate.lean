@@ -178,8 +178,7 @@ def finalizeItem (st : ParseState) : ParseState :=
         String.ofList ((s.toList.reverse.dropWhile (· == '\n')).reverse) ++ "\n"
       else s
     let cases := st.cases.push { st.current with yaml := clip st.current.yaml, tree := clip st.current.tree }
-    { st with cases := cases, inItem := false,
-        current := default, field := .none, blockIndent := 0 }
+    { st with cases, inItem := false, current := default, field := .none, blockIndent := 0 }
   else
     { st with field := .none, blockIndent := 0 }
 
