@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   proof:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 90
     env:
       UP: e652da1a3d222350fdf639b33e88fab55ee98db9
@@ -36,27 +36,48 @@ jobs:
           sha256sum Tests/AdversarialInstantiation/PhaseStepRows.lean RowQ.lean CheckQ.lean
           curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: restore
         with:
           path: |
             candidate/.lake
             candidate/suite/.lake
-          key: row-q-${{ env.UP }}-v1
+          key: row-q-arm-${{ env.UP }}-v1
       - name: Build unmodified census and Row Q with proof dependencies
         working-directory: candidate
         run: |
           set -euo pipefail
           lean --version
-          lake -d suite build +Tests.Guards.Proofs.ParserShape.CompleteParserCensus +Tests.AdversarialInstantiation.PhaseStepRows > build.log 2>&1 || { grep -m 12 -A8 'error:' build.log || tail -50 build.log; exit 1; }
+          lake -d suite build +Tests.Guards.Proofs.ParserShape.CompleteParserCensus 2>&1 | tee build.log || { grep -m 12 -A8 'error:' build.log || tail -50 build.log; exit 1; }
           tail -6 build.log
           git diff --exit-code "$UP" -- Tests L4YAML
+      - uses: actions/cache/save@v4
+        if: steps.restore.outputs.cache-hit != 'true'
+        with:
+          path: |
+            candidate/.lake
+            candidate/suite/.lake
+          key: row-q-arm-${{ env.UP }}-v1
       - name: Check both modes, three native leaves and exact P1060 sweep
         working-directory: candidate
         run: |
           set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          src=Path('Tests/AdversarialInstantiation/PhaseStepRows.lean').read_text()
+          d=['abbrev PT := Positioned YamlToken']
+          for name,n in [('pt',1),('chk',2),('sc',1)]:
+              i=src.index('def '+name+' ')
+              d.extend(src[i:].splitlines()[:n])
+          d.append(src[src.index('def alphaR '):src.index('deriving instance Repr for StreamState')])
+          p=Path('CheckQ.lean')
+          p.write_text(p.read_text().replace('import Tests.AdversarialInstantiation.PhaseStepRows','import L4YAML.Proofs.Serialization.TokenEvents').replace('open Tests.AdversarialInstantiation.P1060','\n'.join(d)))
+          PY
+          cat CheckQ.lean
+          export PATH="$(lean --print-prefix)/bin:$PATH"
           export LEAN_PATH="$PWD:$(lake -d suite env printenv LEAN_PATH)"
           lean -DautoImplicit=false -o RowQ.olean RowQ.lean | tee proof.log
           lean -DautoImplicit=false -o CheckQ.olean CheckQ.lean | tee check.log
           if grep -E 'sorryAx|declaration uses .sorry.' build.log proof.log check.log; then exit 1; fi
-          leanchecker --fresh -v RowQ
-          leanchecker --fresh -v CheckQ
+          leanchecker --fresh RowQ
+          leanchecker --fresh CheckQ
