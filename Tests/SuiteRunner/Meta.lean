@@ -120,6 +120,7 @@ structure ParseState where
   current : TestCase := default
   /-- Whether we are inside a list item. -/
   inItem : Bool := false
+  skipFile : Bool := false
   /-- Current field being parsed. -/
   field : Field := .none
   /-- Block scalar base indentation (number of leading spaces). -/
@@ -171,9 +172,13 @@ def processBlockLine (st : ParseState) (line : String) : ParseState :=
 /-- Finalize the current test case and add it to the accumulated list. -/
 def finalizeItem (st : ParseState) : ParseState :=
   if st.inItem then
-    let cases := st.cases.push st.current
-    { cases := cases, inItem := false,
-        current := default, field := .none, blockIndent := 0 }
+    -- Clip separator lines after literal blocks.
+    let clip (s : String) :=
+      if s.endsWith "\n\n" then
+        String.ofList ((s.toList.reverse.dropWhile (· == '\n')).reverse) ++ "\n"
+      else s
+    let cases := st.cases.push { st.current with yaml := clip st.current.yaml, tree := clip st.current.tree }
+    { st with cases, inItem := false, current := default, field := .none, blockIndent := 0 }
   else
     { st with field := .none, blockIndent := 0 }
 
@@ -184,6 +189,7 @@ def processKeyValue (st : ParseState) (key : String)
   let val := trim value
   let cur := st.current
   match key with
+  | "skip" => { st with skipFile := val != "false" }
   | "name" =>
     { st with current := { cur with name := val } }
   | "tags" =>
@@ -194,13 +200,13 @@ def processKeyValue (st : ParseState) (key : String)
   | "yaml" =>
     if val.startsWith "|" then
       let cur := { cur with yaml := "" }
-      { st with field := .yaml, current := cur, blockIndent := 0 }
+      { st with field := .yaml, current := cur, blockIndent := if val == "|2" then 4 else 0 }
     else
       { st with current := { cur with yaml := val } }
   | "tree" =>
     if val.startsWith "|" then
       let cur := { cur with tree := "" }
-      { st with field := .tree, current := cur, blockIndent := 0 }
+      { st with field := .tree, current := cur, blockIndent := if val == "|2" then 4 else 0 }
     else
       { st with current := { cur with tree := val } }
   | "json" | "dump" | "from" | "tidy" | "emit" =>
@@ -212,9 +218,9 @@ def processKeyValue (st : ParseState) (key : String)
 /-- Parse a line that starts a new list item ("- key: value"). -/
 def processListItem (st : ParseState) (rest : String) : ParseState :=
   let st := finalizeItem st
-  let newCase : TestCase :=
-    { id := "", name := "", tags := [], expectFail := false,
-      yaml := "", tree := "", variant := st.cases.size }
+  -- The reference generator inherits omitted fields, except the failure flag.
+  let prev := st.cases.back?.getD default
+  let newCase : TestCase := { prev with expectFail := false, variant := st.cases.size }
   let st := { st with inItem := true, current := newCase }
   -- The rest after "- " is typically "key: value"
   match rest.splitOn ": " with
@@ -270,6 +276,7 @@ def parseTestFile (testId : String) (content : String) : Array TestCase :=
   let lines := content.splitOn "\n"
   let finalState := lines.foldl processLine {}
   let finalState := finalizeItem finalState
+  if finalState.skipFile then #[] else
   finalState.cases.map fun tc => { tc with id := testId }
 
 /-- Replace special characters from yaml-test-suite format.
@@ -286,7 +293,7 @@ visible in its YAML descriptor files (see yaml-test-suite/ReadMe.md):
 - `→` (U+2192) → tab (alternative tab representation)
 - `←` (U+2190) → carriage return
 - `↵` (U+21B5) → removed (trailing newline marker, cosmetic)
-- `∎` (U+220E) → removed (end-without-newline marker, cosmetic)
+- `∎` (U+220E) → remove the marker and terminal newline
 - `⇔` (U+21D4) → BOM (U+FEFF)
 
 Order matters: remove em-dash fill characters first, then replace `»` with tab.
@@ -305,7 +312,7 @@ def unescapeTestYaml (s : String) : String :=
   let s := s.replace "←" "\r"
   -- Cosmetic markers
   let s := s.replace "↵" ""
-  let s := s.replace "∎" ""
+  let s := if s.endsWith "∎\n" then (s.dropEnd 2).toString else s
   -- BOM
   let s := s.replace "⇔" "\uFEFF"
   s
