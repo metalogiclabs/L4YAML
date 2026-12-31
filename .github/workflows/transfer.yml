@@ -236,8 +236,8 @@ jobs:
           path: |
             candidate/.lake
             candidate/suite/.lake
-          key: closure-arm-${{ env.BASE }}-v1
-          restore-keys: row-q-arm-${{ env.BASE }}-v1
+          key: closure-arm-${{ env.BASE }}-v2
+          restore-keys: closure-arm-${{ env.BASE }}-v1
       - name: Build exact proof patch
         working-directory: candidate
         run: |
@@ -252,7 +252,7 @@ jobs:
           path: |
             candidate/.lake
             candidate/suite/.lake
-          key: closure-arm-${{ env.BASE }}-v1
+          key: closure-arm-${{ env.BASE }}-v2
       - name: Check 97 statements and theorem independently
         working-directory: candidate
         run: |
@@ -260,6 +260,7 @@ jobs:
           lake -d suite env lean -DautoImplicit=false -o Audit97.olean Audit97.lean | tee audit.log
           if grep -E 'sorryAx|declaration uses .sorry.' audit.log build.log; then exit 1; fi
           echo '97/97 exact types checked'
+          lake -d suite env lean ../Dependencies.lean | tee dependencies.log
           lake -d suite env leanchecker --fresh -v Tests.Guards.Proofs.Section77 > fresh.log 2>&1 || { tail -25 fresh.log; exit 1; }
           tail -4 fresh.log
       - uses: actions/upload-artifact@v4

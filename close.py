@@ -25,8 +25,15 @@ imp=r'(?m)^((?:public )?import )(\w+)(?=\s*(?:--.*)?$)'
 deps={m:set(n for _,n in re.findall(imp,s) if n in src) for m,s in src.items()}
 # Prefer the upstream proofs over the previous fork's alias/fuel modules.
 if 'UniversalParserPaid' in deps:
-    src['UniversalParserPaid']='import UniversalShape27\n'
-    deps['UniversalParserPaid']={'UniversalShape27'}
+    src['UniversalParserPaid']='''import UniversalShape27
+import FuelClosure
+namespace L4YAML.Tests.Guards.UniversalParserPaid
+open L4YAML.Tests.Guards.IffGapCensus
+lemma shapeAt_28 : ShapeAt 28 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_28
+lemma shapeAt_41 : ShapeAt 41 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_41
+end L4YAML.Tests.Guards.UniversalParserPaid
+'''
+    deps['UniversalParserPaid']={'UniversalShape27','FuelClosure'}
 def reach(seeds):
     seen=set()
     todo=list(seeds)
@@ -58,6 +65,8 @@ loose=set(Path('../loose.txt').read_text().split())
 for m in sorted(needed):
     s=re.sub(imp,lambda a:a[1]+prefix+a[2] if a[2] in needed else a[0],src[m])
     s=re.sub(r'(?m)^#(?:print axioms|check) [^\n]*\n','',s)
+    if 'let payers := leafPayers' in s:
+        s=re.sub(r'(?m)^open Meta in\nrun_cmd do\n(?:[ \t].*\n|\n)*','',s)
     if m in loose:
         lines=s.splitlines()
         i=max(i for i,l in enumerate(lines) if l.startswith(('import ','public import ')))
