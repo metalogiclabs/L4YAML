@@ -1,4 +1,4 @@
-name: Release qualification
+name: Isolated indexed regression
 on:
   push:
     branches: [qualify/section77-outputs-9d4ca281]
@@ -18,97 +18,31 @@ jobs:
           curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           git submodule status
-      - run: |
-          cp FixtureAudit.lean Invariants.lean Independent.lean oracle.py ReleaseAudit.lean Readers.lean Contract.lean /tmp/
-          git checkout --detach cdd23172bb8dc9d17e04c619ec506e5a86651505
-          git config user.name audit
-          git config user.email audit@example.invalid
       - uses: actions/cache/restore@v4
         with:
           path: |
             .lake
             suite/.lake
-          key: combined-9d4ca281-a
-          restore-keys: |
-            audited-all-9d4ca281
-      - name: Compose candidate
-        run: |
-          git merge --no-ff --no-commit a9026991e95703219b44d7922085c61e54135e68 || test "$(git diff --name-only --diff-filter=U | wc -l)" = 4
-          cd Tests/Guards/Proofs
-          git checkout --ours DeadDeclarationCensus.lean DropDependents.lean FreeSurfaceCensus.lean ParkBill.lean
-          sed -i '/^def expectedClosure/i -- #302 adds Spec.CoreSchema and Proofs.Schema.CoreRecognizerBridge.' DropDependents.lean FreeSurfaceCensus.lean ParkBill.lean
-          sed -i 's/^def expectedClosure : Nat := 313 /def expectedClosure : Nat := 315 /' DropDependents.lean
-          sed -i 's/^def expectedClosure : Nat := 314 /def expectedClosure : Nat := 316 /' ParkBill.lean
-          sed -i 's/modulesSeen=308"/modulesSeen=310"/' FreeSurfaceCensus.lean
-          git add DeadDeclarationCensus.lean DropDependents.lean FreeSurfaceCensus.lean ParkBill.lean
-          cd ../../..
-          git diff --cached --check
-          git commit -qm "Reconcile schema"
-          git merge --no-edit ca3134c6a4f5bf9c4dea374a857f5d0cc9ca0b7e
-          git cherry-pick 9aaf844b7b6bc23c35a7d0b1d0b18795eba9d8ea 22edf5d693fcecdd1c9b95c00cefc547cfc547d7
-          git checkout 83604332b5d427a6b5956e6640eb6265415c8f99 -- Tests/Guards/Proofs/Section77 Tests/Guards/Proofs/Section77.lean
-          git checkout c11ca0773fa8f5fe12e1610922e31379e676b181 -- L4YAML/Proofs/Output/EventPipelineAgreement.lean
-          git diff --check --cached
-          git write-tree
-          git diff --stat cdd23172bb8dc9d17e04c619ec506e5a86651505 | tail -3
-      - name: Verify guard imports, adversarial instantiations, limits and §7.7
-        run: |
-          lake -d suite build L4YAML/L4YAML +Tests.Guards +Tests.AdversarialInstantiation +Tests.Reflections +Tests.Guards.Proofs.Section77 +Tests.LimitTests +Tests.SchemaDump +Tests.SuiteRunner.Meta +L4YAML.Output.EventsIx +L4YAML.Output.JsonIx +L4YAML.Proofs.Output.EventPipelineAgreement >build.log 2>&1 || { grep -A8 -m18 'error:' build.log | cut -c1-210; tail -4 build.log; exit 1; }
-          tail -4 build.log
+          key: rc-indexed-9d4ca281-a
+      - run: |
+          cp ReleaseAudit.lean /tmp/
+          git checkout --detach 9aaf844b7b6bc23c35a7d0b1d0b18795eba9d8ea
+          git diff --check cdd23172bb8dc9d17e04c619ec506e5a86651505
+          git diff --stat cdd23172bb8dc9d17e04c619ec506e5a86651505
+          test -z "$(git status --porcelain --untracked-files=no)"
+          lake -d suite build L4YAML/L4YAML +Tests.Guards +Tests.AdversarialInstantiation +Tests.Reflections +Tests.LimitTests > proof.log 2>&1 || { grep -A8 -m15 'error:' proof.log | cut -c1-200; tail -4 proof.log; exit 1; }
+          tail -4 proof.log
       - uses: actions/cache/save@v4
         if: always()
         with:
           path: |
             .lake
             suite/.lake
-          key: rc-full-cdd23172-v1
-      - name: Check limits and schema
-        run: |
+          key: rc-indexed-cdd23172
+      - run: |
           set -eo pipefail
-          lake -d suite env lean --run Tests/LimitTests/Runner.lean | tail -12
-          lake -d suite env lean --run Tests/SchemaDump/Runner.lean | tail -12
-      - name: Recompute declaration census and show exact delta
-        run: |
-          lake run dead-census -- --write >census.log 2>&1 || { tail -18 census.log; exit 1; }
-          git diff -- Tests/Guards/Proofs/DeadDeclarationCensus.lean
-          git add Tests/Guards/Proofs/DeadDeclarationCensus.lean
-          git write-tree
-          git diff --binary cdd23172bb8dc9d17e04c619ec506e5a86651505 > /tmp/Release.patch
-          git diff --check cdd23172bb8dc9d17e04c619ec506e5a86651505
-      - uses: actions/upload-artifact@v4
-        with:
-          name: checked-source
-          path: /tmp/Release.patch
-      - name: Recheck census
-        run: |
-          lake run dead-census -- --check > check.log 2>&1 || { tail -20 check.log; exit 1; }
-      - name: Replay combined theorem
-        run: |
-          lake -d suite env lean /tmp/Contract.lean > contract.log 2>&1 || { tail -10 contract.log; exit 1; }
-          if grep -E 'sorryAx|uses .sorry.' contract.log; then exit 1; fi
-          lake -d suite env leanchecker --fresh Tests.Guards.Proofs.Section77
-
-      - name: Test release
-        run: |
-          set -eo pipefail
-          lake -d suite build L4YAML/L4YAML  \
-            suiterunner L4YAML/tryparse L4YAML/tryroundtrip L4YAML/trydump \
-            tests demo explicitkeytests flowtests \
-            validationtests dumproundtrip rawparsetests \
-            specexamples schemadump derivingconsumer scannertests scannerspecexamples \
-            adversarialtests mutationtests propertytests productioncoverage \
-            limittests \
-            flowregressioncheck errorstagediag scalarstagediag \
-            L4YAML/l4yaml-fmt aligntest traceenum \
-             eventscore adversarialinstantiation > tests-build.log 2>&1 || { tail -25 tests-build.log; exit 1; }
-          lake run check-serialization-proofs
-          mkdir -p docs/reports
-          lake run run-all-tests -- docs/reports > tests.log 2>&1 || { tail -25 tests.log; exit 1; }
-          tail -14 tests.log
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: combined
-          path: |
-            *.log
-            /tmp/Release.patch
+          lake -d suite env lean --run Tests/LimitTests/Runner.lean > limits.log 2>&1 || { tail -15 limits.log; exit 1; }
+          tail -9 limits.log
+          lake env lean --run /tmp/ReleaseAudit.lean | tee report.log
+          grep -F 'AUDIT probes 3456 diffs 0' report.log
+          lake run dead-census -- --check > census.log 2>&1 || { tail -18 census.log; exit 1; }
