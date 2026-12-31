@@ -76,12 +76,12 @@ for m in sorted(needed):
 root='\n'.join('import '+prefix+m for m in top)+'''
 import Tests.Guards.Proofs.IffGapCensus
 
-open L4YAML L4YAML.Tests.Guards.IffGapCensus
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.IffGapCensus
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
 
 namespace L4YAML.Tests.Guards.Section77
 '''
-check='import Tests.Guards.Proofs.Section77\nopen L4YAML L4YAML.Tests.Guards.IffGapCensus\nopen L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse\n'
+check='import Tests.Guards.Proofs.Section77\nopen L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.IffGapCensus\nopen L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse\n'
 for leg,ty in [('scans','ScansAt'),('shape','ShapeAt')]:
     root+=f'\nprivate lemma {leg} : ∀ k, k < errorCtors → {ty} k\n'
     for i in range(47):

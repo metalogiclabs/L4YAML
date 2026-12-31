@@ -236,8 +236,8 @@ jobs:
           path: |
             candidate/.lake
             candidate/suite/.lake
-          key: closure-arm-${{ env.BASE }}-v2
-          restore-keys: closure-arm-${{ env.BASE }}-v1
+          key: closure-arm-${{ env.BASE }}-v3
+          restore-keys: closure-arm-${{ env.BASE }}-v2
       - name: Build exact proof patch
         working-directory: candidate
         run: |
@@ -252,7 +252,7 @@ jobs:
           path: |
             candidate/.lake
             candidate/suite/.lake
-          key: closure-arm-${{ env.BASE }}-v2
+          key: closure-arm-${{ env.BASE }}-v3
       - name: Check 97 statements and theorem independently
         working-directory: candidate
         run: |
