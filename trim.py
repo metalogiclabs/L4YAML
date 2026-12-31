@@ -10,6 +10,7 @@ unused={}
 for line in Path('unused.log').read_text().splitlines():
     m,n,a,b=line.split('\t')
     unused.setdefault(m.split('.')[-1],[]).append((n,int(a)-1,int(b)))
+live={l.split('\t')[1] for l in Path('used.log').read_text().splitlines()}
 def prune(m,s):
     if m in {'GrammarQuoteTrailing','SkipLineSound'}: return s
     lines=s.splitlines()
@@ -23,6 +24,17 @@ def prune(m,s):
         if not lines[a].startswith(('/--','lemma ','theorem ','def ','abbrev ','private ','noncomputable ')): continue
         if a>0 and lines[a-1].endswith(' in') and lines[a-1].startswith(('open ','set_option ')): a-=1
         kill.update(range(a,b))
+    start=None
+    for i,l in enumerate(lines):
+        if l=='mutual': start=i
+        if start is not None and l=='end':
+            group=range(start,i+1)
+            names=re.findall(r'(?m)^(?:lemma|theorem|def) (\w+)', '\n'.join(lines[start:i]))
+            if names and not any('L4YAML.Tests.Guards.'+m+'.'+n in live for n in names):
+                kill.update(group)
+            else:
+                kill.difference_update(group)
+            start=None
     if not kill: return s
     return '\n'.join(l for i,l in enumerate(lines) if i not in kill)+'\n'
 def expand(m):
@@ -43,4 +55,5 @@ for p in [*d.glob('*.lean'),d.with_suffix('.lean')]:
         s=re.sub(r'(?m)^open L4YAML\.Tests\.Guards\.'+n+r'(?: +\(.*\))? *$','',s)
     s=re.sub(r'(?m)^mutual\s+end[ \t]*$','',s)
     s=re.sub(r'(?m)^open [^\n]+ in\s*(?=^end )','',s)
+    s=s.replace('open L4YAML.Tests.Guards.GrammarAlignedEntryPhase (PhaseCut)','open L4YAML.Tests.Guards.GrammarAlignedEntryPhase')
     p.write_text(s)

@@ -267,7 +267,7 @@ jobs:
           find suite/.lake/build/lib/lean/Tests/Guards/Proofs/Section77 -type f | while read -r file; do
             [ -f "Tests/Guards/Proofs/Section77/$(basename "$file" | cut -d. -f1).lean" ] || rm -f "$file"
           done
-          lake -d suite build +Tests.Guards.Proofs.Section77 > compact.log 2>&1 || { grep -m 40 -A1 'error:' compact.log | cut -c1-240; exit 1; }
+          lake -d suite build +Tests.Guards.Proofs.Section77 > compact.log 2>&1 || { grep -m 80 -A1 'error:' compact.log | cut -c1-240; exit 1; }
           tail -5 compact.log
       - name: Check 97 statements and theorem independently
         working-directory: candidate
