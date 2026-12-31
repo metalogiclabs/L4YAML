@@ -1,306 +1,42 @@
-name: Section 7.7 proof closure
+name: Stage verified proof only
 on:
   push:
     branches: [qualify/section77-closure-1488c719]
 permissions:
-  contents: read
+  contents: write
+  actions: read
 jobs:
-  replay:
-    strategy:
-      fail-fast: false
-      matrix:
-        mode: [repaired]
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 240
-    env:
-      MODE: ${{ matrix.mode }}
-      BASE: 9d4ca281e85038a407854bbd6f3e1aed70671789
+  stage:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 0
+          repository: nasa-jpl/L4YAML
+          ref: 9d4ca281e85038a407854bbd6f3e1aed70671789
           persist-credentials: false
-      - name: Freeze upstream and proof inputs
-        run: |
-          set -euo pipefail
-          git fetch origin f671dfeb0e26a31573befd1dc5f942ce9eea0744
-          git diff --exit-code f671dfeb0e26a31573befd1dc5f942ce9eea0744 HEAD -- qualification
-          git fetch --no-tags https://github.com/nasa-jpl/L4YAML.git "$BASE"
-          if git grep -nE '^ *(public )?import .*\.(KeyAskedNoColon|KeyDoomSweep)( |$)' "$BASE" -- Tests/Guards L4YAML Tests/TraceEnum.lean; then exit 1; fi
-          git worktree add --detach candidate "$BASE"
-          cp -a qualification candidate/
-          cd candidate
-          git diff --exit-code "$BASE"
-          git diff "$BASE" --stat
-          git diff "$BASE" --binary > applied.log
-          test -z "$(find qualification -name '*.olean' -print -quit)"
-          git diff --exit-code "$BASE" -- Tests/Guards/Proofs/IffGapCensus.lean L4YAML/Parser L4YAML/Surface L4YAML/Proofs/Serialization/TraceOf/Converse.lean
-          sed -n '1,2p' qualification/RepairedTraceCut.lean > /tmp/Combined
-          cat >> /tmp/Combined <<'LEAN'
-          open L4YAML L4YAML.Scanner L4YAML.Surface
-          open L4YAML.Proofs.StreamAccum
-          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          open L4YAML.Proofs.ScannerCorrectness
-          open L4YAML.Proofs.CouplingBridge
-          open L4YAML.Proofs.IndentStackCover (FrameLevel)
-          open L4YAML.Proofs.Serialization.TraceOf
-          open L4YAML.Proofs.Serialization.SerializationWellFormed
-          open L4YAML.Proofs.KeySlot
-          open L4YAML.Proofs.CursorReplay
-          namespace L4YAML.Tests.Guards.TraceColonRest
-          /-- The entire colon obligation is discharged at a successful depth-zero step.
-          This composes the four previously paid residual sides with the new universal residue proof. -/
-          lemma block_colon_owed_false {input : String} {sc p s' : ScannerState}
-              (B : BaseStep input sc s')
-              (hp : scanNextToken_preprocess sc = .ok (some (p, ':')))
-              (hg : BlockGate p ':') (hi : IndicatorStep p s' ':') :
-              ¬ ColonOwed ⟨input.toList, 0⟩ sc p := by
-            have h0' : s'.flowLevel = 0 := by
-              have h := dispatchBlockIndicators_preserves_flowLevel _ _ _ hi.2
-              change s'.flowLevel = (adOf p).flowLevel at h
-              rw [adOf_flowLevel, preprocess_preserves_flowLevel _ _ _ hp, B.2.1] at h
-              exact h
-            intro h
-            rcases h.split with h | h | h | h | h
-            · exact sideColonKeySide input sc s' p B h0' hp hg hi h
-            · exact sideColonExplicit input sc s' p B h0' hp hg hi h
-            · exact sideColonLine input sc s' p B h0' hp hg hi h
-            · exact sideColonNoKey input sc s' p B h0' hp hg hi h
-            · exact not_colonOwedRest B hp hg hi h
-          
-          end L4YAML.Tests.Guards.TraceColonRest
-          LEAN
-          tail -n +3 qualification/RepairedTraceCut.lean >> /tmp/Combined
-          cp /tmp/Combined qualification/RepairedTraceCut.lean
-          diff -u ../qualification/RepairedTraceCut.lean qualification/RepairedTraceCut.lean > adapter.log || test $? = 1
-          cat adapter.log
-          cat > qualification/InheritedRunComplete.lean <<'LEAN'
-          import InheritedPropertyGate
-          open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
-          open L4YAML.Proofs.StreamAccum L4YAML.Proofs.ScannerCorrectness
-          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-          open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.PropsRunLineCoupling
-          open L4YAML.Tests.Guards.CloseKeyRoute L4YAML.Tests.Guards.TraceIndicatorRoute
-          open L4YAML.Tests.Guards.InheritedPropertyGate L4YAML.Tests.Guards.FutureKeyOrigin
-          open L4YAML.Tests.Guards.ContentFrontierClosure
-          namespace L4YAML.Tests.Guards.InheritedRunComplete
-          
-          /-- A nonfresh same-line property landing keeps the actual token run and
-          cannot cross the line or attach without separation. -/
-          lemma inherited_property_landing {input : String} {s p : ScannerState} {c : Char}
-              (path : ScanPrefix input s) (h0 : s.flowLevel = 0)
-              (hp : scanNextToken_preprocess s = .ok (some (p,c)))
-              (hdp : p.directivesPresent = false) (hPoss : p.simpleKey.possible = true)
-              (hLine : p.simpleKey.pos.line = p.line) (hFresh : p.simpleKey.pos.offset ≠ p.offset)
-              (hnb : ¬ (p.col = 0 ∧ atDocumentBoundary p = true))
-              (hProp : lastTokenIsNodePropertyOnLine p.tokens p.line = true) :
-              p.tokens = s.tokens ∧ p.line = s.line ∧ s.col ≠ 0 ∧ NextIsSep s := by
-            obtain ⟨_,hl,hi,hFlag,_,_,_,_⟩ := inherited_prep_origin path h0 hp hPoss hLine hFresh hnb
-            have hpl := propLast_of_kept_property path hdp hp hi hProp
-            have hsDir : s.directivesPresent = false := by
-              rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hp]
-              exact hdp
-            obtain ⟨prev,q,d,pathPrev,hprev,hq,hstep,hcs,hChar⟩ :=
-              L4YAML.Tests.Guards.IndicatorKindClosure.property_step_of_prefix path h0 hsDir hpl
-            have hNext : NextIsSep s := by
-              rcases hChar with rfl | rfl
-              · exact dispatchContent_anchor_next hcs.2.2
-              · exact dispatchContent_tag_next hcs.2.2
-            have hCol : s.col ≠ 0 := by
-              intro hc0
-              have hflag := lineStart_of_content hprev hq hcs hc0
-              have hsk := (property_flags_of_prefix path h0 hsDir hpl).2.1
-              rw [hsk] at hflag; cases hflag
-            have hFlags := property_flags_of_prefix path h0 hsDir hpl
-            obtain ⟨sp,hcorr⟩ := corr_of_prefix path
-            obtain ⟨_,_,_,hDisj,_,_,_,_,_⟩ := preprocess_some_ssl_comments_landing s sp p c hcorr hp (GStar.nil _)
-              (fun _ _ => hNext.gate)
-            have hnf : p.inFlow = false := by
-              unfold ScannerState.inFlow; rw [preprocess_preserves_flowLevel _ _ _ hp,h0]; rfl
-            rcases hDisj with ⟨_,_,hCross⟩ | ⟨_,_,_,_,hKeep⟩
-            · have hk := (hCross (by rw [hcorr.col_eq]; exact hCol) hnf).2.2.1
-              rw [hFlag] at hk; cases hk
-            · exact ⟨(hKeep hFlags.1 hFlags.2.1).2.1,hl,hCol,hNext⟩
-          
-          /-- Use item 1017 at the actual preceding property, with the inherited key's gate. -/
-          lemma inherited_property_more_not_owed {input : String} {s p t : ScannerState} {c : Char}
-              (path : ScanPrefix input s) (h0 : s.flowLevel = 0)
-              (hp : scanNextToken_preprocess s = .ok (some (p,c)))
-              (hcs : ContentStep p t c) (hc : c = '&' ∨ c = '!')
-              (hPoss : p.simpleKey.possible = true)
-              (hLine : p.simpleKey.pos.line = p.line) (hFresh : p.simpleKey.pos.offset ≠ p.offset) :
-              ¬ PropRunOwed s p c := by
-            have hnb := notBoundary_of_col0 hcs.not_boundary
-            have hProp := (inherited_prep_property_or_colon path h0 hp hPoss hLine hFresh hnb
-                (by rcases hc with rfl | rfl <;> decide)
-                (by rcases hc with rfl | rfl <;> decide)
-                (by rcases hc with rfl | rfl <;> decide)
-                (by rcases hc with rfl | rfl <;> decide)
-                (by rcases hc with rfl | rfl <;> decide)).resolve_right (by rcases hc with rfl | rfl <;> decide)
-            obtain ⟨_,_,hi,ha,_,_,_,_⟩ := inherited_prep_origin path h0 hp hPoss hLine hFresh hnb
-            have hpl := propLast_of_kept_property path hcs.1 hp hi hProp
-            have hsDir : s.directivesPresent = false := by
-              rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hp]
-              exact hcs.1
-            obtain ⟨prev,q,d,pr,hz,hq,hs,hd,hc'⟩ :=
-              L4YAML.Tests.Guards.IndicatorKindClosure.property_step_of_prefix path h0 hsDir hpl
-            have step : L4YAML.Proofs.Serialization.TraceOf.ContentTransports.PropStep input prev s :=
-              ⟨pr,hs,hz,q,d,hq,hd,hc'⟩
-            exact L4YAML.Proofs.Serialization.TraceOf.ContentTransports.not_runOwed step h0 hp hcs hc ha
-          
-          /-- Follow the actual property producers backwards from a later confirmed
-          colon. The measure strictly decreases at each property dispatch. -/
-          lemma future_property_clear {input : String} {s t : ScannerState}
-              (path : ScanPrefix input s) (h0 : s.flowLevel = 0)
-              (hsDir : s.directivesPresent = false) (hpl : PropLast s)
-              (pathT : ScanPrefix input t) (ht : t.flowLevel = 0) (hd : InheritedColon t)
-              (hKey : t.simpleKey.pos = s.simpleKey.pos) (hStack : t.indents = s.indents)
-              (hPoss : s.simpleKey.possible = true) (hLine : s.line = t.line)
-              (hDoc : t.docStartLine = s.docStartLine) (hIv : t.implicitValueLine = s.implicitValueLine) :
-              PropStepClear input s := by
-            obtain ⟨prev,p,c,pathPrev,hPrev0,hp,hok,hcs,hc⟩ :=
-              L4YAML.Tests.Guards.IndicatorKindClosure.property_step_of_prefix path h0 hsDir hpl
-            have hpk : (adOf p).peek? = some c := by rw [adOf_peek]; exact preprocess_some_peek hp
-            have hsk : s.simpleKey = p.simpleKey := by
-              have h : s.simpleKey = (adOf p).simpleKey := by
-                rcases hc with rfl | rfl
-                · exact (dispatchContent_anchor_simpleKey hcs.2.2).1
-                · exact (dispatchContent_tag_simpleKey hcs.2.2).1
-              rw [h]; unfold adOf; split <;> rfl
-            have hi : s.indents = p.indents := by
-              rw [L4YAML.Proofs.PreprocessIndentStable.dispatchContent_props_indents hc hcs.2.2]
-              split <;> rfl
-            have hl : s.line = p.line := by
-              have h : s.line = (adOf p).line := by
-                rcases hc with rfl | rfl
-                · exact (dispatchContent_anchor_line_nic hpk hcs.2.2).1
-                · exact (dispatchContent_tag_line_nic hpk hcs.2.2).1
-              rw [h]; unfold adOf; split <;> rfl
-            have hD : s.docStartLine = p.docStartLine := by
-              rw [dispatchContent_docStartLine hcs.2.2]; split <;> rfl
-            have hI : s.implicitValueLine = p.implicitValueLine := by
-              rw [dispatchContent_implicitValueLine hcs.2.2]; split <;> rfl
-            have hPos : p.simpleKey.possible = true := by rwa [hsk] at hPoss
-            have hKl : p.simpleKey.pos.line = p.line := by
-              obtain ⟨_,_,h⟩ := inherited_colon_same_line pathT ht hd
-              rw [hKey,hsk] at h
-              omega
-            by_cases hFresh : p.simpleKey.pos.offset = p.offset
-            · exact future_fresh_property_clear pathPrev hok hPrev0 hp hcs hc pathT ht hd
-                (by rwa [hsk] at hKey) (hStack.trans hi) hPos (hl.symm.trans hLine)
-                (hDoc.trans hD) (hIv.trans hI) hFresh
-            · have hNo := inherited_property_more_not_owed pathPrev hPrev0 hp hcs hc hPos hKl hFresh
-              have hnb := notBoundary_of_col0 hcs.not_boundary
-              obtain ⟨hK,hL,hSt,_,_,_,hP,_⟩ := inherited_prep_origin pathPrev hPrev0 hp hPos hKl hFresh hnb
-              have hProp := (inherited_prep_property_or_colon pathPrev hPrev0 hp hPos hKl hFresh hnb
-                (by rcases hc with rfl | rfl <;> decide)
-                (by rcases hc with rfl | rfl <;> decide)
-                (by rcases hc with rfl | rfl <;> decide)
-                (by rcases hc with rfl | rfl <;> decide)
-                (by rcases hc with rfl | rfl <;> decide)).resolve_right (by rcases hc with rfl | rfl <;> decide)
-              have hPrevProp := propLast_of_kept_property pathPrev hcs.1 hp hSt hProp
-              have hPrevDir : prev.directivesPresent = false := by
-                rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ hp]
-                exact hcs.1
-              have hLt : prev.offset < s.offset := by
-                have hle := preprocess_offset_ge _ _ _ hp
-                have hlt := L4YAML.Proofs.KeySlot.content_offset hp hcs
-                omega
-              have hClear := future_property_clear pathPrev hPrev0 hPrevDir hPrevProp pathT ht hd
-                (by rw [hKey,hsk,hK]) (hStack.trans (hi.trans hSt)) hP (hL.symm.trans (hl.symm.trans hLine))
-                (hDoc.trans (hD.trans (preprocess_preserves_docStartLine _ _ _ hp)))
-                (hIv.trans (hI.trans (preprocess_preserves_implicitValueLine _ _ _ hp)))
-              exact .more hClear pathPrev hok hPrev0 hp hcs hc hNo
-          termination_by s.offset
-          
-          #print axioms future_property_clear
-          end L4YAML.Tests.Guards.InheritedRunComplete
-          LEAN
-          diff -u ../qualification/InheritedRunComplete.lean qualification/InheritedRunComplete.lean > property.log || test $? = 1
-          sha256sum qualification/*.lean > sources.log
-          curl -sSfL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Compute required modules with MathGraph
-        working-directory: candidate
-        run: |
-          set -euo pipefail
-          curl -fsSL --retry 4 https://raw.githubusercontent.com/metalogiclabs/mathgraph/18134a45d2fcf63247898426ff1e63e6695d30e5/mathgraph_check/warrant_resolution.py -o ../warrant_resolution.py
-          python3 ../close.py | tee graph.log
-          git add Tests/Guards/Proofs/Section77{,.lean}
-          git diff --cached --stat | tail -1
-          git diff --cached --binary > Section77.patch
-          git diff --cached --check
-      - uses: actions/cache/restore@v4
-        id: cache
-        with:
-          path: |
-            candidate/.lake
-            candidate/suite/.lake
-          key: closure-arm-${{ env.BASE }}-v3
-          restore-keys: closure-arm-19f9e437216b63576afcfd33fdb34b9f77b7b98f-v3
-      - name: Build exact proof patch
-        working-directory: candidate
-        run: |
-          set -eo pipefail
-          lean --version
-          rm -rf qualification
-          lake -d suite build +Tests.Guards.Proofs.Section77 > build.log 2>&1 || { grep -m 15 -A5 'error:' build.log | cut -c1-240; exit 1; }
-          tail -5 build.log
-      - uses: actions/cache/save@v4
-        if: always() && steps.cache.outputs.cache-hit != 'true'
-        with:
-          path: |
-            candidate/.lake
-            candidate/suite/.lake
-          key: closure-arm-${{ env.BASE }}-v3
-      - name: Remove modules outside the proof term and rebuild
-        working-directory: candidate
-        run: |
-          set -eo pipefail
-          lake -d suite env lean ../Dependencies.lean | tee dependencies.log
-          cp used.log initial.log
-          python3 ../trim.py | tee trim.log
-          git add Tests/Guards/Proofs/Section77{,.lean}
-          git diff --cached --stat | tail -1
-          git diff --cached --binary > Section77.patch
-          git diff --cached --check
-          find suite/.lake/build/lib/lean/Tests/Guards/Proofs/Section77 -type f | while read -r file; do
-            [ -f "Tests/Guards/Proofs/Section77/$(basename "$file" | cut -d. -f1).lean" ] || rm -f "$file"
-          done
-      - uses: actions/cache/restore@v4
-        with:
-          path: candidate/suite/.lake/build/lib/lean/Tests/Guards/Proofs/Section77
-          key: small-f07c8edbca86f1aed2a0ef4ac72e7dc1729258ba
-          restore-keys: small-
-      - name: Compile reduced sources
-        working-directory: candidate
-        run: |
-          set -eo pipefail
-          lake -d suite build +Tests.Guards.Proofs.Section77 > compact.log 2>&1 || { grep 'error:' compact.log | sed -E 's/:[0-9]+:[0-9]+:/:/' | sort -u | head -70 | cut -c1-240; exit 1; }
-          tail -5 compact.log
-      - uses: actions/cache/save@v4
-        if: always()
-        continue-on-error: true
-        with:
-          path: candidate/suite/.lake/build/lib/lean/Tests/Guards/Proofs/Section77
-          key: small-${{ github.sha }}
-      - name: Check 97 statements and theorem independently
-        working-directory: candidate
-        run: |
-          set -eo pipefail
-          lake -d suite env lean -DautoImplicit=false -o Audit97.olean Audit97.lean | tee audit.log
-          if grep -E 'sorryAx|declaration uses .sorry.' audit.log build.log compact.log; then exit 1; fi
-          echo '97/97 exact types checked'
-          lake -d suite env lean ../Dependencies.lean | tee dependencies.log
-          lake -d suite env leanchecker --fresh -v Tests.Guards.Proofs.Section77 > fresh.log 2>&1 || { tail -25 fresh.log; exit 1; }
-          tail -4 fresh.log
-          sha256sum Section77.patch
-          git diff --cached --stat | tail -1
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/download-artifact@v4
         with:
           name: proof-closure
-          path: |
-            candidate/Section77.patch
-            candidate/Audit97.lean
-            candidate/*.log
+          run-id: 53037788839
+          github-token: ${{ github.token }}
+          path: payload
+      - name: Stage checked patch on an unused fork ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = metalogiclabs/L4YAML
+          test "$(git rev-parse HEAD)" = 9d4ca281e85038a407854bbd6f3e1aed70671789
+          echo '0e27bb9b092591deaeed16347119dea8b6af2c6e3ba534de8cd5b72a4b72d1eb  payload/Section77.patch' | sha256sum -c -
+          git apply --index payload/Section77.patch
+          git diff --cached --check
+          python3 - <<'PY'
+          import subprocess,re
+          paths=subprocess.check_output(['git','diff','--cached','--name-status']).decode().splitlines()
+          assert len(paths)==420 and all(re.fullmatch(r'A\tTests/Guards/Proofs/Section77(?:/\w+)?\.lean',p) for p in paths)
+          PY
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'proof(§7.7): derive parse_iff_grammar for every input'
+          git rev-parse HEAD
+          git diff --stat HEAD^ HEAD | tail -1
+          gh auth setup-git
+          git push https://github.com/metalogiclabs/L4YAML.git HEAD:refs/heads/proof/section77-97-9d4ca281
