@@ -18,81 +18,15 @@ jobs:
           curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           git submodule status
-      - run: |
-          cp FixtureAudit.lean Invariants.lean Independent.lean oracle.py ReleaseAudit.lean Readers.lean Contract.lean /tmp/
-          git checkout --detach cdd23172bb8dc9d17e04c619ec506e5a86651505
-          git config user.name audit
-          git config user.email audit@example.invalid
       - uses: actions/cache/restore@v4
         with:
           path: |
             .lake
             suite/.lake
-          key: combined-9d4ca281-a
-          restore-keys: |
-            audited-all-9d4ca281
-      - name: Compose candidate
-        run: |
-          git merge --no-ff --no-commit a9026991e95703219b44d7922085c61e54135e68 || test "$(git diff --name-only --diff-filter=U | wc -l)" = 4
-          cd Tests/Guards/Proofs
-          git checkout --ours DeadDeclarationCensus.lean DropDependents.lean FreeSurfaceCensus.lean ParkBill.lean
-          sed -i '/^def expectedClosure/i -- #302 adds Spec.CoreSchema and Proofs.Schema.CoreRecognizerBridge.' DropDependents.lean FreeSurfaceCensus.lean ParkBill.lean
-          sed -i 's/^def expectedClosure : Nat := 313 /def expectedClosure : Nat := 315 /' DropDependents.lean
-          sed -i 's/^def expectedClosure : Nat := 314 /def expectedClosure : Nat := 316 /' ParkBill.lean
-          sed -i 's/modulesSeen=308"/modulesSeen=310"/' FreeSurfaceCensus.lean
-          git add DeadDeclarationCensus.lean DropDependents.lean FreeSurfaceCensus.lean ParkBill.lean
-          cd ../../..
-          git diff --cached --check
-          git commit -qm "Reconcile schema"
-          git merge --no-edit ca3134c6a4f5bf9c4dea374a857f5d0cc9ca0b7e
-          git cherry-pick f59bd41ef44a213588e9b902b30dcda034176b25 22852b179c4b0ef8f0b47a3201333c9d3a0dac75
-          git checkout 83604332b5d427a6b5956e6640eb6265415c8f99 -- Tests/Guards/Proofs/Section77 Tests/Guards/Proofs/Section77.lean
-          git checkout c11ca0773fa8f5fe12e1610922e31379e676b181 -- L4YAML/Proofs/Output/EventPipelineAgreement.lean
-          git diff --check --cached
-          git write-tree
-          git diff --stat cdd23172bb8dc9d17e04c619ec506e5a86651505 | tail -3
-          lake build +L4YAML.Output.JsonIx +L4YAML.Output.EventsIx +L4YAML.Config.Limits +L4YAML.Proofs.Parser.ParserScannableBase +L4YAML.Proofs.Output.EventPipelineAgreement > fast.log 2>&1 || { grep -A8 -m10 'error:' fast.log | cut -c1-225; exit 1; }
-          lake env lean --run /tmp/ReleaseAudit.lean
-      - name: Independent release panel
-        run: |
-          set -eo pipefail
-          cp /tmp/{Independent.lean,oracle.py} .
-          chmod +x oracle.py
-          curl -fsSL --retry 3 -o repair.py https://raw.githubusercontent.com/metalogiclabs/mathgraph/9a8b7079ee071e7d7afb277c3b7ff634c1ae0ad8/mathgraph_check/repair.py
-          curl -fsSL --retry 3 -o casebook.py https://raw.githubusercontent.com/metalogiclabs/mathgraph/18134a45d2fcf63247898426ff1e63e6695d30e5/mathgraph_check/casebook.py
-          python3 -m pip install PyYAML==6.0.2
-          python3 oracle.py candidate
-          lake env lean /tmp/Invariants.lean
-          lake -d suite build +Tests.SuiteRunner.Meta >meta.log 2>&1 || { tail -18 meta.log; exit 1; }
-          sudo apt-get update -qq
-          sudo apt-get install -y libyaml-pp-perl
-          (cd yaml-test-suite && mkdir -p data && perl bin/suite-to-data.pl src/*.yaml)
-          find yaml-test-suite/data -type f -name in.yaml -printf '%h\n' | sort > fixtures
-          lake -d suite env lean --run /tmp/Readers.lean --suite yaml-test-suite | tee audit.log
-          grep -F 'OFFICIAL 402/402 mismatch=0 semantic=0' audit.log
-          grep -E 'SWEEP 111151 .*semantic=0$' audit.log
-          lake -d suite env lean --run /tmp/FixtureAudit.lean
-          lake -d suite env lean --run Tests/SuiteRunner/EventScore.lean --gate
-          lake -d suite env lean --run Tests/SuiteRunner/EventScore.lean --gate --indexed
-          git diff --binary cdd23172bb8dc9d17e04c619ec506e5a86651505 > /tmp/runtime-and-proof-review.patch
-      - uses: actions/upload-artifact@v4
-        with:
-          name: directed-replay
-          path: |
-            audit.log
-            data.json
-            /tmp/runtime-and-proof-review.patch
-      - name: Recheck unconditional acceptance theorem
-        run: |
-          lake -d suite build +Tests.Guards.Proofs.Section77 >proof.log 2>&1 || { grep -A6 -m12 'error:' proof.log | cut -c1-175; exit 1; }
-          tail -3 proof.log
-          lake -d suite env lean /tmp/Contract.lean >contract.log 2>&1 || { tail -16 contract.log; exit 1; }
-          if grep -E 'sorryAx|uses .sorry.' contract.log; then exit 1; fi
-          lake -d suite env leanchecker --fresh Tests.Guards.Proofs.Section77
-      - uses: actions/cache/save@v4
-        if: always()
-        with:
-          path: |
-            .lake
-            suite/.lake
-          key: release-proof-cdd23172
+          key: rc-indexed-9d4ca281-a
+      - run: |
+          cp ReadPins.lean /tmp/
+          git checkout --detach f59bd41ef44a213588e9b902b30dcda034176b25
+          lake build +L4YAML.Output.EventsIx > measure.log 2>&1 || { tail -12 measure.log; exit 1; }
+          lake env lean /tmp/ReadPins.lean
+          git diff --stat 9d4ca281e85038a407854bbd6f3e1aed70671789
