@@ -1,0 +1,70 @@
+name: Section 7.7 clean suite
+on:
+  push:
+    branches: ['qualify/section77-suite-cdd23172']
+permissions:
+  contents: write
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+          submodules: recursive
+      - name: Rebase proof only
+        run: |
+          set -euxo pipefail
+          git fetch origin 83604332b5d427a6b5956e6640eb6265415c8f99
+          git switch --detach cdd23172bb8dc9d17e04c619ec506e5a86651505
+          git restore --source=83604332b5d427a6b5956e6640eb6265415c8f99 --staged --worktree -- Tests/Guards/Proofs/Section77{,.lean}
+          git diff --cached --shortstat
+          test "$(git diff --cached --name-only --diff-filter=A | wc -l)" = 420
+          cat >> suite/lakefile.lean <<'EOF'
+
+          -- Compile the §7.7 capstone and all supporting proof modules.
+          @[default_target]
+          lean_lib «Tests.Guards.Proofs.Section77» where
+            roots := #[`Tests.Guards.Proofs.Section77]
+            globs := #[.andSubmodules `Tests.Guards.Proofs.Section77]
+            allowNonModules := true
+          EOF
+          git add suite/lakefile.lean
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Prove §7.7 parse_iff_grammar via the existing 97 leaves and build it in the suite'
+          git diff --exit-code HEAD^ HEAD -- . ':!Tests/Guards/Proofs/Section77*' ':!suite/lakefile.lean'
+          git diff --exit-code 83604332b5d427a6b5956e6640eb6265415c8f99 HEAD -- Tests/Guards/Proofs/Section77{,.lean}
+          git push origin HEAD:refs/heads/proof/section77-suite-cdd23172
+          git rev-parse HEAD
+      - name: Clean default build
+        run: |
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean --version
+          df -h .
+          lake -d suite build > /tmp/build.log 2>&1 || { grep -E '^error:|^✖' /tmp/build.log | head -80; tail -20 /tmp/build.log; exit 1; }
+          tail -4 /tmp/build.log
+          find suite/.lake/build -name '*.olean' | grep '/Section77[./]' | wc -l
+          test "$(find suite/.lake/build -name '*.olean' | grep -c '/Section77[./]')" = 420
+      - name: Check the precise type and axiom closure
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          cat >/tmp/Check.lean <<'EOF'
+          import Tests.Guards.Proofs.Section77
+          open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.IffGapCensus
+          open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
+          example (input : String) :
+              (∃ docs, parseYaml input = .ok docs) ↔ ExactSurfaceLanguage input ∧ TraceWellFormed input :=
+            L4YAML.Tests.Guards.Section77.parse_iff_grammar input
+          #print axioms L4YAML.Tests.Guards.Section77.parse_iff_grammar
+          EOF
+          lake -d suite env lean /tmp/Check.lean | tee /tmp/axioms
+          python3 - <<'PY'
+          import re
+          s=open('/tmp/axioms').read()
+          a=re.search(r'depends on axioms:\s*\[([^]]*)\]',s).group(1)
+          others=[x.strip() for x in a.split(',') if x.strip() not in ('propext','Classical.choice','Quot.sound')]
+          print('Check each computational dependency',others)
+          assert all('native_decide' in x for x in others)
+          PY
+          git status --short
