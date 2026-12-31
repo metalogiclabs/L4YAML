@@ -1,0 +1,89 @@
+name: Qualify shape 27 30 36 on latest census head
+on:
+  push:
+    branches: [proof/parser-shape-27-30-36-currenthead]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          set -euo pipefail
+          curl --retry 5 -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build census and independently type-check the three remaining leaves
+        run: |
+          set -euo pipefail
+          lake -d suite build +Tests.Guards.Proofs.IffGapCensus > build.log 2>&1 || { grep -m 30 -A4 'error:' build.log; exit 1; }
+          cat > Witness.lean <<'LEAN'
+          import Tests.Guards.Proofs.IffGapCensus
+          open L4YAML.Tests.Guards.IffGapCensus
+          theorem parser27 : ShapeAt 27 := L4YAML.Tests.Guards.UniversalShape27.shape27
+          theorem parser30 : ShapeAt 30 := L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_30
+          theorem parser36 : ShapeAt 36 := L4YAML.Tests.Guards.CompleteParserCensus.shapeAt_36
+          #print axioms parser27
+          #print axioms parser30
+          #print axioms parser36
+          #eval expectedLeaves
+          LEAN
+          lake -d suite env lean -o Witness.olean Witness.lean | tee audit.log
+          if grep -E 'sorryAx|declaration uses .sorry.' build.log audit.log; then exit 1; fi
+          grep -F 'leaves=97 paid=62 open=35 refuted=0 scans=13/47 shape=49/49 trace=0/1' audit.log
+      - name: Fresh kernel and complete guards
+        run: |
+          set -euo pipefail
+          lake -d suite env leanchecker --fresh -v Tests.Guards.Proofs.ParserShape.CompleteParserCensus > kernel.log 2>&1
+          lake -d suite build Tests.Guards > guards.log 2>&1 || { grep -m 30 -A4 'error:' guards.log; exit 1; }
+          lake run census-dashboard -- --diff 184f2cc3ac83167272c3f10af49c9c6d0271c11e > dashboard.log
+          grep -E 'directed|toward|paid=62|open=35' dashboard.log || true
+      - name: Check composition with #901 without changing the proof branch
+        run: |
+          set -euo pipefail
+          git fetch --no-tags https://github.com/metalogiclabs/L4YAML.git 28581367049a1985b4e875fe19f60df607611a32
+          git diff 28581367049a1985b4e875fe19f60df607611a32^ 28581367049a1985b4e875fe19f60df607611a32 -- Tests/Guards/Proofs/TraceKeyCompletion.lean Tests/Guards/Proofs/TraceKeyGeometry.lean Tests/Guards/Proofs/TraceKeyOrigins.lean Tests/Guards/Proofs/TracePropertyFrames.lean > /tmp/pr901.patch
+          git apply --check /tmp/pr901.patch
+          git apply /tmp/pr901.patch
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("Tests/Guards/Proofs/IffGapCensus.lean")
+          s = p.read_text()
+          s = s.replace("import Lean\n", "import Lean\nimport Tests.Guards.Proofs.TraceKeyCompletion\n", 1)
+          marker = "/-- The number of constructors of `ScanError`; the guard below reads it off the environment. -/"
+          lemma = """ /-- A successful scan has a trace witness, including the case of an indicator behind properties. -/
+          lemma traceAll : TraceAll :=
+            fun input _ _ _ => L4YAML.Tests.Guards.KeyContentComplete.trace_witnesses input
+
+          """
+          s = s.replace(marker, lemma + marker, 1)
+          s = s.replace('leaves=97 paid=62 open=35 refuted=0 scans=13/47 shape=49/49 trace=0/1',
+                        'leaves=97 paid=63 open=34 refuted=0 scans=13/47 shape=49/49 trace=1/1', 1)
+          p.write_text(s)
+          q = Path("Tests/Guards/Proofs/QuoteSitesPrice.lean")
+          s = q.read_text().replace("payers=62 reaching a target=0 #[]", "payers=63 reaching a target=0 #[]", 1)
+          q.write_text(s)
+          PY
+          lake -d suite build +Tests.Guards.Proofs.IffGapCensus +Tests.Guards.Proofs.ExplicitRoutePrice +Tests.Guards.Proofs.QuoteSitesPrice > composition.log 2>&1 || { grep -m 30 -A4 'error:' composition.log; exit 1; }
+          if grep -E 'sorryAx|declaration uses .sorry.' composition.log; then exit 1; fi
+          tail -10 composition.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parser-three-${{ matrix.os }}-latest-census
+          path: |
+            build.log
+            audit.log
+            kernel.log
+            guards.log
+            dashboard.log
+            composition.log
