@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 import json,itertools as it,subprocess,sys,yaml
 from pathlib import Path
 from repair import Repair
@@ -43,6 +44,7 @@ total=0
 for kind in sorted(set(family)):
     focus={k:v for k,v in cases.items() if family[int(k)]==kind}
     res=observe(Path.cwd(),Path.cwd()/'oracle.py',kind,focus,25)
+    assert 'passed' in res,res
     print('AUDIT',sys.argv[1],kind,res['passed'],len(focus),list(res['failures'].values())[:1])
     total+=len(res['failures'])
     # How much information is missing from the observed pair of JSON outputs?
