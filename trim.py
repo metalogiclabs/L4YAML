@@ -32,7 +32,7 @@ def prune(m,s):
         if start is not None and l=='end':
             group=range(start,i+1)
             names=re.findall(r'(?m)^(?:lemma|theorem|def) (\w+)', '\n'.join(lines[start:i]))
-            if names and not any('L4YAML.Tests.Guards.'+m+'.'+n in live for n in names):
+            if names and not any(l.split('\t')[0]==base+m and l.split('\t')[1].split('.')[-1] in names for l in Path('used.log').read_text().splitlines()):
                 kill.update(group)
             else:
                 kill.difference_update(group)
@@ -43,7 +43,7 @@ def prune(m,s):
         refs=set(re.findall(r"[\w']+",'\n'.join(l for i,l in enumerate(lines) if i not in kill)))
         for n,a,b in unused.get(m,[]):
             name=n.split('.')[-1]
-            if a in kill and ((name in refs and m!='GrammarSpanColonAccept') or name in ('blockColon','oneDash','oneOutside','oneQuestionBlock','oneSep','oneProp','empty','seq','bcast','sepProps','propsSep') or (name.startswith('safe') and 'safe_boundary' in s)):
+            if a in kill and ((name in refs and m not in ('GrammarSpanColonAccept','GrammarLicensedStreamRun')) or name in ('blockColon','oneDash','oneOutside','oneQuestionBlock','oneSep','oneProp','empty','seq','bcast','sepProps','propsSep') or (name.startswith('safe') and 'safe_boundary' in s)):
                 kill.difference_update(range(a,b))
                 if a and lines[a-1].endswith(' in'): kill.discard(a-1)
         if len(kill)==before: break
@@ -72,6 +72,8 @@ for p in [*d.glob('*.lean'),d.with_suffix('.lean')]:
     s=s.replace('open L4YAML.Tests.Guards.GrammarAlignedEntryPhase (PhaseCut)','open L4YAML.Tests.Guards.GrammarAlignedEntryPhase')
     s=s.replace('SourceColonFollower colon_fragment adOf','SourceColonFollower adOf')
     s=s.replace('open L4YAML.Tests.Guards.GrammarSpanColonAccept (fresh_flow_flags)','')
+    if p.stem=='GrammarLicensedStreamRun':
+        s=re.sub(r'(?ms)^inductive StreamCursor .*?(?=^(?:lemma |theorem |end |/--))','',s)
     p.write_text(s)
 
 for p in d.glob('*.lean'):
