@@ -8,10 +8,14 @@ lemma flow_no_reset {s : String} (st : ScannerStateIx s) (h : st.inFlow = true) 
   constructor
   · unfold ScannerStateIx.skipToContentS
     dsimp only
-    split <;> simp [h]
+    split
+    · simp [h]
+    · rfl
   · unfold ScannerStateIx.skipToContentSWithComments
     dsimp only
-    split <;> simp [h]
+    split
+    · simp [h]
+    · rfl
 
 def result {ε α : Type} : Except ε α → Option α
   | .ok a => some a
@@ -28,6 +32,9 @@ lemma defaultAnchor : (parseYamlSafe "{&a\nK: }").isOk = true ∧
 #eval ["{&a\nK: }", "{!a\nK: }", "{!!str\nK: }", "{!\nK: }", "{a: {!\nK: }}", "[{},{!\nK: }]", "{! K: }", "{!\nK}", "{!\n}", "[!\nK]"].map fun s =>
   (s,match parseYamlSafe s with | .ok _ => "ok" | .error e => toString e)
 
+
+lemma safeRegression : (["{&a\nK: }", "{!!str\nK: }", "{&a # note\nK: }", "{a: {&a\nK: }}"].all fun s =>
+    (parseYamlSafe s).isOk && result (parseYaml s) == result (parseYamlSafe s)) = true := by native_decide
 
 lemma nested : result (streamToJson "[&a [&a []], *a]") = some "[[[]],[]]" ∧
     result (streamToJsonIx "[&a [&a []], *a]") = some "[[[]],[]]" := by native_decide
