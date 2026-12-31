@@ -33,4 +33,4 @@ jobs:
           lake env lean -o Erase.olean Erase.lean
           chmod +x counts.py
           python3 counts.py
-          LEAN_PATH="$PWD:$(lake env printenv LEAN_PATH)" lean -o Preserve.olean Preserve.lean
+          LEAN_PATH="$(lake env printenv LEAN_PATH):$PWD" lean -o Preserve.olean Preserve.lean
