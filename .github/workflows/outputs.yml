@@ -32,5 +32,12 @@ jobs:
           find yaml-test-suite/data -type f -name in.yaml | wc -l
           grep -hE '^  (skip|yaml): ' yaml-test-suite/src/*.yaml | sort | uniq -c | head -23 || true
           lake -d suite env lean --run FixtureAudit.lean
-          lake -d suite env lean --run Score.lean --suite yaml-test-suite
-          lake -d suite env lean --run Score.lean --suite yaml-test-suite --indexed
+          lake -d suite env lean --run Score.lean --gate --suite yaml-test-suite
+          lake -d suite env lean --run Score.lean --gate --suite yaml-test-suite --indexed
+          cp -r yaml-test-suite/src /tmp/fixtures-negative
+          mkdir -p /tmp/mutation
+          mv /tmp/fixtures-negative /tmp/mutation/src
+          sed -i 's/Not indented/WRONG/2' /tmp/mutation/src/6HB6.yaml
+          sed -i 's/=VAL :Not indented/=VAL :WRONG/' /tmp/mutation/src/6HB6.yaml
+          if lake -d suite env lean --run Score.lean --gate --suite /tmp/mutation > negative.log 2>&1; then exit 1; fi
+          grep 'Event difference: 6HB6' negative.log

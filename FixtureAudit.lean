@@ -59,7 +59,7 @@ def main : IO Unit := do
     let cs := parseTestFile id content
     for tc in cs do
       count := count + 1
-      let dir := "yaml-test-suite/data/" ++ id ++ (if cs.size == 1 then "" else "/" ++ (if tc.variant < 10 then "0" else "") ++ toString tc.variant)
+      let dir := "yaml-test-suite/data/" ++ id ++ (if cs.size == 1 then "" else "/" ++ (if cs.size > 10 then "0" else "") ++ (if tc.variant < 10 then "0" else "") ++ toString tc.variant)
       if !(← System.FilePath.pathExists (dir ++ "/in.yaml")) then
         IO.println s!"AUDIT missing {dir}"
         diffs := diffs + 1
@@ -73,4 +73,5 @@ def main : IO Unit := do
         if diffs < 20 then IO.println s!"AUDIT mismatch {dir} tree={wrong} fail={fail != tc.expectFail} {repr inp} vs {repr yaml}"
         diffs := diffs + 1
   IO.println s!"AUDIT fixtures={count} mismatches={diffs}"
+  unless count == 402 && diffs == 0 do throw (IO.userError "fixture mismatch")
 end Blanket
