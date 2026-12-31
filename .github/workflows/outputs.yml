@@ -25,8 +25,23 @@ jobs:
             suite/.lake
           key: rc-indexed-9d4ca281-a
       - run: |
-          cp ReadPins.lean /tmp/
-          git checkout --detach f59bd41ef44a213588e9b902b30dcda034176b25
-          lake build +L4YAML.Output.EventsIx > measure.log 2>&1 || { tail -12 measure.log; exit 1; }
-          lake env lean /tmp/ReadPins.lean
-          git diff --stat 9d4ca281e85038a407854bbd6f3e1aed70671789
+          cp ReleaseAudit.lean /tmp/
+          git checkout --detach 9aaf844b7b6bc23c35a7d0b1d0b18795eba9d8ea
+          git diff --check cdd23172bb8dc9d17e04c619ec506e5a86651505
+          git diff --stat cdd23172bb8dc9d17e04c619ec506e5a86651505
+          lake -d suite build L4YAML/L4YAML +Tests.Guards +Tests.AdversarialInstantiation +Tests.Reflections +Tests.LimitTests > proof.log 2>&1 || { grep -A8 -m15 'error:' proof.log | cut -c1-200; tail -4 proof.log; exit 1; }
+          tail -4 proof.log
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            .lake
+            suite/.lake
+          key: rc-indexed-cdd23172
+      - run: |
+          set -eo pipefail
+          lake -d suite env lean --run Tests/LimitTests/Runner.lean > limits.log 2>&1 || { tail -15 limits.log; exit 1; }
+          tail -9 limits.log
+          lake env lean --run /tmp/ReleaseAudit.lean | tee report.log
+          grep -F 'AUDIT probes 3456 diffs 0' report.log
+          lake run dead-census -- --check > census.log 2>&1 || { tail -18 census.log; exit 1; }
