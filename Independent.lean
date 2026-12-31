@@ -13,6 +13,7 @@ def main (args : List String) : IO Unit := do
     let s ← IO.FS.readFile path
     let a := out (parseYaml s)
     let b := out (parseYamlSafe s)
-    let result := (out (streamToJson s),out (streamToJsonIx s),
-      (out (streamToEvents s) == out (streamToEventsIx s)),a.isSome,b.isSome,a == b)
-    IO.println ("OBS " ++ (Lean.toJson result).compress)
+    let result := Lean.Json.arr #[Lean.toJson (out (streamToJson s)), Lean.toJson (out (streamToJsonIx s)),
+      Lean.toJson (out (streamToEvents s) == out (streamToEventsIx s)),
+      Lean.toJson a.isSome, Lean.toJson b.isSome, Lean.toJson (a == b)]
+    IO.println ("OBS " ++ result.compress)

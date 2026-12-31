@@ -19,7 +19,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           git submodule status
       - run: |
-          cp Independent.lean oracle.py ReleaseAudit.lean /tmp/
+          cp Invariants.lean Independent.lean oracle.py ReleaseAudit.lean /tmp/
           git checkout --detach 9d4ca281e85038a407854bbd6f3e1aed70671789
           git config user.name audit
           git config user.email audit@example.invalid
@@ -41,3 +41,4 @@ jobs:
             python3 oracle.py "$scope"
           done
           lake env lean --run /tmp/ReleaseAudit.lean
+          lake env lean /tmp/Invariants.lean
