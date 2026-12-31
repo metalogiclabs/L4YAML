@@ -42,7 +42,7 @@ def prune(m,s):
         refs=set(re.findall(r"[\w']+",'\n'.join(l for i,l in enumerate(lines) if i not in kill)))
         for n,a,b in unused.get(m,[]):
             name=n.split('.')[-1]
-            if a in kill and (name in refs or name in ('oneSep','oneProp','empty','seq','bcast','sepProps','propsSep') or (name.startswith('safe') and 'safe_boundary' in s)):
+            if a in kill and ((name in refs and m!='GrammarSpanColonAccept') or name in ('blockColon','oneDash','oneOutside','oneQuestionBlock','oneSep','oneProp','empty','seq','bcast','sepProps','propsSep') or (name.startswith('safe') and 'safe_boundary' in s)):
                 kill.difference_update(range(a,b))
                 if a and lines[a-1].endswith(' in'): kill.discard(a-1)
         if len(kill)==before: break

@@ -270,7 +270,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: candidate/suite/.lake/build/lib/lean/Tests/Guards/Proofs/Section77
-          key: small-4b0f3e31424588c0a91bb726867d547244b17e84
+          key: small-dcc1a85cce366bd8ceab8b806856142a03219937
           restore-keys: small-
       - name: Compile reduced sources
         working-directory: candidate
