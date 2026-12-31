@@ -79,3 +79,8 @@ for p in d.glob('*.lean'):
         names=[n for n in a[2].split() if a[1]+'.'+n not in removed]
         return 'open '+a[1]+' ('+' '.join(names)+')' if names else ''
     p.write_text(re.sub(r'(?m)^open (L4YAML\.Tests\.Guards\.\w+) \(([\w \x27]+)\)$',select,p.read_text()))
+
+    def clean(a):
+        items=[n for n in a[1].split() if n.removeprefix('L4YAML.Tests.Guards.') not in drop]
+        return 'open '+' '.join(items) if items and items!=['in'] else ''
+    p.write_text(re.sub(r'(?m)^open ([\w. ]+)$',clean,p.read_text()))
