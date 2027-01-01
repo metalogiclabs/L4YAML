@@ -2216,4 +2216,46 @@ theorem directiveHead (h : Same s x) (hx : Legal x) :
   exact ⟨c.1,white c.2.1 c.2.2⟩
 #print axioms directiveHead
 
+theorem versionFields (h : Same s x) (hx : Legal x) (limit : Nat) (hl : limit = i.utf8ByteSize) :
+    let a := collectVersionMajorLoop s "" (limit - s.offset)
+    let b := collectVersionMajorLoopIx x "" (i.utf8ByteSize - x.pos.offset)
+    let u := a.2
+    let v := b.2
+    let p := collectVersionMinorLoop u "" (limit - u.offset)
+    let q := collectVersionMinorLoopIx v "" (i.utf8ByteSize - v.pos.offset)
+    a.1 = b.1 ∧ Same u v ∧ p.1 = q.1 ∧ p.2.col = q.2.pos.col ∧
+      Same (L4YAML.Scanner.skipWhitespace p.2) (L4YAML.Scanner.Indexed.skipWhitespace q.2) ∧
+      Legal (L4YAML.Scanner.Indexed.skipWhitespace q.2) := by
+  subst limit
+  rw [h.off]
+  have first := sameVersionMajor h hx "" (i.utf8ByteSize - x.pos.offset)
+  have middle := first.2
+  refine ⟨first.1,middle.1,?_⟩
+  try dsimp only
+  rw [middle.1.off]
+  have last := sameVersionMinor middle.1 middle.2 "" (i.utf8ByteSize - (collectVersionMajorLoopIx x "" (i.utf8ByteSize - x.pos.offset)).2.pos.offset)
+  exact ⟨last.1,last.2.1.col,white last.2.1 last.2.2⟩
+#print axioms versionFields
+
+theorem tagFields (h : Same s x) (hx : Legal x) (limit : Nat) (hl : limit = i.utf8ByteSize) :
+    let a := collectTagHandleDirectiveLoop s "" (limit - s.offset)
+    let b := collectTagHandleDirectiveLoopIx x "" (i.utf8ByteSize - x.pos.offset)
+    let u := L4YAML.Scanner.skipWhitespace a.2
+    let v := L4YAML.Scanner.Indexed.skipWhitespace b.2
+    let p := collectTagPrefixLoop u "" (limit - u.offset)
+    let q := collectTagPrefixLoopIx v "" (i.utf8ByteSize - v.pos.offset)
+    a.1 = b.1 ∧ Same u v ∧ p.1 = q.1 ∧ p.2.col = q.2.pos.col ∧
+      Same (L4YAML.Scanner.skipWhitespace p.2) (L4YAML.Scanner.Indexed.skipWhitespace q.2) ∧
+      Legal (L4YAML.Scanner.Indexed.skipWhitespace q.2) := by
+  subst limit
+  rw [h.off]
+  have first := sameTagHandleDirective h hx "" (i.utf8ByteSize - x.pos.offset)
+  have middle := white first.2.1 first.2.2
+  refine ⟨first.1,middle.1,?_⟩
+  try dsimp only
+  rw [middle.1.off]
+  have last := sameTagPrefix middle.1 middle.2 "" (i.utf8ByteSize - (L4YAML.Scanner.Indexed.skipWhitespace (collectTagHandleDirectiveLoopIx x "" (i.utf8ByteSize - x.pos.offset)).2).pos.offset)
+  exact ⟨last.1,last.2.1.col,white last.2.1 last.2.2⟩
+#print axioms tagFields
+
 end CursorBridge
