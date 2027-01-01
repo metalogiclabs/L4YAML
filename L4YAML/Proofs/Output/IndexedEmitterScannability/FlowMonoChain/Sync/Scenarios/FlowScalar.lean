@@ -328,6 +328,11 @@ lemma scanNextTokenIx_flow_scanDoubleQuoted (s : ScannerStateIx input)
       rw [h_dq] at heq
       injection heq with heq'
       subst heq'
+      have hn : (s_ad.flowLevel == 0) = false := by
+        have ht := h_ad_flow_true
+        simp [ScannerStateIx.inFlow] at ht
+        exact beq_eq_false_iff_ne.mpr (by omega)
+      simp only [validateTrailingContentIx, hn, Bool.false_eq_true, ↓reduceIte]
       rfl
     · rename_i heq; rw [h_dq] at heq; exact absurd heq (by simp)
   have h_snt : scanNextTokenIx s = .ok (some s') :=

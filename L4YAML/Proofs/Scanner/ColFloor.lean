@@ -2286,7 +2286,7 @@ lemma scanAnchorOrAlias_property_last {s s' : ScannerState}
   · have hs' := Except.ok.inj hok
     subst hs'
     apply L4YAML.Proofs.PropsRunLineCoupling.lastTokenIsNodePropertyOnLine_of_last
-      (t := { pos := s.currentPos, val := YamlToken.anchor name })
+      (t := { pos := s.currentPos, val := YamlToken.anchor name, endPos := _ })
     · exact L4YAML.Proofs.PropsRunLineCoupling.lastRealToken_push (by simp)
     · rfl
     · rfl
@@ -2311,7 +2311,7 @@ lemma scanTag_property_last {s s' : ScannerState} (hok : scanTag s = .ok s') :
         have hs' := Except.ok.inj hok
         subst hs'
         apply L4YAML.Proofs.PropsRunLineCoupling.lastTokenIsNodePropertyOnLine_of_last
-          (t := { pos := s.currentPos, val := YamlToken.tag "" uri })
+          (t := { pos := s.currentPos, val := YamlToken.tag "" uri, endPos := _ })
         · exact L4YAML.Proofs.PropsRunLineCoupling.lastRealToken_push (by simp)
         · rfl
         · rfl
@@ -2325,7 +2325,7 @@ lemma scanTag_property_last {s s' : ScannerState} (hok : scanTag s = .ok s') :
     obtain ⟨suffix, su⟩ := r
     dsimp only
     apply L4YAML.Proofs.PropsRunLineCoupling.lastTokenIsNodePropertyOnLine_of_last
-      (t := { pos := s.currentPos, val := YamlToken.tag "!!" suffix })
+      (t := { pos := s.currentPos, val := YamlToken.tag "!!" suffix, endPos := _ })
     · exact L4YAML.Proofs.PropsRunLineCoupling.lastRealToken_push (by simp)
     · rfl
     · rfl
@@ -2342,7 +2342,7 @@ lemma scanTag_property_last {s s' : ScannerState} (hok : scanTag s = .ok s') :
       obtain ⟨suffix, su⟩ := r2
       dsimp only
       apply L4YAML.Proofs.PropsRunLineCoupling.lastTokenIsNodePropertyOnLine_of_last
-        (t := { pos := s.currentPos, val := YamlToken.tag _ suffix })
+        (t := { pos := s.currentPos, val := YamlToken.tag _ suffix, endPos := _ })
       · exact L4YAML.Proofs.PropsRunLineCoupling.lastRealToken_push (by simp)
       · rfl
       · rfl)

@@ -98,19 +98,19 @@ below. -/
 example {s s' : ScannerState} {c : Char}
     (hok : scanNextToken_dispatchContent s c = .ok s') :
     ∃ t : YamlToken, (t.isNodeBody = true ∨ t.isNodeProperty = true) ∧
-      s'.tokens = s.tokens.push { pos := s.currentPos, val := t } :=
+      s'.tokens = s.tokens.push { pos := s.currentPos, val := t, endPos := s'.currentPos } :=
   dispatchContent_tokens_push_node hok
 
 example {s s' : ScannerState}
     (hok : scanNextToken_dispatchContent s '&' = .ok s') :
     ∃ t : YamlToken, t.isNodeProperty = true ∧
-      s'.tokens = s.tokens.push { pos := s.currentPos, val := t } :=
+      s'.tokens = s.tokens.push { pos := s.currentPos, val := t, endPos := s'.currentPos } :=
   dispatchContent_tokens_push_prop hok (Or.inl rfl)
 
 example {s s' : ScannerState}
     (hok : scanNextToken_dispatchContent s '!' = .ok s') :
     ∃ t : YamlToken, t.isNodeProperty = true ∧
-      s'.tokens = s.tokens.push { pos := s.currentPos, val := t } :=
+      s'.tokens = s.tokens.push { pos := s.currentPos, val := t, endPos := s'.currentPos } :=
   dispatchContent_tokens_push_prop hok (Or.inr rfl)
 
 -- …and the run it starts is a run of ONE, with the array's own last real slot

@@ -55474,7 +55474,7 @@ example : read near = [("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", fa
     ("s35", "s35", false), ("ok", "ok", false)] := by
   native_decide
 example : read bad = [("s1", "s1", false), ("s34", "s34", false), ("ok", "ok", false), ("ok", "ok", false), ("s33",
-    "s33", false), ("s1", "s1", false), ("s41", "s34", false), ("s34", "s34", false), ("s34", "s34", false), ("s35",
+    "s33", false), ("s1", "s1", false), ("s41", "s41", false), ("s34", "s34", false), ("s34", "s34", false), ("s35",
     "s35", false)] := by
   native_decide
 /-- In a flow mapping, `?`, a JSON-like key, a line break, then `:` directly at its value: the indexed scanner
@@ -55529,7 +55529,7 @@ def around : List String := ["[x, ? \"a\":b]", "{k: v, ? \"a\":b}", "[? \"a\":b,
 /-- before: 34 on both for the first 26, the last accepted.  After: accepted, but for the three non-members
 (`[? "a":b: c]`, `[? "a": "b":c]`, `[? "a"::]`: still 34) and `[? "a":*x]` (a surface member whose alias is
 undefined: 41, as `["a":*x]`). -/
-example : around.map (fun i => (verdict i, verdictIx i)) = [("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s34", "s34"), ("s34", "s34"), ("s41", "p41"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s34", "s34"), ("ok", "ok")] := by
+example : around.map (fun i => (verdict i, verdictIx i)) = [("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s34", "s34"), ("s34", "s34"), ("s41", "s41"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s34", "s34"), ("ok", "ok")] := by
   native_decide
 /-- the neighbours: a plain or alias key, no `?`, a blank behind the `:`, two nodes for a key, block context -/
 def near : List String := ["[? a:b]", "{? a:b}", "[? a :b]", "{? a\n:b}", "[? *x:b]", "[&x a, ? *x:b]", "[? \"a\" b:c]",
@@ -55539,11 +55539,11 @@ def near : List String := ["[? a:b]", "{? a:b}", "[? a :b]", "{? a\n:b}", "[? *x
   "[? [a,\nb]:c]", "? \"a\":b", "? \"a\"\n:b", "? []:a", "- ? \"a\":b", "\"a\":b", "[? |\n a\n:b]"]
 /-- unmoved by the repair, but for the two keys spanning a line break (`[? "a⏎b":c]`, `[? [a,⏎b]:c]`: 34 before,
 accepted after; rows of the class, misfiled here) -/
-example : near.map (fun i => (verdict i, verdictIx i)) = [("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s41", "p41"), ("s41", "p41"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s24", "s24"), ("s36", "s36"), ("s24", "s24"), ("s24", "s24"), ("s24", "s24"), ("s18", "s18")] := by
+example : near.map (fun i => (verdict i, verdictIx i)) = [("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s41", "s41"), ("s41", "s41"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s24", "s24"), ("s36", "s36"), ("s24", "s24"), ("s24", "s24"), ("s24", "s24"), ("s18", "s18")] := by
   native_decide
 /-- the four rows that must stay refused, on both scanners: three non-members (34) and the undefined alias (41) -/
 example : ["[? \"a\":b: c]", "[? \"a\": \"b\":c]", "[? \"a\"::]", "[? \"a\":*x]"].map (fun i => (verdict i, verdictIx i))
-    = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s41", "p41")] := by native_decide
+    = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s41", "s41")] := by native_decide
 namespace Mem
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.SerializationWellFormed
@@ -55858,16 +55858,17 @@ example : comma.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), ("s34
   native_decide
 /-- S2, `scanNextToken_checkFlowAdjacency`: a node start behind a completed flow value with no `,`, `:`, `]` or `}` -/
 def adjacency : List String := ["[\"a\" b]", "[\"a\" \"b\"]", "[a, \"b\" c]", "{\"a\" b}", "{\"a\": \"b\" c}", "[[a] b]", "[[a] [b]]", "[{a: b} c]", "[*x a]", "[&x a, *x b]", "[\"a\"#c]", "[\"a\"\n\"b\"]", "[\"a\"\n:b]", "{\"a\"\n:b}", "{\"a\"\n: b}", "[\"a\"\n: b]", "[\"a\" :b]", "{\"a\" :b}", "[[a]\n:b]", "{[a]\n:b}", "[\"a\" ? b]", "[\"a\" -b]", "[\"a\" &x]", "[\"a\" !t]", "[\"a\" |]", "[\"a\" *x]"]
-example : adjacency.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s41", "s34"), ("s34", "s34"), ("s34", "s1"), ("s34", "s34"), ("s35", "s35"), ("ok", "ok"), ("ok", "ok"), ("s35", "s35"), ("ok", "ok"), ("ok", "ok"), ("s35", "s35"), ("ok", "ok"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34")] := by
+example : adjacency.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s41", "s41"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s35", "s35"), ("ok", "ok"), ("ok", "ok"), ("s35", "s35"), ("ok", "ok"), ("ok", "ok"), ("s35", "s35"), ("ok", "ok"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34")] := by
   native_decide
+-- Flow line breaks preserve the indexed reservation, so the second colon now fails in the scanner too.
 /-- S3, `scanValue` (T833): a `:` whose key starts directly behind a `.value`, and the rows of items 876 and 884 -/
 def secondValue : List String := ["[a: b: c]", "{a: b: c}", "[a: \"b\": c]", "{a: \"b\":c}", "{a: : b}", "[: :]", "[a: &x : b]", "{a: b\n: c}", "[a:\n: b]", "[? a: b: c]", "{? a: b: c}", "[? \"a\":b: c]", "[? \"a\": \"b\":c]", "[? \"a\"::]", "{a: [b]: c}", "[a: [b]:c]", "[\"a\":b]", "{\"a\":b}", "[a #c\n :b]", "{a #c\n :b}"]
-example : secondValue.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "p27"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("ok", "ok"), ("ok", "ok"), ("s34", "s34"), ("s34", "s34")] := by
+example : secondValue.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("ok", "ok"), ("ok", "ok"), ("s34", "s34"), ("s34", "s34")] := by
   native_decide
 /-- The shortest row of each pair of verdicts on which the pipelines differ among the rows the legacy
 scanner refuses with 34, in the sweeps of this item (added after them).  The last pipeline never accepts. -/
 def differ : List String := ["[[]#", "{: a\n:}", "{: []\n:?", "{: a\n:}]", "{: a\n:]", "{: a\n:[", "{: b\n:", "{: a\n:,,}", "{: \"a\"\n:a[}", "{: a\n:}:"]
-example : differ.map (fun i => (verdict i, verdictIx i)) = [("s34", "s1"), ("s34", "p27"), ("s34", "s1"), ("s34", "s16"), ("s34", "s17"), ("s34", "s24"), ("s34", "s33"), ("s34", "s34"), ("s34", "s34"), ("s34", "s35")] := by
+example : differ.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34")] := by
   native_decide
 end P887
 /-! ### Item 890: `%TAG`'s white run and prefix run made maximal in `SLDirective.tag`

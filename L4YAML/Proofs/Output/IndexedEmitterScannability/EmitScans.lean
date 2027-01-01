@@ -1890,6 +1890,18 @@ lemma scanNextTokenIx_emitScalar_init (content : String) :
   have h_sf_cursor : s_final.cursor = cAfter := rfl
   have h_sf_fl : s_final.flowLevel = s_ad.flowLevel := rfl
   have h_sf_dp : s_final.directivesPresent = s_ad.directivesPresent := rfl
+  have h_sf_corr : ScannerSurfCorrIx s_final ⟨[], s_final.cursor.pos.col⟩ := by
+    refine ⟨?_, rfl, ?_, ?_⟩
+    · rw [h_sf_cursor]; exact h_corr_cAfter.chars_from
+    · rw [h_sf_cursor]; exact h_corr_cAfter.input_prefix
+    · intro i hi h0
+      -- s_final.indents = s_ad.indents = s_pp.indents
+      have h_sf_ids : s_final.indents = s_ad.indents := rfl
+      have hi' : i < s_pp.indents.size := h_ad_ids ▸ h_sf_ids ▸ hi
+      have heq : s_final.indents[i]'hi = s_pp.indents[i]'hi' := by simp only [h_sf_ids, h_ad_ids]
+      rw [heq]; exact h_corr_pp.indent_cols_nonneg i hi' h0
+  have h_tail : validateTrailingContentIx {s_ad with cursor := cAfter} = .ok () :=
+    trailing_ok_at_end _ (peek_none_of_empty_surfIx s_final s_final.cursor.pos.col h_sf_corr)
   -- ── Step 11: dispatchContent reduces to s_final (same pattern as FlowScalar §3)
   have h_dc : scanNextTokenIx_dispatchContent s_ad '"' = .ok s_final := by
     unfold scanNextTokenIx_dispatchContent
@@ -1910,7 +1922,8 @@ lemma scanNextTokenIx_emitScalar_init (content : String) :
       rw [h_dq] at heq
       injection heq with heq'
       subst heq'
-      rfl
+      dsimp only
+      rw [h_tail] <;> rfl
     · rename_i heq; rw [h_dq] at heq; exact absurd heq (by simp)
   -- ── Step 12: compose via the pipeline
   have h_snt : scanNextTokenIx s₀ = .ok (some s_final) :=
@@ -1924,16 +1937,6 @@ lemma scanNextTokenIx_emitScalar_init (content : String) :
   -- ── Step 13: extract conclusions
   refine ⟨s_final, h_snt, ?_, ?_, ?_, ?_, ?_⟩
   · -- peek? = none: post-quote surface has empty chars
-    have h_sf_corr : ScannerSurfCorrIx s_final ⟨[], s_final.cursor.pos.col⟩ := by
-      refine ⟨?_, rfl, ?_, ?_⟩
-      · rw [h_sf_cursor]; exact h_corr_cAfter.chars_from
-      · rw [h_sf_cursor]; exact h_corr_cAfter.input_prefix
-      · intro i hi h0
-        -- s_final.indents = s_ad.indents = s_pp.indents
-        have h_sf_ids : s_final.indents = s_ad.indents := rfl
-        have hi' : i < s_pp.indents.size := h_ad_ids ▸ h_sf_ids ▸ hi
-        have heq : s_final.indents[i]'hi = s_pp.indents[i]'hi' := by simp only [h_sf_ids, h_ad_ids]
-        rw [heq]; exact h_corr_pp.indent_cols_nonneg i hi' h0
     exact peek_none_of_empty_surfIx s_final s_final.cursor.pos.col h_sf_corr
   · rw [h_sf_fl]; exact h_ad_fl
   · rw [h_sf_dp]; exact h_ad_dp

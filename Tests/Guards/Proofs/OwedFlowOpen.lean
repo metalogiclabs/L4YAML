@@ -113,7 +113,7 @@ lemma flowExplicitOpen_step {i : String} {s p s' : ScannerState} {c : Char} {a :
     intro c h
     obtain ⟨t, ht, h⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push_node h
     rw [← hp]
-    refine open_append (l := [⟨(adOf p).currentPos, t, (adOf p).currentPos⟩]) (by rw [h, had]; simp) ?_
+    refine open_append (l := [⟨(adOf p).currentPos, t, s'.currentPos⟩]) (by rw [h, had]; simp) ?_
     intro u hu; obtain rfl := List.mem_singleton.1 hu
     cases t <;> simp [YamlToken.isNodeBody, YamlToken.isNodeProperty] at ht <;> rfl
   have closer : ∀ v : YamlToken, (v = .flowSequenceEnd ∨ v = .flowMappingEnd) → ∀ x y,

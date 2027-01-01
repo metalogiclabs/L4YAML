@@ -157,7 +157,7 @@ lemma scanNextTokenIx_flow_close_seq_nested (s : ScannerStateIx input)
     have h1 : (saveSimpleKeyIx s).simpleKeyStack = s.simpleKeyStack :=
       saveSimpleKeyIx_preserves_simpleKeyStack s
     rw [h_s_ad_def]; split <;> exact h1
-  -- Step 6: flow dispatch (no validateFlowClose in indexed pipeline)
+  -- Step 6: flow dispatch
   have h_fl_pos : s_ad.flowLevel > 0 := by rw [h_ad_fl]; omega
   have h_ad_kind : s_ad.flowStack.back? = some true := by
     have h_ad_fs : s_ad.flowStack = s.flowStack := by
@@ -165,7 +165,11 @@ lemma scanNextTokenIx_flow_close_seq_nested (s : ScannerStateIx input)
     rw [h_ad_fs]; exact h_kind
   have h_flow_disp : scanNextTokenIx_dispatchFlowIndicators s_ad ']' =
       .ok (some (scanFlowSequenceEndIx s_ad)) :=
-    dispatchFlowIndicators_close_bracket s_ad h_fl_pos h_ad_kind
+    dispatchFlowIndicators_close_bracket s_ad h_fl_pos h_ad_kind (by
+      have hn : ((scanFlowSequenceEndIx s_ad).flowLevel == 0) = false := by
+        change (s_ad.flowLevel - 1 == 0) = false
+        exact beq_eq_false_iff_ne.mpr (by omega)
+      rw [validateTrailingContentIx, hn]; rfl)
   -- Step 7: compose via scanNextTokenIx_via_flow_dispatch
   have h_snt := scanNextTokenIx_via_flow_dispatch s (saveSimpleKeyIx s) s_ad
     (scanFlowSequenceEndIx s_ad) ']'
@@ -366,7 +370,11 @@ lemma scanNextTokenIx_flow_close_mapping_nested (s : ScannerStateIx input)
     rw [h_ad_fs]; exact h_kind
   have h_flow_disp : scanNextTokenIx_dispatchFlowIndicators s_ad '}' =
       .ok (some (scanFlowMappingEndIx s_ad)) :=
-    dispatchFlowIndicators_close_brace s_ad h_fl_pos h_ad_kind
+    dispatchFlowIndicators_close_brace s_ad h_fl_pos h_ad_kind (by
+      have hn : ((scanFlowMappingEndIx s_ad).flowLevel == 0) = false := by
+        change (s_ad.flowLevel - 1 == 0) = false
+        exact beq_eq_false_iff_ne.mpr (by omega)
+      rw [validateTrailingContentIx, hn]; rfl)
   have h_snt := scanNextTokenIx_via_flow_dispatch s (saveSimpleKeyIx s) s_ad
     (scanFlowMappingEndIx s_ad) '}'
     h_pp h_struct h_s_ad_def (scanNextTokenIx_checkFlowValueIndent_ok_of_inFlow _ _ h_flow) h_flow_disp
