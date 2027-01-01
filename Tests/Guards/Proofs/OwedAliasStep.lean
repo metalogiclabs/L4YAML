@@ -212,7 +212,7 @@ lemma unwind_added (col : Int) (fuel : Nat) : ∀ s : ScannerState, ∃ E : List
 
 /-- The token a step at a `*` pushes is an alias. -/
 lemma alias_token {s s' : ScannerState} (hok : scanNextToken_dispatchContent s '*' = .ok s') :
-    ∃ n, s'.tokens = s.tokens.push ⟨s.currentPos, .alias n, s.currentPos⟩ := by
+    ∃ n, s'.tokens = s.tokens.push ⟨s.currentPos, .alias n, s'.currentPos⟩ := by
   unfold scanNextToken_dispatchContent at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
   split at hok
@@ -231,7 +231,7 @@ lemma alias_token {s s' : ScannerState} (hok : scanNextToken_dispatchContent s '
             · simp at hok
             · have h := Except.ok.inj hok; subst h
               obtain ⟨n, hn⟩ := L4YAML.Proofs.StreamAccum.scanAnchorOrAlias_tokens h_al
-              exact ⟨n, hn⟩
+              exact ⟨n, by simpa only [Bool.false_eq_true, ↓reduceIte] using hn⟩
     · rename_i h; exact absurd rfl h
 
 /-- **added**: a step that pushes one token at the cursor behind preprocessing adds block ends and placeholders,
