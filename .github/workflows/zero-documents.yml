@@ -1,0 +1,27 @@
+name: Zero document statement audit
+on:
+  push:
+    branches: [research/zero-documents-census]
+permissions:
+  contents: read
+jobs:
+  qualify:
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - run: |
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake -d suite build +L4YAML.Capstones +L4YAML.Proofs.Parser.TokenGrammar
+      - run: |
+          set -eo pipefail
+          lake -d suite env lean -DautoImplicit=false Zero.lean | tee zero.log
+          test "$(grep -c '^REFUTED ' zero.log)" = 1
+          test "$(grep -c '^TRANSPORTED ' zero.log)" = 4
+          test "$(grep -c '^UNCHANGED ' zero.log)" = 21
+          ! grep -F sorryAx zero.log
