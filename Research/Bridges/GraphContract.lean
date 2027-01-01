@@ -13,15 +13,15 @@ def Spec (p : String → Option Result) : Prop :=
       Content.readings parseDocument st .initial ts.size = some ds ∧
       r.1.toList = ds.map YamlDocument.compose ∧ r.2 = ds.map specLinks
 
-theorem original : Spec get := by
+theorem original : Spec LinkRepair.get := by
   intro x r hp
   cases hs : Scanner.scanFiltered x with
-  | error e => simp [get,graphParse,parseYamlRaw,hs] at hp
+  | error e => simp [LinkRepair.get,graphParse,parseYamlRaw,hs] at hp
   | ok ts =>
     cases hr : parseStream ts with
-    | error e => simp [get,graphParse,parseYamlRaw,hs,hr] at hp
+    | error e => simp [LinkRepair.get,graphParse,parseYamlRaw,hs,hr] at hp
     | ok raw =>
-      simp [get,graphParse,parseYamlRaw,hs,hr] at hp
+      simp [LinkRepair.get,graphParse,parseYamlRaw,hs,hr] at hp
       subst r
       change (Content.start ts >>= fun p => parseStreamLoop p #[] .initial ts.size) = .ok raw at hr
       cases h : Content.start ts with
@@ -49,18 +49,18 @@ theorem unique {p q : String → Option Result} (hp : Spec p) (hq : Spec q)
 /-- Two mutations invisible to *every* observation of the public tree,
 including checks of metadata, acceptance, and singleton content. -/
 def replaceEdges (es : List (List Edge)) (x : String) : Option Result :=
-  if x = A then (get x).map (fun r => (r.1,es)) else get x
+  if x = A then (LinkRepair.get x).map (fun r => (r.1,es)) else LinkRepair.get x
 
 theorem invisible (es : List (List Edge)) (x : String) :
-    (replaceEdges es x).map Prod.fst = (get x).map Prod.fst := by
+    (replaceEdges es x).map Prod.fst = (LinkRepair.get x).map Prod.fst := by
   unfold replaceEdges
-  split <;> cases get x <;> rfl
+  split <;> cases LinkRepair.get x <;> rfl
 
 theorem detects (es : List (List Edge))
     (bad : es ≠ [[([.item 2],some [.item 0])]]) : ¬ Spec (replaceEdges es) := by
   intro accepted
   have obs := necessary.2.2.2.2.1
-  cases h : get A with
+  cases h : LinkRepair.get A with
   | none => simp [h] at obs
   | some r =>
     have hm : replaceEdges es A = some (r.1,es) := by simp [replaceEdges,h]
@@ -73,6 +73,21 @@ theorem rejects_both :
     ¬ Spec (replaceEdges [[([.item 1],some [.item 0])]]) :=
   ⟨detects _ (by decide),detects _ (by decide)⟩
 
+/-- The public tree plus all validation events still cannot determine
+the graph. This is a lower bound even when the examples are acyclic. -/
+def summary (x : String) := ((LinkRepair.get x).map Prod.fst,events x)
+
+theorem no_decoder :
+    ¬ ∃ read : (Option Docs × Option (List L4YAML.Proofs.Serialization.SerializationWellFormed.Event)) → Option (List (List Edge)),
+        ∀ x, read (summary x) = (LinkRepair.get x).map Prod.snd := by
+  rintro ⟨read,ok⟩
+  obtain ⟨hab,_,ev,_,ea,eb,_⟩ := necessary
+  have eq : summary A = summary B := by unfold summary; rw [hab,ev]
+  have bad := (ok A).symm.trans ((congrArg read eq).trans (ok B))
+  rw [ea,eb] at bad
+  simp at bad
+
+#print axioms no_decoder
 #print axioms original
 #print axioms unique
 #print axioms invisible
