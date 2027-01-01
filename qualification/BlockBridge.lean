@@ -1,0 +1,119 @@
+import qualification.CursorBridge
+open L4YAML L4YAML.Scanner L4YAML.Indexed
+open L4YAML.Scanner.Indexed L4YAML.CharPredicates
+open L4YAML.Scanner.Indexed.ScannerStateIx
+namespace CursorBridge
+variable {i : String} {s : ScannerState} {y : ScannerStateIx i} {x : IxCursor i}
+
+
+theorem tabsBack (input : String) (pos fuel : Nat) :
+    ScannerState.hasTabInPrecedingWhitespaceLoop input pos fuel =
+      ScannerStateIx.hasTabInPrecedingWhitespaceLoop input pos fuel := by
+  induction fuel generalizing pos with
+  | zero => rfl
+  | succ n ih =>
+    rw [ScannerState.hasTabInPrecedingWhitespaceLoop,ScannerStateIx.hasTabInPrecedingWhitespaceLoop]
+    simp only [ih]
+
+theorem Boundary.tabs (h : Boundary s y) :
+    s.hasTabInPrecedingWhitespace = y.hasTabInPrecedingWhitespace := by
+  unfold ScannerState.hasTabInPrecedingWhitespace ScannerStateIx.hasTabInPrecedingWhitespace
+  rw [h.pair.pos.src,h.pair.pos.off,tabsBack]
+#print axioms Boundary.tabs
+
+theorem propertyLine (ts : L4YAML.Indexed.TokenStream i) (line : Nat) :
+    lastTokenIsNodePropertyOnLine (ts.tokens.map eraseToken) line =
+      lastTokenIsNodePropertyOnLineIx ts line := by
+  unfold lastTokenIsNodePropertyOnLine lastTokenIsNodePropertyOnLineIx lastRealToken? lastRealTokenIx?
+  simp only [Array.size_map,elem,eraseToken]
+  repeat' split
+  all_goals first | rfl | contradiction
+#print axioms propertyLine
+
+structure BlockReads (s : ScannerState) (y : ScannerStateIx i) : Prop where
+  implicitLine : s.implicitValueLine = y.implicitValueLine
+  marker : s.docStartLine = y.docStartLine
+  top : s.indents.back?.map (fun t => (t.column,t.isSequence)) =
+    y.indents.back?.map (fun t => (t.column,t.isSequence))
+
+theorem Boundary.keyGuard (h : Boundary s y) (r : BlockReads s y) :
+    scanKeyValidate s = scanKeyValidateIx y := by
+  have seq : atSequenceIndent s = atSequenceIndentIx y := by
+    have top := r.top
+    unfold atSequenceIndent atSequenceIndentIx
+    cases a : s.indents.back? <;> cases b : y.indents.back? <;>
+      simp [a,b,h.pair.pos.col] at top ⊢
+    rw [top.1,top.2]
+  unfold scanKeyValidate scanKeyValidateIx ScannerState.markerOnLine ScannerStateIx.markerOnLine
+  simp only [h.tabs,r.implicitLine,r.marker,h.pair.pos.line,h.pair.pos.col,h.pair.tokens,propertyLine,seq]
+  <;> rfl
+#print axioms Boundary.keyGuard
+
+theorem Nested.pushMapping (h : Nested s y) (col : Int) :
+    Nested (pushMappingIndent s col) (pushMappingIndentIx y col) := by
+  have l := h.live
+  have b := l.ready.1
+  unfold pushMappingIndent pushMappingIndentIx
+  rw [(indent_eq b.columns).1]
+  split
+  · have m := emit b.pair .blockMappingStart
+    refine ⟨⟨⟨⟨⟨⟨m.pos.src,m.pos.bound,m.pos.off,m.pos.line,m.pos.col⟩,m.legal,m.tokens⟩,
+      ?_,b.flow,b.dirs⟩,l.ready.2⟩,congrArg (fun a => Array.push a none) l.pending,
+      l.line,l.col,l.stack,l.poss,l.saved⟩,h.keys,h.explicit⟩
+    have hc := b.columns
+    simp only [ScannerState.indentColumns,ScannerStateIx.indentColumns,ScannerState.emit,
+      ScannerStateIx.emit,Array.map_push] at hc ⊢
+    rw [hc]
+  · exact h
+#print axioms Nested.pushMapping
+
+theorem Nested.pushSequence (h : Nested s y) (col : Int) :
+    Nested (pushSequenceIndent s col) (pushSequenceIndentIx y col) := by
+  have l := h.live
+  have b := l.ready.1
+  unfold pushSequenceIndent pushSequenceIndentIx
+  rw [(indent_eq b.columns).1]
+  split
+  · have m := emit b.pair .blockSequenceStart
+    refine ⟨⟨⟨⟨⟨⟨m.pos.src,m.pos.bound,m.pos.off,m.pos.line,m.pos.col⟩,m.legal,m.tokens⟩,
+      ?_,b.flow,b.dirs⟩,l.ready.2⟩,congrArg (fun a => Array.push a none) l.pending,
+      l.line,l.col,l.stack,l.poss,l.saved⟩,h.keys,h.explicit⟩
+    have hc := b.columns
+    simp only [ScannerState.indentColumns,ScannerStateIx.indentColumns,ScannerState.emit,
+      ScannerStateIx.emit,Array.map_push] at hc ⊢
+    rw [hc]
+  · exact h
+#print axioms Nested.pushSequence
+
+theorem keyAfter (h : Boundary s y) :
+    (s.emit .key).advance.inFlow = (y.emit .key).advance.inFlow ∧
+    (s.emit .key).advance.peek? = (y.emit .key).advance.peek? := by
+  have a := motion h .key
+  exact ⟨by simp only [ScannerState.inFlow,ScannerStateIx.inFlow,a.flow],
+    (observations a.pair.pos).2.1⟩
+#print axioms keyAfter
+
+theorem Nested.flowKey (h : Nested s y) (f : s.inFlow = true) :
+    Outcome Nested (scanKey s) (scanKeyIx y) := by
+  have b := h.live.ready.1
+  have a := motion b .key
+  have fy : y.inFlow = true := by
+    simpa only [ScannerState.inFlow,ScannerStateIx.inFlow,b.flow] using f
+  have fa : (s.emit .key).advance.inFlow = true := by
+    rw [(keyAfter b).1]
+    exact fy
+  have fb : (y.emit .key).advance.inFlow = true := fy
+  obtain ⟨p,g,k,e⟩ := fields (s.emit .key)
+  have keys : (s.emit .key).advance.simpleKeyStack.map viewL = y.simpleKeyStack.map viewR := by
+    rw [k]
+    exact h.keys
+  unfold scanKey scanKeyIx
+  simp only [f,fy,fa,fb,Bool.not_true,Bool.false_eq_true,↓reduceIte,bind,Except.bind,pure,Except.pure,Outcome]
+  exact ⟨⟨⟨⟨⟨⟨a.pair.pos.src,a.pair.pos.bound,a.pair.pos.off,a.pair.pos.line,a.pair.pos.col⟩,
+    a.pair.legal,a.pair.tokens⟩,a.columns,a.flow,a.dirs⟩,rfl⟩,
+    p.trans h.live.pending,congrArg some b.pair.pos.line,congrArg Int.ofNat b.pair.pos.col,
+    g.trans h.live.stack,rfl,by intro hp; change false = true at hp; contradiction⟩,
+    keys,e.trans h.explicit⟩
+#print axioms Nested.flowKey
+
+end CursorBridge
