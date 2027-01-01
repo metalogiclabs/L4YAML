@@ -21,9 +21,10 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Compare scanner decisions
         run: |
-          lake build +L4YAML.Scanner.State +L4YAML.Indexed.CharStream >/tmp/build 2>&1 || { grep -A10 '^error:' /tmp/build; exit 1; }
+          lake build +L4YAML.Scanner.Scanner +L4YAML.Scanner.IndexedDispatch >/tmp/build 2>&1 || { grep -A10 '^error:' /tmp/build; exit 1; }
           cat >/tmp/W.lean <<'EOF'
-          import L4YAML.Scanner.State
+          import L4YAML.Scanner.Scanner
+          import L4YAML.Scanner.IndexedDispatch
           import L4YAML.Indexed.CharStream
           open L4YAML L4YAML.Scanner L4YAML.Indexed
           namespace CursorBridge
@@ -90,7 +91,7 @@ jobs:
               have ne : p ≠ q := fun e => by have := a.utf8Size_pos; subst q; omega
               have hh : q.byteIdx = (p + a).byteIdx + bytes l := by
                 rw [String.Pos.Raw.byteIdx_add_char]; omega
-              simp [String.Pos.Raw.utf8GetAux, ne, Ne.symm ne, ih _ hh]
+              simp [String.Pos.Raw.utf8GetAux, ne, ih _ hh]
           
           def Legal (x : IxCursor i) : Prop :=
             ∃ l r, i.toList = l ++ r ∧ x.pos.offset = bytes l
@@ -136,6 +137,48 @@ jobs:
               Same ((ScannerState.mk' i).advanceN n) ((IxCursor.start i).advanceN n) :=
             (walk (start i) ⟨[],i.toList,rfl,rfl⟩ n).1
           #print axioms allInputs
+          
+          open L4YAML.Scanner.Indexed L4YAML.CharPredicates
+          theorem spaces (h : Same s x) (hx : Legal x) (n m : Nat)
+              (hn : i.utf8ByteSize - x.pos.offset ≤ n) (hm : i.utf8ByteSize - x.pos.offset ≤ m) :
+              Same (skipTrailingSpaces s n) (skipWhitespaceLoop x m) := by
+            induction n generalizing s x m with
+            | zero =>
+              have hp : x.peek? = none := by simp [IxCursor.peek?, show ¬ x.pos.offset < i.utf8ByteSize by omega]
+              cases m <;> simp [skipTrailingSpaces,skipWhitespaceLoop,peekIsWhiteSpace,hp,h]
+            | succ n ih =>
+              have eq := (observations h).2.1
+              cases m with
+              | zero =>
+                have hp : x.peek? = none := by simp [IxCursor.peek?, show ¬ x.pos.offset < i.utf8ByteSize by omega]
+                simpa [skipTrailingSpaces,skipWhitespaceLoop,eq,hp] using h
+              | succ m =>
+                rw [skipTrailingSpaces,skipWhitespaceLoop,eq]
+                unfold peekIsWhiteSpace
+                cases hp : x.peek? with
+                | none => exact h
+                | some ch =>
+                  by_cases hw : (ch == ' ' || ch == '\t') = true
+                  · have lt : x.pos.offset < i.utf8ByteSize := by
+                      by_contra hn'
+                      simp [IxCursor.peek?, hn'] at hp
+                    have gt := IxCursor.advance_offset_lt_of_hasMore x lt
+                    have ha := legal_step hx
+                    simpa only [isWhiteSpaceBool,isSpaceBool,isTabBool,hw,↓reduceIte] using
+                      ih (advance h ha.1) ha.2 m (by omega) (by omega)
+                  · simpa only [isWhiteSpaceBool,isSpaceBool,isTabBool,hw,↓reduceIte] using h
+          
+          theorem close {y : ScannerStateIx i} (h : Same s y.cursor) (hy : Legal y.cursor)
+              (flow : s.flowLevel = y.flowLevel) :
+              validateFlowClose s = ScannerStateIx.validateTrailingContentIx y := by
+            have a : Same (skipTrailingSpaces s (s.inputEnd - s.offset + 1)) (skipWhitespace y.cursor) :=
+              spaces h hy _ _ (by rw [h.bound,h.off]; omega) (by omega)
+            unfold validateFlowClose ScannerStateIx.validateTrailingContentIx
+            simp only [flow, (observations a).2.1, a.line, a.col]
+            split <;> try rfl
+            cases (skipWhitespace y.cursor).peek? <;> rfl
+          #print axioms spaces
+          #print axioms close
           end CursorBridge
           EOF
           lake env lean -s65536 /tmp/W.lean
