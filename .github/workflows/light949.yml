@@ -85,6 +85,7 @@ jobs:
           ''')
           p=Path('suite/lakefile.lean')
           s=p.read_text().replace('lean_exe eventscore where','lean_exe suitecompare where\n  root := `Tests.SuiteRunner.Compare\n\n@[default_target]\nlean_exe eventscore where')
+          s=s.replace('lean_exe suiterunner where','lean_lib «Tests.SuiteRunner.Driver» where\n  roots := #[`Tests.SuiteRunner.Driver]\n\n@[default_target]\nlean_exe suiterunner where')
           for option in ['compare','reports']:
               s=s.replace('"suiterunner" #["--'+option+'"]','"suitecompare" #["--'+option+'"]')
           p.write_text(s)
