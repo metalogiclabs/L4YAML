@@ -170,15 +170,39 @@ lemma sound {ts : Toks} (hS : PerTokenOk ts) {s : Sym} {i j : Nat} {a : Attr}
     | flowSeq hs _ _ =>
       rw [hs]
       exact ih ps fuel hinv (by simpa [fuelReq] using hf)
-  | flowSeq hs _ _ =>
-      rw [hs]
-      exact ih ps fuel hinv (by simpa [fuelReq] using hf)
-  | content_flowMap hb ih =>
-    intro ps fuel props hinv hf
-    unfold parseNodeContent
-    rw [hinv.peek]
-    cases hb with
-    | flowSeqItems_node hne hsep hnk hnend hn hr _ _ ihn ihr =>
+  | flowSeq hs hit hend _ ih =>
+    intro ps fuel hinv hf
+    have hle := tg_le hit
+    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by simp [fuelReq] at hf; omega⟩
+    unfold parseFlowSequence
+    simp only [bind, Except.bind]
+    obtain ⟨ps', hloop, hinv'⟩ := ih ps.advance f #[] (hinv.step hs rfl)
+      (by simp [fuelReq] at hf ⊢; omega) (by simp)
+    rw [hloop]
+    simp only []
+    rw [hinv'.peek, hend]
+    exact ⟨_, rfl, hinv'.step hend rfl⟩
+  | flowSeqItems_end he =>
+    intro ps fuel items hinv _ _
+    cases fuel with
+    | zero => exact ⟨ps, by unfold parseFlowSequenceLoop; rfl, hinv⟩
+    | succ f =>
+      refine ⟨ps, ?_, hinv⟩
+      unfold parseFlowSequenceLoop
+      rw [hinv.peek, he]
+  | flowSeqItems_trailing hfe he =>
+    intro ps fuel items hinv hf hfirst
+    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by simp [fuelReq] at hf; omega⟩
+    have hsz : items.size > 0 := by
+      have := hfirst.2; by_cases h0 : items.size = 0
+      · exact absurd (this h0) Bool.false_ne_true
+      · omega
+    unfold parseFlowSequenceLoop
+    rw [hinv.peek, hfe]
+    simp only [hsz, ↓reduceIte, bind, Except.bind, pure, Except.pure]
+    rw [hinv.peek_advance, he]
+    exact ⟨_, rfl, hinv.step hfe rfl⟩
+  | flowSeqItems_node hne hsep hnk hnend hn hr _ _ ihn ihr =>
     rename_i i0 q0 m0 j0 a b
     intro ps fuel items hinv hf hfirst
     have hle1 := tg_le hn
