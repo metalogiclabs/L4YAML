@@ -207,8 +207,8 @@ lemma prepare_view {ts : Toks} {ps : ParseState} {i d e : Nat} (hd : TG ts .dire
       | (have hl := hline (by rw [ho]; rfl)
          unfold lineAt at hl
          simp only [beq_eq_false_iff_ne.2 hl, Bool.false_eq_true, ↓reduceIte]
-         exact ⟨dirs, _, rfl, hpk2, hhandles⟩)
-      | exact ⟨dirs, _, rfl, hpk2, hhandles⟩
+         exact ⟨dirs, _, rfl, hpk2.trans ho, hhandles⟩)
+      | exact ⟨dirs, _, rfl, hpk2.trans ho, hhandles⟩
   · let r : ParseState := { ps with pos := e, tagHandles := T }
     have hr : r.peek? = tok ts e := peek_tok (ps := r) htk
     rw [hr, beq_docStart_false hne, tryConsume_docStart_miss' (ps := r) htk rfl hne]
@@ -227,7 +227,7 @@ lemma scalar_node {r : ParseState} {n c style} (hk : r.peek? = some (.scalar c s
     rw [hk]
     rfl
   unfold parseNode
-  simp only [hk, hskip, bind, Except.bind, pure, Except.pure, hv]
+  simp only [hk, hskip, bind, Except.bind, hv]
   unfold parseNodeContent
   rw [hk]
   exact ⟨_, rfl⟩
