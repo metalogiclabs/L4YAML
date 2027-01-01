@@ -579,7 +579,7 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-f757251f348d38adb56299fb8e1415b8c8409607
+          key: library-54a2c490d67ec44f9a67148a66fff88d87ecd819
       - name: Verify changed guards and migrations
         run: |
           git grep -lE 'scanDoubleQuotedIx|scanSingleQuotedIx|quotedScalarErrIx|unfold scanAnchorOrAliasIx|unfold scanNextTokenIx_dispatchFlowIndicators' -- L4YAML/Proofs/Output/IndexedEmitterScannability/ || true
@@ -724,7 +724,7 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-f7560b5f6dcde97438cb1b8e70d01aa07ca945ef
+          key: library-54a2c490d67ec44f9a67148a66fff88d87ecd819
 
   scanner:
     runs-on: ubuntu-latest
