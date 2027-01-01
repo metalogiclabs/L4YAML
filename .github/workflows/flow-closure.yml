@@ -15,7 +15,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: f7560b5f6dcde97438cb1b8e70d01aa07ca945ef
+          ref: 54a2c490d67ec44f9a67148a66fff88d87ecd819
           persist-credentials: false
           submodules: recursive
 
@@ -567,7 +567,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f7560b5f6dcde97438cb1b8e70d01aa07ca945ef
+          ref: 54a2c490d67ec44f9a67148a66fff88d87ecd819
           persist-credentials: false
           submodules: recursive
       - name: Lean
@@ -732,7 +732,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f7560b5f6dcde97438cb1b8e70d01aa07ca945ef
+          ref: 54a2c490d67ec44f9a67148a66fff88d87ecd819
           persist-credentials: false
           submodules: recursive
       - name: Check scanner contracts and regressions
