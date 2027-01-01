@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 0
+          fetch-depth: 12
           submodules: recursive
       - run: |
           curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -26,7 +26,8 @@ jobs:
         shell: bash
         run: |
           set -eo pipefail
-          lake env lean -DautoImplicit=false Research/Bridges/MeaningFlow.lean | tee flow.log
+          lake env lean -DautoImplicit=false -o Research/Assignment.olean Research/Assignment.lean
+          lake env bash -c 'LEAN_PATH="$LEAN_PATH:$PWD" lean -DautoImplicit=false Research/Bridges/MeaningFlow.lean' | tee flow.log
           grep -F "MeaningFlow.sound" flow.log
           if grep -E 'sorryAx|declaration uses .sorry.' flow.log; then exit 1; fi
       - name: Freeze parser and repair, compile against the actual imported module
