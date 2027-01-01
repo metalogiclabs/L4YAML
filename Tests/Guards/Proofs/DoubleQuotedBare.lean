@@ -24,7 +24,7 @@ open L4YAML.Proofs.DirectiveRuns (vals toks)
 
 /-- The token a step at a `"` pushes is a double-quoted scalar. -/
 lemma dq_token {s s' : ScannerState} (hok : scanNextToken_dispatchContent s '"' = .ok s') :
-    ∃ n, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar n .doubleQuoted, s.currentPos⟩ := by
+    ∃ n, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar n .doubleQuoted, s'.currentPos⟩ := by
   unfold scanNextToken_dispatchContent at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
   split at hok

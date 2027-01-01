@@ -366,7 +366,7 @@ def CloseRead (a : Arm) : Prop := ∀ i s s' p c, (∃ ev, TraceOf i ev) → Sca
 /-- Behind a finished node's token outside flow the relation is the comments or the saved key's `:`, and the tails. -/
 lemma finished_block {i : String} {s s' p : ScannerState} {c : Char} {tv : YamlToken} {L : List FrameLevel}
     (path : ScanPrefix i s) (hpre : scanNextToken_preprocess s = .ok (some (p, c)))
-    (htok : s'.tokens = (adOf p).tokens.push ⟨(adOf p).currentPos, tv, (adOf p).currentPos⟩) (hfin : finished tv = true)
+    (htok : s'.tokens = (adOf p).tokens.push ⟨(adOf p).currentPos, tv, s'.currentPos⟩) (hfin : finished tv = true)
     (hf' : s'.flowLevel = 0) (hL : levelsOf s' = L) (h : ∃ fin ev, TSeq (TAlt (Done (blank i s'))
       (Guard (keyOk s' = true) (ColonVal s'.simpleKey.pos.col))) (TSeq (Tails i s L) Rest) (surf i s') fin ev ∧
       fin.chars = []) : Cursor i s' := by
@@ -453,7 +453,7 @@ lemma close_in_flow {s p s' : ScannerState} {c : Char} {tv : YamlToken} (h : sca
   · replace hc : scanNextToken_dispatchContent (adOf p) c = .ok s' := hc
     obtain ⟨t, ht, hn⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push_node hc
     rw [htok] at hn
-    obtain rfl : tv = t := by have := congrArg Array.toList hn; simpa using this
+    obtain rfl : tv = t := by have := congrArg Array.toList hn; simp at this; exact this.1
     rcases htv with rfl | rfl <;> rcases ht with ht | ht <;> cases ht
 
 /-- **The block side of a closer's leaf on its one fact.** -/
