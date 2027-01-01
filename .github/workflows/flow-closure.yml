@@ -1,0 +1,44 @@
+name: Check quoted control character boundary
+on:
+  push:
+    branches: [qualify/controls-before-f11dacc0]
+    paths: ['.github/workflows/flow-closure.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f11dacc028c14372457e8c4c0c7d550b1da31cfe
+          persist-credentials: false
+          submodules: recursive
+      - name: Lean
+        run: |
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compare scanner decisions
+        run: |
+          lake build +L4YAML.Scanner.Scanner +L4YAML.Scanner.IndexedDispatch >/tmp/build 2>&1 || { grep -A12 '^error:' /tmp/build; exit 1; }
+          cat >/tmp/W.lean <<'EOF'
+          import L4YAML.Scanner.Scanner
+          import L4YAML.Scanner.IndexedDispatch
+          open L4YAML L4YAML.Scanner L4YAML.Scanner.Indexed.ScannerStateIx
+          def succeeds {α : Type} : Except ScanError α → Bool
+            | .ok _ => true
+            | .error _ => false
+          def inputDQ := "\"\x01\""
+          def inputSQ := "'\x01'"
+          def agrees (i : String) := succeeds (scan i) = succeeds (scanIx i)
+          set_option maxRecDepth 60000
+          set_option maxHeartbeats 8000000
+          #eval (succeeds (scan inputDQ), succeeds (scanIx inputDQ), succeeds (scan inputSQ), succeeds (scanIx inputSQ))
+          theorem discrepancy : ¬ (∀ i, agrees i) := by
+            intro h
+            have bad : succeeds (scan inputDQ) ≠ succeeds (scanIx inputDQ) := by decide +kernel
+            exact bad (h inputDQ)
+          #print axioms discrepancy
+          EOF
+          lake env lean -s65536 /tmp/W.lean
