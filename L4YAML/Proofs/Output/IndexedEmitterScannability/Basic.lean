@@ -1170,7 +1170,7 @@ lemma quotedScalarErrLoopIx_escapeString_none {input : String}
             processEscapeIx_hex_ok c.advance d1 d2 _ _ hcorr_bs
               h_d1_nn h_d1_cr h_d2_nn h_d2_cr h_d1_hex h_d2_hex h_d1_lt128 h_d2_lt128
           rw [hproc]
-          have he := hafter.col_eq
+          have he : c.advance.pos.col + 3 = after.pos.col := hafter.col_eq
           rw [he] at hafter
           exact ih after fuel' hafter (by omega)
     · -- PASSTHROUGH: escapeChar ch = ch.toString.
