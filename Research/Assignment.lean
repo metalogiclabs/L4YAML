@@ -1,0 +1,159 @@
+module
+import all L4YAML.Proofs.Parser.StreamCompleteness
+import L4YAML.Proofs.Parser.TokenGrammar
+import L4YAML.Proofs.Parser.ParserWellBehaved
+import L4YAML.Parser.Composition
+
+/-
+Copyright (c) 2026. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Induction adapted from L4YAML/Proofs/Parser/StreamCompleteness.lean
+at f11dacc0. The new conclusion accounts for each output in order.
+-/
+namespace L4YAML.Proofs.TokenGrammar
+open L4YAML L4YAML.TokenParser L4YAML.Proofs.ParserWellBehaved
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TokenEvents
+
+abbrev Meaning := Nat → Nat → YamlDocument → Prop
+
+/-- The remaining document obligation on grammar spans. -/
+def Adequate (ts : Toks) (D : Meaning) : Prop :=
+  ∀ i m (p q : ParseState) d, TG ts .document i m → p.tokens = ts → p.pos = i →
+    parseDocument p = .ok (d,q) → q.pos = m → D i m d
+
+/-- Grammar only. No scanner, parse state or parser call. -/
+inductive Assigned (ts : Toks) (D : Meaning) : StreamState → Nat → Nat → List YamlDocument → Prop where
+  | done {st i} : (tok ts i = some .streamEnd ∨ tok ts i = none) → Assigned ts D st i i []
+  | suffix {st i j ds} : tok ts i = some .documentEnd →
+      Assigned ts D .afterDocumentEnd (i+1) j ds → Assigned ts D st i j ds
+  | more {st : StreamState} {i m j t d ds} :
+      tok ts i = some t → t ≠ .documentEnd → t ≠ .streamEnd →
+      st.validNextToken t = true → TG ts .document i m → i < m →
+      tok ts m ≠ some .documentEnd → D i m d →
+      Assigned ts D .afterDocument m j ds → Assigned ts D st i j (d::ds)
+  | closed {st : StreamState} {i m j t d ds} :
+      tok ts i = some t → t ≠ .documentEnd → t ≠ .streamEnd →
+      st.validNextToken t = true → TG ts .document i m →
+      tok ts m = some .documentEnd → D i m d →
+      Assigned ts D .afterDocumentEnd (m+1) j ds → Assigned ts D st i j (d::ds)
+
+def Produces (ts : Toks) (D : Meaning) (st : StreamState) (i j : Nat)
+    (a : Array YamlDocument) (r : Except ScanError (Array YamlDocument)) : Prop :=
+  ∃ out ds, r = .ok out ∧ out.toList = a.toList ++ ds ∧ Assigned ts D st i j ds
+
+lemma prepend_doc {ts D st i j st' k a r d}
+    (introDoc : ∀ ds, Assigned ts D st' k j ds → Assigned ts D st i j (d::ds))
+    (h : Produces ts D st' k j (Array.push a d) r) : Produces ts D st i j a r := by
+  obtain ⟨out, ds, hr, he, hd⟩ := h
+  exact ⟨out, d::ds, hr, by simpa using he, introDoc ds hd⟩
+
+lemma stream_assigned {ts : Toks} {D : Meaning} (okD : Adequate ts D) {s : Sym} {i j : Nat} (hS : PerTokenOk ts) (h : TG ts s i j) :
+    (match s with
+      | .stream st => ∀ ps docs fuel, SInv ts ps i st → j - i ≤ fuel → j ≤ ts.size →
+          Produces ts D st i j docs (parseStreamLoop ps docs st fuel)
+      | _ => True) := by
+  induction h with
+  | stream_end he =>
+    intro ps docs fuel hinv _ _
+    rename_i st i0
+    have endProof := Assigned.done (D := D) (st := st) he
+    cases fuel with
+    | zero => exact ⟨docs, [], rfl, by simp, endProof⟩
+    | succ f =>
+      unfold parseStreamLoop
+      rw [peek_tok hinv.1, hinv.2.1]
+      rcases he with he | he <;> rw [he] <;> exact ⟨docs, [], rfl, by simp, endProof⟩
+  | stream_docEnd he hr ih =>
+    rename_i st i0 j0
+    intro ps docs fuel hinv hf hj
+    have hle := tg_le hr
+    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
+    unfold parseStreamLoop
+    rw [peek_tok hinv.1, hinv.2.1, he]
+    simp only [tryConsume_docEnd_hit' hinv.1 hinv.2.1 he]
+    have hlt := tok_some_lt he
+    obtain ⟨out, ds, hr0, ho, hd⟩ := ih ps.advance docs f
+      ⟨by simp [ParseState.advance, hinv.1], by simp [ParseState.advance, hinv.2.1], by omega,
+       by omega, notDirBefore_of he rfl, envReset_after_docEnd he⟩ (by omega) hj
+    exact ⟨out, ds, hr0, ho, .suffix he hd⟩
+  | stream_doc ht hne1 hne2 hvalid hdoc hlt hnde hr _ ihr =>
+    rename_i i0 m0 j0 t st
+    intro ps docs fuel hinv hf hj
+    have hle := tg_le hr
+    have hdm := tg_le hdoc
+    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
+    have hpre : DocPre ts i0 := docPre_of hinv hvalid ht hdoc (Or.inl hlt)
+    obtain ⟨doc, ps', hpd, htk', hp'⟩ :=
+      parseDocument_ok hS hdoc hinv.1 hinv.2.1 (by omega) hinv.2.2.2.1 hpre
+    have hafter := doc_after hdoc hlt
+    unfold parseStreamLoop
+    rw [peek_tok hinv.1, hinv.2.1, ht]
+    cases t
+    all_goals first
+      | exact absurd rfl hne1
+      | exact absurd rfl hne2
+      | (simp only [hvalid, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hpd]
+         rw [tryConsume_docEnd_miss' (ps := resetDoc ps') htk' hp' hnde]
+         simp only [Bool.false_eq_true, ↓reduceIte]
+         split
+         · rename_i hst
+           exfalso
+           have h2 : ps'.pos = i0 := by simpa [resetDoc] using hst
+           omega
+         · refine prepend_doc (d := doc) (fun _ tail => .more ht hne1 hne2 hvalid hdoc hlt hnde
+             (okD _ _ _ _ _ hdoc hinv.1 hinv.2.1 hpd hp') tail) ?_
+           refine ihr _ (docs.push doc) f ?_ (by omega) hj
+           exact ⟨htk', hp', by omega, by omega, hafter⟩)
+  | stream_docTerminated ht hne1 hne2 hvalid hdoc hend hr _ ihr =>
+    rename_i i0 m0 j0 t st
+    intro ps docs fuel hinv hf hj
+    have hle := tg_le hr
+    have hdm := tg_le hdoc
+    have hlt := tok_some_lt hend
+    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
+    have hpre : DocPre ts i0 := docPre_of hinv hvalid ht hdoc (Or.inr ⟨hend, hne1⟩)
+    obtain ⟨doc, ps', hpd, htk', hp'⟩ :=
+      parseDocument_ok hS hdoc hinv.1 hinv.2.1 (by omega) hinv.2.2.2.1 hpre
+    unfold parseStreamLoop
+    rw [peek_tok hinv.1, hinv.2.1, ht]
+    cases t
+    all_goals first
+      | exact absurd rfl hne1
+      | exact absurd rfl hne2
+      | (simp only [hvalid, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hpd]
+         rw [tryConsume_docEnd_hit' (ps := resetDoc ps') htk' hp' hend]
+         simp only [↓reduceIte]
+         split
+         · rename_i hst
+           exfalso
+           have h2 : ps'.pos + 1 = i0 := by simpa [resetDoc, ParseState.advance] using hst
+           omega
+         · refine prepend_doc (d := doc) (fun _ tail => .closed ht hne1 hne2 hvalid hdoc hend
+             (okD _ _ _ _ _ hdoc hinv.1 hinv.2.1 hpd hp') tail) ?_
+           refine ihr _ (docs.push doc) f ?_ (by omega) hj
+           exact ⟨htk', by simp [ParseState.advance, hp'], by omega, by omega,
+             notDirBefore_of hend rfl, envReset_after_docEnd hend⟩)
+  | _ => trivial
+
+lemma parseStream_assigned (ts : Array (Positioned YamlToken))
+    (h_shape : TokenGrammar ts) (h_state : TokenStateOk ts) :
+    ∀ D, Adequate ts D → Produces ts D .initial 1 (ts.size - 1) #[] (parseStream ts) := by
+  intro D okD
+  have h_state := perTokenOk_of_tokenStateOk h_shape h_state
+  obtain ⟨h0, j, hstream, hj⟩ := h_shape
+  unfold parseStream
+  simp only [bind, Except.bind]
+  unfold ParseState.expect
+  rw [peek_tok (ts := ts) rfl]
+  simp only []
+  rw [h0]
+  simp only [show (BEq.beq YamlToken.streamStart YamlToken.streamStart) = true from rfl,
+    ↓reduceIte]
+  have hnd : NotDirBefore ts 1 := by unfold NotDirBefore; simp [h0, isDirective]
+  rw [show ts.size - 1 = j by omega]
+  exact stream_assigned okD h_state hstream _ #[] ts.size
+    ⟨rfl, rfl, by omega, by omega, hnd, envReset_one h0⟩ (by omega) (by omega)
+
+#print axioms parseStream_assigned
+end L4YAML.Proofs.TokenGrammar
