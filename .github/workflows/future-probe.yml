@@ -1,0 +1,185 @@
+name: Classify early hash predecessors and verify remaining branches
+on:
+  push:
+    branches: [qualify/guarded-flow-d8f2f76e]
+    paths: ['.github/workflows/future-probe.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d8f2f76e719068eebfeed21846c80da18661c590
+          persist-credentials: false
+          submodules: recursive
+      - name: Lean
+        run: |
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compare scanner decisions
+        run: |
+          lake build +L4YAML.Scanner.Scanner +L4YAML.Scanner.IndexedDispatch >/tmp/build 2>&1 || { grep -A12 '^error:' /tmp/build; exit 1; }
+          cp Tests/SuiteRunner/Meta.lean Meta.lean
+          lake env lean -o /tmp/Meta.olean Meta.lean
+          find yaml-test-suite/src -type f -name '*.yaml' | sort >/tmp/paths
+          cat > /tmp/Boundary.lean <<'EOF'
+          import Std
+          import Meta
+          import L4YAML.Scanner.Scanner
+          import L4YAML.Scanner.IndexedDispatch
+          open L4YAML Tests.SuiteRunner
+          open L4YAML.Scanner L4YAML.Scanner.Indexed L4YAML.Scanner.Indexed.ScannerStateIx
+          def initL (i : String) : ScannerState :=
+            let s := (ScannerState.mk' i).emit .streamStart
+            match s.peek? with
+            | some '\uFEFF' => s.consumeBOM
+            | _ => s
+          def initR (i : String) : ScannerStateIx i :=
+            let y := (ScannerStateIx.mk' i).emit .streamStart
+            match y.peek? with
+            | some '\uFEFF' => y.consumeBOM
+            | _ => y
+          
+          
+          abbrev KeyView := Option (YamlPos × Nat)
+          def viewL (k : SimpleKeyState) : KeyView :=
+            if k.possible then some (k.pos,k.tokenIndex) else none
+          def viewR (k : SimpleKeyStateIx i) : KeyView :=
+            if k.possible then some (k.cursor.pos,k.tokenIndex) else none
+          
+          
+          def diff (s : ScannerState) (y : ScannerStateIx i) : String := Id.run do
+            if s.currentPos != y.cursor.pos then return "pos"
+            if s.tokens != (y.tokens.tokens.map fun t => Positioned.mk t.start t.token t.stop) then return "tokens"
+            if s.indents.map (·.column) != y.indents.map (·.column) then return "indents"
+            if viewL s.simpleKey != viewR y.simpleKey then return "live"
+            if s.simpleKeyStack.map viewL != y.simpleKeyStack.map viewR then return "stack"
+            if s.flowLevel != y.flowLevel then return "flowLevel"
+            if s.pendingKeys != y.pendingKeys then return "pendingKeys"
+            if s.directivesPresent != y.directivesPresent then return "directivesPresent"
+            if s.simpleKeyAllowed != y.simpleKeyAllowed then return "simpleKeyAllowed"
+            if s.needIndentCheck != y.needIndentCheck then
+              if !s.inFlow then return "blockFlag"
+              match skipToContentErrWsIx y.cursor y.inFlow y.currentIndent s.needIndentCheck,
+                    skipToContentErrWsIx y.cursor y.inFlow y.currentIndent y.needIndentCheck with
+              | .error e, .error f => if e != f then return "activeError"
+              | .ok z, .ok v => if z.pos != v.pos then return "activeCursor"
+              | _,_ => return "activeFlag"
+            if s.flowStack != y.flowStack then return "flowStack"
+            if s.explicitKeyLine != y.explicitKeyLine then return "explicitKeyLine"
+            if s.explicitKeyCol != y.explicitKeyCol then return "explicitKeyCol"
+            if s.explicitKeyStack != y.explicitKeyStack then return "explicitKeyStack"
+            if s.implicitValueLine != y.implicitValueLine then return "implicitValueLine"
+            if s.docStartLine != y.docStartLine then return "docStartLine"
+            if s.definedAnchors != y.definedAnchors then return "definedAnchors"
+            if s.seenYamlDirective != y.seenYamlDirective then return "seenYamlDirective"
+            if s.allowDirectives != y.allowDirectives then return "allowDirectives"
+            if s.documentEverStarted != y.documentEverStarted then return "documentEverStarted"
+            return ""
+          def inspectRun (i : String) : IO (Nat × String) := do
+            let mut s := initL i
+            let mut y := initR i
+            let mut origin := "start"
+            for j in [0:(i.utf8ByteSize + 1) * 4] do
+              let gap := diff s y
+              if gap != "" then
+                match scanNextToken s, scanNextTokenIx y with
+                | .error e, .error f =>
+                  if e == f then return (j+1,"matchedError:" ++ gap)
+                | .ok none, .ok none =>
+                  if s.currentPos == y.cursor.pos && s.tokens == (y.tokens.tokens.map fun t => Positioned.mk t.start t.token t.stop) && s.indents.map (·.column) == y.indents.map (·.column) && s.flowLevel == y.flowLevel && s.directivesPresent == y.directivesPresent then
+                    return (j+1,"matchedStop:" ++ gap)
+                | _,_ => pure ()
+                return (j,gap)
+              match skipToContentErrIx y.cursor y.inFlow y.currentIndent y.needIndentCheck with
+              | some (.unexpectedChar '#' _ _) =>
+                match scanNextToken s, scanNextTokenIx y with
+                | .error e, .error f => if e != f then return (j,"different errors")
+                | _,_ => return (j,"different exits")
+                if s.peek? != some '#' then return (j,"moved")
+                if s.directivesPresent then return (j,"pending")
+                if s.inFlow then
+                  if (s.col : Int) ≤ s.currentIndent then return (j,"floor")
+                  if s.simpleKeyAllowed && (lastRealTokenVal? (saveSimpleKey s).tokens != lastRealTokenVal? s.tokens) then return (j,"key")
+                else
+                  if s.needIndentCheck then return (j,"indent")
+                  if s.simpleKeyAllowed then return (j,"simple")
+                return (j+1,"hash/" ++ origin)
+              | _ => pure ()
+              match scanNextToken_preprocess s, scanNextTokenIx_preprocess y with
+              | .ok (some (u,c)), .ok (some (v,_)) =>
+                if let .ok () := scanNextToken_checkDanglingNode s u then
+                  if let .ok () := scanNextToken_checkFlowValueIndent s u then
+                    if let .ok none := scanNextToken_dispatchStructural u c then
+                      if !u.directivesPresent then
+                        if let .ok () := scanNextToken_checkBareDocument u then
+                          if (c == '[' || c == '{' || c == ',') && v.currentIndent >= (v.cursor.advance.pos.col : Int) then
+                            return (j,"room")
+                          if u.implicitValueLine != v.implicitValueLine then return (j,"implicit")
+                          if u.docStartLine != v.docStartLine then return (j,"marker")
+                          if u.indents.back?.map (fun t => (t.column,t.isSequence)) != v.indents.back?.map (fun t => (t.column,t.isSequence)) then return (j,"top")
+              | _,_ => pure ()
+              match scanNextToken s, scanNextTokenIx y with
+              | .ok (some u), .ok (some v) =>
+                match scanNextToken_preprocess s with
+                | .ok (some (w,c)) =>
+                  let zone := if w.inFlow then "flow/" else "block/"
+                  match scanNextToken_dispatchFlowIndicators w c with
+                  | .ok (some _) => origin := zone ++ "punctuation/" ++ String.singleton c
+                  | _ => origin := zone ++ "other/" ++ String.singleton c
+                | _ => return (j,"unexplained-preprocess")
+                s := u
+                y := v
+              | .error e, .error f => return (j+1,if e == f then "" else "error")
+              | .ok none, .ok none => return (j+1,"")
+              | .ok (some t), .error f =>
+                match scanNextToken t with
+                | .error e => return (j+2,if e == f then "" else "delayed")
+                | _ => return (j+1,"delay2")
+              | _,_ => return (j+1,"step")
+            return (0,"fuel")
+          def main : IO Unit := do
+            let mut bad := 0
+            let mut hits := 0
+            let mut stages := 0
+            let mut fields : Array String := #[]
+            let mut counts : Std.HashMap String Nat := {}
+            let mut total := 0
+            for a in ["","[","{","[a,","[? ","[? a: ","{a: ","a: [","a:\n  [","- [","[a\n  x: ","[a\n   : ","a:\n  [a\n   : ","- [\n  a: ","|","\uFEFF",">","|-","|+","a: |","- |","[a# ","[a","[a: ","\t[\n  a: 1","[\n  a: 1","- [\n  a: 1","a: [\n  a: 1","%YAML 1.2","? ",": ","- ","--- ","... ","&a "] do
+              for b in ["","\n","\n ","\n\t","\t"," \n","\r","\r\n","\n\n","\n#\n","\n  \t","\n \t"," \r\n\t"] do
+                for c in ["---","...","\uFEFF","#"," ","\t","\n","x","a: b","?","&a","*a","\"a\"","'q'","]","}","{","[",":",","," -","\x00","!x","%","\tX","\uFEFF#","\u0085","[]","{}","!<foo>","[a,"] do
+                  for d in ["#","#x","#\n","#]","##"," #"," #\n","\n#","\t#"] do
+                    let s := a ++ b ++ c ++ d
+                    total := total + 1
+                    let (n,k) ← inspectRun s
+                    stages := stages + n
+                    counts := counts.insert k (counts.getD k 0 + 1)
+                    if k.startsWith "matched" then continue
+                    if k.startsWith "hash/" then hits := hits + 1
+                    else if k != "" then
+                      if !fields.contains k || bad < 10 then IO.println s!"DIFF {k} {n} {repr s}"
+                      if !fields.contains k then fields := fields.push k
+                      bad := bad + 1
+            IO.println s!"Outcomes {repr counts.toList}"
+            let mut count := 0
+            let mut steps := 0
+            for path in (← IO.FS.readFile "/tmp/paths").splitOn "\n" do
+              if path.isEmpty then continue
+              for tc in parseTestFile ((System.FilePath.mk path).fileStem.getD "") (← IO.FS.readFile path) do
+                let s := unescapeTestYaml tc.yaml
+                let (n,k) ← inspectRun s
+                count := count + 1
+                steps := steps + n
+                if k != "" && !(k.startsWith "hash/") then
+                  IO.println s!"DIFF {path} {n} {k}"
+                  bad := bad + 1
+            IO.println s!"Suite {count} steps {steps}"
+            if count != 406 then throw (IO.userError "suite coverage")
+            IO.println s!"Total {total} steps {stages} early {hits}, differences {bad}"
+            if hits != 9179 || stages < total || bad > 0 then throw (IO.userError "Difference")
+          
+          EOF
+          lake env bash -c 'LEAN_PATH="/tmp:$LEAN_PATH" lean --run /tmp/Boundary.lean'
