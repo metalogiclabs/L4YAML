@@ -1,0 +1,39 @@
+name: Confirm event output on PR 949
+on:
+  push:
+    branches: [qualify/949-full-70e4849c]
+    paths: [.github/workflows/events949.yml]
+permissions:
+  contents: read
+jobs:
+  events:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 70e4849c33e50cfe20bf49435cbce48dc05df39c
+          fetch-depth: 2
+          submodules: recursive
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          git rev-parse HEAD HEAD^{tree}
+          git diff --exit-code 200b83edf5853a96419ab9a84821c99c396c897a HEAD -- . ':!Tests/Guards/Proofs/Section77*' ':!suite/lakefile.lean'
+          git diff --stat 200b83edf5853a96419ab9a84821c99c396c897a HEAD | tail -3
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean --version
+          lake -d suite build eventscore >/tmp/b 2>&1 || { tail -25 /tmp/b; exit 1; }
+          suite/.lake/build/bin/eventscore --details /tmp/details.txt | tee /tmp/score.txt
+          python3 - <<'PY'
+          import re
+          a,b=map(int,re.search(r'CORRECT .*?: (\d+)/(\d+)',open('/tmp/score.txt').read()).groups())
+          assert a==b and b>0,(a,b)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: event-score-949
+          path: |
+            /tmp/details.txt
+            /tmp/score.txt
