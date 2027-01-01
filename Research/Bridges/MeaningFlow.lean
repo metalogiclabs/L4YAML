@@ -1659,7 +1659,7 @@ public lemma metadata (ts : Toks) (hg : TokenGrammar ts) (hw : TokenStateOk ts)
     induction hs with
     | done => simp
     | suffix _ _ ih => exact ih
-    | more _ _ _ _ _ _ _ hp _ ih | closed _ _ _ _ _ _ hp _ ih => simp [hp,ih]
+    | more _ _ _ _ _ _ _ hp _ ih | closed _ _ _ _ _ _ hp _ ih => simp [hp]; exact ih
   obtain ⟨out,ds,ho,he,ha⟩ := parseStream_ready ts hg hw _ ready
   have eq := Except.ok.inj (hr.symm.trans ho)
   subst out
