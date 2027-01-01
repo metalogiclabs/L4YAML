@@ -364,18 +364,12 @@ lemma scanNextTokenIx_flow_close_seq_outermost (s : ScannerStateIx input)
     rw [h_s_ad_def]; split <;> exact saveSimpleKeyIx_indents s
   have h_ad_cursor : s_ad.cursor = s.cursor := by
     rw [h_s_ad_def]; split <;> exact saveSimpleKeyIx_cursor s
-  -- Step 6: flow dispatch (shared with nested; no validateFlowClose)
+  -- Step 6: flow dispatch
   have h_fl_pos : s_ad.flowLevel > 0 := by rw [h_ad_fl, h_fl]; omega
   have h_ad_kind : s_ad.flowStack.back? = some true := by
     have h_ad_fs : s_ad.flowStack = s.flowStack := by
       rw [h_s_ad_def]; split <;> exact saveSimpleKeyIx_flowStack s
     rw [h_ad_fs]; exact h_kind
-  have h_flow_disp : scanNextTokenIx_dispatchFlowIndicators s_ad ']' =
-      .ok (some (scanFlowSequenceEndIx s_ad)) :=
-    dispatchFlowIndicators_close_bracket s_ad h_fl_pos h_ad_kind
-  have h_snt := scanNextTokenIx_via_flow_dispatch s (saveSimpleKeyIx s) s_ad
-    (scanFlowSequenceEndIx s_ad) ']'
-    h_pp h_struct h_s_ad_def (scanNextTokenIx_checkFlowValueIndent_ok_of_inFlow _ _ h_flow) h_flow_disp
     ((saveSimpleKeyIx_directivesPresent s).trans h_dp)
     (scanNextTokenIx_checkBareDocument_ok_of_inFlow _
       ((saveSimpleKeyIx_inFlow s).trans h_flow))
@@ -399,6 +393,12 @@ lemma scanNextTokenIx_flow_close_seq_outermost (s : ScannerStateIx input)
   -- EOF after the close: h_corr_f gives ScannerSurfCorrIx at ⟨[], col + 1⟩
   have h_s'_peek : (scanFlowSequenceEndIx s_ad).peek? = none :=
     peek_none_of_empty_surfIx (scanFlowSequenceEndIx s_ad) (s_ad.cursor.pos.col + 1) h_corr_f
+  have h_flow_disp : scanNextTokenIx_dispatchFlowIndicators s_ad ']' =
+      .ok (some (scanFlowSequenceEndIx s_ad)) :=
+    dispatchFlowIndicators_close_bracket s_ad h_fl_pos h_ad_kind (trailing_ok_at_end _ h_s'_peek)
+  have h_snt := scanNextTokenIx_via_flow_dispatch s (saveSimpleKeyIx s) s_ad
+    (scanFlowSequenceEndIx s_ad) ']'
+    h_pp h_struct h_s_ad_def (scanNextTokenIx_checkFlowValueIndent_ok_of_inFlow _ _ h_flow) h_flow_disp
   have h_s'_ids : (scanFlowSequenceEndIx s_ad).indents
       = #[{ column := -1, isSequence := false }] := by
     rw [scanFlowSequenceEndIx_indents s_ad, h_ad_ids]
@@ -471,12 +471,6 @@ lemma scanNextTokenIx_flow_close_mapping_outermost (s : ScannerStateIx input)
     have h_ad_fs : s_ad.flowStack = s.flowStack := by
       rw [h_s_ad_def]; split <;> exact saveSimpleKeyIx_flowStack s
     rw [h_ad_fs]; exact h_kind
-  have h_flow_disp : scanNextTokenIx_dispatchFlowIndicators s_ad '}' =
-      .ok (some (scanFlowMappingEndIx s_ad)) :=
-    dispatchFlowIndicators_close_brace s_ad h_fl_pos h_ad_kind
-  have h_snt := scanNextTokenIx_via_flow_dispatch s (saveSimpleKeyIx s) s_ad
-    (scanFlowMappingEndIx s_ad) '}'
-    h_pp h_struct h_s_ad_def (scanNextTokenIx_checkFlowValueIndent_ok_of_inFlow _ _ h_flow) h_flow_disp
     ((saveSimpleKeyIx_directivesPresent s).trans h_dp)
     (scanNextTokenIx_checkBareDocument_ok_of_inFlow _
       ((saveSimpleKeyIx_inFlow s).trans h_flow))
@@ -497,6 +491,12 @@ lemma scanNextTokenIx_flow_close_mapping_outermost (s : ScannerStateIx input)
     rw [h_dp_f, h_ad_dp]; exact h_dp
   have h_s'_peek : (scanFlowMappingEndIx s_ad).peek? = none :=
     peek_none_of_empty_surfIx (scanFlowMappingEndIx s_ad) (s_ad.cursor.pos.col + 1) h_corr_f
+  have h_flow_disp : scanNextTokenIx_dispatchFlowIndicators s_ad '}' =
+      .ok (some (scanFlowMappingEndIx s_ad)) :=
+    dispatchFlowIndicators_close_brace s_ad h_fl_pos h_ad_kind (trailing_ok_at_end _ h_s'_peek)
+  have h_snt := scanNextTokenIx_via_flow_dispatch s (saveSimpleKeyIx s) s_ad
+    (scanFlowMappingEndIx s_ad) '}'
+    h_pp h_struct h_s_ad_def (scanNextTokenIx_checkFlowValueIndent_ok_of_inFlow _ _ h_flow) h_flow_disp
   have h_s'_ids : (scanFlowMappingEndIx s_ad).indents
       = #[{ column := -1, isSequence := false }] := by
     rw [scanFlowMappingEndIx_indents s_ad, h_ad_ids]

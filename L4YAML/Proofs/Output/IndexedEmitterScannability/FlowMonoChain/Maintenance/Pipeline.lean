@@ -168,6 +168,17 @@ lemma dispatchFlowIndicators_brace (s : ScannerStateIx input)
   rw [h_adj]
   simp only [bind, Except.bind, pure, Pure.pure, Except.pure, show ('{' == '[') = false from by decide,     show ('{' == ']') = false from by decide, show ('{' == '{') = true from by decide, ↓reduceIte, Bool.false_eq_true]
 
+/-- At end of input the trailing-content probe cannot find a forbidden character. -/
+lemma trailing_ok_at_end (s : ScannerStateIx input) (he : s.peek? = none) :
+    validateTrailingContentIx s = .ok () := by
+  change s.cursor.peek? = none at he
+  have skip : skipWhitespace s.cursor = s.cursor := by
+    unfold skipWhitespace
+    cases input.utf8ByteSize <;> simp [skipWhitespaceLoop, peekIsWhiteSpace, he]
+  unfold validateTrailingContentIx
+  simp only [skip,he]
+  split <;> rfl
+
 /-- Flow dispatch for `']'` with `flowLevel > 0` returns
     `some (scanFlowSequenceEndIx s)` after trailing validation. -/
 lemma dispatchFlowIndicators_close_bracket (s : ScannerStateIx input)

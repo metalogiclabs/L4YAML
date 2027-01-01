@@ -267,7 +267,7 @@ lemma content_added {c : Char} {tv : YamlToken} {s p s' : ScannerState}
   have hn := htok
   have hat : (adOf (closeStaleExplicitKey (saveSimpleKey u))).tokens = (saveSimpleKey u).tokens := by
     unfold adOf; split <;> simp
-  refine ⟨E ++ S, { pos := (adOf (closeStaleExplicitKey (saveSimpleKey u))).currentPos, val := tv }, by
+  refine ⟨E ++ S, { pos := (adOf (closeStaleExplicitKey (saveSimpleKey u))).currentPos, val := tv, endPos := s'.currentPos }, by
     rw [hn, Array.toList_push, hat, hS, hE]; simp, ?_, ?_, ?_⟩
   · rfl
   · show s.offset ≤ (adOf _).offset

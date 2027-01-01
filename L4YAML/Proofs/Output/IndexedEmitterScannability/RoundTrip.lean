@@ -433,13 +433,6 @@ lemma scanNextToken_flow_close_seq_outermost_extIx {input : String}
     have h_ad_fs : s_ad.flowStack = s.flowStack := by
       simp only [s_ad]; split <;> exact FlowMonoChain.saveSimpleKeyIx_flowStack s
     rw [h_ad_fs]; exact h_kind
-  have h_flow_disp : scanNextTokenIx_dispatchFlowIndicators s_ad ']' =
-      .ok (some (scanFlowSequenceEndIx s_ad)) :=
-    dispatchFlowIndicators_close_bracket s_ad h_ad_fl_pos h_ad_kind
-  -- §4: factoring lemma assembles the full `scanNextTokenIx s`.
-  have h_snt : scanNextTokenIx s = .ok (some (scanFlowSequenceEndIx s_ad)) :=
-    scanNextTokenIx_via_flow_dispatch s (saveSimpleKeyIx s) s_ad
-      (scanFlowSequenceEndIx s_ad) ']' h_pp h_struct rfl (scanNextTokenIx_checkFlowValueIndent_ok_of_inFlow _ _ h_flow) h_flow_disp
       ((saveSimpleKeyIx_directivesPresent s).trans h_dp)
       (scanNextTokenIx_checkBareDocument_ok_of_inFlow _
         ((saveSimpleKeyIx_inFlow s).trans h_flow))
@@ -454,6 +447,13 @@ lemma scanNextToken_flow_close_seq_outermost_extIx {input : String}
     rw [h_dp_final, h_ad_dp]; exact h_dp
   have h_result_eof : (scanFlowSequenceEndIx s_ad).peek? = none :=
     peek_none_of_empty_surfIx _ _ h_corr_final
+  have h_flow_disp : scanNextTokenIx_dispatchFlowIndicators s_ad ']' =
+      .ok (some (scanFlowSequenceEndIx s_ad)) :=
+    dispatchFlowIndicators_close_bracket s_ad h_ad_fl_pos h_ad_kind (trailing_ok_at_end _ h_result_eof)
+  -- §4: factoring lemma assembles the full `scanNextTokenIx s`.
+  have h_snt : scanNextTokenIx s = .ok (some (scanFlowSequenceEndIx s_ad)) :=
+    scanNextTokenIx_via_flow_dispatch s (saveSimpleKeyIx s) s_ad
+      (scanFlowSequenceEndIx s_ad) ']' h_pp h_struct rfl (scanNextTokenIx_checkFlowValueIndent_ok_of_inFlow _ _ h_flow) h_flow_disp
   have h_result_indents : (scanFlowSequenceEndIx s_ad).indents = s.indents := by
     rw [h_ind_final]; exact h_ad_indents
   -- §6: filtered tokens. saveSimpleKeyIx_filter_placeholder discharges the
@@ -540,12 +540,6 @@ lemma scanNextToken_flow_close_mapping_outermost_extIx {input : String}
     have h_ad_fs : s_ad.flowStack = s.flowStack := by
       simp only [s_ad]; split <;> exact FlowMonoChain.saveSimpleKeyIx_flowStack s
     rw [h_ad_fs]; exact h_kind
-  have h_flow_disp : scanNextTokenIx_dispatchFlowIndicators s_ad '}' =
-      .ok (some (scanFlowMappingEndIx s_ad)) :=
-    dispatchFlowIndicators_close_brace s_ad h_ad_fl_pos h_ad_kind
-  have h_snt : scanNextTokenIx s = .ok (some (scanFlowMappingEndIx s_ad)) :=
-    scanNextTokenIx_via_flow_dispatch s (saveSimpleKeyIx s) s_ad
-      (scanFlowMappingEndIx s_ad) '}' h_pp h_struct rfl (scanNextTokenIx_checkFlowValueIndent_ok_of_inFlow _ _ h_flow) h_flow_disp
       ((saveSimpleKeyIx_directivesPresent s).trans h_dp)
       (scanNextTokenIx_checkBareDocument_ok_of_inFlow _
         ((saveSimpleKeyIx_inFlow s).trans h_flow))
@@ -558,6 +552,12 @@ lemma scanNextToken_flow_close_mapping_outermost_extIx {input : String}
     rw [h_dp_final, h_ad_dp]; exact h_dp
   have h_result_eof : (scanFlowMappingEndIx s_ad).peek? = none :=
     peek_none_of_empty_surfIx _ _ h_corr_final
+  have h_flow_disp : scanNextTokenIx_dispatchFlowIndicators s_ad '}' =
+      .ok (some (scanFlowMappingEndIx s_ad)) :=
+    dispatchFlowIndicators_close_brace s_ad h_ad_fl_pos h_ad_kind (trailing_ok_at_end _ h_result_eof)
+  have h_snt : scanNextTokenIx s = .ok (some (scanFlowMappingEndIx s_ad)) :=
+    scanNextTokenIx_via_flow_dispatch s (saveSimpleKeyIx s) s_ad
+      (scanFlowMappingEndIx s_ad) '}' h_pp h_struct rfl (scanNextTokenIx_checkFlowValueIndent_ok_of_inFlow _ _ h_flow) h_flow_disp
   have h_result_indents : (scanFlowMappingEndIx s_ad).indents = s.indents := by
     rw [h_ind_final]; exact h_ad_indents
   have h_ad_tokens_filter :
