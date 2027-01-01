@@ -51,22 +51,23 @@ theorem order (n : Nat) (p : ParseState) (s : StreamState) (acc out : Docs)
     · rename_i he
       simp only [he]
       exact ih _ _ _ h
-    · rename_i t he hn hd
-      simp only [he]
+    · rename_i t hn hd he
+      split <;> try contradiction
       split at h
       · contradiction
       · rename_i hv
-        rw [if_neg hv]
+        rw [ite_eq_right hv]
         split at h
         · contradiction
         · rename_i d q hr
-          simp only [hr]
+          simp only [hr, resetDoc]
+          dsimp only at h
           split at h
           · contradiction
           · rename_i hp
-            rw [if_neg hp]
+            rw [ite_eq_right hp]
             obtain ⟨ds, hs, hout⟩ := ih _ _ _ h
-            exact ⟨d :: ds, by rw [show readings parseDocument _ _ n = some ds from hs]; rfl,
+            exact ⟨d :: ds, by simp only [hs, Option.map_some],
               by simpa using hout⟩
 
 #print axioms order
