@@ -28,8 +28,10 @@ jobs:
             echo 'import L4YAML.Proofs.Completeness' >/tmp/Addresses.lean
             echo 'import L4YAML.Parser.Composition' >>/tmp/Addresses.lean
             echo 'import L4YAML.Proofs.Serialization.TokenEvents' >>/tmp/Addresses.lean
-            sed '/^import /d' Research/Binding.lean Research/LinkRepair.lean Research/Bridges/AddressBridge.lean >>/tmp/Addresses.lean
-            lake env lean -DautoImplicit=false /tmp/Addresses.lean | tee /tmp/addresses.log
+            sed '/^import /d' Research/Binding.lean Research/LinkRepair.lean Research/Order.lean Research/Bridges/AddressBridge.lean Research/Bridges/GraphContract.lean >>/tmp/Addresses.lean
+            lake env lean -DautoImplicit=false /tmp/Addresses.lean | tee /tmp/addresses.log || exit 1
+            grep -F "GraphContract.rejects_both" /tmp/addresses.log || exit 1
+            grep -F "AddressBridge.reconstruct" /tmp/addresses.log || exit 1
             ! grep -E 'sorryAx|declaration uses .sorry.' /tmp/addresses.log
           ) || rc=1
           for f in Research/*.lean; do
