@@ -1,0 +1,60 @@
+name: Check quoted control character boundary
+on:
+  push:
+    branches: [qualify/quoted-7b86910d]
+    paths: ['.github/workflows/flow-closure.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7b86910dc2e004d291f93fe2a71edfc885df6525
+          persist-credentials: false
+          submodules: recursive
+      - name: Lean
+        run: |
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compare scanner decisions
+        run: |
+          lake build +L4YAML.Scanner.Scanner +L4YAML.Scanner.IndexedDispatch >/tmp/build 2>&1 || { grep -A12 '^error:' /tmp/build; exit 1; }
+          cat >/tmp/W.lean <<'EOF'
+          import L4YAML.Scanner.Scanner
+          import L4YAML.Scanner.IndexedDispatch
+          open L4YAML L4YAML.Scanner L4YAML.Scanner.Indexed.ScannerStateIx
+          def succeeds {α : Type} : Except ScanError α → Bool
+            | .ok _ => true
+            | .error _ => false
+          def inputDQ := "\"\x01\""
+          def inputSQ := "'\x01'"
+          def agrees (i : String) := succeeds (scan i) = succeeds (scanIx i)
+          set_option maxRecDepth 60000
+          set_option maxHeartbeats 8000000
+          #eval (succeeds (scan inputDQ), succeeds (scanIx inputDQ), succeeds (scan inputSQ), succeeds (scanIx inputSQ))
+          def check (s : String) (style : ScalarStyle) : Bool :=
+            let e := ScanError.invalidControlChar (s.toList[1]!) style 0 1
+            match scan s, scanIx s, scanFiltered s, scanFilteredIx s, scanWithComments s, scanWithCommentsIx s with
+            | .error a, .error b, .error c, .error d, .error f, .error g =>
+              [a,b,c,d,f,g].all (· == e)
+            | _, _, _, _, _, _ => false
+          def main : IO Unit := do
+            for i in [:32] do
+              if [9,10,13].contains i then continue
+              for (q, style) in [('"', ScalarStyle.doubleQuoted), ('\'', ScalarStyle.singleQuoted)] do
+                let s := String.ofList [q, Char.ofNat i, q]
+                unless check s style do throw (IO.userError s!"failed {i}")
+            IO.println "58 quoted control cases matched across six API calls"
+          EOF
+          lake env lean --run /tmp/W.lean
+      - name: Check permanent guards
+        run: |
+          lake -d suite build +Tests.Guards.Proofs.ScannerQuotedFoldCompose >/tmp/guards 2>&1 || { grep -A12 '^error:' /tmp/guards; exit 1; }
+          tail -4 /tmp/guards
+      - name: Check indexed emitter
+        run: |
+          lake build +L4YAML.Proofs.Output.IndexedEmitterScannability.Basic >/tmp/em 2>&1 || { grep -A25 '^error:' /tmp/em; exit 1; }
+          tail -4 /tmp/em
