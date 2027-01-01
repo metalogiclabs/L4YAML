@@ -569,7 +569,7 @@ jobs:
       - run: |
           curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - run: lake -d suite build +Tests.Guards.Proofs.IffGapLeafCensus
+      - run: lake -d suite build +Tests.Guards.Proofs.IffGapLeafCensus +L4YAML.Proofs.Completeness
       - name: Replay all 97 obligations and audit axioms
         run: |
           set -eo pipefail
@@ -730,6 +730,12 @@ jobs:
                 Assigned ts (fun _ _ _ => True) .initial 1 (ts.size - 1) ds ∧
                 out.toList = ds.map YamlDocument.compose :=
             accepted_assigned x out hp (fun _ _ _ _ => True) (by intro ts h; unfold Adequate; intros; trivial)
+          theorem accepted_roots (x : String) (out : Array YamlDocument) (hp : parseYaml x = .ok out) :
+              ∃ ts ds, scanFiltered x = .ok ts ∧ TraceOf x (tokenEvents ts) ∧
+                Assigned ts (RootFacts ts) .initial 1 (ts.size - 1) ds ∧
+                out.toList = ds.map YamlDocument.compose :=
+            accepted_assigned x out hp RootFacts (fun ts _ => scalar_adequate ts)
+          #print axioms accepted_roots
           #print axioms accepted_spans
           end L4YAML.Proofs.TokenGrammar
           EOF
@@ -782,7 +788,10 @@ jobs:
         if: always()
         run: |
           set -eo pipefail
-          for f in Research/*.lean; do lake -d suite env lean -DautoImplicit=false "$f"; done
+          for f in Research/*.lean; do
+            lake -d suite env lean -DautoImplicit=false "$f" 2>&1 | tee -a focused.log
+          done
+          if grep -E 'sorryAx|declaration uses .sorry.' focused.log; then exit 1; fi
           echo 'import L4YAML.Parser.Composition' >/tmp/Census.lean
           echo 'import L4YAML.Proofs.Serialization.TokenEvents' >>/tmp/Census.lean
           sed '/^import /d' Research/Order.lean Research/Probes.lean >>/tmp/Census.lean
@@ -994,3 +1003,53 @@ jobs:
           lake -d suite env lean -DautoImplicit=false /tmp/Transport.lean | tee transport.log
           grep -F 'transported 26 capstone statements' transport.log
           if grep -E 'sorryAx|declaration uses .sorry.' transport.log; then exit 1; fi
+      - name: Compare grammar binding addresses with full returned records
+        if: always()
+        run: |
+          set -eo pipefail
+          cat >/tmp/Graph.lean <<'EOF'
+          import Tests.Guards.Proofs.Section77
+          import L4YAML.Proofs.Completeness
+          import L4YAML.Proofs.Serialization.TokenEvents
+          EOF
+          sed '/^import /d' Research/AliasAudit.lean Research/Binding.lean >>/tmp/Graph.lean
+          cat >>/tmp/Graph.lean <<'EOF'
+          open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
+          open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+          open L4YAML.Proofs.Serialization.TokenEvents
+          open L4YAML.Proofs.Serialization.SerializationWellFormed
+          open L4YAML L4YAML.Scanner L4YAML.TokenParser
+          namespace GraphAudit
+          open AliasAudit
+          
+          lemma witness (x : String) (out : List YamlDocument) (z : List (Option Nat))
+              (hp : snapshot x = some out) (hb : Binding.project x = some z) :
+              ∃ ev, TraceOf x ev ∧ Binding.answers Binding.fresh ev = z := by
+            cases h : parseYaml x with
+            | error e => simp [snapshot,h] at hp
+            | ok ds =>
+              cases hc : scan x with
+              | error e => simp [Binding.project,scanFiltered,hc] at hb
+              | ok ts =>
+                obtain ⟨B,BF,g⟩ := L4YAML.Tests.Guards.KeyContentComplete.traceAll_universal
+                  x ts hc (.inl ⟨ds,h⟩)
+                refine ⟨tokenEvents ts,scan_trace_of_gap x ts g hc,?_⟩
+                simpa [Binding.project,scanFiltered,hc,tokenEvents_filter_placeholder] using hb
+          
+          theorem grammar_collision :
+              ∃ e f, TraceOf (render .a) e ∧ TraceOf (render .b) f ∧
+                Binding.answers Binding.fresh e = [some 1] ∧
+                Binding.answers Binding.fresh f = [some 0] ∧
+                snapshot (render .a) = some returned ∧ snapshot (render .b) = some returned := by
+            have ha : render .a = cycle := by decide
+            have hb : render .b = sharing := by decide
+            obtain ⟨e,he,ae⟩ := witness (render .a) returned [some 1] captured.1
+              (by rw [ha]; exact Binding.separated.1)
+            obtain ⟨f,hf,af⟩ := witness (render .b) returned [some 0] captured.2.1
+              (by rw [hb]; exact Binding.separated.2.1)
+            exact ⟨e,f,he,hf,ae,af,captured.1,captured.2.1⟩
+          #print axioms grammar_collision
+          end GraphAudit
+          EOF
+          lake -d suite env lean -DautoImplicit=false /tmp/Graph.lean | tee graph-proof.log
+          if grep -E 'sorryAx|declaration uses .sorry.' graph-proof.log; then exit 1; fi
