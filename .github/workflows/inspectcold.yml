@@ -1,0 +1,30 @@
+name: Inspect exact CI evidence from 53113363605
+on:
+  push:
+    branches: [qualify/949-full-70e4849c]
+    paths: [.github/workflows/inspectcold.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: checks-949
+          path: ${{ runner.temp }}/prev
+          run-id: 53113363605
+          github-token: ${{ github.token }}
+
+      - run: |
+          cd "$RUNNER_TEMP/prev"
+          find . -name 'checkout.txt' -exec cat {} \;
+          find . -name hygiene.log -exec tail -28 {} \;
+          find . -name cross-lang-comparison.txt -exec cat {} \;
+          find . -name coverage-console.txt -exec grep -E 'Correct:|Verified:' {} \;
+          find . -name '*tests.txt' -exec grep -HE ' passed in|^Verified:' {} \; | tail -10
+          find . -name lake-build.log -exec tail -4 {} \;
+          find . -name stats.json -exec head -c 1250 {} \;
+          echo
+          find . -path '*/receipt/*' -type f -exec sh -c 'echo "$1"; tail -2 "$1" | cut -c1-220' _ {} \;
