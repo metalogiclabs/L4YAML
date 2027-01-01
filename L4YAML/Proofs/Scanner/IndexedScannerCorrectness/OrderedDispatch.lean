@@ -675,6 +675,8 @@ lemma scanAnchorOrAliasIx_new_token_start {input : String}
   dsimp only [] at h_ok
   split at h_ok
   · simp at h_ok
+  split at h_ok
+  · simp at h_ok
   · simp only [Except.ok.injEq] at h_ok
     subst h_ok
     show ((s.tokens.tokens.push (IxToken.mk' s.cursor.pos
@@ -1289,6 +1291,8 @@ lemma scanNextTokenIx_dispatchContent_preserves_ScanInvIx {input : String}
             · cases h_ok
             split at h_ok
             · rename_i r hDQ
+              cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h_ok
+              · cases h_ok
               simp only [Except.ok.injEq] at h_ok; subst h_ok
               exact _scalar_emitAt_preserves_ScanInvIx s _ _
                 (Nat.le_of_lt (scanDoubleQuotedIx_offset_lt s.cursor hDQ)) h
@@ -1302,6 +1306,8 @@ lemma scanNextTokenIx_dispatchContent_preserves_ScanInvIx {input : String}
               · cases h_ok
               split at h_ok
               · rename_i r hSQ
+                cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h_ok
+                · cases h_ok
                 simp only [Except.ok.injEq] at h_ok; subst h_ok
                 exact _scalar_emitAt_preserves_ScanInvIx s _ _
                   (Nat.le_of_lt (scanSingleQuotedIx_offset_lt s.cursor hSQ)) h
@@ -1397,6 +1403,8 @@ lemma scanNextTokenIx_dispatchContent_preserves_AllKeysValidIx {input : String}
             · cases h_ok
             split at h_ok
             · rename_i r hDQ
+              cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h_ok
+              · cases h_ok
               simp only [Except.ok.injEq] at h_ok; subst h_ok
               exact _scalar_emitAt_preserves_AllKeysValidIx s _ _
                 (Nat.le_of_lt (scanDoubleQuotedIx_offset_lt s.cursor hDQ)) h_akv
@@ -1410,6 +1418,8 @@ lemma scanNextTokenIx_dispatchContent_preserves_AllKeysValidIx {input : String}
               · cases h_ok
               split at h_ok
               · rename_i r hSQ
+                cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h_ok
+                · cases h_ok
                 simp only [Except.ok.injEq] at h_ok; subst h_ok
                 exact _scalar_emitAt_preserves_AllKeysValidIx s _ _
                   (Nat.le_of_lt (scanSingleQuotedIx_offset_lt s.cursor hSQ)) h_akv
