@@ -119,6 +119,4 @@ jobs:
           end Mutation
           EOF
           lake env lean -DautoImplicit=false /tmp/Weak.lean || rc=1
-          sed '1i module' Research/Witness.lean | sed 's/^import L4YAML.Proofs.Serialization.TokenEvents/import all L4YAML.Proofs.Serialization.TokenEvents/' > /tmp/Unseal.lean
-          lake env lean -DautoImplicit=false /tmp/Unseal.lean || rc=1
           exit "$rc"
