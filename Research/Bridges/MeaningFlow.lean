@@ -1619,7 +1619,7 @@ public lemma every_reading {ts : Toks} (hg : TokenGrammar ts) (hw : TokenStateOk
   have hnd : NotDirBefore ts 1 := by unfold NotDirBefore; simp [h0, isDirective]
   have hr := realize hS h ({tokens := ts, pos := 1} : ParseState) #[] ts.size
     ⟨rfl,rfl,by omega,by omega,hnd,envReset_one h0⟩ (by omega) (by omega) .initial
-  simpa [Emits] using hr
+  simpa [Emits,ParseState.advance] using hr
 
 public lemma some_reading (ts : Toks) (hg : TokenGrammar ts) (hw : TokenStateOk ts) :
     Produces ts (denotation ts) .initial 1 (ts.size-1) #[] (parseStream ts) := by
