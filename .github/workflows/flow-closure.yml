@@ -462,7 +462,8 @@ jobs:
               simp [ScannerState.indentColumns, ScannerStateIx.indentColumns, ScannerState.consumeBOM,
                 ScannerStateIx.consumeBOM, ScannerState.advance, ScannerStateIx.advance, ScannerState.emit,
                 ScannerStateIx.emit, ScannerState.mk', ScannerStateIx.mk']
-              <;> split <;> simp_all <;> split <;> simp_all <;> split <;> simp_all
+            all_goals repeat' split
+            all_goals first | rfl | simp
           
           inductive Reach (i : String) : ScannerState → ScannerStateIx i → Prop where
             | start : Reach i (initL i) (initR i)
@@ -519,7 +520,7 @@ jobs:
               scanNextToken_checkBareDocument scanNextTokenIx_checkBareDocument
               scanNextToken_checkAdjacentValue scanNextTokenIx_checkAdjacentValue
             simp only [h.dirs,h.pair.pos.line,h.pair.pos.col,hk,f,h.pair.tokens,lastVal,anyColumn h.columns]
-            exact ⟨rfl,rfl,rfl⟩
+            exact ⟨True.intro,rfl,rfl⟩
           
           theorem landing (h : Boundary s y) (u : ScannerState) (v : ScannerStateIx i)
               (hk : u.simpleKeyAllowed = v.simpleKeyAllowed) :
