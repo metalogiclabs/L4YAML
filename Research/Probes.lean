@@ -1,0 +1,91 @@
+import L4YAML.Parser.Composition
+import L4YAML.Proofs.Serialization.TokenEvents
+
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+namespace Probe
+abbrev Docs := Array YamlDocument
+abbrev Result := Except ScanError Docs
+def events (x : String) : Option (List Event) :=
+  match scanFiltered x with
+  | .error _ => none
+  | .ok ts => some (tokenEvents ts)
+
+def roots (r : Result) : Option (List YamlValue) :=
+  match r with
+  | .error _ => none
+  | .ok ds => some (ds.toList.map YamlDocument.value)
+
+def collision (x y : String) : Bool :=
+  (events x).isSome && events x == events y &&
+  (roots (parseYaml x)).isSome && (roots (parseYaml y)).isSome &&
+  roots (parseYaml x) != roots (parseYaml y)
+
+def pairs := [
+  ("a","b"), ("[]","{}"), ("[a,b]","[b,a]"),
+  ("[[a],b]","[a,[b]]"), ("{a: b}","{b: a}"),
+  ("!red a","!blue a"), ("[&a x,*a]","[&a y,*a]"),
+  ("a","'a'"), ("--- a\n--- b","--- b\n--- a")]
+
+#eval pairs.map fun (x,y) => (x,y,events x,events y,collision x y)
+#guard pairs.all fun (x,y) => collision x y
+
+/-- Mutate within the successful stream reader, before composition.
+Only select, reorder or repeat existing documents. -/
+def alter (f : Docs → Docs) (ds : Docs) : Docs :=
+  if ds.size ≤ 1 then ds else f ds
+
+def changed (f : Docs → Docs) (r : Result) : Result :=
+  match r with
+  | .error e => .error e
+  | .ok ds => .ok ((alter f ds).map YamlDocument.compose)
+
+theorem success (f : Docs → Docs) (x : String) :
+    (∃ ds, changed f (parseYamlRaw x) = .ok ds) ↔ (∃ ds, parseYaml x = .ok ds) := by
+  cases h : parseYamlRaw x <;> simp [parseYaml, h, changed]
+
+theorem singleton (f : Docs → Docs) (x : String) (ds : Docs)
+    (h : parseYaml x = .ok ds) (hs : ds.size = 1) :
+    changed f (parseYamlRaw x) = .ok ds := by
+  cases hr : parseYamlRaw x with
+  | error e => simp [parseYaml, hr] at h
+  | ok raw =>
+    simp [parseYaml, hr] at h
+    subst ds
+    simp only [Array.size_map] at hs
+    simp [changed, alter, hs]
+
+def edits : List (Docs → Docs) :=
+  [fun _ => #[], fun a => a.extract 0 1, fun a => a.extract 1 a.size,
+   fun a => a.reverse, fun a => a ++ a, fun a => a.set! 1 a[0]!,
+   fun a => a.set! 0 a[1]!]
+
+def sample := "--- a\n--- b"
+def expected := some [YamlValue.plainScalar "a", YamlValue.plainScalar "b"]
+#guard roots (parseYaml sample) == expected
+#guard edits.all fun f => roots (changed f (parseYamlRaw sample)) != expected
+
+/-- Every adequate trace on complete accepted inputs must separate
+any two distinct outputs. Relative to a retained validation trace,
+pairing with semantic output is the coarsest sufficient refinement. -/
+theorem minimum {X V D T : Type} (v : X → V) (d : X → D) (t : X → T)
+    (keep : ∀ x y, t x = t y → v x = v y)
+    (decode : T → D) (law : ∀ x, decode (t x) = d x) :
+    ∀ x y, t x = t y → (v x, d x) = (v y, d y) := by
+  intro x y h
+  exact Prod.ext (keep x y h) ((law x).symm.trans ((congrArg decode h).trans (law y)))
+
+/-- The August all-futures bound for prefixes. -/
+theorem prefix_bound {T D : Type} (code : String → T) (obs : String → D)
+    (step : ∀ x y, code x = code y → ∀ z, code (x ++ z) = code (y ++ z))
+    (adequate : ∀ x y, code x = code y → obs x = obs y)
+    (x y : String) (h : code x = code y) :
+    ∀ z, obs (x ++ z) = obs (y ++ z) :=
+  fun z => adequate _ _ (step x y h z)
+
+#print axioms success
+#print axioms singleton
+#print axioms minimum
+#print axioms prefix_bound
+end Probe
