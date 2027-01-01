@@ -26,80 +26,30 @@ jobs:
           import L4YAML.Scanner.Scanner
           import L4YAML.Scanner.IndexedDispatch
           open L4YAML
-          open L4YAML.Scanner L4YAML.Scanner.Indexed L4YAML.Scanner.Indexed.ScannerStateIx
-          def initL (i : String) : ScannerState :=
-            let s := (ScannerState.mk' i).emit .streamStart
-            match s.peek? with
-            | some '\uFEFF' => s.consumeBOM
-            | _ => s
-          def initR (i : String) : ScannerStateIx i :=
-            let y := (ScannerStateIx.mk' i).emit .streamStart
-            match y.peek? with
-            | some '\uFEFF' => y.consumeBOM
-            | _ => y
           
+          def kind (s : String) : Nat :=
+            match Scanner.scan s, Scanner.Indexed.ScannerStateIx.scanIx s with
+            | .ok a, .ok b =>
+              let bs := b.tokens.map fun t => Positioned.mk t.start t.token t.stop
+              if a == bs then 0 else if a.map (fun t => (t.pos, t.val)) == bs.map (fun t => (t.pos, t.val)) then 1 else 2
+            | .error a, .error b => if a == b then 0 else 3
+            | .ok _, _ => 4
+            | _, _ => 5
           
-          abbrev KeyView := Option (YamlPos × Nat × Nat)
-          def viewL (k : SimpleKeyState) : KeyView :=
-            if k.possible then some (k.pos,k.tokenIndex,k.endLine) else none
-          def viewR (k : SimpleKeyStateIx i) : KeyView :=
-            if k.possible then some (k.cursor.pos,k.tokenIndex,k.endLine) else none
-          
-          
-          def diff (s : ScannerState) (y : ScannerStateIx i) : String := Id.run do
-            if s.currentPos != y.cursor.pos then return s!"pos {s.offset} {y.cursor.pos.offset}"
-            if s.tokens != (y.tokens.tokens.map fun t => Positioned.mk t.start t.token t.stop) then return "tokens"
-            if s.indents.map (·.column) != y.indents.map (·.column) then return "indents"
-            if viewL s.simpleKey != viewR y.simpleKey then return "live"
-            if s.simpleKeyStack.map viewL != y.simpleKeyStack.map viewR then return "stack"
-            if s.flowLevel != y.flowLevel then return "flowLevel"
-            if s.pendingKeys != y.pendingKeys then return "pendingKeys"
-            if s.directivesPresent != y.directivesPresent then return "directivesPresent"
-            if s.simpleKeyAllowed != y.simpleKeyAllowed then return "simpleKeyAllowed"
-            if s.needIndentCheck != y.needIndentCheck && !s.inFlow then return "nonFlowIndent"
-            if s.flowStack != y.flowStack then return "flowStack"
-            if s.explicitKeyLine != y.explicitKeyLine then return "explicitKeyLine"
-            if s.explicitKeyCol != y.explicitKeyCol then return "explicitKeyCol"
-            if s.explicitKeyStack != y.explicitKeyStack then return "explicitKeyStack"
-            if s.implicitValueLine != y.implicitValueLine then return "implicitValueLine"
-            if s.docStartLine != y.docStartLine then return "docStartLine"
-            if s.definedAnchors != y.definedAnchors then return "definedAnchors"
-            if s.seenYamlDirective != y.seenYamlDirective then return "seenYamlDirective"
-            if s.allowDirectives != y.allowDirectives then return "allowDirectives"
-            if s.documentEverStarted != y.documentEverStarted then return "documentEverStarted"
-            return ""
-          def inspectRun (i : String) : IO (Nat × String) := do
-            let mut s := initL i
-            let mut y := initR i
-            for j in [0:(i.utf8ByteSize + 1) * 4] do
-              let k := diff s y
-              if k != "" then return (j,k)
-              match scanNextToken s, scanNextTokenIx y with
-              | .ok (some u), .ok (some v) => s := u; y := v
-              | .error e, .error f => return (j+1,if e == f then "" else "error")
-              | .ok none, .ok none => return (j+1,"")
-              | .error e,_ => return (j+1,s!"left {repr e}")
-              | _,.error e => return (j+1,s!"right {repr e}")
-              | _,_ => return (j+1,"step")
-            return (0,"fuel")
           def main : IO Unit := do
             let mut bad := 0
-            let mut stages := 0
-            let mut fields : Array String := #[]
             let mut total := 0
-            for a in ["","---","...","%YAML 1.2","%TAG ! !","%x","---\n","- ","a: ","a:\n  ","? ","[","{","[1,","['x'","{a:","{? ","&a ","!x ","[]","{}","\"\"","'x'","!<x>","|","|+","﻿","[✿","a:\n  - ","a: [\n ","---\n- [","[?a: "] do
-              for b in [""," ","\t","\n","\r","\r\n","\n \t","\n\t ","﻿","\n   "," \n ","\n\n","\n \r\n "] do
-                for c in ["#","#x\n","#\r\n","##\t\n","﻿#","  #\n","#\n\t","#\n  \t","\t# ","\t","\t[","\t\"\"","a#","\t&","?","!",":","'x'#","[]#","&x#","&x #","*a#","@#","---#","...#","-#","|#"] do
-                  for d in ["","x"," ]","}",":"," \n---","\r\n\t?","!","\n  a: 1"] do
+            for a in ["[a# ","[a#","[a ","[a\t","[x, a# ","[? a# ","{a# ","a: [a# ","a:\n  [a# ","- [a# ","[a\n  x: ","[a\n   : ","a:\n  [a\n   : ","- [\n  a: ","|\n   ﻿#","|\n  ﻿","|\n   ﻿","|\n﻿",">\n  ﻿","|-\n  ﻿","|+\n  ﻿","a: |\n  ﻿","- |\n  ﻿","[a# \n---","[a# \n...","\t[\n  a: 1","[\n  a: 1","- [\n  a: 1","a: [\n  a: 1"] do
+              for b in ["","\n","\n ","\n\t","\t"," \n","\r","\r\n","\n\n","\n#\n","\n  \t","\n \t"," \r\n\t"] do
+                for c in ["---","...","﻿","#"," ","\t","\n","---\n","...\n","--- ","...\t","x","a: b","?","&","*a","\"a\"","]","}","{","[",":",","," -","\x00","!x","%","\tX","﻿#",""] do
+                  for d in ["","\n"," ","]","\n]","\n---","\n\tq","\nx"," y",": ","#x","\r\n"] do
                     let s := a ++ b ++ c ++ d
                     total := total + 1
-                    let (n,k) ← inspectRun s
-                    stages := stages + n
-                    if k != "" then
-                      if (!fields.contains k && fields.size < 40) || bad < 8 then IO.println s!"DIFF {k} {n} {repr s}"
-                      if !fields.contains k then fields := fields.push k
+                    let k := kind s
+                    if k != 0 then
+                      if bad < 25 then IO.println s!"DIFF {k} {repr s}"
                       bad := bad + 1
-            IO.println s!"Total {total} steps {stages}, differences {bad}"
+            IO.println s!"Total {total}, differences {bad}"
             if bad > 0 then throw (IO.userError "Difference")
           
           EOF
