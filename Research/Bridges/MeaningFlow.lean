@@ -1,5 +1,5 @@
 module
-import all Research.Assignment
+public import Research.Assignment
 import all L4YAML.Proofs.Parser.StreamCompleteness
 public import L4YAML.Proofs.Parser.TokenGrammar
 import L4YAML.Proofs.Parser.ParserWellBehaved
@@ -28,6 +28,7 @@ abbrev Nodes := Array YamlValue
 structure Attr where
   val : NodeProperties → YamlValue := fun _ => emptyNode
   items : Nodes → Nodes := id
+  pairs : Array (YamlValue × YamlValue) → Array (YamlValue × YamlValue) := id
 
 def decorate (v : YamlValue) (a : Option String) : YamlValue :=
   match v with
@@ -63,6 +64,42 @@ inductive Yields (ts : Toks) : Sym → Nat → Nat → Attr → Prop where
       TG ts .node q m → TG ts (.flowSeqItems false) m j →
       Yields ts .node q m a → Yields ts (.flowSeqItems false) m j b →
       Yields ts (.flowSeqItems first) i j {items := fun xs => b.items (xs.push (a.val {}))}
+  | content_empty {se i} : emptyFollower (tok ts i) = true →
+      Yields ts (.content se) i i
+        {val := fun p => .scalar {content := "", style := .plain, tag := p.tag, anchor := p.anchor}}
+  | content_flowMap {se i j c} : TG ts .flowMap i j → Yields ts .flowMap i j c →
+      Yields ts (.content se) i j {val := fun _ => c.val {}}
+  | flowMap {i k a} :
+      tok ts i = some .flowMappingStart → TG ts (.flowMapEntries true) (i+1) k →
+      tok ts k = some .flowMappingEnd → Yields ts (.flowMapEntries true) (i+1) k a →
+      Yields ts .flowMap i (k+1) {val := fun _ => .mapping .flow (a.pairs #[])}
+  | flowMapEntries_end {first i} :
+      tok ts i = some .flowMappingEnd → Yields ts (.flowMapEntries first) i i {}
+  | flowMapEntries_trailing {i} :
+      tok ts i = some .flowEntry → tok ts (i+1) = some .flowMappingEnd →
+      Yields ts (.flowMapEntries false) i (i+1) {}
+  | flowMapEntries_explicit {first i q r m j} {a b c : Attr} :
+      tok ts i ≠ some .flowMappingEnd → FlowSep ts first i q → tok ts q = some .key →
+      TG ts .node (q+1) r → TG ts .flowMapValue r m → TG ts (.flowMapEntries false) m j →
+      (r = q+1 → a.val {} = emptyNode) →
+      Yields ts .node (q+1) r a → Yields ts .flowMapValue r m b →
+      Yields ts (.flowMapEntries false) m j c →
+      Yields ts (.flowMapEntries first) i j {pairs := fun xs => c.pairs (xs.push (a.val {},b.val {}))}
+  | flowMapEntries_implicit {first i q r m j} {a b c : Attr} :
+      tok ts i ≠ some .flowMappingEnd → FlowSep ts first i q →
+      tok ts q ≠ some .key → tok ts q ≠ some .flowMappingEnd →
+      TG ts .node q r → TG ts .flowMapValue r m → TG ts (.flowMapEntries false) m j →
+      Yields ts .node q r a → Yields ts .flowMapValue r m b →
+      Yields ts (.flowMapEntries false) m j c →
+      Yields ts (.flowMapEntries first) i j {pairs := fun xs => c.pairs (xs.push (a.val {},b.val {}))}
+  | flowMapValue_value {r r' j} {a : Attr} :
+      (tok ts r = some .key ∧ r' = r + 1) ∨ (tok ts r ≠ some .key ∧ r' = r) →
+      tok ts r' = some .value → TG ts .node (r'+1) j →
+      (j = r'+1 → a.val {} = emptyNode) → Yields ts .node (r'+1) j a →
+      Yields ts .flowMapValue r j a
+  | flowMapValue_none {r r'} :
+      (tok ts r = some .key ∧ r' = r+1) ∨ (tok ts r ≠ some .key ∧ r' = r) →
+      tok ts r' ≠ some .value → Yields ts .flowMapValue r r' {}
 end
 lemma properties {ts : Toks} {ps : ParseState} {i j : Nat} (hS : PerTokenOk ts)
     {a : Option String} (hp : Mark ts i j a) (hinv : Inv ts ps i) :
@@ -107,6 +144,13 @@ def Correct (ts : Toks) (a : Attr) : Sym → Nat → Nat → Prop
   | .flowSeqItems first, i, j => ∀ ps fuel items, Inv ts ps i →
       fuelReq (.flowSeqItems first) (j-i) ≤ fuel → (first = true ↔ items.size = 0) →
       ∃ q, parseFlowSequenceLoop ps fuel items = .ok (a.items items,q) ∧ Inv ts q j
+  | .flowMap, i, j => ∀ ps fuel, Inv ts ps i → fuelReq .flowMap (j-i) ≤ fuel →
+      ∃ q, parseFlowMapping ps fuel = .ok (a.val {},q) ∧ Inv ts q j
+  | .flowMapEntries first, i, j => ∀ ps fuel pairs, Inv ts ps i →
+      fuelReq (.flowMapEntries first) (j-i) ≤ fuel → (first = true ↔ pairs.size = 0) →
+      ∃ q, parseFlowMappingLoop ps fuel pairs = .ok (a.pairs pairs,q) ∧ Inv ts q j
+  | .flowMapValue, i, j => ∀ ps fuel path kc, Inv ts ps i → fuelReq .flowMapValue (j-i) ≤ fuel →
+      ∃ q, parseFlowMappingValue ps fuel path kc = .ok (a.val {},q) ∧ Inv ts q j
   | _,_,_ => False
 
 lemma mark_le {ts i j a} (h : Mark ts i j a) : i ≤ j := by cases h <;> omega
@@ -118,7 +162,7 @@ lemma decor (v : YamlValue) (a : Option String) :
   | mapping _ _ t n => cases t <;> cases n <;> rfl
   | _ => rfl
 
-set_option maxHeartbeats 2500000 in
+set_option maxHeartbeats 6500000 in
 lemma sound {ts : Toks} (hS : PerTokenOk ts) {s : Sym} {i j : Nat} {a : Attr}
     (h : Yields ts s i j a) : Correct ts a s i j := by
   induction h with
@@ -250,6 +294,210 @@ lemma sound {ts : Toks} (hS : PerTokenOk ts) {s : Sym} {i j : Nat} {a : Attr}
            simp only [hnode]
            exact ihr { ps2 with currentPath := ps.advance.currentPath } f (items.push (a.val {}))
              (hinv2.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega) (by simp))
+
+  | content_flowMap hb _ ih =>
+    intro ps fuel props hinv hf
+    unfold parseNodeContent
+    rw [hinv.peek]
+    cases hb with
+    | flowMap hs _ _ =>
+      rw [hs]
+      exact ih ps fuel hinv (by simpa [fuelReq] using hf)
+  | content_empty he =>
+    intro ps fuel props hinv _
+    unfold parseNodeContent
+    rw [hinv.peek]
+    cases ho : tok ts _ with
+    | none => exact ⟨_, rfl, hinv⟩
+    | some t => cases t <;> simp [emptyFollower, ho] at he <;> exact ⟨_, rfl, hinv⟩
+  | flowMap hs hit hend _ ih =>
+    intro ps fuel hinv hf
+    have hle := tg_le hit
+    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by simp [fuelReq] at hf; omega⟩
+    unfold parseFlowMapping
+    simp only [bind, Except.bind]
+    obtain ⟨ps', hloop, hinv'⟩ := ih ps.advance f #[] (hinv.step hs rfl)
+      (by simp [fuelReq] at hf ⊢; omega) (by simp)
+    rw [hloop]
+    simp only []
+    rw [hinv'.peek, hend]
+    exact ⟨_, rfl, hinv'.step hend rfl⟩
+  | flowMapEntries_end he =>
+    intro ps fuel pairs hinv _ _
+    cases fuel with
+    | zero => exact ⟨ps, by unfold parseFlowMappingLoop; rfl, hinv⟩
+    | succ f =>
+      refine ⟨ps, ?_, hinv⟩
+      unfold parseFlowMappingLoop
+      rw [hinv.peek, he]
+      rfl
+  | flowMapEntries_trailing hfe he =>
+    intro ps fuel pairs hinv hf hfirst
+    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by simp [fuelReq] at hf; omega⟩
+    have hsz : pairs.size > 0 := by
+      have := hfirst.2; by_cases h0 : pairs.size = 0
+      · exact absurd (this h0) Bool.false_ne_true
+      · omega
+    unfold parseFlowMappingLoop
+    rw [hinv.peek, hfe]
+    simp only [hsz, ↓reduceIte, bind, Except.bind, pure, Except.pure]
+    rw [hinv.peek_advance, he]
+    exact ⟨_, rfl, hinv.step hfe rfl⟩
+  | @flowMapValue_value r0 r0' j0 a hr' hv hn hz _ ih =>
+    intro ps fuel path kc hinv hf
+    have hle := tg_le hn
+    unfold parseFlowMappingValue
+    simp only [bind, Except.bind]
+    have hinv0 : Inv ts ({ ps with currentPath := path.push (.key kc) } : ParseState) r0 :=
+      hinv.same rfl rfl rfl rfl
+    -- after the optional `?`, we sit at r0'
+    have step1 : ∃ (b : Bool) (ps1 : ParseState), ({ ps with currentPath := path.push (.key kc) }
+        : ParseState).tryConsume .key = (b, ps1) ∧ Inv ts ps1 r0' := by
+      rcases hr' with ⟨hk, hq⟩ | ⟨hk, hq⟩
+      · subst hq; exact ⟨_, _, tryConsume_hit hinv0 hk rfl, hinv0.step hk rfl⟩
+      · subst hq; exact ⟨_, _, tryConsume_key_miss hinv0 hk, hinv0⟩
+    obtain ⟨b, ps1, h1, hinv1⟩ := step1
+    rw [h1]
+    simp only []
+    rw [tryConsume_hit hinv1 hv rfl]
+    simp only [↓reduceIte]
+    have hinv2 := hinv1.step hv rfl
+    rw [hinv2.peek]
+    rcases ho : tok ts (r0' + 1) with _ | t <;> (try cases t)
+    all_goals first
+      | (have hj := node_empty_of hn (by rw [ho]; rfl)
+         have he := hz hj
+         subst hj
+         rw [he]
+         exact ⟨_, rfl, hinv2.same rfl rfl rfl rfl⟩)
+      | (obtain ⟨ps3, hnode, hinv3⟩ := ih ps1.advance fuel hinv2 (by simp [fuelReq] at hf ⊢; omega)
+         simp only [hnode]
+         exact ⟨_, rfl, hinv3.same rfl rfl rfl rfl⟩)
+  | flowMapValue_none hr' hnv =>
+    rename_i r0 r0'
+    intro ps fuel path kc hinv _
+    unfold parseFlowMappingValue
+    simp only [bind, Except.bind]
+    have hinv0 : Inv ts ({ ps with currentPath := path.push (.key kc) } : ParseState) r0 :=
+      hinv.same rfl rfl rfl rfl
+    have step1 : ∃ (b : Bool) (ps1 : ParseState), ({ ps with currentPath := path.push (.key kc) }
+        : ParseState).tryConsume .key = (b, ps1) ∧ Inv ts ps1 r0' := by
+      rcases hr' with ⟨hk, hq⟩ | ⟨hk, hq⟩
+      · subst hq; exact ⟨_, _, tryConsume_hit hinv0 hk rfl, hinv0.step hk rfl⟩
+      · subst hq; exact ⟨_, _, tryConsume_key_miss hinv0 hk, hinv0⟩
+    obtain ⟨b, ps1, h1, hinv1⟩ := step1
+    rw [h1]
+    simp only []
+    rw [tryConsume_value_miss hinv1 hnv]
+    exact ⟨_, rfl, hinv1.same rfl rfl rfl rfl⟩
+  | @flowMapEntries_explicit first i0 q0 r0 m0 j0 a b c hne hsep hk hn hv hr hz _ _ _ ihn ihv ihr =>
+    intro ps fuel pairs hinv hf hfirst
+    have hle1 := tg_le hn
+    have hle2 := tg_le hv
+    have hle3 := tg_le hr
+    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by simp [fuelReq] at hf; omega⟩
+    unfold parseFlowMappingLoop
+    rw [hinv.peek]
+    split
+    · rename_i h; exact absurd h hne
+    rcases hsep with ⟨hfirst', rfl⟩ | ⟨hfirst', hfe, rfl⟩
+    · subst hfirst'
+      have hsz : ¬ pairs.size > 0 := by have := hfirst.1 rfl; omega
+      simp only [hsz, ↓reduceIte, bind, Except.bind, pure, Except.pure]
+      rw [hinv.peek, hk]
+      simp only
+      unfold parseExplicitKey
+      rw [(hinv.step hk rfl).peek]
+      rcases ho : tok ts (q0 + 1) with _ | t <;> (try cases t)
+      all_goals first
+        | (have hr := node_empty_of hn (by rw [ho]; rfl)
+           have he := hz hr
+           subst hr
+           simp only []
+           obtain ⟨ps3, hval, hinv3⟩ := ihv ps.advance f ps.advance.currentPath (keyName emptyNode pairs.size) (hinv.step hk rfl)
+             (by simp [fuelReq] at hf ⊢; omega)
+           erw [hval]
+           change ∃ q, _ = Except.ok (c.pairs (pairs.push (a.val {},b.val {})),q) ∧ _
+           rw [he]
+           exact ihr ps3 f (pairs.push (emptyNode, b.val {})) hinv3 (by simp [fuelReq] at hf ⊢; omega) (by simp))
+        | (obtain ⟨ps2, hnode, hinv2⟩ := ihn ps.advance f (hinv.step hk rfl) (by simp [fuelReq] at hf ⊢; omega)
+           simp only [hnode]
+           obtain ⟨ps3, hval, hinv3⟩ := ihv ps2 f ps2.currentPath (keyName (a.val {}) pairs.size) hinv2
+             (by simp [fuelReq] at hf ⊢; omega)
+           erw [hval]
+           exact ihr ps3 f (pairs.push (a.val {}, b.val {})) hinv3 (by simp [fuelReq] at hf ⊢; omega) (by simp))
+    · subst hfirst'
+      have hsz : pairs.size > 0 := by
+        by_cases h0 : pairs.size = 0
+        · exact absurd (hfirst.2 h0) Bool.false_ne_true
+        · omega
+      simp only [hsz, ↓reduceIte, hfe, bind, Except.bind, pure, Except.pure]
+      rw [hinv.peek_advance, hk]
+      simp only
+      unfold parseExplicitKey
+      rw [((hinv.step hfe rfl).step hk rfl).peek]
+      rcases ho : tok ts ((i0 + 1) + 1) with _ | t <;> (try cases t)
+      all_goals first
+        | (have hr := node_empty_of hn (by rw [ho]; rfl)
+           have he := hz hr
+           subst hr
+           simp only []
+           obtain ⟨ps3, hval, hinv3⟩ := ihv ps.advance.advance f ps.advance.advance.currentPath (keyName emptyNode pairs.size) ((hinv.step hfe rfl).step hk rfl)
+             (by simp [fuelReq] at hf ⊢; omega)
+           erw [hval]
+           change ∃ q, _ = Except.ok (c.pairs (pairs.push (a.val {},b.val {})),q) ∧ _
+           rw [he]
+           exact ihr ps3 f (pairs.push (emptyNode, b.val {})) hinv3 (by simp [fuelReq] at hf ⊢; omega) (by simp))
+        | (obtain ⟨ps2, hnode, hinv2⟩ := ihn ps.advance.advance f ((hinv.step hfe rfl).step hk rfl) (by simp [fuelReq] at hf ⊢; omega)
+           simp only [hnode]
+           obtain ⟨ps3, hval, hinv3⟩ := ihv ps2 f ps2.currentPath (keyName (a.val {}) pairs.size) hinv2
+             (by simp [fuelReq] at hf ⊢; omega)
+           erw [hval]
+           exact ihr ps3 f (pairs.push (a.val {}, b.val {})) hinv3 (by simp [fuelReq] at hf ⊢; omega) (by simp))
+  | @flowMapEntries_implicit first i0 q0 r0 m0 j0 a b c hne hsep hnk hnend hn hv hr _ _ _ ihn ihv ihr =>
+    intro ps fuel pairs hinv hf hfirst
+    have hle1 := tg_le hn
+    have hle2 := tg_le hv
+    have hle3 := tg_le hr
+    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by simp [fuelReq] at hf; omega⟩
+    unfold parseFlowMappingLoop
+    rw [hinv.peek]
+    split
+    · rename_i h; exact absurd h hne
+    rcases hsep with ⟨hfirst', rfl⟩ | ⟨hfirst', hfe, rfl⟩
+    · subst hfirst'
+      have hsz : ¬ pairs.size > 0 := by have := hfirst.1 rfl; omega
+      simp only [hsz, ↓reduceIte, bind, Except.bind, pure, Except.pure]
+      rw [hinv.peek]
+      simp only
+      rcases ho : tok ts q0 with _ | t <;> (try cases t)
+      all_goals first
+        | exact absurd ho hnend
+        | exact absurd ho hnk
+        | (obtain ⟨ps2, hnode, hinv2⟩ := ihn ps f hinv (by simp [fuelReq] at hf ⊢; omega)
+           simp only [hnode]
+           obtain ⟨ps3, hval, hinv3⟩ := ihv ps2 f ps2.currentPath (keyName (a.val {}) pairs.size) hinv2
+             (by simp [fuelReq] at hf ⊢; omega)
+           erw [hval]
+           exact ihr ps3 f (pairs.push (a.val {}, b.val {})) hinv3 (by simp [fuelReq] at hf ⊢; omega) (by simp))
+    · subst hfirst'
+      have hsz : pairs.size > 0 := by
+        by_cases h0 : pairs.size = 0
+        · exact absurd (hfirst.2 h0) Bool.false_ne_true
+        · omega
+      simp only [hsz, ↓reduceIte, hfe, bind, Except.bind, pure, Except.pure]
+      rw [hinv.peek_advance]
+      simp only
+      rcases ho : tok ts (i0 + 1) with _ | t <;> (try cases t)
+      all_goals first
+        | exact absurd ho hnend
+        | exact absurd ho hnk
+        | (obtain ⟨ps2, hnode, hinv2⟩ := ihn ps.advance f (hinv.step hfe rfl) (by simp [fuelReq] at hf ⊢; omega)
+           simp only [hnode]
+           obtain ⟨ps3, hval, hinv3⟩ := ihv ps2 f ps2.currentPath (keyName (a.val {}) pairs.size) hinv2
+             (by simp [fuelReq] at hf ⊢; omega)
+           erw [hval]
+           exact ihr ps3 f (pairs.push (a.val {}, b.val {})) hinv3 (by simp [fuelReq] at hf ⊢; omega) (by simp))
 
 #print axioms sound
 
