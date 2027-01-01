@@ -1,0 +1,50 @@
+name: Check quoted control character boundary
+on:
+  push:
+    branches: [qualify/quoted-d3136737]
+    paths: ['.github/workflows/flow-closure.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d31367379e5c8dfc96023d898c5542da3439722c
+          persist-credentials: false
+          submodules: recursive
+      - name: Lean
+        run: |
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compare scanner decisions
+        run: |
+          lake build +L4YAML.Scanner.Scanner +L4YAML.Scanner.IndexedDispatch >/tmp/build 2>&1 || { grep -A12 '^error:' /tmp/build; exit 1; }
+          cat >/tmp/W.lean <<'EOF'
+          import L4YAML.Scanner.Scanner
+          import L4YAML.Scanner.IndexedDispatch
+          open L4YAML L4YAML.Scanner L4YAML.Scanner.Indexed.ScannerStateIx
+          def succeeds {α : Type} : Except ScanError α → Bool
+            | .ok _ => true
+            | .error _ => false
+          def inputDQ := "\"\x01\""
+          def inputSQ := "'\x01'"
+          def agrees (i : String) := succeeds (scan i) = succeeds (scanIx i)
+          set_option maxRecDepth 60000
+          set_option maxHeartbeats 8000000
+          #eval (succeeds (scan inputDQ), succeeds (scanIx inputDQ), succeeds (scan inputSQ), succeeds (scanIx inputSQ))
+          def check (s : String) (style : ScalarStyle) : Bool :=
+            let e := ScanError.invalidControlChar '\x01' style 0 1
+            match scan s, scanIx s, scanFiltered s, scanFilteredIx s, scanWithComments s, scanWithCommentsIx s with
+            | .error a, .error b, .error c, .error d, .error f, .error g =>
+              [a,b,c,d,f,g].all (· == e)
+            | _, _, _, _, _, _ => false
+          #guard check inputDQ .doubleQuoted
+          #guard check inputSQ .singleQuoted
+          #guard succeeds (scanIx "\"\\x01\"")
+          #guard succeeds (scanIx "'\t'")
+          #guard succeeds (scanIx "\"\t\"")
+          EOF
+          lake env lean -s65536 /tmp/W.lean
