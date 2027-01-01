@@ -210,7 +210,7 @@ jobs:
           
           theorem move (h : Aligned s y) : Aligned s.advance y.advance := by
             have a := legal_step h.legal
-            refine ⟨advance h.pos a.1,a.2,?_,?_⟩
+            refine ⟨advance h.pos a.1,a.2,?_⟩
             · unfold ScannerState.advance
               dsimp only
               repeat' split
@@ -458,7 +458,11 @@ jobs:
           theorem boundary_start (i : String) : Boundary (initL i) (initR i) := by
             refine ⟨allStarts i,?_,?_,?_⟩ <;>
               unfold initL initR <;> dsimp only <;> repeat' split
-            all_goals first | rfl | (change (#[(-1 : Int)] = #[(-1 : Int)]); rfl)
+            all_goals
+              simp [ScannerState.indentColumns, ScannerStateIx.indentColumns, ScannerState.consumeBOM,
+                ScannerStateIx.consumeBOM, ScannerState.advance, ScannerStateIx.advance, ScannerState.emit,
+                ScannerStateIx.emit, ScannerState.mk', ScannerStateIx.mk']
+              <;> split <;> simp_all <;> split <;> simp_all <;> split <;> simp_all
           
           inductive Reach (i : String) : ScannerState → ScannerStateIx i → Prop where
             | start : Reach i (initL i) (initR i)
@@ -500,6 +504,37 @@ jobs:
               loop R step ((input.utf8ByteSize + 1) * 4) _ _ ⟨.start,boundary_start input⟩
             exact ⟨raw,filtered input raw⟩
           #print axioms from_dispatch
+          theorem lastVal (ts : L4YAML.Indexed.TokenStream i) :
+              lastRealTokenVal? (ts.tokens.map eraseToken) = lastRealTokenValIx? ts := by
+            unfold lastRealTokenVal? lastRealTokenValIx?
+            simp only [Array.size_map,elemVal] <;> rfl
+          
+          theorem guards (h : Boundary s y) (hk : s.simpleKeyAllowed = y.simpleKeyAllowed)
+              (c : Char) :
+              scanNextToken_checkNoPendingDirectives s = scanNextTokenIx_checkNoPendingDirectives y ∧
+              scanNextToken_checkBareDocument s = scanNextTokenIx_checkBareDocument y ∧
+              scanNextToken_checkAdjacentValue s c = scanNextTokenIx_checkAdjacentValue y c := by
+            have f : s.inFlow = y.inFlow := by simp only [ScannerState.inFlow,ScannerStateIx.inFlow,h.flow]
+            unfold scanNextToken_checkNoPendingDirectives scanNextTokenIx_checkNoPendingDirectives
+              scanNextToken_checkBareDocument scanNextTokenIx_checkBareDocument
+              scanNextToken_checkAdjacentValue scanNextTokenIx_checkAdjacentValue
+            simp only [h.dirs,h.pair.pos.line,h.pair.pos.col,hk,f,h.pair.tokens,lastVal,anyColumn h.columns]
+            exact ⟨rfl,rfl,rfl⟩
+          
+          theorem landing (h : Boundary s y) (u : ScannerState) (v : ScannerStateIx i)
+              (hk : u.simpleKeyAllowed = v.simpleKeyAllowed) :
+              scanNextToken_checkDanglingNode s u = scanNextTokenIx_checkDanglingNode y v ∧
+              scanNextToken_checkFlowValueIndent s u = scanNextTokenIx_checkFlowValueIndent y v := by
+            have hd := diagnostics h.pair h.columns (by
+              simp only [ScannerState.inFlow,ScannerStateIx.inFlow,h.flow])
+            unfold scanNextToken_checkDanglingNode scanNextTokenIx_checkDanglingNode
+              scanNextToken_checkFlowValueIndent scanNextTokenIx_checkFlowValueIndent
+            rw [hk]
+            cases v.simpleKeyAllowed
+            · exact ⟨rfl,rfl⟩
+            · exact hd
+          #print axioms guards
+          #print axioms landing
           end CursorBridge
           EOF
           lake env lean -s65536 /tmp/W.lean
