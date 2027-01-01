@@ -22,16 +22,8 @@ plus pipeline composition lemmas (`scanNextTokenIx_via_*`).
 
 ## Indexed simplification
 
-The legacy `.maintenance` block split flow-close (`]`, `}`) into
-**nested** and **outermost** variants because `validateFlowClose`
-ran a tail-validation step (must be at EOF after `flowLevel = 0`).
-The indexed `scanNextTokenIx_dispatchFlowIndicators` has **no**
-`validateFlowClose` step — flow close just emits the close token
-and decrements `flowLevel`, with a single `flowLevel == 0` guard
-to reject close-outside-flow. So each legacy `_close_bracket_
-nested` / `_close_bracket_outermost` pair collapses to a single
-`dispatchFlowIndicators_close_bracket` lemma (and similarly for
-brace).
+Closing a flow collection validates trailing content when the outermost
+collection ends. Both closing lemmas expose this premise.
 
 Likewise `scanFlowEntryIx_ok` is one lemma; the legacy split
 between `scanFlowEntry_ok` (success precondition) and
@@ -177,14 +169,11 @@ lemma dispatchFlowIndicators_brace (s : ScannerStateIx input)
   simp only [bind, Except.bind, pure, Pure.pure, Except.pure, show ('{' == '[') = false from by decide,     show ('{' == ']') = false from by decide, show ('{' == '{') = true from by decide, ↓reduceIte, Bool.false_eq_true]
 
 /-- Flow dispatch for `']'` with `flowLevel > 0` returns
-    `some (scanFlowSequenceEndIx s)`. The legacy split between
-    `_close_bracket_nested` (flowLevel ≥ 2) and
-    `_close_bracket_outermost` (flowLevel = 1, EOF) collapses
-    because the indexed pipeline has no `validateFlowClose`
-    tail-validation. -/
+    `some (scanFlowSequenceEndIx s)` after trailing validation. -/
 lemma dispatchFlowIndicators_close_bracket (s : ScannerStateIx input)
     (h_fl : s.flowLevel > 0)
-    (h_kind : s.flowStack.back? = some true) :
+    (h_kind : s.flowStack.back? = some true)
+    (h_tail : validateTrailingContentIx (scanFlowSequenceEndIx s) = .ok ()) :
     scanNextTokenIx_dispatchFlowIndicators s ']' =
       .ok (some (scanFlowSequenceEndIx s)) := by
   unfold scanNextTokenIx_dispatchFlowIndicators
@@ -194,13 +183,14 @@ lemma dispatchFlowIndicators_close_bracket (s : ScannerStateIx input)
   have h_kind_ne : (s.flowStack.back? != some true) = false := by rw [h_kind]; rfl
   simp only [bind, Except.bind, pure, Pure.pure, Except.pure, show (']' == '[') = false from by decide,
     show (']' == ']') = true from by decide,
-    h_ne, h_kind_ne, ↓reduceIte, Bool.false_eq_true]
+    h_ne, h_kind_ne, h_tail, ↓reduceIte, Bool.false_eq_true]
 
 /-- Flow dispatch for `'}'` with `flowLevel > 0` returns
     `some (scanFlowMappingEndIx s)`. -/
 lemma dispatchFlowIndicators_close_brace (s : ScannerStateIx input)
     (h_fl : s.flowLevel > 0)
-    (h_kind : s.flowStack.back? = some false) :
+    (h_kind : s.flowStack.back? = some false)
+    (h_tail : validateTrailingContentIx (scanFlowMappingEndIx s) = .ok ()) :
     scanNextTokenIx_dispatchFlowIndicators s '}' =
       .ok (some (scanFlowMappingEndIx s)) := by
   unfold scanNextTokenIx_dispatchFlowIndicators
@@ -208,7 +198,7 @@ lemma dispatchFlowIndicators_close_brace (s : ScannerStateIx input)
   have h_ne : (s.flowLevel == 0) = false :=
     beq_eq_false_iff_ne.mpr (by omega)
   have h_kind_ne : (s.flowStack.back? != some false) = false := by rw [h_kind]; rfl
-  simp only [bind, Except.bind, pure, Pure.pure, Except.pure, show ('}' == '[') = false from by decide,     show ('}' == ']') = false from by decide, show ('}' == '{') = false from by decide, show ('}' == '}') = true from by decide, h_ne, h_kind_ne, ↓reduceIte, Bool.false_eq_true]
+  simp only [bind, Except.bind, pure, Pure.pure, Except.pure, show ('}' == '[') = false from by decide,     show ('}' == ']') = false from by decide, show ('}' == '{') = false from by decide, show ('}' == '}') = true from by decide, h_ne, h_kind_ne, h_tail, ↓reduceIte, Bool.false_eq_true]
 
 /-! ## §5  `scanFlowEntryIx_ok` (used by `_comma`) -/
 

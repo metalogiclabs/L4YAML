@@ -212,7 +212,7 @@ lemma unwind_added (col : Int) (fuel : Nat) : ∀ s : ScannerState, ∃ E : List
 
 /-- The token a step at a `*` pushes is an alias. -/
 lemma alias_token {s s' : ScannerState} (hok : scanNextToken_dispatchContent s '*' = .ok s') :
-    ∃ n, s'.tokens = s.tokens.push ⟨s.currentPos, .alias n, s.currentPos⟩ := by
+    ∃ n, s'.tokens = s.tokens.push ⟨s.currentPos, .alias n, s'.currentPos⟩ := by
   unfold scanNextToken_dispatchContent at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
   split at hok
@@ -238,7 +238,7 @@ lemma alias_token {s s' : ScannerState} (hok : scanNextToken_dispatchContent s '
 then that token, none in front of the cursor. -/
 lemma content_added {c : Char} {tv : YamlToken} {s p s' : ScannerState}
     (hpre : scanNextToken_preprocess s = .ok (some (p, c)))
-    (htok : s'.tokens = (adOf p).tokens.push ⟨(adOf p).currentPos, tv, (adOf p).currentPos⟩) : ∃ (N : List PT) (v : PT),
+    (htok : s'.tokens = (adOf p).tokens.push ⟨(adOf p).currentPos, tv, s'.currentPos⟩) : ∃ (N : List PT) (v : PT),
     s'.tokens.toList = s.tokens.toList ++ N ++ [v] ∧ v.val = tv ∧ s.offset ≤ v.pos.offset ∧
       ∀ t ∈ N, (t.val = .blockEnd ∨ t.val = .placeholder) ∧ s.offset ≤ t.pos.offset := by
   obtain ⟨u, k, hsk, rfl, hu⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim hpre
