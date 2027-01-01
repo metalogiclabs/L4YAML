@@ -67,7 +67,7 @@ theorem stable (m n : Machine i) (h : links m n) (a : Op) :
     | stamp u v => exact h.retime u v
     | flow c =>
       have e := h.flowDispatch c
-      unfold step
+      simp only [step]
       cases l : scanNextToken_dispatchFlowIndicators s c <;>
         cases r : scanNextTokenIx_dispatchFlowIndicators y c <;>
         simp only [l,r,Outcome] at e <;> try contradiction
@@ -90,12 +90,12 @@ theorem compatible : ObsCompatible (readout (i := i)) links := by
   cases m <;> cases n <;> simp only [links] at h <;> try contradiction
   case old.new =>
     simp only [readout,h.live.ready.1.pair.tokens,h.live.view,h.keys]
-  case failed.failed => rw [h]; rfl
+  case failed.failed => rw [h]
   case refused.refused => rfl
 
 theorem erased {s : ScannerState} {y : ScannerStateIx i} (h : Nested s y) :
     BehEq (scripts i) readout (old s) (new y) := by
-  apply greatest_invariant (scripts i) readout links _ compatible _ _ h
+  refine greatest_invariant (scripts i) readout links ?_ compatible (old s) (new y) h
   intro ms m n eq
   change links (ms.foldl step m) (ms.foldl step n)
   induction ms generalizing m n with
@@ -103,7 +103,7 @@ theorem erased {s : ScannerState} {y : ScannerStateIx i} (h : Nested s y) :
   | cons a ms ih => exact ih _ _ (stable m n eq a)
 
 theorem allKeyFutures (input : String) (ms : List Op) :
-    readout (ms.foldl step (old (initL input))) =
+    readout (i := input) (ms.foldl step (old (initL input))) =
     readout (ms.foldl step (new (initR input))) :=
   erased (Nested.start input) ms
 
