@@ -21,6 +21,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Compare scanner decisions
         run: |
+          lake env bash -c 'grep -rEn "(theorem|lemma|def) .*(Raw\.get|Raw\.next|utf8GetAux|rawGet|get_eq_get)" "$(lean --print-prefix)/src/lean/Init/Data/String" | head -65'
           lake build +L4YAML.Scanner.State +L4YAML.Indexed.CharStream >/tmp/build 2>&1 || { grep -A10 '^error:' /tmp/build; exit 1; }
           cat >/tmp/W.lean <<'EOF'
           import L4YAML.Scanner.State
@@ -68,13 +69,38 @@ jobs:
             · simpa only [lt, ↓reduceDIte, ↓reduceIte] using h
           #print axioms observations
           #print axioms advance
-          #print String.Pos.Raw.next
-          #print String.Pos.Raw.get
-          #print String.Pos.byteIdx_offset_next
-          #print String.Pos.get
-          #print String.Pos
-          #print String.Pos.Raw.IsValid
-          #print String.startPos
+          def Legal (x : IxCursor i) : Prop := (⟨x.pos.offset⟩ : String.Pos.Raw).IsValid i
+          theorem legal_step (hx : Legal x) :
+              (x.pos.offset < i.utf8ByteSize →
+                (String.Pos.Raw.next i ⟨x.pos.offset⟩).byteIdx ≤ i.utf8ByteSize) ∧
+              Legal x.advance := by
+            by_cases lt : x.pos.offset < i.utf8ByteSize
+            · let p : i.Pos := ⟨⟨x.pos.offset⟩, hx⟩
+              have hne : p ≠ i.endPos := by
+                intro e
+                have h := congrArg (fun q : i.Pos => q.offset.byteIdx) e
+                exact (Nat.ne_of_lt lt) h
+              have hstep : (String.Pos.Raw.next i ⟨x.pos.offset⟩).byteIdx =
+                  (p.next hne).offset.byteIdx := by
+                rw [String.Pos.byteIdx_offset_next]
+                rfl
+              have hb : (String.Pos.Raw.next i ⟨x.pos.offset⟩).byteIdx ≤ i.utf8ByteSize := by
+                rw [hstep]
+                exact (p.next hne).isValid.le_rawEndPos
+              refine ⟨fun _ => hb, ?_⟩
+              simp only [Legal, IxCursor.advance, lt, ↓reduceDIte, IxCursor.nextOffsetClamped,
+                Nat.min_eq_left hb, hstep]
+              exact (p.next hne).isValid
+            · exact ⟨fun h => False.elim (lt h), by simpa [IxCursor.advance, lt] using hx⟩
+          
+          theorem walk (h : Same s x) (hx : Legal x) (n : Nat) :
+              Same (s.advanceN n) (x.advanceN n) ∧ Legal (x.advanceN n) := by
+            induction n generalizing s x with
+            | zero => exact ⟨h,hx⟩
+            | succ n ih =>
+              have r := legal_step hx
+              exact ih (advance h r.1) r.2
+          #print axioms walk
           end CursorBridge
           EOF
           lake env lean -s65536 /tmp/W.lean
