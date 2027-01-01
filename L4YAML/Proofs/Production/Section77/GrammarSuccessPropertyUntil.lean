@@ -90,7 +90,7 @@ lemma tag_shape_all {q r : SurfPos} {a b ps rs : List Bool} {u v : Role}
   | seqOpen h _ | seqClose h _ | mapOpen h _ | mapClose h _ => cases h <;> simp at hc
 
 lemma native_alias_tokens {s t : ScannerState} (hd : scanNextToken_dispatchContent s '*'=.ok t) :
-    ∃ name, t.tokens=s.tokens.push ⟨s.currentPos,.alias name,s.currentPos⟩ := by
+    ∃ name, t.tokens=s.tokens.push ⟨s.currentPos,.alias name,t.currentPos⟩ := by
   unfold scanNextToken_dispatchContent at hd
   simp only [bind,Except.bind,pure,Except.pure] at hd
   split at hd

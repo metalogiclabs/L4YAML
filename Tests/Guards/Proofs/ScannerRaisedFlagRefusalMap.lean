@@ -342,19 +342,14 @@ offers no slot and no level is open at its column. -/
 #guard refuses "a:\n&p\n- y\n"
 #guard accepts "&p\nc: 2\n"
 
-/-! §8 A measured SCANNER asymmetry, found by these pins: same-line junk
-after a completed root flow close or quoted scalar is refused by the
-LEGACY scanner (`validateFlowClose` / `validateTrailingContent`) but
-accepted by the INDEXED one, which leaves it to the parser (verdict
-parity holds; the LAYER differs).  The comma twin is symmetric.  M1's
-landing inherits the indexed same-line boundary as its own obligation. -/
-private def legacyOnlyScanRefusal (input : String) : Bool :=
+/-! §8 Both scanners reject same-line junk immediately after a root collection or quote. -/
+private def sameScanRefusal (input : String) (col : Nat) : Bool :=
   (match Scanner.scan input, Indexed.ScannerStateIx.scanIx input with
-   | .error _, .ok _ => true
+   | .error a, .error b => a == .trailingContent 0 col && a == b
    | _, _ => false) && refuses input
 
-#guard legacyOnlyScanRefusal "[1, 2] x\n"
-#guard legacyOnlyScanRefusal "\"x\" y\n"
+#guard sameScanRefusal "[1, 2] x\n" 7
+#guard sameScanRefusal "\"x\" y\n" 4
 
 end L4YAML.Tests.Guards.ScannerRaisedFlagRefusalMap
 

@@ -735,7 +735,7 @@ lemma scanYamlDirective_new_tok_not_plain (s s_after_ws : ScannerState) (startPo
   have h_toks : s'.tokens = s.tokens.push ⟨startPos, .versionDirective
     (collectVersionMajorLoop s_after_ws "" (s.inputEnd - s_after_ws.offset)).fst.toNat!
     (collectVersionMinorLoop (collectVersionMajorLoop s_after_ws "" (s.inputEnd - s_after_ws.offset)).snd ""
-      (s.inputEnd - (collectVersionMajorLoop s_after_ws "" (s.inputEnd - s_after_ws.offset)).snd.offset)).fst.toNat!, startPos⟩ := by
+      (s.inputEnd - (collectVersionMajorLoop s_after_ws "" (s.inputEnd - s_after_ws.offset)).snd.offset)).fst.toNat!, s'.currentPos⟩ := by
     unfold scanYamlDirective at h
     dsimp only [] at h
     simp only [bind, Except.bind] at h
@@ -747,7 +747,7 @@ lemma scanYamlDirective_new_tok_not_plain (s s_after_ws : ScannerState) (startPo
         · split at h
           · contradiction
           · injection h with h_eq; subst h_eq
-            simp only [ScannerState.emitAt, skipWhitespace_preserves_tokens,
+            simp only [ScannerState.currentPos, ScannerState.emitAt, skipWhitespace_preserves_tokens,
               collectVersionMinorLoop_preserves_tokens,
               collectVersionMajorLoop_preserves_tokens, h_ws]
       · split at h
@@ -755,13 +755,13 @@ lemma scanYamlDirective_new_tok_not_plain (s s_after_ws : ScannerState) (startPo
         · split at h
           · contradiction
           · injection h with h_eq; subst h_eq
-            simp only [ScannerState.emitAt, skipWhitespace_preserves_tokens,
+            simp only [ScannerState.currentPos, ScannerState.emitAt, skipWhitespace_preserves_tokens,
               collectVersionMinorLoop_preserves_tokens,
               collectVersionMajorLoop_preserves_tokens, h_ws]
       · split at h
         · contradiction
         · injection h with h_eq; subst h_eq
-          simp only [ScannerState.emitAt, skipWhitespace_preserves_tokens,
+          simp only [ScannerState.currentPos, ScannerState.emitAt, skipWhitespace_preserves_tokens,
             collectVersionMinorLoop_preserves_tokens,
             collectVersionMajorLoop_preserves_tokens, h_ws]
   simp only [h_toks, Array.size_push] at hj
@@ -781,7 +781,7 @@ lemma scanTagDirective_new_tok_not_plain (s s_after_ws : ScannerState) (startPos
   have h_toks : s'.tokens = s.tokens.push ⟨startPos, .tagDirective
     (collectTagHandleDirectiveLoop s_after_ws "" (s.inputEnd - s_after_ws.offset)).fst
     (collectTagPrefixLoop (skipWhitespace (collectTagHandleDirectiveLoop s_after_ws "" (s.inputEnd - s_after_ws.offset)).snd) ""
-      (s.inputEnd - (skipWhitespace (collectTagHandleDirectiveLoop s_after_ws "" (s.inputEnd - s_after_ws.offset)).snd).offset)).fst, startPos⟩ := by
+      (s.inputEnd - (skipWhitespace (collectTagHandleDirectiveLoop s_after_ws "" (s.inputEnd - s_after_ws.offset)).snd).offset)).fst, s'.currentPos⟩ := by
     split at h
     · contradiction  -- [89]: a malformed `%TAG` handle is refused
     split at h
@@ -790,17 +790,17 @@ lemma scanTagDirective_new_tok_not_plain (s s_after_ws : ScannerState) (startPos
     · split at h
       · contradiction
       · simp only [Except.ok.injEq] at h; subst h
-        simp only [ScannerState.emitAt, skipWhitespace_preserves_tokens,
+        simp only [ScannerState.currentPos, ScannerState.emitAt, skipWhitespace_preserves_tokens,
           collectTagPrefixLoop_preserves_tokens,
           collectTagHandleDirectiveLoop_preserves_tokens, h_ws]
     · split at h
       · contradiction
       · simp only [Except.ok.injEq] at h; subst h
-        simp only [ScannerState.emitAt, skipWhitespace_preserves_tokens,
+        simp only [ScannerState.currentPos, ScannerState.emitAt, skipWhitespace_preserves_tokens,
           collectTagPrefixLoop_preserves_tokens,
           collectTagHandleDirectiveLoop_preserves_tokens, h_ws]
     · simp only [Except.ok.injEq] at h; subst h
-      simp only [ScannerState.emitAt, skipWhitespace_preserves_tokens,
+      simp only [ScannerState.currentPos, ScannerState.emitAt, skipWhitespace_preserves_tokens,
         collectTagPrefixLoop_preserves_tokens,
         collectTagHandleDirectiveLoop_preserves_tokens, h_ws]
   simp only [h_toks, Array.size_push] at hj
@@ -2147,14 +2147,14 @@ lemma scanYamlDirective_new_tokens_not_flow (s s_after_ws : ScannerState) (start
     have h_toks : s'.tokens = s.tokens.push ⟨startPos, .versionDirective
       (collectVersionMajorLoop s_after_ws "" (s.inputEnd - s_after_ws.offset)).fst.toNat!
       (collectVersionMinorLoop (collectVersionMajorLoop s_after_ws "" (s.inputEnd - s_after_ws.offset)).snd ""
-        (s.inputEnd - (collectVersionMajorLoop s_after_ws "" (s.inputEnd - s_after_ws.offset)).snd.offset)).fst.toNat!, startPos⟩ := by
+        (s.inputEnd - (collectVersionMajorLoop s_after_ws "" (s.inputEnd - s_after_ws.offset)).snd.offset)).fst.toNat!, s'.currentPos⟩ := by
       split at h
       · split at h
         · contradiction
         · split at h
           · contradiction
           · injection h with h_eq; subst h_eq
-            simp only [ScannerState.emitAt, skipWhitespace_preserves_tokens,
+            simp only [ScannerState.currentPos, ScannerState.emitAt, skipWhitespace_preserves_tokens,
               collectVersionMinorLoop_preserves_tokens,
               collectVersionMajorLoop_preserves_tokens, h_ws]
       · split at h
@@ -2162,13 +2162,13 @@ lemma scanYamlDirective_new_tokens_not_flow (s s_after_ws : ScannerState) (start
         · split at h
           · contradiction
           · injection h with h_eq; subst h_eq
-            simp only [ScannerState.emitAt, skipWhitespace_preserves_tokens,
+            simp only [ScannerState.currentPos, ScannerState.emitAt, skipWhitespace_preserves_tokens,
               collectVersionMinorLoop_preserves_tokens,
               collectVersionMajorLoop_preserves_tokens, h_ws]
       · split at h
         · contradiction
         · injection h with h_eq; subst h_eq
-          simp only [ScannerState.emitAt, skipWhitespace_preserves_tokens,
+          simp only [ScannerState.currentPos, ScannerState.emitAt, skipWhitespace_preserves_tokens,
             collectVersionMinorLoop_preserves_tokens,
             collectVersionMajorLoop_preserves_tokens, h_ws]
     simp only [h_toks, Array.size_push] at hj
@@ -2190,7 +2190,7 @@ lemma scanTagDirective_new_tokens_not_flow (s s_after_ws : ScannerState) (startP
   have h_toks : s'.tokens = s.tokens.push ⟨startPos, .tagDirective
     (collectTagHandleDirectiveLoop s_after_ws "" (s.inputEnd - s_after_ws.offset)).fst
     (collectTagPrefixLoop (skipWhitespace (collectTagHandleDirectiveLoop s_after_ws "" (s.inputEnd - s_after_ws.offset)).snd) ""
-      (s.inputEnd - (skipWhitespace (collectTagHandleDirectiveLoop s_after_ws "" (s.inputEnd - s_after_ws.offset)).snd).offset)).fst, startPos⟩ := by
+      (s.inputEnd - (skipWhitespace (collectTagHandleDirectiveLoop s_after_ws "" (s.inputEnd - s_after_ws.offset)).snd).offset)).fst, s'.currentPos⟩ := by
     split at h
     · contradiction  -- [89]: a malformed `%TAG` handle is refused
     split at h
@@ -2199,17 +2199,17 @@ lemma scanTagDirective_new_tokens_not_flow (s s_after_ws : ScannerState) (startP
     · split at h
       · contradiction
       · simp only [Except.ok.injEq] at h; subst h
-        simp only [ScannerState.emitAt, skipWhitespace_preserves_tokens,
+        simp only [ScannerState.currentPos, ScannerState.emitAt, skipWhitespace_preserves_tokens,
           collectTagPrefixLoop_preserves_tokens,
           collectTagHandleDirectiveLoop_preserves_tokens, h_ws]
     · split at h
       · contradiction
       · simp only [Except.ok.injEq] at h; subst h
-        simp only [ScannerState.emitAt, skipWhitespace_preserves_tokens,
+        simp only [ScannerState.currentPos, ScannerState.emitAt, skipWhitespace_preserves_tokens,
           collectTagPrefixLoop_preserves_tokens,
           collectTagHandleDirectiveLoop_preserves_tokens, h_ws]
     · simp only [Except.ok.injEq] at h; subst h
-      simp only [ScannerState.emitAt, skipWhitespace_preserves_tokens,
+      simp only [ScannerState.currentPos, ScannerState.emitAt, skipWhitespace_preserves_tokens,
         collectTagPrefixLoop_preserves_tokens,
         collectTagHandleDirectiveLoop_preserves_tokens, h_ws]
   simp only [h_toks, Array.size_push] at hj
@@ -2614,7 +2614,7 @@ lemma scanAnchorOrAlias_preserves_FlowInv (s : ScannerState) (isAnchor : Bool)
       have h_coll := collectAnchorNameLoop_preserves_tokens s.advance "" (s.inputEnd - s.advance.offset)
       have h_adv := advance_preserves_tokens s
       simp only [ScannerState.emitAt, h_coll, h_adv]
-      split <;> (rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, _, s.currentPos⟩
+      split <;> (rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, _, _⟩
              (by nofun) (by nofun) (by nofun) (by nofun)]; exact h_fni)
 
 lemma scanVerbatimTag_preserves_flowLevel (s : ScannerState) (startPos : YamlPos)
@@ -2788,7 +2788,7 @@ lemma scanTag_preserves_FlowInv (s : ScannerState)
           · have h_vi := Except.ok.inj h_verb; subst h_vi
             simp only [ScannerState.emitAt, collectVerbatimTagLoop_preserves_tokens,
                        advance_preserves_tokens]
-            rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, .tag _ _, s.currentPos⟩
+            rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, .tag _ _, _⟩
                  (by nofun) (by nofun) (by nofun) (by nofun)]
             exact h_fni
     · -- Case: secondary tag
@@ -2796,7 +2796,7 @@ lemma scanTag_preserves_FlowInv (s : ScannerState)
       unfold scanSecondaryTag
       simp only [ScannerState.emitAt, collectTagSuffixLoop_preserves_tokens,
                  advance_preserves_tokens]
-      rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, .tag _ _, s.currentPos⟩
+      rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, .tag _ _, _⟩
            (by nofun) (by nofun) (by nofun) (by nofun)]
       exact h_fni
     · -- Case: named tag
@@ -2814,7 +2814,7 @@ lemma scanTag_preserves_FlowInv (s : ScannerState)
           exact this
         simp
         rw [collectTagSuffixLoop_preserves_tokens, h_tok, advance_preserves_tokens]
-        rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, .tag _ _, s.currentPos⟩
+        rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, .tag _ _, _⟩
              (by nofun) (by nofun) (by nofun) (by nofun)]
         exact h_fni
       · simp only []
@@ -2825,7 +2825,7 @@ lemma scanTag_preserves_FlowInv (s : ScannerState)
           exact this
         simp
         rw [collectTagSuffixLoop_preserves_tokens, h_tok1, advance_preserves_tokens]
-        rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, .tag _ _, s.currentPos⟩
+        rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, .tag _ _, _⟩
              (by nofun) (by nofun) (by nofun) (by nofun)]
         exact h_fni
 
@@ -3503,7 +3503,7 @@ lemma scanDoubleQuoted_preserves_FlowInv (s s' : ScannerState)
       have h_preserve : result.snd.tokens = s.advance.tokens :=
         collectDoubleQuotedLoop_preserves_tokens _ _ _ _ _ _ _ _ heq_collect
       rw [h_preserve, advance_preserves_tokens]
-      rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, .scalar _ .doubleQuoted, s.currentPos⟩]
+      rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, .scalar _ .doubleQuoted, _⟩]
       · exact h_fni
       all_goals nofun
     · -- inFlow = true (no validation)
@@ -3513,7 +3513,7 @@ lemma scanDoubleQuoted_preserves_FlowInv (s s' : ScannerState)
       have h_preserve : result.snd.tokens = s.advance.tokens :=
         collectDoubleQuotedLoop_preserves_tokens _ _ _ _ _ _ _ _ heq_collect
       rw [h_preserve, advance_preserves_tokens]
-      rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, .scalar _ .doubleQuoted, s.currentPos⟩]
+      rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, .scalar _ .doubleQuoted, _⟩]
       · exact h_fni
       all_goals nofun
 
@@ -3577,7 +3577,7 @@ lemma scanSingleQuoted_preserves_FlowInv (s s' : ScannerState)
       have h_preserve : result.snd.tokens = s.advance.tokens :=
         collectSingleQuotedLoop_preserves_tokens _ _ _ _ _ _ _ _ heq_collect
       rw [h_preserve, advance_preserves_tokens]
-      rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, .scalar _ .singleQuoted, s.currentPos⟩]
+      rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, .scalar _ .singleQuoted, _⟩]
       · exact h_fni
       all_goals nofun
     · -- inFlow = true (no validation)
@@ -3587,7 +3587,7 @@ lemma scanSingleQuoted_preserves_FlowInv (s s' : ScannerState)
       have h_preserve : result.snd.tokens = s.advance.tokens :=
         collectSingleQuotedLoop_preserves_tokens _ _ _ _ _ _ _ _ heq_collect
       rw [h_preserve, advance_preserves_tokens]
-      rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, .scalar _ .singleQuoted, s.currentPos⟩]
+      rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, .scalar _ .singleQuoted, _⟩]
       · exact h_fni
       all_goals nofun
 
@@ -3660,7 +3660,7 @@ lemma scanPlainScalar_preserves_FlowInv (s s' : ScannerState)
     have h_preserve : result.state.tokens = s.tokens :=
       collectPlainScalarLoop_preserves_tokens s "" "" _ _ _ _ _ heq
     rw [h_preserve]
-    rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, .scalar _ .plain, s.currentPos⟩]
+    rw [flowNesting_push_non_flow s.tokens ⟨s.currentPos, .scalar _ .plain, _⟩]
     · exact h_fni
     all_goals nofun
 

@@ -91,7 +91,7 @@ lemma double_property_origin {input : String} {sc p t : ScannerState}
     exact hi.1
   obtain ⟨prev,q,c,path,h0,hq,hok,hcs,hc⟩ := property_step_of_prefix B.2.2.1 B.2.1 hdp hpl
   obtain ⟨tok,htok,hpush⟩ := dispatchContent_tokens_push_prop hcs.2.2 hc
-  let a : Positioned YamlToken := { pos := (adOf q).currentPos, val := tok }
+  let a : Positioned YamlToken := { pos := (adOf q).currentPos, val := tok, endPos := sc.currentPos }
   have hane : a.val ≠ .placeholder := by intro h; change tok = _ at h; rw [h] at htok; cases htok
   have hadd : (adOf q).indents = q.indents := by unfold adOf; split <;> rfl
   have hadt : (adOf q).tokens = q.tokens := by unfold adOf; split <;> rfl

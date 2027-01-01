@@ -170,7 +170,7 @@ lemma dispatchContent_plain_tokens {s s' : ScannerState} {c : Char}
     (hok : scanNextToken_dispatchContent s c = .ok s')
     (hamp : c ≠ '&') (hstar : c ≠ '*') (hbang : c ≠ '!') (hpipe : c ≠ '|') (hgt : c ≠ '>')
     (hdq : c ≠ '"') (hsq : c ≠ '\'') :
-    ∃ str, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar str .plain, s.currentPos⟩ := by
+    ∃ str, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar str .plain, s'.currentPos⟩ := by
   unfold scanNextToken_dispatchContent at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
   split at hok
@@ -246,7 +246,7 @@ lemma accum_step_content_trace_in {sp_base : SurfPos} {n D : Nat} {ks km : Array
     subst hsp
     refine ⟨[.defineAnchor name], ?_, Or.inr ⟨?_, Or.inl ⟨rfl, hT_anchor⟩⟩⟩
     · rw [htok]
-      simpa [tokenEvent] using pushesTrace_push s_ad.tokens ⟨s_ad.currentPos, .anchor name, s_ad.currentPos⟩ (by simp) (by simp)
+      simpa [tokenEvent] using pushesTrace_push s_ad.tokens ⟨s_ad.currentPos, .anchor name, s'.currentPos⟩ (by simp) (by simp)
     · rw [htok]; exact (tailOf_push_prop (by simp) (by simp [YamlToken.isNodeProperty])).1
   by_cases hbang : c = '!'
   · subst hbang
@@ -265,7 +265,7 @@ lemma accum_step_content_trace_in {sp_base : SurfPos} {n D : Nat} {ks km : Array
     subst hsp
     refine ⟨_, ?_, Or.inr ⟨?_, Or.inr ⟨rfl, hT_tag⟩⟩⟩
     · rw [htok]
-      exact pushesTrace_push s_ad.tokens ⟨s_ad.currentPos, .tag handle suffix, s_ad.currentPos⟩ (by simp) (by simp)
+      exact pushesTrace_push s_ad.tokens ⟨s_ad.currentPos, .tag handle suffix, s'.currentPos⟩ (by simp) (by simp)
     · rw [htok]; exact (tailOf_push_prop (by simp) (by simp [YamlToken.isNodeProperty])).1
   obtain ⟨hpipe, hgt⟩ :=
     Proofs.BlockScalarFlowGuard.dispatchContent_not_blockScalar_of_inFlow h_inflow h_dispatch
@@ -293,7 +293,7 @@ lemma accum_step_content_trace_in {sp_base : SurfPos} {n D : Nat} {ks km : Array
     subst hkj0
     refine ⟨[.useAlias name], ?_, Or.inl ⟨false, sp', h_tl', .nil _, .alias _ _ _ _ hT_alias.1, ?_, ?_⟩⟩
     · rw [htok]
-      simpa [tokenEvent] using pushesTrace_push s_ad.tokens ⟨s_ad.currentPos, .alias name, s_ad.currentPos⟩ (by simp) (by simp)
+      simpa [tokenEvent] using pushesTrace_push s_ad.tokens ⟨s_ad.currentPos, .alias name, s'.currentPos⟩ (by simp) (by simp)
     · exact hT.receiveNode h_tail h_lead (.alias _ _ _ _ _ hT_alias) (fun h => nomatch h)
     · intro h_sq sp_p₂ sp_t h_l h_col hline
       exact hT.receiveNodeColon h_sq h_lead (.alias _ _ _ _ _ hT_alias) (fun h => nomatch h) h_l h_col hline
@@ -446,7 +446,7 @@ lemma accum_step_content_trace_in_props {sp_base : SurfPos} {n D : Nat} {ks km :
 lemma dispatchContent_blockScalar_tokens {s s' : ScannerState} {c : Char}
     (hok : scanNextToken_dispatchContent s c = .ok s')
     (hamp : c ≠ '&') (hstar : c ≠ '*') (hbang : c ≠ '!') (hbs : c = '|' ∨ c = '>') :
-    ∃ str sty, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar str sty, s.currentPos⟩ := by
+    ∃ str sty, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar str sty, s'.currentPos⟩ := by
   unfold scanNextToken_dispatchContent at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
   split at hok
@@ -531,7 +531,7 @@ lemma accum_step_content_trace_out {s_ad s' : ScannerState} {c : Char} {sp_prep 
     refine ⟨[.defineAnchor name], ?_, Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hT_a, h_next⟩)))⟩
     rw [htok]
     simpa [tokenEvent] using
-      pushesTrace_push s_ad.tokens ⟨s_ad.currentPos, .anchor name, s_ad.currentPos⟩ (by simp) (by simp)
+      pushesTrace_push s_ad.tokens ⟨s_ad.currentPos, .anchor name, s'.currentPos⟩ (by simp) (by simp)
   | tag _ h_c _ h_next hcorr_a =>
     subst h_c
     obtain ⟨sp', handle, suffix, htok, hcorr', hT_t⟩ :=
@@ -539,7 +539,7 @@ lemma accum_step_content_trace_out {s_ad s' : ScannerState} {c : Char} {sp_prep 
     obtain rfl : sp' = sp_a := ScannerSurfCorr_unique hcorr' hcorr_a
     refine ⟨_, ?_, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hT_t, h_next⟩))))⟩
     rw [htok]
-    exact pushesTrace_push s_ad.tokens ⟨s_ad.currentPos, .tag handle suffix, s_ad.currentPos⟩
+    exact pushesTrace_push s_ad.tokens ⟨s_ad.currentPos, .tag handle suffix, s'.currentPos⟩
       (by simp) (by simp)
   | alias _ h_c _ hcorr_a =>
     subst h_c
@@ -549,7 +549,7 @@ lemma accum_step_content_trace_out {s_ad s' : ScannerState} {c : Char} {sp_prep 
     refine ⟨[.useAlias name], ?_, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hT_al⟩))))⟩
     rw [htok]
     simpa [tokenEvent] using
-      pushesTrace_push s_ad.tokens ⟨s_ad.currentPos, .alias name, s_ad.currentPos⟩ (by simp) (by simp)
+      pushesTrace_push s_ad.tokens ⟨s_ad.currentPos, .alias name, s'.currentPos⟩ (by simp) (by simp)
 
 /-- **The value's leaf at the park's indentation** (item 532): a depth-0 flow scalar reads as
     `TFlowContent n .flowOut` at every `n` under the scanner's content floor — the S arm's three
@@ -2026,7 +2026,7 @@ lemma accum_step_content_pairK {sp_base : SurfPos} {d : Nat} {ev : List Event} (
             refine ⟨_, _, htok, by simp, by simp [YamlToken.isNodeProperty], ?_, Or.inl hT⟩
             rw [htok]
             simpa [L4YAML.Proofs.Serialization.TokenEvents.tokenEvent] using
-              pushesTrace_push s_ad.tokens (Positioned.mk s_ad.currentPos (.anchor name) s_ad.currentPos)
+              pushesTrace_push s_ad.tokens (Positioned.mk s_ad.currentPos (.anchor name) s'.currentPos)
                 (by simp) (by simp)
           · obtain ⟨sp', handle, suffix, htok, hc', hT⟩ :=
               L4YAML.Proofs.Serialization.ScannerShape.dispatchContent_tag_trace s_ad sp_prep hcorr_ad hpeek s' h_dispatch
