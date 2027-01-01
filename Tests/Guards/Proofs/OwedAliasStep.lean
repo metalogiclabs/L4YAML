@@ -231,7 +231,7 @@ lemma alias_token {s s' : ScannerState} (hok : scanNextToken_dispatchContent s '
             · simp at hok
             · have h := Except.ok.inj hok; subst h
               obtain ⟨n, hn⟩ := L4YAML.Proofs.StreamAccum.scanAnchorOrAlias_tokens h_al
-              exact ⟨n, by simpa using hn⟩
+              exact ⟨n, hn⟩
     · rename_i h; exact absurd rfl h
 
 /-- **added**: a step that pushes one token at the cursor behind preprocessing adds block ends and placeholders,
