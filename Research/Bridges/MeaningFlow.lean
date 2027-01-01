@@ -1069,6 +1069,7 @@ lemma zero {ts H i j a} (h : Yields ts H .node i j a) (he : j = i) :
     have h2 := tg_le hc
     cases hp with
     | props_none =>
+      generalize isSeqEntryAt ts i = se at hy
       cases hy with
       | content_scalar => omega
       | content_empty => rfl
@@ -1476,6 +1477,157 @@ public lemma ordered_values (ts : Toks) (hg : TokenGrammar ts) (hw : TokenStateO
   parseStream_ready ts hg hw _ (flow_ready (perTokenOk_of_tokenStateOk hg hw))
 
 #print axioms ordered_values
+
+
+@[expose] public def denotation (ts : Toks) : Meaning :=
+  fun i m doc => Spells ts i m doc.directives doc.value
+
+@[expose] public def rawView (d : YamlDocument) := (d.directives,d.value)
+
+lemma agrees {ts : Toks} {i m : Nat} {doc ref : YamlDocument} (hm : m ≤ ts.size)
+    (f : Facts ts i m doc) (h : denotation ts i m ref) :
+    rawView doc = rawView ref := by
+  obtain ⟨d,e,hd,hu,hs,hn,dirs,a,ha,va⟩ := h
+  have hde : d ≤ e := by rcases hs with ⟨_, rfl, _⟩ | ⟨_, rfl, _⟩ <;> omega
+  have hem := tg_le hn
+  have td : doc.directives = ref.directives := by
+    have hl := (f.1 d e hd hu hs hn (by omega)).1.trans dirs.symm
+    simpa using congrArg List.toArray hl
+  rw [← td] at ha
+  exact Prod.ext td ((f.2 d e hd hu hs hn a ha).trans va.symm)
+
+lemma forget {ts D st i j ds} (h : Assigned ts D st i j ds) : TG ts (.stream st) i j := by
+  induction h with
+  | done e => exact .stream_end e
+  | suffix he _ ih => exact .stream_docEnd he ih
+  | more t u v w d lt ne _ _ ih => exact .stream_doc t u v w d lt ne ih
+  | closed t u v w d he _ _ ih => exact .stream_docTerminated t u v w d he ih
+
+def Emits (a : Array YamlDocument) (ds : List YamlDocument)
+    (r : Except ScanError (Array YamlDocument)) : Prop :=
+  ∃ out, r = .ok out ∧ out.toList.map rawView = a.toList.map rawView ++ ds.map rawView
+
+lemma emit_cons {a d ref ds r} (eq : rawView d = rawView ref)
+    (h : Emits (Array.push a d) ds r) : Emits a (ref::ds) r := by
+  obtain ⟨out,hr,ho⟩ := h
+  exact ⟨out,hr,by simpa [eq] using ho⟩
+
+set_option maxHeartbeats 2500000 in
+lemma realize {ts st i j ds} (hS : PerTokenOk ts)
+    (h : Assigned ts (denotation ts) st i j ds) :
+    ∀ ps docs fuel, SInv ts ps i st → j - i ≤ fuel → j ≤ ts.size → BoundaryState ts ps →
+        Emits docs ds (parseStreamLoop ps docs st fuel) := by
+  induction h with
+  | done he =>
+    intro ps docs fuel hinv _ _ _
+    cases fuel with
+    | zero => exact ⟨docs,rfl,by simp⟩
+    | succ f =>
+      unfold parseStreamLoop
+      rw [peek_tok hinv.1, hinv.2.1]
+      rcases he with he | he <;> rw [he] <;> exact ⟨docs,rfl,by simp⟩
+  | suffix he hr ih =>
+    intro ps docs fuel hinv hf hj hbnd
+    have hle := tg_le (forget hr)
+    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
+    unfold parseStreamLoop
+    rw [peek_tok hinv.1, hinv.2.1, he]
+    simp only [tryConsume_docEnd_hit' hinv.1 hinv.2.1 he]
+    have hlt := tok_some_lt he
+    obtain ⟨out, hr0, ho⟩ := ih ps.advance docs f
+      ⟨by simp [ParseState.advance, hinv.1], by simp [ParseState.advance, hinv.2.1], by omega,
+       by omega, notDirBefore_of he rfl, envReset_after_docEnd he⟩ (by omega) hj (.suffix hbnd (by rw [peek_tok hinv.1, hinv.2.1, he]))
+    exact ⟨out,hr0,ho⟩
+  | @more st i0 m0 j0 t ref tail ht hne1 hne2 hvalid hdoc hlt hnde hd hr ihr =>
+    intro ps docs fuel hinv hf hj hbnd
+    have hle := tg_le (forget hr)
+    have hdm := tg_le hdoc
+    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
+    have hpre : DocPre ts i0 := docPre_of hinv hvalid ht hdoc (Or.inl hlt)
+    obtain ⟨doc, ps', hpd, htk', hp'⟩ :=
+      parseDocument_ok hS hdoc hinv.1 hinv.2.1 (by omega) hinv.2.2.2.1 hpre
+    have hafter := doc_after hdoc hlt
+    have eq := agrees (m := m0) (by omega)
+      (flow_ready hS _ _ _ _ _ hdoc hinv.1 hinv.2.1 hbnd hinv.2.2.2.1 hpre (by omega) hpd hp') hd
+    unfold parseStreamLoop
+    rw [peek_tok hinv.1, hinv.2.1, ht]
+    cases t
+    all_goals first
+      | exact absurd rfl hne1
+      | exact absurd rfl hne2
+      | (simp only [hvalid, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hpd]
+         rw [tryConsume_docEnd_miss' (ps := resetDoc ps') htk' hp' hnde]
+         simp only [Bool.false_eq_true, ↓reduceIte]
+         split
+         · rename_i hst
+           exfalso
+           have h2 : ps'.pos = i0 := by simpa [resetDoc] using hst
+           omega
+         · refine emit_cons eq ?_
+           refine ihr _ (docs.push doc) f ?_ (by omega) hj (.next hbnd hpd)
+           exact ⟨htk', hp', by omega, by omega, hafter⟩)
+  | @closed st i0 m0 j0 t ref tail ht hne1 hne2 hvalid hdoc hend hd hr ihr =>
+    intro ps docs fuel hinv hf hj hbnd
+    have hle := tg_le (forget hr)
+    have hdm := tg_le hdoc
+    have hlt := tok_some_lt hend
+    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
+    have hpre : DocPre ts i0 := docPre_of hinv hvalid ht hdoc (Or.inr ⟨hend, hne1⟩)
+    obtain ⟨doc, ps', hpd, htk', hp'⟩ :=
+      parseDocument_ok hS hdoc hinv.1 hinv.2.1 (by omega) hinv.2.2.2.1 hpre
+    have eq := agrees (m := m0) (by omega)
+      (flow_ready hS _ _ _ _ _ hdoc hinv.1 hinv.2.1 hbnd hinv.2.2.2.1 hpre (by omega) hpd hp') hd
+    unfold parseStreamLoop
+    rw [peek_tok hinv.1, hinv.2.1, ht]
+    cases t
+    all_goals first
+      | exact absurd rfl hne1
+      | exact absurd rfl hne2
+      | (simp only [hvalid, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hpd]
+         rw [tryConsume_docEnd_hit' (ps := resetDoc ps') htk' hp' hend]
+         simp only [↓reduceIte]
+         split
+         · rename_i hst
+           exfalso
+           have h2 : ps'.pos + 1 = i0 := by simpa [resetDoc, ParseState.advance] using hst
+           omega
+         · refine emit_cons eq ?_
+           refine ihr _ (docs.push doc) f ?_ (by omega) hj
+             (.suffix (.next hbnd hpd) (by
+               exact (peek_tok (ps := resetDoc ps') htk').trans
+                 (show tok ts ps'.pos = some .documentEnd by rw [hp',hend])))
+           exact ⟨htk', by simp [ParseState.advance, hp'], by omega, by omega,
+             notDirBefore_of hend rfl, envReset_after_docEnd hend⟩)
+
+
+
+
+public lemma every_reading {ts : Toks} (hg : TokenGrammar ts) (hw : TokenStateOk ts)
+    {ds : List YamlDocument} (h : Assigned ts (denotation ts) .initial 1 (ts.size-1) ds) :
+    ∃ raw, parseStream ts = .ok raw ∧ raw.toList.map rawView = ds.map rawView := by
+  have hS := perTokenOk_of_tokenStateOk hg hw
+  obtain ⟨h0,j,hstream,hj⟩ := hg
+  have hle := tg_le hstream
+  unfold parseStream
+  simp only [bind, Except.bind]
+  unfold ParseState.expect
+  rw [peek_tok (ts := ts) rfl]
+  simp only []
+  rw [h0]
+  simp only [show (BEq.beq YamlToken.streamStart YamlToken.streamStart) = true from rfl,
+    ↓reduceIte]
+  have hnd : NotDirBefore ts 1 := by unfold NotDirBefore; simp [h0, isDirective]
+  have hr := realize hS h ({tokens := ts, pos := 1} : ParseState) #[] ts.size
+    ⟨rfl,rfl,by omega,by omega,hnd,envReset_one h0⟩ (by omega) (by omega) .initial
+  simpa [Emits] using hr
+
+public lemma some_reading (ts : Toks) (hg : TokenGrammar ts) (hw : TokenStateOk ts) :
+    Produces ts (denotation ts) .initial 1 (ts.size-1) #[] (parseStream ts) := by
+  apply parseStream_ready ts hg hw
+  intro i m p q d h ht hi hb hz pre hm hr hq
+  exact spells hm h (flow_ready (perTokenOk_of_tokenStateOk hg hw) i m p q d h ht hi hb hz pre hm hr hq)
+#print axioms some_reading
+#print axioms every_reading
 
 end MeaningFlow
 end L4YAML.Proofs.TokenGrammar
