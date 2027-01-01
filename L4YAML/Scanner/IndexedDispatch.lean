@@ -1664,6 +1664,17 @@ def scanNextTokenIx_checkFlowAdjacency {input : String}
     | none => .ok ()
   else .ok ()
 
+/-- Mirror §7.5 `validateFlowClose` when the outermost flow collection ends. -/
+def validateFlowCloseIx {input : String} (s : ScannerStateIx input) :
+    Except ScanError Unit := do
+  if s.flowLevel == 0 then
+    let probe := skipWhitespace s.cursor
+    match probe.peek? with
+    | none => pure ()
+    | some c =>
+      if isLineBreakBool c || c == '#' || c == ':' then pure ()
+      else throw (.trailingContent probe.pos.line probe.pos.col)
+
 /-- Flow indicator dispatch: `[`, `]`, `{`, `}`, `,`. -/
 def scanNextTokenIx_dispatchFlowIndicators {input : String}
     (s : ScannerStateIx input) (c : Char) :
@@ -1682,7 +1693,9 @@ def scanNextTokenIx_dispatchFlowIndicators {input : String}
     else if s.flowStack.back? != some true then
       throw (.mismatchedFlowClose ']' s.cursor.pos.line s.cursor.pos.col)
     else
-      return some (scanFlowSequenceEndIx s)
+      let s' := scanFlowSequenceEndIx s
+      validateFlowCloseIx s'
+      return some s'
   if c == '{' then return some (scanFlowMappingStartIx s)
   if c == '}' then
     -- Full `else`-chain for the same join-point-free desugaring as `]`.
@@ -1693,7 +1706,9 @@ def scanNextTokenIx_dispatchFlowIndicators {input : String}
     else if s.flowStack.back? != some false then
       throw (.mismatchedFlowClose '}' s.cursor.pos.line s.cursor.pos.col)
     else
-      return some (scanFlowMappingEndIx s)
+      let s' := scanFlowMappingEndIx s
+      validateFlowCloseIx s'
+      return some s'
   if c == ',' then
     if s.flowLevel == 0 then
       throw (.flowEndOutsideFlow ',' s.cursor.pos.line s.cursor.pos.col)
