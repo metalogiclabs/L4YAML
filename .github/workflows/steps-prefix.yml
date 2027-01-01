@@ -1,0 +1,28 @@
+name: §7.7 steps-prefix
+on:
+  push:
+    branches: [qualify/section77-capstone-f11dacc0]
+    paths: ['.github/workflows/steps-prefix.yml']
+
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 55b0510706b2419e1eda1482b3827315e6d871a5
+          persist-credentials: false
+          submodules: recursive
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/build
+            suite/.lake/build
+          key: library-55b0510706b2419e1eda1482b3827315e6d871a5
+      - run: |
+          set -eo pipefail
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake -d suite build +Tests.AdversarialInstantiation.StepsPrefixAudit >/tmp/report 2>&1 || { grep -E 'READ |COVERED |OWN |NEITHER |TIES |^error:' -A3 /tmp/report | cut -c1-450; exit 1; }
