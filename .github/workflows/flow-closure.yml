@@ -253,9 +253,46 @@ jobs:
                 (L4YAML.Scanner.Indexed.skipWhitespace y.cursor) :=
               spaces h.pos h.legal _ _ (by rw [h.pos.bound,h.pos.off]; omega) (by omega)
             unfold validateTrailingContent ScannerStateIx.validateTrailingContentIx
-            simp only [hf, (observations a).2.1, a.line, a.col, ↓reduceIte]
+            simp only [hf, (observations a).2.1, a.line, a.col]
             cases (L4YAML.Scanner.Indexed.skipWhitespace y.cursor).peek? <;> rfl
           #print axioms trailing
+          open L4YAML.Scanner.Indexed.ScannerStateIx
+          
+          theorem indent_eq (h : s.indentColumns = y.indentColumns) :
+              s.currentIndent = y.currentIndent ∧ s.indents.size = y.indents.size := by
+            have hb := congrArg Array.back? h
+            have hs := congrArg Array.size h
+            simp only [ScannerState.indentColumns, ScannerStateIx.indentColumns, Array.size_map,
+              Array.back?_map] at hs hb
+            refine ⟨?_,hs⟩
+            unfold ScannerState.currentIndent ScannerStateIx.currentIndent
+            cases a : s.indents.back? <;> cases b : y.indents.back? <;> simp_all
+          
+          theorem unwind (h : Aligned s y) (hc : s.indentColumns = y.indentColumns)
+              (k : Int) (n : Nat) :
+              Aligned (unwindIndentsLoop s k n) (unwindIndentsLoopIx y k n) := by
+            induction n generalizing s y with
+            | zero => simpa only [unwindIndentsLoop,unwindIndentsLoopIx] using h
+            | succ n ih =>
+              obtain ⟨hi,hs⟩ := indent_eq hc
+              rw [unwindIndentsLoop,unwindIndentsLoopIx,hi,hs]
+              split
+              · apply ih
+                · have he := CursorBridge.emit h .blockEnd
+                  exact ⟨⟨h.pos.src,h.pos.bound,h.pos.off,h.pos.line,h.pos.col⟩,h.legal,he.tokens,h.comments⟩
+                · change s.indents.pop.map (·.column) = y.indents.pop.map (·.column)
+                  simpa [ScannerState.indentColumns,ScannerStateIx.indentColumns,Array.map_pop] using congrArg Array.pop hc
+              · exact h
+          
+          theorem finish (h : Aligned s y) (hc : s.indentColumns = y.indentColumns) :
+              ((unwindIndents s (-1)).emit .streamEnd).tokens =
+              ((unwindIndentsIx y (-1)).emit .streamEnd).tokens.tokens.map eraseToken := by
+            have a := unwind h hc (-1) s.indents.size
+            rw [(indent_eq hc).2] at a
+            unfold unwindIndents unwindIndentsIx
+            rw [(indent_eq hc).2]
+            exact (CursorBridge.emit a .streamEnd).tokens
+          #print axioms finish
           end CursorBridge
           EOF
           lake env lean -s65536 /tmp/W.lean
