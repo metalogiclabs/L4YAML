@@ -503,11 +503,8 @@ def hexDigitValue (ch : Char) : Nat :=
     legacy `parseHexEscape` carries the same guard for the same reason.
     Guarding only `< 0x110000` decoded surrogates to NUL silently.
 
-    `none` carries no `ScanError`: the whole escape-error family
-    (`unknownEscape`, `invalidHexEscape`, `unicodeOutOfRange`) exists only in
-    the legacy scanner, and the indexed pipeline surfaces every one of them as
-    `unterminatedDoubleQuoted` from the caller. Verdict-equal, message-diverse;
-    see DOCS.md "Other open items". -/
+    The cursor returns `none` for malformed escapes. The strictness walker
+    reports their exact error before dispatch invokes this recogniser. -/
 def parseHexEscapeIx {input : String} (c : IxCursor input) (n : Nat) :
     Option (Char × IxCursor input) :=
   if (collectHexDigitsLoopIx c "" n).1.length != n then
@@ -939,7 +936,7 @@ then indent). The dispatcher's `"`/`'` arms run it before the
 recogniser and throw; on `none` the recogniser proceeds unchanged. -/
 
 /-- Walk a quoted-scalar body from *after* the opening quote,
-    reporting the first legacy fold-time error. `isDouble` selects the
+    reporting fold, escape and raw character errors in source order. `isDouble` selects the
     `"`/`'` termination and escape rules; `startLine` is the opening
     quote's line (legacy `documentMarkerInScalar` reports it). -/
 @[yaml_spec "6.5" 74 "s-flow-folded", yaml_spec "9.1.2", yaml_spec "6.1"]
@@ -1000,11 +997,18 @@ def quotedScalarErrLoopIx {input : String} (c : IxCursor input)
                   (skipBlankLinesLoopIx (consumeLineBreak c.advance) 0 input.utf8ByteSize).1)
                 isDouble startLine inFlow currentIndent fuel
           else
-            -- Ordinary escape: the escaped character is never a line break,
-            -- a quote terminator, or layout — skip both characters.
-            quotedScalarErrLoopIx c.advance.advance isDouble startLine
-              inFlow currentIndent fuel
-        | none => none
+            -- Keep the first escape error instead of reporting an unterminated scalar.
+            match processEscapeIx c.advance with
+            | some (_, rest) =>
+              quotedScalarErrLoopIx rest isDouble startLine inFlow currentIndent fuel
+            | none =>
+              let n := if next == 'x' then 2 else if next == 'u' then 4 else if next == 'U' then 8 else 0
+              if n == 0 then some (.unknownEscape next c.pos.line)
+              else
+                let (hex, stop) := collectHexDigitsLoopIx c.advance.advance "" n
+                if hex.length != n then some (.invalidHexEscape n hex.length stop.pos.line)
+                else some (.unicodeOutOfRange stop.pos.line)
+        | none => some (.unterminatedEscape c.pos.line)
       else if isLineBreakBool ch then
         -- Fold event: mirror `foldQuotedNewlines`'s checks in legacy order.
         -- 0. Item 62 §6.1: a BLANK line inside the run whose white prefix
@@ -1048,6 +1052,10 @@ def quotedScalarErrLoopIx {input : String} (c : IxCursor input)
           quotedScalarErrLoopIx (skipWhitespace
               (skipBlankLinesLoopIx (consumeLineBreak c) 0 input.utf8ByteSize).1)
             isDouble startLine inFlow currentIndent fuel
+      else if !isNbJsonBool ch then
+        some (.invalidControlChar ch
+          (if isDouble then ScalarStyle.doubleQuoted else ScalarStyle.singleQuoted)
+          c.pos.line c.pos.col)
       else
         quotedScalarErrLoopIx c.advance isDouble startLine inFlow currentIndent fuel
 
