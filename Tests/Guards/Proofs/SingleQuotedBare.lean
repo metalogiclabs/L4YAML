@@ -27,7 +27,7 @@ open L4YAML.Tests.Guards.DoubleQuotedBare (lineBreaks_span)
 /-- A step at a `'` outside flow pushes a single-quoted scalar and stops in front of no `'`. -/
 lemma sq_step {s s' : ScannerState} (hf : s.inFlow = false)
     (hok : scanNextToken_dispatchContent s '\'' = .ok s') :
-    (∃ n, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar n .singleQuoted, s.currentPos⟩) ∧
+    (∃ n, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar n .singleQuoted, s'.currentPos⟩) ∧
       s'.peek? ≠ some '\'' := by
   unfold scanNextToken_dispatchContent at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
@@ -48,7 +48,7 @@ lemma sq_step {s s' : ScannerState} (hf : s.inFlow = false)
     | ok v =>
       obtain rfl := Except.ok.inj hok
       obtain ⟨n, hn⟩ := L4YAML.Proofs.StreamAccum.scanSingleQuoted_tokens h_sq
-      refine ⟨⟨n, by split <;> simpa using hn⟩, fun hq => ?_⟩
+      refine ⟨⟨n, by split <;> simpa [ScannerState.currentPos] using hn⟩, fun hq => ?_⟩
       have hv : v.peek? = some '\'' := by rw [← hq]; split <;> rfl
       have hfo := L4YAML.Proofs.ScalarWalkColFloor.scanSingleQuoted_follower h_sq hf
       unfold L4YAML.Proofs.ScalarWalkColFloor.TrailingFollower at hfo

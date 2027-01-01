@@ -190,7 +190,7 @@ lemma scan_plain_source_exact {n : Nat} {q m f : SurfPos} (sc : ScannerState)
     (hdoc : sc.col=0 → atDocumentBoundary sc=false)
     (hfloor : (n : Int)>sc.currentIndent) :
     ∃ t p content, scanPlainScalar sc=.ok t ∧ ScannerSurfCorr t p ∧
-      GStar SSWhite f p ∧ t.tokens=sc.tokens.push {pos:=sc.currentPos,val:=.scalar content .plain} := by
+      GStar SSWhite f p ∧ t.tokens=sc.tokens.push {pos:=sc.currentPos,val:=.scalar content .plain,endPos:=t.currentPos} := by
   have hder := L4YAML.Tests.Guards.GrammarPlainAcceptance.flow_one_line_ok (Or.inl rfl) hfirst
   obtain ⟨s₁,hf,hstar⟩ : ∃ s₁, PlainFirstOk true q s₁ ∧ GStar (PlainEntryOk true) s₁ m :=
     match q,m,hder with
@@ -218,7 +218,7 @@ lemma scan_plain_source_exact {n : Nat} {q m f : SurfPos} (sc : ScannerState)
     corr_of_simpleKeyAllowed_needIndentCheck_update false false (corr_of_emitAt _ _ hcr),hw,?_⟩
   · unfold scanPlainScalar
     simp only [hflow,ite_true,hloop,bind,Except.bind]
-  · simp [ScannerState.emitAt,hk.1]
+  · simp [ScannerState.emitAt,hk.1] <;> rfl
 
 /-- Full original flow-in plain lexical acceptance, including the root
 floor n=0. The actual grammar's forbidden-free span handles document
@@ -229,7 +229,7 @@ lemma scan_plain_original_exact {n : Nat} {q f : SurfPos} (sc : ScannerState)
     (hq : n≤q.col) (hfloor : (n : Int)>sc.currentIndent)
     (hfree : SForbiddenFree q f) :
     ∃ t p content, scanPlainScalar sc=.ok t ∧ ScannerSurfCorr t p ∧
-      GStar SSWhite f p ∧ t.tokens=sc.tokens.push {pos:=sc.currentPos,val:=.scalar content .plain} := by
+      GStar SSWhite f p ∧ t.tokens=sc.tokens.push {pos:=sc.currentPos,val:=.scalar content .plain,endPos:=t.currentPos} := by
   have hend := L4YAML.Tests.Guards.GrammarFlowLayout.plain_ge hder hq
   change SNsPlainMultiLine n .flowIn q f at hder
   cases hder with

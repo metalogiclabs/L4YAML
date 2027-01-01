@@ -507,9 +507,10 @@ lemma scanAnchorOrAliasIx_offset_monotonic {input : String}
     (h : scanAnchorOrAliasIx s isAnchor = .ok s') :
     s.cursor.pos.offset ≤ s'.cursor.pos.offset := by
   unfold scanAnchorOrAliasIx at h
-  -- The body is `let* ; if name.isEmpty then .error else .ok ...`. The
-  -- term-level `let`s in `h` block `split` from finding the `if` (R49); peel
-  -- the conditional with `by_cases` + `rw [if_pos/if_neg]` instead.
+  dsimp only at h
+  split at h
+  · contradiction
+  -- After rejecting undefined aliases, only the empty-name guard remains.
   by_cases hn : (collectAnchorNameLoopIx s.advance.cursor ""
       (input.utf8ByteSize - s.advance.cursor.pos.offset)).1.isEmpty = true
   · rw [ite_eq_left hn] at h
@@ -989,6 +990,9 @@ lemma scanAnchorOrAliasIx_tokens_size_le {input : String}
     (h : scanAnchorOrAliasIx s isAnchor = .ok s') :
     s.tokens.size ≤ s'.tokens.size := by
   unfold scanAnchorOrAliasIx at h
+  dsimp only at h
+  split at h
+  · contradiction
   by_cases hn : (collectAnchorNameLoopIx s.advance.cursor ""
       (input.utf8ByteSize - s.advance.cursor.pos.offset)).1.isEmpty = true
   · rw [ite_eq_left hn] at h
@@ -1314,6 +1318,9 @@ lemma scanNextTokenIx_dispatchFlowIndicators_ok_some_cases {input : String}
         · rw [ite_eq_right hg2''] at h
           right; left
           show s' = _
+          dsimp only at h
+          cases hv : validateTrailingContentIx (scanFlowSequenceEndIx s) <;> rw [hv] at h
+          · cases h
           have hi := (Except.ok.injEq _ _).mp h
           exact ((Option.some.injEq _ _).mp hi).symm
     · rw [ite_eq_right hg2] at h
@@ -1336,6 +1343,9 @@ lemma scanNextTokenIx_dispatchFlowIndicators_ok_some_cases {input : String}
             · rw [ite_eq_right hg4''] at h
               right; right; right; left
               show s' = _
+              dsimp only at h
+              cases hv : validateTrailingContentIx (scanFlowMappingEndIx s) <;> rw [hv] at h
+              · cases h
               have hi := (Except.ok.injEq _ _).mp h
               exact ((Option.some.injEq _ _).mp hi).symm
         · rw [ite_eq_right hg4] at h
@@ -1542,6 +1552,8 @@ lemma scanNextTokenIx_dispatchContent_ok_monotonic {input : String}
             · cases h
             split at h
             · rename_i r hDQ
+              cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h
+              · cases h
               cases h
               refine ⟨?_, ?_⟩
               · show s.cursor.pos.offset ≤ _
@@ -1559,6 +1571,8 @@ lemma scanNextTokenIx_dispatchContent_ok_monotonic {input : String}
               · cases h
               split at h
               · rename_i r hSQ
+                cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h
+                · cases h
                 cases h
                 refine ⟨?_, ?_⟩
                 · show s.cursor.pos.offset ≤ _

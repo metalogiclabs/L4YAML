@@ -75,7 +75,7 @@ lemma suffix_ok {s t : ScannerState} {q r : SurfPos} {acc out : String} {fuel : 
 lemma paid (sc : ScannerState) {sp sp' : SurfPos}
     (hcorr : ScannerSurfCorr sc sp) (hder : TagOk sp sp') :
     ∃ s' handle suffix, scanTag sc = .ok s' ∧ ScannerSurfCorr s' sp' ∧
-      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .tag handle suffix } ∧ uriEscapesOk suffix.toList=true := by
+      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .tag handle suffix, endPos := s'.currentPos } ∧ uriEscapesOk suffix.toList=true := by
   cases hder with
   | verbatim rest col s₁ s₂ s' hlt huri hgt hx =>
     have hadv₁ := advance_corr hcorr (by decide) (by decide)
@@ -101,7 +101,7 @@ lemma paid (sc : ScannerState) {sp sp' : SurfPos}
           simpleKeyAllowed := false }, "", uri', ?_,
         ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩, ?_, ?_⟩
       · simp [scanTag, hpk₁, scanVerbatimTag, heq, hne, Functor.map, Except.map]
-      · simp [ScannerState.emitAt, (((keeps_advance sc).trans (keeps_advance sc.advance)).trans hk).1]
+      · simp [ScannerState.emitAt, (((keeps_advance sc).trans (keeps_advance sc.advance)).trans hk).1] <;> rfl
       · obtain ⟨a,L,ha,hout,hl⟩ := collectVerbatimTagLoop_run (sc.currentPos.offset + sc.advance.inputEnd - sc.advance.advance.offset) _ _ "" hadv₂
         rw [heq] at ha hout hl
         obtain rfl := ScannerSurfCorr_unique hcorr' ha
@@ -125,7 +125,7 @@ lemma paid (sc : ScannerState) {sp sp' : SurfPos}
         simpleKeyAllowed := false }, "!!", suf', ?_,
       ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩, ?_, ?_⟩
     · simp [scanTag, hpk₁, scanSecondaryTag, heq]
-    · simp [ScannerState.emitAt, (((keeps_advance sc).trans (keeps_advance sc.advance)).trans hk).1]
+    · simp [ScannerState.emitAt, (((keeps_advance sc).trans (keeps_advance sc.advance)).trans hk).1] <;> rfl
     · exact suffix_ok hadv₂ heq hcorr' hx
   | named rest col s₁ s₂ s' hhand hbang hsuf hmax hx =>
     have hadv₁ := advance_corr hcorr (by decide) (by decide)
@@ -149,7 +149,7 @@ lemma paid (sc : ScannerState) {sp sp' : SurfPos}
         simpleKeyAllowed := false }, "!" ++ chars' ++ "!", suf', ?_,
       ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩, ?_, ?_⟩
     · simp [scanTag, hpk₁, hne₁, hne₂, scanNamedTag, heq₁, heq₂]
-    · simp [ScannerState.emitAt, (((keeps_advance sc).trans hk₁).trans hk₂).1]
+    · simp [ScannerState.emitAt, (((keeps_advance sc).trans hk₁).trans hk₂).1] <;> rfl
     · exact suffix_ok hcorr₁ heq₂ hcorr₂ hx
   | primary rest col s₁ s' hhand hmax hsuf hmax₂ hlt hx =>
     have hadv₁ := advance_corr hcorr (by decide) (by decide)
@@ -180,7 +180,7 @@ lemma paid (sc : ScannerState) {sp sp' : SurfPos}
             cases hstep with
             | mk _ _ _ hc => exact (wordChar_ne_lt_bang hc).2
         simp [scanTag, hpk₁, hne₁, hne₂, scanNamedTag, heq₁, heq₂]
-    · simp [ScannerState.emitAt, (((keeps_advance sc).trans hk₁).trans hk₂).1]
+    · simp [ScannerState.emitAt, (((keeps_advance sc).trans hk₁).trans hk₂).1] <;> rfl
 
 
     · obtain ⟨a,L,ha,hout,hl⟩ := collectTagHandleLoop_run (sc.inputEnd-sc.advance.offset) _ _ "" hadv₁

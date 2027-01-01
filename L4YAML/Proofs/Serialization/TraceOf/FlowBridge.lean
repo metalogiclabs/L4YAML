@@ -96,7 +96,7 @@ over an `SCDoubleQuoted 0 .blockIn` span — `TFlowContent.doubleQ`, trace `[]`.
 lemma scanDoubleQuoted_trace (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp) (hpeek : sc.peek? = some '"')
     (s' : ScannerState) (hok : scanDoubleQuoted sc = .ok s') :
-    ∃ sp' v, s'.tokens = sc.tokens.push (indicatorTok sc (.scalar v .doubleQuoted)) ∧
+    ∃ sp' v, s'.tokens = sc.tokens.push (Positioned.mk sc.currentPos (.scalar v .doubleQuoted) s'.currentPos) ∧
       ScannerSurfCorr s' sp' ∧ TFlowContent 0 .blockIn sp sp' [] := by
   obtain ⟨sp', hdq, _, hcorr'⟩ := scanDoubleQuoted_prod sc sp hcorr hpeek hok
   have htr : TFlowContent 0 .blockIn sp sp' [] := TFlowContent.doubleQ _ _ _ _ hdq
@@ -109,15 +109,15 @@ lemma scanDoubleQuoted_trace (sc : ScannerState) (sp : SurfPos)
   split at hok
   · split at hok <;> try contradiction
     injection hok with h_eq; subst h_eq
-    exact ⟨sp', _, by simp only [ScannerState.emitAt, indicatorTok]; rw [h_collect, h_adv], hcorr', htr⟩
+    exact ⟨sp', _, by simp only [ScannerState.emitAt]; rw [h_collect, h_adv] <;> rfl, hcorr', htr⟩
   · injection hok with h_eq; subst h_eq
-    exact ⟨sp', _, by simp only [ScannerState.emitAt, indicatorTok]; rw [h_collect, h_adv], hcorr', htr⟩
+    exact ⟨sp', _, by simp only [ScannerState.emitAt]; rw [h_collect, h_adv] <;> rfl, hcorr', htr⟩
 
 /-- `'…'`: the single-quoted twin — `TFlowContent.singleQ`, trace `[]`. -/
 lemma scanSingleQuoted_trace (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp) (hpeek : sc.peek? = some '\'')
     (s' : ScannerState) (hok : scanSingleQuoted sc = .ok s') :
-    ∃ sp' v, s'.tokens = sc.tokens.push (indicatorTok sc (.scalar v .singleQuoted)) ∧
+    ∃ sp' v, s'.tokens = sc.tokens.push (Positioned.mk sc.currentPos (.scalar v .singleQuoted) s'.currentPos) ∧
       ScannerSurfCorr s' sp' ∧ TFlowContent 0 .blockIn sp sp' [] := by
   obtain ⟨sp', hsq, _, hcorr'⟩ := scanSingleQuoted_prod sc sp hcorr hpeek hok
   have htr : TFlowContent 0 .blockIn sp sp' [] := TFlowContent.singleQ _ _ _ _ hsq
@@ -130,9 +130,9 @@ lemma scanSingleQuoted_trace (sc : ScannerState) (sp : SurfPos)
   split at hok
   · split at hok <;> try contradiction
     injection hok with h_eq; subst h_eq
-    exact ⟨sp', _, by simp only [ScannerState.emitAt, indicatorTok]; rw [h_collect, h_adv], hcorr', htr⟩
+    exact ⟨sp', _, by simp only [ScannerState.emitAt]; rw [h_collect, h_adv] <;> rfl, hcorr', htr⟩
   · injection hok with h_eq; subst h_eq
-    exact ⟨sp', _, by simp only [ScannerState.emitAt, indicatorTok]; rw [h_collect, h_adv], hcorr', htr⟩
+    exact ⟨sp', _, by simp only [ScannerState.emitAt]; rw [h_collect, h_adv] <;> rfl, hcorr', htr⟩
 
 
 /-! ### Key contexts
@@ -171,7 +171,7 @@ lemma scanDoubleQuoted_key_trace (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp) (hpeek : sc.peek? = some '"')
     (s' : ScannerState) (hok : scanDoubleQuoted sc = .ok s') (h_line : s'.line = sc.line)
     (c : YamlContext) (hc : c = .blockKey ∨ c = .flowKey) :
-    ∃ sp' v, s'.tokens = sc.tokens.push (indicatorTok sc (.scalar v .doubleQuoted)) ∧
+    ∃ sp' v, s'.tokens = sc.tokens.push (Positioned.mk sc.currentPos (.scalar v .doubleQuoted) s'.currentPos) ∧
       ScannerSurfCorr s' sp' ∧ TFlowContent 0 c sp sp' [] := by
   obtain ⟨spK, hK, hcorrK⟩ := scanDoubleQuoted_to_blockKey_oneLine sc sp hcorr hpeek h_line hok
   obtain ⟨sp', v, htok, hcorr', _⟩ := scanDoubleQuoted_trace sc sp hcorr hpeek s' hok
@@ -184,7 +184,7 @@ lemma scanSingleQuoted_key_trace (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp) (hpeek : sc.peek? = some '\'')
     (s' : ScannerState) (hok : scanSingleQuoted sc = .ok s') (h_line : s'.line = sc.line)
     (c : YamlContext) (hc : c = .blockKey ∨ c = .flowKey) :
-    ∃ sp' v, s'.tokens = sc.tokens.push (indicatorTok sc (.scalar v .singleQuoted)) ∧
+    ∃ sp' v, s'.tokens = sc.tokens.push (Positioned.mk sc.currentPos (.scalar v .singleQuoted) s'.currentPos) ∧
       ScannerSurfCorr s' sp' ∧ TFlowContent 0 c sp sp' [] := by
   obtain ⟨spK, hK, hcorrK⟩ := scanSingleQuoted_to_blockKey_oneLine sc sp hcorr hpeek h_line hok
   obtain ⟨sp', v, htok, hcorr', _⟩ := scanSingleQuoted_trace sc sp hcorr hpeek s' hok
