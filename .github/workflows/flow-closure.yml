@@ -293,6 +293,103 @@ jobs:
             rw [(indent_eq hc).2]
             exact (CursorBridge.emit a .streamEnd).tokens
           #print axioms finish
+          set_option linter.unusedSimpArgs false
+          variable (ts : L4YAML.Indexed.TokenStream i)
+          
+          lemma elem (j : Nat) : (ts.tokens.map eraseToken)[j]! = eraseToken ts.tokens[j]! := by
+            by_cases h : j < ts.tokens.size
+            · rw [getElem!_pos _ _ (by simp [h]),getElem!_pos _ _ h,Array.getElem_map]
+            · rw [getElem!_neg _ _ (by simp [h]),getElem!_neg _ _ h]
+              rfl
+          
+          lemma elemVal (j : Nat) : (ts.tokens.map eraseToken)[j]!.val = ts.tokens[j]!.token := by rw [elem]; rfl
+          lemma elemPos (j : Nat) : (ts.tokens.map eraseToken)[j]!.pos = ts.tokens[j]!.start := by rw [elem]; rfl
+          
+          lemma eq_prevRealIdx (j : Nat) :
+              prevRealIdx? (ts.tokens.map eraseToken) j = prevRealIdxIx? ts j := by
+            induction j with
+            | zero => rfl
+            | succ j ih =>
+              rw [prevRealIdx?,prevRealIdxIx?]
+              simp only [ih,Array.size_map, elemVal, elemPos]
+          
+          lemma eq_flowOpenIdxLoop (d j : Nat) :
+              flowOpenIdxLoop (ts.tokens.map eraseToken) d j = flowOpenIdxLoopIx ts d j := by
+            induction j generalizing d with
+            | zero => rfl
+            | succ j ih =>
+              rw [flowOpenIdxLoop,flowOpenIdxLoopIx]
+              simp only [ih,Array.size_map, elemVal, elemPos, eq_prevRealIdx]
+          
+          lemma eq_flowOpenIdx (j : Nat) :
+              flowOpenIdx? (ts.tokens.map eraseToken) j = flowOpenIdxIx? ts j := by
+            unfold flowOpenIdx? flowOpenIdxIx?
+            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop]
+          
+          lemma eq_propsRunStart (j : Nat) :
+              propsRunStart (ts.tokens.map eraseToken) j = propsRunStartIx ts j := by
+            unfold propsRunStart propsRunStartIx
+            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx]
+          
+          lemma eq_trailingNodeRun :
+              trailingNodeRun? (ts.tokens.map eraseToken) = trailingNodeRunIx? ts := by
+            unfold trailingNodeRun? trailingNodeRunIx?
+            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart]
+          
+          lemma eq_propsBlockScanLoop (j : Nat) :
+              propsBlockScanLoop (ts.tokens.map eraseToken) j = propsBlockScanLoopIx ts j := by
+            induction j with
+            | zero => rfl
+            | succ j ih =>
+              rw [propsBlockScanLoop,propsBlockScanLoopIx]
+              simp only [ih,Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart, eq_trailingNodeRun]
+          
+          lemma eq_crossedPropsExcessIdx :
+              crossedPropsExcessIdx? (ts.tokens.map eraseToken) = crossedPropsExcessIdxIx? ts := by
+            unfold crossedPropsExcessIdx? crossedPropsExcessIdxIx?
+            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart, eq_trailingNodeRun, eq_propsBlockScanLoop]
+          
+          lemma eq_crossedPropsExcessPos :
+              crossedPropsExcessPos? (ts.tokens.map eraseToken) = crossedPropsExcessPosIx? ts := by
+            unfold crossedPropsExcessPos? crossedPropsExcessPosIx?
+            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart, eq_trailingNodeRun, eq_propsBlockScanLoop, eq_crossedPropsExcessIdx]
+          
+          lemma eq_propsBlockLineCrossLoop (j : Nat) :
+              propsBlockLineCrossLoop (ts.tokens.map eraseToken) j = propsBlockLineCrossLoopIx ts j := by
+            induction j with
+            | zero => rfl
+            | succ j ih =>
+              rw [propsBlockLineCrossLoop,propsBlockLineCrossLoopIx]
+              simp only [ih,Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart, eq_trailingNodeRun, eq_propsBlockScanLoop, eq_crossedPropsExcessIdx, eq_crossedPropsExcessPos]
+          
+          lemma eq_runLineCrossPos :
+              runLineCrossPos? (ts.tokens.map eraseToken) = runLineCrossPosIx? ts := by
+            unfold runLineCrossPos? runLineCrossPosIx?
+            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart, eq_trailingNodeRun, eq_propsBlockScanLoop, eq_crossedPropsExcessIdx, eq_crossedPropsExcessPos, eq_propsBlockLineCrossLoop]
+          
+          lemma eq_bodyLineCrossPos :
+              bodyLineCrossPos? (ts.tokens.map eraseToken) = bodyLineCrossPosIx? ts := by
+            unfold bodyLineCrossPos? bodyLineCrossPosIx?
+            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart, eq_trailingNodeRun, eq_propsBlockScanLoop, eq_crossedPropsExcessIdx, eq_crossedPropsExcessPos, eq_propsBlockLineCrossLoop, eq_runLineCrossPos]
+          
+          theorem anyColumn (hc : s.indentColumns = y.indentColumns) (k : Nat) :
+              s.indents.any (fun e => e.column == (k : Int)) =
+              y.indents.any (fun e => e.column == (k : Int)) := by
+            have hh := congrArg (fun a : Array Int => a.any (fun col => col == (k : Int))) hc
+            simpa [ScannerState.indentColumns,ScannerStateIx.indentColumns,Array.any_map,Function.comp_def] using hh
+          
+          theorem diagnostics (h : Aligned s y) (hc : s.indentColumns = y.indentColumns)
+              (hf : s.inFlow = y.inFlow) :
+              scanLoop_checkDanglingNode s = scanLoopIx_checkDanglingNode y ∧
+              scanLoop_checkFlowValueIndent s = scanLoopIx_checkFlowValueIndent y := by
+            unfold scanLoop_checkDanglingNode scanLoopIx_checkDanglingNode scanLoop_checkFlowValueIndent
+              scanLoopIx_checkFlowValueIndent danglingNodePos? danglingNodePosIx? underIndentedFlowValuePos?
+              underIndentedFlowValuePosIx? runLineCrossDanglingPos? runLineCrossDanglingPosIx?
+            simp only [hf,h.tokens,Array.size_map,eq_trailingNodeRun,eq_crossedPropsExcessPos,
+              eq_prevRealIdx,eq_flowOpenIdx,eq_propsRunStart,eq_runLineCrossPos,eq_bodyLineCrossPos,
+              elemVal,elemPos,anyColumn hc]
+            exact ⟨rfl,rfl⟩
+          #print axioms diagnostics
           end CursorBridge
           EOF
           lake env lean -s65536 /tmp/W.lean
