@@ -78,6 +78,21 @@ jobs:
             let mut s := initL i
             let mut y := initR i
             for j in [0:(i.utf8ByteSize + 1) * 4] do
+              match skipToContentErrIx y.cursor y.inFlow y.currentIndent y.needIndentCheck with
+              | some (.unexpectedChar '#' _ _) =>
+                match scanNextToken s, scanNextTokenIx y with
+                | .error e, .error f => if e != f then return (j,"different errors")
+                | _,_ => return (j,"different exits")
+                if s.peek? != some '#' then return (j,"moved")
+                if s.directivesPresent then return (j,"pending")
+                if s.inFlow then
+                  if (s.col : Int) ≤ s.currentIndent then return (j,"floor")
+                  if s.simpleKeyAllowed && (lastRealTokenVal? (saveSimpleKey s).tokens != lastRealTokenVal? s.tokens) then return (j,"key")
+                else
+                  if s.needIndentCheck then return (j,"indent")
+                  if s.simpleKeyAllowed then return (j,"simple")
+                return (j+1,"passHash")
+              | _ => pure ()
               match scanNextToken_preprocess s, scanNextTokenIx_preprocess y with
               | .ok (some (u,c)), .ok (some (v,_)) =>
                 if let .ok () := scanNextToken_checkDanglingNode s u then
@@ -91,7 +106,7 @@ jobs:
                           if u.docStartLine != v.docStartLine then return (j,"marker")
                           if u.indents.back?.map (fun t => (t.column,t.isSequence)) != v.indents.back?.map (fun t => (t.column,t.isSequence)) then return (j,"top")
               | _,_ => pure ()
-                            match scanNextToken s, scanNextTokenIx y with
+              match scanNextToken s, scanNextTokenIx y with
               | .ok (some u), .ok (some v) => s := u; y := v
               | .error e, .error f => return (j+1,if e == f then "" else "error")
               | .ok none, .ok none => return (j+1,"")
@@ -103,23 +118,25 @@ jobs:
             return (0,"fuel")
           def main : IO Unit := do
             let mut bad := 0
+            let mut hits := 0
             let mut stages := 0
             let mut fields : Array String := #[]
             let mut total := 0
-            for a in ["[a# ","[a#","[a ","[a\t","[x, a# ","[? a# ","{a# ","a: [a# ","a:\n  [a# ","- [a# ","[a\n  x: ","[a\n   : ","a:\n  [a\n   : ","- [\n  a: ","|\n   \uFEFF#","|\n  \uFEFF","|\n   \uFEFF","|\n\uFEFF",">\n  \uFEFF","|-\n  \uFEFF","|+\n  \uFEFF","a: |\n  \uFEFF","- |\n  \uFEFF","[a# \n---","[a# \n...","\t[\n  a: 1","[\n  a: 1","- [\n  a: 1","a: [\n  a: 1"] do
+            for a in ["","[","{","[a,","[? ","[? a: ","{a: ","a: [","a:\n  [","- [","[a\n  x: ","[a\n   : ","a:\n  [a\n   : ","- [\n  a: ","|","\uFEFF",">","|-","|+","a: |","- |","[a# ","[a","[a: ","\t[\n  a: 1","[\n  a: 1","- [\n  a: 1","a: [\n  a: 1","%YAML 1.2","? ",": ","- ","--- ","... ","&a "] do
               for b in ["","\n","\n ","\n\t","\t"," \n","\r","\r\n","\n\n","\n#\n","\n  \t","\n \t"," \r\n\t"] do
-                for c in ["{","[",",","]","}","a",": ","? ","- ","#","a: b","---","...","&a","*a","\"x\"","|","!x"] do
-                  for d in ["","\n"," ","]","\n]","\n---","\n\tq","\nx"," y",": ","#x","\r\n"] do
+                for c in ["---","...","\uFEFF","#"," ","\t","\n","x","a: b","?","&a","*a","\"a\"","'q'","]","}","{","[",":",","," -","\x00","!x","%","\tX","\uFEFF#","\u0085","[]","{}","!<foo>","[a,"] do
+                  for d in ["#","#x","#\n","#]","##"," #"," #\n","\n#","\t#"] do
                     let s := a ++ b ++ c ++ d
                     total := total + 1
                     let (n,k) ← inspectRun s
                     stages := stages + n
-                    if k != "" then
+                    if k == "passHash" then hits := hits + 1
+                    else if k != "" then
                       if !fields.contains k || bad < 10 then IO.println s!"DIFF {k} {n} {repr s}"
                       if !fields.contains k then fields := fields.push k
                       bad := bad + 1
-            IO.println s!"Total {total} steps {stages}, differences {bad}"
-            if bad > 0 then throw (IO.userError "Difference")
+            IO.println s!"Total {total} steps {stages} early {hits}, differences {bad}"
+            if hits == 0 || stages < total || bad > 0 then throw (IO.userError "Difference")
           
           EOF
           lake env lean --run /tmp/Boundary.lean
