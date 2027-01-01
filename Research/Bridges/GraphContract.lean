@@ -73,21 +73,34 @@ theorem rejects_both :
     ¬ Spec (replaceEdges [[([.item 1],some [.item 0])]]) :=
   ⟨detects _ (by decide),detects _ (by decide)⟩
 
-/-- The public tree plus all validation events still cannot determine
-the graph. This is a lower bound even when the examples are acyclic. -/
-def summary (x : String) := ((LinkRepair.get x).map Prod.fst,events x)
+/-- All three uniform corruptions also violate this same contract.
+No faulty parser needs its own strengthened specification. -/
+theorem rejects_uniform (f : Fault) :
+    ¬ Spec (fun x => (LinkRepair.get x).map (damage f)) := by
+  intro h
+  apply rejected f
+  have ea := necessary.2.2.2.2.1
+  cases hx : LinkRepair.get A with
+  | none => simp [hx] at ea
+  | some r =>
+    have hd : (LinkRepair.get A).map (damage f) = some (damage f r) := by rw [hx]; rfl
+    have he := (unique h original hd hx).2
+    rw [hx] at ea
+    exact (congrArg some he).trans ea
 
-theorem no_decoder :
-    ¬ ∃ read : (Option Docs × Option (List L4YAML.Proofs.Serialization.SerializationWellFormed.Event)) → Option (List (List Edge)),
-        ∀ x, read (summary x) = (LinkRepair.get x).map Prod.snd := by
-  rintro ⟨read,ok⟩
-  obtain ⟨hab,_,ev,_,ea,eb,_⟩ := necessary
-  have eq : summary A = summary B := by unfold summary; rw [hab,ev]
-  have bad := (ok A).symm.trans ((congrArg read eq).trans (ok B))
-  rw [ea,eb] at bad
-  simp at bad
+/-- Reuse any successful output discrepancy, including a reordering,
+without inspecting the candidate's implementation. -/
+theorem rejects_change (p : String → Option Result) (x : String)
+    (r : Result) (hp : p x = some r)
+    (different : ∀ s, LinkRepair.get x = some s →
+        ¬ (r.1.toList = s.1.toList ∧ r.2 = s.2))
+    (success : ∃ s, LinkRepair.get x = some s) : ¬ Spec p := by
+  intro h
+  obtain ⟨s,hs⟩ := success
+  exact different s hs (unique h original hp hs)
 
-#print axioms no_decoder
+#print axioms rejects_uniform
+#print axioms rejects_change
 #print axioms original
 #print axioms unique
 #print axioms invisible
