@@ -1,0 +1,42 @@
+name: Verify scan proof dependents
+on:
+  push:
+    branches: [qualify/replay-scan-6896bd2f]
+    paths: ['.github/workflows/flow-closure.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6896bd2fcf0f3d0c77c0b2cf8963010e8920dc93
+          persist-credentials: false
+          submodules: recursive
+      - name: Lean
+        run: |
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/build
+            suite/.lake/build
+          key: library-898e7b76e9accf4a12f7a52847bfe22df6a5cde7
+      - name: Check immediate dependencies
+        run: |
+          lake -d suite build +Tests.Guards.Proofs.OwedStart +L4YAML.Proofs.Output.IndexedEmitterScannability.FlowMonoChain.Basic +Tests.Guards.Proofs.PropsParkDangling >/tmp/b 2>&1 || { grep -A24 '^error:' /tmp/b; exit 1; }
+          tail -4 /tmp/b
+      - name: Check remaining dependencies
+        run: |
+          lake -d suite build >/tmp/b 2>&1 || { grep -A8 '^error:' /tmp/b; exit 1; }
+          tail -4 /tmp/b
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            .lake/build
+            suite/.lake/build
+          key: library-6896bd2fcf0f3d0c77c0b2cf8963010e8920dc93
