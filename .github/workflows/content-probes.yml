@@ -1,7 +1,7 @@
-name: Acyclic collection identity controls
+name: Independent mutation oracle
 on:
   push:
-    branches: [research/content-collection-73e7510a]
+    branches: [research/content-oracle-f863de36]
     paths: ['Research/Bridges/MeaningFlow.lean', 'Research/Bridges/PublicContent.lean', 'Research/Bridges/MutantCases.lean', '.github/workflows/content-probes.yml']
 permissions:
   contents: read
@@ -17,10 +17,6 @@ jobs:
       - run: |
           curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - uses: actions/cache@v4
-        with:
-          path: .lake/build
-          key: content-grammar-f11dacc0-v1
       - run: lake build +L4YAML.Parser.Composition +L4YAML.Proofs.Serialization.TokenEvents +L4YAML.Proofs.Parser.StreamCompleteness +L4YAML.Spec.Grammar +L4YAML.Proofs.Completeness
       - name: Check semantic induction directly
         shell: bash
@@ -43,15 +39,56 @@ jobs:
         run: |
           set -eo pipefail
           lake env lean -DautoImplicit=false -o Research/Probes.olean Research/Probes.lean
-          lake env bash -c 'LEAN_PATH="$LEAN_PATH:$PWD" lean -DautoImplicit=false Research/Bridges/MutantCases.lean' | tee mutations.log
+          lake env bash -c 'LEAN_PATH="$LEAN_PATH:$PWD" lean -DautoImplicit=false -o Research/Bridges/MutantCases.olean Research/Bridges/MutantCases.lean' | tee mutations.log
           grep -F 'MutantCases.reject' mutations.log
           if grep -E 'sorryAx|declaration uses .sorry.' mutations.log; then exit 1; fi
-      - name: Freeze parser and repair, compile against the actual imported module
-        shell: bash
+      - name: Compare actual mutations to independent expected outputs
         run: |
           set -eo pipefail
-          git diff --exit-code 73e7510acd194ba89a6026ecd6b4a4ff881c8f1c HEAD -- L4YAML Research/LinkRepair.lean lean-toolchain lakefile.lean
-          lake env lean -R Research -DautoImplicit=false -o Research/LinkRepair.olean Research/LinkRepair.lean
-          lake env bash -c 'LEAN_PATH="$LEAN_PATH:$PWD/Research" lean -DautoImplicit=false Research/Bridges/Collections.lean' | tee controls.log
-          grep -F "CollectionTest.lower_bound" controls.log
-          if grep -E 'sorryAx|declaration uses .sorry.' controls.log; then exit 1; fi
+          git diff --exit-code f863de36c1e287ed2e9f7d2c569544e795e39ad7 HEAD -- Research L4YAML suite lean-toolchain lakefile.lean
+          cat >/tmp/Oracle.lean <<'EOF'
+          import Research.Bridges.MutantCases
+          open L4YAML L4YAML.TokenParser LinkRepair
+          namespace Independent
+          set_option synthInstance.maxSize 4096
+          def observed (i : Fin 13) (x : String) : Option Result :=
+            match MutantCases.mutant i x with
+            | .ok r => some r
+            | .error _ => none
+          def order (r : Option Result) := r.map fun o => (o.1.toList.map YamlDocument.value, o.2)
+          def a := YamlValue.plainScalar "a"
+          def b := YamlValue.plainScalar "b"
+          def source := "--- a\n--- b"
+          def aliasInput := "[&a x, x, *a]"
+          def unchanged (r : Option Result) : Prop :=
+            r.map Prod.fst = (parseYaml aliasInput).toOption
+          #guard decide (order (get source) = some ([a,b],[[],[]]))
+          #guard decide ((get aliasInput).map Prod.snd = some [[([.item 2],some [.item 0])]])
+          #guard decide (order (get "x") = some ([YamlValue.plainScalar "x"],[[]]))
+          #guard decide (order (observed 0 source) = some ([],[]))
+          #guard decide (order (observed 1 source) = some ([a],[[]]))
+          #guard decide (order (observed 2 source) = some ([b],[[]]))
+          #guard decide (order (observed 3 source) = some ([b,a],[[],[]]))
+          #guard decide (order (observed 4 source) = some ([a,b,a,b],[[],[],[],[]]))
+          #guard decide (order (observed 5 source) = some ([a,a],[[],[]]))
+          #guard decide (order (observed 6 source) = some ([b,b],[[],[]]))
+          #guard decide ((observed 7 aliasInput).map Prod.snd = some [[]])
+          #guard decide ((observed 7 aliasInput).map Prod.fst = (parseYaml aliasInput).toOption)
+          #guard decide ((observed 8 aliasInput).map Prod.snd = some [[([],some [.item 0])]])
+          #guard decide ((observed 8 aliasInput).map Prod.fst = (parseYaml aliasInput).toOption)
+          #guard decide ((observed 9 aliasInput).map Prod.snd = some [[([.item 2],some [])]])
+          #guard decide ((observed 9 aliasInput).map Prod.fst = (parseYaml aliasInput).toOption)
+          #guard decide ((observed 10 aliasInput).map Prod.snd = some [[([.item 2],some [.item 1])]])
+          #guard decide ((observed 10 aliasInput).map Prod.fst = (parseYaml aliasInput).toOption)
+          #guard decide ((observed 11 aliasInput).map Prod.snd = some [[([.item 1],some [.item 0])]])
+          #guard decide ((observed 11 aliasInput).map Prod.fst = (parseYaml aliasInput).toOption)
+          #guard decide (observed 12 "x" = some (#[],[]))
+          theorem zero_fails_singleton (x : String) :
+              ¬ ∃ r, MutantCases.mutant 12 x = .ok r ∧ r.1.size = 1 := by
+            cases h : parseYamlRaw x <;> simp [MutantCases.mutant,h]
+          #print axioms zero_fails_singleton
+          end Independent
+          EOF
+          lake env bash -c 'LEAN_PATH="$LEAN_PATH:$PWD" lean -DautoImplicit=false /tmp/Oracle.lean' | tee result.log
+          if grep -E 'sorryAx|declaration uses .sorry.' result.log; then exit 1; fi
+          echo '13 expected mutations, three controls and five tree checks passed'
