@@ -88,8 +88,16 @@ lean_exe demo where
   root := `Demo.Runner
 
 @[default_target]
+lean_lib «Tests.SuiteRunner.Driver» where
+  roots := #[`Tests.SuiteRunner.Driver]
+
+@[default_target]
 lean_exe suiterunner where
   root := `Tests.SuiteRunner.Main
+
+@[default_target]
+lean_exe suitecompare where
+  root := `Tests.SuiteRunner.Compare
 
 @[default_target]
 lean_exe eventscore where
@@ -961,10 +969,10 @@ four backends under the five presets and writes `DIR/cross-lang-results.json`
 `cross-lang-comparison.html` and `python-ffi-tests.html` from that JSON and the
 pytest JUnit files (was `scripts/generate-test-reports.py`). -/
 script «cross-lang-compare» (args) do
-  runGateExe (← getWorkspace).root.dir "suiterunner" #["--compare"] args
+  runGateExe (← getWorkspace).root.dir "suitecompare" #["--compare"] args
 
 script «test-reports» (args) do
-  runGateExe (← getWorkspace).root.dir "suiterunner" #["--reports"] args
+  runGateExe (← getWorkspace).root.dir "suitecompare" #["--reports"] args
 
 /-- Rule 9 phase 4 row 2: `lake run matrix-score -- --data DIR [--l4yaml-event CMD --l4yaml-json CMD
 --axis both --out FILE …]` scores every processor over the yaml-test-suite data form the way
