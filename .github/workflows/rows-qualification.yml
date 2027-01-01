@@ -88,14 +88,16 @@ jobs:
           import Tests.Guards.Proofs.AcceptanceRows
           import Tests.Guards.Proofs.StreamOrder
           open Tests.Guards.AcceptanceRows Tests.Guards.StreamOrder
-          #print axioms free
-          #print axioms constant
-          #print axioms exactness
+          #print axioms Tests.Guards.AcceptanceRows.free
+          #print axioms Tests.Guards.AcceptanceRows.constant
+          #print axioms Tests.Guards.AcceptanceRows.scanner_boundary
+          #print axioms Tests.Guards.AcceptanceRows.exactness
+          #eval (L4YAML.Scanner.scan "*x").isOk
           #print axioms Tests.Guards.AcceptanceRows.strict
-          #print axioms Census.original
-          #print axioms Census.rejects_all
-          #print axioms Probe.terminal
-          #print axioms Probe.empty_not_exact
+          #print axioms Tests.Guards.StreamOrder.Census.original
+          #print axioms Tests.Guards.StreamOrder.Census.rejects_all
+          #print axioms Tests.Guards.StreamOrder.Probe.terminal
+          #print axioms Tests.Guards.StreamOrder.Probe.empty_not_exact
           EOF
           lake -d suite env lean /tmp/Read.lean | tee /tmp/report
           ! grep -F sorryAx /tmp/report
