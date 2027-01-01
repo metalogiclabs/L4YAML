@@ -15,7 +15,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: d3978e243d88d7133a00ad199dfdd781470a2277
+          ref: 14ef6ae7f32c34a558115427a173d6dfb7e12348
           persist-credentials: false
           submodules: recursive
 
@@ -567,7 +567,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d3978e243d88d7133a00ad199dfdd781470a2277
+          ref: 14ef6ae7f32c34a558115427a173d6dfb7e12348
           persist-credentials: false
           submodules: recursive
       - name: Lean
@@ -579,10 +579,10 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-f67d90245a3e96f3baabd52ebce6bfae4616deb0
+          key: library-d3978e243d88d7133a00ad199dfdd781470a2277
       - name: Verify changed guards and migrations
         run: |
-          git grep -nE 'dispatchFlowIndicators_close_(bracket|brace)' -- L4YAML/Proofs/Output/IndexedEmitterScannability/ || true
+          git grep -lE 'scanDoubleQuotedIx|scanSingleQuotedIx|quotedScalarErrIx|unfold scanAnchorOrAliasIx|unfold scanNextTokenIx_dispatchFlowIndicators' -- L4YAML/Proofs/Output/IndexedEmitterScannability/ || true
           lake -d suite build +Tests.Guards.Proofs.OwedStart +L4YAML.Proofs.Output.IndexedEmitterScannability.FlowMonoChain.Basic +Tests.AdversarialInstantiation.MirrorTieAudit +Tests.AdversarialInstantiation.LoopFactAudit > /tmp/deps 2>&1 || { grep -E 'error:|LEAVES |SLICES |SEED-STEPS|SIDES |CANDIDATES ' /tmp/deps; grep -m16 -A24 '^error:' /tmp/deps; exit 1; }
           grep -E 'LEAVES |SLICES |SEED-STEPS|SIDES |CANDIDATES |Build completed' /tmp/deps
       - name: Qualify library
@@ -724,7 +724,7 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-d3978e243d88d7133a00ad199dfdd781470a2277
+          key: library-14ef6ae7f32c34a558115427a173d6dfb7e12348
 
   scanner:
     runs-on: ubuntu-latest
@@ -732,7 +732,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d3978e243d88d7133a00ad199dfdd781470a2277
+          ref: 14ef6ae7f32c34a558115427a173d6dfb7e12348
           persist-credentials: false
           submodules: recursive
       - name: Check scanner contracts and regressions
