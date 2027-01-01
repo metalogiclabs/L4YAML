@@ -46,11 +46,11 @@ jobs:
             let mut count := 0
             let mut bad := 0
             let mut seen := #[]
-            for prefix in ["", "\uFEFF", "k: ", "- ", "[", "{a: ", "---\r\n", "a: &b ", "  ", "a\n  ", "?\n  ", "!\t"] do
+            for pfx in ["", "\uFEFF", "k: ", "- ", "[", "{a: ", "---\r\n", "a: &b ", "  ", "a\n  ", "?\n  ", "!\t"] do
               for left in ["\"", "'", "| ", ">-", "a", ":", "!<", "%TAG ! ", "&b ", "*b ", "[]","é", "#", "\\", "\t", "a:", "...\n", "\"x\\", "a\r\n  ", "'x\r\n  "] do
                 for mid in ["\x00", "\x01", "\t", "\uFEFF", "\r", "\r\n", "\x85", "\u2028", "\u00A0", "😀", "\n\t", "\n---", "\n...", "#x\r", "\\uD800", " ", "", "\\\r\n\t"] do
                   for tail in ["", "\n", "'", "\"", "x", " : y", "]", "}", "#hi\n", " #hi\r\n", ">\n", " a\n  b", "\r\n---", "\r\n...", "x\""] do
-                    let s := prefix ++ left ++ mid ++ tail
+                    let s := pfx ++ left ++ mid ++ tail
                     let r := kindRaw s
                     let c := kindComments s
                     count := count + 1
