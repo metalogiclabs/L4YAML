@@ -252,7 +252,9 @@ lemma scanAnchorOrAliasIx_preserves_flowStack {input : String}
   dsimp only [] at h
   split at h
   · simp at h
-  · simp only [Except.ok.injEq] at h; subst h; rfl
+  · split at h
+    · cases h
+    · simp only [Except.ok.injEq] at h; subst h; rfl
 
 lemma scanTagIx_preserves_flowStack {input : String}
     (s s' : ScannerStateIx input) (h : scanTagIx s = .ok s') :
@@ -427,7 +429,9 @@ lemma scanNextTokenIx_dispatchContent_preserves_flowStack
             split at h
             · cases h
             split at h
-            · simp only [Except.ok.injEq] at h; subst h; rfl
+            · split at h
+              · cases h
+              · simp only [Except.ok.injEq] at h; subst h; rfl
             · cases h
           · rw [ite_eq_right hg5] at h
             by_cases hg6 : (c == '\'') = true
@@ -437,7 +441,9 @@ lemma scanNextTokenIx_dispatchContent_preserves_flowStack
               split at h
               · cases h
               split at h
-              · simp only [Except.ok.injEq] at h; subst h; rfl
+              · split at h
+                · cases h
+                · simp only [Except.ok.injEq] at h; subst h; rfl
               · cases h
             · rw [ite_eq_right hg6] at h
               -- plain scalar (success) vs error: one small inner `if`
@@ -485,8 +491,11 @@ lemma scanNextTokenIx_dispatchFlowIndicators_flowStack_step
           simp [Bind.bind, Except.bind, Pure.pure, Except.pure] at h
         · rw [ite_eq_right hg2''] at h
           have hs : s' = scanFlowSequenceEndIx s := by
-            have hi := (Except.ok.injEq _ _).mp h
-            exact ((Option.some.injEq _ _).mp hi).symm
+            simp only [Bind.bind, Except.bind, Pure.pure, Except.pure] at h
+            split at h
+            · cases h
+            · simp only [Except.ok.injEq, Option.some.injEq] at h
+              exact h.symm
           subst hs
           have h_pos : s.flowLevel > 0 := by
             simp only [beq_iff_eq] at hg2'; omega
@@ -514,8 +523,11 @@ lemma scanNextTokenIx_dispatchFlowIndicators_flowStack_step
               simp [Bind.bind, Except.bind, Pure.pure, Except.pure] at h
             · rw [ite_eq_right hg4''] at h
               have hs : s' = scanFlowMappingEndIx s := by
-                have hi := (Except.ok.injEq _ _).mp h
-                exact ((Option.some.injEq _ _).mp hi).symm
+                simp only [Bind.bind, Except.bind, Pure.pure, Except.pure] at h
+                split at h
+                · cases h
+                · simp only [Except.ok.injEq, Option.some.injEq] at h
+                  exact h.symm
               subst hs
               have h_pos : s.flowLevel > 0 := by
                 simp only [beq_iff_eq] at hg4'; omega

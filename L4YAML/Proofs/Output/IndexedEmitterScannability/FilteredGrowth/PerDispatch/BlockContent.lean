@@ -355,7 +355,9 @@ lemma scanAnchorOrAliasIx_new_not_placeholderIx (s : ScannerStateIx input)
   dsimp only [] at h_ok
   split at h_ok
   · simp at h_ok
-  · simp only [Except.ok.injEq] at h_ok
+  · split at h_ok
+    · cases h_ok
+    simp only [Except.ok.injEq] at h_ok
     subst h_ok
     show (((s.tokens.tokens.push _)[s.tokens.tokens.size]'(by
             rw [Array.size_push]; omega)) : IxToken input).token ≠ _
@@ -465,6 +467,8 @@ lemma dispatchContent_new_not_placeholderIx {s s' : ScannerStateIx input} {c : C
             · cases h
             split at h
             · rename_i r hDQ
+              split at h
+              · cases h
               cases h
               intro hpl
               simp only [ScannerStateIx.emitAt, IxToken.mk', Indexed.TokenStream.push,
@@ -479,6 +483,8 @@ lemma dispatchContent_new_not_placeholderIx {s s' : ScannerStateIx input} {c : C
               · cases h
               split at h
               · rename_i r hSQ
+                split at h
+                · cases h
                 cases h
                 intro hpl
                 simp only [ScannerStateIx.emitAt, IxToken.mk', Indexed.TokenStream.push,
@@ -569,7 +575,10 @@ lemma dispatchContent_adds_one_tokenIx {s s' : ScannerStateIx input} {c : Char}
             split at h
             · cases h
             split at h
-            · rename_i r hDQ; cases h; simp only [emitAt_tokens_size]
+            · rename_i r hDQ
+              split at h
+              · cases h
+              cases h; simp only [emitAt_tokens_size]
             · cases h
           · rw [ite_eq_right hg5] at h
             by_cases hg6 : (c == '\'') = true
@@ -578,7 +587,10 @@ lemma dispatchContent_adds_one_tokenIx {s s' : ScannerStateIx input} {c : Char}
               split at h
               · cases h
               split at h
-              · rename_i r hSQ; cases h; simp only [emitAt_tokens_size]
+              · rename_i r hSQ
+                split at h
+                · cases h
+                cases h; simp only [emitAt_tokens_size]
               · cases h
             · rw [ite_eq_right hg6] at h
               by_cases hg7 : canStartPlainScalarBool c (s.peekAt? 1) s.inFlow = true

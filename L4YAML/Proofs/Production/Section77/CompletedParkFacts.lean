@@ -127,7 +127,7 @@ lemma body_completed_park {input : String} {s p q : ScannerState} {c : Char} {ra
   have hcomplete : t.completesFlowValue = true := by
     cases t <;> simp_all [YamlToken.isNodeBody,YamlToken.completesFlowValue]
   have hlast : lastRealTokenVal? q.tokens = some t := by
-    apply lastRealTokenVal_of_last_nonph q.tokens (adOf p).tokens.size ⟨(adOf p).currentPos,t,(adOf p).currentPos⟩
+    apply lastRealTokenVal_of_last_nonph q.tokens (adOf p).tokens.size ⟨(adOf p).currentPos,t,q.currentPos⟩
     · simp [htok]
     · simp [htok]
     · exact hreal

@@ -1283,7 +1283,8 @@ def expectedLine : String :=
   -- item 853: term size only — alts 6178 → 6188, liteNodes 754613 → 755067: the content step's `NextIsSep` refutations go through `NextIsSep.not_dispatch`. No origin row moved.
   -- 2026-12-23 (Lean v4.37.0): term size only — liteNodes 755067 → 755507 on the same lets, applications,
   -- alternatives and nodes. No origin row moved.
-  "positions=53 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=224 ctorRows=119 paramRows=105 packagedRows=32 punt=4 stamp=38 built=182 origins=74 originRows=38 route=12 frames=29 tail=15 other=0 concl=12 invariant=6 heldOrigins=15 allHeld=2 someHeld=146 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=5 unbornPos=0 rounds=4 follows=447 lets=896 lapps=1519 alts=6188 nodes=18745 liteNodes=755507"
+  -- Scanner alignment replay 53166743840 changed walked term size only. No row changed.
+  "positions=53 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=224 ctorRows=119 paramRows=105 packagedRows=32 punt=4 stamp=38 built=182 origins=74 originRows=38 route=12 frames=29 tail=15 other=0 concl=12 invariant=6 heldOrigins=15 allHeld=2 someHeld=146 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=5 unbornPos=0 rounds=4 follows=447 lets=896 lapps=1519 alts=6176 nodes=18745 liteNodes=754787"
 
 /-! ## §4 The reading -/
 

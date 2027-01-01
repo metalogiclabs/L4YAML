@@ -433,7 +433,10 @@ lemma scanNextTokenIx_dispatchContent_maintains_SimpleKeyAboveIx {input : String
             split at h_ok
             · cases h_ok
             split at h_ok
-            · simp only [Except.ok.injEq] at h_ok
+            · rename_i r hresult
+              cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h_ok
+              · cases h_ok
+              simp only [Except.ok.injEq] at h_ok
               subst h_ok
               exact SimpleKeyAboveIx_mono s _ n h_inv (by simp) (by simp)
             · cases h_ok
@@ -445,7 +448,10 @@ lemma scanNextTokenIx_dispatchContent_maintains_SimpleKeyAboveIx {input : String
               split at h_ok
               · cases h_ok
               split at h_ok
-              · simp only [Except.ok.injEq] at h_ok
+              · rename_i r hresult
+                cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h_ok
+                · cases h_ok
+                simp only [Except.ok.injEq] at h_ok
                 subst h_ok
                 exact SimpleKeyAboveIx_mono s _ n h_inv (by simp) (by simp)
               · cases h_ok
@@ -692,7 +698,10 @@ lemma scanNextTokenIx_dispatchContent_preserves_prefix {input : String}
             split at h_ok
             · cases h_ok
             split at h_ok
-            · simp only [Except.ok.injEq] at h_ok
+            · rename_i r hresult
+              cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h_ok
+              · cases h_ok
+              simp only [Except.ok.injEq] at h_ok
               subst h_ok
               exact _inline_scalar_preserves_prefix s _ _ _ _ i h_bound
             · cases h_ok
@@ -704,7 +713,10 @@ lemma scanNextTokenIx_dispatchContent_preserves_prefix {input : String}
               split at h_ok
               · cases h_ok
               split at h_ok
-              · simp only [Except.ok.injEq] at h_ok
+              · rename_i r hresult
+                cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h_ok
+                · cases h_ok
+                simp only [Except.ok.injEq] at h_ok
                 subst h_ok
                 exact _inline_scalar_preserves_prefix s _ _ _ _ i h_bound
               · cases h_ok

@@ -229,12 +229,12 @@ lemma new_property_producer {s p q : ScannerState} {c : Char}
     refine ⟨hcontent,hc,by omega,?_⟩
     rcases hc with rfl | rfl
     · obtain ⟨name,he⟩ := dispatchContent_anchor_tokens hcontent
-      have hx : q.tokens[j]? = some ⟨(adOf p).currentPos,.anchor name,(adOf p).currentPos⟩ := by
+      have hx : q.tokens[j]? = some ⟨(adOf p).currentPos,.anchor name,q.currentPos⟩ := by
         rw [he,hj']; simp
       rw [Array.getElem?_eq_getElem hj] at hx
       rw [Option.some.inj hx]; exact hadpos
     · obtain ⟨hd,sf,he⟩ := dispatchContent_tag_tokens hcontent
-      have hx : q.tokens[j]? = some ⟨(adOf p).currentPos,.tag hd sf,(adOf p).currentPos⟩ := by
+      have hx : q.tokens[j]? = some ⟨(adOf p).currentPos,.tag hd sf,q.currentPos⟩ := by
         rw [he,hj']; simp
       rw [Array.getElem?_eq_getElem hj] at hx
       rw [Option.some.inj hx]; exact hadpos

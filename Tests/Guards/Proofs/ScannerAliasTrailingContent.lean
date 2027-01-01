@@ -131,16 +131,10 @@ AND keep parsing to `["b"]`. -/
 #guard bothAccept "k: |\n  x\n"
 #guard bothAccept "k: \"v\"\n"
 
-/-! ## §5  A pre-existing pipeline difference this item does NOT introduce
-
-The indexed `*` arm has no `definedAnchors` check (filed separately), so on an
-UNDEFINED alias the two pipelines pick different errors: legacy reports
-`undefinedAlias` from its pre-scan check, indexed reaches the alias scan and
-then §1's `trailingContent`.  Both still reject; pinned here so the difference
-is not later read as an item-9h regression. -/
+/-! ## §5  A document boundary clears the anchor before either scanner checks the alias tail. -/
 
 #guard verdicts "&a x\n--- *a [b]\n"
-    == (some (.undefinedAlias "a" 1 4), some (.trailingContent 1 7))
+    == (some (.undefinedAlias "a" 1 4), some (.undefinedAlias "a" 1 4))
 
 end Tests.Guards.ScannerAliasTrailingContent
 

@@ -119,8 +119,8 @@ lemma role_prepare_preserves {s p : ScannerState} {c : Char}
 
 open L4YAML.Proofs.ScannerFlowCollection
 
-lemma role_after_push {s t : ScannerState} {tok : YamlToken}
-    (h : t.tokens = s.tokens.push { pos := s.currentPos, val := tok })
+lemma role_after_push {s t : ScannerState} {tok : YamlToken} {stop : YamlPos}
+    (h : t.tokens = s.tokens.push { pos := s.currentPos, val := tok, endPos := stop })
     (hn : tok ≠ .placeholder) : nativeRole t = tokenRole tok := by
   unfold nativeRole
   rw [h,lastRealTokenVal_push hn]
