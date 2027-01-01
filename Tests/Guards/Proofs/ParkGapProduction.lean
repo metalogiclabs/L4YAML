@@ -357,7 +357,45 @@ def expectedEndsLit : List String :=
    "L4YAML.Surface.SFlowSeqEntry.pairEmpty ':'",
    "L4YAML.Surface.SFlowSequence.empty ']'",
    "L4YAML.Surface.SFlowSequence.nonempty ']'",
-   "L4YAML.Surface.SNbNsPlainInLineEntry.hash '#'"]
+   "L4YAML.Surface.SNbNsPlainInLineEntry.hash '#'",
+   "L4YAML.Tests.Guards.GrammarBlockOwnerLicense.Licensed.dash '-'",
+   "L4YAML.Tests.Guards.GrammarBlockOwnerLicense.Licensed.emptyColon ':'",
+   "L4YAML.Tests.Guards.GrammarBlockOwnerLicense.Licensed.explicitColon ':'",
+   "L4YAML.Tests.Guards.GrammarBlockOwnerLicense.Licensed.implicitPair ':'",
+   "L4YAML.Tests.Guards.GrammarBlockOwnerLicense.Licensed.question '?'",
+   "L4YAML.Tests.Guards.GrammarBlockOwnerPlan.Piece.colon ':'",
+   "L4YAML.Tests.Guards.GrammarBlockOwnerPlan.Piece.dash '-'",
+   "L4YAML.Tests.Guards.GrammarBlockOwnerPlan.Piece.question '?'",
+   "L4YAML.Tests.Guards.GrammarBlockOwnerWarrant.ColonStart.emptyValue ':'",
+   "L4YAML.Tests.Guards.GrammarBlockOwnerWarrant.ColonStart.explicitValue ':'",
+   "L4YAML.Tests.Guards.GrammarBlockOwnerWarrant.ColonStart.implicitValue ':'",
+   "L4YAML.Tests.Guards.GrammarContextTape.Neutral.colon ':'",
+   "L4YAML.Tests.Guards.GrammarContextTape.Neutral.comma ','",
+   "L4YAML.Tests.Guards.GrammarContextTape.Neutral.dash '-'",
+   "L4YAML.Tests.Guards.GrammarContextTape.Neutral.question '?'",
+   "L4YAML.Tests.Guards.GrammarFloorInterior.CollectionProgram.map '}'",
+   "L4YAML.Tests.Guards.GrammarFloorInterior.CollectionProgram.seq ']'",
+   "L4YAML.Tests.Guards.GrammarFlowLayout.Edge.lit c",
+   "L4YAML.Tests.Guards.GrammarLicensedExecution.Atom.dash '-'",
+   "L4YAML.Tests.Guards.GrammarLicensedExecution.Atom.emptyColon ':'",
+   "L4YAML.Tests.Guards.GrammarLicensedExecution.Atom.explicitColon ':'",
+   "L4YAML.Tests.Guards.GrammarLicensedExecution.Atom.implicitPair ':'",
+   "L4YAML.Tests.Guards.GrammarLicensedExecution.Atom.question '?'",
+   "L4YAML.Tests.Guards.GrammarLicensedExecution.Productive.dash '-'",
+   "L4YAML.Tests.Guards.GrammarLicensedExecution.Productive.emptyColon ':'",
+   "L4YAML.Tests.Guards.GrammarLicensedExecution.Productive.explicitColon ':'",
+   "L4YAML.Tests.Guards.GrammarLicensedExecution.Productive.implicitPair ':'",
+   "L4YAML.Tests.Guards.GrammarLicensedExecution.Productive.question '?'",
+   "L4YAML.Tests.Guards.GrammarRenewalNative.SProductive.dash '-'",
+   "L4YAML.Tests.Guards.GrammarRenewalNative.SProductive.emptyColon ':'",
+   "L4YAML.Tests.Guards.GrammarRenewalNative.SProductive.explicitColon ':'",
+   "L4YAML.Tests.Guards.GrammarRenewalNative.SProductive.implicitPair ':'",
+   "L4YAML.Tests.Guards.GrammarRenewalNative.SProductive.question '?'",
+   "L4YAML.Tests.Guards.GrammarRenewalSchedule.Schedule.dash '-'",
+   "L4YAML.Tests.Guards.GrammarRenewalSchedule.Schedule.emptyColon ':'",
+   "L4YAML.Tests.Guards.GrammarRenewalSchedule.Schedule.explicitColon ':'",
+   "L4YAML.Tests.Guards.GrammarRenewalSchedule.Schedule.implicitPair ':'",
+   "L4YAML.Tests.Guards.GrammarRenewalSchedule.Schedule.question '?'"]
 
 /-- **The answer, in one line.**  `spend=6 len1=6` is §1; `depth=4` is §2;
     `endsLit=33 minus=1 question=2 colon=21 chainEnds=0` is §3; and
@@ -416,8 +454,8 @@ def expectedEndsLit : List String :=
 -- 2026-12-20 (item 811): prods 190 → 192 — `LS`, `Behind` (see `DispatchPrice.expectedAlphabet`).
 def expectedLine : String :=
   "pop=10 sites=13 spend=6 nospend=7 len1=6 ends=GStar(SSWhite)+SIndent \
-depth=3 prods=193 ctors=338 \
-endsLit=48 minus=1 question=3 colon=26 chainEnds=0 blockArms=1 seqArms=10 \
+depth=3 prods=280 ctors=598 \
+endsLit=86 minus=8 question=10 colon=46 chainEnds=0 blockArms=1 seqArms=10 \
 mapArms=10 streamArms=4 streamHonest=3"
 
 /-- The non-circularity check items 242, 243 and 244 also carry: a measurement

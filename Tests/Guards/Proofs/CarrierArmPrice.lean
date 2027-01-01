@@ -219,7 +219,8 @@ def grade (c : Name) : MetaM String := do
 def expectedBroken : List String :=
   ["L4YAML.Proofs.StreamAccum.FlowArm.openBase broken",
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingFlow broken",
-   "L4YAML.Surface.SLYamlStream.scannerDrop broken"]
+   "L4YAML.Surface.SLYamlStream.scannerDrop broken",
+   "L4YAML.Tests.Guards.GrammarLicensedKeyExec.KeyMode.held broken"]
 
 /-- Connected, but not by a directed production chain from the production's own
     source: the content parks, which leave their block position floating and
@@ -265,7 +266,60 @@ def expectedAnchoredOnly : List String :=
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingDirective",
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingDocStart",
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingMapValue",
-   "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingProps"]
+   "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingProps",
+   "L4YAML.Tests.Guards.GrammarAtomicPlan.Atom.body",
+   "L4YAML.Tests.Guards.GrammarAtomicPlan.Atom.trivia",
+   "L4YAML.Tests.Guards.GrammarBlockCustody.PrepAtom.trivia",
+   "L4YAML.Tests.Guards.GrammarBlockOwnerLicense.Licensed.trivia",
+   "L4YAML.Tests.Guards.GrammarBlockOwnerLicense.LicensedDocumentPiece.trivia",
+   "L4YAML.Tests.Guards.GrammarBlockOwnerPlan.DocumentPiece.trivia",
+   "L4YAML.Tests.Guards.GrammarBlockOwnerPlan.Ordinary.flowMap",
+   "L4YAML.Tests.Guards.GrammarBlockOwnerPlan.Ordinary.flowSeq",
+   "L4YAML.Tests.Guards.GrammarBlockOwnerPlan.Piece.trivia",
+   "L4YAML.Tests.Guards.GrammarBlockOwnerPlan.PrepStep.propertiesSep",
+   "L4YAML.Tests.Guards.GrammarBlockPropertyKeyProgram.KeyOrdinary.map",
+   "L4YAML.Tests.Guards.GrammarBlockPropertyKeyProgram.KeyOrdinary.seq",
+   "L4YAML.Tests.Guards.GrammarBlockPropertySchedule.CountedPrep.trivia",
+   "L4YAML.Tests.Guards.GrammarBlockPropertySchedule.MapBody.emptyNode",
+   "L4YAML.Tests.Guards.GrammarBlockPropertySchedule.MapBody.explicit",
+   "L4YAML.Tests.Guards.GrammarBlockPropertySchedule.MapBody.implicitNode",
+   "L4YAML.Tests.Guards.GrammarBlockPropertySchedule.MapBody.question",
+   "L4YAML.Tests.Guards.GrammarBlockPropertySchedule.MapTrail.entry",
+   "L4YAML.Tests.Guards.GrammarBlockPropertySchedule.MapTrail.next",
+   "L4YAML.Tests.Guards.GrammarBlockPropertySchedule.SeqTrail.entry",
+   "L4YAML.Tests.Guards.GrammarBlockPropertySchedule.SeqTrail.next",
+   "L4YAML.Tests.Guards.GrammarBlockPropertySchedule.ValueOrdinary.map",
+   "L4YAML.Tests.Guards.GrammarBlockPropertySchedule.ValueOrdinary.seq",
+   "L4YAML.Tests.Guards.GrammarBlockPropertyStreamPlan.RStreamPlan.body",
+   "L4YAML.Tests.Guards.GrammarBlockPropertyStreamPlan.RStreamPlan.trivia",
+   "L4YAML.Tests.Guards.GrammarDocumentWindow.DocumentWindow.mk",
+   "L4YAML.Tests.Guards.GrammarEntryRenewal.EntryStart.empty",
+   "L4YAML.Tests.Guards.GrammarEntryRenewal.EntryStart.explicit",
+   "L4YAML.Tests.Guards.GrammarEntryRenewal.EntryStart.implicit",
+   "L4YAML.Tests.Guards.GrammarLayoutKeyProgram.KeyOrdinary.map",
+   "L4YAML.Tests.Guards.GrammarLayoutKeyProgram.KeyOrdinary.seq",
+   "L4YAML.Tests.Guards.GrammarLayoutSchedule.ValueOrdinary.map",
+   "L4YAML.Tests.Guards.GrammarLayoutSchedule.ValueOrdinary.seq",
+   "L4YAML.Tests.Guards.GrammarLayoutStreamPlan.RStreamPlan.body",
+   "L4YAML.Tests.Guards.GrammarLayoutStreamPlan.RStreamPlan.trivia",
+   "L4YAML.Tests.Guards.GrammarLicensedBodyCursor.Cursor.block",
+   "L4YAML.Tests.Guards.GrammarLicensedBodyCursor.Cursor.flow",
+   "L4YAML.Tests.Guards.GrammarLicensedBodyCursor.Cursor.key",
+   "L4YAML.Tests.Guards.GrammarLicensedBodyCursor.Cursor.keyFlow",
+   "L4YAML.Tests.Guards.GrammarLicensedDispatch.FlowOrdinary.map",
+   "L4YAML.Tests.Guards.GrammarLicensedDispatch.FlowOrdinary.seq",
+   "L4YAML.Tests.Guards.GrammarLicensedExecution.Atom.trivia",
+   "L4YAML.Tests.Guards.GrammarLicensedExecution.LinearDocumentPiece.trivia",
+   "L4YAML.Tests.Guards.GrammarLicensedKeyExec.KeyMode.fresh",
+   "L4YAML.Tests.Guards.GrammarRenewalBodyRun.RCursor.block",
+   "L4YAML.Tests.Guards.GrammarRenewalBodyRun.RCursor.flow",
+   "L4YAML.Tests.Guards.GrammarRenewalBodyRun.RCursor.key",
+   "L4YAML.Tests.Guards.GrammarRenewalBodyRun.RCursor.keyFlow",
+   "L4YAML.Tests.Guards.GrammarRenewalSchedule.Schedule.trivia",
+   "L4YAML.Tests.Guards.GrammarRenewalStreamPlan.RStreamPlan.body",
+   "L4YAML.Tests.Guards.GrammarRenewalStreamPlan.RStreamPlan.trivia",
+   "L4YAML.Tests.Guards.GrammarStreamClosure.StreamPlan.body",
+   "L4YAML.Tests.Guards.GrammarStreamClosure.StreamPlan.trivia"]
 
 /-- **Every constant whose value reaches a `BlockStack` eliminator** — the whole
     first wave, which no flip can report because the build stops at the first
@@ -344,7 +398,7 @@ def expectedLine : String :=
   -- 2026-12-20 (item 806): mentions 67 → 68 — `flowKeyOpen_of_props` destructures `SDepth0` (StreamBridge).
   -- 2026-12-20 (item 807): prods 186 → 189 — `Prop1`, `Ext`, `ColLe` (see `DispatchPrice.expectedAlphabet`); no carrier moved.
   -- 2026-12-20 (item 811): prods 190 → 192 — `LS`, `Behind` (see `DispatchPrice.expectedAlphabet`); no carrier moved.
-  "prods=193 ctors=338 same=27 direct=308 anchoredOnly=27 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=68 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)  -- item 652: mentions +1, `flowOpen_of_frames0`
+  "prods=280 ctors=598 same=36 direct=514 anchoredOnly=80 broken=4 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=68 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)  -- item 652: mentions +1, `flowOpen_of_frames0`
 
 /-- Non-circularity, items 242–245's check: the closing lemma spends item 244's
     span (`glit`), lands in the candidate arm (`arm`), and routes through no

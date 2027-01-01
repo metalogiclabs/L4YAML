@@ -153,7 +153,8 @@ run_cmd Lean.Elab.Command.liftCoreM do
   let own := rows.filter fun (_, a, b, c) => a + b == 0 && c > 0
   let none := rows.filter fun (_, a, b, c) => a + b + c == 0
   logInfo m!"READ {rows.length} modules\nCOVERED {cov.length} {cov}\nOWN {own.length} {own}\nNEITHER {none.length}\nTIES {t}"
-  unless (rows.length, cov.length, own.length, none.length) == (142, 52, 36, 54) &&
+  -- §7.7 moved 27 test modules counted here into the library. All 52 covered sweeps remain.
+  unless (rows.length, cov.length, own.length, none.length) == (115, 52, 33, 30) &&
       t == [`Tests.AdversarialInstantiation.P1020.steps_prefix] do
     throwError "item 1020: the list of covered sweeps moved"
 
