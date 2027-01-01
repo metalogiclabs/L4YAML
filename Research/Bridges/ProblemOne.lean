@@ -39,12 +39,12 @@ theorem content : Spec LinkRepair.graphParse := by
   subst r
   exact ⟨ts,hf,ht,P1.from_tokens ts hg (hw _ ht) raw hr⟩
 
-/-- Every grammar assignment gives the returned directive lists and
-compatibility values, in order. No condition on a document reader. -/
+/-- Every grammar assignment gives the full public document array, in order.
+No equality premise for a document reader and no metadata projection. -/
 theorem public_content (x : String) (out : Array YamlDocument) (hp : parseYaml x = .ok out) :
     ∃ ts, scanFiltered x = .ok ts ∧ TraceOf x (tokenEvents ts) ∧
       (∃ ds, P1.Reads ts ds) ∧
-      ∀ ds, P1.Reads ts ds → out.toList.map rawView = (ds.map rawView).map P1.content := by
+      ∀ ds, P1.Reads ts ds → out = ((ds.map rawView).map P1.content).toArray := by
   rw [← LinkRepair.projection] at hp
   cases h : LinkRepair.graphParse x with
   | error e => rw [h] at hp; contradiction
@@ -53,7 +53,10 @@ theorem public_content (x : String) (out : Array YamlDocument) (hp : parseYaml x
     have eq : r.1 = out := Except.ok.inj hp
     subst out
     obtain ⟨ts,hf,ht,ha,hu⟩ := content x r h
-    exact ⟨ts,hf,ht,ha,fun ds hd => congrArg Prod.fst (hu ds hd)⟩
+    refine ⟨ts,hf,ht,ha,?_⟩
+    intro ds hd
+    have eq : r.1.toList = (ds.map rawView).map P1.content := congrArg Prod.fst (hu ds hd)
+    simpa using congrArg List.toArray eq
 
 theorem separates {p q} (hp : Spec p) (hq : Spec q) {x r s}
     (ha : p x = .ok r) (hb : q x = .ok s) : P1.observe r = P1.observe s := by
