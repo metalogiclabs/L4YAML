@@ -52,7 +52,16 @@ theorem order (n : Nat) (p : ParseState) (s : StreamState) (acc out : Docs)
       simp only [he]
       exact ih _ _ _ h
     · rename_i t hn hd he
-      split <;> try contradiction
+      split
+      · rename_i h1
+        exact (hn (Option.some.inj (he.symm.trans h1))).elim
+      · rename_i h1
+        simp [he] at h1
+      · rename_i h1
+        exact (hd (Option.some.inj (he.symm.trans h1))).elim
+      rename_i u _ _ hu
+      have eq : u = t := Option.some.inj (hu.symm.trans he)
+      subst u
       split at h
       · contradiction
       · rename_i hv
@@ -61,13 +70,13 @@ theorem order (n : Nat) (p : ParseState) (s : StreamState) (acc out : Docs)
         · contradiction
         · rename_i d q hr
           simp only [hr, resetDoc]
-          dsimp only at h
+          try dsimp only at h
           split at h
           · contradiction
           · rename_i hp
             rw [ite_eq_right hp]
             obtain ⟨ds, hs, hout⟩ := ih _ _ _ h
-            exact ⟨d :: ds, by simp only [hs, Option.map_some],
+            exact ⟨d :: ds, by rw [hs]; rfl,
               by simpa using hout⟩
 
 #print axioms order
