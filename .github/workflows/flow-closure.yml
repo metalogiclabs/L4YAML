@@ -14,7 +14,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: 4e311d130f00663487f3946a8ba99ac7f934bb4d
+          ref: 3f4b872266ec0567299a5c458e7c6e4d94dbebc8
           persist-credentials: false
           submodules: recursive
 
@@ -566,7 +566,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 4e311d130f00663487f3946a8ba99ac7f934bb4d
+          ref: 3f4b872266ec0567299a5c458e7c6e4d94dbebc8
           persist-credentials: false
           submodules: recursive
       - name: Lean
@@ -578,7 +578,7 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-34616e080dafc6a22a4b3a0c65bb8d62eb50cd40
+          key: library-4e311d130f00663487f3946a8ba99ac7f934bb4d
       - name: Qualify library
         run: |
           lake build +L4YAML.Proofs.Production.Section77 > /tmp/first 2>&1 || { grep -m50 -A20 '^error:' /tmp/first | cut -c1-250; tail -20 /tmp/first; exit 1; }
@@ -704,7 +704,7 @@ jobs:
           tail -4 fresh.log
       - name: Check migrated audit references
         run: |
-          lake -d suite build +Tests.AdversarialInstantiation.KeyReplayCollect +Tests.Guards.Proofs.StartBehindNode +Tests.AdversarialInstantiation.PlainPieceAudit +Tests.AdversarialInstantiation.MirrorTieAudit >/tmp/deps 2>&1 || { grep -E 'error:|LEAVES |SLICES |SEED-STEPS|FLOW-MODULES|ARM-PLAIN-BY-FRONT|BY-SIDE' /tmp/deps; grep -m16 -B8 -A14 '^error:' /tmp/deps; exit 1; }
+          lake -d suite build +Tests.Guards.Proofs.DispatchPrice +Tests.AdversarialInstantiation.KeyReplayCollect +Tests.Guards.Proofs.StartBehindNode +Tests.AdversarialInstantiation.PlainPieceAudit +Tests.AdversarialInstantiation.MirrorTieAudit >/tmp/deps 2>&1 || { grep -E 'error:|LEAVES |SLICES |SEED-STEPS|FLOW-MODULES|ARM-PLAIN-BY-FRONT|BY-SIDE' /tmp/deps; grep -m16 -B8 -A14 '^error:' /tmp/deps; exit 1; }
           tail -3 /tmp/deps
       - name: Default suite
         run: |
@@ -722,7 +722,7 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-4e311d130f00663487f3946a8ba99ac7f934bb4d
+          key: library-3f4b872266ec0567299a5c458e7c6e4d94dbebc8
 
   scanner:
     runs-on: ubuntu-latest
@@ -730,7 +730,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 4e311d130f00663487f3946a8ba99ac7f934bb4d
+          ref: 3f4b872266ec0567299a5c458e7c6e4d94dbebc8
           persist-credentials: false
           submodules: recursive
       - name: Check scanner contracts and regressions
