@@ -1,0 +1,37 @@
+name: Compare saved 949 checkout receipts and all five preset totals
+on:
+  push:
+    branches: [qualify/949-full-70e4849c]
+    paths: [.github/workflows/stats949.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: checks-949
+          path: ${{ runner.temp }}/prev
+          run-id: 53103763970
+          github-token: ${{ github.token }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: checks-949
+          path: ${{ runner.temp }}/fixed
+          run-id: 53113363605
+          github-token: ${{ github.token }}
+
+      - run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          grep -Fx 3c7aedd1109f4d96bfc26c4bd2a4a3b8f32c0ac9 prev/_temp/receipt/checkout.txt
+          grep -Fx f40ba4412b5ef815a46d96db044e0942d014d350 fixed/_temp/receipt/checkout.txt
+          for root in prev fixed; do
+            dir="$root/L4YAML/L4YAML/docs/reports"
+            jq -c 'paths(scalars) as $p | select(($p|length)<4) | select(($p|tostring)|test("axiom|sorry|sorries|replay|theorem";"i")) | [$p,getpath($p)]' "$dir/stats.json" | cut -c1-150 | sed -n '1,40p'
+            cat "$dir/cross-lang-comparison.txt"
+          done
+          diff -u prev/L4YAML/L4YAML/docs/reports/cross-lang-comparison.txt fixed/L4YAML/L4YAML/docs/reports/cross-lang-comparison.txt
