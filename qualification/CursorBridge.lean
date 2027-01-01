@@ -2140,4 +2140,80 @@ theorem from_hash_or_skip
   from_nested (fun j t z hr hb => (skip j t z hr hb).imp_left hashStep) op input
 #print axioms from_hash_or_skip
 
+theorem lineTailLoop (h : Same s x) (hx : Legal x) (n : Nat) :
+    Same (skipToEndOfLineLoop s n) (skipToEndOfLineLoopIx x n) ∧
+    Legal (skipToEndOfLineLoopIx x n) := by
+  induction n generalizing s x with
+  | zero => simp only [skipToEndOfLineLoop, skipToEndOfLineLoopIx]; exact ⟨h,hx⟩
+  | succ n ih =>
+    rw [skipToEndOfLineLoop, skipToEndOfLineLoopIx, (observations h).2.1]
+    cases x.peek? with
+    | none => exact ⟨h,hx⟩
+    | some ch =>
+      dsimp only
+      split
+      · exact ⟨h,hx⟩
+      · exact ih (advance h (legal_step hx).1) (legal_step hx).2
+#print axioms lineTailLoop
+
+theorem lineTail (h : Same s x) (hx : Legal x) :
+    Same (skipToEndOfLine s) (skipToEndOfLineIx x) ∧ Legal (skipToEndOfLineIx x) := by
+  unfold skipToEndOfLine skipToEndOfLineIx
+  rw [h.bound,h.off]
+  exact lineTailLoop h hx _
+#print axioms lineTail
+
+theorem whiteLoop (h : Same s x) (hx : Legal x) (n m : Nat)
+    (hn : i.utf8ByteSize - x.pos.offset ≤ n) (hm : i.utf8ByteSize - x.pos.offset ≤ m) :
+    Same (L4YAML.Scanner.skipWhitespaceLoop s n) (L4YAML.Scanner.Indexed.skipWhitespaceLoop x m) ∧
+    Legal (L4YAML.Scanner.Indexed.skipWhitespaceLoop x m) := by
+  induction n generalizing s x m with
+  | zero =>
+    have hp : x.peek? = none := by simp [IxCursor.peek?, show ¬ x.pos.offset < i.utf8ByteSize by omega]
+    cases m <;> simp [L4YAML.Scanner.skipWhitespaceLoop,L4YAML.Scanner.Indexed.skipWhitespaceLoop,peekIsWhiteSpace,hp,h,hx]
+  | succ n ih =>
+    have eq := (observations h).2.1
+    cases m with
+    | zero =>
+      have hp : x.peek? = none := by simp [IxCursor.peek?, show ¬ x.pos.offset < i.utf8ByteSize by omega]
+      simp [L4YAML.Scanner.skipWhitespaceLoop,L4YAML.Scanner.Indexed.skipWhitespaceLoop,eq,hp,h,hx]
+    | succ m =>
+      rw [L4YAML.Scanner.skipWhitespaceLoop,L4YAML.Scanner.Indexed.skipWhitespaceLoop,eq]
+      unfold peekIsWhiteSpace
+      cases hp : x.peek? with
+      | none => exact ⟨h,hx⟩
+      | some ch =>
+        by_cases hw : (ch == ' ' || ch == '\t') = true
+        · have lt : x.pos.offset < i.utf8ByteSize := by
+            apply Classical.byContradiction
+            intro hn'
+            simp [IxCursor.peek?, hn'] at hp
+          have gt := IxCursor.advance_offset_lt_of_hasMore x lt
+          have ha := legal_step hx
+          have a := advance h ha.1
+          simpa only [isWhiteSpaceBool,isSpaceBool,isTabBool,hw,Bool.false_eq_true,↓reduceIte] using
+            ih a ha.2 m (by omega) (by omega)
+        · simp only [isWhiteSpaceBool,isSpaceBool,isTabBool,hw,Bool.false_eq_true,↓reduceIte]
+          exact ⟨h,hx⟩
+#print axioms whiteLoop
+
+theorem white (h : Same s x) (hx : Legal x) :
+    Same (L4YAML.Scanner.skipWhitespace s) (L4YAML.Scanner.Indexed.skipWhitespace x) ∧
+    Legal (L4YAML.Scanner.Indexed.skipWhitespace x) := by
+  unfold L4YAML.Scanner.skipWhitespace L4YAML.Scanner.Indexed.skipWhitespace
+  rw [h.bound,h.off]
+  exact whiteLoop h hx _ _ (by omega) (by omega)
+#print axioms white
+
+theorem directiveHead (h : Same s x) (hx : Legal x) :
+    let a := collectDirectiveNameLoop s.advance "" (s.inputEnd - s.advance.offset)
+    let b := collectDirectiveNameLoopIx x.advance "" (i.utf8ByteSize - x.advance.pos.offset)
+    a.1 = b.1 ∧ Same (L4YAML.Scanner.skipWhitespace a.2) (L4YAML.Scanner.Indexed.skipWhitespace b.2) ∧
+      Legal (L4YAML.Scanner.Indexed.skipWhitespace b.2) := by
+  have ha := advance h (legal_step hx).1
+  rw [h.bound,ha.off]
+  have c := sameDirectiveName ha (legal_step hx).2 "" (i.utf8ByteSize - x.advance.pos.offset)
+  exact ⟨c.1,white c.2.1 c.2.2⟩
+#print axioms directiveHead
+
 end CursorBridge
