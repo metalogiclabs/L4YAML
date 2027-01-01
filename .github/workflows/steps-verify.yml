@@ -1,0 +1,36 @@
+name: §7.7 steps-verify
+on:
+  push:
+    branches: [qualify/section77-capstone-f11dacc0]
+    paths: ['.github/workflows/steps-verify.yml']
+
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 55b0510706b2419e1eda1482b3827315e6d871a5
+          persist-credentials: false
+          submodules: recursive
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/build
+            suite/.lake/build
+          key: library-55b0510706b2419e1eda1482b3827315e6d871a5
+      - run: |
+          set -eo pipefail
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          python3 - <<'PY'
+          from pathlib import Path as P
+          p=P('Tests/AdversarialInstantiation/StepsPrefixAudit.lean')
+          s=p.read_text()
+          assert s.count('(142, 52, 36, 54)')==1
+          p.write_text(s.replace('  unless (rows.length, cov.length, own.length, none.length) == (142, 52, 36, 54)', '  -- §7.7 moved 27 test modules counted here into the library. All 52 covered sweeps remain.\n  unless (rows.length, cov.length, own.length, none.length) == (115, 52, 33, 30)'))
+          PY
+          lake -d suite build +Tests.AdversarialInstantiation.StepsPrefixAudit >/tmp/report 2>&1 || { tail -15 /tmp/report; exit 1; }
+          grep -E 'READ |COVERED |OWN |NEITHER |TIES |Build completed' /tmp/report
