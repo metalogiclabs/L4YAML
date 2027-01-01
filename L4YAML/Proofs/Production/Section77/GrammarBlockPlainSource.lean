@@ -372,7 +372,7 @@ lemma scan_block_plain_extended (sc : ScannerState) {n : Nat} {sp sp₁ sp' sp''
     corr_of_simpleKeyAllowed_needIndentCheck_update false false (corr_of_emitAt _ _ hcr), ?_⟩
   · unfold scanPlainScalar
     simp only [hflow, Bool.false_eq_true, ite_false, hloop, bind, Except.bind]
-  · simp [ScannerState.emitAt, hk.1]
+  · simp [ScannerState.emitAt, hk.1] <;> rfl
 
 lemma scan_block_plain_exact (sc : ScannerState) {n : Nat} {sp sp₁ sp' sp'' : SurfPos}
     {hadWhite : Bool}
