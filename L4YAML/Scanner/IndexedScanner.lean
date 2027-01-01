@@ -503,11 +503,8 @@ def hexDigitValue (ch : Char) : Nat :=
     legacy `parseHexEscape` carries the same guard for the same reason.
     Guarding only `< 0x110000` decoded surrogates to NUL silently.
 
-    `none` carries no `ScanError`: the whole escape-error family
-    (`unknownEscape`, `invalidHexEscape`, `unicodeOutOfRange`) exists only in
-    the legacy scanner, and the indexed pipeline surfaces every one of them as
-    `unterminatedDoubleQuoted` from the caller. Verdict-equal, message-diverse;
-    see DOCS.md "Other open items". -/
+    The cursor returns `none` for malformed escapes. The strictness walker
+    reports their exact error before dispatch invokes this recogniser. -/
 def parseHexEscapeIx {input : String} (c : IxCursor input) (n : Nat) :
     Option (Char × IxCursor input) :=
   if (collectHexDigitsLoopIx c "" n).1.length != n then
