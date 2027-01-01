@@ -1,8 +1,8 @@
 module
 import all L4YAML.Proofs.Parser.StreamCompleteness
-import L4YAML.Proofs.Parser.TokenGrammar
+public import L4YAML.Proofs.Parser.TokenGrammar
 import L4YAML.Proofs.Parser.ParserWellBehaved
-import L4YAML.Parser.Composition
+public import L4YAML.Parser.Composition
 
 /-
 Copyright (c) 2026. All rights reserved.
@@ -15,6 +15,7 @@ open L4YAML L4YAML.TokenParser L4YAML.Proofs.ParserWellBehaved
 open L4YAML.Proofs.Serialization.SerializationWellFormed
 open L4YAML.Proofs.Serialization.TokenEvents
 
+@[expose] public section Definitions
 abbrev Meaning := Nat → Nat → YamlDocument → Prop
 
 /-- The remaining document obligation on grammar spans. -/
@@ -42,12 +43,15 @@ def Produces (ts : Toks) (D : Meaning) (st : StreamState) (i j : Nat)
     (a : Array YamlDocument) (r : Except ScanError (Array YamlDocument)) : Prop :=
   ∃ out ds, r = .ok out ∧ out.toList = a.toList ++ ds ∧ Assigned ts D st i j ds
 
+end Definitions
+
 lemma prepend_doc {ts D st i j st' k a r d}
     (introDoc : ∀ ds, Assigned ts D st' k j ds → Assigned ts D st i j (d::ds))
     (h : Produces ts D st' k j (Array.push a d) r) : Produces ts D st i j a r := by
   obtain ⟨out, ds, hr, he, hd⟩ := h
   exact ⟨out, d::ds, hr, by simpa using he, introDoc ds hd⟩
 
+set_option maxHeartbeats 2000000 in
 lemma stream_assigned {ts : Toks} {D : Meaning} (okD : Adequate ts D) {s : Sym} {i j : Nat} (hS : PerTokenOk ts) (h : TG ts s i j) :
     (match s with
       | .stream st => ∀ ps docs fuel, SInv ts ps i st → j - i ≤ fuel → j ≤ ts.size →
@@ -136,7 +140,7 @@ lemma stream_assigned {ts : Toks} {D : Meaning} (okD : Adequate ts D) {s : Sym} 
              notDirBefore_of hend rfl, envReset_after_docEnd hend⟩)
   | _ => trivial
 
-lemma parseStream_assigned (ts : Array (Positioned YamlToken))
+public lemma parseStream_assigned (ts : Array (Positioned YamlToken))
     (h_shape : TokenGrammar ts) (h_state : TokenStateOk ts) :
     ∀ D, Adequate ts D → Produces ts D .initial 1 (ts.size - 1) #[] (parseStream ts) := by
   intro D okD
