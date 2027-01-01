@@ -1,7 +1,7 @@
 name: Position proofs, scanner and full release replay
 on:
   push:
-    branches: [qualify/endpos-consumers-c90251e]
+    branches: [qualify/endpos-consumers-*]
     paths: ['.github/workflows/flow-closure.yml']
 
 permissions:
@@ -14,7 +14,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: 62354ac8596f0cf18ebd4e166f0d50230ec58a68
+          ref: 16d03b4a31c15de696b3e1a355db81f85e111a7c
           persist-credentials: false
           submodules: recursive
 
