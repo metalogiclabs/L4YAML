@@ -2759,6 +2759,13 @@ def scanNextTokenIxWC {input : String} (s_run : ScannerStateIx input) :
           -- §8.2.2 [194] (item 47): mirror of the legacy check.
           scanNextTokenIx_checkAdjacentValue s c
           let s' ← scanNextTokenIx_dispatchContent s c
+          -- The block scalar consumes its header before the next whitespace pass.
+          if c == '|' || c == '>' then
+            let header := (parseBlockHeaderLoopIx s.cursor.advance .clip none 2).2.2
+            let comment := skipWhitespace header
+            if comment.peek? == some '#' && comment.pos.col != header.pos.col then
+              let text := (collectCommentText comment.advance).1
+              return some { s' with comments := s'.comments.push (comment.pos, text) }
           return some s'
 
 /-- Comment-preserving scan loop. Returns the final state (not just
