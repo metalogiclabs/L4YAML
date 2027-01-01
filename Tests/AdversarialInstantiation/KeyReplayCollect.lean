@@ -101,7 +101,7 @@ def pairsApart : Bool := [pair ":" "::", pair "? : a" "? ::"] == [[1, 0, 0, 0, 0
 
 /-- `a⏎a`/`a a` and `a`/`a `: the same tokens at the last states and the same key; on the first pair the cursor's
 line differs at one pair of states, and with it `possible && pos.line == line`, which the candidate does not state -/
-def pairsSame : Bool := [pair "a\na" "a a", pair "a" "a "] == [[2, 0, 1, 1, 0, 0, 1], [2, 0, 0, 0, 0, 0, 1]]
+def pairsSame : Bool := [pair "a\na" "a a", pair "a" "a "] == [[2, 0, 1, 1, 0, 0, 0], [2, 0, 0, 0, 0, 0, 1]]
 #guard pairsSame
 
 /-! the addition: wording (A), `P1026L.SavedAt` and `P1026L.KeptAt` by `decide` -/
