@@ -148,23 +148,54 @@ theorem Nested.docUnwind (h : Nested s y) :
   rw [(indent_eq h.live.ready.1.columns).2]
   exact h.unwindLoop _ _
 
+theorem docFields (u : ScannerState) (n : Nat) :
+    (u.advanceN n).pendingKeys = u.pendingKeys ∧
+    (u.advanceN n).flowStack = u.flowStack ∧
+    (u.advanceN n).simpleKey = u.simpleKey ∧
+    (u.advanceN n).simpleKeyStack = u.simpleKeyStack ∧
+    (u.advanceN n).explicitKeyStack = u.explicitKeyStack := by
+  induction n generalizing u with
+  | zero => exact ⟨rfl,rfl,rfl,rfl,rfl⟩
+  | succ n ih =>
+    have e := ih u.advance
+    have f : u.advance.pendingKeys = u.pendingKeys ∧
+        u.advance.flowStack = u.flowStack ∧ u.advance.simpleKey = u.simpleKey ∧
+        u.advance.simpleKeyStack = u.simpleKeyStack ∧
+        u.advance.explicitKeyStack = u.explicitKeyStack := by
+      unfold ScannerState.advance
+      dsimp only
+      repeat' split
+      all_goals exact ⟨rfl,rfl,rfl,rfl,rfl⟩
+    exact ⟨e.1.trans f.1,e.2.1.trans f.2.1,e.2.2.1.trans f.2.2.1,
+      e.2.2.2.1.trans f.2.2.2.1,e.2.2.2.2.trans f.2.2.2.2⟩
+
 theorem Nested.docStartPair (h : Nested s y) :
     Nested (scanDocumentStart s) (scanDocumentStartIx y) := by
   have w := h.docUnwind
-  exact ⟨⟨⟨docStart h.live.ready.1,rfl⟩,w.live.pending,rfl,rfl,w.live.stack,rfl,
-    fun e => by change false = true at e; contradiction⟩,w.keys,w.explicit⟩
+  obtain ⟨p,f,k,a,e⟩ := docFields (({unwindIndents s (-1) with simpleKey := {possible := false}} : ScannerState).emit .documentStart) 3
+  exact ⟨⟨⟨docStart h.live.ready.1,rfl⟩,p.trans w.live.pending,rfl,rfl,f.trans w.live.stack,
+      congrArg (fun v => v.possible) k,
+      fun hp => by
+        have no : (docL s .documentStart).simpleKey.possible = false := congrArg (fun v => v.possible) k
+        exact False.elim (Bool.false_ne_true (no.symm.trans hp))⟩,
+      (congrArg (Array.map viewL) a).trans w.keys,e.trans w.explicit⟩
 
 theorem Nested.docEndPair (hn : Nested s y) :
     Outcome Nested (scanDocumentEnd s) (scanDocumentEndIx y) := by
   have h := hn.live.ready.1
   have w := hn.docUnwind
+  obtain ⟨p,f,k,ks,e⟩ := docFields (({unwindIndents s (-1) with simpleKey := {possible := false}} : ScannerState).emit .documentEnd) 3
   have a := docStep h .documentEnd
   have hb : Boundary (endL s) (endR y) :=
     ⟨⟨⟨a.pair.pos.src,a.pair.pos.bound,a.pair.pos.off,a.pair.pos.line,a.pair.pos.col⟩,
       a.pair.legal,a.pair.tokens⟩,a.columns,a.flow,rfl⟩
   have done : Nested (endL s) (endR y) :=
-    ⟨⟨⟨hb,rfl⟩,w.live.pending,rfl,rfl,w.live.stack,rfl,
-      fun e => by change false = true at e; contradiction⟩,w.keys,w.explicit⟩
+    ⟨⟨⟨hb,rfl⟩,p.trans w.live.pending,rfl,rfl,f.trans w.live.stack,
+      congrArg (fun v => v.possible) k,
+      fun hp => by
+        have no : (docL s .documentEnd).simpleKey.possible = false := congrArg (fun v => v.possible) k
+        exact False.elim (Bool.false_ne_true (no.symm.trans hp))⟩,
+      (congrArg (Array.map viewL) ks).trans w.keys,e.trans w.explicit⟩
   have eq := docSpaces hb.pair.pos hb.pair.legal (s.inputEnd - (endL s).offset + 1)
     (i.utf8ByteSize + 1) (by rw [h.pair.pos.bound,hb.pair.pos.off]; omega) (by omega)
   unfold scanDocumentEnd scanDocumentEndIx
@@ -278,7 +309,9 @@ theorem narrow (n : Nat) (h : Loose s y) (remaining : OpenCases n s y) :
           · simp only [scanNextToken,l,d,f,q,p,g,a,bind,Except.bind]
           · simp only [scanNextTokenIx,r,← hd,← hf,d,f,qr,← hn,p,← hb,g,z,bind,Except.bind]
         case ok.ok x w =>
-          cases x <;> cases w <;> simp only [Future.readout] at obs <;> try contradiction
+          cases x <;> cases w
+          case none.some => injection obs with eq; contradiction
+          case some.none => injection obs with eq; contradiction
           case none.none => exact other a z
           case some.some t k =>
             have flow := pair.markedFuture.flowDispatch c
@@ -300,7 +333,6 @@ theorem narrow (n : Nat) (h : Loose s y) (remaining : OpenCases n s y) :
       · simp only [scanNextTokenIx,r,← hd,← hf,d,f,z,bind,Except.bind]
     case ok.ok x w =>
       cases x <;> cases w <;> simp only [Opt] at structural <;> try contradiction
-      case none.none => exact False.elim (q a)
       case some.some t k =>
         refine .inr (.inr (.inr ⟨t,k,?_,?_,.inl ⟨structural,docFlag t k a z⟩⟩))
         · simp only [scanNextToken,l,d,f,a,bind,Except.bind,pure,Except.pure]
