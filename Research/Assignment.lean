@@ -160,4 +160,97 @@ public lemma parseStream_assigned (ts : Array (Positioned YamlToken))
     ⟨rfl, rfl, by omega, by omega, hnd, envReset_one h0⟩ (by omega) (by omega)
 
 #print axioms parseStream_assigned
+
+/-- The parser-independent part of a document contract. This currently
+constrains the unadorned scalar and the explicit empty document cases. -/
+@[expose] public def RootFacts (ts : Toks) : Meaning := fun i m doc =>
+  ∀ d e, TG ts .directives i d → DirectiveHandlesUnique ts i d →
+    DocStart ts i d e → TG ts .node e m → d ≤ ts.size →
+      (∀ c style, tok ts e = some (.scalar c style) →
+        doc.value = .scalar { content := c, style }) ∧
+      (tok ts e = some .streamEnd ∨ tok ts e = some .documentEnd ∨ tok ts e = none →
+        doc.value = .scalar { content := "", style := .plain })
+
+lemma prepare_view {ts : Toks} {ps : ParseState} {i d e : Nat} (hd : TG ts .directives i d)
+    (hunique : DirectiveHandlesUnique ts i d) (hds : DocStart ts i d e)
+    (htk : ps.tokens = ts) (hp : ps.pos = i) (hb : d ≤ ts.size)
+     :
+    ∃ dirs ps', prepareDocumentState ps = .ok (dirs, ps') ∧ ps'.peek? = tok ts e ∧ TagDirectiveHandles dirs = directiveHandles ts i d := by
+  obtain ⟨dirs, hdirs, hhandles, hmem⟩ := parseDirectives_ok hd htk hp hb
+  have hguard : TagDirectivesUnique dirs := by
+    unfold TagDirectivesUnique
+    rw [hhandles]
+    exact hunique
+  have hde : e ≤ d + 1 := by rcases hds with ⟨_, rfl, _⟩ | ⟨_, rfl, _⟩ <;> omega
+  unfold prepareDocumentState
+  rw [hdirs]
+  simp only [hguard, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte,
+    bind, Except.bind]
+  generalize hT : Array.filterMap _ dirs = T
+  rcases hds with ⟨hds, rfl, hline⟩ | ⟨hne, rfl, _⟩
+  · have hlt : d < ts.size := tok_some_lt hds
+    have hpkR : ({ ps with pos := d, tagHandles := T } : ParseState).peek? = tok ts d := by rw [peek_tok (ps := ({ ps with pos := d, tagHandles := T } : ParseState)) htk]
+    have hpp : ({ ps with pos := d, tagHandles := T } : ParseState).peekPos? = some (posAt ts d) := peekPos_some htk hlt
+    have htc : ({ ps with pos := d, tagHandles := T } : ParseState).tryConsume .documentStart = (true, ({ ps with pos := d, tagHandles := T } : ParseState).advance) :=
+      tryConsume_docStart_hit' htk rfl hds
+    have hpk2 : ({ ps with pos := d, tagHandles := T } : ParseState).advance.peek? = tok ts (d + 1) := by
+      rw [peek_tok (ps := ({ ps with pos := d, tagHandles := T } : ParseState).advance) htk]
+      rfl
+    have hgd : ({ ps with pos := d, tagHandles := T } : ParseState).advance.peekPos?.getD { offset := 0, line := 0, col := 0 } = posAt ts (d + 1) := by
+      rw [peekPos_getD (ps := ({ ps with pos := d, tagHandles := T } : ParseState).advance) htk]
+      rfl
+    rw [hpkR, hds]
+    simp only [show (some YamlToken.documentStart == some YamlToken.documentStart) = true from rfl,
+      ↓reduceIte, hpp, Option.map, htc, hpk2, hgd]
+    rcases ho : tok ts (d + 1) with _ | t <;> (try cases t)
+    all_goals first
+      | (have hl := hline (by rw [ho]; rfl)
+         unfold lineAt at hl
+         simp only [beq_eq_false_iff_ne.2 hl, Bool.false_eq_true, ↓reduceIte]
+         exact ⟨dirs, _, rfl, hpk2, hhandles⟩)
+      | exact ⟨dirs, _, rfl, hpk2, hhandles⟩
+  · let r : ParseState := { ps with pos := e, tagHandles := T }
+    have hr : r.peek? = tok ts e := peek_tok (ps := r) htk
+    rw [hr, beq_docStart_false hne, tryConsume_docStart_miss' (ps := r) htk rfl hne]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    exact ⟨dirs, r, rfl, hr, hhandles⟩
+
+
+lemma scalar_node {r : ParseState} {n c style} (hk : r.peek? = some (.scalar c style)) :
+    ∃ q, parseNode r (n+1) = .ok (.scalar { content := c, style },q) := by
+  have hskip : parseNodeProperties r = .ok ({},r) := by
+    apply parseNodeProperties_skip
+    rw [hk]
+    simp
+  have hv : validateNodeProps r r.pos {} = .ok () := by
+    unfold validateNodeProps
+    rw [hk]
+    rfl
+  unfold parseNode
+  simp only [hk, hskip, bind, Except.bind, pure, Except.pure, hv]
+  unfold parseNodeContent
+  rw [hk]
+  exact ⟨_, rfl⟩
+
+public lemma scalar_adequate (ts : Toks) : Adequate ts (RootFacts ts) := by
+  intro i m p q doc _ ht hi hread _ d e hd hu hstart _ hb
+  obtain ⟨dirs,r,hr,hk,_⟩ := prepare_view hd hu hstart ht hi hb
+  unfold parseDocument at hread
+  simp only [hr, bind, Except.bind] at hread
+  rw [hk] at hread
+  constructor
+  · intro c style hc
+    obtain ⟨z,hz⟩ := scalar_node (n := 4 * r.tokens.size + 3) (hk.trans hc)
+    simp only [hc, hz, Except.ok.injEq, Prod.mk.injEq] at hread
+    exact congrArg YamlDocument.value hread.1.symm
+  · intro he
+    rcases he with he | he | he <;>
+      simp only [he, Except.ok.injEq, Prod.mk.injEq] at hread <;>
+      exact congrArg YamlDocument.value hread.1.symm
+
+public lemma scalar_stream (ts : Toks) (hg : TokenGrammar ts) (hw : TokenStateOk ts) :
+    Produces ts (RootFacts ts) .initial 1 (ts.size - 1) #[] (parseStream ts) :=
+  parseStream_assigned ts hg hw _ (scalar_adequate ts)
+#print axioms scalar_stream
+
 end L4YAML.Proofs.TokenGrammar
