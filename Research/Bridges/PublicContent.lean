@@ -52,23 +52,25 @@ end
 
 abbrev View := Array Directive × YamlValue
 
-def content (a : View) : View := (a.1,(a.2.resolveAliasesOrdered #[] []).1.stripAnchors)
+def content (a : View) : YamlDocument :=
+  { directives := a.1, value := (a.2.resolveAliasesOrdered #[] []).1.stripAnchors }
 def targets (a : View) := reference [] (sites a.2 [])
-def observe (r : Result) := (r.1.toList.map rawView,r.2)
+def observe (r : Result) := (r.1.toList,r.2)
 
 def interpret (xs : List View) := (xs.map content, xs.map targets)
 
-theorem via_raw (ds : Docs) :
+theorem via_raw (ds : Docs) (clean : ∀ d ∈ ds.toList, Plain d) :
     observe (repair ds) = interpret (ds.toList.map rawView) := by
-  have h : ∀ d : YamlDocument, rawView d.compose = content (rawView d) := by
-    intro d
-    simp only [rawView,YamlDocument.compose,content,tables d.value d.anchors []]
+  have h : ∀ d ∈ ds.toList, d.compose = content (rawView d) := by
+    intro d hd
+    obtain ⟨hc,hn⟩ := clean d hd
+    simp only [rawView,YamlDocument.compose,content,tables d.value d.anchors [],hc,hn]
   have eq := funext links_correct
   simp only [observe, repair, interpret, Array.toList_map, List.map_map, eq]
   apply Prod.ext
   · apply List.map_congr_left
-    intro d _
-    exact h d
+    intro d hd
+    exact h d hd
   · rfl
 
 /-- Characterization for ordered document contents and alias links.
@@ -89,7 +91,7 @@ theorem from_tokens (ts : Toks) (hg : TokenGrammar ts) (hw : TokenStateOk ts)
   obtain ⟨actual,hactual,eq⟩ := every_reading hg hw h
   have e := Except.ok.inj (hactual.symm.trans hr)
   subst actual
-  exact (via_raw raw).trans (congrArg interpret eq)
+  exact (via_raw raw (metadata ts hg hw hr)).trans (congrArg interpret eq)
 
 theorem agreement {ts : Toks} {r s : Result} (hr : CorrectResult ts r) (hs : CorrectResult ts s) :
     observe r = observe s := by
