@@ -40,7 +40,7 @@ theorem unchanged (s : State) (a : String) (tail : List Event)
 
 /-- Last preceding definition wins, including an unclosed collection. -/
 theorem latest (pre tail : List Event) (a : String) (h : ∀ e ∈ tail, leaves a e) :
-    ((pre ++ [.defineAnchor a] ++ tail).foldl step fresh).last a =
+    ((pre ++ [Event.defineAnchor a] ++ tail).foldl step fresh).last a =
       some (pre.foldl step fresh).next := by
   rw [List.foldl_append, unchanged _ _ _ h, List.foldl_append]
   simp [step]
