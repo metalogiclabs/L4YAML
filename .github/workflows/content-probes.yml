@@ -20,7 +20,7 @@ jobs:
         with:
           path: .lake/build
           key: content-grammar-f11dacc0-v1
-      - run: lake build +L4YAML.Parser.Composition +L4YAML.Proofs.Serialization.TokenEvents +L4YAML.Proofs.Parser.StreamCompleteness +L4YAML.Spec.Grammar
+      - run: lake build +L4YAML.Parser.Composition +L4YAML.Proofs.Serialization.TokenEvents +L4YAML.Proofs.Parser.StreamCompleteness +L4YAML.Spec.Grammar +L4YAML.Proofs.Completeness
       - run: |
           rc=0
           for f in Research/*.lean; do
