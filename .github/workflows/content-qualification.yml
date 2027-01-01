@@ -733,7 +733,7 @@ jobs:
           #print axioms accepted_spans
           end L4YAML.Proofs.TokenGrammar
           EOF
-          lake -d suite env bash -c 'LEAN_PATH="$PWD:$LEAN_PATH" lean -DautoImplicit=false /tmp/Accepted.lean' | tee accepted.log
+          lake -d suite env bash -c 'LEAN_PATH="$LEAN_PATH:$PWD" lean -DautoImplicit=false /tmp/Accepted.lean' | tee accepted.log
           if grep -E 'sorryAx|declaration uses .sorry.' accepted.log; then exit 1; fi
       - name: Link scalar witnesses to the actual grammar
         if: always()
@@ -934,6 +934,10 @@ jobs:
             simp [raw, editRaw, ha, alter, hsize] at hr
             subst ds
             exact L4YAML.Proofs.EmitterScannability.emit_roundtrip_content_eq v hg a ha hs
+          open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
+          lemma parse_iff_grammar (x : String) :
+              (∃ ds, loadDocs f x = .ok ds) ↔ ExactSurfaceLanguage x ∧ TraceWellFormed x :=
+            (success f x).trans (L4YAML.Tests.Guards.Section77.parse_iff_grammar x)
           end Mutation
           
           open Lean Meta
