@@ -1922,10 +1922,8 @@ lemma scanNextTokenIx_emitScalar_init (content : String) :
       rw [h_dq] at heq
       injection heq with heq'
       subst heq'
-      change (match validateTrailingContentIx {s_ad with cursor := cAfter} with
-        | .error e => Except.error e | .ok _ => .ok s_final) = .ok s_final
-      rw [h_tail]
-      rfl
+      dsimp only
+      rw [h_tail] <;> rfl
     · rename_i heq; rw [h_dq] at heq; exact absurd heq (by simp)
   -- ── Step 12: compose via the pipeline
   have h_snt : scanNextTokenIx s₀ = .ok (some s_final) :=
