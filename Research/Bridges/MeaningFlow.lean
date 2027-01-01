@@ -1059,6 +1059,157 @@ lemma sound {ts : Toks} {H : Handles} (hS : PerTokenOk ts) {s : Sym} {i j : Nat}
 
 #print axioms sound
 
+
+lemma zero {ts H i j a} (h : Yields ts H .node i j a) (he : j = i) :
+    a.val {} = emptyNode := by
+  cases h with
+  | node_alias _ => omega
+  | node hp _ hc hy =>
+    have h1 := mark_le hp
+    have h2 := tg_le hc
+    cases hp with
+    | props_none =>
+      cases hy with
+      | content_scalar => omega
+      | content_empty => rfl
+      | content_seqEntryEmpty => rfl
+      | content_implicitSeq hb hs => have := seqEntries_lt hs hb; omega
+      | content_flowSeq hg => cases hg with | flowSeq _ hit _ => have := tg_le hit; omega
+      | content_flowMap hg => cases hg with | flowMap _ hit _ => have := tg_le hit; omega
+      | content_blockSeq hg => cases hg with | blockSeq _ hit _ => have := tg_le hit; omega
+      | content_blockMap hg => cases hg with | blockMap _ hit _ => have := tg_le hit; omega
+    | _ => omega
+
+def Covered (ts : Toks) (H : Handles) (s : Sym) (i j : Nat) : Prop :=
+  match s with
+  | .stream _ | .document | .directives => True
+  | .props => ∃ a, Mark ts H i j a
+  | other => ∃ a, Yields ts H other i j a
+
+lemma covers {ts : Toks} (H : Handles) {s i j} (h : TG ts s i j) : Covered ts H s i j := by
+  induction h with
+  | stream_end _ => trivial
+  | stream_docEnd _ _ => trivial
+  | stream_doc _ _ _ _ _ _ _ _ => trivial
+  | stream_docTerminated _ _ _ _ _ _ _ => trivial
+  | document _ _ _ _ => trivial
+  | directives_nil _ => trivial
+  | directives_cons _ _ => trivial
+  | props_none x0 => exact ⟨_, Mark.props_none x0⟩
+  | props_anchor x0 x1 => exact ⟨_, Mark.props_anchor x0 x1⟩
+  | props_tag x0 x1 => exact ⟨_, Mark.props_tag x0 x1⟩
+  | props_anchorTag x0 x1 => exact ⟨_, Mark.props_anchorTag x0 x1⟩
+  | props_tagAnchor x0 x1 => exact ⟨_, Mark.props_tagAnchor x0 x1⟩
+  | node_alias ha =>
+    exact ⟨_, Yields.node_alias ha⟩
+  | node hp hl hc ihp ihc =>
+    obtain ⟨_,p⟩ := ihp
+    obtain ⟨_,c⟩ := ihc
+    exact ⟨_, Yields.node p hl hc c⟩
+  | content_scalar hs =>
+    exact ⟨_, Yields.content_scalar hs⟩
+  | content_blockSeq hb ih =>
+    obtain ⟨_,d0⟩ := ih
+    exact ⟨_, Yields.content_blockSeq hb d0⟩
+  | content_blockMap hb ih =>
+    obtain ⟨_,d0⟩ := ih
+    exact ⟨_, Yields.content_blockMap hb d0⟩
+  | content_seqEntryEmpty hb =>
+    exact ⟨_, Yields.content_seqEntryEmpty hb⟩
+  | content_implicitSeq hb hent ih =>
+    obtain ⟨_,d0⟩ := ih
+    exact ⟨_, Yields.content_implicitSeq hb hent d0⟩
+  | content_flowSeq hb ih =>
+    obtain ⟨_,d0⟩ := ih
+    exact ⟨_, Yields.content_flowSeq hb d0⟩
+  | content_flowMap hb ih =>
+    obtain ⟨_,d0⟩ := ih
+    exact ⟨_, Yields.content_flowMap hb d0⟩
+  | content_empty he =>
+    exact ⟨_, Yields.content_empty he⟩
+  | blockSeq hs hent hend ih =>
+    obtain ⟨_,d0⟩ := ih
+    exact ⟨_, Yields.blockSeq hs hent hend d0⟩
+  | seqEntries_nil hne =>
+    exact ⟨_, Yields.seqEntries_nil hne⟩
+  | seqEntries_cons hb hn hr ihn ihr =>
+    obtain ⟨_,d0⟩ := ihn
+    obtain ⟨_,d1⟩ := ihr
+    exact ⟨_, Yields.seqEntries_cons hb hn hr (zero d0) d0 d1⟩
+  | blockMap hs hent hend ih =>
+    obtain ⟨_,d0⟩ := ih
+    exact ⟨_, Yields.blockMap hs hent hend d0⟩
+  | mapEntries_nil hk hv =>
+    exact ⟨_, Yields.mapEntries_nil hk hv⟩
+  | mapEntries_key hk hke hr ihk ihr =>
+    obtain ⟨_,d0⟩ := ihk
+    obtain ⟨_,d1⟩ := ihr
+    exact ⟨_, Yields.mapEntries_key hk hke hr d0 d1⟩
+  | mapEntries_value hv hn hr ihn ihr =>
+    obtain ⟨_,d0⟩ := ihn
+    obtain ⟨_,d1⟩ := ihr
+    exact ⟨_, Yields.mapEntries_value hv hn hr (zero d0) d0 d1⟩
+  | keyEntry hk hn hv ihn ihv =>
+    obtain ⟨_,d0⟩ := ihn
+    obtain ⟨_,d1⟩ := ihv
+    exact ⟨_, Yields.keyEntry hk hn hv (zero d0) d0 d1⟩
+  | entryValue_value hv hvp hkl hn ih =>
+    obtain ⟨_,d0⟩ := ih
+    exact ⟨_, Yields.entryValue_value hv hvp hkl hn (zero d0) d0⟩
+  | entryValue_retro hk hv hn ih =>
+    obtain ⟨_,d0⟩ := ih
+    exact ⟨_, Yields.entryValue_retro hk hv hn (zero d0) d0⟩
+  | entryValue_none hnv hnkv =>
+    exact ⟨_, Yields.entryValue_none hnv hnkv⟩
+  | flowSeq hs hit hend ih =>
+    obtain ⟨_,d0⟩ := ih
+    exact ⟨_, Yields.flowSeq hs hit hend d0⟩
+  | flowSeqItems_end he =>
+    exact ⟨_, Yields.flowSeqItems_end he⟩
+  | flowSeqItems_trailing hfe he =>
+    exact ⟨_, Yields.flowSeqItems_trailing hfe he⟩
+  | flowMap hs hit hend ih =>
+    obtain ⟨_,d0⟩ := ih
+    exact ⟨_, Yields.flowMap hs hit hend d0⟩
+  | flowMapEntries_end he =>
+    exact ⟨_, Yields.flowMapEntries_end he⟩
+  | flowMapEntries_trailing hfe he =>
+    exact ⟨_, Yields.flowMapEntries_trailing hfe he⟩
+  | flowMapValue_value hr' hv hn ih =>
+    obtain ⟨_,d0⟩ := ih
+    exact ⟨_, Yields.flowMapValue_value hr' hv hn (zero d0) d0⟩
+  | flowMapValue_none hr' hnv =>
+    exact ⟨_, Yields.flowMapValue_none hr' hnv⟩
+  | flowSeqItems_pair hne hsep hk hsp hr ihsp ihr =>
+    obtain ⟨_,d0⟩ := ihsp
+    obtain ⟨_,d1⟩ := ihr
+    exact ⟨_, Yields.flowSeqItems_pair hne hsep hk hsp hr d0 d1⟩
+  | flowSeqItems_node hne hsep hnk hnend hn hr ihn ihr =>
+    obtain ⟨_,d0⟩ := ihn
+    obtain ⟨_,d1⟩ := ihr
+    exact ⟨_, Yields.flowSeqItems_node hne hsep hnk hnend hn hr d0 d1⟩
+  | singlePair_value hk hn hv hn2 ihn ihv =>
+    obtain ⟨_,d0⟩ := ihn
+    obtain ⟨_,d1⟩ := ihv
+    exact ⟨_, Yields.singlePair_value hk hn hv hn2 (zero d0) (zero d1) d0 d1⟩
+  | singlePair_noValue hk hn hnv ihn =>
+    obtain ⟨_,d0⟩ := ihn
+    exact ⟨_, Yields.singlePair_noValue hk hn hnv (zero d0) d0⟩
+  | flowMapEntries_explicit hne hsep hk hn hv hr ihn ihv ihr =>
+    obtain ⟨_,d0⟩ := ihn
+    obtain ⟨_,d1⟩ := ihv
+    obtain ⟨_,d2⟩ := ihr
+    exact ⟨_, Yields.flowMapEntries_explicit hne hsep hk hn hv hr (zero d0) d0 d1 d2⟩
+  | flowMapEntries_implicit hne hsep hnk hnend hn hv hr ihn ihv ihr =>
+    obtain ⟨_,d0⟩ := ihn
+    obtain ⟨_,d1⟩ := ihv
+    obtain ⟨_,d2⟩ := ihr
+    exact ⟨_, Yields.flowMapEntries_implicit hne hsep hnk hnend hn hv hr d0 d1 d2⟩
+
+public lemma node_total {ts : Toks} (H : Handles) {i m} (h : TG ts .node i m) :
+    ∃ a, Yields ts H .node i m a := covers H h
+#print axioms node_total
+
 def Prepared (ts : Toks) (D : Meaning) : Prop :=
   ∀ i m (p q : ParseState) d, TG ts .document i m → p.tokens = ts → p.pos = i →
     BoundaryState ts p → 0 < i → DocPre ts i → m ≤ ts.size →
@@ -1251,13 +1402,32 @@ lemma prepared_handles {ts : Toks} {ps : ParseState} {i d e : Nat} (hd : TG ts .
 @[expose] public def Facts (ts : Toks) : Meaning := fun i m doc =>
   RootFacts ts i m doc ∧
   ∀ d e, TG ts .directives i d → DirectiveHandlesUnique ts i d → DocStart ts i d e →
-    TG ts .node e m → e < m → ∀ a, Yields ts (handles doc.directives) .node e m a → doc.value = a.val {}
+    TG ts .node e m → ∀ a, Yields ts (handles doc.directives) .node e m a → doc.value = a.val {}
 
+/-- The right side reads no parser state or returned document. -/
+@[expose] public def Spells (ts : Toks) (i m : Nat) (dirs : Array Directive) (v : YamlValue) : Prop :=
+  ∃ d e, TG ts .directives i d ∧ DirectiveHandlesUnique ts i d ∧ DocStart ts i d e ∧
+    TG ts .node e m ∧ dirs.toList = directiveView ts i d ∧
+    ∃ a, Yields ts (handles dirs) .node e m a ∧ v = a.val {}
+
+public lemma spells {ts : Toks} {i m : Nat} {doc : YamlDocument} (hm : m ≤ Array.size ts)
+    (h : TG ts .document i m) (evidence : Facts ts i m doc) :
+    Spells ts i m doc.directives doc.value := by
+  cases h with
+  | document hd hu hs hn =>
+    rename_i d e
+    have hde : d ≤ e := by rcases hs with ⟨_, rfl, _⟩ | ⟨_, rfl, _⟩ <;> omega
+    have hem := tg_le hn
+    obtain ⟨a,ha⟩ := node_total (handles doc.directives) hn
+    exact ⟨d,e,hd,hu,hs,hn,(evidence.1 d e hd hu hs hn (by omega)).1,
+      a,ha,evidence.2 d e hd hu hs hn a ha⟩
+
+#print axioms spells
 set_option maxHeartbeats 1900000 in
 lemma flow_ready {ts : Toks} (hS : PerTokenOk ts) : Prepared ts (Facts ts) := by
   intro i m ps q doc hg htk hp _ hi hpre hm hread hq
   refine ⟨scalar_adequate ts i m ps q doc hg htk hp hread hq, ?_⟩
-  intro d e hd hunique hds hn hlt a ha
+  intro d e hd hunique hds hn a ha
   have hid := tg_le hd
   have hem := tg_le hn
   have hde : d ≤ e := by rcases hds with ⟨_, rfl, _⟩ | ⟨_, rfl, _⟩ <;> omega
@@ -1295,7 +1465,9 @@ lemma flow_ready {ts : Toks} (hS : PerTokenOk ts) : Prepared ts (Facts ts) := by
   rcases ho : tok ts e with _ | t <;> (try cases t)
   all_goals first
     | (have hme := node_empty_of hn (by rw [ho]; rfl)
-       omega)
+       rw [zero ha hme]
+       simp only [ho,Except.ok.injEq,Prod.mk.injEq] at hread
+       exact congrArg YamlDocument.value hread.1.symm)
     | (simp only [ho, hnode, Except.ok.injEq, Prod.mk.injEq] at hread
        exact congrArg YamlDocument.value hread.1.symm)
 
