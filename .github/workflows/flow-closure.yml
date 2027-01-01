@@ -16,4 +16,4 @@ jobs:
         run: |
           set -eo pipefail
           gh api --allow-escape-sequences repos/metalogiclabs/L4YAML/actions/jobs/164625690515/logs | LC_ALL=C tr -cd '\11\12\15\40-\176' > /tmp/earlier.log
-          grep -iE 'adversarialinstantiation|mismatch|diverg|unexpected|[1-9][0-9]* failed|\[FAIL\]|^.{29}FAIL|panic|regression' /tmp/earlier.log | grep -v 'Built ' | cut -c1-260 | tail -60
+          grep -iE 'adversarialinstantiation|uncaught|refuted|scan failed|error:|failed test|exit 1|exit code 1|assertion violation|PANIC|[1-9][0-9]* failures' /tmp/earlier.log | grep -v 'Built ' | cut -c1-300 | tail -55
