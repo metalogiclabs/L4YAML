@@ -29,7 +29,8 @@ jobs:
           done
           echo 'import L4YAML.Parser.Composition' >/tmp/Census.lean
           echo 'import L4YAML.Proofs.Serialization.TokenEvents' >>/tmp/Census.lean
-          sed '/^import /d' Research/Order.lean Research/Probes.lean >>/tmp/Census.lean
+          echo 'import L4YAML.Proofs.Completeness' >>/tmp/Census.lean
+          sed '/^import /d' Research/LinkRepair.lean Research/Order.lean Research/Probes.lean >>/tmp/Census.lean
           cat >> /tmp/Census.lean <<'EOF'
           namespace Census
           open L4YAML L4YAML.TokenParser Probe
@@ -75,6 +76,30 @@ jobs:
           #print axioms original
           #print axioms separates
           #print axioms rejects_all
+          def project (p : String → Except ScanError LinkRepair.Result) (x : String) : Result :=
+            match p x with
+            | .ok r => .ok r.1
+            | .error e => .error e
+
+          def modified (f : Docs → Docs) (x : String) : Except ScanError LinkRepair.Result :=
+            match parseYamlRaw x with
+            | .ok d => .ok (LinkRepair.repair (alter f d))
+            | .error e => .error e
+
+          theorem repaired_order : Ordered (project LinkRepair.graphParse) := by
+            have eq : project LinkRepair.graphParse = parseYaml := funext LinkRepair.projection
+            rw [eq]
+            exact original
+
+          theorem repaired_rejects_all (f : Docs → Docs) (hf : f ∈ edits) :
+              ¬ Ordered (project (modified f)) := by
+            have eq : project (modified f) = fun x => changed f (parseYamlRaw x) := by
+              funext x
+              cases h : parseYamlRaw x <;> simp [project,modified,changed,LinkRepair.repair,h]
+            rw [eq]
+            exact rejects_all f hf
+          #print axioms repaired_order
+          #print axioms repaired_rejects_all
           end Census
           EOF
           lake env lean -DautoImplicit=false /tmp/Census.lean || rc=1
