@@ -24,8 +24,7 @@ def readings (readDoc : ReaderFn) (p : ParseState) (s : StreamState) :
       match readDoc p with
       | .error _ => none
       | .ok (d, q) =>
-        let (c, r) := ({ q with anchors := #[], anchorIndex := .empty, declaredAnchors := #[],
-          declaredIndex := .empty, nodePositions := #[], currentPath := #[] } : ParseState).tryConsume .documentEnd
+        let (c, r) := ({ q with anchors := #[], anchorIndex := .empty, declaredAnchors := #[], declaredIndex := .empty, nodePositions := #[], currentPath := #[] } : ParseState).tryConsume .documentEnd
         if r.pos == p.pos then none else
         (readings readDoc r (if c then .afterDocumentEnd else .afterDocument) n).map (d :: ·)
 
@@ -103,13 +102,12 @@ theorem public_order (x : String) (out : Docs) (h : parseYaml x = .ok out) :
     | ok raw =>
       simp [parseYaml, parseYamlRaw, hs, hr] at h
       subst out
-      change (match start ts with
-        | .error e => Except.error e
-        | .ok p => parseStreamLoop p #[] .initial ts.size) = .ok raw at hr
+      change (start ts >>= fun p => parseStreamLoop p #[] .initial ts.size) = .ok raw at hr
       cases hp : start ts with
-      | error e => simp [hp] at hr
+      | error e => rw [hp] at hr; contradiction
       | ok p =>
-        simp only [hp] at hr
+        rw [hp] at hr
+        change parseStreamLoop p #[] .initial ts.size = .ok raw at hr
         obtain ⟨ds,hd,ho⟩ := order _ _ _ _ _ hr
         exact ⟨ts,p,ds,hs,hp,hd,by simp [ho]⟩
 #print axioms scalar_payload
