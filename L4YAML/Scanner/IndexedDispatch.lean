@@ -1257,7 +1257,9 @@ def scanAnchorOrAliasIx {input : String} (s : ScannerStateIx input)
   let r := collectAnchorNameLoopIx sAdv.cursor "" fuel
   let name := r.1
   let cAfterName := r.2
-  if name.isEmpty then
+  if !isAnchor && !(s.definedAnchors.any (· == name)) then
+    .error (.undefinedAlias name startPos.line startPos.col)
+  else if name.isEmpty then
     .error (.emptyAnchorName startPos.line startPos.col)
   else
     let token := if isAnchor then YamlToken.anchor name else YamlToken.alias name
