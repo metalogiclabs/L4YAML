@@ -87,7 +87,11 @@ jobs:
             | .error e => .error e
 
           theorem repaired_order : Ordered (project LinkRepair.graphParse) := by
-            have eq : project LinkRepair.graphParse = parseYaml := funext LinkRepair.projection
+            have eq : project LinkRepair.graphParse = parseYaml := by
+              funext x
+              unfold project
+              rw [← LinkRepair.projection x]
+              cases LinkRepair.graphParse x <;> rfl
             rw [eq]
             exact original
 
