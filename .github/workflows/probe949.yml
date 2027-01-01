@@ -1,0 +1,93 @@
+name: Diagnose language comparison
+on:
+  push:
+    branches: [qualify/949-full-70e4849c]
+    paths: [.github/workflows/probe949.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  docs-and-tests:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 330
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          ref: 70e4849c33e50cfe20bf49435cbce48dc05df39c
+          persist-credentials: false
+      - name: Verify exact PR tree and provision runner
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 70e4849c33e50cfe20bf49435cbce48dc05df39c
+          test "$(git rev-parse HEAD^{tree})" = 0ede10c493cd6f627308d039b37faad8eece8db0
+          git rev-parse HEAD HEAD^{tree}
+          git submodule status --recursive
+          git diff --exit-code
+          df -h .
+          if ! /usr/bin/python3.12 -m venv "$RUNNER_TEMP/probe" ; then
+            sudo apt-get update -qq
+            sudo apt-get install -y python3.12-venv
+          fi
+          cargo --version
+      - name: Install Elan (Lean toolchain manager)
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Install Lean toolchain
+        run: |
+          if [ -f lean-toolchain ]; then
+            TOOLCHAIN="$(cat lean-toolchain)"
+            echo "Lean toolchain: $TOOLCHAIN"
+            elan toolchain install "$TOOLCHAIN" || true
+          fi
+          elan show
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: checks-949
+          path: ${{ runner.temp }}/prev
+          run-id: 53082147958
+          github-token: ${{ github.token }}
+      - name: Inspect last run
+        run: |
+          cd "$RUNNER_TEMP/prev"
+          find . -type f | head -40
+          find . -name cross-lang-comparison.txt -exec cat {} \;
+          find . -name coverage-console.txt -exec grep -E 'Correct:|Verified:' {} \;
+          find . -name '*tests.txt' -exec grep -HE ' passed in|^Verified:' {} \; | tail -10
+          find . -name lake-build.log -exec tail -4 {} \;
+      - uses: actions/cache/restore@v4
+        id: cached
+        with:
+          path: |
+            .lake/build
+            suite/.lake/build
+          key: battery-949-arm-70e4849c
+          fail-on-cache-miss: true
+      - name: Distinguish direct and supervised runs
+        timeout-minutes: 15
+        run: |
+          set -euxo pipefail
+          nproc
+          free -h
+          df -h .
+          time .lake/build/bin/tryparse yaml-test-suite/data/229Q/in.yaml || true
+          bin=suite/.lake/build/bin/suiterunner
+          time timeout 140 "$bin" --backend lean --limits unlimited > /tmp/direct 2>&1 &
+          pid=$!
+          sleep 10
+          ps -eo pid,ppid,nlwp,pcpu,rss,stat,wchan:18,comm | grep -E 'suite|tryparse|timeout' || true
+          tail -8 /tmp/direct | cut -c1-100
+          wait "$pid" || true
+          wc -c /tmp/direct
+          tail -6 /tmp/direct | cut -c1-140
+          mkdir -p /tmp/comp
+          time timeout 70 "$bin" --compare /tmp/comp --compare-timeout 40 >/tmp/w 2>&1 &
+          p=$!
+          sleep 20
+          ps -eo pid,ppid,nlwp,pcpu,rss,stat,wchan:18,comm | grep -E 'suite|tryparse|timeout' || true
+          wait "$p" || true
+          tail -8 /tmp/w
