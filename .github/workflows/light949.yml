@@ -53,6 +53,8 @@ jobs:
             suite/.lake/build
           key: battery-949-arm-70e4849c
           fail-on-cache-miss: true
+      - name: Stage independent repair
+        run: |
           python3 - <<'PY'
           from pathlib import Path
           p=Path('Tests/SuiteRunner/Main.lean')
