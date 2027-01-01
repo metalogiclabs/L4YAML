@@ -138,6 +138,8 @@ def events (x : String) := match Scanner.scanFiltered x with
   | .error _ => none
   | .ok ts => some (L4YAML.Proofs.Serialization.TokenEvents.tokenEvents ts)
 
+set_option synthInstance.maxSize 4096
+
 def A := "[&a x, x, *a]"
 def B := "[x, &a x, *a]"
 def C := "[&a x, *a, x]"
@@ -153,13 +155,17 @@ theorem necessary :
     events A = events B ∧ events A = events C ∧
     (get A).map Prod.snd = some [[([.item 2],some [.item 0])]] ∧
     (get B).map Prod.snd = some [[([.item 2],some [.item 1])]] ∧
-    (get C).map Prod.snd = some [[([.item 1],some [.item 0])]] := by native_decide
+    (get C).map Prod.snd = some [[([.item 1],some [.item 0])]] := by
+  repeat' apply And.intro
+  all_goals native_decide
 
 theorem repaired :
     (get "[&a x, &a [*a]]").map Prod.snd = some [[([.item 1,.item 0],some [.item 1])]] ∧
     (get "[&a x, &b [*a]]").map Prod.snd = some [[([.item 1,.item 0],some [.item 0])]] ∧
     (get "&a [*a]").map Prod.snd = some [[([.item 0],some [])]] ∧
-    (get "{a: &q x, b: *q}").map Prod.snd = some [[([.value 1],some [.value 0])]] := by native_decide
+    (get "{a: &q x, b: *q}").map Prod.snd = some [[([.value 1],some [.value 0])]] := by
+  repeat' apply And.intro
+  all_goals native_decide
 
 #print axioms route_correct
 #print axioms terminal
