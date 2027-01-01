@@ -1,7 +1,7 @@
 name: Content and independent JPL replay
 on:
   push:
-    branches: [research/content-trace-f11d-01]
+    branches: [research/content-collection-73e7510a]
     paths: ['.github/workflows/content-qualification.yml']
 permissions:
   contents: read
@@ -1249,3 +1249,45 @@ jobs:
           EOF
           lake -d suite env lean -DautoImplicit=false /tmp/Graph.lean | tee graph-proof.log
           if grep -E 'sorryAx|declaration uses .sorry.' graph-proof.log; then exit 1; fi
+      - name: Qualify the grammar content contract and every mutation
+        if: always()
+        shell: bash
+        run: |
+          set -eo pipefail
+          for name in Assignment LinkRepair Probes Bridges/MeaningFlow Bridges/PublicContent Bridges/MutantCases Bridges/ProblemOne; do
+            lake -d suite env bash -c 'LEAN_PATH="$LEAN_PATH:$PWD" lean -DautoImplicit=false -o "Research/$1.olean" "Research/$1.lean"' _ "$name" | tee -a theorem.log
+          done
+          if grep -E 'sorryAx|declaration uses .sorry.' theorem.log; then exit 1; fi
+          python3 - <<'PY'
+          import re
+          def deps(path,decl):
+              pat = "'" + re.escape(decl) + r"' depends on axioms:\s*\[([^]]*)\]"
+              m = re.search(pat,open(path).read())
+              assert m, decl
+              return {v.strip() for v in m.group(1).split(',')}
+          baseline = deps('profile.log','L4YAML.Tests.Guards.Section77.parse_iff_grammar')
+          assert len(baseline) == 78
+          for name in ['node_total', 'spells', 'ordered_values', 'metadata', 'some_reading', 'every_reading']:
+              used = deps('theorem.log', 'L4YAML.Proofs.TokenGrammar.MeaningFlow.' + name)
+              assert used <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, used)
+          for name in ['tables','from_tokens','agreement']:
+              used = deps('theorem.log', 'P1.' + name)
+              assert used <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, used)
+          for name in ['content','public_content','separates','rejects_all']:
+              used = deps('theorem.log','L4YAML.Proofs.TokenGrammar.DocumentContent.'+name)
+              extra = used-baseline
+              print(name, len(used), 'additional dependencies', extra)
+              if name == 'rejects_all':
+                  assert len(extra) == 1 and all('witnesses' in x and 'native_decide' in x for x in extra), extra
+              else:
+                  assert not extra, extra
+          PY
+      - name: Acyclic collection identity witnesses
+        if: always()
+        shell: bash
+        run: |
+          set -eo pipefail
+          lake -d suite env lean -R Research -DautoImplicit=false -o Research/LinkRepair.olean Research/LinkRepair.lean
+          lake -d suite env bash -c 'LEAN_PATH="$LEAN_PATH:$PWD/Research" lean -DautoImplicit=false Research/Bridges/Collections.lean' | tee collections.log
+          grep -F 'CollectionTest.lower_bound' collections.log
+          if grep -E 'sorryAx|declaration uses .sorry.' collections.log; then exit 1; fi
