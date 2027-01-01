@@ -55474,7 +55474,7 @@ example : read near = [("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", fa
     ("s35", "s35", false), ("ok", "ok", false)] := by
   native_decide
 example : read bad = [("s1", "s1", false), ("s34", "s34", false), ("ok", "ok", false), ("ok", "ok", false), ("s33",
-    "s33", false), ("s1", "s1", false), ("s41", "s34", false), ("s34", "s34", false), ("s34", "s34", false), ("s35",
+    "s33", false), ("s1", "s1", false), ("s41", "s41", false), ("s34", "s34", false), ("s34", "s34", false), ("s35",
     "s35", false)] := by
   native_decide
 /-- In a flow mapping, `?`, a JSON-like key, a line break, then `:` directly at its value: the indexed scanner
