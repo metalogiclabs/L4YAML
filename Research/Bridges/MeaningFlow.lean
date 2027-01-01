@@ -19,10 +19,19 @@ open L4YAML.Proofs.Serialization.TokenEvents
 namespace MeaningFlow
 
 @[expose] public section
-inductive Mark (ts : Toks) : Nat → Nat → Option String → Prop where
-  | props_none {i} : isProp (tok ts i) = false → Mark ts i i none
+abbrev Handles := Array (String × String)
+def tagAt (hs : Handles) (h s : String) : Option String :=
+  some (storedNodeTag hs h (resolveTag hs h s))
+inductive Mark (ts : Toks) (hs : Handles) : Nat → Nat → NodeProperties → Prop where
+  | props_none {i} : isProp (tok ts i) = false → Mark ts hs i i {}
   | props_anchor {i n} : tok ts i = some (.anchor n) → isProp (tok ts (i+1)) = false →
-      Mark ts i (i+1) (some n)
+      Mark ts hs i (i+1) {anchor := some n}
+  | props_tag {i h s} : tok ts i = some (.tag h s) → isProp (tok ts (i+1)) = false →
+      Mark ts hs i (i+1) {tag := tagAt hs h s}
+  | props_anchorTag {i n h s} : tok ts i = some (.anchor n) → tok ts (i+1) = some (.tag h s) →
+      Mark ts hs i (i+2) {anchor := some n, tag := tagAt hs h s}
+  | props_tagAnchor {i h s n} : tok ts i = some (.tag h s) → tok ts (i+1) = some (.anchor n) →
+      Mark ts hs i (i+2) {anchor := some n, tag := tagAt hs h s}
 
 abbrev Nodes := Array YamlValue
 structure Attr where
@@ -31,153 +40,171 @@ structure Attr where
   items : Nodes → Nodes := id
   pairs : Array (YamlValue × YamlValue) → Array (YamlValue × YamlValue) := id
 
-def decorate (v : YamlValue) (a : Option String) : YamlValue :=
+def decorate (v : YamlValue) (a : NodeProperties) : YamlValue :=
   match v with
-  | .sequence s xs none none => .sequence s xs none a
-  | .mapping s xs none none => .mapping s xs none a
+  | .sequence s xs none none => .sequence s xs a.tag a.anchor
+  | .mapping s xs none none => .mapping s xs a.tag a.anchor
   | _ => v
 
-inductive Yields (ts : Toks) : Sym → Nat → Nat → Attr → Prop where
+inductive Yields (ts : Toks) (H : Handles) : Sym → Nat → Nat → Attr → Prop where
   | node_alias {i n} : tok ts i = some (.alias n) →
-      Yields ts .node i (i+1) {val := fun _ => .alias n}
+      Yields ts H .node i (i+1) {val := fun _ => .alias n}
   | node {i m j a c} :
-      Mark ts i m a → PropsLineOk ts i m →
+      Mark ts H i m a → PropsLineOk ts i m →
       TG ts (.content (isSeqEntryAt ts i)) m j →
-      Yields ts (.content (isSeqEntryAt ts i)) m j c →
-      Yields ts .node i j {val := fun _ => decorate (c.val {anchor := a}) a}
+      Yields ts H (.content (isSeqEntryAt ts i)) m j c →
+      Yields ts H .node i j {val := fun _ => decorate (c.val a) a}
   | content_scalar {se i c s} : tok ts i = some (.scalar c s) →
-      Yields ts (.content se) i (i+1)
+      Yields ts H (.content se) i (i+1)
         {val := fun p => .scalar {content := c, style := s, tag := p.tag, anchor := p.anchor}}
-  | content_flowSeq {se i j c} : TG ts .flowSeq i j → Yields ts .flowSeq i j c →
-      Yields ts (.content se) i j {val := fun _ => c.val {}}
+  | content_flowSeq {se i j c} : TG ts .flowSeq i j → Yields ts H .flowSeq i j c →
+      Yields ts H (.content se) i j {val := fun _ => c.val {}}
   | flowSeq {i k a} :
       tok ts i = some .flowSequenceStart → TG ts (.flowSeqItems true) (i+1) k →
-      tok ts k = some .flowSequenceEnd → Yields ts (.flowSeqItems true) (i+1) k a →
-      Yields ts .flowSeq i (k+1) {val := fun _ => .sequence .flow (a.items #[])}
+      tok ts k = some .flowSequenceEnd → Yields ts H (.flowSeqItems true) (i+1) k a →
+      Yields ts H .flowSeq i (k+1) {val := fun _ => .sequence .flow (a.items #[])}
   | flowSeqItems_end {first i} :
-      tok ts i = some .flowSequenceEnd → Yields ts (.flowSeqItems first) i i {}
+      tok ts i = some .flowSequenceEnd → Yields ts H (.flowSeqItems first) i i {}
   | flowSeqItems_trailing {i} :
       tok ts i = some .flowEntry → tok ts (i+1) = some .flowSequenceEnd →
-      Yields ts (.flowSeqItems false) i (i+1) {}
+      Yields ts H (.flowSeqItems false) i (i+1) {}
   | flowSeqItems_node {first i q m j a b} :
       tok ts i ≠ some .flowSequenceEnd → FlowSep ts first i q →
       tok ts q ≠ some .key → tok ts q ≠ some .flowSequenceEnd →
       TG ts .node q m → TG ts (.flowSeqItems false) m j →
-      Yields ts .node q m a → Yields ts (.flowSeqItems false) m j b →
-      Yields ts (.flowSeqItems first) i j {items := fun xs => b.items (xs.push (a.val {}))}
+      Yields ts H .node q m a → Yields ts H (.flowSeqItems false) m j b →
+      Yields ts H (.flowSeqItems first) i j {items := fun xs => b.items (xs.push (a.val {}))}
   | content_empty {se i} : emptyFollower (tok ts i) = true →
-      Yields ts (.content se) i i
+      Yields ts H (.content se) i i
         {val := fun p => .scalar {content := "", style := .plain, tag := p.tag, anchor := p.anchor}}
-  | content_flowMap {se i j c} : TG ts .flowMap i j → Yields ts .flowMap i j c →
-      Yields ts (.content se) i j {val := fun _ => c.val {}}
+  | content_flowMap {se i j c} : TG ts .flowMap i j → Yields ts H .flowMap i j c →
+      Yields ts H (.content se) i j {val := fun _ => c.val {}}
   | flowMap {i k a} :
       tok ts i = some .flowMappingStart → TG ts (.flowMapEntries true) (i+1) k →
-      tok ts k = some .flowMappingEnd → Yields ts (.flowMapEntries true) (i+1) k a →
-      Yields ts .flowMap i (k+1) {val := fun _ => .mapping .flow (a.pairs #[])}
+      tok ts k = some .flowMappingEnd → Yields ts H (.flowMapEntries true) (i+1) k a →
+      Yields ts H .flowMap i (k+1) {val := fun _ => .mapping .flow (a.pairs #[])}
   | flowMapEntries_end {first i} :
-      tok ts i = some .flowMappingEnd → Yields ts (.flowMapEntries first) i i {}
+      tok ts i = some .flowMappingEnd → Yields ts H (.flowMapEntries first) i i {}
   | flowMapEntries_trailing {i} :
       tok ts i = some .flowEntry → tok ts (i+1) = some .flowMappingEnd →
-      Yields ts (.flowMapEntries false) i (i+1) {}
+      Yields ts H (.flowMapEntries false) i (i+1) {}
   | flowMapEntries_explicit {first i q r m j} {a b c : Attr} :
       tok ts i ≠ some .flowMappingEnd → FlowSep ts first i q → tok ts q = some .key →
       TG ts .node (q+1) r → TG ts .flowMapValue r m → TG ts (.flowMapEntries false) m j →
       (r = q+1 → a.val {} = emptyNode) →
-      Yields ts .node (q+1) r a → Yields ts .flowMapValue r m b →
-      Yields ts (.flowMapEntries false) m j c →
-      Yields ts (.flowMapEntries first) i j {pairs := fun xs => c.pairs (xs.push (a.val {},b.val {}))}
+      Yields ts H .node (q+1) r a → Yields ts H .flowMapValue r m b →
+      Yields ts H (.flowMapEntries false) m j c →
+      Yields ts H (.flowMapEntries first) i j {pairs := fun xs => c.pairs (xs.push (a.val {},b.val {}))}
   | flowMapEntries_implicit {first i q r m j} {a b c : Attr} :
       tok ts i ≠ some .flowMappingEnd → FlowSep ts first i q →
       tok ts q ≠ some .key → tok ts q ≠ some .flowMappingEnd →
       TG ts .node q r → TG ts .flowMapValue r m → TG ts (.flowMapEntries false) m j →
-      Yields ts .node q r a → Yields ts .flowMapValue r m b →
-      Yields ts (.flowMapEntries false) m j c →
-      Yields ts (.flowMapEntries first) i j {pairs := fun xs => c.pairs (xs.push (a.val {},b.val {}))}
+      Yields ts H .node q r a → Yields ts H .flowMapValue r m b →
+      Yields ts H (.flowMapEntries false) m j c →
+      Yields ts H (.flowMapEntries first) i j {pairs := fun xs => c.pairs (xs.push (a.val {},b.val {}))}
   | flowMapValue_value {r r' j} {a : Attr} :
       (tok ts r = some .key ∧ r' = r + 1) ∨ (tok ts r ≠ some .key ∧ r' = r) →
       tok ts r' = some .value → TG ts .node (r'+1) j →
-      (j = r'+1 → a.val {} = emptyNode) → Yields ts .node (r'+1) j a →
-      Yields ts .flowMapValue r j a
+      (j = r'+1 → a.val {} = emptyNode) → Yields ts H .node (r'+1) j a →
+      Yields ts H .flowMapValue r j a
   | flowMapValue_none {r r'} :
       (tok ts r = some .key ∧ r' = r+1) ∨ (tok ts r ≠ some .key ∧ r' = r) →
-      tok ts r' ≠ some .value → Yields ts .flowMapValue r r' {}
+      tok ts r' ≠ some .value → Yields ts H .flowMapValue r r' {}
   | flowSeqItems_pair {first i q m j a b} :
       tok ts i ≠ some .flowSequenceEnd → FlowSep ts first i q → tok ts q = some .key →
       TG ts .singlePair q m → TG ts (.flowSeqItems false) m j →
-      Yields ts .singlePair q m a → Yields ts (.flowSeqItems false) m j b →
-      Yields ts (.flowSeqItems first) i j {items := fun xs => b.items (xs.push (a.val {}))}
+      Yields ts H .singlePair q m a → Yields ts H (.flowSeqItems false) m j b →
+      Yields ts H (.flowSeqItems first) i j {items := fun xs => b.items (xs.push (a.val {}))}
   | singlePair_value {i r j} {a b : Attr} :
       tok ts i = some .key → TG ts .node (i+1) r → tok ts r = some .value →
       TG ts .node (r+1) j → (r = i+1 → a.val {} = emptyNode) →
       (j = r+1 → b.val {} = emptyNode) →
-      Yields ts .node (i+1) r a → Yields ts .node (r+1) j b →
-      Yields ts .singlePair i j {val := fun _ => .mapping .flow #[(a.val {}, b.val {})]}
+      Yields ts H .node (i+1) r a → Yields ts H .node (r+1) j b →
+      Yields ts H .singlePair i j {val := fun _ => .mapping .flow #[(a.val {}, b.val {})]}
   | singlePair_noValue {i r} {a : Attr} :
       tok ts i = some .key → TG ts .node (i+1) r → tok ts r ≠ some .value →
-      (r = i+1 → a.val {} = emptyNode) → Yields ts .node (i+1) r a →
-      Yields ts .singlePair i r {val := fun _ => .mapping .flow #[(a.val {}, emptyNode)]}
+      (r = i+1 → a.val {} = emptyNode) → Yields ts H .node (i+1) r a →
+      Yields ts H .singlePair i r {val := fun _ => .mapping .flow #[(a.val {}, emptyNode)]}
   | content_seqEntryEmpty {i} : tok ts i = some .blockEntry →
-      Yields ts (.content true) i i
+      Yields ts H (.content true) i i
         {val := fun p => .scalar {content := "", style := .plain, tag := p.tag, anchor := p.anchor}}
   | content_implicitSeq {i j a} : tok ts i = some .blockEntry → TG ts .seqEntries i j →
-      Yields ts .seqEntries i j a →
-      Yields ts (.content false) i j {val := fun _ => .sequence .block (a.items #[])}
-  | content_blockSeq {se i j c} : TG ts .blockSeq i j → Yields ts .blockSeq i j c →
-      Yields ts (.content se) i j {val := fun _ => c.val {}}
+      Yields ts H .seqEntries i j a →
+      Yields ts H (.content false) i j {val := fun _ => .sequence .block (a.items #[])}
+  | content_blockSeq {se i j c} : TG ts .blockSeq i j → Yields ts H .blockSeq i j c →
+      Yields ts H (.content se) i j {val := fun _ => c.val {}}
   | blockSeq {i k a} :
       tok ts i = some .blockSequenceStart → TG ts .seqEntries (i+1) k →
-      tok ts k = some .blockEnd → Yields ts .seqEntries (i+1) k a →
-      Yields ts .blockSeq i (k+1) {val := fun _ => .sequence .block (a.items #[])}
-  | seqEntries_nil {i} : tok ts i ≠ some .blockEntry → Yields ts .seqEntries i i {}
+      tok ts k = some .blockEnd → Yields ts H .seqEntries (i+1) k a →
+      Yields ts H .blockSeq i (k+1) {val := fun _ => .sequence .block (a.items #[])}
+  | seqEntries_nil {i} : tok ts i ≠ some .blockEntry → Yields ts H .seqEntries i i {}
   | seqEntries_cons {i m j} {a b : Attr} :
       tok ts i = some .blockEntry → TG ts .node (i+1) m → TG ts .seqEntries m j →
-      (m = i+1 → a.val {} = emptyNode) → Yields ts .node (i+1) m a → Yields ts .seqEntries m j b →
-      Yields ts .seqEntries i j {items := fun xs => b.items (xs.push (a.val {}))}
-  | content_blockMap {se i j c} : TG ts .blockMap i j → Yields ts .blockMap i j c →
-      Yields ts (.content se) i j {val := fun _ => c.val {}}
+      (m = i+1 → a.val {} = emptyNode) → Yields ts H .node (i+1) m a → Yields ts H .seqEntries m j b →
+      Yields ts H .seqEntries i j {items := fun xs => b.items (xs.push (a.val {}))}
+  | content_blockMap {se i j c} : TG ts .blockMap i j → Yields ts H .blockMap i j c →
+      Yields ts H (.content se) i j {val := fun _ => c.val {}}
   | blockMap {i k a} :
       tok ts i = some .blockMappingStart → TG ts .mapEntries (i+1) k →
-      tok ts k = some .blockEnd → Yields ts .mapEntries (i+1) k a →
-      Yields ts .blockMap i (k+1) {val := fun _ => .mapping .block (a.pairs #[])}
+      tok ts k = some .blockEnd → Yields ts H .mapEntries (i+1) k a →
+      Yields ts H .blockMap i (k+1) {val := fun _ => .mapping .block (a.pairs #[])}
   | mapEntries_nil {i} :
-      tok ts i ≠ some .key → tok ts i ≠ some .value → Yields ts .mapEntries i i {}
+      tok ts i ≠ some .key → tok ts i ≠ some .value → Yields ts H .mapEntries i i {}
   | mapEntries_key {i m j a b} :
       tok ts i = some .key → TG ts .keyEntry i m → TG ts .mapEntries m j →
-      Yields ts .keyEntry i m a → Yields ts .mapEntries m j b →
-      Yields ts .mapEntries i j {pairs := fun xs => b.pairs (xs.push (a.key,a.val {}))}
+      Yields ts H .keyEntry i m a → Yields ts H .mapEntries m j b →
+      Yields ts H .mapEntries i j {pairs := fun xs => b.pairs (xs.push (a.key,a.val {}))}
   | mapEntries_value {i m j} {a b : Attr} :
       tok ts i = some .value → TG ts .node (i+1) m → TG ts .mapEntries m j →
       (m = i+1 → a.val {} = emptyNode) →
-      Yields ts .node (i+1) m a → Yields ts .mapEntries m j b →
-      Yields ts .mapEntries i j {pairs := fun xs => b.pairs (xs.push (emptyNode,a.val {}))}
+      Yields ts H .node (i+1) m a → Yields ts H .mapEntries m j b →
+      Yields ts H .mapEntries i j {pairs := fun xs => b.pairs (xs.push (emptyNode,a.val {}))}
   | keyEntry {i m j} {a b : Attr} :
       tok ts i = some .key → TG ts .node (i+1) m →
       TG ts (.entryValue (keyHasContentAt ts (i+1)) (lineAt ts i) (colAt ts i)) m j →
-      (m = i+1 → a.val {} = emptyNode) → Yields ts .node (i+1) m a →
-      Yields ts (.entryValue (keyHasContentAt ts (i+1)) (lineAt ts i) (colAt ts i)) m j b →
-      Yields ts .keyEntry i j {key := a.val {}, val := b.val}
+      (m = i+1 → a.val {} = emptyNode) → Yields ts H .node (i+1) m a →
+      Yields ts H (.entryValue (keyHasContentAt ts (i+1)) (lineAt ts i) (colAt ts i)) m j b →
+      Yields ts H .keyEntry i j {key := a.val {}, val := b.val}
   | entryValue_value {khc kl kc m j} {a : Attr} :
       tok ts m = some .value → ValuePropsOk ts m kc → KeyLineOk ts (m+1) khc kl →
-      TG ts .node (m+1) j → (j = m+1 → a.val {} = emptyNode) → Yields ts .node (m+1) j a →
-      Yields ts (.entryValue khc kl kc) m j a
+      TG ts .node (m+1) j → (j = m+1 → a.val {} = emptyNode) → Yields ts H .node (m+1) j a →
+      Yields ts H (.entryValue khc kl kc) m j a
   | entryValue_retro {khc kl kc m j} {a : Attr} :
       tok ts m = some .key → tok ts (m+1) = some .value →
-      TG ts .node (m+2) j → (j = m+2 → a.val {} = emptyNode) → Yields ts .node (m+2) j a →
-      Yields ts (.entryValue khc kl kc) m j a
+      TG ts .node (m+2) j → (j = m+2 → a.val {} = emptyNode) → Yields ts H .node (m+2) j a →
+      Yields ts H (.entryValue khc kl kc) m j a
   | entryValue_none {khc kl kc m} :
       tok ts m ≠ some .value → ¬ (tok ts m = some .key ∧ tok ts (m+1) = some .value) →
-      Yields ts (.entryValue khc kl kc) m m {}
+      Yields ts H (.entryValue khc kl kc) m m {}
 end
+structure Context (ts : Toks) (H : Handles) (ps : ParseState) (i : Nat) : Prop extends Inv ts ps i where
+  ctx : ps.tagHandles = H
+
+lemma Context.same {ts H ps i} (h : Context ts H ps i) {ps' : ParseState} (ht : ps'.tokens = ps.tokens)
+    (hp : ps'.pos = ps.pos) (ha : ps'.declaredAnchors = ps.declaredAnchors)
+    (hg : ps'.tagHandles = ps.tagHandles) : Context ts H ps' i :=
+  ⟨h.toInv.same ht hp ha hg, hg.trans h.ctx⟩
+
+lemma Context.step {ts H ps i} (h : Context ts H ps i) {t : YamlToken}
+    (ht : tok ts i = some t) (hc : contentTok t = true) : Context ts H ps.advance (i+1) :=
+  ⟨h.toInv.step ht hc, h.ctx⟩
+
+lemma Context.finalize {ts H ps i} (h : Context ts H ps i) (v : YamlValue)
+    (p : NodeProperties) (pos : YamlPos) :
+    Context ts H (applyNodeFinalization v ps p pos).2 i :=
+  ⟨h.toInv.finalize v p pos, (applyNodeFinalization_tagHandles ..).trans h.ctx⟩
+
 lemma properties {ts : Toks} {ps : ParseState} {i j : Nat} (hS : PerTokenOk ts)
-    {a : Option String} (hp : Mark ts i j a) (hinv : Inv ts ps i) :
-    ∃ ps', parseNodeProperties ps = .ok ({anchor := a}, ps') ∧ Inv ts ps' j := by
+    {H : Handles} {a : NodeProperties} (hp : Mark ts H i j a) (hsync : Context ts H ps i) :
+    ∃ ps', parseNodeProperties ps = .ok (a,ps') ∧ Context ts H ps' j := by
+  obtain ⟨hinv,rfl⟩ := hsync
   have hp2 : ps.advance.pos = i + 1 := by simp [ParseState.advance, hinv.pos]
   have hp3 : ps.advance.advance.pos = i + 2 := by simp [ParseState.advance, hinv.pos]
   have hpk2 : ps.advance.peek? = tok ts (i + 1) := by
     rw [peek_tok (ps := ps.advance) hinv.tokens, hp2]
   cases hp with
   | props_none hn =>
-    refine ⟨ps, parseNodeProperties_skip ps ?_, hinv⟩
+    refine ⟨ps, parseNodeProperties_skip ps ?_, hinv, rfl⟩
     rw [hinv.peek]
     cases ho : tok ts i with
     | none => trivial
@@ -195,59 +222,128 @@ lemma properties {ts : Toks} {ps : ParseState} {i j : Nat} (hS : PerTokenOk ts)
     cases ho : tok ts (i + 1) with
     | none =>
       simp only []
-      refine ⟨_, rfl, ?_⟩
+      refine ⟨_, rfl, ?_, rfl⟩
       exact hinv.declare n hinv.tokens (by simp [hp2]) (tok_some_lt hn) rfl rfl (envAt_succ_anchor hn)
     | some t =>
       cases t <;> simp [isProp, ho] at hnext <;> simp only [] <;>
-        exact ⟨_, rfl, hinv.declare n hinv.tokens (by simp [hp2]) (tok_some_lt hn) rfl rfl (envAt_succ_anchor hn)⟩
+        exact ⟨_, rfl, hinv.declare n hinv.tokens (by simp [hp2]) (tok_some_lt hn) rfl rfl (envAt_succ_anchor hn), rfl⟩
+  | props_tag hn hnext =>
+    rename_i hd sfx
+    have hg := tag_guard (tag_ok hS hn) hinv.tags
+    unfold parseNodeProperties
+    dsimp only []
+    simp only [Std.Legacy.Range.forIn_eq_forIn_range',
+               Std.Legacy.Range.size, Nat.sub_zero, Nat.add_sub_cancel, Nat.div_one,
+               show List.range' 0 2 1 = [0, 1] from by decide,
+               List.forIn_cons, List.forIn_nil, bind, Except.bind, pure, Except.pure]
+    rw [hinv.peek, hn]
+    have hinv' : Inv ts ps.advance (i + 1) :=
+      hinv.advance (tok_some_lt hn) (envAt_succ_content (by simp [hn, isDirective])
+        (by simp [hn]) (by simp [hn]) (by simp [hn, isAnchor]))
+    by_cases hc : (hd != "" && hd != "!" && hd != "!!") = true
+    · simp only [hc, hg hc, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hpk2]
+      cases ho : tok ts (i + 1) with
+      | none => simp only []; exact ⟨_, rfl, hinv', rfl⟩
+      | some t =>
+        cases t <;> simp [isProp, ho] at hnext <;> simp only [] <;> exact ⟨_, rfl, hinv', rfl⟩
+    · simp only [hc, Bool.false_eq_true, ↓reduceIte, hpk2]
+      cases ho : tok ts (i + 1) with
+      | none => simp only []; exact ⟨_, rfl, hinv', rfl⟩
+      | some t =>
+        cases t <;> simp [isProp, ho] at hnext <;> simp only [] <;> exact ⟨_, rfl, hinv', rfl⟩
+  | props_anchorTag hn ht =>
+    rename_i n hd sfx
+    have hall : TagHandleAllowed (envAt ts i) hd := by
+      have := tag_ok hS ht
+      rwa [envAt_succ_anchor hn] at this
+    have hg := tag_guard hall hinv.tags
+    have hinv2 : Inv ts (ps.advance.advance.declareAnchor n) (i + 2) :=
+      hinv.declare n hinv.tokens (by simp [hp3]) (tok_some_lt ht) rfl rfl
+        (by rw [envAt_succ_content (p := i + 1) (by simp [ht, isDirective]) (by simp [ht])
+              (by simp [ht]) (by simp [ht, isAnchor]), envAt_succ_anchor hn])
+    unfold parseNodeProperties
+    dsimp only []
+    simp only [Std.Legacy.Range.forIn_eq_forIn_range',
+               Std.Legacy.Range.size, Nat.sub_zero, Nat.add_sub_cancel, Nat.div_one,
+               show List.range' 0 2 1 = [0, 1] from by decide,
+               List.forIn_cons, List.forIn_nil, bind, Except.bind, pure, Except.pure]
+    rw [hinv.peek, hn]
+    simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte, hpk2, ht]
+    by_cases hc : (hd != "" && hd != "!" && hd != "!!") = true
+    · simp only [hc, show ps.advance.tagHandles = ps.tagHandles from rfl, hg hc, Bool.not_true,
+        Bool.false_eq_true, ↓reduceIte]
+      exact ⟨_, rfl, hinv2, rfl⟩
+    · simp only [hc, Bool.false_eq_true, ↓reduceIte]
+      exact ⟨_, rfl, hinv2, rfl⟩
+  | props_tagAnchor ht hn =>
+    rename_i hd sfx n
+    have hg := tag_guard (tag_ok hS ht) hinv.tags
+    have he1 : envAt ts (i + 1) = envAt ts i :=
+      envAt_succ_content (by simp [ht, isDirective]) (by simp [ht]) (by simp [ht]) (by simp [ht, isAnchor])
+    have hinv2 : Inv ts (ps.advance.advance.declareAnchor n) (i + 2) :=
+      hinv.declare n hinv.tokens (by simp [hp3]) (tok_some_lt hn) rfl rfl
+        (by rw [envAt_succ_anchor hn, he1])
+    unfold parseNodeProperties
+    dsimp only []
+    simp only [Std.Legacy.Range.forIn_eq_forIn_range',
+               Std.Legacy.Range.size, Nat.sub_zero, Nat.add_sub_cancel, Nat.div_one,
+               show List.range' 0 2 1 = [0, 1] from by decide,
+               List.forIn_cons, List.forIn_nil, bind, Except.bind, pure, Except.pure]
+    rw [hinv.peek, ht]
+    by_cases hc : (hd != "" && hd != "!" && hd != "!!") = true
+    · simp only [hc, hg hc, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hpk2, hn,
+        Option.isSome_none]
+      exact ⟨_, rfl, hinv2, rfl⟩
+    · simp only [hc, Bool.false_eq_true, ↓reduceIte, hpk2, hn, Option.isSome_none]
+      exact ⟨_, rfl, hinv2, rfl⟩
 
-def Correct (ts : Toks) (a : Attr) : Sym → Nat → Nat → Prop
-  | .node, i, j => ∀ ps fuel, Inv ts ps i → fuelReq .node (j-i) ≤ fuel →
-      ∃ q, parseNode ps fuel = .ok (a.val {},q) ∧ Inv ts q j
-  | .content se, i, j => ∀ ps fuel props, Inv ts ps i → fuelReq (.content se) (j-i) ≤ fuel →
-      ∃ q, parseNodeContent ps fuel props se = .ok (a.val props,q) ∧ Inv ts q j
-  | .flowSeq, i, j => ∀ ps fuel, Inv ts ps i → fuelReq .flowSeq (j-i) ≤ fuel →
-      ∃ q, parseFlowSequence ps fuel = .ok (a.val {},q) ∧ Inv ts q j
-  | .flowSeqItems first, i, j => ∀ ps fuel items, Inv ts ps i →
+def Correct (ts : Toks) (H : Handles) (a : Attr) : Sym → Nat → Nat → Prop
+  | .node, i, j => ∀ ps fuel, Context ts H ps i → fuelReq .node (j-i) ≤ fuel →
+      ∃ q, parseNode ps fuel = .ok (a.val {},q) ∧ Context ts H q j
+  | .content se, i, j => ∀ ps fuel props, Context ts H ps i → fuelReq (.content se) (j-i) ≤ fuel →
+      ∃ q, parseNodeContent ps fuel props se = .ok (a.val props,q) ∧ Context ts H q j
+  | .flowSeq, i, j => ∀ ps fuel, Context ts H ps i → fuelReq .flowSeq (j-i) ≤ fuel →
+      ∃ q, parseFlowSequence ps fuel = .ok (a.val {},q) ∧ Context ts H q j
+  | .flowSeqItems first, i, j => ∀ ps fuel items, Context ts H ps i →
       fuelReq (.flowSeqItems first) (j-i) ≤ fuel → (first = true ↔ items.size = 0) →
-      ∃ q, parseFlowSequenceLoop ps fuel items = .ok (a.items items,q) ∧ Inv ts q j
-  | .flowMap, i, j => ∀ ps fuel, Inv ts ps i → fuelReq .flowMap (j-i) ≤ fuel →
-      ∃ q, parseFlowMapping ps fuel = .ok (a.val {},q) ∧ Inv ts q j
-  | .flowMapEntries first, i, j => ∀ ps fuel pairs, Inv ts ps i →
+      ∃ q, parseFlowSequenceLoop ps fuel items = .ok (a.items items,q) ∧ Context ts H q j
+  | .flowMap, i, j => ∀ ps fuel, Context ts H ps i → fuelReq .flowMap (j-i) ≤ fuel →
+      ∃ q, parseFlowMapping ps fuel = .ok (a.val {},q) ∧ Context ts H q j
+  | .flowMapEntries first, i, j => ∀ ps fuel pairs, Context ts H ps i →
       fuelReq (.flowMapEntries first) (j-i) ≤ fuel → (first = true ↔ pairs.size = 0) →
-      ∃ q, parseFlowMappingLoop ps fuel pairs = .ok (a.pairs pairs,q) ∧ Inv ts q j
-  | .flowMapValue, i, j => ∀ ps fuel path kc, Inv ts ps i → fuelReq .flowMapValue (j-i) ≤ fuel →
-      ∃ q, parseFlowMappingValue ps fuel path kc = .ok (a.val {},q) ∧ Inv ts q j
-  | .singlePair, i, j => ∀ ps fuel, Inv ts ps i → fuelReq .singlePair (j-i) ≤ fuel →
-      ∃ q, parseSinglePairMapping ps fuel = .ok (a.val {},q) ∧ Inv ts q j
-  | .blockSeq, i, j => ∀ ps fuel, Inv ts ps i → fuelReq .blockSeq (j-i) ≤ fuel →
-      ∃ q, parseBlockSequence ps fuel = .ok (a.val {},q) ∧ Inv ts q j
-  | .seqEntries, i, j => ∀ ps fuel items, Inv ts ps i → fuelReq .seqEntries (j-i) ≤ fuel →
-      (∃ q, parseBlockSequenceLoop ps fuel items = .ok (a.items items,q) ∧ Inv ts q j) ∧
-      (∃ q, parseImplicitBlockSequenceLoop ps fuel items = .ok (a.items items,q) ∧ Inv ts q j)
-  | .blockMap, i, j => ∀ ps fuel, Inv ts ps i → fuelReq .blockMap (j-i) ≤ fuel →
-      ∃ q, parseBlockMapping ps fuel = .ok (a.val {},q) ∧ Inv ts q j
-  | .mapEntries, i, j => ∀ ps fuel pairs, Inv ts ps i → fuelReq .mapEntries (j-i) ≤ fuel →
-      ∃ q, parseBlockMappingLoop ps fuel pairs = .ok (a.pairs pairs,q) ∧ Inv ts q j
-  | .keyEntry, i, j => ∀ ps fuel idx, Inv ts ps i → fuelReq .keyEntry (j-i) ≤ fuel →
-      ∃ q, handleBlockMappingKeyEntry ps fuel idx = .ok (a.key,a.val {},q) ∧ Inv ts q j
-  | .entryValue khc kl kc, i, j => ∀ ps fuel, Inv ts ps i →
+      ∃ q, parseFlowMappingLoop ps fuel pairs = .ok (a.pairs pairs,q) ∧ Context ts H q j
+  | .flowMapValue, i, j => ∀ ps fuel path kc, Context ts H ps i → fuelReq .flowMapValue (j-i) ≤ fuel →
+      ∃ q, parseFlowMappingValue ps fuel path kc = .ok (a.val {},q) ∧ Context ts H q j
+  | .singlePair, i, j => ∀ ps fuel, Context ts H ps i → fuelReq .singlePair (j-i) ≤ fuel →
+      ∃ q, parseSinglePairMapping ps fuel = .ok (a.val {},q) ∧ Context ts H q j
+  | .blockSeq, i, j => ∀ ps fuel, Context ts H ps i → fuelReq .blockSeq (j-i) ≤ fuel →
+      ∃ q, parseBlockSequence ps fuel = .ok (a.val {},q) ∧ Context ts H q j
+  | .seqEntries, i, j => ∀ ps fuel items, Context ts H ps i → fuelReq .seqEntries (j-i) ≤ fuel →
+      (∃ q, parseBlockSequenceLoop ps fuel items = .ok (a.items items,q) ∧ Context ts H q j) ∧
+      (∃ q, parseImplicitBlockSequenceLoop ps fuel items = .ok (a.items items,q) ∧ Context ts H q j)
+  | .blockMap, i, j => ∀ ps fuel, Context ts H ps i → fuelReq .blockMap (j-i) ≤ fuel →
+      ∃ q, parseBlockMapping ps fuel = .ok (a.val {},q) ∧ Context ts H q j
+  | .mapEntries, i, j => ∀ ps fuel pairs, Context ts H ps i → fuelReq .mapEntries (j-i) ≤ fuel →
+      ∃ q, parseBlockMappingLoop ps fuel pairs = .ok (a.pairs pairs,q) ∧ Context ts H q j
+  | .keyEntry, i, j => ∀ ps fuel idx, Context ts H ps i → fuelReq .keyEntry (j-i) ≤ fuel →
+      ∃ q, handleBlockMappingKeyEntry ps fuel idx = .ok (a.key,a.val {},q) ∧ Context ts H q j
+  | .entryValue khc kl kc, i, j => ∀ ps fuel, Context ts H ps i →
       fuelReq (.entryValue khc kl kc) (j-i) ≤ fuel →
-      ∃ q, parseBlockMappingEntryValue ps fuel khc kl kc = .ok (a.val {},q) ∧ Inv ts q j
+      ∃ q, parseBlockMappingEntryValue ps fuel khc kl kc = .ok (a.val {},q) ∧ Context ts H q j
   | _,_,_ => False
 
-lemma mark_le {ts i j a} (h : Mark ts i j a) : i ≤ j := by cases h <;> omega
+lemma mark_le {ts H i j a} (h : Mark ts H i j a) : i ≤ j := by cases h <;> omega
 
-lemma decor (v : YamlValue) (a : Option String) :
-    applyNodeProps v {anchor := a} = decorate v a := by
+lemma decor (v : YamlValue) (a : NodeProperties) :
+    applyNodeProps v a = decorate v a := by
   cases v with
   | sequence _ _ t n => cases t <;> cases n <;> rfl
   | mapping _ _ t n => cases t <;> cases n <;> rfl
   | _ => rfl
 
 set_option maxHeartbeats 6500000 in
-lemma sound {ts : Toks} (hS : PerTokenOk ts) {s : Sym} {i j : Nat} {a : Attr}
-    (h : Yields ts s i j a) : Correct ts a s i j := by
+lemma sound {ts : Toks} {H : Handles} (hS : PerTokenOk ts) {s : Sym} {i j : Nat} {a : Attr}
+    (h : Yields ts H s i j a) : Correct ts H a s i j := by
   induction h with
   | node_alias ha =>
     intro ps fuel hinv hf
@@ -267,6 +363,7 @@ lemma sound {ts : Toks} (hS : PerTokenOk ts) {s : Sym} {i j : Nat} {a : Attr}
     intro ps fuel hinv hf
     obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by simp [fuelReq] at hf; omega⟩
     obtain ⟨ps1, hprops, hinv1⟩ := properties hS hp hinv
+    have hdup : a.hadDuplicateAnchor = false := by cases hp <;> rfl
     have hle := mark_le hp
     have hle2 := tg_le hc
     unfold parseNode
@@ -278,15 +375,18 @@ lemma sound {ts : Toks} (hS : PerTokenOk ts) {s : Sym} {i j : Nat} {a : Attr}
       cases hp with
       | props_none _ => exact content_not_alias hc ha
       | props_anchor h' _ => simp [ha] at h'
+      | props_tag h' _ => simp [ha] at h'
+      | props_anchorTag h' _ => simp [ha] at h'
+      | props_tagAnchor h' _ => simp [ha] at h'
 
     · rw [hprops]
       simp only []
-      rw [hinv.pos, validate_ok hinv1 hl (props := {anchor := a}) rfl]
+      rw [hinv.pos, validate_ok hinv1.toInv hl (props := a) hdup]
       simp only []
-      obtain ⟨ps2, hcont, hinv2⟩ := ihc ps1 f {anchor := a} hinv1 (by simp [fuelReq] at hf ⊢; omega)
-      rw [← isSeqEntry_eq hinv] at hcont
+      obtain ⟨ps2, hcont, hinv2⟩ := ihc ps1 f a hinv1 (by simp [fuelReq] at hf ⊢; omega)
+      rw [← isSeqEntry_eq hinv.toInv] at hcont
       erw [hcont]
-      refine ⟨_, ?_, hinv2.finalize (c.val {anchor := a}) {anchor := a} (ps.peekPos?.getD {offset := 0, line := 0, col := 0})⟩
+      refine ⟨_, ?_, hinv2.finalize (c.val a) a (ps.peekPos?.getD {offset := 0, line := 0, col := 0})⟩
       simp only [applyNodeFinalization,decor]
   | content_scalar hs =>
     intro ps fuel props hinv _
@@ -431,18 +531,18 @@ lemma sound {ts : Toks} (hS : PerTokenOk ts) {s : Sym} {i j : Nat} {a : Attr}
     have hle := tg_le hn
     unfold parseFlowMappingValue
     simp only [bind, Except.bind]
-    have hinv0 : Inv ts ({ ps with currentPath := path.push (.key kc) } : ParseState) r0 :=
+    have hinv0 : Context ts H ({ ps with currentPath := path.push (.key kc) } : ParseState) r0 :=
       hinv.same rfl rfl rfl rfl
     -- after the optional `?`, we sit at r0'
     have step1 : ∃ (b : Bool) (ps1 : ParseState), ({ ps with currentPath := path.push (.key kc) }
-        : ParseState).tryConsume .key = (b, ps1) ∧ Inv ts ps1 r0' := by
+        : ParseState).tryConsume .key = (b, ps1) ∧ Context ts H ps1 r0' := by
       rcases hr' with ⟨hk, hq⟩ | ⟨hk, hq⟩
-      · subst hq; exact ⟨_, _, tryConsume_hit hinv0 hk rfl, hinv0.step hk rfl⟩
-      · subst hq; exact ⟨_, _, tryConsume_key_miss hinv0 hk, hinv0⟩
+      · subst hq; exact ⟨_, _, tryConsume_hit hinv0.toInv hk rfl, hinv0.step hk rfl⟩
+      · subst hq; exact ⟨_, _, tryConsume_key_miss hinv0.toInv hk, hinv0⟩
     obtain ⟨b, ps1, h1, hinv1⟩ := step1
     rw [h1]
     simp only []
-    rw [tryConsume_hit hinv1 hv rfl]
+    rw [tryConsume_hit hinv1.toInv hv rfl]
     simp only [↓reduceIte]
     have hinv2 := hinv1.step hv rfl
     rw [hinv2.peek]
@@ -461,17 +561,17 @@ lemma sound {ts : Toks} (hS : PerTokenOk ts) {s : Sym} {i j : Nat} {a : Attr}
     intro ps fuel path kc hinv _
     unfold parseFlowMappingValue
     simp only [bind, Except.bind]
-    have hinv0 : Inv ts ({ ps with currentPath := path.push (.key kc) } : ParseState) r0 :=
+    have hinv0 : Context ts H ({ ps with currentPath := path.push (.key kc) } : ParseState) r0 :=
       hinv.same rfl rfl rfl rfl
     have step1 : ∃ (b : Bool) (ps1 : ParseState), ({ ps with currentPath := path.push (.key kc) }
-        : ParseState).tryConsume .key = (b, ps1) ∧ Inv ts ps1 r0' := by
+        : ParseState).tryConsume .key = (b, ps1) ∧ Context ts H ps1 r0' := by
       rcases hr' with ⟨hk, hq⟩ | ⟨hk, hq⟩
-      · subst hq; exact ⟨_, _, tryConsume_hit hinv0 hk rfl, hinv0.step hk rfl⟩
-      · subst hq; exact ⟨_, _, tryConsume_key_miss hinv0 hk, hinv0⟩
+      · subst hq; exact ⟨_, _, tryConsume_hit hinv0.toInv hk rfl, hinv0.step hk rfl⟩
+      · subst hq; exact ⟨_, _, tryConsume_key_miss hinv0.toInv hk, hinv0⟩
     obtain ⟨b, ps1, h1, hinv1⟩ := step1
     rw [h1]
     simp only []
-    rw [tryConsume_value_miss hinv1 hnv]
+    rw [tryConsume_value_miss hinv1.toInv hnv]
     exact ⟨_, rfl, hinv1.same rfl rfl rfl rfl⟩
   | @flowMapEntries_explicit first i0 q0 r0 m0 j0 a b c hne hsep hk hn hv hr hz _ _ _ ihn ihv ihr =>
     intro ps fuel pairs hinv hf hfirst
@@ -632,9 +732,9 @@ lemma sound {ts : Toks} (hS : PerTokenOk ts) {s : Sym} {i j : Nat} {a : Attr}
          have hz' := hz hr
          subst hr
          simp only [bind, Except.bind,hz']
-         have hinv2' : Inv ts ({ ps.advance with currentPath := ps.advance.currentPath.push (.key (keyPathSegment emptyNode)) }
+         have hinv2' : Context ts H ({ ps.advance with currentPath := ps.advance.currentPath.push (.key (keyPathSegment emptyNode)) }
            : ParseState) _ := hinv1.same rfl rfl rfl rfl
-         rw [tryConsume_hit hinv2' hv rfl]
+         rw [tryConsume_hit hinv2'.toInv hv rfl]
          simp only [↓reduceIte]
          have hinv3 := hinv2'.step hv rfl
          rw [hinv3.peek]
@@ -653,9 +753,9 @@ lemma sound {ts : Toks} (hS : PerTokenOk ts) {s : Sym} {i j : Nat} {a : Attr}
          exact absurd (ho.symm.trans hv) nofun)
       | (obtain ⟨ps2, hnode, hinv2⟩ := ihn ps.advance f hinv1 (by simp [fuelReq] at hf ⊢; omega)
          simp only [bind, Except.bind, hnode]
-         have hinv2' : Inv ts ({ ps2 with currentPath := ps2.currentPath.push (.key (keyPathSegment (a.val {}))) }
+         have hinv2' : Context ts H ({ ps2 with currentPath := ps2.currentPath.push (.key (keyPathSegment (a.val {}))) }
            : ParseState) _ := hinv2.same rfl rfl rfl rfl
-         rw [tryConsume_hit hinv2' hv rfl]
+         rw [tryConsume_hit hinv2'.toInv hv rfl]
          simp only [↓reduceIte]
          have hinv3 := hinv2'.step hv rfl
          rw [hinv3.peek]
@@ -683,15 +783,15 @@ lemma sound {ts : Toks} (hS : PerTokenOk ts) {s : Sym} {i j : Nat} {a : Attr}
          have hz' := hz hr
          subst hr
          simp only [bind, Except.bind,hz']
-         have hinv2' : Inv ts ({ ps.advance with currentPath := ps.advance.currentPath.push (.key (keyPathSegment emptyNode)) }
+         have hinv2' : Context ts H ({ ps.advance with currentPath := ps.advance.currentPath.push (.key (keyPathSegment emptyNode)) }
            : ParseState) _ := hinv1.same rfl rfl rfl rfl
-         rw [tryConsume_value_miss hinv2' hnv]
+         rw [tryConsume_value_miss hinv2'.toInv hnv]
          exact ⟨_, rfl, hinv2'.same rfl rfl rfl rfl⟩)
       | (obtain ⟨ps2, hnode, hinv2⟩ := ihn ps.advance f hinv1 (by simp [fuelReq] at hf ⊢; omega)
          simp only [bind, Except.bind, hnode]
-         have hinv2' : Inv ts ({ ps2 with currentPath := ps2.currentPath.push (.key (keyPathSegment (a.val {}))) }
+         have hinv2' : Context ts H ({ ps2 with currentPath := ps2.currentPath.push (.key (keyPathSegment (a.val {}))) }
            : ParseState) _ := hinv2.same rfl rfl rfl rfl
-         rw [tryConsume_value_miss hinv2' hnv]
+         rw [tryConsume_value_miss hinv2'.toInv hnv]
          exact ⟨_, rfl, hinv2'.same rfl rfl rfl rfl⟩)
 
   | content_blockSeq hb _ ih =>
@@ -905,9 +1005,9 @@ lemma sound {ts : Toks} (hS : PerTokenOk ts) {s : Sym} {i j : Nat} {a : Attr}
     have hm := tok_some_lt hv
     have hinv1 := hinv.step hv rfl
     unfold parseBlockMappingEntryValue
-    rw [tryConsume_hit hinv hv rfl]
+    rw [tryConsume_hit hinv.toInv hv rfl]
     simp only [bind, Except.bind, pure, Except.pure, ↓reduceIte]
-    erw [valueProps_loop_ok hinv1 hvp hm]
+    erw [valueProps_loop_ok hinv1.toInv hvp hm]
     simp only []
     rw [hinv1.peek]
     split
@@ -932,11 +1032,11 @@ lemma sound {ts : Toks} (hS : PerTokenOk ts) {s : Sym} {i j : Nat} {a : Attr}
     have hinv1 := hinv.step hk rfl
     have hinv2 := hinv1.step hv rfl
     unfold parseBlockMappingEntryValue
-    rw [tryConsume_value_miss hinv (by simp [hk])]
+    rw [tryConsume_value_miss hinv.toInv (by simp [hk])]
     simp only [Bool.false_eq_true, ↓reduceIte]
     rw [hinv.peek, peekNext_tok hinv.tokens, hinv.pos, hk, hv]
     simp only []
-    rw [tryConsume_hit hinv hk rfl, tryConsume_hit hinv1 hv rfl]
+    rw [tryConsume_hit hinv.toInv hk rfl, tryConsume_hit hinv1.toInv hv rfl]
     simp only []
     rw [hinv2.peek]
     split
@@ -950,7 +1050,7 @@ lemma sound {ts : Toks} (hS : PerTokenOk ts) {s : Sym} {i j : Nat} {a : Attr}
   | entryValue_none hnv hnkv =>
     intro ps fuel hinv _
     unfold parseBlockMappingEntryValue
-    rw [tryConsume_value_miss hinv hnv]
+    rw [tryConsume_value_miss hinv.toInv hnv]
     simp only [Bool.false_eq_true, ↓reduceIte]
     rw [hinv.peek, peekNext_tok hinv.tokens, hinv.pos]
     split
@@ -1083,10 +1183,75 @@ lemma parseStream_ready (ts : Array (Positioned YamlToken))
 
 
 
+@[expose] public def handles (dirs : Array Directive) : Handles :=
+  dirs.filterMap fun
+    | .tag handle tagPrefix => some (handle, tagPrefix)
+    | _ => none
+
+lemma prepared_handles {ts : Toks} {ps : ParseState} {i d e : Nat} (hd : TG ts .directives i d)
+    (hunique : DirectiveHandlesUnique ts i d) (hds : DocStart ts i d e)
+    (htk : ps.tokens = ts) (hp : ps.pos = i) (hb : d ≤ ts.size)
+    (henv : DirEnvOk ts i e) :
+    ∃ dirs ps', prepareDocumentState ps = .ok (dirs, ps') ∧ Inv ts ps' e ∧ ps'.tagHandles = handles dirs := by
+  obtain ⟨dirs, hdirs, hhandles, hmem⟩ := parseDirectives_ok hd htk hp hb
+  have hguard : TagDirectivesUnique dirs := by
+    unfold TagDirectivesUnique
+    rw [hhandles]
+    exact hunique
+  have hde : e ≤ d + 1 := by rcases hds with ⟨_, rfl, _⟩ | ⟨_, rfl, _⟩ <;> omega
+  unfold prepareDocumentState
+  rw [hdirs]
+  simp only [hguard, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte,
+    bind, Except.bind]
+  generalize hT : Array.filterMap _ dirs = T
+  have htags : ∀ h, h ∈ (envAt ts e).tagHandles → T.any (·.1 == h) = true := by
+    intro h hm
+    obtain ⟨p, pre, h1, h2, h3⟩ := henv.2 h hm
+    have h2' : p < d := by
+      rcases Nat.lt_or_eq_of_le (show p ≤ d by omega) with h' | h'
+      · exact h'
+      · subst h'; have := directives_last hd; rw [h3] at this; cases this
+    have hin := hmem p h pre h1 h2' h3
+    rw [← hT]
+    exact Array.any_eq_true'.2 ⟨(h, pre), Array.mem_filterMap.2 ⟨Directive.tag h pre, hin, rfl⟩, by simp⟩
+  have hanc : ∀ n, n ∈ (envAt ts e).anchors → False := fun n hn => by
+    rw [henv.1] at hn; cases hn
+  rcases hds with ⟨hds, rfl, hline⟩ | ⟨hne, rfl, _⟩
+  · have hlt : d < ts.size := tok_some_lt hds
+    have hpkR : ({ ps with pos := d, tagHandles := T } : ParseState).peek? = tok ts d := by rw [peek_tok (ps := ({ ps with pos := d, tagHandles := T } : ParseState)) htk]
+    have hpp : ({ ps with pos := d, tagHandles := T } : ParseState).peekPos? = some (posAt ts d) := peekPos_some htk hlt
+    have htc : ({ ps with pos := d, tagHandles := T } : ParseState).tryConsume .documentStart = (true, ({ ps with pos := d, tagHandles := T } : ParseState).advance) :=
+      tryConsume_docStart_hit' htk rfl hds
+    have hpk2 : ({ ps with pos := d, tagHandles := T } : ParseState).advance.peek? = tok ts (d + 1) := by
+      rw [peek_tok (ps := ({ ps with pos := d, tagHandles := T } : ParseState).advance) htk]
+      rfl
+    have hgd : ({ ps with pos := d, tagHandles := T } : ParseState).advance.peekPos?.getD { offset := 0, line := 0, col := 0 } = posAt ts (d + 1) := by
+      rw [peekPos_getD (ps := ({ ps with pos := d, tagHandles := T } : ParseState).advance) htk]
+      rfl
+    have hinv' : Inv ts ({ ps with pos := d, tagHandles := T } : ParseState).advance (d + 1) :=
+      { tokens := htk, pos := rfl, bound := hlt, anchors := fun n hn => (hanc n hn).elim,
+        tags := htags }
+    rw [hpkR, hds]
+    simp only [show (some YamlToken.documentStart == some YamlToken.documentStart) = true from rfl,
+      ↓reduceIte, hpp, Option.map, htc, hpk2, hgd]
+    rcases ho : tok ts (d + 1) with _ | t <;> (try cases t)
+    all_goals first
+      | (have hl := hline (by rw [ho]; rfl)
+         unfold lineAt at hl
+         simp only [beq_eq_false_iff_ne.2 hl, Bool.false_eq_true, ↓reduceIte]
+         exact ⟨dirs, _, rfl, hinv', hT.symm⟩)
+      | exact ⟨dirs, _, rfl, hinv', hT.symm⟩
+  · have hR : Inv ts ({ ps with pos := e, tagHandles := T } : ParseState) e :=
+      { tokens := htk, pos := rfl, bound := hb, anchors := fun n hn => (hanc n hn).elim,
+        tags := htags }
+    rw [hR.peek, beq_docStart_false hne, tryConsume_docStart_miss' hR.tokens hR.pos hne]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    exact ⟨dirs, _, rfl, hR, hT.symm⟩
+
 @[expose] public def Facts (ts : Toks) : Meaning := fun i m doc =>
   RootFacts ts i m doc ∧
   ∀ d e, TG ts .directives i d → DirectiveHandlesUnique ts i d → DocStart ts i d e →
-    TG ts .node e m → e < m → ∀ a, Yields ts .node e m a → doc.value = a.val {}
+    TG ts .node e m → e < m → ∀ a, Yields ts (handles doc.directives) .node e m a → doc.value = a.val {}
 
 set_option maxHeartbeats 1900000 in
 lemma flow_ready {ts : Toks} (hS : PerTokenOk ts) : Prepared ts (Facts ts) := by
@@ -1108,8 +1273,21 @@ lemma flow_ready {ts : Toks} (hS : PerTokenOk ts) : Prepared ts (Facts ts) := by
       cases hd with
       | directives_nil hn' => rw [hn'] at h; cases h
       | directives_cons _ hr => have := tg_le hr; omega)
-  obtain ⟨dirs, ps1, hprep, hinv1⟩ := prepare_ok hd hunique hds htk hp hb henv
-  obtain ⟨ps2,hnode,_⟩ := sound hS ha ps1 (4 * ps1.tokens.size + 4) hinv1
+  obtain ⟨dirs, ps1, hprep, hinv1,hctx⟩ := prepared_handles hd hunique hds htk hp hb henv
+  have dirEq : doc.directives = dirs := by
+    have hr := hread
+    unfold parseDocument at hr
+    simp only [hprep,bind,Except.bind] at hr
+    cases hn' : parseNode ps1 (4 * ps1.tokens.size + 4) with
+    | error err =>
+      rcases he : ps1.peek? with _ | t <;> (try cases t) <;>
+        simp [he, hn'] at hr <;> simp [← hr.1]
+    | ok pair =>
+      obtain ⟨v,r'⟩ := pair
+      rcases he : ps1.peek? with _ | t <;> (try cases t) <;>
+        simp [he, hn'] at hr <;> simp [← hr.1]
+  rw [dirEq] at ha
+  obtain ⟨ps2,hnode,_⟩ := sound hS ha ps1 (4 * ps1.tokens.size + 4) ⟨hinv1,hctx⟩
     (by simp only [fuelReq]; rw [hinv1.tokens]; omega)
   unfold parseDocument at hread
   simp only [hprep, bind, Except.bind] at hread
