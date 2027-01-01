@@ -186,17 +186,16 @@ jobs:
             pos : Same s y.cursor
             legal : Legal y.cursor
             tokens : s.tokens = y.tokens.tokens.map eraseToken
-            comments : s.comments = y.comments
           
           variable {y : ScannerStateIx i}
           
           theorem initial (i : String) : Aligned (ScannerState.mk' i) (ScannerStateIx.mk' i) :=
             ⟨start i, ⟨[],i.toList,rfl,rfl⟩,by
               change (#[] : Array (Positioned YamlToken)) = (#[] : Array (IxToken i)).map eraseToken
-              simp, rfl⟩
+              simp⟩
           
           theorem emit (h : Aligned s y) (t : YamlToken) : Aligned (s.emit t) (y.emit t) := by
-            refine ⟨⟨h.pos.src,h.pos.bound,h.pos.off,h.pos.line,h.pos.col⟩,h.legal,?_,h.comments⟩
+            refine ⟨⟨h.pos.src,h.pos.bound,h.pos.off,h.pos.line,h.pos.col⟩,h.legal,?_⟩
             change s.tokens.push _ = (y.tokens.tokens.push _).map eraseToken
             rw [Array.map_push,h.tokens,(observations h.pos).1]
             rfl
@@ -204,7 +203,7 @@ jobs:
           theorem emitAt (h : Aligned s y) (p : YamlPos) (t : YamlToken)
               (ho : p.offset ≤ y.cursor.pos.offset) :
               Aligned (s.emitAt p t) (y.emitAt p t ho) := by
-            refine ⟨⟨h.pos.src,h.pos.bound,h.pos.off,h.pos.line,h.pos.col⟩,h.legal,?_,h.comments⟩
+            refine ⟨⟨h.pos.src,h.pos.bound,h.pos.off,h.pos.line,h.pos.col⟩,h.legal,?_⟩
             change s.tokens.push _ = (y.tokens.tokens.push _).map eraseToken
             rw [Array.map_push,h.tokens,(observations h.pos).1]
             rfl
@@ -216,14 +215,11 @@ jobs:
               dsimp only
               repeat' split
               all_goals exact h.tokens
-            · unfold ScannerState.advance
-              dsimp only
-              repeat' split
-              all_goals exact h.comments
+          
           
           theorem bom (h : Aligned s y) : Aligned s.consumeBOM y.consumeBOM := by
             have a := move h
-            exact ⟨⟨a.pos.src,a.pos.bound,a.pos.off,a.pos.line,rfl⟩,a.legal,a.tokens,a.comments⟩
+            exact ⟨⟨a.pos.src,a.pos.bound,a.pos.off,a.pos.line,rfl⟩,a.legal,a.tokens⟩
           
           def initL (i : String) : ScannerState :=
             let s := (ScannerState.mk' i).emit .streamStart
@@ -279,7 +275,7 @@ jobs:
               split
               · apply ih
                 · have he := CursorBridge.emit h .blockEnd
-                  exact ⟨⟨h.pos.src,h.pos.bound,h.pos.off,h.pos.line,h.pos.col⟩,h.legal,he.tokens,h.comments⟩
+                  exact ⟨⟨h.pos.src,h.pos.bound,h.pos.off,h.pos.line,h.pos.col⟩,h.legal,he.tokens⟩
                 · change s.indents.pop.map (·.column) = y.indents.pop.map (·.column)
                   simpa [ScannerState.indentColumns,ScannerStateIx.indentColumns,Array.map_pop] using congrArg Array.pop hc
               · exact h
@@ -298,8 +294,8 @@ jobs:
           
           lemma elem (j : Nat) : (ts.tokens.map eraseToken)[j]! = eraseToken ts.tokens[j]! := by
             by_cases h : j < ts.tokens.size
-            · rw [getElem!_pos _ _ (by simp [h]),getElem!_pos _ _ h,Array.getElem_map]
-            · rw [getElem!_neg _ _ (by simp [h]),getElem!_neg _ _ h]
+            · rw [getElem!_pos _ _ (by simp [h]),getElem!_pos ts.tokens j h,Array.getElem_map]
+            · rw [getElem!_neg _ _ (by simp [h]),getElem!_neg ts.tokens j h]
               rfl
           
           lemma elemVal (j : Nat) : (ts.tokens.map eraseToken)[j]!.val = ts.tokens[j]!.token := by rw [elem]; rfl
@@ -311,30 +307,30 @@ jobs:
             | zero => rfl
             | succ j ih =>
               rw [prevRealIdx?,prevRealIdxIx?]
-              simp only [ih,Array.size_map, elemVal, elemPos]
+              simp only [ih,Array.size_map, elemVal, elemPos] <;> rfl
           
           lemma eq_flowOpenIdxLoop (d j : Nat) :
               flowOpenIdxLoop (ts.tokens.map eraseToken) d j = flowOpenIdxLoopIx ts d j := by
             induction j generalizing d with
             | zero => rfl
             | succ j ih =>
-              rw [flowOpenIdxLoop,flowOpenIdxLoopIx]
-              simp only [ih,Array.size_map, elemVal, elemPos, eq_prevRealIdx]
+              rw [flowOpenIdxLoop.eq_def,flowOpenIdxLoopIx.eq_def]
+              simp only [ih,Array.size_map, elemVal, elemPos, eq_prevRealIdx] <;> rfl
           
           lemma eq_flowOpenIdx (j : Nat) :
               flowOpenIdx? (ts.tokens.map eraseToken) j = flowOpenIdxIx? ts j := by
             unfold flowOpenIdx? flowOpenIdxIx?
-            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop]
+            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop] <;> rfl
           
           lemma eq_propsRunStart (j : Nat) :
               propsRunStart (ts.tokens.map eraseToken) j = propsRunStartIx ts j := by
             unfold propsRunStart propsRunStartIx
-            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx]
+            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx] <;> rfl
           
           lemma eq_trailingNodeRun :
               trailingNodeRun? (ts.tokens.map eraseToken) = trailingNodeRunIx? ts := by
             unfold trailingNodeRun? trailingNodeRunIx?
-            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart]
+            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart] <;> rfl
           
           lemma eq_propsBlockScanLoop (j : Nat) :
               propsBlockScanLoop (ts.tokens.map eraseToken) j = propsBlockScanLoopIx ts j := by
@@ -342,17 +338,17 @@ jobs:
             | zero => rfl
             | succ j ih =>
               rw [propsBlockScanLoop,propsBlockScanLoopIx]
-              simp only [ih,Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart, eq_trailingNodeRun]
+              simp only [ih,Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart, eq_trailingNodeRun] <;> rfl
           
           lemma eq_crossedPropsExcessIdx :
               crossedPropsExcessIdx? (ts.tokens.map eraseToken) = crossedPropsExcessIdxIx? ts := by
             unfold crossedPropsExcessIdx? crossedPropsExcessIdxIx?
-            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart, eq_trailingNodeRun, eq_propsBlockScanLoop]
+            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart, eq_trailingNodeRun, eq_propsBlockScanLoop] <;> rfl
           
           lemma eq_crossedPropsExcessPos :
               crossedPropsExcessPos? (ts.tokens.map eraseToken) = crossedPropsExcessPosIx? ts := by
             unfold crossedPropsExcessPos? crossedPropsExcessPosIx?
-            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart, eq_trailingNodeRun, eq_propsBlockScanLoop, eq_crossedPropsExcessIdx]
+            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart, eq_trailingNodeRun, eq_propsBlockScanLoop, eq_crossedPropsExcessIdx] <;> rfl
           
           lemma eq_propsBlockLineCrossLoop (j : Nat) :
               propsBlockLineCrossLoop (ts.tokens.map eraseToken) j = propsBlockLineCrossLoopIx ts j := by
@@ -360,17 +356,17 @@ jobs:
             | zero => rfl
             | succ j ih =>
               rw [propsBlockLineCrossLoop,propsBlockLineCrossLoopIx]
-              simp only [ih,Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart, eq_trailingNodeRun, eq_propsBlockScanLoop, eq_crossedPropsExcessIdx, eq_crossedPropsExcessPos]
+              simp only [ih,Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart, eq_trailingNodeRun, eq_propsBlockScanLoop, eq_crossedPropsExcessIdx, eq_crossedPropsExcessPos] <;> rfl
           
           lemma eq_runLineCrossPos :
               runLineCrossPos? (ts.tokens.map eraseToken) = runLineCrossPosIx? ts := by
             unfold runLineCrossPos? runLineCrossPosIx?
-            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart, eq_trailingNodeRun, eq_propsBlockScanLoop, eq_crossedPropsExcessIdx, eq_crossedPropsExcessPos, eq_propsBlockLineCrossLoop]
+            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart, eq_trailingNodeRun, eq_propsBlockScanLoop, eq_crossedPropsExcessIdx, eq_crossedPropsExcessPos, eq_propsBlockLineCrossLoop] <;> rfl
           
           lemma eq_bodyLineCrossPos :
               bodyLineCrossPos? (ts.tokens.map eraseToken) = bodyLineCrossPosIx? ts := by
             unfold bodyLineCrossPos? bodyLineCrossPosIx?
-            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart, eq_trailingNodeRun, eq_propsBlockScanLoop, eq_crossedPropsExcessIdx, eq_crossedPropsExcessPos, eq_propsBlockLineCrossLoop, eq_runLineCrossPos]
+            simp only [Array.size_map, elemVal, elemPos, eq_prevRealIdx, eq_flowOpenIdxLoop, eq_flowOpenIdx, eq_propsRunStart, eq_trailingNodeRun, eq_propsBlockScanLoop, eq_crossedPropsExcessIdx, eq_crossedPropsExcessPos, eq_propsBlockLineCrossLoop, eq_runLineCrossPos] <;> rfl
           
           theorem anyColumn (hc : s.indentColumns = y.indentColumns) (k : Nat) :
               s.indents.any (fun e => e.column == (k : Int)) =
@@ -390,6 +386,120 @@ jobs:
               elemVal,elemPos,anyColumn hc]
             exact ⟨rfl,rfl⟩
           #print axioms diagnostics
+          
+          def project {i : String} : Except ScanError (L4YAML.Indexed.TokenStream i) →
+              Except ScanError (Array (Positioned YamlToken))
+            | .error e => .error e
+            | .ok ts => .ok (ts.tokens.map eraseToken)
+          lemma filtered (i : String) (h : scan i = project (scanIx i)) :
+              scanFiltered i = project (scanFilteredIx i) := by
+            unfold scanFiltered scanFilteredIx
+            rw [h]
+            cases scanIx i with
+            | error => rfl
+            | ok ts =>
+              simp only [project, Except.ok.injEq, Array.filter_map]
+              rfl
+          #print axioms filtered
+          
+          def Step {i : String} (R : ScannerState → ScannerStateIx i → Prop)
+              (s : ScannerState) (x : ScannerStateIx i) : Prop :=
+            match scanNextToken s, scanNextTokenIx x with
+            | .error a, .error b => a = b
+            | .ok none, .ok none =>
+              s.flowLevel = x.flowLevel ∧ s.directivesPresent = x.directivesPresent ∧
+              scanLoop_checkDanglingNode s = scanLoopIx_checkDanglingNode x ∧
+              scanLoop_checkFlowValueIndent s = scanLoopIx_checkFlowValueIndent x ∧
+              ((unwindIndents s (-1)).emit .streamEnd).tokens =
+                ((unwindIndentsIx x (-1)).emit .streamEnd).tokens.tokens.map eraseToken
+            | .ok (some a), .ok (some b) => R a b
+            | _, _ => False
+          
+          lemma loop {i : String} (R : ScannerState → ScannerStateIx i → Prop)
+              (step : ∀ s x, R s x → s.line = x.cursor.pos.line ∧ s.col = x.cursor.pos.col ∧ Step R s x)
+              (n : Nat) (s : ScannerState) (x : ScannerStateIx i) (h : R s x) :
+              scanLoop s n = project (scanLoopIx x n) := by
+            induction n generalizing s x with
+            | zero =>
+              obtain ⟨hl,hc,_⟩ := step s x h
+              rw [scanLoop,scanLoopIx,hl,hc]
+              rfl
+            | succ n ih =>
+              obtain ⟨hl,_,hs⟩ := step s x h
+              rw [scanLoop,scanLoopIx]
+              unfold Step at hs
+              cases a : scanNextToken s with
+              | error e =>
+                cases b : scanNextTokenIx x with
+                | error f => simp [a,b] at hs; subst f; rfl
+                | ok y => cases y <;> simp [a,b] at hs
+              | ok t =>
+                cases b : scanNextTokenIx x with
+                | error => cases t <;> simp [a,b] at hs
+                | ok y =>
+                  cases t <;> cases y <;> simp only [a,b] at hs
+                  · obtain ⟨hf,hd,hg,hv,ht⟩ := hs
+                    simp only [hf,hd,hg,hv,ht,hl]
+                    split
+                    · rfl
+                    split
+                    · rfl
+                    cases scanLoopIx_checkDanglingNode x <;> try rfl
+                    cases scanLoopIx_checkFlowValueIndent x <;> rfl
+                  · exact ih _ _ hs
+          #print axioms loop
+          
+          structure Boundary (s : ScannerState) (y : ScannerStateIx i) : Prop where
+            pair : Aligned s y
+            columns : s.indentColumns = y.indentColumns
+            flow : s.flowLevel = y.flowLevel
+            dirs : s.directivesPresent = y.directivesPresent
+          
+          theorem boundary_start (i : String) : Boundary (initL i) (initR i) := by
+            refine ⟨allStarts i,?_,?_,?_⟩ <;>
+              unfold initL initR <;> dsimp only <;> repeat' split
+            all_goals first | rfl | (change (#[(-1 : Int)] = #[(-1 : Int)]); rfl)
+          
+          inductive Reach (i : String) : ScannerState → ScannerStateIx i → Prop where
+            | start : Reach i (initL i) (initR i)
+            | next {s y t z} : Reach i s y → scanNextToken s = .ok (some t) →
+                scanNextTokenIx y = .ok (some z) → Reach i t z
+          
+          def Dispatch (s : ScannerState) (y : ScannerStateIx i) : Prop :=
+            match scanNextToken s, scanNextTokenIx y with
+            | .error e, .error f => e = f
+            | .ok none, .ok none => True
+            | .ok (some t), .ok (some z) => Boundary t z
+            | _, _ => False
+          
+          theorem from_dispatch (hd : ∀ (i : String) s (y : ScannerStateIx i),
+              Reach i s y → Boundary s y → Dispatch s y) (input : String) :
+              scan input = project (scanIx input) ∧ scanFiltered input = project (scanFilteredIx input) := by
+            let R := fun s (y : ScannerStateIx input) => Reach input s y ∧ Boundary s y
+            have step : ∀ s y, R s y → s.line = y.cursor.pos.line ∧ s.col = y.cursor.pos.col ∧ Step R s y := by
+              rintro s y ⟨hr,hb⟩
+              refine ⟨hb.pair.pos.line,hb.pair.pos.col,?_⟩
+              have a := hd input s y hr hb
+              unfold Dispatch at a
+              unfold Step
+              cases l : scanNextToken s with
+              | error e =>
+                cases r : scanNextTokenIx y with
+                | error f => simpa [l,r] using a
+                | ok z => cases z <;> simp [l,r] at a
+              | ok t =>
+                cases r : scanNextTokenIx y with
+                | error f => cases t <;> simp [l,r] at a
+                | ok z =>
+                  cases t <;> cases z <;> simp only [l,r] at a
+                  · have dg := diagnostics hb.pair hb.columns (by
+                      simp only [ScannerState.inFlow, ScannerStateIx.inFlow,hb.flow])
+                    exact ⟨hb.flow,hb.dirs,dg.1,dg.2,finish hb.pair hb.columns⟩
+                  · exact ⟨Reach.next hr l r,a⟩
+            have raw : scan input = project (scanIx input) :=
+              loop R step ((input.utf8ByteSize + 1) * 4) _ _ ⟨.start,boundary_start input⟩
+            exact ⟨raw,filtered input raw⟩
+          #print axioms from_dispatch
           end CursorBridge
           EOF
           lake env lean -s65536 /tmp/W.lean
