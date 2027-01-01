@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e921123b23f56b5453b0168201bb88b8ae8ae5c2
+          ref: ce708c610240f51a0047aa4203a08fcc710afa67
           persist-credentials: false
           submodules: recursive
       - name: Lean
