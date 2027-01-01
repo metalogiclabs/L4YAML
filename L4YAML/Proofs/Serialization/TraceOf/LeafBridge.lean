@@ -123,7 +123,7 @@ with the trace `tokenEvent` gives the token. -/
 lemma scanAnchorOrAlias_trace (sc : ScannerState) (sp : SurfPos) (isAnchor : Bool)
     (hcorr : ScannerSurfCorr sc sp) (hpeek : sc.peek? = some (if isAnchor then '&' else '*'))
     (s' : ScannerState) (hok : scanAnchorOrAlias sc isAnchor = .ok s') :
-    ∃ sp' name, s'.tokens = sc.tokens.push (Positioned.mk sc.currentPos (if isAnchor then .anchor name else .alias name) sc.currentPos) ∧
+    ∃ sp' name, s'.tokens = sc.tokens.push (Positioned.mk sc.currentPos (if isAnchor then .anchor name else .alias name) s'.currentPos) ∧
       ScannerSurfCorr s' sp' ∧
       (isAnchor = true → TCNsAnchorProperty sp sp' [.defineAnchor name]) ∧
       (isAnchor = false → TCNsAliasNode sp sp' [.useAlias name]) := by
@@ -162,7 +162,7 @@ lemma scanAnchorOrAlias_trace (sc : ScannerState) (sp : SurfPos) (isAnchor : Boo
     | mk _ _ =>
       refine ⟨sp', (collectAnchorNameLoop sc.advance "" (sc.inputEnd - sc.advance.offset)).1,
         ?_, hcorr_s', ?_, ?_⟩
-      · cases isAnchor <;> simp only [ScannerState.emitAt, collectAnchorNameLoop_tokens, (keeps_advance sc).1, ite_true, ite_false, Bool.false_eq_true]
+      · cases isAnchor <;> simp only [ScannerState.emitAt, collectAnchorNameLoop_tokens, (keeps_advance sc).1, ite_true, ite_false, Bool.false_eq_true] <;> rfl
       · intro hA; subst hA
         refine ⟨anchorProp_of_glit_gplus (GStar_to_GPlus h_gstar h_ne) h_not, ?_⟩
         simp only [ite_true]
@@ -439,7 +439,7 @@ lemma scanTag_trace (sc : ScannerState) (sp : SurfPos) (hcorr : ScannerSurfCorr 
     (hpeek : sc.peek? = some '!') (s' : ScannerState) (hok : scanTag sc = .ok s')
     (h_esc : propertyScanEscapesOk (.ok s') = true) :
     ∃ sp' handle suffix,
-      s'.tokens = sc.tokens.push (Positioned.mk sc.currentPos (.tag handle suffix) sc.currentPos) ∧
+      s'.tokens = sc.tokens.push (Positioned.mk sc.currentPos (.tag handle suffix) s'.currentPos) ∧
       ScannerSurfCorr s' sp' ∧
       TCNsTagProperty sp sp' ((tokenEvent (.tag handle suffix)).toList) := by
   -- the surface derivation, from the producers
@@ -486,7 +486,7 @@ lemma scanTag_trace (sc : ScannerState) (sp : SurfPos) (hcorr : ScannerSurfCorr 
           have hsp : spS = sp' := ScannerSurfCorr_unique hcorrS hcorr_s'
           subst hsp
           refine ⟨spS, "", (collectVerbatimTagLoop sc.advance.advance "" (sc.currentPos.offset + sc.advance.inputEnd - sc.advance.advance.offset)).1, ?_, hcorr_s', hS, ?_⟩
-          · simp only [ScannerState.emitAt, collectVerbatimTagLoop_tokens, (keeps_advance sc.advance).1, htok_adv]
+          · simp only [ScannerState.emitAt, collectVerbatimTagLoop_tokens, (keeps_advance sc.advance).1, htok_adv] <;> rfl
           · have hL' : rest2 = L ++ spS.chars := hL
             rw [span_of_eq _ _ ('!' :: '<' :: L) (by simp [hL']), tagEvents_verbatim]
             simp [tokenEvent_tag]
@@ -511,7 +511,7 @@ lemma scanTag_trace (sc : ScannerState) (sp : SurfPos) (hcorr : ScannerSurfCorr 
       unfold scanSecondaryTag at hcorr_s' ⊢; exact hcorr_s'
     subst hsp
     refine ⟨spS, "!!", (collectTagSuffixLoop sc.advance.advance "" (sc.currentPos.offset + sc.advance.inputEnd - sc.advance.advance.offset)).1, ?_, hcorr_s', hS, ?_⟩
-    · simp only [ScannerState.emitAt, collectTagSuffixLoop_tokens, (keeps_advance sc.advance).1, htok_adv]
+    · simp only [ScannerState.emitAt, collectTagSuffixLoop_tokens, (keeps_advance sc.advance).1, htok_adv] <;> rfl
     · have hL' : rest2 = L ++ spS.chars := hL
       rw [span_of_eq _ _ ('!' :: '!' :: L) (by simp [hL']),
         tagEvents_not_verbatim ('!' :: L) (fun c hc => by simp at hc; subst hc; decide), handleOf_secondary]
@@ -543,7 +543,7 @@ lemma scanTag_trace (sc : ScannerState) (sp : SurfPos) (hcorr : ScannerSurfCorr 
       subst hsp
       refine ⟨spS, "!" ++ String.ofList w ++ "!", (collectTagSuffixLoop s1 "" (sc.inputEnd - s1.offset)).1,
         ?_, hcorr_s', hS, ?_⟩
-      · simp only [ScannerState.emitAt, collectTagSuffixLoop_tokens, htok1, htok_adv]
+      · simp only [ScannerState.emitAt, collectTagSuffixLoop_tokens, htok1, htok_adv] <;> rfl
       · have hL1' : rest = (w ++ ['!']) ++ sp1.chars := hL1
         have hhead : ∀ c, (w ++ '!' :: L2).head? = some c → c ≠ '<' := by
           intro c hc
@@ -568,7 +568,7 @@ lemma scanTag_trace (sc : ScannerState) (sp : SurfPos) (hcorr : ScannerSurfCorr 
       subst hsp
       refine ⟨spS, "!", (collectTagSuffixLoop s1 (String.ofList w) (sc.inputEnd - s1.offset)).1,
         ?_, hcorr_s', hS, ?_⟩
-      · simp only [ScannerState.emitAt, collectTagSuffixLoop_tokens, htok1, htok_adv]
+      · simp only [ScannerState.emitAt, collectTagSuffixLoop_tokens, htok1, htok_adv] <;> rfl
       · have hL1' : rest = w ++ sp1.chars := hL1
         have hstop2 : ∀ c, L2.head? = some c → isWordCharBool c = false ∧ c ≠ '!' :=
           fun c hc => hstop c (head_of_append_eq hL2 c hc)

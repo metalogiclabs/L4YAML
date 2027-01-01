@@ -152,7 +152,7 @@ lemma scanAnchorOrAlias_accepts (sc : ScannerState) (isAnchor : Bool) {marker : 
       ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩, ?_⟩
     · unfold scanAnchorOrAlias
       simp only [heq, hne, Bool.false_eq_true, ite_false]
-    · simp [ScannerState.emitAt, ((keeps_advance sc).trans hk).1]
+    · simp [ScannerState.emitAt, ((keeps_advance sc).trans hk).1] <;> rfl
 
 /-- `collectTagSuffixLoop` consumes exactly a maximal `[40] ns-tag-char` run. -/
 lemma collectTagSuffixLoop_accepts {sp sp' : SurfPos} (h : GStar (GChar isTagCharProp) sp sp')
@@ -402,7 +402,7 @@ set_option linter.unusedSimpArgs false in
 lemma scanTag_accepts (sc : ScannerState) {sp sp' : SurfPos}
     (hcorr : ScannerSurfCorr sc sp) (hder : TagOk sp sp') :
     ∃ s' handle suffix, scanTag sc = .ok s' ∧ ScannerSurfCorr s' sp' ∧
-      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .tag handle suffix } := by
+      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .tag handle suffix, endPos := s'.currentPos } := by
   cases hder with
   | verbatim rest col s₁ s₂ s' hlt huri hgt =>
     have hadv₁ := advance_corr hcorr (by decide) (by decide)
@@ -428,7 +428,7 @@ lemma scanTag_accepts (sc : ScannerState) {sp sp' : SurfPos}
           simpleKeyAllowed := false }, "", uri', ?_,
         ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩, ?_⟩
       · simp [scanTag, hpk₁, scanVerbatimTag, heq, hne, Functor.map, Except.map]
-      · simp [ScannerState.emitAt, (((keeps_advance sc).trans (keeps_advance sc.advance)).trans hk).1]
+      · simp [ScannerState.emitAt, (((keeps_advance sc).trans (keeps_advance sc.advance)).trans hk).1] <;> rfl
   | secondary srest col s' hsuf hmax =>
     have hadv₁ := advance_corr hcorr (by decide) (by decide)
     have hpk₁ := (peek_of_corr hadv₁).1
@@ -444,7 +444,7 @@ lemma scanTag_accepts (sc : ScannerState) {sp sp' : SurfPos}
         simpleKeyAllowed := false }, "!!", suf', ?_,
       ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩, ?_⟩
     · simp [scanTag, hpk₁, scanSecondaryTag, heq]
-    · simp [ScannerState.emitAt, (((keeps_advance sc).trans (keeps_advance sc.advance)).trans hk).1]
+      · simp [ScannerState.emitAt, (((keeps_advance sc).trans (keeps_advance sc.advance)).trans hk).1] <;> rfl
   | named rest col s₁ s₂ s' hhand hbang hsuf hmax =>
     have hadv₁ := advance_corr hcorr (by decide) (by decide)
     have hfuel := fuel_of_corr hadv₁
@@ -467,7 +467,7 @@ lemma scanTag_accepts (sc : ScannerState) {sp sp' : SurfPos}
         simpleKeyAllowed := false }, "!" ++ chars' ++ "!", suf', ?_,
       ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩, ?_⟩
     · simp [scanTag, hpk₁, hne₁, hne₂, scanNamedTag, heq₁, heq₂]
-    · simp [ScannerState.emitAt, (((keeps_advance sc).trans hk₁).trans hk₂).1]
+    · simp [ScannerState.emitAt, (((keeps_advance sc).trans hk₁).trans hk₂).1] <;> rfl
   | primary rest col s₁ s' hhand hmax hsuf hmax₂ hlt =>
     have hadv₁ := advance_corr hcorr (by decide) (by decide)
     have hfuel := fuel_of_corr hadv₁
@@ -497,7 +497,7 @@ lemma scanTag_accepts (sc : ScannerState) {sp sp' : SurfPos}
             cases hstep with
             | mk _ _ _ hc => exact (wordChar_ne_lt_bang hc).2
         simp [scanTag, hpk₁, hne₁, hne₂, scanNamedTag, heq₁, heq₂]
-    · simp [ScannerState.emitAt, (((keeps_advance sc).trans hk₁).trans hk₂).1]
+    · simp [ScannerState.emitAt, (((keeps_advance sc).trans hk₁).trans hk₂).1] <;> rfl
 
 end L4YAML.Proofs.Acceptance
 

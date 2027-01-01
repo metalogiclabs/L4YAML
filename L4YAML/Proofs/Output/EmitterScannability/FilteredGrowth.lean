@@ -184,7 +184,7 @@ lemma scanFlowMappingStart_first_filtered_token (s : ScannerState) (rest : List 
 lemma scanDoubleQuoted_tokens_push {s s' : ScannerState}
     (h : scanDoubleQuoted s = .ok s') :
     ∃ c, s'.tokens
-      = s.tokens.push ⟨s.currentPos, .scalar c .doubleQuoted, s.currentPos⟩ := by
+      = s.tokens.push ⟨s.currentPos, .scalar c .doubleQuoted, s'.currentPos⟩ := by
   unfold scanDoubleQuoted at h
   simp only [bind, Except.bind] at h
   split at h <;> try contradiction
@@ -216,7 +216,7 @@ lemma scanDoubleQuoted_tokens_push_content {s s' : ScannerState}
     (hcorr : ScannerSurfCorr s ⟨['"'] ++ (escapeString content).toList ++ ['"'] ++ rest, s.col⟩)
     (h_flow : s.inFlow = true)
     (h : scanDoubleQuoted s = .ok s') :
-    s'.tokens = s.tokens.push ⟨s.currentPos, .scalar content .doubleQuoted, s.currentPos⟩ := by
+    s'.tokens = s.tokens.push ⟨s.currentPos, .scalar content .doubleQuoted, s'.currentPos⟩ := by
   have h_last : lastRealTokenVal? s'.tokens = some (.scalar content .doubleQuoted) := by
     obtain ⟨s_ok, h_dq_ok, _, _, _, _, _, _, h_last_ok, _, _⟩ :=
       scanDoubleQuoted_flow_ok s content rest hcorr h_flow
@@ -226,7 +226,7 @@ lemma scanDoubleQuoted_tokens_push_content {s s' : ScannerState}
     have h_last_c : lastRealTokenVal? s'.tokens = some (.scalar c .doubleQuoted) := by
       rw [h_tok]
       exact lastRealTokenVal_push_non_ph' s.tokens
-        ⟨s.currentPos, .scalar c .doubleQuoted, s.currentPos⟩
+        ⟨s.currentPos, .scalar c .doubleQuoted, s'.currentPos⟩
         (fun h_abs => YamlToken.noConfusion h_abs)
     exact (YamlToken.scalar.inj (Option.some.inj (h_last_c.symm.trans h_last))).1
   rw [h_tok, h_c_eq]
@@ -973,7 +973,7 @@ lemma scanYamlDirective_new_token_eq (s s_after_ws : ScannerState) (startPos : Y
     (h_ws : s_after_ws.tokens = s.tokens)
     (h : scanYamlDirective s s_after_ws startPos = .ok s') :
     ∃ major minor : Nat,
-      s'.tokens = s.tokens.push { pos := startPos, val := .versionDirective major minor } := by
+      s'.tokens = s.tokens.push { pos := startPos, val := .versionDirective major minor, endPos := s'.currentPos } := by
   unfold scanYamlDirective at h
   dsimp only [] at h
   simp only [bind, Except.bind] at h
@@ -987,7 +987,7 @@ lemma scanYamlDirective_new_token_eq (s s_after_ws : ScannerState) (startPos : Y
        apply Exists.intro
        rw [ScannerCorrectness.skipWhitespace_preserves_tokens,
            ScannerCorrectness.ScanHelpers.collectVersionMinorLoop_preserves_tokens,
-           ScannerCorrectness.ScanHelpers.collectVersionMajorLoop_preserves_tokens, h_ws])
+           ScannerCorrectness.ScanHelpers.collectVersionMajorLoop_preserves_tokens, h_ws] <;> rfl)
 
 /-- The new token emitted by a successful `scanTagDirective` is exactly
     `.tagDirective handle pfx` for some `handle`/`pfx` parsed from the
@@ -997,7 +997,7 @@ lemma scanTagDirective_new_token_eq (s s_after_ws : ScannerState) (startPos : Ya
     (h_ws : s_after_ws.tokens = s.tokens)
     (h : scanTagDirective s s_after_ws startPos = .ok s') :
     ∃ handle pfx : String,
-      s'.tokens = s.tokens.push { pos := startPos, val := .tagDirective handle pfx } := by
+      s'.tokens = s.tokens.push { pos := startPos, val := .tagDirective handle pfx, endPos := s'.currentPos } := by
   unfold scanTagDirective at h
   dsimp only [] at h
   simp only [bind, Except.bind] at h
@@ -1016,7 +1016,7 @@ lemma scanTagDirective_new_token_eq (s s_after_ws : ScannerState) (startPos : Ya
       rw [ScannerCorrectness.skipWhitespace_preserves_tokens,
           ScannerCorrectness.ScanHelpers.collectTagPrefixLoop_preserves_tokens,
           ScannerCorrectness.skipWhitespace_preserves_tokens,
-          ScannerCorrectness.ScanHelpers.collectTagHandleDirectiveLoop_preserves_tokens, h_ws]
+          ScannerCorrectness.ScanHelpers.collectTagHandleDirectiveLoop_preserves_tokens, h_ws] <;> rfl
   · -- some c (not '#')
     split at h
     · contradiction
@@ -1027,7 +1027,7 @@ lemma scanTagDirective_new_token_eq (s s_after_ws : ScannerState) (startPos : Ya
       rw [ScannerCorrectness.skipWhitespace_preserves_tokens,
           ScannerCorrectness.ScanHelpers.collectTagPrefixLoop_preserves_tokens,
           ScannerCorrectness.skipWhitespace_preserves_tokens,
-          ScannerCorrectness.ScanHelpers.collectTagHandleDirectiveLoop_preserves_tokens, h_ws]
+          ScannerCorrectness.ScanHelpers.collectTagHandleDirectiveLoop_preserves_tokens, h_ws] <;> rfl
   · -- none
     injection h with h_eq; subst h_eq
     dsimp only [ScannerState.emitAt]
@@ -1036,7 +1036,7 @@ lemma scanTagDirective_new_token_eq (s s_after_ws : ScannerState) (startPos : Ya
     rw [ScannerCorrectness.skipWhitespace_preserves_tokens,
         ScannerCorrectness.ScanHelpers.collectTagPrefixLoop_preserves_tokens,
         ScannerCorrectness.skipWhitespace_preserves_tokens,
-        ScannerCorrectness.ScanHelpers.collectTagHandleDirectiveLoop_preserves_tokens, h_ws]
+        ScannerCorrectness.ScanHelpers.collectTagHandleDirectiveLoop_preserves_tokens, h_ws] <;> rfl
 
 /-- `scanDirective` grows the filtered token count by ≥1 *whenever* it
     grows the raw token count.  The contrapositive of the awkward case:
@@ -1074,7 +1074,7 @@ lemma scanDirective_filtered_grows (s s' : ScannerState)
         obtain ⟨major, minor, h_eq_tok⟩ :=
           scanYamlDirective_new_token_eq s _ _ s_inner h_ws h_inner
         have h_tokens : (skipToEndOfLine s_inner).tokens =
-            s.tokens.push { pos := s.currentPos, val := .versionDirective major minor } := by
+            s.tokens.push { pos := s.currentPos, val := .versionDirective major minor, endPos := s_inner.currentPos } := by
           rw [ScannerCorrectness.skipToEndOfLine_preserves_tokens, h_eq_tok]
         simp only [h_tokens, Array.getElem_push_eq]
         rfl
@@ -1088,7 +1088,7 @@ lemma scanDirective_filtered_grows (s s' : ScannerState)
           obtain ⟨handle, tagPfx, h_eq_tok⟩ :=
             scanTagDirective_new_token_eq s _ _ s_inner h_ws h_inner
           have h_tokens : (skipToEndOfLine s_inner).tokens =
-              s.tokens.push { pos := s.currentPos, val := .tagDirective handle tagPfx } := by
+              s.tokens.push { pos := s.currentPos, val := .tagDirective handle tagPfx, endPos := s_inner.currentPos } := by
             rw [ScannerCorrectness.skipToEndOfLine_preserves_tokens, h_eq_tok]
           simp only [h_tokens, Array.getElem_push_eq]
           rfl

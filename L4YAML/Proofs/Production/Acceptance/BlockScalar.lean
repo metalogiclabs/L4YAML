@@ -948,7 +948,7 @@ lemma scanBlockScalar_accepts (sc : ScannerState) {sp sp₁ sp₂ sp₃ sp' : Su
     (hhdr : HeaderIndicatorsOk chomp m sp₁ sp₂) (htail : HeaderTailOk sp₂ sp₃)
     (hn : BlockIndentOk sc.currentIndent m n sp₃) (hbody : BlockBodyOk n sp₃ sp') :
     ∃ s' content, scanBlockScalar sc = .ok s' ∧ ScannerSurfCorr s' sp' ∧
-      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content (if sc.peek? == some '|' then ScalarStyle.literal else ScalarStyle.folded) } := by
+      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content (if sc.peek? == some '|' then ScalarStyle.literal else ScalarStyle.folded), endPos := s'.currentPos } := by
   have hadv : ScannerSurfCorr sc.advance sp₁ := by
     rcases hind with h | h <;> cases h <;> exact advance_corr hcorr (by decide) (by decide)
   obtain ⟨sc₁, hhd, hc₁, hk₁⟩ := parseBlockHeaderLoop_accepts sc.advance hadv hhdr htail.head
@@ -968,9 +968,9 @@ lemma scanBlockScalar_accepts (sc : ScannerState) {sp sp₁ sp₂ sp₃ sp' : Su
   have htok : ∀ (content : String) (style : ScalarStyle),
       ({ (sc₃.emitAt sc.currentPos (.scalar content style)) with
           simpleKeyAllowed := true, simpleKey := { possible := false } } : ScannerState).tokens =
-        sc.tokens.push { pos := sc.currentPos, val := .scalar content style } := by
+        sc.tokens.push { pos := sc.currentPos, val := .scalar content style, endPos := sc₃.currentPos } := by
     intro content style
-    simp [ScannerState.emitAt, ht₃, hk₂.1, hk₁.1, (keeps_advance sc).1]
+    simp [ScannerState.emitAt, ht₃, hk₂.1, hk₁.1, (keeps_advance sc).1] <;> rfl
   have hcorr' : ∀ (content : String) (style : ScalarStyle),
       ScannerSurfCorr { (sc₃.emitAt sc.currentPos (.scalar content style)) with
           simpleKeyAllowed := true, simpleKey := { possible := false } } sp' := by

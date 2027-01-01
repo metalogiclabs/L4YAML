@@ -241,7 +241,7 @@ lemma dispatchContent_anchor_trace (s : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr s sp) (hpeek : s.peek? = some '&') (s'' : ScannerState)
     (h : scanNextToken_dispatchContent s '&' = .ok s'') :
     ∃ sp' name,
-      s''.tokens = s.tokens.push (Positioned.mk s.currentPos (.anchor name) s.currentPos) ∧
+      s''.tokens = s.tokens.push (Positioned.mk s.currentPos (.anchor name) s''.currentPos) ∧
       ScannerSurfCorr s'' sp' ∧ TCNsAnchorProperty sp sp' [.defineAnchor name] := by
   unfold scanNextToken_dispatchContent at h
   simp only [bind, pure, Pure.pure, Except.pure] at h
@@ -266,7 +266,7 @@ lemma dispatchContent_alias_trace (s : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr s sp) (hpeek : s.peek? = some '*') (s'' : ScannerState)
     (h : scanNextToken_dispatchContent s '*' = .ok s'') :
     ∃ sp' name,
-      s''.tokens = s.tokens.push (Positioned.mk s.currentPos (.alias name) s.currentPos) ∧
+      s''.tokens = s.tokens.push (Positioned.mk s.currentPos (.alias name) s''.currentPos) ∧
       ScannerSurfCorr s'' sp' ∧ TCNsAliasNode sp sp' [.useAlias name] := by
   unfold scanNextToken_dispatchContent at h
   simp only [bind, pure, Pure.pure, Except.pure] at h
@@ -289,7 +289,7 @@ lemma dispatchContent_tag_trace (s : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr s sp) (hpeek : s.peek? = some '!') (s'' : ScannerState)
     (h : scanNextToken_dispatchContent s '!' = .ok s'') :
     ∃ sp' handle suffix,
-      s''.tokens = s.tokens.push (Positioned.mk s.currentPos (.tag handle suffix) s.currentPos) ∧
+      s''.tokens = s.tokens.push (Positioned.mk s.currentPos (.tag handle suffix) s''.currentPos) ∧
       ScannerSurfCorr s'' sp' ∧
       TCNsTagProperty sp sp' ((tokenEvent (.tag handle suffix)).toList) := by
   have h_esc := L4YAML.Proofs.StructureProduction.propertyScanEscapesOk_of_dispatch h

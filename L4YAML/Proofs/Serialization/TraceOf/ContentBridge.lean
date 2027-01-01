@@ -170,7 +170,7 @@ lemma dispatchContent_plain_tokens {s s' : ScannerState} {c : Char}
     (hok : scanNextToken_dispatchContent s c = .ok s')
     (hamp : c ≠ '&') (hstar : c ≠ '*') (hbang : c ≠ '!') (hpipe : c ≠ '|') (hgt : c ≠ '>')
     (hdq : c ≠ '"') (hsq : c ≠ '\'') :
-    ∃ str, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar str .plain, s.currentPos⟩ := by
+    ∃ str, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar str .plain, s'.currentPos⟩ := by
   unfold scanNextToken_dispatchContent at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
   split at hok
@@ -446,7 +446,7 @@ lemma accum_step_content_trace_in_props {sp_base : SurfPos} {n D : Nat} {ks km :
 lemma dispatchContent_blockScalar_tokens {s s' : ScannerState} {c : Char}
     (hok : scanNextToken_dispatchContent s c = .ok s')
     (hamp : c ≠ '&') (hstar : c ≠ '*') (hbang : c ≠ '!') (hbs : c = '|' ∨ c = '>') :
-    ∃ str sty, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar str sty, s.currentPos⟩ := by
+    ∃ str sty, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar str sty, s'.currentPos⟩ := by
   unfold scanNextToken_dispatchContent at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
   split at hok

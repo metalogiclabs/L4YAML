@@ -75,7 +75,7 @@ lemma suffix_ok {s t : ScannerState} {q r : SurfPos} {acc out : String} {fuel : 
 lemma paid (sc : ScannerState) {sp sp' : SurfPos}
     (hcorr : ScannerSurfCorr sc sp) (hder : TagOk sp sp') :
     ∃ s' handle suffix, scanTag sc = .ok s' ∧ ScannerSurfCorr s' sp' ∧
-      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .tag handle suffix } ∧ uriEscapesOk suffix.toList=true := by
+      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .tag handle suffix, endPos := s'.currentPos } ∧ uriEscapesOk suffix.toList=true := by
   cases hder with
   | verbatim rest col s₁ s₂ s' hlt huri hgt hx =>
     have hadv₁ := advance_corr hcorr (by decide) (by decide)
