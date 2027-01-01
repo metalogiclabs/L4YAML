@@ -1,0 +1,146 @@
+name: Assemble reviewed library tree
+on:
+  push:
+    branches: [qualify/section77-capstone-f11dacc0]
+    paths: ['.github/workflows/capstone-tree.yml']
+
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f11dacc028c14372457e8c4c0c7d550b1da31cfe
+      - run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path as P
+          import re, collections
+          mods={}
+          def visit(m):
+           if m in mods or not m.startswith('Tests.'): return
+           f=P(m.replace('.','/')+'.lean')
+           s=f.read_text()
+           mods[m]=s
+           for d in re.findall(r'^(?:public )?(?:meta )?import ([\w.]+)',s,re.M): visit(d)
+          visit('Tests.Guards.Proofs.Section77')
+          print(len(mods),sum(s.count('\n') for s in mods.values()))
+          
+          assert len(mods)==455
+          base='Tests.Guards.Proofs.'
+          def target(m):
+           n=m.removeprefix(base)
+           if n=='Section77':return 'L4YAML.Proofs.Production.Section77'
+           return 'L4YAML.Proofs.Production.Section77.'+n.removeprefix('Section77.')
+          assert len(set(map(target,mods)))==len(mods)
+          def path(m):return P(m.replace('.','/')+'.lean')
+          def rename(s):
+           return re.sub(r'^((?:public )?(?:meta )?import )([\w.]+)',lambda x:x[1]+(target(x[2]) if x[2] in mods else x[2]),s,flags=re.M)
+          keep={'IffGapCensus','ScanSitesUnraised','TraceSidesCensus'}
+          for m,s in mods.items():
+           n=m.split('.')[-1]
+           l=s.splitlines(True)
+           def lines(a,b=None):return ''.join(l[a-1:b])
+           check=''
+           if m==base+'IffGapCensus':
+            check=lines(68,102)+lines(105,109)+lines(384)
+            s=lines(2,72)+lines(103,383)+'\nend L4YAML.Tests.Guards.IffGapCensus\n'
+           elif m==base+'ScanSitesUnraised':
+            check=lines(233)
+            s=lines(1,232)
+           elif m==base+'TraceSidesCensus':
+            check=lines(36,43)+'\n'+lines(146)
+            s=lines(2,145)+'\nend L4YAML.Tests.Guards.TraceSidesCensus\n'
+           if check: path(m).write_text('import Lean\nimport '+target(m)+'\n\n'+check)
+           else:path(m).unlink()
+           if n=='Section77':
+            s=s.replace('lemma parse_iff_grammar ', '@[capstone]\ntheorem parse_iff_grammar ')
+           s=rename(s)
+           if not re.search(r'^module\s*$',s,re.M):
+            if n=='ScanRaised':s=re.sub(r'\b(ok_type|ok_have|okw)\b',r'scan_\1',s)
+            if n!='ScanRaised' and 'fun_induction skipToContentLoop' in s:s='import L4YAML.Proofs.Production.Section77.ScanRaised\n'+s
+            s=re.sub(r'^import ', 'public import ',s,flags=re.M)
+            pos=list(re.finditer(r'^public import .*\n',s,re.M))[-1].end()
+            s='module\n'+('import all L4YAML.Proofs.Serialization.TraceOf.ContentBridge\n' if 'LastNonWhite' in s else '')+('import all L4YAML.Proofs.Serialization.TokenEvents\n' if 'unfold tokenEvents' in s else '')+s[:pos]+('public meta import L4YAML.CapstoneAttr\n' if n=='Section77' else '')+'\n@[expose] public section\n'+s[pos:]
+           assert not re.search(r'^(?:public )?(?:meta )?import Tests|^run_cmd',s,re.M),m
+           f=path(target(m));f.parent.mkdir(parents=True,exist_ok=True)
+           assert not f.exists()
+           f.write_text(s.rstrip()+'\n')
+          for f in P('Tests').rglob('*.lean'):
+           s=f.read_text()
+           t=re.sub(r'^((?:public )?(?:meta )?import )([\w.]+)',lambda x:x[1]+(target(x[2]) if x[2] in mods and not path(x[2]).exists() else x[2]),s,flags=re.M)
+           if t!=s:f.write_text(t)
+          def sub(name,a,b):
+           p=P(name);s=p.read_text();assert s.count(a)==1,a;p.write_text(s.replace(a,b))
+          sub('L4YAML.lean','public import L4YAML.Spec.YamlSpec','public import L4YAML.Spec.YamlSpec\npublic import L4YAML.Proofs.Production.Section77')
+          sub('scripts/capstones.txt','# L4YAML/Proofs/Production/???.lean:parse_iff_grammar','L4YAML/Proofs/Production/Section77.lean:parse_iff_grammar')
+          sub('scripts/blueprint-capstones.txt','7.7 | | parse_iff_grammar','7.7 | Section77 | parse_iff_grammar')
+          b='Blueprint/04-capstones.md'
+          sub(b,next(x for x in P(b).read_text().splitlines() if x.startswith('| 7.7 |')),'| 7.7 | '+chr(96)+'parse_iff_grammar'+chr(96)+' — parsing succeeds iff the input belongs to the exact surface language and its trace is well formed. | '+chr(96)+'Section77'+chr(96)+' | ✅ propext, Classical.choice, Quot.sound and 75 existing native_decide sites |')
+          p=P('DOCS.md')
+          with p.open('a') as o:o.write("""
+          ### Item 1085 (2027-01-01)
+          
+          **Row 12 — Register §7.7.** Move the proof of parse_iff_grammar, the leaf
+          statements and all 97 payments into the library. The guard suite checks
+          47 scanner leaves, 49 shape leaves and one trace leaf. The theorem concerns
+          acceptance only. It makes no assertion about the returned documents.
+          The scanner, parser and grammar definitions are unchanged.
+          
+          **NEXT —** Compare the separate document-content capstones against the
+          one-document observation for the scalar a.
+          """)
+          
+          bpath=P(b)
+          rows=bpath.read_text().splitlines(True)
+          assert rows[94].startswith('**One converse') and rows[958].startswith('- **7.7')
+          rows[1119:1122]=['- Group 7.7 checks every input. The earlier skeleton examples remain in\n  `Tests/AdversarialInstantiation.lean` (P163).\n']
+          rows[958:986]=['- **7.7 `parse_iff_grammar`** (✅) — The proof composes all 97 leaf obligations\n  through `iffGap_of_leaves` and `parse_iff_grammar_of_gap`. The exact surface\n  language and trace condition together characterise acceptance. This says\n  nothing about document content or independent conformance of the grammar\n  to YAML 1.2.2.\n']
+          rows[94:110]=['**Grammar completeness** (Group 7.7) holds for the formalised language.\nParsing succeeds exactly when `ExactSurfaceLanguage input ∧ TraceWellFormed input`.\nIndependent source-grammar obligations remain separate.\n']
+          bpath.write_text(''.join(rows))
+          sub('L4YAML/Capstones.lean','public import L4YAML.Proofs.Production.DocumentProduction','public import L4YAML.Proofs.Production.DocumentProduction\npublic import L4YAML.Proofs.Production.Section77')
+          sub('L4YAML/Capstones.lean','| 7 strictness |','| 7 strictness | `parse_iff_grammar`,')
+          
+          prefix='Tests/Guards/Proofs/'
+          sub(prefix+'FreeSurfaceCensus.lean','modulesSeen=308','modulesSeen=763')
+          for nm,num in [('DropDependents',313),('ParkBill',314)]:
+           sub(prefix+nm+'.lean',f'def expectedClosure : Nat := {num}  --',f'def expectedClosure : Nat := {num+455}  -- +455 §7.7 proof modules (item 1085); {num} was')
+          d=prefix+'DropDependents.lean'
+          p=prefix+'ParkBill.lean'
+          sub(d,'D=4 S=0 R=0 T=56 capstonesInT=2 rawElim=11','D=4 S=0 R=0 T=70 capstonesInT=3 rawElim=11')
+          sub(d,'   `L4YAML.Surface.scan_strict,\n   `Tests.Guards.ColumnWalkPrice.stream_anything,','''   `L4YAML.Surface.scan_strict,
+             `L4YAML.Tests.Guards.ContentComplete806.traceAll_of_key_only_806,
+             `L4YAML.Tests.Guards.IffGapCensus.refused_not_tokenGrammar,
+             `L4YAML.Tests.Guards.IffGapCensus.shapeAt_11,
+             `L4YAML.Tests.Guards.IffGapCensus.shapeAt_39,
+             `L4YAML.Tests.Guards.IffGapCensus.shapeAt_41,
+             `L4YAML.Tests.Guards.IffGapCensus.shapeAt_iff_refusal,
+             `L4YAML.Tests.Guards.IffGapCensus.shapeAt_of_refusal,
+             `L4YAML.Tests.Guards.KeyContentComplete.traceAll_universal,
+             `L4YAML.Tests.Guards.PropertyDoubleOrigin.traceAll_of_content_and_key,
+             `L4YAML.Tests.Guards.PropertyOriginFold.scanTraceGap_of_origin_residual,
+             `L4YAML.Tests.Guards.PropertyOriginFold.traceAll_of_origin_residual,
+             `L4YAML.Tests.Guards.Section77.parse_iff_grammar,
+             `L4YAML.Tests.Guards.Section77.shape,
+             `L4YAML.Tests.Guards.TraceSidesCensus.traceAll_of_sides,
+             `Tests.Guards.ColumnWalkPrice.stream_anything,''')
+          sub(d,'   `L4YAML.Proofs.DocumentProduction.scan_strict_proof]','   `L4YAML.Proofs.DocumentProduction.scan_strict_proof,\n   `L4YAML.Tests.Guards.Section77.parse_iff_grammar]')
+          sub(d,'The two Group 7 capstones β.5 reaches.  Item 237 found both FREE; this file\n    finds both PROVED through the arm as well, which is a stronger statement\n    about the same two declarations and does not follow from the first.', 'The three Group 7 capstones reached by β.5. Item 237 found the first two\n    free. Transitive dependence of §7.7 does not establish vacuity.')
+          sub(p,'Dp=12 Sp=0 Tp=71 T=56 shared=49 extra=22 capstonesInTp=2','Dp=12 Sp=0 Tp=86 T=70 shared=63 extra=23 capstonesInTp=3')
+          sub(p,'elsewhere dn/mid=14 dn/eof=16 fv/mid=15 fv/eof=17','elsewhere dn/mid=31 dn/eof=28 fv/mid=25 fv/eof=25')
+          
+          sub('L4YAML/Capstones.lean','\nL4YAML.Proofs.SurfaceCoupling.SIndent_chars\n','\nL4YAML.Proofs.SurfaceCoupling.SIndent_chars\nL4YAML.Tests.Guards.Section77.parse_iff_grammar\n')
+          sub('L4YAML/Capstones.lean','\nL4YAML.Proofs.SurfaceCoupling.SIndent_chars: pure\n','\nL4YAML.Proofs.SurfaceCoupling.SIndent_chars: pure\nL4YAML.Tests.Guards.Section77.parse_iff_grammar: native\n')
+          PY
+          git add L4YAML L4YAML.lean Tests scripts Blueprint DOCS.md
+          git diff --cached --stat | tail -1
+          git write-tree
+
+          test "$(git write-tree)" = f167a486e74aca9f0bccf79850d3296b1a5aa53c
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Move §7.7 proofs into the library and register parse_iff_grammar' -m 'Retain the independent leaf census in Tests.Guards. Account for the 455 additional modules and the newly reachable dependents. No parser, scanner or grammar changes.' 
+          git push origin HEAD:refs/heads/proof/section77-library-f11dacc0
+          git rev-parse HEAD
