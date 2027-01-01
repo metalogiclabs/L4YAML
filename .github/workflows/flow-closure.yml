@@ -17,33 +17,15 @@ jobs:
           submodules: recursive
       - name: Compare revisions
         run: |
+          git fetch --depth=1 origin 7c7fa46df44a8115e1c17cd1ffd25a3125582e1e
+          git checkout --detach FETCH_HEAD
           curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
           export PATH="$HOME/.elan/bin:$PATH"
-          lake -d suite build +Tests.AdversarialInstantiation.PhaseCalibRows >/tmp/build 2>&1 || { grep -A10 '^error:' /tmp/build | tail -40; exit 1; }
+          lake -d suite build adversarialinstantiation > /tmp/build 2>&1 || { grep -A12 '^error:' /tmp/build | tail -60; exit 1; }
           tail -2 /tmp/build
-          cat >/tmp/PhaseCheck.lean <<'EOF'
-          import Tests.AdversarialInstantiation.PhaseCalibRows
-          open Tests.AdversarialInstantiation
-          open Tests.AdversarialInstantiation.P1059
-          open Tests.AdversarialInstantiation.P1060
-          open Tests.AdversarialInstantiation.P1062
-          open Tests.AdversarialInstantiation.P1082
-          open Tests.AdversarialInstantiation.P1084
-          set_option maxRecDepth 12000
-          def main : IO Unit := do
-            IO.println s!"Spine {repr (spineAppend false ins3, spineAppend true ins3, spineWitness "&a  : " " &b : " 4)}"
-            for l in [ins3,insD,piecesC4] do
-              IO.println s!"Frame {repr ((List.range 3).map (fun t => frameAppend t l))}"
-            for b in [true,false] do
-              IO.println s!"Window {repr ((List.range 5).map (fun w => winAppend b w ins3))}"
-            IO.println s!"Window3 {repr (winAppend true 3 piecesC4)}"
-            for l in sweeps4 do
-              IO.println s!"Appends {repr (appends l)}"
-            IO.println s!"Delta {repr (deltas all4 == expectedDeltas)}"
-            IO.println s!"Control {repr (control all4)}"
-            IO.println s!"FramesOf {repr (framesOf all4)}"
-            for l in sweeps4 do
-              IO.println s!"Symbols {repr (atSyms (arrays l))}"
-              IO.println s!"Prefixes {repr (prefixes (arrays l))}"
-          EOF
-          lake -d suite env lean --run /tmp/PhaseCheck.lean
+          set +e
+          suite/.lake/build/bin/adversarialinstantiation >/tmp/results 2>&1
+          rc=$?
+          grep -E '✗|P100\(vi|P101\(viii|P102\(vi|P1084 row|P1082 row|P1062 [BC]|P1060 R|Tests \(sorry audit\)' /tmp/results | cut -c1-350 | tail -36
+          tail -2 /tmp/results
+          exit "$rc"
