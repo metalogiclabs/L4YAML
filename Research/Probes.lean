@@ -56,10 +56,45 @@ theorem singleton (f : Docs → Docs) (x : String) (ds : Docs)
     simp only [Array.size_map] at hs
     simp [changed, alter, hs]
 
+/-- The six nonidentity selections of length 0, 1 or 2 from
+two documents, plus duplication of the whole stream in place of
+the identity. No comparison or equality on documents is required. -/
+inductive Edit where
+  | erase | first | second | swap | twice | repeatFirst | repeatSecond
+
+def select (e : Edit) (ds : Docs) : Docs :=
+  match ds.toList with
+  | [a,b] =>
+    match e with
+    | .erase => #[]
+    | .first => #[a]
+    | .second => #[b]
+    | .swap => #[b,a]
+    | .twice => #[a,b,a,b]
+    | .repeatFirst => #[a,a]
+    | .repeatSecond => #[b,b]
+  | _ => ds
+
 def edits : List (Docs → Docs) :=
-  [fun _ => #[], fun a => a.extract 0 1, fun a => a.extract 1 a.size,
-   fun a => a.reverse, fun a => a ++ a, fun a => a.set! 1 a[0]!,
-   fun a => a.set! 0 a[1]!]
+  [select .erase, select .first, select .second, select .swap,
+   select .twice, select .repeatFirst, select .repeatSecond]
+
+/-- Transfers every per-document postcondition, before or after
+composition, including predicates depending on the original input. -/
+theorem per_document (e : Edit) (ds : Docs) (P : YamlDocument → Prop)
+    (h : ∀ d ∈ ds.toList, P d) :
+    ∀ d ∈ (alter (select e) ds).toList, P d := by
+  unfold alter
+  split
+  · exact h
+  · unfold select
+    split
+    · rename_i a b hab
+      rw [hab] at h
+      simp at h
+      cases e <;> simp [h.1, h.2]
+    · exact h
+#print axioms per_document
 
 def sample := "--- a\n--- b"
 def expected := some [YamlValue.plainScalar "a", YamlValue.plainScalar "b"]
