@@ -1,0 +1,37 @@
+name: Official generated test cases on 949
+on:
+  push:
+    branches: [qualify/949-full-70e4849c]
+    paths: [.github/workflows/official949.yml]
+permissions:
+  contents: read
+jobs:
+  events:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 70e4849c33e50cfe20bf49435cbce48dc05df39c
+          fetch-depth: 2
+          submodules: recursive
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          git rev-parse HEAD HEAD^{tree}
+          git diff --exit-code 200b83edf5853a96419ab9a84821c99c396c897a HEAD -- . ':!Tests/Guards/Proofs/Section77*' ':!suite/lakefile.lean'
+          git diff --stat 200b83edf5853a96419ab9a84821c99c396c897a HEAD | tail -3
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean --version
+          sudo apt-get update -qq
+          sudo apt-get install -y libyaml-pp-perl
+          git submodule status
+          (cd yaml-test-suite && mkdir -p data && perl bin/suite-to-data.pl src/*.yaml)
+          find yaml-test-suite/data -type f -name in.yaml -printf '%h\n' | sort > fixtures
+          test "$(wc -l < fixtures)" = 402
+          lake -d suite build +Tests.SuiteRunner.Meta +L4YAML.Output.EventsIx >/tmp/b 2>&1 || { tail -20 /tmp/b; exit 1; }
+          curl -fsSL --retry 4 https://raw.githubusercontent.com/metalogiclabs/L4YAML/41beb3f0cbef3e6af8333c0fcf2f63fb8a9c9e0f/Readers.lean > /tmp/Readers.lean
+          test "$(git hash-object /tmp/Readers.lean)" = 5a686767bb95344728a3c82787e28548dc210821
+          lake -d suite env lean --run /tmp/Readers.lean --suite yaml-test-suite | tee /tmp/official
+          grep -Fx 'OFFICIAL 402/402 mismatch=0 semantic=0' /tmp/official
+          git diff --exit-code -- L4YAML Tests suite
