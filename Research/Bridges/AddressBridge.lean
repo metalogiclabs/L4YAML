@@ -25,7 +25,7 @@ def locate (all : List Path) (n : Nat) := (all.drop n).head?
 def decode (all src : List Path) (ids : List (Option Nat)) : List Edge :=
   src.zip (ids.map (fun id => id.bind (locate all)))
 
-theorem simulate (xs : List Site) (all : List Path) (s : Binding.State) (e : Env)
+theorem simulate (xs : List Site) (all : List Path) (s : Binding.State) (e : LinkRepair.Env)
     (cursor : all.drop s.next = definitions xs)
     (agree : ∀ a, e a = (s.last a).bind (locate all)) :
     route e xs = decode all (uses xs) (answers s (xs.map event)) := by
@@ -56,7 +56,7 @@ theorem reconstruct (xs : List Site) :
     reference [] xs =
       decode (definitions xs) (uses xs) (answers fresh (xs.map event)) := by
   rw [← route_correct xs emptyEnv [] (fun _ => rfl)]
-  exact simulate xs _ fresh emptyEnv (by simp [fresh]) (fun _ => rfl)
+  exact simulate xs (definitions xs) fresh emptyEnv (by simp [fresh]) (fun _ => rfl)
 
 theorem doc (d : L4YAML.YamlDocument) :
     links d = decode (definitions (sites d.value [])) (uses (sites d.value []))
@@ -82,7 +82,9 @@ theorem exact_edges (xs ys : List Site) :
       | cons a z ih =>
         change (a.1,a.2) :: List.zip (z.map Prod.fst) (z.map Prod.snd) = a :: z
         rw [ih]
-    exact (pair _).symm.trans ((congrArg₂ List.zip hs ht).trans (pair _))
+    calc
+      _ = List.zip ((reference [] xs).map Prod.fst) ((reference [] xs).map Prod.snd) := (pair _).symm
+      _ = _ := by rw [hs,ht,pair]
 
 #print axioms simulate
 #print axioms reconstruct
