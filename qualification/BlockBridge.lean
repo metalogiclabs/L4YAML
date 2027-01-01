@@ -26,8 +26,15 @@ theorem propertyLine (ts : L4YAML.Indexed.TokenStream i) (line : Nat) :
       lastTokenIsNodePropertyOnLineIx ts line := by
   unfold lastTokenIsNodePropertyOnLine lastTokenIsNodePropertyOnLineIx lastRealToken? lastRealTokenIx?
   simp only [Array.size_map,elem,eraseToken]
-  repeat' split
-  all_goals first | rfl | contradiction
+  by_cases h : ts.tokens.size > 0
+  · simp only [if_pos h]
+    by_cases p : (ts.tokens[ts.tokens.size - 1]!.token == YamlToken.placeholder && decide (ts.tokens.size - 1 > 0)) = true
+    · simp only [if_pos p]
+      by_cases q : (ts.tokens[ts.tokens.size - 1 - 1]!.token == YamlToken.placeholder && decide (ts.tokens.size - 1 > 1)) = true
+      · simp only [if_pos q]
+      · simp only [if_neg q]
+    · simp only [if_neg p]
+  · simp only [if_neg h]
 #print axioms propertyLine
 
 structure BlockReads (s : ScannerState) (y : ScannerStateIx i) : Prop where
@@ -115,5 +122,78 @@ theorem Nested.flowKey (h : Nested s y) (f : s.inFlow = true) :
     g.trans h.live.stack,rfl,by intro hp; change false = true at hp; contradiction⟩,
     keys,e.trans h.explicit⟩
 #print axioms Nested.flowKey
+
+
+theorem slotAgreement (ts : L4YAML.Indexed.TokenStream i) :
+    nodeSlotAwaited (ts.tokens.map eraseToken) = nodeSlotAwaitedIx ts := by
+  unfold nodeSlotAwaited nodeSlotAwaitedIx slotHolderIdx? slotHolderIdxIx?
+  simp only [Array.size_map,elemVal,eq_prevRealIdx] <;> rfl
+#print axioms slotAgreement
+
+theorem sequenceAgreement (ts : L4YAML.Indexed.TokenStream i) (c : Int) :
+    sameIndentSequenceOpen (ts.tokens.map eraseToken) c = sameIndentSequenceOpenIx ts c := by
+  unfold sameIndentSequenceOpen sameIndentSequenceOpenIx
+  rw [Array.size_map]
+  generalize ts.tokens.size = n
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [sameIndentSequenceOpenLoop,sameIndentSequenceOpenLoopIx]
+    simp only [elemVal,elemPos,ih] <;> rfl
+#print axioms sequenceAgreement
+
+theorem Boundary.entryGuard (h : Boundary s y) (r : BlockReads s y) :
+    scanBlockEntryValidate s = scanBlockEntryValidateIx y := by
+  have m : atMappingIndent s = atMappingIndentIx y := by
+    have top := r.top
+    unfold atMappingIndent atMappingIndentIx
+    cases a : s.indents.back? <;> cases b : y.indents.back? <;>
+      simp [a,b,h.pair.pos.col] at top ⊢
+    rw [top.1,top.2]
+  unfold scanBlockEntryValidate scanBlockEntryValidateIx
+  simp only [m,h.pair.tokens,h.pair.pos.line,h.pair.pos.col,slotAgreement,sequenceAgreement]
+#print axioms Boundary.entryGuard
+
+theorem Nested.blockEntry (h : Nested s y) (r : BlockReads s y) (f : s.inFlow = false) :
+    Outcome Boundary (scanBlockEntry s) (scanBlockEntryIx y) := by
+  have b := h.live.ready.1
+  have fy : y.inFlow = false := by
+    simpa only [ScannerState.inFlow,ScannerStateIx.inFlow,b.flow] using f
+  have a := motion (h.pushSequence y.cursor.pos.col).live.ready.1 .blockEntry
+  unfold scanBlockEntry scanBlockEntryIx
+  simp only [f,fy,Bool.not_false,↓reduceIte,b.tabs,r.implicitLine,ScannerState.markerOnLine,
+    ScannerStateIx.markerOnLine,r.marker,b.pair.pos.line,b.pair.pos.col,b.pair.tokens,
+    propertyLine,b.entryGuard r]
+  split
+  · rfl
+  · split
+    · rfl
+    · cases scanBlockEntryValidateIx y with
+      | error e => rfl
+      | ok u =>
+        cases u
+        exact ⟨⟨⟨a.pair.pos.src,a.pair.pos.bound,a.pair.pos.off,a.pair.pos.line,a.pair.pos.col⟩,
+          a.pair.legal,a.pair.tokens⟩,a.columns,a.flow,a.dirs⟩
+#print axioms Nested.blockEntry
+
+theorem Nested.blockKey (h : Nested s y) (r : BlockReads s y) (f : s.inFlow = false) :
+    Outcome Boundary (scanKey s) (scanKeyIx y) := by
+  have b := h.live.ready.1
+  have fy : y.inFlow = false := by
+    simpa only [ScannerState.inFlow,ScannerStateIx.inFlow,b.flow] using f
+  have p := (h.pushMapping y.cursor.pos.col).live.ready.1
+  have a := motion p .key
+  unfold scanKey scanKeyIx
+  simp only [f,fy,Bool.not_false,↓reduceIte,b.keyGuard r,b.pair.pos.col]
+  cases scanKeyValidateIx y with
+  | error e => rfl
+  | ok u =>
+    cases u
+    simp only [bind,Except.bind,pure,Except.pure,(keyAfter p).1,(keyAfter p).2,
+      a.pair.pos.line,a.pair.pos.col]
+    repeat' split
+    all_goals first | rfl | contradiction | exact ⟨⟨⟨a.pair.pos.src,a.pair.pos.bound,a.pair.pos.off,a.pair.pos.line,a.pair.pos.col⟩,
+      a.pair.legal,a.pair.tokens⟩,a.columns,a.flow,a.dirs⟩
+#print axioms Nested.blockKey
 
 end CursorBridge
