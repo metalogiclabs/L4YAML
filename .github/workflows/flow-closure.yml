@@ -68,16 +68,74 @@ jobs:
             · simpa only [lt, ↓reduceDIte, ↓reduceIte] using h
           #print axioms observations
           #print axioms advance
-          #print String.Pos.Raw.utf8GetAux
-          #print String.Pos.Raw.addChar
-          #check String.utf8ByteSize_append
-          #check String.utf8ByteSize_singleton
-          #check String.ofList_append
-          #check String.utf8ByteSize_ofList
-          #check Char.utf8Size_pos
-          #check String.utf8ByteSize_push
-          #check String.Pos.Raw.byteIdx_add_char
-          #check String.utf8ByteSize_eq_length_toByteArray
+          def bytes (l : List Char) := (String.ofList l).utf8ByteSize
+          lemma consB (c : Char) (r : List Char) : bytes (c :: r) = c.utf8Size + bytes r := by
+            change bytes ([c] ++ r) = _
+            unfold bytes
+            rw [String.ofList_append, String.utf8ByteSize_append]
+            change (String.singleton c).utf8ByteSize + _ = _
+            rw [String.utf8ByteSize_singleton]
+          
+          lemma getAux (l : List Char) (c : Char) (r : List Char) (p q : String.Pos.Raw)
+              (h : q.byteIdx = p.byteIdx + bytes l) :
+              String.Pos.Raw.utf8GetAux (l ++ c :: r) p q = c := by
+            induction l generalizing p with
+            | nil =>
+              have e : q = p := by
+                cases q; cases p; simp [bytes] at h; simp [h]
+              subst q
+              simp [String.Pos.Raw.utf8GetAux]
+            | cons a l ih =>
+              rw [consB] at h
+              have ne : p ≠ q := fun e => by have := a.utf8Size_pos; subst q; omega
+              have hh : q.byteIdx = (p + a).byteIdx + bytes l := by
+                rw [String.Pos.Raw.byteIdx_add_char]; omega
+              simp [String.Pos.Raw.utf8GetAux, ne, Ne.symm ne, ih _ hh]
+          
+          def Legal (x : IxCursor i) : Prop :=
+            ∃ l r, i.toList = l ++ r ∧ x.pos.offset = bytes l
+          
+          theorem legal_step (hx : Legal x) :
+              (x.pos.offset < i.utf8ByteSize →
+                (String.Pos.Raw.next i ⟨x.pos.offset⟩).byteIdx ≤ i.utf8ByteSize) ∧
+              Legal x.advance := by
+            by_cases lt : x.pos.offset < i.utf8ByteSize
+            · obtain ⟨l, r, eq, off⟩ := hx
+              have size : i.utf8ByteSize = bytes l + bytes r := by
+                have h := congrArg bytes eq
+                simpa [bytes, String.ofList_append] using h
+              cases r with
+              | nil => have z : bytes [] = 0 := rfl; omega
+              | cons c r =>
+                rw [consB] at size
+                have read : String.Pos.Raw.get i ⟨x.pos.offset⟩ = c := by
+                  unfold String.Pos.Raw.get
+                  rw [eq]
+                  exact getAux l c r _ _ (by simpa using off)
+                have step : (String.Pos.Raw.next i ⟨x.pos.offset⟩).byteIdx = x.pos.offset + c.utf8Size := by
+                  unfold String.Pos.Raw.next
+                  simp only [String.Pos.Raw.byteIdx_add_char, read]
+                have hb : (String.Pos.Raw.next i ⟨x.pos.offset⟩).byteIdx ≤ i.utf8ByteSize := by omega
+                refine ⟨fun _ => hb, l ++ [c], r, by simp [eq], ?_⟩
+                simp only [IxCursor.advance, lt, ↓reduceDIte, IxCursor.nextOffsetClamped, Nat.min_eq_left hb]
+                rw [step,off]
+                unfold bytes
+                rw [String.ofList_append, String.utf8ByteSize_append]
+                change _ = _ + (String.singleton c).utf8ByteSize
+                rw [String.utf8ByteSize_singleton]
+            · exact ⟨fun h => False.elim (lt h), by simpa [IxCursor.advance, lt] using hx⟩
+          theorem walk (h : Same s x) (hx : Legal x) (n : Nat) :
+              Same (s.advanceN n) (x.advanceN n) ∧ Legal (x.advanceN n) := by
+            induction n generalizing s x with
+            | zero => exact ⟨h,hx⟩
+            | succ n ih =>
+              have r := legal_step hx
+              exact ih (advance h r.1) r.2
+          #print axioms walk
+          theorem allInputs (i : String) (n : Nat) :
+              Same ((ScannerState.mk' i).advanceN n) ((IxCursor.start i).advanceN n) :=
+            (walk (start i) ⟨[],i.toList,rfl,rfl⟩ n).1
+          #print axioms allInputs
           end CursorBridge
           EOF
           lake env lean -s65536 /tmp/W.lean
