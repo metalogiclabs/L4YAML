@@ -1,20 +1,24 @@
-name: Inspect earlier Lean suite result
+name: Replay adversarial checkpoint
 on:
   push:
     branches: [qualify/correspondence-5922b961]
     paths: ['.github/workflows/flow-closure.yml']
 permissions:
-  actions: read
+  contents: read
 jobs:
-  inspect:
+  proof:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 180
     steps:
-      - name: Summarize failed Lean tests
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@v4
+        with:
+          ref: d7a90c2272f7c18e602e72563f38e507dc0abcfd
+          persist-credentials: false
+          submodules: recursive
+      - name: Compare revisions
         run: |
-          set -eo pipefail
-          gh api --allow-escape-sequences repos/metalogiclabs/L4YAML/actions/jobs/164625690515/logs | LC_ALL=C tr -cd '\11\12\15\40-\176\200-\377' > /tmp/earlier.log
-          grep -B18 'FAILED: adversarialinstantiation:' /tmp/earlier.log | cut -c1-250
-          grep -E '✗|✘|❌|❎|⚠|🔴|^.{29} +×|^.{29} +(-|\*) FAIL|^.{29}  \[F\]' /tmp/earlier.log | tail -30 | cut -c1-220 || true
+          git fetch --depth=1 origin 4e311d130f00663487f3946a8ba99ac7f934bb4d
+          git diff -U1 FETCH_HEAD HEAD -- Tests/AdversarialInstantiation.lean
+          git grep -nE 'P1060 R the append|P1084 row B:|P1082 row E:|P1062 C the append|P1082 row C:|P1084 row A:|P1062 B the append' -- 'Tests/*.lean' | cut -c1-160
+          git grep -n 'adversarialinstantiation' -- '*lean' | head -15
+          git rev-parse HEAD:Tests/AdversarialInstantiation.lean
