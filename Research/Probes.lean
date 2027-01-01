@@ -101,6 +101,16 @@ theorem all_rejected
   have h := List.all_eq_true.mp checked f hf
   simpa using h
 
+/-- The two literal documents are specified by hand. This regression
+certificate is intentionally outside the upstream library axiom budget. -/
+theorem fixture : agrees (parseYaml sample) = true ∧
+    ∀ f ∈ edits, ¬ agrees (changed f (parseYamlRaw sample)) = true := by
+  have checked : agrees (parseYaml sample) = true ∧
+      edits.all (fun f => !(agrees (changed f (parseYamlRaw sample)))) = true := by
+    native_decide
+  exact ⟨checked.1, all_rejected checked.2⟩
+#print axioms fixture
+
 /-- Exact output is fixed if only the public wrapper is mutated. -/
 theorem fixed_by_pipeline (p : String → Result)
     (pipe : ∀ x ts ds, scanFiltered x = .ok ts → parseStream ts = .ok ds →
