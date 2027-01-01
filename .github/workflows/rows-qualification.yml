@@ -16,6 +16,11 @@ jobs:
       - run: |
           curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify candidate blobs and base
+        run: |
+          git fetch --depth=1 origin f11dacc028c14372457e8c4c0c7d550b1da31cfe
+          git diff --check --ignore-space-at-eol f11dacc028c14372457e8c4c0c7d550b1da31cfe HEAD
+          test "$(git rev-parse HEAD:Tests/Guards/Proofs/StreamOrder.lean)" = "$(git hash-object Tests/Guards/Proofs/StreamOrder.lean)"
       - name: Check stream edit candidate
         id: order
         continue-on-error: true
@@ -32,7 +37,7 @@ jobs:
           import Tests.Guards.Proofs.DropDependents
           open Lean Tests.Guards.DropDependents
           set_option maxHeartbeats 0
-          run_cmd do
+          run_cmd Lean.Elab.Command.liftCoreM do
             let env ← getEnv
             let mut edges : Array (Name × Array Name) := #[]
             for (n, ci) in env.constants.toList do
@@ -78,7 +83,24 @@ jobs:
       - name: Replay Section 7.7 and check acceptance candidate
         run: |
           lake -d suite build +Tests.Guards.Proofs.Section77
-          lake -d suite env lean -DautoImplicit=false Tests/Guards/Proofs/AcceptanceRows.lean
+          lake -d suite build +Tests.Guards.Proofs.AcceptanceRows +Tests.Guards.Proofs.StreamOrder
+          cat >/tmp/Read.lean <<'EOF'
+          import Tests.Guards.Proofs.AcceptanceRows
+          import Tests.Guards.Proofs.StreamOrder
+          open Tests.Guards.AcceptanceRows Tests.Guards.StreamOrder
+          #print axioms free
+          #print axioms constant
+          #print axioms exactness
+          #print axioms Tests.Guards.AcceptanceRows.strict
+          #print axioms Census.original
+          #print axioms Census.rejects_all
+          #print axioms Probe.terminal
+          #print axioms Probe.empty_not_exact
+          EOF
+          lake -d suite env lean /tmp/Read.lean | tee /tmp/report
+          ! grep -F sorryAx /tmp/report
+      - name: Check combined guard imports
+        run: lake -d suite build +Tests.Guards
       - name: Require both earlier checks
         if: always()
         run: |
