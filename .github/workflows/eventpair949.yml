@@ -1,0 +1,47 @@
+name: Compare full event outputs on base and PR 949
+on:
+  push:
+    branches: [qualify/949-full-70e4849c]
+    paths: [.github/workflows/eventpair949.yml]
+permissions:
+  contents: read
+jobs:
+  events:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 70e4849c33e50cfe20bf49435cbce48dc05df39c
+          fetch-depth: 2
+          submodules: recursive
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          git rev-parse HEAD HEAD^{tree}
+          git diff --exit-code 200b83edf5853a96419ab9a84821c99c396c897a HEAD -- . ':!Tests/Guards/Proofs/Section77*' ':!suite/lakefile.lean'
+          git diff --stat 200b83edf5853a96419ab9a84821c99c396c897a HEAD | tail -3
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean --version
+          git worktree add --detach ../baseline 200b83edf5853a96419ab9a84821c99c396c897a
+          mkdir -p /tmp/check
+          for mode in baseline candidate; do
+            dir="$GITHUB_WORKSPACE"
+            if [ "$mode" = baseline ]; then dir="$dir/../baseline"; fi
+            (cd "$dir"
+             git rev-parse HEAD
+             lake -d suite build eventscore > /tmp/$mode.log 2>&1 || { tail -20 /tmp/$mode.log; exit 1; }
+             suite/.lake/build/bin/eventscore --suite "$GITHUB_WORKSPACE/yaml-test-suite" --details /tmp/check/$mode.tsv --diffdir /tmp/check/$mode | tee /tmp/check/$mode.txt)
+          done
+          cd /tmp/check
+          sha256sum *.tsv
+          diff -u baseline.tsv candidate.tsv
+          diff -ru baseline candidate
+          test "$(wc -l <candidate.tsv)" = 358
+          grep event-diff candidate.tsv
+          for p in candidate/*.exp; do diff -u "$p" "${p%.exp}.got" | head -24 || true; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paired-events
+          path: /tmp/check
