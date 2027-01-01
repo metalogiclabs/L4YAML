@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1ac41404e46440b4bb47b23aa9b3dfb9c078795d
+          ref: 9956f55cb301ac0139e414bb039b8d583e633ef3
           persist-credentials: false
           submodules: recursive
       - name: Lean
@@ -26,7 +26,7 @@ jobs:
           lake env lean -s65536 -DautoImplicit=false -o qualification/CursorBridge.olean qualification/CursorBridge.lean | tee /tmp/profile
           LEAN_PATH="$PWD" lake env lean -s65536 -DautoImplicit=false -o qualification/WhiteBridge.olean qualification/WhiteBridge.lean | tee -a /tmp/profile
           test "${PIPESTATUS[0]}" = 0
-          test "$(grep -Fc 'depends on axioms: [propext, Classical.choice, Quot.sound]' /tmp/profile)" = 100
+          test "$(grep -Fc 'depends on axioms: [propext, Classical.choice, Quot.sound]' /tmp/profile)" = 102
           grep -F "'CursorBridge.aliasDiagnostic' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/profile
           if grep -E 'sorryAx|declaration uses .sorry.' /tmp/profile; then exit 1; fi
 
