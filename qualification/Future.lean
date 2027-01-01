@@ -219,20 +219,9 @@ theorem Nested.structuralPair (hn : Nested s y) (c : Char)
 theorem prePeek {v : ScannerStateIx i} {c : Char}
     (r : scanNextTokenIx_preprocess y = .ok (some (v,c))) : v.cursor.peek? = some c := by
   unfold scanNextTokenIx_preprocess at r
-  split at r
-  · contradiction
-  · try dsimp only at r
-    split at r
-    · contradiction
-    · try dsimp only at r
-      split at r
-      · contradiction
-      · try dsimp only at r
-        split at r
-        · contradiction
-        next p =>
-          cases r
-          exact p
+  repeat' split at r
+  all_goals cases r
+  all_goals assumption
 
 theorem spaceAfterChecks {c : Char} (q : scanNextTokenIx_dispatchStructural y c = .ok none)
     (p : y.cursor.peek? = some c)
@@ -243,10 +232,11 @@ theorem spaceAfterChecks {c : Char} (q : scanNextTokenIx_dispatchStructural y c 
     cases f : y.inFlow with
     | false => exact outside char f
     | true =>
-      unfold scanNextTokenIx_dispatchStructural at q
-      split at q
-      · contradiction
-      next no => simp [f] at no; omega
+      apply Classical.byContradiction
+      intro no
+      have ge : y.currentIndent ≥ 0 := by omega
+      have lo : (y.cursor.pos.col : Int) ≤ y.currentIndent := by omega
+      simp [scanNextTokenIx_dispatchStructural,f,ge,lo,bind,Except.bind,throw] at q
   have inc : y.cursor.advance.pos.col = y.cursor.pos.col + 1 := by
     unfold IxCursor.peek? at p
     split at p
