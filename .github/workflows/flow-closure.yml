@@ -1,0 +1,64 @@
+name: Check quoted control character boundary
+on:
+  push:
+    branches: [qualify/unicode-9d834a23]
+    paths: ['.github/workflows/flow-closure.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9d834a23ea500478615721b098d3ddeb948a9394
+          persist-credentials: false
+          submodules: recursive
+      - name: Lean
+        run: |
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compare scanner decisions
+        run: |
+          lake build +L4YAML.Scanner.Scanner +L4YAML.Scanner.IndexedDispatch >/tmp/build 2>&1 || { grep -A12 '^error:' /tmp/build; exit 1; }
+          cat >/tmp/W.lean <<'EOF'
+          import L4YAML.Scanner.Scanner
+          import L4YAML.Scanner.IndexedDispatch
+          open L4YAML
+          def kindRaw (s : String) : Nat :=
+            match Scanner.scan s, Scanner.Indexed.ScannerStateIx.scanIx s with
+            | .ok a, .ok b =>
+              let bs := b.tokens.map fun t => Positioned.mk t.start t.token t.stop
+              if a == bs then 0 else if a.map (fun t => (t.pos, t.val)) == bs.map (fun t => (t.pos, t.val)) then 1 else 2
+            | .error a, .error b => if a == b then 0 else 3
+            | .ok _, _ => 4
+            | _, _ => 5
+          def kindComments (s : String) : Nat :=
+            match Scanner.scanWithComments s, Scanner.Indexed.ScannerStateIx.scanWithCommentsIx s with
+            | .ok (a,c), .ok (b,d) =>
+              let bs := b.tokens.map fun t => Positioned.mk t.start t.token t.stop
+              if c != d then 2 else if a == bs then 0 else if a.map (fun t => (t.pos, t.val)) == bs.map (fun t => (t.pos, t.val)) then 1 else 2
+            | .error a, .error b => if a == b then 0 else 3
+            | .ok _, _ => 4
+            | _, _ => 5
+          def main : IO Unit := do
+            let mut count := 0
+            let mut bad := 0
+            let mut seen := #[]
+            for prefix in ["", "\uFEFF", "k: ", "- ", "[", "{a: ", "---\r\n", "a: &b ", "  ", "a\n  ", "?\n  ", "!\t"] do
+              for left in ["\"", "'", "| ", ">-", "a", ":", "!<", "%TAG ! ", "&b ", "*b ", "[]","é", "#", "\\", "\t", "a:", "...\n", "\"x\\", "a\r\n  ", "'x\r\n  "] do
+                for mid in ["\x00", "\x01", "\t", "\uFEFF", "\r", "\r\n", "\x85", "\u2028", "\u00A0", "😀", "\n\t", "\n---", "\n...", "#x\r", "\\uD800", " ", "", "\\\r\n\t"] do
+                  for tail in ["", "\n", "'", "\"", "x", " : y", "]", "}", "#hi\n", " #hi\r\n", ">\n", " a\n  b", "\r\n---", "\r\n...", "x\""] do
+                    let s := prefix ++ left ++ mid ++ tail
+                    let r := kindRaw s
+                    let c := kindComments s
+                    count := count + 1
+                    if r != 0 || c != 0 then
+                      bad := bad + 1
+                      if bad < 25 || !seen.contains (r,c) then IO.println s!"{r} {c} {repr s}"
+                      seen := seen.push (r,c)
+            IO.println s!"cases {count} differences {bad}"
+            if bad > 0 then throw (IO.userError "disagreement")
+          EOF
+          lake env lean --run /tmp/W.lean
