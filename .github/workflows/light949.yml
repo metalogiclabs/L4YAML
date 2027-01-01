@@ -1,0 +1,121 @@
+name: A/B test the detached comparison driver
+on:
+  push:
+    branches: [qualify/949-full-70e4849c]
+    paths: [.github/workflows/light949.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  docs-and-tests:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 330
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          ref: 70e4849c33e50cfe20bf49435cbce48dc05df39c
+          persist-credentials: false
+      - name: Verify exact PR tree and provision runner
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 70e4849c33e50cfe20bf49435cbce48dc05df39c
+          test "$(git rev-parse HEAD^{tree})" = 0ede10c493cd6f627308d039b37faad8eece8db0
+          git rev-parse HEAD HEAD^{tree}
+          git submodule status --recursive
+          git diff --exit-code
+          df -h .
+          if ! /usr/bin/python3.12 -m venv "$RUNNER_TEMP/probe" ; then
+            sudo apt-get update -qq
+            sudo apt-get install -y python3.12-venv
+          fi
+          cargo --version
+      - name: Install Elan (Lean toolchain manager)
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Install Lean toolchain
+        run: |
+          if [ -f lean-toolchain ]; then
+            TOOLCHAIN="$(cat lean-toolchain)"
+            echo "Lean toolchain: $TOOLCHAIN"
+            elan toolchain install "$TOOLCHAIN" || true
+          fi
+          elan show
+
+      - uses: actions/cache/restore@v4
+        id: cached
+        with:
+          path: |
+            .lake/build
+            suite/.lake/build
+          key: battery-949-arm-70e4849c
+          fail-on-cache-miss: true
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('Tests/SuiteRunner/Main.lean')
+          s=p.read_text()
+          a=s.index('public import Tests.Main')
+          b=s.index('@[expose] public section Blanket')
+          c=s.index('    let collectors : Array')
+          e=s.index('    let mut verifiedSuites', c)
+          core=s[:a]+s[b:c]+s[e:]
+          core=core.replace('def main (args : List String)', '/-- The full runner supplies the verified suites for HTML and JSON. -/\ndef Tests.SuiteRunner.runWith (collectors : Array (IO Tests.VerifiedSuiteResult))\n    (args : List String)')
+          p.with_name('Driver.lean').write_text(core)
+          p.write_text('module\n\npublic import Tests.SuiteRunner.Driver\n'+s[a:b]+'@[expose] public section Blanket\n\ndef main (args : List String) : IO UInt32 :=\n  Tests.SuiteRunner.runWith '+s[c:e].split(':= ',1)[1].strip().replace('\n  ','\n')+' args\n\nend Blanket\n')
+          p.with_name('Compare.lean').write_text('''module
+          
+          public import Tests.SuiteRunner.Driver
+          
+          @[expose] public section Blanket
+          
+          /-- The comparison launches this executable once per backend and preset.
+          Keep the verified suite collectors in the full HTML/JSON runner. -/
+          def main (args : List String) : IO UInt32 := do
+            if args.contains "--html" || args.contains "--json" then
+              IO.eprintln "Use suiterunner for reports containing the verified test suites."
+              return 2
+            Tests.SuiteRunner.runWith #[] args
+          
+          end Blanket
+          ''')
+          p=Path('suite/lakefile.lean')
+          s=p.read_text().replace('lean_exe eventscore where','lean_exe suitecompare where\n  root := `Tests.SuiteRunner.Compare\n\n@[default_target]\nlean_exe eventscore where')
+          for option in ['compare','reports']:
+              s=s.replace('"suiterunner" #["--'+option+'"]','"suitecompare" #["--'+option+'"]')
+          p.write_text(s)
+          PY
+          git add Tests/SuiteRunner/{Driver,Compare,Main}.lean suite/lakefile.lean
+          git diff --cached --check
+          git diff --cached --stat
+          git diff --cached > /tmp/runner.patch
+      - name: Compile comparison and full runner
+        run: |
+          set -eo pipefail
+          lake -d suite build suitecompare suiterunner >/tmp/build.log 2>&1 || { grep -m15 -A5 'error:' /tmp/build.log; tail -8 /tmp/build.log; exit 1; }
+          tail -6 /tmp/build.log
+          time timeout 150 suite/.lake/build/bin/suitecompare --backend lean --limits unlimited >/tmp/lean.log
+          tail -6 /tmp/lean.log
+      - name: Build all language interfaces
+        run: |
+          cmake -B ffi/out -S ffi
+          cmake --build ffi/out -j 3 > /tmp/cc.log
+          (cd rust/l4yaml && cargo build --release --example tryparse)
+      - name: Compare original language implementations without changing deadlines
+        timeout-minutes: 25
+        run: |
+          set -eo pipefail
+          mkdir -p docs/reports
+          export L4YAML_LIB="$PWD/ffi/out/libl4yaml.so" LD_LIBRARY_PATH="$PWD/ffi/out:${LD_LIBRARY_PATH:-}"
+          time lake run cross-lang-compare -- docs/reports | tee /tmp/compare.log
+          cat docs/reports/cross-lang-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: driver
+          path: |
+            /tmp/runner.patch
+            /tmp/*.log
+            docs/reports/cross-lang-results.json
