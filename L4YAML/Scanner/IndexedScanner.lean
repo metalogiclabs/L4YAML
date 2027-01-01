@@ -1084,7 +1084,9 @@ def plainScalarErrLoopIx {input : String} (c : IxCursor input)
     match c.peek? with
     | none => none
     | some ch =>
-      if isCommentBool ch && spacesLen > 0 then none
+      -- A folded plain scalar cannot consume a column-zero document marker (§9.1).
+      if atDocumentBoundaryIx c then some (.documentMarkerInFlow c.pos.line)
+      else if isCommentBool ch && spacesLen > 0 then none
       else if isMappingValueBool ch && colonTerminatesPlain c true then none
       else if isMappingValueBool ch then
         plainScalarErrLoopIx c.advance 0 currentIndent fuel

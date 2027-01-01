@@ -472,6 +472,15 @@ def testComposeEquivalence (state : IO.Ref TestCollector) : IO Unit := do
       | _, _ => false
     check state s!"safe flow key agreement: {repr src}" agrees
 
+  -- A column-zero marker must not be folded into a plain scalar inside a flow collection.
+  for src in ["[a\n--- ]", "[a\n... ]", "{a\n--- }", "[a\r\n... ]"] do
+    let rejected := match parseYamlSafe src with
+      | .error (.scanError (.documentMarkerInFlow 1)) => true
+      | _ => false
+    check state s!"document marker in flow: {repr src}" rejected
+  for src in ["[a\n---b]", "[a\n...b]", "[a\n --- ]", "[a\n ... ]"] do
+    check state s!"plain continuation in flow: {repr src}" (parseOk src)
+
   -- §7.1: an alias binds to the most recent *preceding* definition
   let rebound := "a: &x 1\nb: *x\nc: &x 2\nd: *x\n"
   check state "rebound anchor: safe compose matches unlimited compose"

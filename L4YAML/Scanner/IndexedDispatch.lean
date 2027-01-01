@@ -1592,6 +1592,16 @@ input`. The function family is intentionally split into the same
 five sub-dispatches as the legacy so that monotonicity proofs
 remain tractable (≤ 7 branch points each). -/
 
+/-- The legacy skip leaves a glued `#` for dispatch. A completed flow
+    value therefore triggers the adjacency check before the character error. -/
+def skipErrorIx {input : String} (s : ScannerStateIx input) (e : ScanError) : ScanError :=
+  match e with
+  | .unexpectedChar '#' line col =>
+    if s.inFlow && (lastRealTokenValIx? s.tokens).any (·.completesFlowValue) then
+      .invalidFlowEntry line col
+    else e
+  | _ => e
+
 /-- Preprocessing: skip whitespace/comments, unwind indents, save
     simple key, peek next character. Returns `none` at EOF. -/
 def scanNextTokenIx_preprocess {input : String} (s : ScannerStateIx input) :
@@ -1602,7 +1612,7 @@ def scanNextTokenIx_preprocess {input : String} (s : ScannerStateIx input) :
   -- reproduced by a read-only walker over the same region (4EJS,
   -- Y79Y/003, 9JBA, CVW2, SU5Z).
   match skipToContentErrIx s.cursor s.inFlow s.currentIndent s.needIndentCheck with
-  | some e => .error e
+  | some e => .error (skipErrorIx s e)
   | none =>
   let s := s.skipToContentS
   if !s.hasMore then .ok none
@@ -1666,8 +1676,8 @@ def scanNextTokenIx_checkFlowAdjacency {input : String}
     | none => .ok ()
   else .ok ()
 
-/-- Mirror §7.5 `validateFlowClose` when the outermost flow collection ends. -/
-def validateFlowCloseIx {input : String} (s : ScannerStateIx input) :
+/-- Mirror §7.5 after a flow collection or quoted scalar ends in block context. -/
+def validateTrailingContentIx {input : String} (s : ScannerStateIx input) :
     Except ScanError Unit := do
   if s.flowLevel == 0 then
     let probe := skipWhitespace s.cursor
@@ -1696,7 +1706,7 @@ def scanNextTokenIx_dispatchFlowIndicators {input : String}
       throw (.mismatchedFlowClose ']' s.cursor.pos.line s.cursor.pos.col)
     else
       let s' := scanFlowSequenceEndIx s
-      validateFlowCloseIx s'
+      validateTrailingContentIx s'
       return some s'
   if c == '{' then return some (scanFlowMappingStartIx s)
   if c == '}' then
@@ -1709,7 +1719,7 @@ def scanNextTokenIx_dispatchFlowIndicators {input : String}
       throw (.mismatchedFlowClose '}' s.cursor.pos.line s.cursor.pos.col)
     else
       let s' := scanFlowMappingEndIx s
-      validateFlowCloseIx s'
+      validateTrailingContentIx s'
       return some s'
   if c == ',' then
     if s.flowLevel == 0 then
@@ -1905,6 +1915,7 @@ def scanNextTokenIx_dispatchContent {input : String} (s : ScannerStateIx input)
       let hBound : startPos.offset ≤ sAfter.cursor.pos.offset := by
         show s.cursor.pos.offset ≤ r.2.pos.offset
         exact Nat.le_of_lt (scanDoubleQuotedIx_offset_lt s.cursor hDQ)
+      validateTrailingContentIx sAfter
       let sEmit := sAfter.emitAt startPos
         (YamlToken.scalar content ScalarStyle.doubleQuoted) hBound
       return { sEmit with simpleKeyAllowed := false }
@@ -1924,6 +1935,7 @@ def scanNextTokenIx_dispatchContent {input : String} (s : ScannerStateIx input)
       let hBound : startPos.offset ≤ sAfter.cursor.pos.offset := by
         show s.cursor.pos.offset ≤ r.2.pos.offset
         exact Nat.le_of_lt (scanSingleQuotedIx_offset_lt s.cursor hSQ)
+      validateTrailingContentIx sAfter
       let sEmit := sAfter.emitAt startPos
         (YamlToken.scalar content ScalarStyle.singleQuoted) hBound
       return { sEmit with simpleKeyAllowed := false }
@@ -2696,7 +2708,7 @@ def scanNextTokenIx_preprocessWC {input : String} (s : ScannerStateIx input) :
   -- Same §6.1/§6.6 strictness walker as `scanNextTokenIx_preprocess`
   -- (the comment-preserving pipeline must reject identically).
   match skipToContentErrIx s.cursor s.inFlow s.currentIndent s.needIndentCheck with
-  | some e => .error e
+  | some e => .error (skipErrorIx s e)
   | none =>
   let s := s.skipToContentSWithComments
   if !s.hasMore then .ok none
