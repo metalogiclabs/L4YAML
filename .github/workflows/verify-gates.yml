@@ -1,0 +1,95 @@
+name: §7.7 verify-gates
+on:
+  push:
+    branches: [qualify/section77-capstone-f11dacc0]
+    paths: ['.github/workflows/verify-gates.yml']
+
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 289e12b3a0cc8a31404fc4a0d1481eca52222a23
+          persist-credentials: false
+          submodules: recursive
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/build
+            suite/.lake/build
+          key: library-c2efa95cb0ae48e59502ff6d1861c27dcc535ff2
+      - run: |
+          set -eo pipefail
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+
+          lake -d suite build >/tmp/clean.log 2>&1 || { grep -m18 -A4 '^error:' /tmp/clean.log | cut -c1-245; exit 1; }
+          tail -5 /tmp/clean.log
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          mkdir -p docs/reports
+      - name: Check build closure and serialization
+        run: |
+          set -eo pipefail
+          lake run check-build-closure
+          lake run check-serialization-proofs
+      - name: Collect stats (kernel-accurate axiom + sorry counts)
+        # Runs after every other report under docs/reports/ has landed so
+        # the JSON aggregates source-scan, env-scan (via Lean.collectAxioms
+        # on the compiled L4YAML environment), and this run's test-runner
+        # totals. Two outputs:
+        #   * docs/reports/stats.json — published site data (gh-pages).
+        #   * doc/Doc/L4YAML/StatsData.lean — this run's payload embedded
+        #     as a Lean module (workspace-only overwrite of the committed
+        #     placeholder; never committed back). The Phase-4 doc build
+        #     IMPORTS it, so Lake tracks the dependency by content hash.
+        run: |
+          lake -d suite exe collect-stats --emit-lean
+          test -f docs/reports/stats.json
+          grep -q 'statsJson? : Option String := some' doc/Doc/L4YAML/StatsData.lean
+
+      - name: Enforce proof-hygiene gates
+        # Five hard gates (Blueprint/06-discipline.md):
+        #   * keyword discipline — the `theorem` keyword is reserved for
+        #     @[capstone] declarations (scripts/capstones.txt whitelist);
+        #     everything else must use `lemma`. The tagged set itself is
+        #     pinned at build time by L4YAML/Capstones.lean.
+        #   * import closure — no orphan library modules; the
+        #     Tests/Reflections index must cover every reflection file.
+        #   * reflection index — the index's narrative half (theme/sub-theme
+        #     headings and their number lists) must match its own bullets:
+        #     every bullet claimed by its sub-theme, every claim backed by a
+        #     bullet, no number claimed twice, blocks ascending. Added
+        #     2026-08-11 after Reflections 630-641 drifted into a sub-theme
+        #     that never listed them and R613's bullet stranded between two
+        #     headings.
+        #   * closure-log order — DOCS.md's β.5 closure log must ascend by
+        #     (item number, letter), must not regress in date, and must
+        #     declare every gap with the anchor documenting it elsewhere.
+        #     Added 2026-09-27 after three commits that did nothing but move
+        #     entries back into sequence (items 139/140, 159/160/161,
+        #     243/244).
+        #   * scripts in Lean (Rule 9) — every scripts/*.py and inline
+        #     python3 invocation is on scripts/scripts-ledger.txt and the
+        #     ledger only shrinks; the gate is itself a Lean exe, built here.
+        #   * sorry/axiom freedom — kernel-accurate (Lean.collectAxioms
+        #     via collect-stats): zero theorems with (transitive) sorry,
+        #     zero unvalidated nonstandard axioms in the compiled environment,
+        #     retaining raw and independently replayed axiom counts.
+        run: |
+          lake run check-theorem-keyword
+          lake run check-import-closure
+          lake run check-reflection-index
+          lake run check-doc-graphs
+          lake run check-closure-log
+          lake -d suite build scripts-check-ledger
+          lake run check-scripts-lean
+          rm -f .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.olean .lake/build/lib/lean/L4YAML/Proofs/Production/StreamAccum.trace
+          lake run check-pack-births
+          lake run dead-census -- --check
+          lake run census-dashboard -- --check --html docs/reports/census-dashboard.html
+          lake run check-hygiene -- docs/reports/stats.json
+
+      # -------------------------------------------------------
