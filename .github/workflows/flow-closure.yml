@@ -22,10 +22,13 @@ jobs:
       - name: Compare scanner decisions
         run: |
           lake build +L4YAML.Scanner.Scanner +L4YAML.Scanner.IndexedDispatch >/tmp/build 2>&1 || { grep -A12 '^error:' /tmp/build; exit 1; }
+          cp Tests/SuiteRunner/Meta.lean Meta.lean
+          lake env lean -o /tmp/Meta.olean Meta.lean
           cat > /tmp/Boundary.lean <<'EOF'
+          import Meta
           import L4YAML.Scanner.Scanner
           import L4YAML.Scanner.IndexedDispatch
-          open L4YAML
+          open L4YAML Tests.SuiteRunner
           open L4YAML.Scanner L4YAML.Scanner.Indexed L4YAML.Scanner.Indexed.ScannerStateIx
           def initL (i : String) : ScannerState :=
             let s := (ScannerState.mk' i).emit .streamStart
@@ -94,25 +97,41 @@ jobs:
                 | _ => return (j+1,"delay2")
               | _,_ => return (j+1,"step")
             return (0,"fuel")
+          def kindRaw (s : String) : Nat :=
+            match Scanner.scan s, Scanner.Indexed.ScannerStateIx.scanIx s with
+            | .ok a, .ok b =>
+              let bs := b.tokens.map fun t => Positioned.mk t.start t.token t.stop
+              if a == bs then 0 else if a.map (fun t => (t.pos, t.val)) == bs.map (fun t => (t.pos, t.val)) then 1 else 2
+            | .error a, .error b => if a == b then 0 else 3
+            | .ok _, _ => 4
+            | _, _ => 5
+          def kindComments (s : String) : Nat :=
+            match Scanner.scanWithComments s, Scanner.Indexed.ScannerStateIx.scanWithCommentsIx s with
+            | .ok (a,c), .ok (b,d) =>
+              let bs := b.tokens.map fun t => Positioned.mk t.start t.token t.stop
+              if c != d then 2 else if a == bs then 0 else if a.map (fun t => (t.pos, t.val)) == bs.map (fun t => (t.pos, t.val)) then 1 else 2
+            | .error a, .error b => if a == b then 0 else 3
+            | .ok _, _ => 4
+            | _, _ => 5
           def main : IO Unit := do
-            let mut bad := 0
+            let mut count := 0
             let mut stages := 0
-            let mut fields : Array String := #[]
-            let mut total := 0
-            for a in ["[a# ","[a#","[a ","[a\t","[x, a# ","[? a# ","{a# ","a: [a# ","a:\n  [a# ","- [a# ","[a\n  x: ","[a\n   : ","a:\n  [a\n   : ","- [\n  a: ","|\n   \uFEFF#","|\n  \uFEFF","|\n   \uFEFF","|\n\uFEFF",">\n  \uFEFF","|-\n  \uFEFF","|+\n  \uFEFF","a: |\n  \uFEFF","- |\n  \uFEFF","[a# \n---","[a# \n...","\t[\n  a: 1","[\n  a: 1","- [\n  a: 1","a: [\n  a: 1"] do
-              for b in ["","\n","\n ","\n\t","\t"," \n","\r","\r\n","\n\n","\n#\n","\n  \t","\n \t"," \r\n\t"] do
-                for c in ["---","...","\uFEFF","#"," ","\t","\n","---\n","...\n","--- ","...\t","x","a: b","?","&","*a","\"a\"","]","}","{","[",":",","," -","\x00","!x","%","\tX","\uFEFF#","\u0085"] do
-                  for d in ["","\n"," ","]","\n]","\n---","\n\tq","\nx"," y",": ","#x","\r\n"] do
-                    let s := a ++ b ++ c ++ d
-                    total := total + 1
-                    let (n,k) ← inspectRun s
-                    stages := stages + n
-                    if k != "" then
-                      if !fields.contains k || bad < 10 then IO.println s!"DIFF {k} {n} {repr s}"
-                      if !fields.contains k then fields := fields.push k
-                      bad := bad + 1
-            IO.println s!"Total {total} steps {stages}, differences {bad}"
-            if bad > 0 then throw (IO.userError "Difference")
-          
+            let mut bad := 0
+            for path in (← IO.FS.readFile "/tmp/paths").splitOn "\n" do
+              if path.isEmpty then continue
+              for tc in parseTestFile ((System.FilePath.mk path).fileStem.getD "") (← IO.FS.readFile path) do
+                let s := unescapeTestYaml tc.yaml
+                let (n,k) ← inspectRun s
+                stages := stages + n
+                let a := kindRaw s
+                let b := kindComments s
+                count := count + 1
+                if a != 0 || b != 0 || k != "" then
+                  IO.println s!"{path} {count} gap={k} step={n} raw={a} comments={b}"
+                  bad := bad + 1
+            IO.println s!"steps={stages} payloads={count} differences={bad}"
+            if count != 406 || bad != 0 then throw (IO.userError "check corpus")
           EOF
-          lake env lean --run /tmp/Boundary.lean
+          git submodule status
+          find yaml-test-suite/src -type f -name '*.yaml' | sort >/tmp/paths
+          lake env bash -c 'LEAN_PATH="/tmp:$LEAN_PATH" lean --run /tmp/Boundary.lean'
