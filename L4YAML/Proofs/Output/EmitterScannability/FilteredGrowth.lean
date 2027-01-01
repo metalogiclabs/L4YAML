@@ -184,7 +184,7 @@ lemma scanFlowMappingStart_first_filtered_token (s : ScannerState) (rest : List 
 lemma scanDoubleQuoted_tokens_push {s s' : ScannerState}
     (h : scanDoubleQuoted s = .ok s') :
     ∃ c, s'.tokens
-      = s.tokens.push ⟨s.currentPos, .scalar c .doubleQuoted, s.currentPos⟩ := by
+      = s.tokens.push ⟨s.currentPos, .scalar c .doubleQuoted, s'.currentPos⟩ := by
   unfold scanDoubleQuoted at h
   simp only [bind, Except.bind] at h
   split at h <;> try contradiction
@@ -216,7 +216,7 @@ lemma scanDoubleQuoted_tokens_push_content {s s' : ScannerState}
     (hcorr : ScannerSurfCorr s ⟨['"'] ++ (escapeString content).toList ++ ['"'] ++ rest, s.col⟩)
     (h_flow : s.inFlow = true)
     (h : scanDoubleQuoted s = .ok s') :
-    s'.tokens = s.tokens.push ⟨s.currentPos, .scalar content .doubleQuoted, s.currentPos⟩ := by
+    s'.tokens = s.tokens.push ⟨s.currentPos, .scalar content .doubleQuoted, s'.currentPos⟩ := by
   have h_last : lastRealTokenVal? s'.tokens = some (.scalar content .doubleQuoted) := by
     obtain ⟨s_ok, h_dq_ok, _, _, _, _, _, _, h_last_ok, _, _⟩ :=
       scanDoubleQuoted_flow_ok s content rest hcorr h_flow
@@ -226,7 +226,7 @@ lemma scanDoubleQuoted_tokens_push_content {s s' : ScannerState}
     have h_last_c : lastRealTokenVal? s'.tokens = some (.scalar c .doubleQuoted) := by
       rw [h_tok]
       exact lastRealTokenVal_push_non_ph' s.tokens
-        ⟨s.currentPos, .scalar c .doubleQuoted, s.currentPos⟩
+        ⟨s.currentPos, .scalar c .doubleQuoted, s'.currentPos⟩
         (fun h_abs => YamlToken.noConfusion h_abs)
     exact (YamlToken.scalar.inj (Option.some.inj (h_last_c.symm.trans h_last))).1
   rw [h_tok, h_c_eq]
@@ -298,7 +298,7 @@ lemma scanDoubleQuoted_first_filtered_token (s : ScannerState) (rest : List Char
   -- Extract scanDoubleQuoted's effect from dispatchContent
   -- For c = '"', dispatchContent: scanDoubleQuoted s_ad ; (optional simpleKey update)
   have h_tokens_push : ∃ c, s'.tokens
-      = s_ad.tokens.push ⟨s_ad.currentPos, .scalar c .doubleQuoted, s_ad.currentPos⟩ := by
+      = s_ad.tokens.push ⟨s_ad.currentPos, .scalar c .doubleQuoted, s'.currentPos⟩ := by
     -- Reduce h_dc to extract the scanDoubleQuoted result
     cases h_dq_eq : scanDoubleQuoted s_ad with
     | error e =>
@@ -310,13 +310,13 @@ lemma scanDoubleQuoted_first_filtered_token (s : ScannerState) (rest : List Char
     | ok s_dq =>
       obtain ⟨c, h_tok⟩ := scanDoubleQuoted_tokens_push h_dq_eq
       refine ⟨c, ?_⟩
-      have h_s'_tokens : s'.tokens = s_dq.tokens := by
+      have h_s'_tokens : s'.tokens = s_dq.tokens ∧ s'.currentPos = s_dq.currentPos := by
         unfold scanNextToken_dispatchContent at h_dc
         simp [bind, Except.bind, pure, Except.pure, h_dq_eq] at h_dc
         split at h_dc
-        · rw [← h_dc]
-        · rw [← h_dc]
-      rw [h_s'_tokens, h_tok]
+        · rw [← h_dc] <;> exact ⟨rfl, rfl⟩
+        · rw [← h_dc] <;> exact ⟨rfl, rfl⟩
+      rw [h_s'_tokens.1, h_s'_tokens.2, h_tok]
   obtain ⟨c, h_s'_tokens⟩ := h_tokens_push
   -- Now apply filter_push
   have h_ad_tokens_filter :
@@ -325,7 +325,7 @@ lemma scanDoubleQuoted_first_filtered_token (s : ScannerState) (rest : List Char
     have h_pp_filt := saveSimpleKey_filter_placeholder s
     simp only [s_ad]; split <;> exact h_pp_filt
   rw [h_s'_tokens, Array.filter_push]
-  simp only [show ((⟨s_ad.currentPos, .scalar c .doubleQuoted, s_ad.currentPos⟩ : Positioned YamlToken).val
+  simp only [show ((⟨s_ad.currentPos, .scalar c .doubleQuoted, s'.currentPos⟩ : Positioned YamlToken).val
                    != YamlToken.placeholder) = true from rfl, ite_true]
   rw [h_ad_tokens_filter]
   refine ⟨?_, ?_⟩
@@ -973,7 +973,7 @@ lemma scanYamlDirective_new_token_eq (s s_after_ws : ScannerState) (startPos : Y
     (h_ws : s_after_ws.tokens = s.tokens)
     (h : scanYamlDirective s s_after_ws startPos = .ok s') :
     ∃ major minor : Nat,
-      s'.tokens = s.tokens.push { pos := startPos, val := .versionDirective major minor } := by
+      s'.tokens = s.tokens.push { pos := startPos, val := .versionDirective major minor, endPos := s'.currentPos } := by
   unfold scanYamlDirective at h
   dsimp only [] at h
   simp only [bind, Except.bind] at h
@@ -997,7 +997,7 @@ lemma scanTagDirective_new_token_eq (s s_after_ws : ScannerState) (startPos : Ya
     (h_ws : s_after_ws.tokens = s.tokens)
     (h : scanTagDirective s s_after_ws startPos = .ok s') :
     ∃ handle pfx : String,
-      s'.tokens = s.tokens.push { pos := startPos, val := .tagDirective handle pfx } := by
+      s'.tokens = s.tokens.push { pos := startPos, val := .tagDirective handle pfx, endPos := s'.currentPos } := by
   unfold scanTagDirective at h
   dsimp only [] at h
   simp only [bind, Except.bind] at h
@@ -1074,7 +1074,7 @@ lemma scanDirective_filtered_grows (s s' : ScannerState)
         obtain ⟨major, minor, h_eq_tok⟩ :=
           scanYamlDirective_new_token_eq s _ _ s_inner h_ws h_inner
         have h_tokens : (skipToEndOfLine s_inner).tokens =
-            s.tokens.push { pos := s.currentPos, val := .versionDirective major minor } := by
+            s.tokens.push { pos := s.currentPos, val := .versionDirective major minor, endPos := s_inner.currentPos } := by
           rw [ScannerCorrectness.skipToEndOfLine_preserves_tokens, h_eq_tok]
         simp only [h_tokens, Array.getElem_push_eq]
         rfl
@@ -1088,7 +1088,7 @@ lemma scanDirective_filtered_grows (s s' : ScannerState)
           obtain ⟨handle, tagPfx, h_eq_tok⟩ :=
             scanTagDirective_new_token_eq s _ _ s_inner h_ws h_inner
           have h_tokens : (skipToEndOfLine s_inner).tokens =
-              s.tokens.push { pos := s.currentPos, val := .tagDirective handle tagPfx } := by
+              s.tokens.push { pos := s.currentPos, val := .tagDirective handle tagPfx, endPos := s_inner.currentPos } := by
             rw [ScannerCorrectness.skipToEndOfLine_preserves_tokens, h_eq_tok]
           simp only [h_tokens, Array.getElem_push_eq]
           rfl

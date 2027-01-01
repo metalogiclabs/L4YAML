@@ -127,7 +127,7 @@ lemma scanAnchorOrAlias_accepts (sc : ScannerState) (isAnchor : Bool) {marker : 
     (hnl : marker ≠ '\n') (hcr : marker ≠ '\r') :
     ∃ s' name, scanAnchorOrAlias sc isAnchor = .ok s' ∧ ScannerSurfCorr s' sp' ∧
       s'.tokens = sc.tokens.push
-        { pos := sc.currentPos, val := if isAnchor then .anchor name else .alias name } := by
+        { pos := sc.currentPos, val := if isAnchor then .anchor name else .alias name, endPos := s'.currentPos } := by
   cases hlit with
   | mk rest col =>
     have hadv := advance_corr hcorr hnl hcr
@@ -402,7 +402,7 @@ set_option linter.unusedSimpArgs false in
 lemma scanTag_accepts (sc : ScannerState) {sp sp' : SurfPos}
     (hcorr : ScannerSurfCorr sc sp) (hder : TagOk sp sp') :
     ∃ s' handle suffix, scanTag sc = .ok s' ∧ ScannerSurfCorr s' sp' ∧
-      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .tag handle suffix } := by
+      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .tag handle suffix, endPos := s'.currentPos } := by
   cases hder with
   | verbatim rest col s₁ s₂ s' hlt huri hgt =>
     have hadv₁ := advance_corr hcorr (by decide) (by decide)

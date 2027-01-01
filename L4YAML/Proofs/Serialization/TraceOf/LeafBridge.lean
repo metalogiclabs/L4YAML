@@ -123,7 +123,7 @@ with the trace `tokenEvent` gives the token. -/
 lemma scanAnchorOrAlias_trace (sc : ScannerState) (sp : SurfPos) (isAnchor : Bool)
     (hcorr : ScannerSurfCorr sc sp) (hpeek : sc.peek? = some (if isAnchor then '&' else '*'))
     (s' : ScannerState) (hok : scanAnchorOrAlias sc isAnchor = .ok s') :
-    ∃ sp' name, s'.tokens = sc.tokens.push (Positioned.mk sc.currentPos (if isAnchor then .anchor name else .alias name) sc.currentPos) ∧
+    ∃ sp' name, s'.tokens = sc.tokens.push (Positioned.mk sc.currentPos (if isAnchor then .anchor name else .alias name) s'.currentPos) ∧
       ScannerSurfCorr s' sp' ∧
       (isAnchor = true → TCNsAnchorProperty sp sp' [.defineAnchor name]) ∧
       (isAnchor = false → TCNsAliasNode sp sp' [.useAlias name]) := by
@@ -439,7 +439,7 @@ lemma scanTag_trace (sc : ScannerState) (sp : SurfPos) (hcorr : ScannerSurfCorr 
     (hpeek : sc.peek? = some '!') (s' : ScannerState) (hok : scanTag sc = .ok s')
     (h_esc : propertyScanEscapesOk (.ok s') = true) :
     ∃ sp' handle suffix,
-      s'.tokens = sc.tokens.push (Positioned.mk sc.currentPos (.tag handle suffix) sc.currentPos) ∧
+      s'.tokens = sc.tokens.push (Positioned.mk sc.currentPos (.tag handle suffix) s'.currentPos) ∧
       ScannerSurfCorr s' sp' ∧
       TCNsTagProperty sp sp' ((tokenEvent (.tag handle suffix)).toList) := by
   -- the surface derivation, from the producers
