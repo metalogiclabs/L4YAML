@@ -24,7 +24,7 @@ open L4YAML.Proofs.DirectiveRuns (vals toks)
 
 /-- The token a step at a `"` pushes is a double-quoted scalar. -/
 lemma dq_token {s s' : ScannerState} (hok : scanNextToken_dispatchContent s '"' = .ok s') :
-    ∃ n, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar n .doubleQuoted, s.currentPos⟩ := by
+    ∃ n, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar n .doubleQuoted, s'.currentPos⟩ := by
   unfold scanNextToken_dispatchContent at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
   split at hok
@@ -41,7 +41,7 @@ lemma dq_token {s s' : ScannerState} (hok : scanNextToken_dispatchContent s '"' 
             · rename_i s_dq hdq
               have h := Except.ok.inj hok; subst h
               obtain ⟨n, hn⟩ := L4YAML.Proofs.EmitterScannability.scanDoubleQuoted_tokens_push hdq
-              exact ⟨n, by split <;> simpa using hn⟩
+              exact ⟨n, by split <;> simpa [ScannerState.currentPos] using hn⟩
           · rename_i h_neq; exact absurd rfl h_neq
 
 /-- The scanner's reading: the preprocessed state stands at a `"` where the separations in front end, and the

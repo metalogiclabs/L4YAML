@@ -384,7 +384,7 @@ lemma scanTagDirective_trace
       GNot (GChar (fun c => isWordCharProp c ∨ c = '!')) s₂ ∧
       GStar SSWhite s₂ s₃ ∧ GStar (GChar isUriCharProp) s₃ s₄ ∧
       GStar SSWhite s₄ sp_v ∧ DirectiveStop s₄ sp_v ∧ ScannerSurfCorr s' sp_v ∧
-      s'.tokens = s_after_ws.tokens.push { pos := startPos, val := .tagDirective handle pfx } ∧
+      s'.tokens = s_after_ws.tokens.push { pos := startPos, val := .tagDirective handle pfx, endPos := s'.currentPos } ∧
       UriEscapes s₃.chars s₄.chars ∧ GNot SSWhite s₃ ∧ GNot (GChar isUriCharProp) s₄ := by
   unfold scanTagDirective at hok
   simp only [bind, Except.bind] at hok
@@ -404,7 +404,7 @@ lemma scanTagDirective_trace
     fun _ _ hc _ _ _ => ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩
   have htoks : ∀ (s_v : ScannerState) (h t : String), s_v.tokens = s_after_ws.tokens →
       ({ s_v.emitAt startPos (.tagDirective h t) with directivesPresent := true } : ScannerState).tokens
-        = s_after_ws.tokens.push { pos := startPos, val := .tagDirective h t } := by
+        = s_after_ws.tokens.push { pos := startPos, val := .tagDirective h t, endPos := s_v.currentPos } := by
     intro s_v h t hs; simp [ScannerState.emitAt, hs]
   have hval_toks : (skipWhitespace (collectTagPrefixLoop (skipWhitespace
       (collectTagHandleDirectiveLoop s_after_ws "" (sc.inputEnd - s_after_ws.offset)).2) ""
@@ -520,7 +520,7 @@ lemma scanDirective_trace (sc : ScannerState) (sp : SurfPos)
           intro c cs h _; simp at h
         refine ⟨sp', .yaml tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws hd1 hdot hd2 ⟨sp_v, h_wsv, hstop, h_skip⟩,
           hcorr', skipToEndOfLine_at_break_or_eof_chars _ sp' hcorr',
-          [{ pos := sc.currentPos, val := .versionDirective major minor }], ?_, ?_, ?_⟩
+          [{ pos := sc.currentPos, val := .versionDirective major minor, endPos := s_yaml.currentPos }], ?_, ?_, ?_⟩
         · rw [skipToEndOfLine_preserves_tokens, htok]; simp
         · intro p
           rw [goOut_silent _ rfl (by simp) (by intro h pfx; simp), goOut_nil, hnone]; rfl
@@ -569,7 +569,7 @@ lemma scanDirective_trace (sc : ScannerState) (sp : SurfPos)
                 handle hhd hshaped hl
             refine ⟨sp', .tag tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws h_hdl h_hnot (tagHandleRun_of_shaped handle hchars_ws hhd hshaped) h_ws2 h_pfx ⟨sp_v, h_wsv, hstop, h_skip⟩ h_esc h_nw h_nu,
               hcorr', skipToEndOfLine_at_break_or_eof_chars _ sp' hcorr',
-              [{ pos := sc.currentPos, val := .tagDirective handle pfx }], ?_, ?_, ?_⟩
+              [{ pos := sc.currentPos, val := .tagDirective handle pfx, endPos := s_tag.currentPos }], ?_, ?_, ?_⟩
             · rw [skipToEndOfLine_preserves_tokens, htok, hws_toks]; simp
             · intro p
               rw [goOut_tagDirective _ handle pfx rfl, goOut_nil, hdecl sp' hlen]

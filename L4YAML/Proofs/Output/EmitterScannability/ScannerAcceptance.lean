@@ -125,7 +125,7 @@ lemma scanDoubleQuoted_emitScalar_ok (sc : ScannerState)
       ⟨['"'] ++ (escapeString content).toList ++ ['"'], sc.col⟩)
     (h_not_flow : sc.inFlow = false) :
     ∃ s', scanDoubleQuoted sc = .ok s' ∧ s'.peek? = none
-      ∧ s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .doubleQuoted } := by
+      ∧ s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .doubleQuoted, endPos := s'.currentPos } := by
   -- Surface after advancing past opening quote
   have ⟨_, h_lt⟩ := peek_of_chars_cons sc '"'
     ((escapeString content).toList ++ ['"']) _ hcorr
@@ -180,6 +180,7 @@ lemma scanDoubleQuoted_emitScalar_ok (sc : ScannerState)
   · -- tokens characterization
     show s_after.tokens.push _ = sc.tokens.push _
     rw [h_tok_pres]
+    rfl
 
 /-- If the surface position has empty remaining chars, then peek? = none. -/
 lemma peek_none_of_empty_surf (s : ScannerState) (col : Nat)

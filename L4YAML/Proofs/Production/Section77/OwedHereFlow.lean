@@ -344,7 +344,9 @@ lemma flowEntry_at {s p s' : ScannerState} {c : Char} (h : scanNextToken s = .ok
     · cases em _ _ (L4YAML.Proofs.DirectiveRuns.scanKey_tokens _ _ h1.2)
     · cases hl (L4YAML.Proofs.DirectiveRuns.scanValue_vals _ _ h1.2)
   · obtain ⟨t, ht, h⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push_node hc
-    cases em (adOf p) t h
+    have he : t = .flowEntry := hl (l := L4YAML.Proofs.DirectiveRuns.vals (adOf p))
+      (by simp [L4YAML.Proofs.DirectiveRuns.vals, h])
+    cases he
     simp [YamlToken.isNodeBody, YamlToken.isNodeProperty] at ht
 
 lemma scanFlowEntry_shape {q s' : ScannerState} (h : scanFlowEntry q = .ok s') :
