@@ -142,6 +142,73 @@ def ReadFlag (s : ScannerState) (y : ScannerStateIx i) :=
   s.needIndentCheck = y.needIndentCheck ∨
   (y.inFlow = true ∧ Checked y s.needIndentCheck = Checked y y.needIndentCheck)
 
+theorem Nested.docUnwind (h : Nested s y) :
+    Nested (unwindIndents s (-1)) (unwindIndentsIx y (-1)) := by
+  unfold unwindIndents unwindIndentsIx
+  rw [(indent_eq h.live.ready.1.columns).2]
+  exact h.unwindLoop _ _
+
+theorem Nested.docStartPair (h : Nested s y) :
+    Nested (scanDocumentStart s) (scanDocumentStartIx y) := by
+  have w := h.docUnwind
+  exact ⟨⟨⟨docStart h.live.ready.1,rfl⟩,w.live.pending,rfl,rfl,w.live.stack,rfl,
+    fun e => by change false = true at e; contradiction⟩,w.keys,w.explicit⟩
+
+theorem Nested.docEndPair (hn : Nested s y) :
+    Outcome Nested (scanDocumentEnd s) (scanDocumentEndIx y) := by
+  have h := hn.live.ready.1
+  have w := hn.docUnwind
+  have a := docStep h .documentEnd
+  have hb : Boundary (endL s) (endR y) :=
+    ⟨⟨⟨a.pair.pos.src,a.pair.pos.bound,a.pair.pos.off,a.pair.pos.line,a.pair.pos.col⟩,
+      a.pair.legal,a.pair.tokens⟩,a.columns,a.flow,rfl⟩
+  have done : Nested (endL s) (endR y) :=
+    ⟨⟨⟨hb,rfl⟩,w.live.pending,rfl,rfl,w.live.stack,rfl,
+      fun e => by change false = true at e; contradiction⟩,w.keys,w.explicit⟩
+  have eq := docSpaces hb.pair.pos hb.pair.legal (s.inputEnd - (endL s).offset + 1)
+    (i.utf8ByteSize + 1) (by rw [h.pair.pos.bound,hb.pair.pos.off]; omega) (by omega)
+  unfold scanDocumentEnd scanDocumentEndIx
+  rw [h.dirs,h.pair.pos.line]
+  split
+  · rfl
+  · dsimp only
+    unfold endL endR docL docR at eq
+    simp only [(observations eq).2.1,eq.line,eq.col]
+    repeat' first | exact done | rfl | split
+    all_goals grind only
+
+theorem Nested.structuralPair (hn : Nested s y) (c : Char)
+    (directive : c = '%' → s.col = 0 → atDocumentBoundary s = false →
+       Outcome Nested (scanDirective s) (scanDirectiveIx y)) :
+    Outcome (Opt Nested) (scanNextToken_dispatchStructural s c)
+      (scanNextTokenIx_dispatchStructural y c) := by
+  have h := hn.live.ready.1
+  have f : s.inFlow = y.inFlow := by simp only [ScannerState.inFlow,ScannerStateIx.inFlow,h.flow]
+  obtain ⟨hs,he,_⟩ := markers h.pair.pos
+  unfold scanNextToken_dispatchStructural scanNextTokenIx_dispatchStructural
+  simp only [← hs,← he,← h.pair.pos.col,← h.pair.pos.line,← f,← (indent_eq h.columns).1]
+  split
+  · rfl
+  split
+  · rfl
+  split
+  · exact hn.docStartPair
+  next noStart =>
+    split
+    · have d := hn.docEndPair
+      cases l : scanDocumentEnd s <;> cases r : scanDocumentEndIx y <;>
+        simp only [l,r,Outcome] at d <;> exact d
+    next noEnd =>
+      split
+      next yes =>
+        simp at yes
+        have d := directive yes.1 yes.2 (by
+          simp [yes.2] at noStart noEnd
+          simp [atDocumentBoundary,noStart,noEnd])
+        cases l : scanDirective s <;> cases r : scanDirectiveIx y <;>
+          simp only [l,r,Outcome] at d <;> exact d
+      · exact True.intro
+
 def OpenCases (n : Nat) (s : ScannerState) (y : ScannerStateIx i) : Prop :=
   ∀ (u : ScannerState) (v : ScannerStateIx i) (c : Char),
     scanNextToken_preprocess s = .ok (some (u,c)) →
@@ -149,7 +216,10 @@ def OpenCases (n : Nat) (s : ScannerState) (y : ScannerStateIx i) : Prop :=
     Nested u v →
     scanNextToken_checkDanglingNode s u = .ok () →
     scanNextToken_checkFlowValueIndent s u = .ok () →
-    (scanNextToken_dispatchStructural u c ≠ .ok none → ObservedStep n s y) ∧
+    (c = '%' → u.col = 0 → atDocumentBoundary u = false →
+       Outcome Nested (scanDirective u) (scanDirectiveIx v)) ∧
+    (∀ t z, scanNextToken_dispatchStructural u c = .ok (some t) →
+      scanNextTokenIx_dispatchStructural v c = .ok (some z) → ReadFlag t z) ∧
     (scanNextToken_dispatchStructural u c = .ok none →
     scanNextToken_checkNoPendingDirectives u = .ok () →
     scanNextToken_checkBareDocument u = .ok () →
@@ -158,47 +228,19 @@ def OpenCases (n : Nat) (s : ScannerState) (y : ScannerStateIx i) : Prop :=
     (scanNextToken_dispatchFlowIndicators (markL u) c = .ok none →
       scanNextTokenIx_dispatchFlowIndicators (markR v) c = .ok none → ObservedStep n s y))
 
-theorem quietStructure (h : Boundary s y) (c : Char)
-    (q : scanNextToken_dispatchStructural s c = .ok none) :
-    scanNextTokenIx_dispatchStructural y c = .ok none := by
-  have f : s.inFlow = y.inFlow := by simp only [ScannerState.inFlow,ScannerStateIx.inFlow,h.flow]
-  obtain ⟨hs,he,_⟩ := markers h.pair.pos
-  unfold scanNextToken_dispatchStructural at q
-  unfold scanNextTokenIx_dispatchStructural
-  simp only [← hs,← he,← h.pair.pos.col,← h.pair.pos.line,← f,← (indent_eq h.columns).1]
-  split
-  next yes => rw [ite_eq_left yes] at q; contradiction
-  next no =>
-    rw [ite_eq_right no] at q
-    split
-    next yes => rw [ite_eq_left yes] at q; contradiction
-    next no2 =>
-      rw [ite_eq_right no2] at q
-      split
-      next yes => rw [ite_eq_left yes] at q; simp [pure,Except.pure] at q
-      next no3 =>
-        rw [ite_eq_right no3] at q
-        split
-        next yes =>
-          rw [ite_eq_left yes] at q
-          cases e : scanDocumentEnd s <;> rw [e] at q <;> simp [bind,Except.bind,pure,Except.pure] at q
-        next no4 =>
-          rw [ite_eq_right no4] at q
-          split
-          next yes =>
-            rw [ite_eq_left yes] at q
-            cases e : scanDirective s <;> rw [e] at q <;> simp [bind,Except.bind,pure,Except.pure] at q
-          · rfl
-
 set_option maxHeartbeats 1200000 in
 theorem narrow (n : Nat) (h : Loose s y) (remaining : OpenCases n s y) :
     Landed n s y := by
   intro u v c l r pair d f
-  obtain ⟨structural,plain⟩ := remaining u v c l r pair d f
+  obtain ⟨directive,docFlag,plain⟩ := remaining u v c l r pair d f
+  have structural := pair.structuralPair c directive
+  obtain ⟨hd,hf⟩ := landing h.1.live.ready.1 u v pair.live.ready.2
   by_cases q : scanNextToken_dispatchStructural u c = .ok none
   · have b := pair.live.ready.1
-    have qr := quietStructure b c q
-    obtain ⟨hd,hf⟩ := landing h.1.live.ready.1 u v pair.live.ready.2
+    have qr : scanNextTokenIx_dispatchStructural v c = .ok none := by
+      cases rx : scanNextTokenIx_dispatchStructural v c with
+      | error => simp [q,rx,Outcome] at structural
+      | ok w => cases w <;> first | rfl | simp [q,rx,Outcome,Opt] at structural
     obtain ⟨hn,hb,_⟩ := guards b pair.live.ready.2 c
     cases p : scanNextToken_checkNoPendingDirectives u with
     | error e =>
@@ -247,7 +289,22 @@ theorem narrow (n : Nat) (h : Loose s y) (remaining : OpenCases n s y) :
             refine .inr (.inr (.inr ⟨t,k,?_,?_,.inl ⟨flow,read⟩⟩))
             · simp only [scanNextToken,l,d,f,q,p,g,a,bind,Except.bind,pure,Except.pure]
             · simp only [scanNextTokenIx,r,← hd,← hf,d,f,qr,← hn,p,← hb,g,z,bind,Except.bind,pure,Except.pure]
-  · exact structural q
+  · cases a : scanNextToken_dispatchStructural u c <;>
+      cases z : scanNextTokenIx_dispatchStructural v c <;>
+      simp only [a,z,Outcome] at structural <;> try contradiction
+    case error.error e j =>
+      subst j
+      left
+      refine ⟨e,?_,?_⟩
+      · simp only [scanNextToken,l,d,f,a,bind,Except.bind]
+      · simp only [scanNextTokenIx,r,← hd,← hf,d,f,z,bind,Except.bind]
+    case ok.ok x w =>
+      cases x <;> cases w <;> simp only [Opt] at structural <;> try contradiction
+      case none.none => exact False.elim (q a)
+      case some.some t k =>
+        refine .inr (.inr (.inr ⟨t,k,?_,?_,.inl ⟨structural,docFlag t k a z⟩⟩))
+        · simp only [scanNextToken,l,d,f,a,bind,Except.bind,pure,Except.pure]
+        · simp only [scanNextTokenIx,r,← hd,← hf,d,f,z,bind,Except.bind,pure,Except.pure]
 
 theorem from_openCases (input : String)
     (hash : ∀ n t (z : ScannerStateIx input), AtFuel input (n+1) t z → Loose t z →
