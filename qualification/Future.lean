@@ -218,10 +218,22 @@ theorem Nested.structuralPair (hn : Nested s y) (c : Char)
 
 theorem prePeek {v : ScannerStateIx i} {c : Char}
     (r : scanNextTokenIx_preprocess y = .ok (some (v,c))) : v.cursor.peek? = some c := by
+  have tail (w : ScannerStateIx i) (n : Nat)
+      (a : afterR w n = .ok (some (v,c))) : v.cursor.peek? = some c := by
+    unfold afterR at a
+    split at a
+    · contradiction
+    · dsimp only at a
+      cases p : (closeStaleExplicitKeyIx (saveSimpleKeyIx w)).peek? with
+      | none => rw [p] at a; cases a
+      | some d => rw [p] at a; cases a; exact p
   unfold scanNextTokenIx_preprocess at r
-  repeat' split at r
-  all_goals cases r
-  all_goals assumption
+  split at r
+  · contradiction
+  · dsimp only at r
+    split at r
+    · cases r
+    · exact tail (adjustR y.skipToContentS) y.skipToContentS.indents.size r
 
 theorem spaceAfterChecks {c : Char} (q : scanNextTokenIx_dispatchStructural y c = .ok none)
     (p : y.cursor.peek? = some c)
