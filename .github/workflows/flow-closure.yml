@@ -23,5 +23,5 @@ jobs:
         run: |
           lean --version
           cd "$(lean --print-prefix)/src/lean/Init/Data/String"
-          grep -rEn '(theorem|lemma) .*([pP]rev.*[nN]ext|[nN]ext.*[pP]rev|[pP]rev.*[gG]et|[gG]et.*[pP]rev|[vV]alid.*next)' . | head -120
-          grep -rEn 'def (Pos.Raw.)?(prev|next) ' . | head -40
+          sed -n '2855,2892p' Basic.lean
+          grep -rEn 'prevAux|prev\?Aux' . | head -30
