@@ -249,7 +249,7 @@ theorem Nested.clearValue (h : Nested s y) :
       by intro hp; change false = true at hp; contradiction⟩,h.keys,h.explicit⟩
   unfold scanValueClearKey scanValueClearKeyIx
   rw [l.line]
-  cases y.explicitKeyLine with
+  cases el : y.explicitKeyLine with
   | none => exact h
   | some line =>
     cases p : s.simpleKey.possible with
@@ -260,7 +260,7 @@ theorem Nested.clearValue (h : Nested s y) :
       have q := l.poss.symm.trans p
       simp only [q,(l.saved p).1,b.pair.pos.off,b.pair.pos.line,h.emptyKey p,f]
       repeat' split
-      all_goals first | exact reset | exact h
+      all_goals first | exact h | exact reset | simpa only [l.line,el,b.pair.pos.off,b.pair.pos.line] using reset
 #print axioms Nested.clearValue
 
 end CursorBridge
