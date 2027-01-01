@@ -457,6 +457,21 @@ def lookup (v : YamlValue) (key : String) : Option YamlValue :=
 def testComposeEquivalence (state : IO.Ref TestCollector) : IO Unit := do
   setCategory state "Compose Equivalence"
 
+  -- #925: compare the two scanners directly. Both sides of composeAgrees use Indexed.
+  for src in ["{&a\nK: }", "{!a\nK: }", "{!!str\nK: }", "{!\nK: }",
+              "{a: {!\nK: }}", "[{},{!\nK: }]", "{&a # note\nK: }",
+              "{! K: }", "{!\nK}", "{!\n}", "[!\nK]"] do
+    let agrees := match TokenParser.parseYamlRaw src, TokenParser.Indexed.parseYamlRawIx src with
+      | .ok a, .ok b => a.size == 1 && b.size == 1 && a.map (·.value) == b.map (·.value)
+      | _, _ => false
+    check state s!"raw flow key agreement: {repr src}" agrees
+
+  for src in ["{&a\nK: }", "{!!str\nK: }", "{&a # note\nK: }", "{a: {&a\nK: }}"] do
+    let agrees := match TokenParser.parseYaml src, parseYamlSafe src with
+      | .ok a, .ok b => a.size == 1 && b.size == 1 && a.map (·.value) == b.map (·.value)
+      | _, _ => false
+    check state s!"safe flow key agreement: {repr src}" agrees
+
   -- §7.1: an alias binds to the most recent *preceding* definition
   let rebound := "a: &x 1\nb: *x\nc: &x 2\nd: *x\n"
   check state "rebound anchor: safe compose matches unlimited compose"
