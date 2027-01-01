@@ -24,8 +24,12 @@ jobs:
           lake build +L4YAML.Scanner.Scanner +L4YAML.Scanner.IndexedDispatch >/tmp/build 2>&1 || { grep -A12 '^error:' /tmp/build; exit 1; }
           set -eo pipefail
           lake env lean -s65536 -DautoImplicit=false -o qualification/CursorBridge.olean qualification/CursorBridge.lean | tee /tmp/profile
-          LEAN_PATH="$PWD" lake env lean -s65536 -DautoImplicit=false qualification/WhiteBridge.lean | tee -a /tmp/profile
+          LEAN_PATH="$PWD" lake env lean -s65536 -DautoImplicit=false -o qualification/WhiteBridge.olean qualification/WhiteBridge.lean | tee -a /tmp/profile
           test "${PIPESTATUS[0]}" = 0
           test "$(grep -Fc 'depends on axioms: [propext, Classical.choice, Quot.sound]' /tmp/profile)" = 99
           grep -F "'CursorBridge.aliasDiagnostic' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/profile
           if grep -E 'sorryAx|declaration uses .sorry.' /tmp/profile; then exit 1; fi
+          test "$(grep -F 'depends on axioms: [propext, Classical.choice, Quot.sound]' /tmp/profile | sort -u | wc -l)" = 99
+          for mod in qualification.CursorBridge qualification.WhiteBridge; do
+            LEAN_PATH="$PWD" lake env leanchecker --fresh -v "$mod"
+          done
