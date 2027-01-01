@@ -389,6 +389,9 @@ lemma scanAnchorOrAliasIx_offset_lt {s s' : ScannerStateIx input} {isAnchor : Bo
     (h : scanAnchorOrAliasIx s isAnchor = .ok s') :
     s.cursor.pos.offset < s'.cursor.pos.offset := by
   unfold scanAnchorOrAliasIx at h
+  dsimp only at h
+  split at h
+  · contradiction
   by_cases hn : (collectAnchorNameLoopIx s.advance.cursor ""
       (input.utf8ByteSize - s.advance.cursor.pos.offset)).1.isEmpty = true
   · rw [ite_eq_left hn] at h
@@ -845,6 +848,8 @@ lemma scanNextTokenIx_dispatchContent_offset_gt {s s' : ScannerStateIx input} {c
             · cases h
             split at h
             · rename_i r hDQ
+              cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h
+              · cases h
               cases h
               show s.cursor.pos.offset < _
               simp only [emitAt_cursor]
@@ -858,6 +863,8 @@ lemma scanNextTokenIx_dispatchContent_offset_gt {s s' : ScannerStateIx input} {c
               · cases h
               split at h
               · rename_i r hSQ
+                cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h
+                · cases h
                 cases h
                 show s.cursor.pos.offset < _
                 simp only [emitAt_cursor]
