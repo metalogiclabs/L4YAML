@@ -15,7 +15,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: 3ca9619efd0c4633b3fe096a09f6695da9dec3f8
+          ref: 60b98f6b68d0fcfcf522b61dbe779a4259f0661c
           persist-credentials: false
           submodules: recursive
 
@@ -567,7 +567,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 3ca9619efd0c4633b3fe096a09f6695da9dec3f8
+          ref: 60b98f6b68d0fcfcf522b61dbe779a4259f0661c
           persist-credentials: false
           submodules: recursive
       - name: Lean
@@ -579,7 +579,7 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-35d1e35d857c437179a3a243d192fb051ada533a
+          key: library-3ca9619efd0c4633b3fe096a09f6695da9dec3f8
       - name: Verify changed guards and migrations
         run: |
           git grep -nE 'dispatchFlowIndicators_close_(bracket|brace)' -- L4YAML/Proofs/Output/IndexedEmitterScannability/ || true
@@ -724,7 +724,7 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-3ca9619efd0c4633b3fe096a09f6695da9dec3f8
+          key: library-60b98f6b68d0fcfcf522b61dbe779a4259f0661c
 
   scanner:
     runs-on: ubuntu-latest
@@ -732,7 +732,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 3ca9619efd0c4633b3fe096a09f6695da9dec3f8
+          ref: 60b98f6b68d0fcfcf522b61dbe779a4259f0661c
           persist-credentials: false
           submodules: recursive
       - name: Check scanner contracts and regressions
