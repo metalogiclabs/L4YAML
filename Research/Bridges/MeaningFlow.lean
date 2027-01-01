@@ -179,32 +179,37 @@ inductive Yields (ts : Toks) (H : Handles) : Sym → Nat → Nat → Attr → Pr
 end
 structure Context (ts : Toks) (H : Handles) (ps : ParseState) (i : Nat) : Prop extends Inv ts ps i where
   ctx : ps.tagHandles = H
+  off : ps.trackPositions = false
+  clean : ps.nodePositions = #[]
 
 lemma Context.same {ts H ps i} (h : Context ts H ps i) {ps' : ParseState} (ht : ps'.tokens = ps.tokens)
     (hp : ps'.pos = ps.pos) (ha : ps'.declaredAnchors = ps.declaredAnchors)
-    (hg : ps'.tagHandles = ps.tagHandles) : Context ts H ps' i :=
-  ⟨h.toInv.same ht hp ha hg, hg.trans h.ctx⟩
+    (hg : ps'.tagHandles = ps.tagHandles)
+    (htp : ps'.trackPositions = ps.trackPositions) (hnp : ps'.nodePositions = ps.nodePositions) : Context ts H ps' i :=
+  ⟨h.toInv.same ht hp ha hg, hg.trans h.ctx, htp.trans h.off, hnp.trans h.clean⟩
 
 lemma Context.step {ts H ps i} (h : Context ts H ps i) {t : YamlToken}
     (ht : tok ts i = some t) (hc : contentTok t = true) : Context ts H ps.advance (i+1) :=
-  ⟨h.toInv.step ht hc, h.ctx⟩
+  ⟨h.toInv.step ht hc, h.ctx, h.off,h.clean⟩
 
 lemma Context.finalize {ts H ps i} (h : Context ts H ps i) (v : YamlValue)
     (p : NodeProperties) (pos : YamlPos) :
     Context ts H (applyNodeFinalization v ps p pos).2 i :=
-  ⟨h.toInv.finalize v p pos, (applyNodeFinalization_tagHandles ..).trans h.ctx⟩
+  by
+    refine ⟨h.toInv.finalize v p pos, (applyNodeFinalization_tagHandles ..).trans h.ctx,?_,?_⟩ <;>
+      cases he : p.anchor <;> simp [applyNodeFinalization,he,ParseState.addAnchor,h.off,h.clean]
 
 lemma properties {ts : Toks} {ps : ParseState} {i j : Nat} (hS : PerTokenOk ts)
     {H : Handles} {a : NodeProperties} (hp : Mark ts H i j a) (hsync : Context ts H ps i) :
     ∃ ps', parseNodeProperties ps = .ok (a,ps') ∧ Context ts H ps' j := by
-  obtain ⟨hinv,rfl⟩ := hsync
+  obtain ⟨hinv,rfl,off,clean⟩ := hsync
   have hp2 : ps.advance.pos = i + 1 := by simp [ParseState.advance, hinv.pos]
   have hp3 : ps.advance.advance.pos = i + 2 := by simp [ParseState.advance, hinv.pos]
   have hpk2 : ps.advance.peek? = tok ts (i + 1) := by
     rw [peek_tok (ps := ps.advance) hinv.tokens, hp2]
   cases hp with
   | props_none hn =>
-    refine ⟨ps, parseNodeProperties_skip ps ?_, hinv, rfl⟩
+    refine ⟨ps, parseNodeProperties_skip ps ?_, hinv, rfl, off, clean⟩
     rw [hinv.peek]
     cases ho : tok ts i with
     | none => trivial
@@ -222,11 +227,11 @@ lemma properties {ts : Toks} {ps : ParseState} {i j : Nat} (hS : PerTokenOk ts)
     cases ho : tok ts (i + 1) with
     | none =>
       simp only []
-      refine ⟨_, rfl, ?_, rfl⟩
+      refine ⟨_, rfl, ?_, rfl, off, clean⟩
       exact hinv.declare n hinv.tokens (by simp [hp2]) (tok_some_lt hn) rfl rfl (envAt_succ_anchor hn)
     | some t =>
       cases t <;> simp [isProp, ho] at hnext <;> simp only [] <;>
-        exact ⟨_, rfl, hinv.declare n hinv.tokens (by simp [hp2]) (tok_some_lt hn) rfl rfl (envAt_succ_anchor hn), rfl⟩
+        exact ⟨_, rfl, hinv.declare n hinv.tokens (by simp [hp2]) (tok_some_lt hn) rfl rfl (envAt_succ_anchor hn), rfl, off, clean⟩
   | props_tag hn hnext =>
     rename_i hd sfx
     have hg := tag_guard (tag_ok hS hn) hinv.tags
@@ -243,14 +248,14 @@ lemma properties {ts : Toks} {ps : ParseState} {i j : Nat} (hS : PerTokenOk ts)
     by_cases hc : (hd != "" && hd != "!" && hd != "!!") = true
     · simp only [hc, hg hc, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hpk2]
       cases ho : tok ts (i + 1) with
-      | none => simp only []; exact ⟨_, rfl, hinv', rfl⟩
+      | none => simp only []; exact ⟨_, rfl, hinv', rfl, off, clean⟩
       | some t =>
-        cases t <;> simp [isProp, ho] at hnext <;> simp only [] <;> exact ⟨_, rfl, hinv', rfl⟩
+        cases t <;> simp [isProp, ho] at hnext <;> simp only [] <;> exact ⟨_, rfl, hinv', rfl, off, clean⟩
     · simp only [hc, Bool.false_eq_true, ↓reduceIte, hpk2]
       cases ho : tok ts (i + 1) with
-      | none => simp only []; exact ⟨_, rfl, hinv', rfl⟩
+      | none => simp only []; exact ⟨_, rfl, hinv', rfl, off, clean⟩
       | some t =>
-        cases t <;> simp [isProp, ho] at hnext <;> simp only [] <;> exact ⟨_, rfl, hinv', rfl⟩
+        cases t <;> simp [isProp, ho] at hnext <;> simp only [] <;> exact ⟨_, rfl, hinv', rfl, off, clean⟩
   | props_anchorTag hn ht =>
     rename_i n hd sfx
     have hall : TagHandleAllowed (envAt ts i) hd := by
@@ -272,9 +277,9 @@ lemma properties {ts : Toks} {ps : ParseState} {i j : Nat} (hS : PerTokenOk ts)
     by_cases hc : (hd != "" && hd != "!" && hd != "!!") = true
     · simp only [hc, show ps.advance.tagHandles = ps.tagHandles from rfl, hg hc, Bool.not_true,
         Bool.false_eq_true, ↓reduceIte]
-      exact ⟨_, rfl, hinv2, rfl⟩
+      exact ⟨_, rfl, hinv2, rfl, off, clean⟩
     · simp only [hc, Bool.false_eq_true, ↓reduceIte]
-      exact ⟨_, rfl, hinv2, rfl⟩
+      exact ⟨_, rfl, hinv2, rfl, off, clean⟩
   | props_tagAnchor ht hn =>
     rename_i hd sfx n
     have hg := tag_guard (tag_ok hS ht) hinv.tags
@@ -293,9 +298,9 @@ lemma properties {ts : Toks} {ps : ParseState} {i j : Nat} (hS : PerTokenOk ts)
     by_cases hc : (hd != "" && hd != "!" && hd != "!!") = true
     · simp only [hc, hg hc, Bool.not_true, Bool.false_eq_true, ↓reduceIte, hpk2, hn,
         Option.isSome_none]
-      exact ⟨_, rfl, hinv2, rfl⟩
+      exact ⟨_, rfl, hinv2, rfl, off, clean⟩
     · simp only [hc, Bool.false_eq_true, ↓reduceIte, hpk2, hn, Option.isSome_none]
-      exact ⟨_, rfl, hinv2, rfl⟩
+      exact ⟨_, rfl, hinv2, rfl, off, clean⟩
 
 def Correct (ts : Toks) (H : Handles) (a : Attr) : Sym → Nat → Nat → Prop
   | .node, i, j => ∀ ps fuel, Context ts H ps i → fuelReq .node (j-i) ≤ fuel →
@@ -356,9 +361,8 @@ lemma sound {ts : Toks} {H : Handles} (hS : PerTokenOk ts) {s : Sym} {i j : Nat}
     unfold parseNode
     simp only [hpk, hdecl, Bool.not_true, Bool.false_eq_true, ↓reduceIte,
       pure, Except.pure]
-    split
-    · exact ⟨_, rfl, hinv'.same rfl rfl rfl rfl⟩
-    · exact ⟨_, rfl, hinv'⟩
+    simp only [hinv'.off, Bool.false_eq_true, ↓reduceIte]
+    exact ⟨_, rfl, hinv'⟩
   | @node i m j a c hp hl hc _ ihc =>
     intro ps fuel hinv hf
     obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by simp [fuelReq] at hf; omega⟩
@@ -455,10 +459,10 @@ lemma sound {ts : Toks} {H : Handles} (hS : PerTokenOk ts) {s : Sym} {i j : Nat}
         | exact absurd ho hnend
         | (obtain ⟨ps2, hnode, hinv2⟩ := ihn
              { ps with currentPath := (ps.currentPath.push (.index items.size)) } f
-             (hinv.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
+             (hinv.same rfl rfl rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
            simp only [hnode]
            exact ihr { ps2 with currentPath := ps.currentPath } f (items.push (a.val {}))
-             (hinv2.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega) (by simp))
+             (hinv2.same rfl rfl rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega) (by simp))
     · subst hfirst'
       have hsz : items.size > 0 := by
         by_cases h0 : items.size = 0
@@ -473,10 +477,10 @@ lemma sound {ts : Toks} {H : Handles} (hS : PerTokenOk ts) {s : Sym} {i j : Nat}
         | exact absurd ho hnend
         | (obtain ⟨ps2, hnode, hinv2⟩ := ihn
              { ps.advance with currentPath := (ps.advance.currentPath.push (.index items.size)) } f
-             ((hinv.step hfe rfl).same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
+             ((hinv.step hfe rfl).same rfl rfl rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
            simp only [hnode]
            exact ihr { ps2 with currentPath := ps.advance.currentPath } f (items.push (a.val {}))
-             (hinv2.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega) (by simp))
+             (hinv2.same rfl rfl rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega) (by simp))
 
   | content_flowMap hb _ ih =>
     intro ps fuel props hinv hf
@@ -532,7 +536,7 @@ lemma sound {ts : Toks} {H : Handles} (hS : PerTokenOk ts) {s : Sym} {i j : Nat}
     unfold parseFlowMappingValue
     simp only [bind, Except.bind]
     have hinv0 : Context ts H ({ ps with currentPath := path.push (.key kc) } : ParseState) r0 :=
-      hinv.same rfl rfl rfl rfl
+      hinv.same rfl rfl rfl rfl rfl rfl
     -- after the optional `?`, we sit at r0'
     have step1 : ∃ (b : Bool) (ps1 : ParseState), ({ ps with currentPath := path.push (.key kc) }
         : ParseState).tryConsume .key = (b, ps1) ∧ Context ts H ps1 r0' := by
@@ -552,17 +556,17 @@ lemma sound {ts : Toks} {H : Handles} (hS : PerTokenOk ts) {s : Sym} {i j : Nat}
          have he := hz hj
          subst hj
          rw [he]
-         exact ⟨_, rfl, hinv2.same rfl rfl rfl rfl⟩)
+         exact ⟨_, rfl, hinv2.same rfl rfl rfl rfl rfl rfl⟩)
       | (obtain ⟨ps3, hnode, hinv3⟩ := ih ps1.advance fuel hinv2 (by simp [fuelReq] at hf ⊢; omega)
          simp only [hnode]
-         exact ⟨_, rfl, hinv3.same rfl rfl rfl rfl⟩)
+         exact ⟨_, rfl, hinv3.same rfl rfl rfl rfl rfl rfl⟩)
   | flowMapValue_none hr' hnv =>
     rename_i r0 r0'
     intro ps fuel path kc hinv _
     unfold parseFlowMappingValue
     simp only [bind, Except.bind]
     have hinv0 : Context ts H ({ ps with currentPath := path.push (.key kc) } : ParseState) r0 :=
-      hinv.same rfl rfl rfl rfl
+      hinv.same rfl rfl rfl rfl rfl rfl
     have step1 : ∃ (b : Bool) (ps1 : ParseState), ({ ps with currentPath := path.push (.key kc) }
         : ParseState).tryConsume .key = (b, ps1) ∧ Context ts H ps1 r0' := by
       rcases hr' with ⟨hk, hq⟩ | ⟨hk, hq⟩
@@ -572,7 +576,7 @@ lemma sound {ts : Toks} {H : Handles} (hS : PerTokenOk ts) {s : Sym} {i j : Nat}
     rw [h1]
     simp only []
     rw [tryConsume_value_miss hinv1.toInv hnv]
-    exact ⟨_, rfl, hinv1.same rfl rfl rfl rfl⟩
+    exact ⟨_, rfl, hinv1.same rfl rfl rfl rfl rfl rfl⟩
   | @flowMapEntries_explicit first i0 q0 r0 m0 j0 a b c hne hsep hk hn hv hr hz _ _ _ ihn ihv ihr =>
     intro ps fuel pairs hinv hf hfirst
     have hle1 := tg_le hn
@@ -699,10 +703,10 @@ lemma sound {ts : Toks} {H : Handles} (hS : PerTokenOk ts) {s : Sym} {i j : Nat}
       simp only
       obtain ⟨ps2, hsp, hinv2⟩ := ihsp
         { ps with currentPath := (ps.currentPath.push (.index items.size)) } f
-        (hinv.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
+        (hinv.same rfl rfl rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
       simp only [hsp]
       exact ihr { ps2 with currentPath := ps.currentPath } f (items.push (a.val {}))
-        (hinv2.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega) (by simp)
+        (hinv2.same rfl rfl rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega) (by simp)
     · subst hfirst'
       have hsz : items.size > 0 := by
         by_cases h0 : items.size = 0
@@ -713,10 +717,10 @@ lemma sound {ts : Toks} {H : Handles} (hS : PerTokenOk ts) {s : Sym} {i j : Nat}
       simp only
       obtain ⟨ps2, hsp, hinv2⟩ := ihsp
         { ps.advance with currentPath := (ps.advance.currentPath.push (.index items.size)) } f
-        ((hinv.step hfe rfl).same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
+        ((hinv.step hfe rfl).same rfl rfl rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
       simp only [hsp]
       exact ihr { ps2 with currentPath := ps.advance.currentPath } f (items.push (a.val {}))
-        (hinv2.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega) (by simp)
+        (hinv2.same rfl rfl rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega) (by simp)
   | @singlePair_value i0 r0 j0 a b hk hn hv hn2 hz hw _ _ ihn ihv =>
     intro ps fuel hinv hf
     have hle1 := tg_le hn
@@ -733,7 +737,7 @@ lemma sound {ts : Toks} {H : Handles} (hS : PerTokenOk ts) {s : Sym} {i j : Nat}
          subst hr
          simp only [bind, Except.bind,hz']
          have hinv2' : Context ts H ({ ps.advance with currentPath := ps.advance.currentPath.push (.key (keyPathSegment emptyNode)) }
-           : ParseState) _ := hinv1.same rfl rfl rfl rfl
+           : ParseState) _ := hinv1.same rfl rfl rfl rfl rfl rfl
          rw [tryConsume_hit hinv2'.toInv hv rfl]
          simp only [↓reduceIte]
          have hinv3 := hinv2'.step hv rfl
@@ -744,17 +748,17 @@ lemma sound {ts : Toks} {H : Handles} (hS : PerTokenOk ts) {s : Sym} {i j : Nat}
               have hw' := hw hj
               subst hj
               simp only [hw']
-              exact ⟨_, rfl, hinv3.same rfl rfl rfl rfl⟩)
+              exact ⟨_, rfl, hinv3.same rfl rfl rfl rfl rfl rfl⟩)
            | (obtain ⟨ps4, hnode2, hinv4⟩ := ihv _ f hinv3 (by simp [fuelReq] at hf ⊢; omega)
               simp only [hnode2]
-              exact ⟨_, rfl, hinv4.same rfl rfl rfl rfl⟩))
+              exact ⟨_, rfl, hinv4.same rfl rfl rfl rfl rfl rfl⟩))
       | (have hr := node_empty_of hn (by rw [ho]; rfl)
          subst hr
          exact absurd (ho.symm.trans hv) nofun)
       | (obtain ⟨ps2, hnode, hinv2⟩ := ihn ps.advance f hinv1 (by simp [fuelReq] at hf ⊢; omega)
          simp only [bind, Except.bind, hnode]
          have hinv2' : Context ts H ({ ps2 with currentPath := ps2.currentPath.push (.key (keyPathSegment (a.val {}))) }
-           : ParseState) _ := hinv2.same rfl rfl rfl rfl
+           : ParseState) _ := hinv2.same rfl rfl rfl rfl rfl rfl
          rw [tryConsume_hit hinv2'.toInv hv rfl]
          simp only [↓reduceIte]
          have hinv3 := hinv2'.step hv rfl
@@ -765,10 +769,10 @@ lemma sound {ts : Toks} {H : Handles} (hS : PerTokenOk ts) {s : Sym} {i j : Nat}
               have hw' := hw hj
               subst hj
               simp only [hw']
-              exact ⟨_, rfl, hinv3.same rfl rfl rfl rfl⟩)
+              exact ⟨_, rfl, hinv3.same rfl rfl rfl rfl rfl rfl⟩)
            | (obtain ⟨ps4, hnode2, hinv4⟩ := ihv _ f hinv3 (by simp [fuelReq] at hf ⊢; omega)
               simp only [hnode2]
-              exact ⟨_, rfl, hinv4.same rfl rfl rfl rfl⟩))
+              exact ⟨_, rfl, hinv4.same rfl rfl rfl rfl rfl rfl⟩))
   | @singlePair_noValue i0 r0 a hk hn hnv hz _ ihn =>
     intro ps fuel hinv hf
     have hle1 := tg_le hn
@@ -784,15 +788,15 @@ lemma sound {ts : Toks} {H : Handles} (hS : PerTokenOk ts) {s : Sym} {i j : Nat}
          subst hr
          simp only [bind, Except.bind,hz']
          have hinv2' : Context ts H ({ ps.advance with currentPath := ps.advance.currentPath.push (.key (keyPathSegment emptyNode)) }
-           : ParseState) _ := hinv1.same rfl rfl rfl rfl
+           : ParseState) _ := hinv1.same rfl rfl rfl rfl rfl rfl
          rw [tryConsume_value_miss hinv2'.toInv hnv]
-         exact ⟨_, rfl, hinv2'.same rfl rfl rfl rfl⟩)
+         exact ⟨_, rfl, hinv2'.same rfl rfl rfl rfl rfl rfl⟩)
       | (obtain ⟨ps2, hnode, hinv2⟩ := ihn ps.advance f hinv1 (by simp [fuelReq] at hf ⊢; omega)
          simp only [bind, Except.bind, hnode]
          have hinv2' : Context ts H ({ ps2 with currentPath := ps2.currentPath.push (.key (keyPathSegment (a.val {}))) }
-           : ParseState) _ := hinv2.same rfl rfl rfl rfl
+           : ParseState) _ := hinv2.same rfl rfl rfl rfl rfl rfl
          rw [tryConsume_value_miss hinv2'.toInv hnv]
-         exact ⟨_, rfl, hinv2'.same rfl rfl rfl rfl⟩)
+         exact ⟨_, rfl, hinv2'.same rfl rfl rfl rfl rfl rfl⟩)
 
   | content_blockSeq hb _ ih =>
     intro ps fuel props hinv hf
@@ -869,10 +873,10 @@ lemma sound {ts : Toks} {H : Handles} (hS : PerTokenOk ts) {s : Sym} {i j : Nat}
            exact (ihr ps.advance f _ hinv1 (by simp [fuelReq] at hf ⊢; omega)).1)
         | (obtain ⟨ps2, hnode, hinv2⟩ :=
              ihn { ps.advance with currentPath := ps.advance.currentPath.push (.index items.size) } f
-               (hinv1.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
+               (hinv1.same rfl rfl rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
            rw [hnode]
            exact (ihr { ps2 with currentPath := ps.advance.currentPath } f _
-             (hinv2.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)).1)
+             (hinv2.same rfl rfl rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)).1)
     · unfold parseImplicitBlockSequenceLoop
       rw [hinv.peek, hb]
       simp only [bind, Except.bind]
@@ -886,10 +890,10 @@ lemma sound {ts : Toks} {H : Handles} (hS : PerTokenOk ts) {s : Sym} {i j : Nat}
            exact (ihr ps.advance f _ hinv1 (by simp [fuelReq] at hf ⊢; omega)).2)
         | (obtain ⟨ps2, hnode, hinv2⟩ :=
              ihn { ps.advance with currentPath := ps.advance.currentPath.push (.index items.size) } f
-               (hinv1.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
+               (hinv1.same rfl rfl rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
            rw [hnode]
            exact (ihr { ps2 with currentPath := ps.advance.currentPath } f _
-             (hinv2.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)).2)
+             (hinv2.same rfl rfl rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)).2)
 
 
   | content_blockMap hb _ ih =>
@@ -958,14 +962,14 @@ lemma sound {ts : Toks} {H : Handles} (hS : PerTokenOk ts) {s : Sym} {i j : Nat}
          subst hm
          simp only [hz']
          exact ihr { ps.advance with currentPath := ps.advance.currentPath } f
-           (pairs.push (emptyNode, emptyNode)) (hinv1.same rfl rfl rfl rfl)
+           (pairs.push (emptyNode, emptyNode)) (hinv1.same rfl rfl rfl rfl rfl rfl)
            (by simp [fuelReq] at hf ⊢; omega))
       | (obtain ⟨ps2, hnode, hinv2⟩ :=
            ihn { ps.advance with currentPath := ps.advance.currentPath.push (.key s!"{pairs.size}") } f
-             (hinv1.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
+             (hinv1.same rfl rfl rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
          obtain ⟨ps', hloop, hinv'⟩ :=
            ihr { ps2 with currentPath := ps.advance.currentPath } f (pairs.push (emptyNode, a.val {}))
-             (hinv2.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
+             (hinv2.same rfl rfl rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
          refine ⟨ps', ?_, hinv'⟩
          simp only [hnode]
          exact hloop)
@@ -985,20 +989,20 @@ lemma sound {ts : Toks} {H : Handles} (hS : PerTokenOk ts) {s : Sym} {i j : Nat}
          simp only [hz']
          obtain ⟨ps3, hval, hinv3⟩ := ihv
            { ps.advance with currentPath := (ps.advance.currentPath.push (.key (keyName emptyNode idx))) } fuel
-           (hinv1.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
+           (hinv1.same rfl rfl rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
          simp only [keyHasContentAt, ho] at hval
          simp only [Bool.false_eq_true, ↓reduceIte]
          erw [hval]
-         exact ⟨_, rfl, hinv3.same rfl rfl rfl rfl⟩)
+         exact ⟨_, rfl, hinv3.same rfl rfl rfl rfl rfl rfl⟩)
       | (simp only [↓reduceIte]
          obtain ⟨ps2, hnode, hinv2⟩ := ihn ps.advance fuel hinv1 (by simp [fuelReq] at hf ⊢; omega)
          simp only [hnode]
          obtain ⟨ps3, hval, hinv3⟩ := ihv
            { ps2 with currentPath := (ps2.currentPath.push (.key (keyName (a.val {}) idx))) } fuel
-           (hinv2.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
+           (hinv2.same rfl rfl rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
          simp only [keyHasContentAt, ho] at hval
          erw [hval]
-         exact ⟨_, rfl, hinv3.same rfl rfl rfl rfl⟩)
+         exact ⟨_, rfl, hinv3.same rfl rfl rfl rfl rfl rfl⟩)
   | entryValue_value hv hvp hkl hn hz _ ih =>
     intro ps fuel hinv hf
     have hle := tg_le hn
@@ -1211,10 +1215,12 @@ public lemma node_total {ts : Toks} (H : Handles) {i m} (h : TG ts .node i m) :
     ∃ a, Yields ts H .node i m a := covers H h
 #print axioms node_total
 
+@[expose] public def Plain (d : YamlDocument) : Prop := d.comments = #[] ∧ d.nodePositions = #[]
+
 def Prepared (ts : Toks) (D : Meaning) : Prop :=
   ∀ i m (p q : ParseState) d, TG ts .document i m → p.tokens = ts → p.pos = i →
-    BoundaryState ts p → 0 < i → DocPre ts i → m ≤ ts.size →
-    parseDocument p = .ok (d,q) → q.pos = m → D i m d
+    BoundaryState ts p → p.trackPositions = false → 0 < i → DocPre ts i → m ≤ ts.size →
+    parseDocument p = .ok (d,q) → q.pos = m → q.trackPositions = false ∧ Plain d ∧ D i m d
 
 lemma addDoc {ts D st i j st' k a r d}
     (introDoc : ∀ ds, Assigned ts D st' k j ds → Assigned ts D st i j (d::ds))
@@ -1225,13 +1231,13 @@ lemma addDoc {ts D st i j st' k a r d}
 set_option maxHeartbeats 2000000 in
 lemma stream_values {ts : Toks} {D : Meaning} (okD : Prepared ts D) {s : Sym} {i j : Nat} (hS : PerTokenOk ts) (h : TG ts s i j) :
     (match s with
-      | .stream st => ∀ ps docs fuel, SInv ts ps i st → j - i ≤ fuel → j ≤ ts.size → BoundaryState ts ps →
+      | .stream st => ∀ ps docs fuel, SInv ts ps i st → j - i ≤ fuel → j ≤ ts.size → BoundaryState ts ps → ps.trackPositions = false →
           Produces ts D st i j docs (parseStreamLoop ps docs st fuel)
       | _ => True) := by
   induction h with
   | stream_end he =>
     rename_i st i0
-    intro ps docs fuel hinv _ _ _
+    intro ps docs fuel hinv _ _ _ _
     have endProof := Assigned.done (D := D) (st := st) he
     cases fuel with
     | zero => exact ⟨docs, [], rfl, by simp, endProof⟩
@@ -1241,7 +1247,7 @@ lemma stream_values {ts : Toks} {D : Meaning} (okD : Prepared ts D) {s : Sym} {i
       rcases he with he | he <;> rw [he] <;> exact ⟨docs, [], rfl, by simp, endProof⟩
   | stream_docEnd he hr ih =>
     rename_i st i0 j0
-    intro ps docs fuel hinv hf hj hbnd
+    intro ps docs fuel hinv hf hj hbnd hoff
     have hle := tg_le hr
     obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
     unfold parseStreamLoop
@@ -1250,17 +1256,18 @@ lemma stream_values {ts : Toks} {D : Meaning} (okD : Prepared ts D) {s : Sym} {i
     have hlt := tok_some_lt he
     obtain ⟨out, ds, hr0, ho, hd⟩ := ih ps.advance docs f
       ⟨by simp [ParseState.advance, hinv.1], by simp [ParseState.advance, hinv.2.1], by omega,
-       by omega, notDirBefore_of he rfl, envReset_after_docEnd he⟩ (by omega) hj (.suffix hbnd (by rw [peek_tok hinv.1, hinv.2.1, he]))
+       by omega, notDirBefore_of he rfl, envReset_after_docEnd he⟩ (by omega) hj (.suffix hbnd (by rw [peek_tok hinv.1, hinv.2.1, he])) hoff
     exact ⟨out, ds, hr0, ho, .suffix he hd⟩
   | stream_doc ht hne1 hne2 hvalid hdoc hlt hnde hr _ ihr =>
     rename_i i0 m0 j0 t st
-    intro ps docs fuel hinv hf hj hbnd
+    intro ps docs fuel hinv hf hj hbnd hoff
     have hle := tg_le hr
     have hdm := tg_le hdoc
     obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
     have hpre : DocPre ts i0 := docPre_of hinv hvalid ht hdoc (Or.inl hlt)
     obtain ⟨doc, ps', hpd, htk', hp'⟩ :=
       parseDocument_ok hS hdoc hinv.1 hinv.2.1 (by omega) hinv.2.2.2.1 hpre
+    have result := okD _ _ _ _ _ hdoc hinv.1 hinv.2.1 hbnd hoff hinv.2.2.2.1 hpre (by omega) hpd hp'
     have hafter := doc_after hdoc hlt
     unfold parseStreamLoop
     rw [peek_tok hinv.1, hinv.2.1, ht]
@@ -1277,12 +1284,12 @@ lemma stream_values {ts : Toks} {D : Meaning} (okD : Prepared ts D) {s : Sym} {i
            have h2 : ps'.pos = i0 := by simpa [resetDoc] using hst
            omega
          · refine addDoc (d := doc) (fun _ tail => .more ht hne1 hne2 hvalid hdoc hlt hnde
-             (okD _ _ _ _ _ hdoc hinv.1 hinv.2.1 hbnd hinv.2.2.2.1 hpre (by omega) hpd hp') tail) ?_
-           refine ihr _ (docs.push doc) f ?_ (by omega) hj (.next hbnd hpd)
+             result.2.2 tail) ?_
+           refine ihr _ (docs.push doc) f ?_ (by omega) hj (.next hbnd hpd) result.1
            exact ⟨htk', hp', by omega, by omega, hafter⟩)
   | stream_docTerminated ht hne1 hne2 hvalid hdoc hend hr _ ihr =>
     rename_i i0 m0 j0 t st
-    intro ps docs fuel hinv hf hj hbnd
+    intro ps docs fuel hinv hf hj hbnd hoff
     have hle := tg_le hr
     have hdm := tg_le hdoc
     have hlt := tok_some_lt hend
@@ -1290,6 +1297,7 @@ lemma stream_values {ts : Toks} {D : Meaning} (okD : Prepared ts D) {s : Sym} {i
     have hpre : DocPre ts i0 := docPre_of hinv hvalid ht hdoc (Or.inr ⟨hend, hne1⟩)
     obtain ⟨doc, ps', hpd, htk', hp'⟩ :=
       parseDocument_ok hS hdoc hinv.1 hinv.2.1 (by omega) hinv.2.2.2.1 hpre
+    have result := okD _ _ _ _ _ hdoc hinv.1 hinv.2.1 hbnd hoff hinv.2.2.2.1 hpre (by omega) hpd hp'
     unfold parseStreamLoop
     rw [peek_tok hinv.1, hinv.2.1, ht]
     cases t
@@ -1305,11 +1313,11 @@ lemma stream_values {ts : Toks} {D : Meaning} (okD : Prepared ts D) {s : Sym} {i
            have h2 : ps'.pos + 1 = i0 := by simpa [resetDoc, ParseState.advance] using hst
            omega
          · refine addDoc (d := doc) (fun _ tail => .closed ht hne1 hne2 hvalid hdoc hend
-             (okD _ _ _ _ _ hdoc hinv.1 hinv.2.1 hbnd hinv.2.2.2.1 hpre (by omega) hpd hp') tail) ?_
+             result.2.2 tail) ?_
            refine ihr _ (docs.push doc) f ?_ (by omega) hj
              (.suffix (.next hbnd hpd) (by
                exact (peek_tok (ps := resetDoc ps') htk').trans
-                 (show tok ts ps'.pos = some .documentEnd by rw [hp',hend])))
+                 (show tok ts ps'.pos = some .documentEnd by rw [hp',hend]))) result.1
            exact ⟨htk', by simp [ParseState.advance, hp'], by omega, by omega,
              notDirBefore_of hend rfl, envReset_after_docEnd hend⟩)
   | _ => trivial
@@ -1331,7 +1339,7 @@ lemma parseStream_ready (ts : Array (Positioned YamlToken))
   have hnd : NotDirBefore ts 1 := by unfold NotDirBefore; simp [h0, isDirective]
   rw [show ts.size - 1 = j by omega]
   exact stream_values okD h_state hstream _ #[] ts.size
-    ⟨rfl, rfl, by omega, by omega, hnd, envReset_one h0⟩ (by omega) (by omega) .initial
+    ⟨rfl, rfl, by omega, by omega, hnd, envReset_one h0⟩ (by omega) (by omega) .initial rfl
 
 
 
@@ -1344,7 +1352,7 @@ lemma prepared_handles {ts : Toks} {ps : ParseState} {i d e : Nat} (hd : TG ts .
     (hunique : DirectiveHandlesUnique ts i d) (hds : DocStart ts i d e)
     (htk : ps.tokens = ts) (hp : ps.pos = i) (hb : d ≤ ts.size)
     (henv : DirEnvOk ts i e) :
-    ∃ dirs ps', prepareDocumentState ps = .ok (dirs, ps') ∧ Inv ts ps' e ∧ ps'.tagHandles = handles dirs := by
+    ∃ dirs ps', prepareDocumentState ps = .ok (dirs, ps') ∧ Inv ts ps' e ∧ ps'.tagHandles = handles dirs ∧ ps'.trackPositions = ps.trackPositions ∧ ps'.nodePositions = ps.nodePositions := by
   obtain ⟨dirs, hdirs, hhandles, hmem⟩ := parseDirectives_ok hd htk hp hb
   have hguard : TagDirectivesUnique dirs := by
     unfold TagDirectivesUnique
@@ -1391,14 +1399,14 @@ lemma prepared_handles {ts : Toks} {ps : ParseState} {i d e : Nat} (hd : TG ts .
       | (have hl := hline (by rw [ho]; rfl)
          unfold lineAt at hl
          simp only [beq_eq_false_iff_ne.2 hl, Bool.false_eq_true, ↓reduceIte]
-         exact ⟨dirs, _, rfl, hinv', hT.symm⟩)
-      | exact ⟨dirs, _, rfl, hinv', hT.symm⟩
+         exact ⟨dirs, _, rfl, hinv', hT.symm,rfl,rfl⟩)
+      | exact ⟨dirs, _, rfl, hinv', hT.symm,rfl,rfl⟩
   · have hR : Inv ts ({ ps with pos := e, tagHandles := T } : ParseState) e :=
       { tokens := htk, pos := rfl, bound := hb, anchors := fun n hn => (hanc n hn).elim,
         tags := htags }
     rw [hR.peek, beq_docStart_false hne, tryConsume_docStart_miss' hR.tokens hR.pos hne]
     simp only [Bool.false_eq_true, ↓reduceIte]
-    exact ⟨dirs, _, rfl, hR, hT.symm⟩
+    exact ⟨dirs, _, rfl, hR, hT.symm,rfl,rfl⟩
 
 @[expose] public def Facts (ts : Toks) : Meaning := fun i m doc =>
   RootFacts ts i m doc ∧
@@ -1426,51 +1434,61 @@ public lemma spells {ts : Toks} {i m : Nat} {doc : YamlDocument} (hm : m ≤ Arr
 #print axioms spells
 set_option maxHeartbeats 1900000 in
 lemma flow_ready {ts : Toks} (hS : PerTokenOk ts) : Prepared ts (Facts ts) := by
-  intro i m ps q doc hg htk hp _ hi hpre hm hread hq
-  refine ⟨scalar_adequate ts i m ps q doc hg htk hp hread hq, ?_⟩
-  intro d e hd hunique hds hn a ha
-  have hid := tg_le hd
-  have hem := tg_le hn
-  have hde : d ≤ e := by rcases hds with ⟨_, rfl, _⟩ | ⟨_, rfl, _⟩ <;> omega
-  have hb : d ≤ ts.size := by omega
-  have henv : DirEnvOk ts i e := doc_env hi hd hds (fun _ => hpre.1) (fun hie => by
-    rcases hpre.2 with h | h | h
-    · exact h
-    · exfalso
-      rcases hds with ⟨_, he, _⟩ | ⟨hne, he⟩
-      · omega
-      · exact hne (by rw [show d = i by omega]; exact h)
-    · exfalso
-      cases hd with
-      | directives_nil hn' => rw [hn'] at h; cases h
-      | directives_cons _ hr => have := tg_le hr; omega)
-  obtain ⟨dirs, ps1, hprep, hinv1,hctx⟩ := prepared_handles hd hunique hds htk hp hb henv
-  have dirEq : doc.directives = dirs := by
-    have hr := hread
-    unfold parseDocument at hr
-    simp only [hprep,bind,Except.bind] at hr
-    cases hn' : parseNode ps1 (4 * ps1.tokens.size + 4) with
-    | error err =>
-      rcases he : ps1.peek? with _ | t <;> (try cases t) <;>
-        simp [he, hn'] at hr <;> simp [← hr.1]
-    | ok pair =>
-      obtain ⟨v,r'⟩ := pair
-      rcases he : ps1.peek? with _ | t <;> (try cases t) <;>
-        simp [he, hn'] at hr <;> simp [← hr.1]
-  rw [dirEq] at ha
-  obtain ⟨ps2,hnode,_⟩ := sound hS ha ps1 (4 * ps1.tokens.size + 4) ⟨hinv1,hctx⟩
-    (by simp only [fuelReq]; rw [hinv1.tokens]; omega)
-  unfold parseDocument at hread
-  simp only [hprep, bind, Except.bind] at hread
-  rw [hinv1.peek] at hread
-  rcases ho : tok ts e with _ | t <;> (try cases t)
-  all_goals first
-    | (have hme := node_empty_of hn (by rw [ho]; rfl)
-       rw [zero ha hme]
-       simp only [ho,Except.ok.injEq,Prod.mk.injEq] at hread
-       exact congrArg YamlDocument.value hread.1.symm)
-    | (simp only [ho, hnode, Except.ok.injEq, Prod.mk.injEq] at hread
-       exact congrArg YamlDocument.value hread.1.symm)
+  intro i m ps q doc hg htk hp bnd off hi hpre hm hread hq
+  have allValues : ∀ d e, TG ts .directives i d → DirectiveHandlesUnique ts i d →
+      DocStart ts i d e → TG ts .node e m → ∀ a, Yields ts (handles doc.directives) .node e m a →
+      q.trackPositions = false ∧ Plain doc ∧ doc.value = a.val {} := by
+    intro d e hd hunique hds hn a ha
+    have hid := tg_le hd
+    have hem := tg_le hn
+    have hde : d ≤ e := by rcases hds with ⟨_, rfl, _⟩ | ⟨_, rfl, _⟩ <;> omega
+    have hb : d ≤ ts.size := by omega
+    have henv : DirEnvOk ts i e := doc_env hi hd hds (fun _ => hpre.1) (fun hie => by
+      rcases hpre.2 with h | h | h
+      · exact h
+      · exfalso
+        rcases hds with ⟨_, he, _⟩ | ⟨hne, he⟩
+        · omega
+        · exact hne (by rw [show d = i by omega]; exact h)
+      · exfalso
+        cases hd with
+        | directives_nil hn' => rw [hn'] at h; cases h
+        | directives_cons _ hr => have := tg_le hr; omega)
+    obtain ⟨dirs, ps1, hprep, hinv1,hctx,htp,hnp⟩ := prepared_handles hd hunique hds htk hp hb henv
+    have dirEq : doc.directives = dirs := by
+      have hr := hread
+      unfold parseDocument at hr
+      simp only [hprep,bind,Except.bind] at hr
+      cases hn' : parseNode ps1 (4 * ps1.tokens.size + 4) with
+      | error err =>
+        rcases he : ps1.peek? with _ | t <;> (try cases t) <;>
+          simp [he, hn'] at hr <;> simp [← hr.1]
+      | ok pair =>
+        obtain ⟨v,r'⟩ := pair
+        rcases he : ps1.peek? with _ | t <;> (try cases t) <;>
+          simp [he, hn'] at hr <;> simp [← hr.1]
+    rw [dirEq] at ha
+    obtain ⟨ps2,hnode,doneInv⟩ := sound hS ha ps1 (4 * ps1.tokens.size + 4) ⟨hinv1,hctx,htp.trans off,hnp.trans (clean_start bnd).1⟩
+      (by simp only [fuelReq]; rw [hinv1.tokens]; omega)
+    unfold parseDocument at hread
+    simp only [hprep, bind, Except.bind] at hread
+    rw [hinv1.peek] at hread
+    rcases ho : tok ts e with _ | t <;> (try cases t)
+    all_goals first
+      | (have hme := node_empty_of hn (by rw [ho]; rfl)
+         rw [zero ha hme]
+         simp only [ho,Except.ok.injEq,Prod.mk.injEq] at hread
+         rw [← hread.1, ← hread.2]
+         exact ⟨htp.trans off, ⟨rfl,hnp.trans (clean_start bnd).1⟩,rfl⟩)
+      | (simp only [ho, hnode, Except.ok.injEq, Prod.mk.injEq] at hread
+         rw [← hread.1, ← hread.2]
+         exact ⟨doneInv.off,⟨rfl,doneInv.clean⟩,rfl⟩)
+  have roots := scalar_adequate ts i m ps q doc hg htk hp hread hq
+  cases hg with
+  | document hd hu hs hn =>
+    obtain ⟨a,ha⟩ := node_total (handles doc.directives) hn
+    obtain ⟨ht,hp0,_⟩ := allValues _ _ hd hu hs hn a ha
+    exact ⟨ht,hp0,roots,fun d e x y z u b v => (allValues d e x y z u b v).2.2⟩
 
 public lemma ordered_values (ts : Toks) (hg : TokenGrammar ts) (hw : TokenStateOk ts) :
     Produces ts (Facts ts) .initial 1 (ts.size - 1) #[] (parseStream ts) :=
@@ -1515,11 +1533,11 @@ lemma emit_cons {a d ref ds r} (eq : rawView d = rawView ref)
 set_option maxHeartbeats 2500000 in
 lemma realize {ts st i j ds} (hS : PerTokenOk ts)
     (h : Assigned ts (denotation ts) st i j ds) :
-    ∀ ps docs fuel, SInv ts ps i st → j - i ≤ fuel → j ≤ ts.size → BoundaryState ts ps →
+    ∀ ps docs fuel, SInv ts ps i st → j - i ≤ fuel → j ≤ ts.size → BoundaryState ts ps → ps.trackPositions = false →
         Emits docs ds (parseStreamLoop ps docs st fuel) := by
   induction h with
   | done he =>
-    intro ps docs fuel hinv _ _ _
+    intro ps docs fuel hinv _ _ _ _
     cases fuel with
     | zero => exact ⟨docs,rfl,by simp⟩
     | succ f =>
@@ -1527,7 +1545,7 @@ lemma realize {ts st i j ds} (hS : PerTokenOk ts)
       rw [peek_tok hinv.1, hinv.2.1]
       rcases he with he | he <;> rw [he] <;> exact ⟨docs,rfl,by simp⟩
   | suffix he hr ih =>
-    intro ps docs fuel hinv hf hj hbnd
+    intro ps docs fuel hinv hf hj hbnd hoff
     have hle := tg_le (forget hr)
     obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
     unfold parseStreamLoop
@@ -1536,19 +1554,20 @@ lemma realize {ts st i j ds} (hS : PerTokenOk ts)
     have hlt := tok_some_lt he
     obtain ⟨out, hr0, ho⟩ := ih ps.advance docs f
       ⟨by simp [ParseState.advance, hinv.1], by simp [ParseState.advance, hinv.2.1], by omega,
-       by omega, notDirBefore_of he rfl, envReset_after_docEnd he⟩ (by omega) hj (.suffix hbnd (by rw [peek_tok hinv.1, hinv.2.1, he]))
+       by omega, notDirBefore_of he rfl, envReset_after_docEnd he⟩ (by omega) hj (.suffix hbnd (by rw [peek_tok hinv.1, hinv.2.1, he])) hoff
     exact ⟨out,hr0,ho⟩
   | @more st i0 m0 j0 t ref tail ht hne1 hne2 hvalid hdoc hlt hnde hd hr ihr =>
-    intro ps docs fuel hinv hf hj hbnd
+    intro ps docs fuel hinv hf hj hbnd hoff
     have hle := tg_le (forget hr)
     have hdm := tg_le hdoc
     obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
     have hpre : DocPre ts i0 := docPre_of hinv hvalid ht hdoc (Or.inl hlt)
     obtain ⟨doc, ps', hpd, htk', hp'⟩ :=
       parseDocument_ok hS hdoc hinv.1 hinv.2.1 (by omega) hinv.2.2.2.1 hpre
+    have result := flow_ready hS _ _ _ _ _ hdoc hinv.1 hinv.2.1 hbnd hoff hinv.2.2.2.1 hpre (by omega) hpd hp'
     have hafter := doc_after hdoc hlt
     have eq := agrees (m := m0) (by omega)
-      (flow_ready hS _ _ _ _ _ hdoc hinv.1 hinv.2.1 hbnd hinv.2.2.2.1 hpre (by omega) hpd hp') hd
+      result.2.2 hd
     unfold parseStreamLoop
     rw [peek_tok hinv.1, hinv.2.1, ht]
     cases t
@@ -1564,10 +1583,10 @@ lemma realize {ts st i j ds} (hS : PerTokenOk ts)
            have h2 : ps'.pos = i0 := by simpa [resetDoc] using hst
            omega
          · refine emit_cons eq ?_
-           refine ihr _ (docs.push doc) f ?_ (by omega) hj (.next hbnd hpd)
+           refine ihr _ (docs.push doc) f ?_ (by omega) hj (.next hbnd hpd) result.1
            exact ⟨htk', hp', by omega, by omega, hafter⟩)
   | @closed st i0 m0 j0 t ref tail ht hne1 hne2 hvalid hdoc hend hd hr ihr =>
-    intro ps docs fuel hinv hf hj hbnd
+    intro ps docs fuel hinv hf hj hbnd hoff
     have hle := tg_le (forget hr)
     have hdm := tg_le hdoc
     have hlt := tok_some_lt hend
@@ -1575,8 +1594,9 @@ lemma realize {ts st i j ds} (hS : PerTokenOk ts)
     have hpre : DocPre ts i0 := docPre_of hinv hvalid ht hdoc (Or.inr ⟨hend, hne1⟩)
     obtain ⟨doc, ps', hpd, htk', hp'⟩ :=
       parseDocument_ok hS hdoc hinv.1 hinv.2.1 (by omega) hinv.2.2.2.1 hpre
+    have result := flow_ready hS _ _ _ _ _ hdoc hinv.1 hinv.2.1 hbnd hoff hinv.2.2.2.1 hpre (by omega) hpd hp'
     have eq := agrees (m := m0) (by omega)
-      (flow_ready hS _ _ _ _ _ hdoc hinv.1 hinv.2.1 hbnd hinv.2.2.2.1 hpre (by omega) hpd hp') hd
+      result.2.2 hd
     unfold parseStreamLoop
     rw [peek_tok hinv.1, hinv.2.1, ht]
     cases t
@@ -1595,7 +1615,7 @@ lemma realize {ts st i j ds} (hS : PerTokenOk ts)
            refine ihr _ (docs.push doc) f ?_ (by omega) hj
              (.suffix (.next hbnd hpd) (by
                exact (peek_tok (ps := resetDoc ps') htk').trans
-                 (show tok ts ps'.pos = some .documentEnd by rw [hp',hend])))
+                 (show tok ts ps'.pos = some .documentEnd by rw [hp',hend]))) result.1
            exact ⟨htk', by simp [ParseState.advance, hp'], by omega, by omega,
              notDirBefore_of hend rfl, envReset_after_docEnd hend⟩)
 
@@ -1618,14 +1638,34 @@ public lemma every_reading {ts : Toks} (hg : TokenGrammar ts) (hw : TokenStateOk
     ↓reduceIte]
   have hnd : NotDirBefore ts 1 := by unfold NotDirBefore; simp [h0, isDirective]
   have hr := realize hS h ({tokens := ts, pos := 1} : ParseState) #[] ts.size
-    ⟨rfl,rfl,by omega,by omega,hnd,envReset_one h0⟩ (by omega) (by omega) .initial
+    ⟨rfl,rfl,by omega,by omega,hnd,envReset_one h0⟩ (by omega) (by omega) .initial rfl
   simpa [Emits,ParseState.advance] using hr
 
 public lemma some_reading (ts : Toks) (hg : TokenGrammar ts) (hw : TokenStateOk ts) :
     Produces ts (denotation ts) .initial 1 (ts.size-1) #[] (parseStream ts) := by
   apply parseStream_ready ts hg hw
-  intro i m p q d h ht hi hb hz pre hm hr hq
-  exact spells hm h (flow_ready (perTokenOk_of_tokenStateOk hg hw) i m p q d h ht hi hb hz pre hm hr hq)
+  intro i m p q d h ht hi hb off hz pre hm hr hq
+  obtain ⟨no,pl,f⟩ := flow_ready (perTokenOk_of_tokenStateOk hg hw) i m p q d h ht hi hb off hz pre hm hr hq
+  exact ⟨no,pl,spells hm h f⟩
+
+public lemma metadata (ts : Toks) (hg : TokenGrammar ts) (hw : TokenStateOk ts)
+    {raw : Array YamlDocument} (hr : parseStream ts = .ok raw) : ∀ d ∈ raw.toList, Plain d := by
+  have ready : Prepared ts (fun _ _ d => Plain d) := by
+    intro i m p q d h ht hi hb off hz pre hm hread hq
+    obtain ⟨no,pl,_⟩ := flow_ready (perTokenOk_of_tokenStateOk hg hw) i m p q d h ht hi hb off hz pre hm hread hq
+    exact ⟨no,pl,pl⟩
+  have all : ∀ {st i j ds}, Assigned ts (fun _ _ d => Plain d) st i j ds → ∀ d ∈ ds, Plain d := by
+    intro st i j ds hs
+    induction hs with
+    | done => simp
+    | suffix _ _ ih => exact ih
+    | more _ _ _ _ _ _ _ hp _ ih | closed _ _ _ _ _ _ hp _ ih => simp [hp,ih]
+  obtain ⟨out,ds,ho,he,ha⟩ := parseStream_ready ts hg hw _ ready
+  have eq := Except.ok.inj (hr.symm.trans ho)
+  subst out
+  rw [he]
+  exact all ha
+#print axioms metadata
 #print axioms some_reading
 #print axioms every_reading
 
