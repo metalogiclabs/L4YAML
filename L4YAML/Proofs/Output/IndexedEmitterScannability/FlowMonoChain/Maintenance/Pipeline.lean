@@ -184,7 +184,8 @@ lemma dispatchFlowIndicators_brace (s : ScannerStateIx input)
     tail-validation. -/
 lemma dispatchFlowIndicators_close_bracket (s : ScannerStateIx input)
     (h_fl : s.flowLevel > 0)
-    (h_kind : s.flowStack.back? = some true) :
+    (h_kind : s.flowStack.back? = some true)
+    (h_trail : validateTrailingContentIx (scanFlowSequenceEndIx s) = .ok ()) :
     scanNextTokenIx_dispatchFlowIndicators s ']' =
       .ok (some (scanFlowSequenceEndIx s)) := by
   unfold scanNextTokenIx_dispatchFlowIndicators
@@ -195,12 +196,14 @@ lemma dispatchFlowIndicators_close_bracket (s : ScannerStateIx input)
   simp only [bind, Except.bind, pure, Pure.pure, Except.pure, show (']' == '[') = false from by decide,
     show (']' == ']') = true from by decide,
     h_ne, h_kind_ne, ↓reduceIte, Bool.false_eq_true]
+  rw [h_trail]
 
 /-- Flow dispatch for `'}'` with `flowLevel > 0` returns
     `some (scanFlowMappingEndIx s)`. -/
 lemma dispatchFlowIndicators_close_brace (s : ScannerStateIx input)
     (h_fl : s.flowLevel > 0)
-    (h_kind : s.flowStack.back? = some false) :
+    (h_kind : s.flowStack.back? = some false)
+    (h_trail : validateTrailingContentIx (scanFlowMappingEndIx s) = .ok ()) :
     scanNextTokenIx_dispatchFlowIndicators s '}' =
       .ok (some (scanFlowMappingEndIx s)) := by
   unfold scanNextTokenIx_dispatchFlowIndicators
@@ -209,6 +212,7 @@ lemma dispatchFlowIndicators_close_brace (s : ScannerStateIx input)
     beq_eq_false_iff_ne.mpr (by omega)
   have h_kind_ne : (s.flowStack.back? != some false) = false := by rw [h_kind]; rfl
   simp only [bind, Except.bind, pure, Pure.pure, Except.pure, show ('}' == '[') = false from by decide,     show ('}' == ']') = false from by decide, show ('}' == '{') = false from by decide, show ('}' == '}') = true from by decide, h_ne, h_kind_ne, ↓reduceIte, Bool.false_eq_true]
+  rw [h_trail]
 
 /-! ## §5  `scanFlowEntryIx_ok` (used by `_comma`) -/
 
