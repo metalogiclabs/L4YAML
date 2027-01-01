@@ -180,6 +180,67 @@ jobs:
           
           #print axioms spaces
           #print axioms close
+          def eraseToken (t : IxToken i) : Positioned YamlToken := ⟨t.start,t.token,t.stop⟩
+          
+          structure Aligned (s : ScannerState) (y : ScannerStateIx i) : Prop where
+            pos : Same s y.cursor
+            legal : Legal y.cursor
+            tokens : s.tokens = y.tokens.tokens.map eraseToken
+            comments : s.comments = y.comments
+          
+          variable {y : ScannerStateIx i}
+          
+          theorem initial (i : String) : Aligned (ScannerState.mk' i) (ScannerStateIx.mk' i) :=
+            ⟨start i, ⟨[],i.toList,rfl,rfl⟩,rfl,rfl⟩
+          
+          theorem emit (h : Aligned s y) (t : YamlToken) : Aligned (s.emit t) (y.emit t) := by
+            refine ⟨⟨h.pos.src,h.pos.bound,h.pos.off,h.pos.line,h.pos.col⟩,h.legal,?_,h.comments⟩
+            change s.tokens.push _ = (y.tokens.tokens.push _).map eraseToken
+            rw [Array.map_push,h.tokens,(observations h.pos).1]
+            rfl
+          
+          theorem emitAt (h : Aligned s y) (p : YamlPos) (t : YamlToken)
+              (ho : p.offset ≤ y.cursor.pos.offset) :
+              Aligned (s.emitAt p t) (y.emitAt p t ho) := by
+            refine ⟨⟨h.pos.src,h.pos.bound,h.pos.off,h.pos.line,h.pos.col⟩,h.legal,?_,h.comments⟩
+            change s.tokens.push _ = (y.tokens.tokens.push _).map eraseToken
+            rw [Array.map_push,h.tokens,(observations h.pos).1]
+            rfl
+          
+          theorem move (h : Aligned s y) : Aligned s.advance y.advance := by
+            have a := legal_step h.legal
+            refine ⟨advance h.pos a.1,a.2,?_,?_⟩
+            · unfold ScannerState.advance
+              split <;> first | exact h.tokens | split <;> first | exact h.tokens | split <;> exact h.tokens
+            · unfold ScannerState.advance
+              split <;> first | exact h.comments | split <;> first | exact h.comments | split <;> exact h.comments
+          
+          theorem bom (h : Aligned s y) : Aligned s.consumeBOM y.consumeBOM := by
+            have a := move h
+            exact ⟨⟨a.pos.src,a.pos.bound,a.pos.off,a.pos.line,rfl⟩,a.legal,a.tokens,a.comments⟩
+          
+          def initL (i : String) : ScannerState :=
+            let s := (ScannerState.mk' i).emit .streamStart
+            match s.peek? with
+            | some '\uFEFF' => s.consumeBOM
+            | _ => s
+          def initR (i : String) : ScannerStateIx i :=
+            let y := (ScannerStateIx.mk' i).emit .streamStart
+            match y.peek? with
+            | some '\uFEFF' => y.consumeBOM
+            | _ => y
+          
+          theorem allStarts (i : String) : Aligned (initL i) (initR i) := by
+            have h := emit (initial i) .streamStart
+            unfold initL initR
+            dsimp only
+            rw [(observations h.pos).2.1]
+            change Aligned _ (match ((ScannerStateIx.mk' i).emit .streamStart).cursor.peek? with
+                               | some '\uFEFF' => ((ScannerStateIx.mk' i).emit .streamStart).consumeBOM
+                               | _ => (ScannerStateIx.mk' i).emit .streamStart)
+            split <;> first | exact bom h | exact h
+          #print axioms allStarts
+          #print axioms emitAt
           end CursorBridge
           EOF
           lake env lean -s65536 /tmp/W.lean
