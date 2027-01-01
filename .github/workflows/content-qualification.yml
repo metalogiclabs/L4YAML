@@ -696,6 +696,11 @@ jobs:
           cat >/tmp/Accepted.lean <<'EOF'
           import Research.Assignment
           import Tests.Guards.Proofs.Section77
+          import L4YAML.Proofs.Completeness
+          import L4YAML.Proofs.Serialization.TokenEvents
+          EOF
+          sed '/^import /d' Research/LinkRepair.lean >> /tmp/Accepted.lean
+          cat >> /tmp/Accepted.lean <<'EOF'
           open L4YAML L4YAML.TokenParser
           open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
           open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
@@ -735,12 +740,90 @@ jobs:
                 Assigned ts (RootFacts ts) .initial 1 (ts.size - 1) ds ∧
                 out.toList = ds.map YamlDocument.compose :=
             accepted_assigned x out hp RootFacts (fun ts _ => scalar_adequate ts)
+          theorem accepted_links (x : String) (r : LinkRepair.Result) (hrp : LinkRepair.graphParse x = .ok r)
+              (D : Toks → Meaning) (hd : ∀ ts, scanFiltered x = .ok ts → Adequate ts (D ts)) :
+              ∃ ts ds, scanFiltered x = .ok ts ∧ TraceOf x (tokenEvents ts) ∧
+                Assigned ts (D ts) .initial 1 (ts.size - 1) ds ∧ r.1.toList = ds.map YamlDocument.compose ∧
+                r.2 = ds.map LinkRepair.specLinks := by
+            have hp : parseYaml x = .ok r.1 := by rw [← LinkRepair.projection,hrp]
+            obtain ⟨hl,hw⟩ := (parse_iff_grammar x).mp ⟨r.1,hp⟩
+            have g := iffGap_of_leaves scans shapeProps shapeBlocks shape
+                L4YAML.Tests.Guards.KeyContentComplete.traceAll_universal x
+            obtain ⟨tokens,hc⟩ := g.scans hl hw
+            let ts := tokens.filter fun t => t.val != .placeholder
+            have hf : scanFiltered x = .ok ts := by simp [scanFiltered,hc,ts]
+            obtain ⟨B,BF,gt⟩ := g.trace tokens hc (.inl ⟨r.1,hp⟩)
+            have ht : TraceOf x (tokenEvents ts) := by
+              dsimp only [ts]
+              rw [tokenEvents_filter_placeholder]
+              exact scan_trace_of_gap x tokens gt hc
+            obtain ⟨raw,ds,hr,he,ha⟩ :=
+              parseStream_assigned ts (g.shape hl hw ts hf) (hw _ ht) (D ts) (hd ts hf)
+            simp [LinkRepair.graphParse,parseYamlRaw,hf,hr] at hrp
+            subst r
+            have eq := funext LinkRepair.links_correct
+            exact ⟨ts,ds,hf,ht,ha,by simp [LinkRepair.repair,he],by simp [LinkRepair.repair,he,eq]⟩
+          theorem accepted_root_links (x : String) (r : LinkRepair.Result) (hp : LinkRepair.graphParse x = .ok r) :
+              ∃ ts ds, scanFiltered x = .ok ts ∧ TraceOf x (tokenEvents ts) ∧
+                Assigned ts (RootFacts ts) .initial 1 (ts.size - 1) ds ∧
+                r.1.toList = ds.map YamlDocument.compose ∧ r.2 = ds.map LinkRepair.specLinks :=
+            accepted_links x r hp RootFacts (fun ts _ => scalar_adequate ts)
+          #print axioms accepted_links
+          #print axioms accepted_root_links
+          open L4YAML.Proofs.Serialization.SerializationWellFormed
+          namespace Collision
+          open LinkRepair
+          theorem evidence (x : String) (es : List (List Edge))
+              (h : (LinkRepair.get x).map Prod.snd = some es) :
+              ∃ ds ev, parseYaml x = .ok ds ∧ TraceOf x ev ∧
+                events x = some ev ∧ (LinkRepair.get x).map Prod.fst = some ds := by
+            cases hg : graphParse x with
+            | error e => simp [LinkRepair.get,hg] at h
+            | ok r =>
+              obtain ⟨ts,_,hs,ht,_⟩ := accepted_root_links x r hg
+              exact ⟨r.1,tokenEvents ts,by rw [← LinkRepair.projection,hg],ht,
+                by simp [events,hs],by simp [LinkRepair.get,hg]⟩
+          theorem same_trace_and_records :
+              ∃ ds ev, TraceOf A ev ∧ TraceOf B ev ∧ TraceOf C ev ∧
+                parseYaml A = .ok ds ∧ parseYaml B = .ok ds ∧ parseYaml C = .ok ds ∧
+                observed A ≠ observed B ∧ observed A ≠ observed C := by
+            obtain ⟨ab,ac,eb,ec,ha,hb,hc⟩ := necessary
+            obtain ⟨d,e,p,t,h,j⟩ := evidence A _ ha
+            obtain ⟨u,f,q,v,k,l⟩ := evidence B _ hb
+            obtain ⟨w,g,r,z,m,n⟩ := evidence C _ hc
+            have du := Option.some.inj (j.symm.trans (ab.trans l))
+            have dw := Option.some.inj (j.symm.trans (ac.trans n))
+            have ef := Option.some.inj (h.symm.trans (eb.trans k))
+            have eg := Option.some.inj (h.symm.trans (ec.trans m))
+            subst u w f g
+            refine ⟨d,e,t,v,z,p,q,r,?_,?_⟩
+            · unfold observed
+              rw [ha,hb]
+              decide
+            · unfold observed
+              rw [ha,hc]
+              decide
+          #print axioms same_trace_and_records
+          end Collision
           #print axioms accepted_roots
           #print axioms accepted_spans
           end L4YAML.Proofs.TokenGrammar
           EOF
           lake -d suite env bash -c 'LEAN_PATH="$LEAN_PATH:$PWD" lean -DautoImplicit=false /tmp/Accepted.lean' | tee accepted.log
           if grep -E 'sorryAx|declaration uses .sorry.' accepted.log; then exit 1; fi
+          python3 - <<'PY'
+          import re
+          def deps(path,decl):
+              pat = "'" + re.escape(decl) + r"' depends on axioms:\s*\[([^]]*)\]"
+              m = re.search(pat,open(path).read())
+              assert m, decl
+              return {v.strip() for v in m.group(1).split(',')}
+          baseline = deps('profile.log','L4YAML.Tests.Guards.Section77.parse_iff_grammar')
+          for name in ['accepted_spans','accepted_roots','accepted_links','accepted_root_links']:
+              used = deps('accepted.log','L4YAML.Proofs.TokenGrammar.'+name)
+              print(name,len(used),'extra dependencies',used-baseline)
+              assert used <= baseline
+          PY
       - name: Link scalar witnesses to the actual grammar
         if: always()
         run: |
@@ -794,7 +877,8 @@ jobs:
           if grep -E 'sorryAx|declaration uses .sorry.' focused.log; then exit 1; fi
           echo 'import L4YAML.Parser.Composition' >/tmp/Census.lean
           echo 'import L4YAML.Proofs.Serialization.TokenEvents' >>/tmp/Census.lean
-          sed '/^import /d' Research/Order.lean Research/Probes.lean >>/tmp/Census.lean
+          echo 'import L4YAML.Proofs.Completeness' >>/tmp/Census.lean
+          sed '/^import /d' Research/LinkRepair.lean Research/Order.lean Research/Probes.lean >>/tmp/Census.lean
           cat >> /tmp/Census.lean <<'EOF'
           namespace Census
           open L4YAML L4YAML.TokenParser Probe
@@ -840,6 +924,34 @@ jobs:
           #print axioms original
           #print axioms separates
           #print axioms rejects_all
+          def project (p : String → Except ScanError LinkRepair.Result) (x : String) : Result :=
+            match p x with
+            | .ok r => .ok r.1
+            | .error e => .error e
+
+          def modified (f : Docs → Docs) (x : String) : Except ScanError LinkRepair.Result :=
+            match parseYamlRaw x with
+            | .ok d => .ok (LinkRepair.repair (alter f d))
+            | .error e => .error e
+
+          theorem repaired_order : Ordered (project LinkRepair.graphParse) := by
+            have eq : project LinkRepair.graphParse = parseYaml := by
+              funext x
+              unfold project
+              rw [← LinkRepair.projection x]
+              cases LinkRepair.graphParse x <;> rfl
+            rw [eq]
+            exact original
+
+          theorem repaired_rejects_all (f : Docs → Docs) (hf : f ∈ edits) :
+              ¬ Ordered (project (modified f)) := by
+            have eq : project (modified f) = fun x => changed f (parseYamlRaw x) := by
+              funext x
+              cases h : parseYamlRaw x <;> simp [project,modified,changed,LinkRepair.repair,h]
+            rw [eq]
+            exact rejects_all f hf
+          #print axioms repaired_order
+          #print axioms repaired_rejects_all
           end Census
           EOF
           lake -d suite env lean -DautoImplicit=false /tmp/Census.lean
@@ -998,11 +1110,95 @@ jobs:
                 logInfo m!"checked {n}"
               logInfo m!"transported {rows.length} capstone statements"
           run_cmd Lean.Elab.Command.liftTermElabM do auditTypes
+          #print axioms L4YAML.Proofs.EndToEndCorrectness.parse_sound_deep
+          #print axioms L4YAML.Proofs.ParserCompleteness.grammar_value_roundtrip
+          #print axioms L4YAML.Proofs.ScanStrictCoupling.scan_full_consumption
+          #print axioms Mutation.parse_strict_proof
+          #print axioms L4YAML.Proofs.EndToEndCorrectness.parse_complete
+          #print axioms L4YAML.Proofs.Soundness.toYamlValue_correct
+          #print axioms L4YAML.Proofs.SurfaceCoupling.SIndent_col
+          #print axioms L4YAML.Proofs.DocumentProduction.scan_strict_proof
+          #print axioms L4YAML.Proofs.SurfaceCoupling.GChar_col
+          #print axioms L4YAML.Proofs.SurfaceCoupling.SIndent_all_spaces
+          #print axioms L4YAML.Proofs.EndToEndCorrectness.parse_sound_shallow
+          #print axioms Mutation.parseYaml_pipeline
+          #print axioms L4YAML.Align.format_whitespace_only
+          #print axioms L4YAML.Proofs.SurfaceCoupling.SIndent_chars
+          #print axioms Mutation.scanFiltered_parseStream_ok_checkFrom_full
+          #print axioms L4YAML.Proofs.RoundTrip.escapeTag_roundtrip
+          #print axioms L4YAML.Proofs.SurfaceCoupling.SIndent_succ
+          #print axioms L4YAML.Proofs.EndToEndCorrectness.parse_deterministic
+          #print axioms L4YAML.Proofs.Indexed.Completeness.grammar_value_roundtrip
+          #print axioms L4YAML.Proofs.EndToEndCorrectness.parseStream_respects_grammar_unconditional
+          #print axioms L4YAML.Proofs.Indexed.Completeness.soundness_completeness_compose
+          #print axioms L4YAML.Proofs.ParserCompleteness.soundness_completeness_compose
+          #print axioms Mutation.universal_roundtrip
+          #print axioms Mutation.emit_roundtrip_content_eq
+          #print axioms L4YAML.Proofs.ScannerEmitBridge.canonical_roundtrip_conditional
+          #print axioms L4YAML.Proofs.Soundness.validYaml_construct
           
           EOF
           lake -d suite env lean -DautoImplicit=false /tmp/Transport.lean | tee transport.log
           grep -F 'transported 26 capstone statements' transport.log
+          test "$(grep -c '^checked ' transport.log)" = 26
           if grep -E 'sorryAx|declaration uses .sorry.' transport.log; then exit 1; fi
+      - name: Compare 512 alias layouts with independent position enumeration
+        if: always()
+        shell: bash
+        run: |
+          set -eo pipefail
+          python3 - <<'PY'
+          # Generate independent, position-indexed expectations for the Lean API.
+          # The tuple gives (spelling, declared name, reference, nested reference).
+          import itertools
+          import json
+          from pathlib import Path
+          
+          choices = [
+              ("&a z", "a", None, False), ("&b z", "b", None, False),
+              ("*a", None, "a", False), ("*b", None, "b", False),
+              ("&a [*a]", "a", "a", True), ("&b [*a]", "b", "a", True),
+              ("&a [*b]", "a", "b", True), ("&b [*b]", "b", "b", True),
+          ]
+          rows = []
+          for tail in itertools.product(choices, repeat=3):
+              fields = [("&a x", "a", None, False), ("&b x", "b", None, False), *tail]
+              edges = []
+              for i, (_, _, ref, nested) in enumerate(fields):
+                  if ref is None:
+                      continue
+                  # Compare all eligible declaration positions, never use an environment.
+                  target = max(j for j in range(i + int(nested)) if fields[j][1] == ref)
+                  suffix = ",.item 0" if nested else ""
+                  edges.append(f"([.item {i}{suffix}],some [.item {target}])")
+              yaml = "[" + ", ".join(t[0] for t in fields) + "]"
+              rows.append(f"({json.dumps(yaml)},[{','.join(edges)}])")
+          assert len(set(rows)) == 512
+          out = ["namespace EdgeControls", "open LinkRepair", "set_option maxRecDepth 8192",
+                 "set_option maxHeartbeats 2000000"]
+          for i in range(0, len(rows), 32):
+              out.append(f"def batch{i} : List (String × List Edge) := [" + ",\n".join(rows[i:i+32]) + "]")
+              out.append(f"#guard batch{i}.all (fun r => decide ((LinkRepair.get r.1).map Prod.snd = some [r.2]))")
+          out.append("end EdgeControls")
+          Path("/tmp/edge-controls.lean").write_text("\n".join(out) + "\n")
+          PY
+          cat Research/LinkRepair.lean /tmp/edge-controls.lean > /tmp/EdgeChecks.lean
+          lake -d suite env lean -DautoImplicit=false /tmp/EdgeChecks.lean
+          echo '512 graph layouts verified'
+      - name: Reconstruct alias edges from declaration numbers and slots
+        if: always()
+        run: |
+          set -eo pipefail
+          echo 'import L4YAML.Proofs.Completeness' >/tmp/Addresses.lean
+          echo 'import L4YAML.Parser.Composition' >>/tmp/Addresses.lean
+          echo 'import L4YAML.Proofs.Serialization.TokenEvents' >>/tmp/Addresses.lean
+          sed '/^import /d' Research/Binding.lean Research/LinkRepair.lean Research/Order.lean Research/Bridges/AddressBridge.lean Research/Bridges/GraphContract.lean >>/tmp/Addresses.lean
+          lake -d suite env lean -DautoImplicit=false /tmp/Addresses.lean | tee addresses.log
+          grep -F "GraphContract.rejects_uniform" addresses.log
+          grep -F "GraphContract.rejects_change" addresses.log
+          grep -F "GraphContract.rejects_both" addresses.log
+          grep -F "AddressBridge.reconstruct" addresses.log
+          if grep -E 'sorryAx|declaration uses .sorry.' addresses.log; then exit 1; fi
       - name: Compare grammar binding addresses with full returned records
         if: always()
         run: |
