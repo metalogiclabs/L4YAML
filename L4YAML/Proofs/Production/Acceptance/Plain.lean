@@ -451,7 +451,7 @@ lemma scanPlainScalar_accepts (sc : ScannerState) {sp sp' sp'' : SurfPos} {hadWh
     (hhw : hadWhite = true → sp''.chars.length < sp'.chars.length)
     (hdoc : sc.col = 0 → atDocumentBoundary sc = false) :
     ∃ s' content, scanPlainScalar sc = .ok s' ∧ ScannerSurfCorr s' sp'' ∧
-      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .plain } := by
+      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .plain, endPos := s'.currentPos } := by
   have ⟨s₁, hf, hstar⟩ : ∃ s₁, PlainFirstOk sc.inFlow sp s₁ ∧
       GStar (PlainEntryOk sc.inFlow) s₁ sp' :=
     match sp, sp', hder with
@@ -483,7 +483,7 @@ lemma scanPlainScalar_accepts (sc : ScannerState) {sp sp' sp'' : SurfPos} {hadWh
     corr_of_simpleKeyAllowed_needIndentCheck_update false false (corr_of_emitAt _ _ hc₃), ?_⟩
   · unfold scanPlainScalar
     simp only [hloop, bind, Except.bind]
-  · simp [ScannerState.emitAt, hk.1]
+  · simp [ScannerState.emitAt, hk.1]; rfl
 
 /-! ## Multi-line: the block fold `collectPlainScalar_handleBlockLineBreak` -/
 
@@ -1055,7 +1055,7 @@ lemma scanPlainScalar_accepts_multi (sc : ScannerState) {n : Nat} {sp sp₁ sp' 
     (hfloor : (n : Int) > sc.currentIndent)
     (hci : sc.inFlow = false → (max 0 (sc.currentIndent + 1)).toNat ≤ n) :
     ∃ s' content, scanPlainScalar sc = .ok s' ∧ ScannerSurfCorr s' sp'' ∧
-      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .plain } := by
+      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .plain, endPos := s'.currentPos } := by
   have ⟨s₁, hf, hstar⟩ : ∃ s₁, PlainFirstOk sc.inFlow sp s₁ ∧
       GStar (PlainEntryOk sc.inFlow) s₁ sp₁ :=
     match sp, sp₁, hder with
@@ -1096,7 +1096,7 @@ lemma scanPlainScalar_accepts_multi (sc : ScannerState) {n : Nat} {sp sp₁ sp' 
     corr_of_simpleKeyAllowed_needIndentCheck_update false false (corr_of_emitAt _ _ hcr), ?_⟩
   · unfold scanPlainScalar
     simp only [hloop, bind, Except.bind]
-  · simp [ScannerState.emitAt, hk.1]
+  · simp [ScannerState.emitAt, hk.1]; rfl
 
 /-- `PlainNextLineOk n` is a sub-relation of `[134] s-ns-plain-next-line(n,BLOCK)`. -/
 lemma PlainNextLineOk.toSSNsPlainNextLine {inFlow : Bool} {n : Nat} {s s' : SurfPos}

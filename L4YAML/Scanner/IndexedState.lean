@@ -363,8 +363,8 @@ def skipSpacesS {input : String} (s : ScannerStateIx input) :
     line break is crossed, the legacy
     (`Scanner.consumeNewline` → `Scanner.skipToContentLoop`) sets
     `needIndentCheck := true` so the next `scanNextToken_preprocess`
-    will run `unwindIndents` for block-context outdents, and (outside a
-    flow sequence) sets `simpleKeyAllowed := true` so the next item on
+    will run `unwindIndents` for block-context outdents, and (outside
+    flow collections) sets `simpleKeyAllowed := true` so the next item on
     the new line can open an implicit key.
 
     The indexed `Indexed.skipToContent` operates purely on the cursor,
@@ -384,7 +384,7 @@ def skipSpacesS {input : String} (s : ScannerStateIx input) :
   if newCursor.pos.line != s.cursor.pos.line then
     { s with cursor := newCursor,
               needIndentCheck := true,
-              simpleKeyAllowed := if s.isInFlowSequence then s.simpleKeyAllowed else true }
+              simpleKeyAllowed := if s.inFlow then s.simpleKeyAllowed else true }
   else
     { s with cursor := newCursor }
 
@@ -405,7 +405,7 @@ def skipSpacesS {input : String} (s : ScannerStateIx input) :
   if newCursor.pos.line != s.cursor.pos.line then
     { s with cursor := newCursor, comments := newComments,
               needIndentCheck := true,
-              simpleKeyAllowed := if s.isInFlowSequence then s.simpleKeyAllowed else true }
+              simpleKeyAllowed := if s.inFlow then s.simpleKeyAllowed else true }
   else
     { s with cursor := newCursor, comments := newComments }
 

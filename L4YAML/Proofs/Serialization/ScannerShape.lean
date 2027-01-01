@@ -241,7 +241,7 @@ lemma dispatchContent_anchor_trace (s : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr s sp) (hpeek : s.peek? = some '&') (s'' : ScannerState)
     (h : scanNextToken_dispatchContent s '&' = .ok s'') :
     ∃ sp' name,
-      s''.tokens = s.tokens.push (Positioned.mk s.currentPos (.anchor name) s.currentPos) ∧
+      s''.tokens = s.tokens.push (Positioned.mk s.currentPos (.anchor name) s''.currentPos) ∧
       ScannerSurfCorr s'' sp' ∧ TCNsAnchorProperty sp sp' [.defineAnchor name] := by
   unfold scanNextToken_dispatchContent at h
   simp only [bind, pure, Pure.pure, Except.pure] at h
@@ -256,7 +256,7 @@ lemma dispatchContent_anchor_trace (s : ScannerState) (sp : SurfPos)
       simp only [Except.ok.injEq] at h; subst h
       obtain ⟨sp', name, htok, hcorr', hA, _⟩ :=
         scanAnchorOrAlias_trace s sp true hcorr (by simpa using hpeek) s_a h_fn
-      exact ⟨sp', name, by simpa using htok,
+      exact ⟨sp', name, by simpa [ScannerState.currentPos] using htok,
         ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩,
         hA rfl⟩
   · exact absurd (by decide : ('&' == '&') = true) (by assumption)
@@ -266,7 +266,7 @@ lemma dispatchContent_alias_trace (s : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr s sp) (hpeek : s.peek? = some '*') (s'' : ScannerState)
     (h : scanNextToken_dispatchContent s '*' = .ok s'') :
     ∃ sp' name,
-      s''.tokens = s.tokens.push (Positioned.mk s.currentPos (.alias name) s.currentPos) ∧
+      s''.tokens = s.tokens.push (Positioned.mk s.currentPos (.alias name) s''.currentPos) ∧
       ScannerSurfCorr s'' sp' ∧ TCNsAliasNode sp sp' [.useAlias name] := by
   unfold scanNextToken_dispatchContent at h
   simp only [bind, pure, Pure.pure, Except.pure] at h
@@ -281,7 +281,7 @@ lemma dispatchContent_alias_trace (s : ScannerState) (sp : SurfPos)
       · have h_fn := aliasArm_scan_ok h
         obtain ⟨sp', name, htok, hcorr', _, hA⟩ :=
           scanAnchorOrAlias_trace s sp false hcorr (by simpa using hpeek) s'' h_fn
-        exact ⟨sp', name, by simpa using htok, hcorr', hA rfl⟩
+        exact ⟨sp', name, by simpa [ScannerState.currentPos] using htok, hcorr', hA rfl⟩
     · exact absurd (by decide : ('*' == '*') = true) (by assumption)
 
 open L4YAML.Surface L4YAML.Proofs.CouplingBridge L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.LeafBridge in
@@ -289,7 +289,7 @@ lemma dispatchContent_tag_trace (s : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr s sp) (hpeek : s.peek? = some '!') (s'' : ScannerState)
     (h : scanNextToken_dispatchContent s '!' = .ok s'') :
     ∃ sp' handle suffix,
-      s''.tokens = s.tokens.push (Positioned.mk s.currentPos (.tag handle suffix) s.currentPos) ∧
+      s''.tokens = s.tokens.push (Positioned.mk s.currentPos (.tag handle suffix) s''.currentPos) ∧
       ScannerSurfCorr s'' sp' ∧
       TCNsTagProperty sp sp' ((tokenEvent (.tag handle suffix)).toList) := by
   have h_esc := L4YAML.Proofs.StructureProduction.propertyScanEscapesOk_of_dispatch h
@@ -322,7 +322,7 @@ open L4YAML.Proofs.Serialization.TraceOf.FlowBridge
 lemma dispatchContent_doubleQuoted_trace (s : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr s sp) (hpeek : s.peek? = some '"') (s'' : ScannerState)
     (h : scanNextToken_dispatchContent s '"' = .ok s'') :
-    ∃ sp' v, s''.tokens = s.tokens.push (indicatorTok s (.scalar v .doubleQuoted)) ∧
+    ∃ sp' v, s''.tokens = s.tokens.push (Positioned.mk s.currentPos (.scalar v .doubleQuoted) s''.currentPos) ∧
       ScannerSurfCorr s'' sp' ∧ TFlowContent 0 .blockIn sp sp' [] := by
   unfold scanNextToken_dispatchContent at h
   simp only [bind, Except.bind, pure, Except.pure, Pure.pure,
@@ -336,9 +336,9 @@ lemma dispatchContent_doubleQuoted_trace (s : ScannerState) (sp : SurfPos)
   | ok s_q =>
     obtain ⟨sp', v, htok, hcorr', htr⟩ := scanDoubleQuoted_trace s sp hcorr hpeek s_q hdq
     refine ⟨sp', v, ?_, ?_, htr⟩
-    · have : s''.tokens = s_q.tokens := by
-        simp only [Except.ok.injEq] at h; subst h; split <;> rfl
-      rw [this, htok]
+    · simp only [Except.ok.injEq] at h
+      subst h
+      split <;> exact htok
     · have : s'' = s_q ∨ s'' = { s_q with simpleKey := { s_q.simpleKey with endLine := s_q.line } } := by
         simp only [Except.ok.injEq] at h; subst h; split
         · exact Or.inr rfl
@@ -352,7 +352,7 @@ lemma dispatchContent_doubleQuoted_trace (s : ScannerState) (sp : SurfPos)
 lemma dispatchContent_singleQuoted_trace (s : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr s sp) (hpeek : s.peek? = some '\'') (s'' : ScannerState)
     (h : scanNextToken_dispatchContent s '\'' = .ok s'') :
-    ∃ sp' v, s''.tokens = s.tokens.push (indicatorTok s (.scalar v .singleQuoted)) ∧
+    ∃ sp' v, s''.tokens = s.tokens.push (Positioned.mk s.currentPos (.scalar v .singleQuoted) s''.currentPos) ∧
       ScannerSurfCorr s'' sp' ∧ TFlowContent 0 .blockIn sp sp' [] := by
   unfold scanNextToken_dispatchContent at h
   simp only [bind, Except.bind, pure, Except.pure, Pure.pure,
@@ -366,9 +366,9 @@ lemma dispatchContent_singleQuoted_trace (s : ScannerState) (sp : SurfPos)
   | ok s_q =>
     obtain ⟨sp', v, htok, hcorr', htr⟩ := scanSingleQuoted_trace s sp hcorr hpeek s_q hsq
     refine ⟨sp', v, ?_, ?_, htr⟩
-    · have : s''.tokens = s_q.tokens := by
-        simp only [Except.ok.injEq] at h; subst h; split <;> rfl
-      rw [this, htok]
+    · simp only [Except.ok.injEq] at h
+      subst h
+      split <;> exact htok
     · have : s'' = s_q ∨ s'' = { s_q with simpleKey := { s_q.simpleKey with endLine := s_q.line } } := by
         simp only [Except.ok.injEq] at h; subst h; split
         · exact Or.inr rfl

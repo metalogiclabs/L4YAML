@@ -1497,8 +1497,8 @@ lemma pend_prop {input : String} {s s' : ScannerState} {i : Nat} (path : ScanPre
       · rw [(dispatchContent_anchor_simpleKey hc').1, adOf_simpleKey, h_key]
       · rw [(dispatchContent_tag_simpleKey hc').1, adOf_simpleKey, h_key]
     have hx' : crossedPropsExcessPos? s'.tokens ≠ none := fun h =>
-      hx (crossedPropsExcessPos?_push_prop_mono (p := ⟨(adOf p).currentPos, t, (adOf p).currentPos⟩) htp hprev hkprop (by rw [← ht]; exact h))
-    have hrun := trailingNodeRun?_push_prop_onProp (p := (⟨(adOf p).currentPos, t, (adOf p).currentPos⟩ : Positioned YamlToken)) htp hprev hkprop
+      hx (crossedPropsExcessPos?_push_prop_mono (p := ⟨(adOf p).currentPos, t, s'.currentPos⟩) htp hprev hkprop (by rw [← ht]; exact h))
+    have hrun := trailingNodeRun?_push_prop_onProp (p := (⟨(adOf p).currentPos, t, s'.currentPos⟩ : Positioned YamlToken)) htp hprev hkprop
     rw [← ht] at hrun
     have hd' : danglingNodePos? s' ≠ none := by
       refine danglingNodePos?_ne_none_of_crossed hsf' hrun ?_ hx'

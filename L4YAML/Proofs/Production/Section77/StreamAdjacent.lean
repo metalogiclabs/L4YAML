@@ -73,7 +73,7 @@ lemma after_prop {u t : ScannerState} {r : SurfPos} {c : Char}
     (hd : scanNextToken_dispatchContent u c=.ok t) (h : c='&' ∨ c='!') : Before t r := by
   intro p hp _ _
   obtain ⟨tok,hprop,htok⟩ := dispatchContent_tokens_push_prop hd h
-  let tk : Positioned YamlToken := {pos:=u.currentPos,val:=tok}
+  let tk : Positioned YamlToken := {pos:=u.currentPos,val:=tok,endPos:=t.currentPos}
   have hne : tk.val≠.placeholder := by intro he; change tok=.placeholder at he; rw [he] at hprop; contradiction
   have hn : tok.completesFlowValue=false := by cases hv : tok <;> rw [hv] at hprop <;> first | rfl | contradiction
   obtain ⟨a,k,hskip,he,hu⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim hp

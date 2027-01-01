@@ -60,7 +60,7 @@ lemma scan_plain_source_success {n : Nat} {q m f : SurfPos} (sc t : ScannerState
     (hstop : FStop n .flowIn f) (hdoc : sc.col=0 → atDocumentBoundary sc=false)
     (hactual : scanPlainScalar sc=.ok t) :
     ∃ p content, ScannerSurfCorr t p ∧ GStar SSWhite f p ∧
-      t.tokens=sc.tokens.push {pos:=sc.currentPos,val:=.scalar content .plain} := by
+      t.tokens=sc.tokens.push {pos:=sc.currentPos,val:=.scalar content .plain,endPos:=t.currentPos} := by
   have hder := L4YAML.Tests.Guards.GrammarPlainAcceptance.flow_one_line_ok (Or.inl rfl) hfirst
   obtain ⟨s₁,hf,hstar⟩ : ∃ s₁, PlainFirstOk true q s₁ ∧ GStar (PlainEntryOk true) s₁ m :=
     match q,m,hder with
@@ -86,7 +86,7 @@ lemma scan_plain_source_success {n : Nat} {q m f : SurfPos} (sc t : ScannerState
     have hk := hk₁.trans (hk₂.trans hkr)
     exact ⟨p,trimTrailingWS res.content,
       corr_of_simpleKeyAllowed_needIndentCheck_update false false (corr_of_emitAt _ _ hcr),hw,
-      by simp [ScannerState.emitAt,hk.1]⟩
+      by simp [ScannerState.emitAt,hk.1] <;> rfl⟩
 
 /-- Complete successful lexical preservation for arbitrary original flow-in
 plain scalars, including root floor. Initial and continuation native floors
@@ -96,7 +96,7 @@ lemma scan_plain_original_success {n : Nat} {q f : SurfPos} (sc t : ScannerState
     (hder : SNsPlain n .flowIn q f) (hstop : FStop n .flowIn f)
     (hfree : SForbiddenFree q f) (hactual : scanPlainScalar sc=.ok t) :
     ∃ p content, ScannerSurfCorr t p ∧ GStar SSWhite f p ∧
-      t.tokens=sc.tokens.push {pos:=sc.currentPos,val:=.scalar content .plain} := by
+      t.tokens=sc.tokens.push {pos:=sc.currentPos,val:=.scalar content .plain,endPos:=t.currentPos} := by
   change SNsPlainMultiLine n .flowIn q f at hder
   cases hder with
   | mk _ _ hfirst hnext =>
