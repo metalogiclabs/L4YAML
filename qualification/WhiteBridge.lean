@@ -1391,4 +1391,274 @@ theorem from_landed (i : String)
   from_observed i fun n t z hr h => h.reduce n (hash n t z hr h) (land n t z hr h)
 #print axioms from_landed
 
+
+def reserve (s : ScannerState) := closeStaleExplicitKey (saveSimpleKey s)
+
+structure HashFields (s t : ScannerState) : Prop where
+  peek : t.peek? = s.peek?
+  col : t.col = s.col
+  line : t.line = s.line
+  flow : t.inFlow = s.inFlow
+  floor : t.currentIndent = s.currentIndent
+  dirs : t.directivesPresent = s.directivesPresent
+  keys : t.simpleKeyAllowed = s.simpleKeyAllowed
+  val : lastRealTokenVal? t.tokens = lastRealTokenVal? (saveSimpleKey s).tokens
+
+theorem hashFields (s : ScannerState) : HashFields s (reserve s) := by
+  have stale (a : ScannerState) :
+      HashFields s a → HashFields s (closeStaleExplicitKey a) := by
+    intro h
+    unfold closeStaleExplicitKey
+    split
+    · exact h
+    split
+    · split
+      · exact ⟨h.peek,h.col,h.line,h.flow,h.floor,h.dirs,h.keys,h.val⟩
+      · exact h
+    · exact h
+  apply stale
+  constructor
+  all_goals try rfl
+  all_goals unfold saveSimpleKey <;> repeat' split
+  all_goals rfl
+
+theorem hashPre {u : ScannerState} (h : L4YAML.Scanner.skipToContent s = .ok u) (p : u.peek? = some '#')
+    (a : u.inFlow = true ∨ u.needIndentCheck = false) :
+    scanNextToken_preprocess s = .ok (some (reserve u,'#')) := by
+  have more : u.hasMore = true := by
+    unfold ScannerState.peek? at p
+    split at p
+    · simp [ScannerState.hasMore, *]
+    · contradiction
+  have adj : adjustL u = u := by
+    rcases a with f|f <;> simp [adjustL,f]
+  unfold scanNextToken_preprocess
+  simp only [h,bind,Except.bind,more,Bool.not_true,Bool.false_eq_true,↓reduceIte]
+  change afterL (adjustL u) u.indents.size = _
+  rw [adj]
+  have k := (hashFields u).peek.trans p
+  unfold reserve at k
+  simp [afterL,k,reserve]
+
+theorem Nested.marked (h : Nested s y) : Nested (markL s) (markR y) := by
+  refine ⟨h.live.marked,?_,?_⟩
+  all_goals
+    unfold markL markR
+    split <;> split <;> first | exact h.keys | exact h.explicit
+
+def HashContext (u : ScannerState) :=
+  u.directivesPresent = false ∧
+  (if u.inFlow then
+    u.currentIndent < (u.col : Int) ∧
+    lastRealTokenVal? (saveSimpleKey u).tokens = lastRealTokenVal? u.tokens
+  else u.needIndentCheck = false ∧ u.simpleKeyAllowed = false)
+
+theorem hashClose (h : Loose s y)
+    (safe : ∀ u, L4YAML.Scanner.skipToContent s = .ok u → u.peek? = some '#' →
+      beforeHash u = false → HashContext u)
+    (bad : HashReported s (withFlag y s.needIndentCheck)) : EarlyError s y := by
+  obtain ⟨e,err,hh⟩ := bad
+  obtain ⟨u,x,ok,frame,_,peek,q,rfl⟩ := hh.seen
+  have b := frame.nest.live.ready.1
+  have pos : Same u x := by
+    unfold doneY at b
+    split at b <;> exact ⟨b.pair.pos.src,b.pair.pos.bound,b.pair.pos.off,b.pair.pos.line,b.pair.pos.col⟩
+  have p := (observations pos).2.1.trans peek
+  have neg := (beforeHash_eq pos).trans q
+  have nz : u.col ≠ 0 := by
+    intro z
+    simp [beforeHash,z] at neg
+  obtain ⟨dirs,ctx⟩ := safe u ok p neg
+  have fl : u.inFlow = y.inFlow := by
+    unfold doneY at b
+    split at b <;> exact congrArg (fun n : Nat => decide (n > 0)) b.flow
+  have f : s.inFlow = u.inFlow := by
+    rw [fl]
+    exact congrArg (fun n : Nat => decide (n > 0)) h.1.live.ready.1.flow
+  have ts : u.tokens = y.tokens.tokens.map eraseToken := by
+    unfold doneY at b
+    split at b <;> exact b.pair.tokens
+  have r := hashFields u
+  have err' : skipToContentErrIx y.cursor y.inFlow y.currentIndent y.needIndentCheck =
+      some (.unexpectedChar '#' x.pos.line x.pos.col) := by
+    rcases h.2 with eq|⟨_,obs⟩
+    · rw [eq] at err
+      exact err
+    · rw [← sameError y _ _ obs]
+      exact err
+
+  have z := frame.nest.save.stale.marked.live.ready.1
+  let v := markR (closeStaleExplicitKeyIx (saveSimpleKeyIx (doneY (withFlag y s.needIndentCheck) x)))
+  change Boundary (markL (reserve u)) v at z
+  have line : v.cursor.pos.line = x.pos.line := by
+    rw [← z.pair.pos.line,← pos.line]
+    unfold markL
+    split <;> exact r.line
+  have col : v.cursor.pos.col = x.pos.col := by
+    rw [← z.pair.pos.col,← pos.col]
+    unfold markL
+    split <;> exact r.col
+  have flow : v.inFlow = y.inFlow := by
+    rw [← fl]
+    unfold ScannerStateIx.inFlow
+    rw [← z.flow]
+    change (markL (reserve u)).inFlow = u.inFlow
+    unfold markL
+    split <;> exact r.flow
+  have tokens : lastRealTokenValIx? v.tokens = lastRealTokenVal? (saveSimpleKey u).tokens := by
+    rw [← lastVal,← z.pair.tokens]
+    unfold markL
+    split <;> exact r.val
+  apply hashStep
+  refine ⟨reserve u,v,hashPre ok p ?_,?_,z,?_,?_,?_,?_,?_⟩
+  · cases a : u.inFlow <;> simp [a] at ctx ⊢
+    exact ctx.1
+  · unfold scanNextTokenIx_preprocess
+    rw [err']
+    simp only [skipErrorIx,flow,line,col,tokens]
+    cases a : u.inFlow <;> simp [a] at ctx
+    · simp [← fl,a]
+    · rw [ctx.2,ts,lastVal]
+  · cases a : u.inFlow <;> simp [a] at ctx
+    · simp [scanNextToken_checkDanglingNode,r.keys,ctx.2]
+    · simp [scanNextToken_checkDanglingNode,danglingNodePos?,f,a]
+  · cases a : u.inFlow <;> simp [a] at ctx
+    · simp [scanNextToken_checkFlowValueIndent,r.keys,ctx.2]
+    · simp [scanNextToken_checkFlowValueIndent,underIndentedFlowValuePos?,f,a]
+  · cases a : u.inFlow <;> simp [a] at ctx
+    · simp [scanNextToken_dispatchStructural,r.flow,a,r.col,nz,pure,Except.pure]
+    · have lt : ¬ (u.col : Int) ≤ u.currentIndent := by omega
+      simp [scanNextToken_dispatchStructural,r.flow,a,r.floor,r.col,lt,nz,pure,Except.pure]
+  · simp [scanNextToken_checkNoPendingDirectives,r.dirs,dirs]
+  · cases a : u.inFlow <;> simp [a] at ctx
+    · simp [scanNextToken_checkBareDocument,r.keys,ctx.2]
+    · simp [scanNextToken_checkBareDocument,r.flow,a]
+#print axioms hashClose
+
+inductive Answers (i : String) (n : Nat) : Except ScanError (Option ScannerState) →
+    Except ScanError (Option (ScannerStateIx i)) → Prop where
+  | fail (e : ScanError) : Answers i n (.error e) (.error e)
+  | emit {t v} : LiveOrDone n t v → Answers i n (.ok (some t)) (.ok (some v))
+  | delayed {t e} : 0 < n → scanNextToken t = .error e →
+      Answers i n (.ok (some t)) (.error e)
+
+theorem Answers.step {n : Nat} (p : Answers i n (scanNextToken s) (scanNextTokenIx y)) :
+    ObservedStep n s y := by
+  generalize a : scanNextToken s = l at p
+  generalize b : scanNextTokenIx y = r at p
+  cases p with
+  | fail e => exact .inl ⟨e,a,b⟩
+  | emit v => exact .inr (.inr (.inr ⟨_,_,a,b,v⟩))
+  | delayed m d => exact .inr (.inr (.inl ⟨m,_,_,a,d,b⟩))
+
+def OnEmit (n : Nat) (l : Except ScanError (Option ScannerState))
+    (r : Except ScanError (Option (ScannerStateIx i))) :=
+  ∀ t v, l = .ok (some t) → r = .ok (some v) → Boundary t v → LiveOrDone n t v
+
+def Lexeme (n : Nat) (s : ScannerState) (y : ScannerStateIx i) (c : Char) :=
+  (∀ t v, scanNextToken_dispatchFlowIndicators s c = .ok (some t) →
+    scanNextTokenIx_dispatchFlowIndicators y c = .ok (some v) → Nested t v → LiveOrDone n t v) ∧
+  (scanNextToken_dispatchFlowIndicators s c = .ok none →
+    BlockOps s y c ∧
+    OnEmit n (scanNextToken_dispatchBlockIndicators s c) (scanNextTokenIx_dispatchBlockIndicators y c) ∧
+    (scanNextToken_dispatchBlockIndicators s c = .ok none →
+      scanNextToken_checkAdjacentValue s c = .ok () →
+      Answers i n (do let t ← scanNextToken_dispatchContent s c; return some t)
+        (do let v ← scanNextTokenIx_dispatchContent y c; return some v)))
+
+def TokenProof (n : Nat) (s : ScannerState) (y : ScannerStateIx i) (c : Char) :=
+  (c = '%' → s.col = 0 → atDocumentBoundary s = false →
+       Outcome Boundary (scanDirective s) (scanDirectiveIx y)) ∧
+  OnEmit n (scanNextToken_dispatchStructural s c) (scanNextTokenIx_dispatchStructural y c) ∧
+  (scanNextToken_dispatchStructural s c = .ok none →
+    scanNextToken_checkNoPendingDirectives s = .ok () →
+    scanNextToken_checkBareDocument s = .ok () → Lexeme n (markL s) (markR y) c)
+
+theorem dispatchToken {n : Nat} (hb : Boundary s y)
+    (u : ScannerState) (v : ScannerStateIx i) (c : Char)
+    (l : scanNextToken_preprocess s = .ok (some (u,c)))
+    (r : scanNextTokenIx_preprocess y = .ok (some (v,c)))
+    (hp : Nested u v)
+    (d : scanNextToken_checkDanglingNode s u = .ok ())
+    (f : scanNextToken_checkFlowValueIndent s u = .ok ())
+    (tok : TokenProof n u v c) : ObservedStep n s y := by
+  have h := hp.live.ready
+  obtain ⟨hd,hf⟩ := landing hb u v h.2
+  apply Answers.step
+  unfold scanNextToken scanNextTokenIx
+  simp only [l,r,bind,Except.bind,pure,Except.pure,← hd,← hf,d,f]
+  obtain ⟨special,str,h2⟩ := tok
+  have h1 := structureCases h.1 c special
+  cases ls : scanNextToken_dispatchStructural u c <;>
+    cases rs : scanNextTokenIx_dispatchStructural v c <;>
+    simp only [ls,rs,Outcome] at h1
+  case error.error => cases h1; exact .fail _
+  case ok.ok a b =>
+    cases a <;> cases b <;> simp only [Opt] at h1
+    case some.some => exact .emit (str _ _ ls rs h1)
+    case none.none =>
+      obtain ⟨hn,hd',_⟩ := guards h.1 h.2 c
+      simp only [← hn,← hd']
+      cases ln : scanNextToken_checkNoPendingDirectives u with
+      | error => exact .fail _
+      | ok a =>
+        cases a
+        cases lb : scanNextToken_checkBareDocument u with
+        | error => exact .fail _
+        | ok a =>
+          cases a
+          have h3 := h2 ls ln lb
+          generalize hu : markL u = w at h3
+          generalize hv : markR v = z at h3
+          have full := hp.marked
+          have hw := mark h
+          rw [hu,hv] at hw full
+          unfold markL at hu
+          unfold markR at hv
+          rw [hu,hv]
+          obtain ⟨flow,h5⟩ := h3
+          have h4 := full.flowDispatch c
+          cases ll : scanNextToken_dispatchFlowIndicators w c <;>
+            cases rr : scanNextTokenIx_dispatchFlowIndicators z c <;>
+            simp only [ll,rr,Outcome] at h4
+          case error.error => cases h4; exact .fail _
+          case ok.ok a b =>
+            cases a <;> cases b <;> simp only [Opt] at h4
+            case some.some => exact .emit (flow _ _ ll rr h4)
+            case none.none =>
+              obtain ⟨block,blk,h7⟩ := h5 ll
+              have h6 := blockCases hw.1 c (fun _ => full.live.key) block
+              cases la : scanNextToken_dispatchBlockIndicators w c <;>
+                cases ra : scanNextTokenIx_dispatchBlockIndicators z c <;>
+                simp only [la,ra,Outcome] at h6
+              case error.error => cases h6; exact .fail _
+              case ok.ok a b =>
+                cases a <;> cases b <;> simp only [Opt] at h6
+                case some.some => exact .emit (blk _ _ la ra h6)
+                case none.none =>
+                  rw [← (guards hw.1 hw.2 c).2.2]
+                  cases lc : scanNextToken_checkAdjacentValue w c with
+                  | error => exact .fail _
+                  | ok a =>
+                    cases a
+                    exact h7 la lc
+#print axioms dispatchToken
+
+def SafeHash (s : ScannerState) :=
+  ∀ u, L4YAML.Scanner.skipToContent s = .ok u → u.peek? = some '#' →
+    beforeHash u = false → HashContext u
+
+theorem from_tokens (i : String)
+    (safe : ∀ n t (z : ScannerStateIx i), AtFuel i (n+1) t z → Loose t z → SafeHash t)
+    (lex : ∀ n t (z : ScannerStateIx i), AtFuel i (n+1) t z → Loose t z →
+      ∀ u v c, scanNextToken_preprocess t = .ok (some (u,c)) →
+      scanNextTokenIx_preprocess z = .ok (some (v,c)) → Nested u v →
+      scanNextToken_checkDanglingNode t u = .ok () →
+      scanNextToken_checkFlowValueIndent t u = .ok () → TokenProof n u v c) :
+    scan i = project (scanIx i) ∧ scanFiltered i = project (scanFilteredIx i) :=
+  from_landed i (fun n t z a b => hashClose b (safe n t z a b))
+    fun n t z a b u v c l r h d f => dispatchToken b.1.live.ready.1 u v c l r h d f
+      (lex n t z a b u v c l r h d f)
+#print axioms from_tokens
+
 end CursorBridge

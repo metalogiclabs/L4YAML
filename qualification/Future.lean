@@ -1,5 +1,6 @@
 import qualification.WhiteBridge
 import qualification.Invariant
+import qualification.BlockBridge
 
 open L4YAML L4YAML.Scanner L4YAML.Indexed
 open L4YAML.Scanner.Indexed L4YAML.Scanner.Indexed.ScannerStateIx
@@ -113,31 +114,6 @@ end CursorBridge.Future
 namespace CursorBridge
 variable {i : String} {s : ScannerState} {y : ScannerStateIx i}
 
-/-- An indexed hash error is determined already. Only the legacy priority
-    of diagnostics can require a reachable-state invariant. -/
-def HashPriority (s : ScannerState) (y : ScannerStateIx i) : Prop :=
-  ∀ d, HashSeen (withFlag y s.needIndentCheck) (L4YAML.Scanner.skipToContent s) d →
-    scanNextToken s = .error (skipErrorIx y d)
-
-theorem hashPriority (h : Loose s y) (priority : HashPriority s y)
-    (bad : HashReported s (withFlag y s.needIndentCheck)) : EarlyError s y := by
-  obtain ⟨d,p,seen⟩ := bad
-  change skipToContentErrIx y.cursor y.inFlow y.currentIndent s.needIndentCheck = some d at p
-  have q : skipToContentErrIx y.cursor y.inFlow y.currentIndent y.needIndentCheck = some d := by
-    rcases h.2 with e|⟨_,e⟩
-    · rwa [← e]
-    · rwa [← sameError y _ _ e]
-  refine ⟨_,priority d seen,?_⟩
-  unfold scanNextTokenIx scanNextTokenIx_preprocess
-  rw [q]
-  rfl
-
-theorem Nested.markedFuture (h : Nested s y) : Nested (markL s) (markR y) := by
-  refine ⟨h.live.marked,?_,?_⟩
-  all_goals
-    unfold markL markR
-    split <;> split <;> first | exact h.keys | exact h.explicit
-
 def ReadFlag (s : ScannerState) (y : ScannerStateIx i) :=
   s.needIndentCheck = y.needIndentCheck ∨
   (y.inFlow = true ∧ Checked y s.needIndentCheck = Checked y y.needIndentCheck)
@@ -240,6 +216,30 @@ theorem Nested.structuralPair (hn : Nested s y) (c : Char)
           simp only [l,r,Outcome] at d <;> exact d
       · exact True.intro
 
+def AfterFlow (n : Nat) (s : ScannerState) (y : ScannerStateIx i) (c : Char) :=
+    ((c = '-' ∨ c = '?') → s.inFlow = false → BlockReads s y) ∧
+    (c = ':' → isValueCandidate s = true → Outcome Boundary (scanValue s) (scanValueIx y)) ∧
+    OnEmit n (scanNextToken_dispatchBlockIndicators s c) (scanNextTokenIx_dispatchBlockIndicators y c) ∧
+    (scanNextToken_dispatchBlockIndicators s c = .ok none →
+      scanNextToken_checkAdjacentValue s c = .ok () →
+      Answers i n (do let t ← scanNextToken_dispatchContent s c; return some t)
+        (do let v ← scanNextTokenIx_dispatchContent y c; return some v))
+
+theorem AfterFlow.ops {n : Nat} {c : Char} (h : AfterFlow n s y) (pair : Nested s y) :
+    BlockOps s y c := by
+  refine ⟨fun hc cand => ?_,fun hc _ => ?_,h.2.1⟩
+  · have f : s.inFlow = false := by
+      cases a : s.inFlow <;> simp [a] at cand ⊢
+    exact pair.blockEntry (h.1 (.inl hc) f) f
+  · cases a : s.inFlow with
+    | false => exact pair.blockKey (h.1 (.inr hc) a) a
+    | true =>
+      have k := pair.flowKey a
+      cases l : scanKey s <;> cases r : scanKeyIx y <;>
+        simp only [l,r,Outcome] at k ⊢ <;> try contradiction
+      case error.error => exact k
+      case ok.ok => exact k.live.ready.1
+
 def OpenCases (n : Nat) (s : ScannerState) (y : ScannerStateIx i) : Prop :=
   ∀ (u : ScannerState) (v : ScannerStateIx i) (c : Char),
     scanNextToken_preprocess s = .ok (some (u,c)) →
@@ -257,7 +257,7 @@ def OpenCases (n : Nat) (s : ScannerState) (y : ScannerStateIx i) : Prop :=
     (∀ t z, scanNextToken_dispatchFlowIndicators (markL u) c = .ok (some t) →
       scanNextTokenIx_dispatchFlowIndicators (markR v) c = .ok (some z) → ReadFlag t z) ∧
     (scanNextToken_dispatchFlowIndicators (markL u) c = .ok none →
-      scanNextTokenIx_dispatchFlowIndicators (markR v) c = .ok none → ObservedStep n s y))
+      scanNextTokenIx_dispatchFlowIndicators (markR v) c = .ok none → AfterFlow n (markL u) (markR v) c))
 
 set_option maxHeartbeats 1200000 in
 theorem narrow (n : Nat) (h : Loose s y) (remaining : OpenCases n s y) :
@@ -290,7 +290,7 @@ theorem narrow (n : Nat) (h : Loose s y) (remaining : OpenCases n s y) :
       | ok a =>
         cases a
         obtain ⟨flag,other⟩ := plain q p g
-        have obs := Future.erased pair.markedFuture [.flow c]
+        have obs := Future.erased pair.marked [.flow c]
         change Future.readout (i := i) (Future.step (.old (markL u)) (.flow c)) =
           Future.readout (Future.step (.new (markR v)) (.flow c)) at obs
         simp only [Future.step] at obs
@@ -312,9 +312,36 @@ theorem narrow (n : Nat) (h : Loose s y) (remaining : OpenCases n s y) :
           cases x <;> cases w
           case none.some => injection obs with eq; contradiction
           case some.none => injection obs with eq; contradiction
-          case none.none => exact other a z
+          case none.none =>
+            have more := other a z
+            have full := pair.marked
+            have block := more.ops full
+            obtain ⟨_,_,blk,h7⟩ := more
+            apply Answers.step
+            unfold scanNextToken scanNextTokenIx
+            simp only [l,r,bind,Except.bind,pure,Except.pure,← hd,← hf,d,f,q,qr,← hn,p,← hb,g]
+            generalize hu : markL u = m at full block blk h7 a
+            generalize hv : markR v = j at full block blk h7 z
+            unfold markL at hu
+            unfold markR at hv
+            rw [hu,hv,a,z]
+            have h6 := blockCases full.live.ready.1 c (fun _ => full.live.key) block
+            cases la : scanNextToken_dispatchBlockIndicators m c <;>
+              cases ra : scanNextTokenIx_dispatchBlockIndicators j c <;>
+              simp only [la,ra,Outcome] at h6
+            case error.error => cases h6; exact .fail _
+            case ok.ok a b =>
+              cases a <;> cases b <;> simp only [Opt] at h6
+              case some.some => exact .emit (blk _ _ la ra h6)
+              case none.none =>
+                rw [← (guards full.live.ready.1 full.live.ready.2 c).2.2]
+                cases lc : scanNextToken_checkAdjacentValue m c with
+                | error => exact .fail _
+                | ok a =>
+                  cases a
+                  exact h7 la lc
           case some.some t k =>
-            have flow := pair.markedFuture.flowDispatch c
+            have flow := pair.marked.flowDispatch c
             simp only [a,z,Outcome,Opt] at flow
             have read := flag t k a z
             unfold markL at a
@@ -340,12 +367,12 @@ theorem narrow (n : Nat) (h : Loose s y) (remaining : OpenCases n s y) :
 
 theorem from_openCases (input : String)
     (hash : ∀ n t (z : ScannerStateIx input), AtFuel input (n+1) t z → Loose t z →
-      HashPriority t z)
+      SafeHash t)
     (rest : ∀ n t (z : ScannerStateIx input), AtFuel input (n+1) t z → Loose t z →
       OpenCases n t z) :
     scan input = project (scanIx input) ∧
     scanFiltered input = project (scanFilteredIx input) :=
-  from_landed input (fun n t z hr h => hashPriority h (hash n t z hr h))
+  from_landed input (fun n t z hr h => hashClose h (hash n t z hr h))
     (fun n t z hr h => narrow n h (rest n t z hr h))
 #print axioms from_openCases
 end CursorBridge
