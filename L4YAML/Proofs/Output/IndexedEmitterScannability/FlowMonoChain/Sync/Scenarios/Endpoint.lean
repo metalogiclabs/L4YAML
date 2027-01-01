@@ -370,10 +370,6 @@ lemma scanNextTokenIx_flow_close_seq_outermost (s : ScannerStateIx input)
     have h_ad_fs : s_ad.flowStack = s.flowStack := by
       rw [h_s_ad_def]; split <;> exact saveSimpleKeyIx_flowStack s
     rw [h_ad_fs]; exact h_kind
-    ((saveSimpleKeyIx_directivesPresent s).trans h_dp)
-    (scanNextTokenIx_checkBareDocument_ok_of_inFlow _
-      ((saveSimpleKeyIx_inFlow s).trans h_flow))
-    (scanNextTokenIx_checkDanglingNode_ok_of_inFlow _ _ h_flow)
   -- Step 7: extract via scanFlowSequenceEndIx_detail (for s_ad at position [']']
   have h_ad_corr : ScannerSurfCorrIx s_ad ⟨[']'], s_ad.cursor.pos.col⟩ := by
     refine ⟨?_, rfl, ?_, ?_⟩
@@ -399,6 +395,10 @@ lemma scanNextTokenIx_flow_close_seq_outermost (s : ScannerStateIx input)
   have h_snt := scanNextTokenIx_via_flow_dispatch s (saveSimpleKeyIx s) s_ad
     (scanFlowSequenceEndIx s_ad) ']'
     h_pp h_struct h_s_ad_def (scanNextTokenIx_checkFlowValueIndent_ok_of_inFlow _ _ h_flow) h_flow_disp
+    ((saveSimpleKeyIx_directivesPresent s).trans h_dp)
+    (scanNextTokenIx_checkBareDocument_ok_of_inFlow _
+      ((saveSimpleKeyIx_inFlow s).trans h_flow))
+    (scanNextTokenIx_checkDanglingNode_ok_of_inFlow _ _ h_flow)
   have h_s'_ids : (scanFlowSequenceEndIx s_ad).indents
       = #[{ column := -1, isSequence := false }] := by
     rw [scanFlowSequenceEndIx_indents s_ad, h_ad_ids]
@@ -471,10 +471,6 @@ lemma scanNextTokenIx_flow_close_mapping_outermost (s : ScannerStateIx input)
     have h_ad_fs : s_ad.flowStack = s.flowStack := by
       rw [h_s_ad_def]; split <;> exact saveSimpleKeyIx_flowStack s
     rw [h_ad_fs]; exact h_kind
-    ((saveSimpleKeyIx_directivesPresent s).trans h_dp)
-    (scanNextTokenIx_checkBareDocument_ok_of_inFlow _
-      ((saveSimpleKeyIx_inFlow s).trans h_flow))
-    (scanNextTokenIx_checkDanglingNode_ok_of_inFlow _ _ h_flow)
   have h_ad_corr : ScannerSurfCorrIx s_ad ⟨['}'], s_ad.cursor.pos.col⟩ := by
     refine ⟨?_, rfl, ?_, ?_⟩
     · rw [h_ad_cursor]; exact hcorr.chars_from
@@ -497,6 +493,10 @@ lemma scanNextTokenIx_flow_close_mapping_outermost (s : ScannerStateIx input)
   have h_snt := scanNextTokenIx_via_flow_dispatch s (saveSimpleKeyIx s) s_ad
     (scanFlowMappingEndIx s_ad) '}'
     h_pp h_struct h_s_ad_def (scanNextTokenIx_checkFlowValueIndent_ok_of_inFlow _ _ h_flow) h_flow_disp
+    ((saveSimpleKeyIx_directivesPresent s).trans h_dp)
+    (scanNextTokenIx_checkBareDocument_ok_of_inFlow _
+      ((saveSimpleKeyIx_inFlow s).trans h_flow))
+    (scanNextTokenIx_checkDanglingNode_ok_of_inFlow _ _ h_flow)
   have h_s'_ids : (scanFlowMappingEndIx s_ad).indents
       = #[{ column := -1, isSequence := false }] := by
     rw [scanFlowMappingEndIx_indents s_ad, h_ad_ids]
