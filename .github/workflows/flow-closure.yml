@@ -1,0 +1,38 @@
+name: Check migration audits and census
+on:
+  push:
+    branches: [qualify/section77-audit-f78e32ae]
+    paths: ['.github/workflows/flow-closure.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f78e32ae2dcaacaf13bd5dd9c176a576ff54a571
+          persist-credentials: false
+          submodules: recursive
+      - name: Lean
+        run: |
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/build
+            suite/.lake/build
+          key: library-289e12b3a0cc8a31404fc4a0d1481eca52222a23
+      - name: Confirm test tree and grammar reach
+        run: |
+          lake -d suite build +Tests.AdversarialInstantiation.LoopFactAudit +Tests.AdversarialInstantiation.MirrorTieAudit > /tmp/a 2>&1 || { grep -E "error:|LEAVES |SLICES |SEED-STEPS|SIDES |CANDIDATES " /tmp/a; exit 1; }
+          grep -E "LEAVES |SLICES |SEED-STEPS|SIDES |CANDIDATES |Build completed" /tmp/a
+      - name: Verify closure
+        run: |
+          lake -d suite build >/tmp/b 2>&1 || { grep -A8 '^error:' /tmp/b; exit 1; }
+          lake run check-build-closure
+          lake run check-pack-births
+          lake run dead-census -- --check
+          lake run census-dashboard -- --check
