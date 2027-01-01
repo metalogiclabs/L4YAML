@@ -78,6 +78,7 @@ theorem public_failure : ¬ Faithful snapshot :=
   collapse (captured.1.trans captured.2.1.symm)
 
 theorem raw_success : ∀ n : Name, target (render n) = some (expected n) := by
+  intro n
   cases n
   · exact captured.2.2.2.2.1
   · exact captured.2.2.2.2.2
