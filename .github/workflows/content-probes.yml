@@ -21,7 +21,50 @@ jobs:
           path: .lake/build
           key: content-grammar-f11dacc0-v1
       - run: lake build +L4YAML.Parser.Composition +L4YAML.Proofs.Serialization.TokenEvents +L4YAML.Proofs.Parser.StreamCompleteness +L4YAML.Spec.Grammar +L4YAML.Proofs.Completeness
-      - run: |
+      - name: Compare 512 alias layouts with independent position enumeration
+        shell: bash
+        run: |
+          set -eo pipefail
+          python3 - <<'PY'
+          # Generate independent, position-indexed expectations for the Lean API.
+          # The tuple gives (spelling, declared name, reference, nested reference).
+          import itertools
+          import json
+          from pathlib import Path
+          
+          choices = [
+              ("&a z", "a", None, False), ("&b z", "b", None, False),
+              ("*a", None, "a", False), ("*b", None, "b", False),
+              ("&a [*a]", "a", "a", True), ("&b [*a]", "b", "a", True),
+              ("&a [*b]", "a", "b", True), ("&b [*b]", "b", "b", True),
+          ]
+          rows = []
+          for tail in itertools.product(choices, repeat=3):
+              fields = [("&a x", "a", None, False), ("&b x", "b", None, False), *tail]
+              edges = []
+              for i, (_, _, ref, nested) in enumerate(fields):
+                  if ref is None:
+                      continue
+                  # Compare all eligible declaration positions, never use an environment.
+                  target = max(j for j in range(i + int(nested)) if fields[j][1] == ref)
+                  suffix = ",.item 0" if nested else ""
+                  edges.append(f"([.item {i}{suffix}],some [.item {target}])")
+              yaml = "[" + ", ".join(t[0] for t in fields) + "]"
+              rows.append(f"({json.dumps(yaml)},[{','.join(edges)}])")
+          assert len(set(rows)) == 512
+          out = ["namespace EdgeControls", "open LinkRepair", "set_option maxRecDepth 8192",
+                 "set_option maxHeartbeats 2000000"]
+          for i in range(0, len(rows), 32):
+              out.append(f"def batch{i} : List (String × List Edge) := [" + ",\n".join(rows[i:i+32]) + "]")
+              out.append(f"#guard batch{i}.all (fun r => decide ((LinkRepair.get r.1).map Prod.snd = some [r.2]))")
+          out.append("end EdgeControls")
+          Path("/tmp/edge-controls.lean").write_text("\n".join(out) + "\n")
+          PY
+          cat Research/LinkRepair.lean /tmp/edge-controls.lean > /tmp/EdgeChecks.lean
+          lake env lean -DautoImplicit=false /tmp/EdgeChecks.lean
+          echo '512 graph layouts verified'
+      - if: always()
+        run: |
           rc=0
           (
             set -eo pipefail
