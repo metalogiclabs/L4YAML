@@ -43,7 +43,7 @@ lemma property_park_actual {input : String} {s p q : ScannerState} {c : Char}
   have hn : v ≠ .placeholder := by intro he; rw [he] at hv; cases hv
   have hr : LastTokenReal q.tokens := by rw [htok]; exact lastTokenReal_push hn
   have hprop : PropLast q := propLast_of_prop h hc
-  let t : PT := ⟨(adOf p).currentPos,v,(adOf p).currentPos⟩
+  let t : PT := ⟨(adOf p).currentPos,v,q.currentPos⟩
   have hlast : lastRealToken? q.tokens = some t := by
     rw [htok]
     unfold lastRealToken?

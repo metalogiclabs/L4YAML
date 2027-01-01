@@ -319,7 +319,7 @@ lemma Ready.content {input : String} {p s' : ScannerState} {c : Char} (h : Ready
   obtain ⟨t, ht, htok⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push_node hd
   have hst := L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_simpleKeyStack _ c s' hd
   have hkey := (L4YAML.Proofs.DocStartLiveInv.dispatchContent_live _ c s' hd).2
-  have htok' : s'.tokens = p.tokens.push { pos := p.currentPos, val := t } := by rw [htok]; split <;> rfl
+  have htok' : s'.tokens = p.tokens.push { pos := p.currentPos, val := t, endPos := s'.currentPos } := by rw [htok]; split <;> rfl
   have hst' : s'.simpleKeyStack = p.simpleKeyStack := by rw [hst]; split <;> rfl
   refine h.arm hb htok' rfl (by rintro rfl; simp [YamlToken.isNodeBody, YamlToken.isNodeProperty] at ht)
     (hp.past hs hlt) (fun hk => ?_) (fun k hk => .inr (hst' ▸ hk))
@@ -331,7 +331,7 @@ open L4YAML.Proofs.ScannerCorrectness L4YAML.Proofs.ScannerCorrectness.ScanHelpe
 /-- A directive pushes its token at the cursor, or none and leaves the key allowed as it was. -/
 lemma directive_slot {p s' : ScannerState} (h : scanDirective p = .ok s') :
     (s'.tokens = p.tokens ∧ s'.simpleKeyAllowed = p.simpleKeyAllowed) ∨
-      ∃ d, s'.tokens = p.tokens.push { pos := p.currentPos, val := d } ∧ d ≠ .key := by
+      ∃ d stop, s'.tokens = p.tokens.push { pos := p.currentPos, val := d, endPos := stop } ∧ d ≠ .key := by
   have hn : ∀ (s : ScannerState) (n : String) (fuel : Nat),
       (collectDirectiveNameLoop s n fuel).snd.simpleKeyAllowed = s.simpleKeyAllowed := fun s n fuel => by
     induction fuel generalizing s n with
@@ -343,8 +343,8 @@ lemma directive_slot {p s' : ScannerState} (h : scanDirective p = .ok s') :
         · rfl
       · rfl
   have push : ∀ (q : ScannerState) (d : YamlToken), q.tokens = p.tokens → d ≠ .key →
-      ∃ d', (q.emitAt p.currentPos d).tokens = p.tokens.push { pos := p.currentPos, val := d' } ∧ d' ≠ .key :=
-    fun q d hq hd => ⟨d, by simp [ScannerState.emitAt, hq], hd⟩
+      ∃ d' stop, (q.emitAt p.currentPos d).tokens = p.tokens.push { pos := p.currentPos, val := d', endPos := stop } ∧ d' ≠ .key :=
+    fun q d hq hd => ⟨d, q.currentPos, by simp [ScannerState.emitAt, hq], hd⟩
   unfold scanDirective at h
   split at h
   · contradiction
@@ -401,7 +401,7 @@ lemma Ready.directive {input : String} {p s' : ScannerState} (h : Ready p)
   have hst := L4YAML.Proofs.ScannerCorrectness.scanDirective_preserves_simpleKeyStack p s' hd
   have hpast := hp.past hs hlt
   have hup : Upto p.currentPos s'.currentPos := hpast.imp_right fun h => ⟨h.1, Nat.le_of_lt h.2⟩
-  rcases directive_slot hd with ⟨htok, hska⟩ | ⟨d, htok, hdk⟩
+  rcases directive_slot hd with ⟨htok, hska⟩ | ⟨d, _, htok, hdk⟩
   · rw [Kept, hkey, hst]
     refine ⟨fun hk => ?_, fun k hk hpos => (h.2 k hk hpos).move htok hup⟩
     rcases (h.1 hk).2 with hlt' | ha

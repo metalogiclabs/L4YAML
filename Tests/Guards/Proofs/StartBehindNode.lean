@@ -146,9 +146,9 @@ lemma content_pos {a : Arm} (hm : a ∈ OwedStart.content) {s p s' : ScannerStat
   obtain ⟨tk, htk, hpush⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push_node hc
   have had : (adOf p).tokens = p.tokens ∧ (adOf p).currentPos = p.currentPos := by
     unfold adOf; split <;> exact ⟨rfl, rfl⟩
-  have ht : s'.tokens.toList = s.tokens.toList ++ (N ++ [⟨p.currentPos, tk, p.currentPos⟩]) := by
+  have ht : s'.tokens.toList = s.tokens.toList ++ (N ++ [⟨p.currentPos, tk, s'.currentPos⟩]) := by
     rw [hpush, had.1, had.2]; simp [hN]
-  have hT : isReal (⟨p.currentPos, tk, p.currentPos⟩ : PT) = true := by
+  have hT : isReal (⟨p.currentPos, tk, s'.currentPos⟩ : PT) = true := by
     rcases htk with h | h <;> cases tk <;> simp [YamlToken.isNodeBody, YamlToken.isNodeProperty] at h <;> rfl
   refine ⟨N, _, ht, ?_, htk.symm, rfl, rfl, rfl⟩
   have hN0 : N.filter isReal = [] := List.filter_eq_nil_iff.2 fun t hm => by simpa using hreal t hm

@@ -27,8 +27,8 @@ dispatchers, `KeySlot.lean`, `IndentReplay`/`FlowReplay`'s statements, items 919
 * P3.  At the preprocessed states (`scanNextToken_preprocess` of a reached state): 0 failures of either.
 * P4.  The four pairs.  `:`/`::` and `? : a`/`? ::`: the token arrays of the paired states differ, so the pair
   does not test a function of the tokens; the statement holds at every state of all four inputs.  `a⏎a`/`a a`
-  and `a`/`a `: the same tokens at the last state, the same `possible` and `pos`, 0 failures; `keyOk` differs on
-  the first of the two (it reads the cursor's line, which the candidate does not mention).
+  save the same key but the folded scalar ends on a different line, so the final token arrays differ.
+  Trailing space in `a`/`a ` also changes the consumed endpoint without moving the saved key.
 * P5.  `KeySlot`: it says nothing of `possible`, and of `pos` only through `tokenIndex`.  Among reached states with
   a possible key, the token at `tokenIndex` is a placeholder at `pos` in all of them, and `tokenIndex` is the fold's
   own index in all of them; `KeySlot`'s exception (`simpleKeyAllowed ∧ ¬ inFlow`) is taken, with `SlotOf` false, at
@@ -99,9 +99,9 @@ the states that do share their tokens (1, 2) share the key, and the candidate ho
 def pairsApart : Bool := [pair ":" "::", pair "? : a" "? ::"] == [[1, 0, 0, 0, 0, 0, 0], [2, 0, 0, 0, 0, 0, 0]]
 #guard pairsApart
 
-/-- `a⏎a`/`a a` and `a`/`a `: the same tokens at the last states and the same key; on the first pair the cursor's
-line differs at one pair of states, and with it `possible && pos.line == line`, which the candidate does not state -/
-def pairsSame : Bool := [pair "a\na" "a a", pair "a" "a "] == [[2, 0, 1, 1, 0, 0, 1], [2, 0, 0, 0, 0, 0, 1]]
+/-- Folding the line changes the scalar endpoint. Only the initial states still share a token array.
+    Trailing space also changes the consumed endpoint, but not the saved key. -/
+def pairsSame : Bool := [pair "a\na" "a a", pair "a" "a "] == [[1, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0]]
 #guard pairsSame
 
 /-! the addition: wording (A), `P1026L.SavedAt` and `P1026L.KeptAt` by `decide` -/
@@ -142,7 +142,7 @@ def collect : IO Tests.VerifiedSuiteResult := do
   check state "P1026 F flow collections: the saved key set aside at an open and taken back at a close, 0 of 104 off" rowFlow
   check state "P1026 C block scalars and document markers: 0 of 37 off" rowClears
   check state "P1026 P1 `:`/`::`, `? : a`/`? ::`: the tokens differ; states with the same tokens have the same key" pairsApart
-  check state "P1026 P2 `a⏎a`/`a a`, `a`/`a `: the same tokens, the same key; the line differs, the key does not" pairsSame
+  check state "P1026 P2 `a⏎a`/`a a`, `a`/`a `: folding changes the endpoint but preserves the saved key; trailing space also changes the endpoint" pairsSame
   check state "P1026 LM ten members: the saved key is the cursor at 19 steps from a save, kept behind 18, 0 off" lineMembers
   check state "P1026 LN four non-members: 2 steps and 2 last states with a key allowed, 0 off" lineNonMembers
   check state "P1026 LE the empty input and `}`: no step; the key allowed behind `}` is saved at the cursor" lineEdges

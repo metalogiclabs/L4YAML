@@ -496,7 +496,7 @@ lemma scanDoubleQuoted_accepts (sc : ScannerState) {sp sp' : SurfPos}
     (hcorr : ScannerSurfCorr sc sp) (hder : SCDoubleQuotedOk sp sp')
     (htrail : sc.inFlow = true ∨ TrailingOk sp'.chars) :
     ∃ s' content, scanDoubleQuoted sc = .ok s' ∧ ScannerSurfCorr s' sp' ∧
-      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .doubleQuoted } := by
+      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .doubleQuoted, endPos := s'.currentPos } := by
   rcases hder with ⟨a, b, d, h1, hstar, h2⟩
   cases h1 with | mk rest₁ col =>
   cases h2 with | mk rest col₂ =>
@@ -521,7 +521,7 @@ lemma scanDoubleQuoted_accepts (sc : ScannerState) {sp sp' : SurfPos}
       cases hf : sc.inFlow
       · simp only [Bool.not_false, ite_true, hv]
       · simp only [Bool.not_true, Bool.false_eq_true, ite_false]
-  · simp [ScannerState.emitAt, hk'.1]
+  · simp [ScannerState.emitAt, hk'.1]; rfl
 
 /-! ## §9 The single-quoted converse -/
 
@@ -627,7 +627,7 @@ lemma scanSingleQuoted_accepts (sc : ScannerState) {sp sp' : SurfPos}
     (hq : sp'.chars.head? ≠ some '\'')
     (htrail : sc.inFlow = true ∨ TrailingOk sp'.chars) :
     ∃ s' content, scanSingleQuoted sc = .ok s' ∧ ScannerSurfCorr s' sp' ∧
-      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .singleQuoted } := by
+      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .singleQuoted, endPos := s'.currentPos } := by
   rcases hder with ⟨a, b, d, h1, hstar, h2⟩
   cases h1 with | mk rest₁ col =>
   cases h2 with | mk rest col₂ =>
@@ -652,7 +652,7 @@ lemma scanSingleQuoted_accepts (sc : ScannerState) {sp sp' : SurfPos}
       cases hf : sc.inFlow
       · simp only [Bool.not_false, ite_true, hv]
       · simp only [Bool.not_true, Bool.false_eq_true, ite_false]
-  · simp [ScannerState.emitAt, hk'.1]
+  · simp [ScannerState.emitAt, hk'.1]; rfl
 
 /-! ## §10 Multi-line quoted scalars — break and landing acceptance -/
 
@@ -1356,7 +1356,7 @@ lemma scanDoubleQuoted_accepts_multi (sc : ScannerState) {n : Nat} {sp sp' : Sur
     (hfloor : (n : Int) > sc.currentIndent)
     (htrail : sc.inFlow = true ∨ TrailingOk sp'.chars) :
     ∃ s' content, scanDoubleQuoted sc = .ok s' ∧ ScannerSurfCorr s' sp' ∧
-      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .doubleQuoted } := by
+      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .doubleQuoted, endPos := s'.currentPos } := by
   rcases hder with ⟨_, _, _, h1, htext, h2⟩
   cases h1 with | mk rest₁ col =>
   cases h2 with | mk rest col₂ =>
@@ -1382,7 +1382,7 @@ lemma scanDoubleQuoted_accepts_multi (sc : ScannerState) {n : Nat} {sp sp' : Sur
       cases hf : sc.inFlow
       · simp only [Bool.not_false, ite_true, hv]
       · simp only [Bool.not_true, Bool.false_eq_true, ite_false]
-  · simp [ScannerState.emitAt, hk'.1]
+  · simp [ScannerState.emitAt, hk'.1]; rfl
 
 /-! ## §14 Multi-line single-quoted content -/
 
@@ -1525,7 +1525,7 @@ lemma scanSingleQuoted_accepts_multi (sc : ScannerState) {n : Nat} {sp sp' : Sur
     (hfloor : (n : Int) > sc.currentIndent)
     (htrail : sc.inFlow = true ∨ TrailingOk sp'.chars) :
     ∃ s' content, scanSingleQuoted sc = .ok s' ∧ ScannerSurfCorr s' sp' ∧
-      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .singleQuoted } := by
+      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .singleQuoted, endPos := s'.currentPos } := by
   rcases hder with ⟨_, _, _, h1, htext, h2⟩
   cases h1 with | mk rest₁ col =>
   cases h2 with | mk rest col₂ =>
@@ -1551,6 +1551,6 @@ lemma scanSingleQuoted_accepts_multi (sc : ScannerState) {n : Nat} {sp sp' : Sur
       cases hf : sc.inFlow
       · simp only [Bool.not_false, ite_true, hv]
       · simp only [Bool.not_true, Bool.false_eq_true, ite_false]
-  · simp [ScannerState.emitAt, hk'.1]
+  · simp [ScannerState.emitAt, hk'.1]; rfl
 
 end L4YAML.Proofs.Acceptance

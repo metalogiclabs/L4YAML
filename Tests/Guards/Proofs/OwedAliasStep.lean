@@ -212,7 +212,7 @@ lemma unwind_added (col : Int) (fuel : Nat) : ∀ s : ScannerState, ∃ E : List
 
 /-- The token a step at a `*` pushes is an alias. -/
 lemma alias_token {s s' : ScannerState} (hok : scanNextToken_dispatchContent s '*' = .ok s') :
-    ∃ n, s'.tokens = s.tokens.push ⟨s.currentPos, .alias n, s.currentPos⟩ := by
+    ∃ n, s'.tokens = s.tokens.push ⟨s.currentPos, .alias n, s'.currentPos⟩ := by
   unfold scanNextToken_dispatchContent at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
   split at hok
@@ -236,9 +236,9 @@ lemma alias_token {s s' : ScannerState} (hok : scanNextToken_dispatchContent s '
 
 /-- **added**: a step that pushes one token at the cursor behind preprocessing adds block ends and placeholders,
 then that token, none in front of the cursor. -/
-lemma content_added {c : Char} {tv : YamlToken} {s p s' : ScannerState}
+lemma content_added {c : Char} {tv : YamlToken} {s p s' : ScannerState} {stop : YamlPos}
     (hpre : scanNextToken_preprocess s = .ok (some (p, c)))
-    (htok : s'.tokens = (adOf p).tokens.push ⟨(adOf p).currentPos, tv, (adOf p).currentPos⟩) : ∃ (N : List PT) (v : PT),
+    (htok : s'.tokens = (adOf p).tokens.push ⟨(adOf p).currentPos, tv, stop⟩) : ∃ (N : List PT) (v : PT),
     s'.tokens.toList = s.tokens.toList ++ N ++ [v] ∧ v.val = tv ∧ s.offset ≤ v.pos.offset ∧
       ∀ t ∈ N, (t.val = .blockEnd ∨ t.val = .placeholder) ∧ s.offset ≤ t.pos.offset := by
   obtain ⟨u, k, hsk, rfl, hu⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim hpre
@@ -267,7 +267,7 @@ lemma content_added {c : Char} {tv : YamlToken} {s p s' : ScannerState}
   have hn := htok
   have hat : (adOf (closeStaleExplicitKey (saveSimpleKey u))).tokens = (saveSimpleKey u).tokens := by
     unfold adOf; split <;> simp
-  refine ⟨E ++ S, { pos := (adOf (closeStaleExplicitKey (saveSimpleKey u))).currentPos, val := tv }, by
+  refine ⟨E ++ S, { pos := (adOf (closeStaleExplicitKey (saveSimpleKey u))).currentPos, val := tv, endPos := stop }, by
     rw [hn, Array.toList_push, hat, hS, hE]; simp, ?_, ?_, ?_⟩
   · rfl
   · show s.offset ≤ (adOf _).offset

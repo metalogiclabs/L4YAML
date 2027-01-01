@@ -160,12 +160,9 @@ value indicator (§4). -/
 #guard verdicts "*a : b\n" == (some (.undefinedAlias "a" 0 0), some (.undefinedAlias "a" 0 0))
 -- `ns-anchor-char` is `ns-char` minus the FLOW indicators, so `:` is part of
 -- the NAME: `*a: b` is an alias to `a:`, not an alias key.  Both pipelines
--- reject; they disagree only on WHICH check fires first when an undefined
--- alias is also followed by content (legacy resolves, indexed delimits) — an
--- error-stage difference of the verdict-equal class item 14 catalogued, not a
--- difference in what is accepted.
+-- resolve the undefined alias before checking its trailing content.
 #guard verdicts "*a: b\n" ==
-  (some (.undefinedAlias "a:" 0 0), some (.trailingContent 0 4))
+  (some (.undefinedAlias "a:" 0 0), some (.undefinedAlias "a:" 0 0))
 -- A key whose run opened on the previous line is not this line's key.
 #guard verdicts "&a v\n*a : b\n" ==
   (some (.invalidImplicitKey 1), some (.invalidImplicitKey 1))
