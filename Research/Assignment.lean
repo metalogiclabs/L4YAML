@@ -365,4 +365,50 @@ public lemma scalar_stream (ts : Toks) (hg : TokenGrammar ts) (hw : TokenStateOk
   parseStream_assigned ts hg hw _ (scalar_adequate ts)
 #print axioms scalar_stream
 
+
+namespace Boundary
+def mark (t : YamlToken) : Positioned YamlToken := ⟨default,t,default⟩
+def tokens : Toks := #[mark .streamStart, mark .documentStart, mark .streamEnd]
+def clean : ParseState := {tokens := tokens, pos := 1}
+def stale : ParseState := {clean with nodePositions := #[(#[],default,default)]}
+
+lemma span : TG tokens .document 1 2 := by
+  refine TG.document (d := 1) (e := 2) (.directives_nil rfl) ?_
+    (Or.inl ⟨rfl,rfl,?_⟩) (.node (.props_none rfl) ?_ (.content_empty rfl))
+  · exact (List.nodup_nil)
+  · intro h
+    change false = true at h
+    contradiction
+  · intro h
+    omega
+
+def observation (p : ParseState) : Option (Nat × Nat) :=
+  match parseDocument p with
+  | .ok (d,q) => some (q.pos,d.nodePositions.size)
+  | .error _ => none
+
+/-- A diagnostic only. No public run starts from the stale state. -/
+lemma observed : observation clean = some (2,0) ∧ observation stale = some (2,1) := by
+  native_decide
+
+lemma realizes {D : Meaning} (h : Adequate tokens D) {p : ParseState} (ht : p.tokens = tokens)
+    (hp : p.pos = 1) {n : Nat} (ho : observation p = some (2,n)) :
+    ∃ d, D 1 2 d ∧ d.nodePositions.size = n := by
+  cases hd : parseDocument p with
+  | error e => simp [observation,hd] at ho
+  | ok pair =>
+    obtain ⟨d,q⟩ := pair
+    simp [observation,hd] at ho
+    exact ⟨d,h _ _ _ _ _ span ht hp hd ho.1,ho.2⟩
+
+lemma not_functional (D : Meaning) (h : Adequate tokens D) :
+    ¬ ∀ a b, D 1 2 a → D 1 2 b → a = b := by
+  intro unique
+  obtain ⟨a,ha,h0⟩ := realizes h rfl rfl observed.1
+  obtain ⟨b,hb,h1⟩ := realizes h rfl rfl observed.2
+  rw [unique a b ha hb, h1] at h0
+  contradiction
+#print axioms not_functional
+end Boundary
+
 end L4YAML.Proofs.TokenGrammar
