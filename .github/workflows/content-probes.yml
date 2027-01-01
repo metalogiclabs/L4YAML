@@ -23,4 +23,55 @@ jobs:
             echo "$f"
             lake env lean -DautoImplicit=false "$f" || rc=1
           done
+          echo 'import L4YAML.Parser.Composition' >/tmp/Census.lean
+          echo 'import L4YAML.Proofs.Serialization.TokenEvents' >>/tmp/Census.lean
+          sed '/^import /d' Research/Order.lean Research/Probes.lean >>/tmp/Census.lean
+          cat >> /tmp/Census.lean <<'EOF'
+          namespace Census
+          open L4YAML L4YAML.TokenParser Probe
+          
+          /-- This independently checks stream assembly, holding the lower layers fixed. -/
+          def Ordered (candidate : String → Result) : Prop :=
+            ∀ x out, candidate x = .ok out →
+              ∃ ts p ds, Scanner.scanFiltered x = .ok ts ∧ Content.start ts = .ok p ∧
+                Content.readings parseDocument p .initial ts.size = some ds ∧
+                out.toList = ds.map YamlDocument.compose
+          
+          theorem original : Ordered parseYaml := Content.public_order
+          
+          theorem separates (candidate : String → Result) (hc : Ordered candidate)
+              (x : String) (a b : Docs) (ha : parseYaml x = .ok a) (hb : candidate x = .ok b) :
+              a.toList = b.toList := by
+            obtain ⟨t,p,d,ht,hp,hd,ea⟩ := original x a ha
+            obtain ⟨u,q,e,hu,hq,he,eb⟩ := hc x b hb
+            have tu := Except.ok.inj (ht.symm.trans hu)
+            subst u
+            have pq := Except.ok.inj (hp.symm.trans hq)
+            subst q
+            have de := Option.some.inj (hd.symm.trans he)
+            subst e
+            exact ea.trans eb.symm
+          
+          theorem rejects_all (f : Docs → Docs) (hf : f ∈ edits) :
+              ¬ Ordered (fun x => changed f (parseYamlRaw x)) := by
+            intro hc
+            have good := fixture.1
+            cases ha : parseYaml sample with
+            | error err => simp [agrees, ha, roots, expected] at good
+            | ok a =>
+              obtain ⟨b,hb⟩ := (success f sample).mpr ⟨a,ha⟩
+              have eq := separates _ hc sample a b ha hb
+              apply fixture.2 f hf
+              unfold agrees roots at good ⊢
+              rw [ha] at good
+              rw [hb]
+              simp only [eq] at good
+              exact good
+          
+          #print axioms original
+          #print axioms separates
+          #print axioms rejects_all
+          end Census
+          EOF
+          lake env lean -DautoImplicit=false /tmp/Census.lean || rc=1
           exit "$rc"
