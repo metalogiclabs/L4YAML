@@ -238,9 +238,10 @@ lemma alias_token {s s' : ScannerState} (hok : scanNextToken_dispatchContent s '
 then that token, none in front of the cursor. -/
 lemma content_added {c : Char} {tv : YamlToken} {s p s' : ScannerState}
     (hpre : scanNextToken_preprocess s = .ok (some (p, c)))
-    (htok : s'.tokens = (adOf p).tokens.push ⟨(adOf p).currentPos, tv, (adOf p).currentPos⟩) : ∃ (N : List PT) (v : PT),
+    (htok : ∃ ep, s'.tokens = (adOf p).tokens.push ⟨(adOf p).currentPos, tv, ep⟩) : ∃ (N : List PT) (v : PT),
     s'.tokens.toList = s.tokens.toList ++ N ++ [v] ∧ v.val = tv ∧ s.offset ≤ v.pos.offset ∧
       ∀ t ∈ N, (t.val = .blockEnd ∨ t.val = .placeholder) ∧ s.offset ≤ t.pos.offset := by
+  obtain ⟨ep, htok⟩ := htok
   obtain ⟨u, k, hsk, rfl, hu⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim hpre
   have hko := L4YAML.Proofs.ScannerCorrectness.preprocess_offset_ge s _ _ hpre
   have hkt := L4YAML.Proofs.ScannerCorrectness.skipToContent_preserves_tokens s k hsk
@@ -342,7 +343,7 @@ lemma alias_step {i : String} {s p s' : ScannerState} (path : ScanPrefix i s) (h
     s'.flowLevel = 0 ∧ (propsOf s').isEmpty = true ∧ parkOf s' = .finished ∧
       SCNsAliasNode (skipSep (surf i s)) (surf i s') ∧ ∀ w, explicitOpen i s' w = explicitOpen i s w := by
   obtain ⟨n, hn⟩ := alias_token hc
-  obtain ⟨N, v, hl, hv, hvo, hN⟩ := content_added hpre hn
+  obtain ⟨N, v, hl, hv, hvo, hN⟩ := content_added hpre ⟨s'.currentPos, hn⟩
   obtain ⟨hp', hpk'⟩ := park_finished (L := s.tokens.toList ++ N) hl (by rw [hv]; rfl)
   have hfa : (adOf p).flowLevel = p.flowLevel := by unfold adOf; split <;> rfl
   refine ⟨by rw [L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ hc, hfa,
