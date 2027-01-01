@@ -28,6 +28,7 @@ jobs:
         run: |
           lake -d suite build +Tests.Guards.Proofs.DropDependents +Tests.Guards.Proofs.FreeSurfaceCensus +Tests.Guards.Proofs.DropFalsity
           cat >/tmp/Independent.lean <<'EOF'
+          import Lean
           import Tests.Guards.Proofs.DropDependents
           open Lean Tests.Guards.DropDependents
           set_option maxHeartbeats 0
@@ -65,6 +66,12 @@ jobs:
               if isAuthored env n && !expectedTrans.contains n then
                 logInfo m!"additional raw path {n}"
             unless count == 56 do throwError "inventory changed"
+            let historical : List Name := [`L4YAML.Proofs.DocumentProduction.parse_strict_proof, `L4YAML.Proofs.DocumentProduction.scan_strict_proof, `L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl, `L4YAML.Proofs.StreamAccum.accum_block_pending, `L4YAML.Proofs.StreamAccum.accum_content_pending, `L4YAML.Proofs.StreamAccum.accum_flow_open_depth0, `L4YAML.Proofs.StreamAccum.accum_step_block, `L4YAML.Proofs.StreamAccum.accum_step_content, `L4YAML.Proofs.StreamAccum.accum_step_flow, `L4YAML.Proofs.StreamAccum.accum_step_structural, `L4YAML.Proofs.StreamAccum.accum_structural_pending, `L4YAML.Proofs.StreamAccum.dropClose, `L4YAML.Proofs.StreamAccum.eof_pending, `L4YAML.Proofs.StreamAccum.preprocessing_eof_extends_stream, `L4YAML.Proofs.StreamAccum.scanLoop_grammar_prod, `L4YAML.Proofs.StreamAccum.scanNextToken_accum_step, `L4YAML.Proofs.StreamAccum.scanNextToken_none_stream, `L4YAML.Proofs.StreamAccum.scan_content_gives_stream_v2, `L4YAML.Surface.parse_strict, `L4YAML.Surface.scan_strict, `Tests.Guards.ColumnWalkPrice.stream_anything, `Tests.Guards.ColumnWalkPrice.stream_colLaw_refuted, `Tests.Guards.ColumnWalkPrice.stream_span_refuted, `Tests.Guards.ColumnWalkPrice.stream_suffix_refuted, `Tests.Guards.SuffixGapAudit.inYamlLanguage_everything, `Tests.Guards.SuffixGapAudit.stream_anything]
+            for old in historical do
+              let n := if old == `L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl then
+                  `L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl else old
+              unless hit.contains n && expectedTrans.contains n do throwError "lost {old}"
+              logInfo m!"historical {old} => {n}"
             logInfo "verified all 56 paths"
           EOF
           lake -d suite env lean -DautoImplicit=false /tmp/Independent.lean
