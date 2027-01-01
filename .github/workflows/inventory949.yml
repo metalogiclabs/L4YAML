@@ -1,0 +1,19 @@
+name: Identify upstream gates
+on:
+  push:
+    branches: [qualify/949-full-70e4849c]
+    paths: [.github/workflows/inventory949.yml]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 70e4849c33e50cfe20bf49435cbce48dc05df39c
+          persist-credentials: false
+      - run: |
+          git rev-parse HEAD HEAD^{tree}
+          git ls-files .github/workflows
+          git grep -l 'Build Documentation and Test Coverage' .github/workflows
