@@ -26,6 +26,7 @@ inductive Mark (ts : Toks) : Nat → Nat → Option String → Prop where
 
 abbrev Nodes := Array YamlValue
 structure Attr where
+  key : YamlValue := emptyNode
   val : NodeProperties → YamlValue := fun _ => emptyNode
   items : Nodes → Nodes := id
   pairs : Array (YamlValue × YamlValue) → Array (YamlValue × YamlValue) := id
@@ -132,6 +133,40 @@ inductive Yields (ts : Toks) : Sym → Nat → Nat → Attr → Prop where
       tok ts i = some .blockEntry → TG ts .node (i+1) m → TG ts .seqEntries m j →
       (m = i+1 → a.val {} = emptyNode) → Yields ts .node (i+1) m a → Yields ts .seqEntries m j b →
       Yields ts .seqEntries i j {items := fun xs => b.items (xs.push (a.val {}))}
+  | content_blockMap {se i j c} : TG ts .blockMap i j → Yields ts .blockMap i j c →
+      Yields ts (.content se) i j {val := fun _ => c.val {}}
+  | blockMap {i k a} :
+      tok ts i = some .blockMappingStart → TG ts .mapEntries (i+1) k →
+      tok ts k = some .blockEnd → Yields ts .mapEntries (i+1) k a →
+      Yields ts .blockMap i (k+1) {val := fun _ => .mapping .block (a.pairs #[])}
+  | mapEntries_nil {i} :
+      tok ts i ≠ some .key → tok ts i ≠ some .value → Yields ts .mapEntries i i {}
+  | mapEntries_key {i m j a b} :
+      tok ts i = some .key → TG ts .keyEntry i m → TG ts .mapEntries m j →
+      Yields ts .keyEntry i m a → Yields ts .mapEntries m j b →
+      Yields ts .mapEntries i j {pairs := fun xs => b.pairs (xs.push (a.key,a.val {}))}
+  | mapEntries_value {i m j} {a b : Attr} :
+      tok ts i = some .value → TG ts .node (i+1) m → TG ts .mapEntries m j →
+      (m = i+1 → a.val {} = emptyNode) →
+      Yields ts .node (i+1) m a → Yields ts .mapEntries m j b →
+      Yields ts .mapEntries i j {pairs := fun xs => b.pairs (xs.push (emptyNode,a.val {}))}
+  | keyEntry {i m j} {a b : Attr} :
+      tok ts i = some .key → TG ts .node (i+1) m →
+      TG ts (.entryValue (keyHasContentAt ts (i+1)) (lineAt ts i) (colAt ts i)) m j →
+      (m = i+1 → a.val {} = emptyNode) → Yields ts .node (i+1) m a →
+      Yields ts (.entryValue (keyHasContentAt ts (i+1)) (lineAt ts i) (colAt ts i)) m j b →
+      Yields ts .keyEntry i j {key := a.val {}, val := b.val}
+  | entryValue_value {khc kl kc m j} {a : Attr} :
+      tok ts m = some .value → ValuePropsOk ts m kc → KeyLineOk ts (m+1) khc kl →
+      TG ts .node (m+1) j → (j = m+1 → a.val {} = emptyNode) → Yields ts .node (m+1) j a →
+      Yields ts (.entryValue khc kl kc) m j a
+  | entryValue_retro {khc kl kc m j} {a : Attr} :
+      tok ts m = some .key → tok ts (m+1) = some .value →
+      TG ts .node (m+2) j → (j = m+2 → a.val {} = emptyNode) → Yields ts .node (m+2) j a →
+      Yields ts (.entryValue khc kl kc) m j a
+  | entryValue_none {khc kl kc m} :
+      tok ts m ≠ some .value → ¬ (tok ts m = some .key ∧ tok ts (m+1) = some .value) →
+      Yields ts (.entryValue khc kl kc) m m {}
 end
 lemma properties {ts : Toks} {ps : ParseState} {i j : Nat} (hS : PerTokenOk ts)
     {a : Option String} (hp : Mark ts i j a) (hinv : Inv ts ps i) :
@@ -190,6 +225,15 @@ def Correct (ts : Toks) (a : Attr) : Sym → Nat → Nat → Prop
   | .seqEntries, i, j => ∀ ps fuel items, Inv ts ps i → fuelReq .seqEntries (j-i) ≤ fuel →
       (∃ q, parseBlockSequenceLoop ps fuel items = .ok (a.items items,q) ∧ Inv ts q j) ∧
       (∃ q, parseImplicitBlockSequenceLoop ps fuel items = .ok (a.items items,q) ∧ Inv ts q j)
+  | .blockMap, i, j => ∀ ps fuel, Inv ts ps i → fuelReq .blockMap (j-i) ≤ fuel →
+      ∃ q, parseBlockMapping ps fuel = .ok (a.val {},q) ∧ Inv ts q j
+  | .mapEntries, i, j => ∀ ps fuel pairs, Inv ts ps i → fuelReq .mapEntries (j-i) ≤ fuel →
+      ∃ q, parseBlockMappingLoop ps fuel pairs = .ok (a.pairs pairs,q) ∧ Inv ts q j
+  | .keyEntry, i, j => ∀ ps fuel idx, Inv ts ps i → fuelReq .keyEntry (j-i) ≤ fuel →
+      ∃ q, handleBlockMappingKeyEntry ps fuel idx = .ok (a.key,a.val {},q) ∧ Inv ts q j
+  | .entryValue khc kl kc, i, j => ∀ ps fuel, Inv ts ps i →
+      fuelReq (.entryValue khc kl kc) (j-i) ≤ fuel →
+      ∃ q, parseBlockMappingEntryValue ps fuel khc kl kc = .ok (a.val {},q) ∧ Inv ts q j
   | _,_,_ => False
 
 lemma mark_le {ts i j a} (h : Mark ts i j a) : i ≤ j := by cases h <;> omega
@@ -747,6 +791,171 @@ lemma sound {ts : Toks} (hS : PerTokenOk ts) {s : Sym} {i j : Nat} {a : Attr}
            exact (ihr { ps2 with currentPath := ps.advance.currentPath } f _
              (hinv2.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)).2)
 
+
+  | content_blockMap hb _ ih =>
+    intro ps fuel props hinv hf
+    unfold parseNodeContent
+    rw [hinv.peek]
+    cases hb with
+    | blockMap hs _ _ =>
+      rw [hs]
+      exact ih ps fuel hinv (by simpa [fuelReq] using hf)
+  | blockMap hs hent hend _ ih =>
+    intro ps fuel hinv hf
+    have hle := tg_le hent
+    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by simp [fuelReq] at hf; omega⟩
+    unfold parseBlockMapping
+    simp only [bind, Except.bind]
+    obtain ⟨ps', hloop, hinv'⟩ :=
+      ih ps.advance f #[] (hinv.step hs rfl) (by simp [fuelReq] at hf ⊢; omega)
+    rw [hloop]
+    simp only []
+    rw [hinv'.peek, hend]
+    exact ⟨_, rfl, hinv'.step hend rfl⟩
+  | mapEntries_nil hk hv =>
+    intro ps fuel pairs hinv _
+    cases fuel with
+    | zero => exact ⟨ps, by unfold parseBlockMappingLoop; rfl, hinv⟩
+    | succ f =>
+      refine ⟨ps, ?_, hinv⟩
+      unfold parseBlockMappingLoop
+      rw [hinv.peek]
+      split
+      · exact absurd ‹_› hk
+      · exact absurd ‹_› hv
+      · rfl
+  | mapEntries_key hk hke hr _ _ ihk ihr =>
+    intro ps fuel pairs hinv hf
+    have hlt := keyEntry_lt hke
+    have hle := tg_le hr
+    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by simp [fuelReq] at hf; omega⟩
+    unfold parseBlockMappingLoop
+    rw [hinv.peek, hk]
+    simp only [bind, Except.bind]
+    obtain ⟨ps2, hent, hinv2⟩ := ihk ps f pairs.size hinv (by simp [fuelReq] at hf ⊢; omega)
+    rw [hent]
+    exact ihr ps2 f _ hinv2 (by simp [fuelReq] at hf ⊢; omega)
+  | @mapEntries_value i0 m0 j0 a b hv hn hr hz _ _ ihn ihr =>
+    intro ps fuel pairs hinv hf
+    have hle1 := tg_le hn
+    have hle2 := tg_le hr
+    obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by simp [fuelReq] at hf; omega⟩
+    have hinv1 := hinv.step hv rfl
+    unfold parseBlockMappingLoop
+    rw [hinv.peek, hv]
+    simp only [bind, Except.bind]
+    unfold handleBlockMappingValueEntry
+    simp only [bind, Except.bind]
+    have hpk : ({ ps.advance with currentPath := ps.advance.currentPath.push (.key s!"{pairs.size}") }
+        : ParseState).peek? = tok ts (i0 + 1) := by
+      rw [show ({ ps.advance with currentPath := ps.advance.currentPath.push (.key s!"{pairs.size}") }
+        : ParseState).peek? = ps.advance.peek? from rfl, hinv.peek_advance]
+    erw [hpk]
+    rcases ho : tok ts (i0 + 1) with _ | t <;> (try cases t)
+    all_goals first
+      | (have hm := node_empty_of hn (by first | simp [ho, startsNode] | (rw [ho]; rfl))
+         have hz' := hz hm
+         subst hm
+         simp only [hz']
+         exact ihr { ps.advance with currentPath := ps.advance.currentPath } f
+           (pairs.push (emptyNode, emptyNode)) (hinv1.same rfl rfl rfl rfl)
+           (by simp [fuelReq] at hf ⊢; omega))
+      | (obtain ⟨ps2, hnode, hinv2⟩ :=
+           ihn { ps.advance with currentPath := ps.advance.currentPath.push (.key s!"{pairs.size}") } f
+             (hinv1.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
+         obtain ⟨ps', hloop, hinv'⟩ :=
+           ihr { ps2 with currentPath := ps.advance.currentPath } f (pairs.push (emptyNode, a.val {}))
+             (hinv2.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
+         refine ⟨ps', ?_, hinv'⟩
+         simp only [hnode]
+         exact hloop)
+  | @keyEntry i0 m0 j0 a b hk hn hv hz _ _ ihn ihv =>
+    intro ps fuel idx hinv hf
+    have hle1 := tg_le hn
+    have hle2 := tg_le hv
+    have hinv1 := hinv.step hk rfl
+    unfold handleBlockMappingKeyEntry
+    simp only [bind, Except.bind]
+    rw [peekPos_getD hinv.tokens, hinv.pos, hinv.peek_advance]
+    rcases ho : tok ts (i0 + 1) with _ | t <;> (try cases t)
+    all_goals first
+      | (have hm := node_empty_of hn (by rw [ho]; rfl)
+         have hz' := hz hm
+         subst hm
+         simp only [hz']
+         obtain ⟨ps3, hval, hinv3⟩ := ihv
+           { ps.advance with currentPath := (ps.advance.currentPath.push (.key (keyName emptyNode idx))) } fuel
+           (hinv1.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
+         simp only [keyHasContentAt, ho] at hval
+         simp only [Bool.false_eq_true, ↓reduceIte]
+         erw [hval]
+         exact ⟨_, rfl, hinv3.same rfl rfl rfl rfl⟩)
+      | (simp only [↓reduceIte]
+         obtain ⟨ps2, hnode, hinv2⟩ := ihn ps.advance fuel hinv1 (by simp [fuelReq] at hf ⊢; omega)
+         simp only [hnode]
+         obtain ⟨ps3, hval, hinv3⟩ := ihv
+           { ps2 with currentPath := (ps2.currentPath.push (.key (keyName (a.val {}) idx))) } fuel
+           (hinv2.same rfl rfl rfl rfl) (by simp [fuelReq] at hf ⊢; omega)
+         simp only [keyHasContentAt, ho] at hval
+         erw [hval]
+         exact ⟨_, rfl, hinv3.same rfl rfl rfl rfl⟩)
+  | entryValue_value hv hvp hkl hn hz _ ih =>
+    intro ps fuel hinv hf
+    have hle := tg_le hn
+    have hm := tok_some_lt hv
+    have hinv1 := hinv.step hv rfl
+    unfold parseBlockMappingEntryValue
+    rw [tryConsume_hit hinv hv rfl]
+    simp only [bind, Except.bind, pure, Except.pure, ↓reduceIte]
+    erw [valueProps_loop_ok hinv1 hvp hm]
+    simp only []
+    rw [hinv1.peek]
+    split
+    all_goals first
+      | (have hj := node_empty_of hn (by rename_i hnext; simp [hnext, startsNode])
+         have hz' := hz hj
+         subst hj
+         simp only [hz']
+         exact ⟨_, rfl, hinv1⟩)
+      | (rename_i hnext
+         rw [peekPos_getD hinv1.tokens, hinv1.pos]
+         split
+         · rename_i hc
+           exfalso
+           rw [Bool.and_eq_true, beq_iff_eq] at hc
+           exact hkl (by simp [hnext, isBlockStart]) hc.1 hc.2
+         · exact ih ps.advance fuel hinv1 (by simp [fuelReq] at hf ⊢; omega))
+      | exact ih ps.advance fuel hinv1 (by simp [fuelReq] at hf ⊢; omega)
+  | entryValue_retro hk hv hn hz _ ih =>
+    intro ps fuel hinv hf
+    have hle := tg_le hn
+    have hinv1 := hinv.step hk rfl
+    have hinv2 := hinv1.step hv rfl
+    unfold parseBlockMappingEntryValue
+    rw [tryConsume_value_miss hinv (by simp [hk])]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [hinv.peek, peekNext_tok hinv.tokens, hinv.pos, hk, hv]
+    simp only []
+    rw [tryConsume_hit hinv hk rfl, tryConsume_hit hinv1 hv rfl]
+    simp only []
+    rw [hinv2.peek]
+    split
+    all_goals first
+      | (have hj := node_empty_of hn (by rename_i hnext; simp [hnext, startsNode])
+         have hz' := hz hj
+         subst hj
+         simp only [hz']
+         exact ⟨_, rfl, hinv2⟩)
+      | exact ih _ fuel hinv2 (by simp [fuelReq] at hf ⊢; omega)
+  | entryValue_none hnv hnkv =>
+    intro ps fuel hinv _
+    unfold parseBlockMappingEntryValue
+    rw [tryConsume_value_miss hinv hnv]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [hinv.peek, peekNext_tok hinv.tokens, hinv.pos]
+    split
+    · exact absurd ⟨‹_›, ‹_›⟩ hnkv
+    · exact ⟨_, rfl, hinv⟩
 
 #print axioms sound
 
