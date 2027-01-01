@@ -1,4 +1,4 @@
-import qualification.CursorBridge
+import qualification.BlockBridge
 open L4YAML L4YAML.Scanner L4YAML.Indexed
 open L4YAML.Scanner.Indexed L4YAML.CharPredicates
 open L4YAML.Scanner.Indexed.ScannerStateIx
@@ -717,19 +717,112 @@ def IsHash : ScanError → Prop
   | _ => False
 
 
+
+theorem prevAux (l : List Char) (c : Char) (r : List Char) (p q : String.Pos.Raw)
+    (h : q.byteIdx = p.byteIdx + bytes l + c.utf8Size) :
+    (String.Pos.Raw.utf8PrevAux (l ++ c :: r) p q).byteIdx = p.byteIdx + bytes l := by
+  induction l generalizing p with
+  | nil =>
+    have z : bytes [] = 0 := rfl
+    have le : q ≤ p + c := by
+      change q.byteIdx ≤ (p + c).byteIdx
+      rw [String.Pos.Raw.byteIdx_add_char]
+      omega
+    simp [String.Pos.Raw.utf8PrevAux,le,z]
+  | cons a l ih =>
+    rw [consB] at h
+    have lt : ¬ q ≤ p + a := by
+      change ¬ q.byteIdx ≤ (p + a).byteIdx
+      rw [String.Pos.Raw.byteIdx_add_char]
+      have := c.utf8Size_pos
+      omega
+    have hh : q.byteIdx = (p + a).byteIdx + bytes l + c.utf8Size := by
+      rw [String.Pos.Raw.byteIdx_add_char]; omega
+    simp only [List.cons_append,String.Pos.Raw.utf8PrevAux,lt,↓reduceIte,ih _ hh,consB,
+      String.Pos.Raw.byteIdx_add_char]
+    omega
+
+theorem prevWhite (hx : Legal x) (hw : peekIsWhiteSpace x = true) :
+    commentStartOkIx x.advance = true := by
+  have lt : x.pos.offset < i.utf8ByteSize := by
+    apply Classical.byContradiction
+    intro n
+    simp [peekIsWhiteSpace,IxCursor.peek?,n] at hw
+  have hb := (legal_step hx).1 lt
+  obtain ⟨l,r,eq,off⟩ := hx
+  have size : i.utf8ByteSize = bytes l + bytes r := by
+    have h := congrArg bytes eq
+    simpa [bytes,String.ofList_append] using h
+  cases r with
+  | nil => have z : bytes [] = 0 := rfl; omega
+  | cons c r =>
+    have read : String.Pos.Raw.get i ⟨x.pos.offset⟩ = c := by
+      unfold String.Pos.Raw.get
+      rw [eq]
+      exact getAux l c r _ _ (by simpa using off)
+    have step : x.advance.pos.offset = x.pos.offset + c.utf8Size := by
+      simp only [IxCursor.advance,lt,↓reduceDIte,IxCursor.nextOffsetClamped,Nat.min_eq_left hb]
+      unfold String.Pos.Raw.next
+      simp only [String.Pos.Raw.byteIdx_add_char,read]
+    have prev : String.Pos.Raw.prev i ⟨x.advance.pos.offset⟩ = ⟨x.pos.offset⟩ := by
+      change String.Pos.Raw.utf8PrevAux i.toList 0 ⟨x.advance.pos.offset⟩ = _
+      rw [eq]
+      have a := prevAux l c r 0 ⟨x.advance.pos.offset⟩ (by simpa [off] using step)
+      cases e : String.Pos.Raw.utf8PrevAux (l ++ c :: r) 0 ⟨x.advance.pos.offset⟩
+      rw [e] at a
+      simp at a
+      simp [off,a]
+    have w : isWhiteSpaceBool c = true := by
+      simpa [peekIsWhiteSpace,IxCursor.peek?,lt,read] using hw
+    have nz : x.advance.pos.offset ≠ 0 := by have := c.utf8Size_pos; omega
+    unfold commentStartOkIx prevCharIsWhiteOrBomIx
+    generalize e : x.advance.pos.offset = n at *
+    cases n
+    · contradiction
+    · simp [prev,read,w]
+
+theorem whiteOrigin (hx : Legal x) (n : Nat)
+    (bad : commentStartOkIx (L4YAML.Scanner.Indexed.skipWhitespaceLoop x n) = false) :
+    L4YAML.Scanner.Indexed.skipWhitespaceLoop x n = x := by
+  induction n generalizing x with
+  | zero => rfl
+  | succ n ih =>
+    rw [L4YAML.Scanner.Indexed.skipWhitespaceLoop] at bad ⊢
+    split
+    next h =>
+      rw [ite_eq_left h] at bad
+      rw [ih (legal_step hx).2 bad,prevWhite hx h] at bad
+      contradiction
+    · rfl
+#print axioms whiteOrigin
+
+theorem breakZero (x : IxCursor i) (h : peekIsLineBreak x = true) :
+    (consumeLineBreak x).pos.col = 0 := by
+  have a := (breakInfo x h).1
+  have lt : x.pos.offset < i.utf8ByteSize := by
+    apply Classical.byContradiction
+    intro q
+    simp [IxCursor.peek?,q] at a
+  have z : x.advance.pos.col = 0 := by
+    rcases a with e|e <;> simp [IxCursor.peek?,lt] at e <;> simp [IxCursor.advance,lt,e]
+  rcases a with e|e
+  · simp [consumeLineBreak,e,isLineFeedBool,z]
+  · cases p : x.peekAt? 1 <;> simp [consumeLineBreak,p,e,isLineFeedBool,isCarriageReturnBool,z]
+    all_goals split <;> first | rfl | exact z
+
 structure HashSeen (y : ScannerStateIx i) (a : Except ScanError ScannerState)
     (d : ScanError) : Prop where
+  initial : y.cursor.peek? = some '#' ∧ commentStartOkIx y.cursor = false
   seen : ∃ (u : ScannerState) (x : IxCursor i), a = .ok u ∧ Frame u (doneY y x) ∧
     y.cursor.pos.line ≤ x.pos.line ∧ x.peek? = some '#' ∧
     commentStartOkIx x = false ∧ d = .unexpectedChar '#' x.pos.line x.pos.col
 
 theorem HashSeen.carryBack {a : Except ScanError ScannerState} {d : ScanError}
-    (lt : y.cursor.pos.line < x.pos.line) (h : HashSeen (nextY y x) a d) :
+    (zero : x.pos.col = 0) (h : HashSeen (nextY y x) a d) :
     HashSeen y a d := by
-  obtain ⟨u,z,l,r,le,p,q,e⟩ := h.seen
-  change x.pos.line ≤ z.pos.line at le
-  rw [carry y x z lt le] at r
-  exact ⟨⟨u,z,l,r,by omega,p,q,e⟩⟩
+  have no := h.initial.2
+  change commentStartOkIx x = false at no
+  simp [commentStartOkIx,zero] at no
 
 theorem unchangedHash (h : AtCursor s y x) (e : x.peek? = some '#')
     (q : commentStartOkIx x = false) : skipToContentComment s = s := by
@@ -753,9 +846,9 @@ def Verdict (y : ScannerStateIx i) (a : Except ScanError ScannerState)
 
 theorem Verdict.lift {a : Except ScanError ScannerState} {e : Option ScanError}
     {z : IxCursor i} (lt : y.cursor.pos.line < x.pos.line)
-    (h : Verdict (nextY y x) a e z) : Verdict y a e z := by
+    (zero : x.pos.col = 0) (h : Verdict (nextY y x) a e z) : Verdict y a e z := by
   cases e with
-  | some d => exact Or.imp_left (HashSeen.carryBack lt) h
+  | some d => exact Or.imp_left (HashSeen.carryBack zero) h
   | none =>
     obtain ⟨u,l,r,le⟩ := h
     change x.pos.line ≤ z.pos.line at le
@@ -799,7 +892,14 @@ theorem Frame.rows (h : Frame s y) (n m : Nat)
             unfold doneY
             simp only [ll,bne_self_eq_false,Bool.false_eq_true,↓reduceIte]
             exact ws
-          refine ⟨⟨u,blank y.cursor,?_,p,Nat.le_of_eq ll.symm,e,q,rfl⟩⟩
+          have origin : blank y.cursor = y.cursor :=
+            whiteOrigin h.nest.live.ready.1.pair.legal _ q
+          have initial : y.cursor.peek? = some '#' ∧ commentStartOkIx y.cursor = false := by
+            change (blank y.cursor).peek? = some '#' at e
+            change commentStartOkIx (blank y.cursor) = false at q
+            rw [origin] at e q
+            exact ⟨e,q⟩
+          refine ⟨initial,⟨u,blank y.cursor,?_,p,Nat.le_of_eq ll.symm,e,q,rfl⟩⟩
           simp only [unchangedHash ws e q,(observations ws.pos).2.1,e]
           rfl
         have st := AtCursor.tipState (x := y.cursor) ws bad
@@ -832,7 +932,7 @@ theorem Frame.rows (h : Frame s y) (n m : Nat)
             have bound := (consumeLineBreak (tip y.cursor)).posBound
             have recCase := ih ns m (by change i.utf8ByteSize - (consumeLineBreak (tip y.cursor)).pos.offset < n; omega)
               (by change i.utf8ByteSize - (consumeLineBreak (tip y.cursor)).pos.offset < m; omega)
-            have lift := Verdict.lift (y := y) (x := consumeLineBreak (tip y.cursor)) (by omega) recCase
+            have lift := Verdict.lift (y := y) (x := consumeLineBreak (tip y.cursor)) (by omega) (breakZero _ (same.trans q)) recCase
             unfold nextS at lift
             simp only [q,↓reduceIte]
             split at lift <;> rename_i cnd <;> simp only [cnd,↓reduceIte] <;> exact lift
@@ -1535,6 +1635,146 @@ theorem hashClose (h : Loose s y)
     · simp [scanNextToken_checkBareDocument,r.flow,a]
 #print axioms hashClose
 
+theorem spacesColumns (x : IxCursor i) (n : Nat) :
+    x.pos.col ≤ (L4YAML.Scanner.Indexed.skipSpacesLoop x n).1.pos.col := by
+  induction n generalizing x with
+  | zero => exact Nat.le_refl _
+  | succ n ih =>
+    rw [L4YAML.Scanner.Indexed.skipSpacesLoop]
+    split
+    next p =>
+      have lt : x.pos.offset < i.utf8ByteSize := by
+        apply Classical.byContradiction
+        intro a
+        simp [peekIsIndentChar,IxCursor.peek?,a] at p
+      have e : String.Pos.Raw.get i ⟨x.pos.offset⟩ = ' ' := by
+        simpa [peekIsIndentChar,IxCursor.peek?,lt,isIndentCharBool,isSpaceBool] using p
+      apply Nat.le_trans _ (ih x.advance)
+      simp [IxCursor.advance,lt,e]
+    · exact Nat.le_refl _
+
+theorem withRoom (h : Nested s y) (fl : y.inFlow = true)
+    (room : y.currentIndent < (y.cursor.pos.col : Int)) : Loose s y := by
+  have a : y.cursor.pos.col ≤ (L4YAML.Scanner.Indexed.skipSpaces y.cursor).1.pos.col :=
+    spacesColumns _ _
+  exact ⟨h,.inr ⟨fl,flagIrrelevant y fl (by omega) _ _⟩⟩
+
+def FlowSpace (y : ScannerStateIx i) (c : Char) :=
+  c = '[' ∨ c = '{' ∨ c = ',' → y.currentIndent < (y.cursor.advance.pos.col : Int)
+
+theorem indexedRoom {v : ScannerStateIx i} {c : Char}
+    (space : FlowSpace y c) (a : c ≠ ']') (b : c ≠ '}')
+    (r : scanNextTokenIx_dispatchFlowIndicators y c = .ok (some v)) :
+    v.inFlow = true ∧ v.currentIndent < (v.cursor.pos.col : Int) := by
+  unfold scanNextTokenIx_dispatchFlowIndicators at r
+  cases e : scanNextTokenIx_checkFlowAdjacency y c with
+  | error => simp [e,bind,Except.bind] at r
+  | ok u =>
+    cases u
+    simp [e,a,b,bind,Except.bind,pure,Except.pure] at r
+    split at r
+    next p =>
+      cases r
+      exact ⟨by change decide (y.flowLevel + 1 > 0) = true; simp,space (.inl p)⟩
+    split at r
+    next p =>
+      cases r
+      exact ⟨by change decide (y.flowLevel + 1 > 0) = true; simp,space (.inr (.inl p))⟩
+    split at r
+    next p =>
+      split at r
+      · contradiction
+      next pos =>
+        have fl : y.inFlow = true := by simp [ScannerStateIx.inFlow]; omega
+        have room := space (.inr (.inr p))
+        cases ent : scanFlowEntryIx y with
+        | error err => rw [ent] at r; cases r
+        | ok w =>
+          rw [ent] at r
+          change (Except.ok (some w) : Except ScanError _) = Except.ok (some v) at r
+          have eq : w = v := by simpa using r
+          subst v
+          unfold scanFlowEntryIx at ent
+          cases t : lastRealTokenValIx? y.tokens <;> rw [t] at ent
+          all_goals dsimp only at ent
+          all_goals repeat' split at ent
+          all_goals cases ent
+          all_goals exact ⟨fl,room⟩
+    · cases r
+
+theorem leftSequenceReset {t : ScannerState}
+    (l : scanNextToken_dispatchFlowIndicators s ']' = .ok (some t)) :
+    t.needIndentCheck = false := by
+  unfold scanNextToken_dispatchFlowIndicators at l
+  cases e : scanNextToken_checkFlowAdjacency s ']' <;>
+    cases f : validateFlowClose (scanFlowSequenceEnd s) <;>
+    simp [e,f,bind,Except.bind,pure,Except.pure] at l
+  all_goals repeat' split at l
+  all_goals first | contradiction | (cases l; rfl)
+
+theorem leftMappingReset {t : ScannerState}
+    (l : scanNextToken_dispatchFlowIndicators s '}' = .ok (some t)) :
+    t.needIndentCheck = false := by
+  unfold scanNextToken_dispatchFlowIndicators at l
+  cases e : scanNextToken_checkFlowAdjacency s '}' <;>
+    cases f : validateFlowClose (scanFlowMappingEnd s) <;>
+    simp [e,f,bind,Except.bind,pure,Except.pure] at l
+  all_goals repeat' split at l
+  all_goals first | contradiction | (cases l; rfl)
+
+theorem rightSequenceReset {v : ScannerStateIx i}
+    (l : scanNextTokenIx_dispatchFlowIndicators y ']' = .ok (some v)) :
+    v.needIndentCheck = false := by
+  unfold scanNextTokenIx_dispatchFlowIndicators at l
+  cases e : scanNextTokenIx_checkFlowAdjacency y ']' <;>
+    cases f : validateTrailingContentIx (scanFlowSequenceEndIx y) <;>
+    simp [e,f,bind,Except.bind,pure,Except.pure] at l
+  all_goals repeat' split at l
+  all_goals first | contradiction | (cases l; rfl)
+
+theorem rightMappingReset {v : ScannerStateIx i}
+    (l : scanNextTokenIx_dispatchFlowIndicators y '}' = .ok (some v)) :
+    v.needIndentCheck = false := by
+  unfold scanNextTokenIx_dispatchFlowIndicators at l
+  cases e : scanNextTokenIx_checkFlowAdjacency y '}' <;>
+    cases f : validateTrailingContentIx (scanFlowMappingEndIx y) <;>
+    simp [e,f,bind,Except.bind,pure,Except.pure] at l
+  all_goals repeat' split at l
+  all_goals first | contradiction | (cases l; rfl)
+
+theorem flowFollows {t : ScannerState} {v : ScannerStateIx i} {c : Char}
+    (space : FlowSpace y c)
+    (l : scanNextToken_dispatchFlowIndicators s c = .ok (some t))
+    (r : scanNextTokenIx_dispatchFlowIndicators y c = .ok (some v))
+    (post : Nested t v) : Loose t v := by
+  by_cases a : c = ']'
+  · subst c
+    exact ⟨post,.inl ((leftSequenceReset l).trans (rightSequenceReset r).symm)⟩
+  by_cases b : c = '}'
+  · subst c
+    exact ⟨post,.inl ((leftMappingReset l).trans (rightMappingReset r).symm)⟩
+  obtain ⟨fl,room⟩ := indexedRoom space a b r
+  exact withRoom post fl room
+#print axioms flowFollows
+
+theorem Nested.blocks (h : Nested s y) (c : Char)
+    (reads : c = '-' ∨ c = '?' → BlockReads s y)
+    (value : c = ':' → isValueCandidate s = true →
+      Outcome Boundary (scanValue s) (scanValueIx y)) : BlockOps s y c := by
+  refine ⟨?_,?_,value⟩
+  · intro a b
+    exact h.blockEntry (reads (.inl a)) (by simpa using (Bool.and_eq_true_iff.mp b).1)
+  · intro a _
+    cases f : s.inFlow with
+    | false => exact h.blockKey (reads (.inr a)) f
+    | true =>
+      have k := h.flowKey f
+      cases l : scanKey s <;> cases r : scanKeyIx y <;>
+        simp only [l,r,Outcome] at k
+      case error.error => exact k
+      case ok.ok => exact k.live.ready.1
+#print axioms Nested.blocks
+
 inductive Answers (i : String) (n : Nat) : Except ScanError (Option ScannerState) →
     Except ScanError (Option (ScannerStateIx i)) → Prop where
   | fail (e : ScanError) : Answers i n (.error e) (.error e)
@@ -1556,10 +1796,10 @@ def OnEmit (n : Nat) (l : Except ScanError (Option ScannerState))
   ∀ t v, l = .ok (some t) → r = .ok (some v) → Boundary t v → LiveOrDone n t v
 
 def Lexeme (n : Nat) (s : ScannerState) (y : ScannerStateIx i) (c : Char) :=
-  (∀ t v, scanNextToken_dispatchFlowIndicators s c = .ok (some t) →
-    scanNextTokenIx_dispatchFlowIndicators y c = .ok (some v) → Nested t v → LiveOrDone n t v) ∧
+  FlowSpace y c ∧
   (scanNextToken_dispatchFlowIndicators s c = .ok none →
-    BlockOps s y c ∧
+    (c = '-' ∨ c = '?' → BlockReads s y) ∧
+    (c = ':' → isValueCandidate s = true → Outcome Boundary (scanValue s) (scanValueIx y)) ∧
     OnEmit n (scanNextToken_dispatchBlockIndicators s c) (scanNextTokenIx_dispatchBlockIndicators y c) ∧
     (scanNextToken_dispatchBlockIndicators s c = .ok none →
       scanNextToken_checkAdjacentValue s c = .ok () →
@@ -1624,10 +1864,10 @@ theorem dispatchToken {n : Nat} (hb : Boundary s y)
           case error.error => cases h4; exact .fail _
           case ok.ok a b =>
             cases a <;> cases b <;> simp only [Opt] at h4
-            case some.some => exact .emit (flow _ _ ll rr h4)
+            case some.some => exact .emit (.inl (flowFollows flow ll rr h4))
             case none.none =>
-              obtain ⟨block,blk,h7⟩ := h5 ll
-              have h6 := blockCases hw.1 c (fun _ => full.live.key) block
+              obtain ⟨reads,value,blk,h7⟩ := h5 ll
+              have h6 := blockCases hw.1 c (fun _ => full.live.key) (full.blocks c reads value)
               cases la : scanNextToken_dispatchBlockIndicators w c <;>
                 cases ra : scanNextTokenIx_dispatchBlockIndicators z c <;>
                 simp only [la,ra,Outcome] at h6
@@ -1644,19 +1884,134 @@ theorem dispatchToken {n : Nat} (hb : Boundary s y)
                     exact h7 la lc
 #print axioms dispatchToken
 
-def SafeHash (s : ScannerState) :=
-  ∀ u, L4YAML.Scanner.skipToContent s = .ok u → u.peek? = some '#' →
-    beforeHash u = false → HashContext u
+def Guarded (s : ScannerState) :=
+  s.peek? = some '#' → beforeHash s = false → HashContext s
 
+theorem unmoved (p : s.peek? = some '#') (q : beforeHash s = false) :
+    L4YAML.Scanner.skipToContent s = .ok s := by
+  have sp : L4YAML.Scanner.skipSpaces s = s := by
+    unfold L4YAML.Scanner.skipSpaces
+    cases s.inputEnd - s.offset <;> simp [L4YAML.Scanner.skipSpacesLoop,p]
+  have wh : L4YAML.Scanner.skipWhitespace s = s := by
+    unfold L4YAML.Scanner.skipWhitespace
+    cases s.inputEnd - s.offset <;>
+      simp [L4YAML.Scanner.skipWhitespaceLoop,p,isWhiteSpaceBool,isSpaceBool,isTabBool]
+  have ws : skipToContentWs s = .ok s := by
+    unfold skipToContentWs
+    simp only [sp,wh,p]
+    split <;> first | rfl | (split <;> rfl)
+  have no : skipToContentComment s = s := by
+    unfold skipToContentComment
+    rw [p]
+    change (if beforeHash s then _ else _) = _
+    rw [q]
+    rfl
+  unfold L4YAML.Scanner.skipToContent
+  rw [L4YAML.Scanner.skipToContentLoop,ws]
+  simp only [no,p]
+  rfl
+#print axioms unmoved
+
+theorem hashGuard (h : Loose s y) (safe : Guarded s)
+    (bad : HashReported s (withFlag y s.needIndentCheck)) : EarlyError s y := by
+  apply hashClose h _ bad
+  intro u l _ _
+  obtain ⟨e,_,seen⟩ := bad
+  have b := h.1.live.ready.1.pair.pos
+  have p := (observations b).2.1.trans seen.initial.1
+  have q := (beforeHash_eq b).trans seen.initial.2
+  rw [unmoved p q] at l
+  cases l
+  exact safe p q
+#print axioms hashGuard
+
+theorem guardedStart (i : String) : Guarded (initL i) := by
+  intro _ q
+  have zero : (initL i).col = 0 := by
+    unfold initL
+    dsimp only
+    split <;> rfl
+  simp [beforeHash,zero] at q
+
+theorem guardedBlock (d : s.directivesPresent = false) (f : s.inFlow = false)
+    (n : s.needIndentCheck = false) (k : s.simpleKeyAllowed = false) : Guarded s := by
+  intro _ _
+  exact ⟨d,by simp [f,n,k]⟩
+
+theorem guardedFlow (d : s.directivesPresent = false) (f : s.inFlow = true)
+    (room : s.currentIndent < (s.col : Int))
+    (key : s.simpleKeyAllowed = false ∨ s.explicitKeyLine.isSome = true ∨
+      lastRealTokenVal? (saveSimpleKey s).tokens = lastRealTokenVal? s.tokens) :
+    Guarded s := by
+  intro _ _
+  refine ⟨d,?_⟩
+  simp only [f,↓reduceIte]
+  refine ⟨room,?_⟩
+  rcases key with k|k|k
+  · simp [saveSimpleKey,k]
+  · simp [saveSimpleKey,f,k]
+  · exact k
+
+theorem reserveReal (ts : Array (Positioned YamlToken)) (t ph : Positioned YamlToken)
+    (real : (t.val == YamlToken.placeholder) = false) (p : ph.val = .placeholder) :
+    lastRealTokenVal? (((ts.push t).push ph).push ph) = lastRealTokenVal? (ts.push t) := by
+  unfold lastRealTokenVal?
+  simp only [Array.size_push,Nat.add_sub_cancel]
+  have one : (ts.push t)[ts.size]! = t := by
+    rw [getElem!_pos _ _ (by simp <;> omega),Array.getElem_push_eq]
+  have two : ((ts.push t).push ph)[ts.size + 1]! = ph := by
+    rw [getElem!_pos _ _ (by simp <;> omega)]
+    simp [Array.getElem_push]
+  have three : (((ts.push t).push ph).push ph)[ts.size + 1 + 1]! = ph := by
+    rw [getElem!_pos _ _ (by simp <;> omega)]
+    simp [Array.getElem_push]
+  have mid : (((ts.push t).push ph).push ph)[ts.size + 1]! = ph := by
+    rw [getElem!_pos _ _ (by simp <;> omega),Array.getElem_push_lt (by simp <;> omega)]
+    rw [getElem!_pos _ _ (by simp <;> omega)] at two
+    exact two
+  have first : (((ts.push t).push ph).push ph)[ts.size]! = t := by
+    rw [getElem!_pos _ _ (by simp <;> omega),Array.getElem_push_lt (by simp <;> omega),
+      Array.getElem_push_lt (by simp <;> omega),Array.getElem_push_eq]
+  simp only [one,three,mid,real,p]
+  simp
+  rw [first]
+#print axioms reserveReal
+
+theorem guardedAfterReal (d : s.directivesPresent = false) (f : s.inFlow = true)
+    (room : s.currentIndent < (s.col : Int))
+    (ts : Array (Positioned YamlToken)) (t : Positioned YamlToken)
+    (real : (t.val == YamlToken.placeholder) = false)
+    (out : s.tokens = ts.push t) : Guarded s := by
+  apply guardedFlow d f room
+  right; right
+  unfold saveSimpleKey
+  split
+  · rfl
+  split
+  · dsimp only
+    rw [out]
+    exact reserveReal ts t _ real rfl
+  · rfl
+#print axioms guardedAfterReal
+
+theorem guardedReach
+    (step : ∀ n t (z : ScannerStateIx i) u v, AtFuel i (n+1) t z →
+      scanNextToken t = .ok (some u) → scanNextTokenIx z = .ok (some v) →
+      u.peek? = some '#' → beforeHash u = false → HashContext u)
+    {n : Nat} (h : AtFuel i n s y) : Guarded s := by
+  cases h with
+  | start => exact guardedStart i
+  | next a l r => exact step _ _ _ _ _ a l r
+#print axioms guardedReach
 theorem from_tokens (i : String)
-    (safe : ∀ n t (z : ScannerStateIx i), AtFuel i (n+1) t z → Loose t z → SafeHash t)
+    (safe : ∀ n t (z : ScannerStateIx i), AtFuel i (n+1) t z → Loose t z → Guarded t)
     (lex : ∀ n t (z : ScannerStateIx i), AtFuel i (n+1) t z → Loose t z →
       ∀ u v c, scanNextToken_preprocess t = .ok (some (u,c)) →
       scanNextTokenIx_preprocess z = .ok (some (v,c)) → Nested u v →
       scanNextToken_checkDanglingNode t u = .ok () →
       scanNextToken_checkFlowValueIndent t u = .ok () → TokenProof n u v c) :
     scan i = project (scanIx i) ∧ scanFiltered i = project (scanFilteredIx i) :=
-  from_landed i (fun n t z a b => hashClose b (safe n t z a b))
+  from_landed i (fun n t z a b => hashGuard b (safe n t z a b))
     fun n t z a b u v c l r h d f => dispatchToken b.1.live.ready.1 u v c l r h d f
       (lex n t z a b u v c l r h d f)
 #print axioms from_tokens

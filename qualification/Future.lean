@@ -216,29 +216,70 @@ theorem Nested.structuralPair (hn : Nested s y) (c : Char)
           simp only [l,r,Outcome] at d <;> exact d
       · exact True.intro
 
+theorem prePeek {v : ScannerStateIx i} {c : Char}
+    (r : scanNextTokenIx_preprocess y = .ok (some (v,c))) : v.cursor.peek? = some c := by
+  unfold scanNextTokenIx_preprocess at r
+  split at r
+  · contradiction
+  · try dsimp only at r
+    split at r
+    · contradiction
+    · try dsimp only at r
+      split at r
+      · contradiction
+      · try dsimp only at r
+        split at r
+        · contradiction
+        next p =>
+          cases r
+          exact p
+
+theorem spaceAfterChecks {c : Char} (q : scanNextTokenIx_dispatchStructural y c = .ok none)
+    (p : y.cursor.peek? = some c)
+    (outside : c = '[' ∨ c = '{' ∨ c = ',' → y.inFlow = false →
+      y.currentIndent ≤ (y.cursor.pos.col : Int)) : FlowSpace (markR y) c := by
+  intro char
+  have le : y.currentIndent ≤ (y.cursor.pos.col : Int) := by
+    cases f : y.inFlow with
+    | false => exact outside char f
+    | true =>
+      unfold scanNextTokenIx_dispatchStructural at q
+      split at q
+      · contradiction
+      next no => simp [f] at no; omega
+  have inc : y.cursor.advance.pos.col = y.cursor.pos.col + 1 := by
+    unfold IxCursor.peek? at p
+    split at p
+    next lt =>
+      have e := Option.some.inj p
+      rcases char with rfl | rfl | rfl <;> simp [IxCursor.advance,lt,e]
+    · contradiction
+  have lt : y.currentIndent < (y.cursor.advance.pos.col : Int) := by omega
+  unfold markR
+  split <;> exact lt
+
+theorem Future.refusal (h : Nested s y) (c : Char)
+    (l : scanNextToken_dispatchFlowIndicators s c = .ok none) :
+    scanNextTokenIx_dispatchFlowIndicators y c = .ok none := by
+  have obs := Future.erased h [.flow c]
+  change Future.readout (i := i) (Future.step (.old s) (.flow c)) =
+    Future.readout (Future.step (.new y) (.flow c)) at obs
+  simp only [Future.step,l,Future.readout] at obs
+  cases z : scanNextTokenIx_dispatchFlowIndicators y c with
+  | error => rw [z] at obs; contradiction
+  | ok w =>
+    cases w with
+    | none => rfl
+    | some t => rw [z] at obs; injection obs with eq; contradiction
+
 def AfterFlow (n : Nat) (s : ScannerState) (y : ScannerStateIx i) (c : Char) :=
-    ((c = '-' ∨ c = '?') → s.inFlow = false → BlockReads s y) ∧
+    ((c = '-' ∨ c = '?') → BlockReads s y) ∧
     (c = ':' → isValueCandidate s = true → Outcome Boundary (scanValue s) (scanValueIx y)) ∧
     OnEmit n (scanNextToken_dispatchBlockIndicators s c) (scanNextTokenIx_dispatchBlockIndicators y c) ∧
     (scanNextToken_dispatchBlockIndicators s c = .ok none →
       scanNextToken_checkAdjacentValue s c = .ok () →
       Answers i n (do let t ← scanNextToken_dispatchContent s c; return some t)
         (do let v ← scanNextTokenIx_dispatchContent y c; return some v))
-
-theorem AfterFlow.ops {n : Nat} {c : Char} (h : AfterFlow n s y c) (pair : Nested s y) :
-    BlockOps s y c := by
-  refine ⟨fun hc cand => ?_,fun hc _ => ?_,h.2.1⟩
-  · have f : s.inFlow = false := by
-      cases a : s.inFlow <;> simp [a] at cand ⊢
-    exact pair.blockEntry (h.1 (.inl hc) f) f
-  · cases a : s.inFlow with
-    | false => exact pair.blockKey (h.1 (.inr hc) a) a
-    | true =>
-      have k := pair.flowKey a
-      cases l : scanKey s <;> cases r : scanKeyIx y <;>
-        simp only [l,r,Outcome] at k ⊢ <;> try contradiction
-      case error.error => exact k
-      case ok.ok => exact k.live.ready.1
 
 def OpenCases (n : Nat) (s : ScannerState) (y : ScannerStateIx i) : Prop :=
   ∀ (u : ScannerState) (v : ScannerStateIx i) (c : Char),
@@ -254,125 +295,39 @@ def OpenCases (n : Nat) (s : ScannerState) (y : ScannerStateIx i) : Prop :=
     (scanNextToken_dispatchStructural u c = .ok none →
     scanNextToken_checkNoPendingDirectives u = .ok () →
     scanNextToken_checkBareDocument u = .ok () →
-    (∀ t z, scanNextToken_dispatchFlowIndicators (markL u) c = .ok (some t) →
-      scanNextTokenIx_dispatchFlowIndicators (markR v) c = .ok (some z) → ReadFlag t z) ∧
+    (c = '[' ∨ c = '{' ∨ c = ',' → v.inFlow = false →
+      v.currentIndent ≤ (v.cursor.pos.col : Int)) ∧
     (scanNextToken_dispatchFlowIndicators (markL u) c = .ok none →
       scanNextTokenIx_dispatchFlowIndicators (markR v) c = .ok none → AfterFlow n (markL u) (markR v) c))
 
-set_option maxHeartbeats 1200000 in
-theorem narrow (n : Nat) (h : Loose s y) (remaining : OpenCases n s y) :
-    Landed n s y := by
-  intro u v c l r pair d f
-  obtain ⟨directive,docFlag,plain⟩ := remaining u v c l r pair d f
+theorem from_openCases (input : String)
+    (hash : ∀ n t (z : ScannerStateIx input), AtFuel input (n+1) t z → Loose t z →
+      Guarded t)
+    (rest : ∀ n t (z : ScannerStateIx input), AtFuel input (n+1) t z → Loose t z →
+      OpenCases n t z) :
+    scan input = project (scanIx input) ∧
+    scanFiltered input = project (scanFilteredIx input) := by
+  apply from_tokens input hash
+  intro n t z reach loose u v c l r pair d f
+  obtain ⟨directive,docFlag,plain⟩ := rest n t z reach loose u v c l r pair d f
   have structural := pair.structuralPair c directive
-  obtain ⟨hd,hf⟩ := landing h.1.live.ready.1 u v pair.live.ready.2
-  by_cases q : scanNextToken_dispatchStructural u c = .ok none
-  · have b := pair.live.ready.1
+  refine ⟨?_,?_,?_⟩
+  · intro a b no
+    have k := directive a b no
+    cases x : scanDirective u <;> cases y : scanDirectiveIx v <;>
+      simp only [x,y,Outcome] at k <;> try contradiction
+    case error.error => exact k
+    case ok.ok => exact k.live.ready.1
+  · intro m j a b _
+    simp only [a,b,Outcome,Opt] at structural
+    exact .inl ⟨structural,docFlag m j a b⟩
+  · intro q p g
     have qr : scanNextTokenIx_dispatchStructural v c = .ok none := by
       cases rx : scanNextTokenIx_dispatchStructural v c with
       | error => simp [q,rx,Outcome] at structural
       | ok w => cases w <;> first | rfl | simp [q,rx,Outcome,Opt] at structural
-    obtain ⟨hn,hb,_⟩ := guards b pair.live.ready.2 c
-    cases p : scanNextToken_checkNoPendingDirectives u with
-    | error e =>
-      left
-      refine ⟨e,?_,?_⟩
-      · simp only [scanNextToken,l,d,f,q,p,bind,Except.bind]
-      · simp only [scanNextTokenIx,r,← hd,← hf,d,f,qr,← hn,p,bind,Except.bind]
-    | ok a =>
-      cases a
-      cases g : scanNextToken_checkBareDocument u with
-      | error e =>
-        left
-        refine ⟨e,?_,?_⟩
-        · simp only [scanNextToken,l,d,f,q,p,g,bind,Except.bind]
-        · simp only [scanNextTokenIx,r,← hd,← hf,d,f,qr,← hn,p,← hb,g,bind,Except.bind]
-      | ok a =>
-        cases a
-        obtain ⟨flag,other⟩ := plain q p g
-        have obs := Future.erased pair.marked [.flow c]
-        change Future.readout (i := i) (Future.step (.old (markL u)) (.flow c)) =
-          Future.readout (Future.step (.new (markR v)) (.flow c)) at obs
-        simp only [Future.step] at obs
-        cases a : scanNextToken_dispatchFlowIndicators (markL u) c <;>
-          cases z : scanNextTokenIx_dispatchFlowIndicators (markR v) c <;>
-          simp only [a,z,Future.readout] at obs
-        case error.ok e x => cases x <;> contradiction
-        case ok.error x e => cases x <;> contradiction
-        case error.error e j =>
-          injection obs with eq
-          subst j
-          unfold markL at a
-          unfold markR at z
-          left
-          refine ⟨e,?_,?_⟩
-          · simp only [scanNextToken,l,d,f,q,p,g,a,bind,Except.bind]
-          · simp only [scanNextTokenIx,r,← hd,← hf,d,f,qr,← hn,p,← hb,g,z,bind,Except.bind]
-        case ok.ok x w =>
-          cases x <;> cases w
-          case none.some => injection obs with eq; contradiction
-          case some.none => injection obs with eq; contradiction
-          case none.none =>
-            have more := other a z
-            have full := pair.marked
-            have block := AfterFlow.ops more full
-            obtain ⟨_,_,blk,h7⟩ := more
-            apply Answers.step
-            unfold scanNextToken scanNextTokenIx
-            simp only [l,r,bind,Except.bind,pure,Except.pure,← hd,← hf,d,f,q,qr,← hn,p,← hb,g]
-            generalize hu : markL u = m at full block blk h7 a
-            generalize hv : markR v = j at full block blk h7 z
-            unfold markL at hu
-            unfold markR at hv
-            rw [hu,hv,a,z]
-            have h6 := blockCases full.live.ready.1 c (fun _ => full.live.key) block
-            cases la : scanNextToken_dispatchBlockIndicators m c <;>
-              cases ra : scanNextTokenIx_dispatchBlockIndicators j c <;>
-              simp only [la,ra,Outcome] at h6
-            case error.error => cases h6; exact .fail _
-            case ok.ok a b =>
-              cases a <;> cases b <;> simp only [Opt] at h6
-              case some.some => exact .emit (blk _ _ la ra h6)
-              case none.none =>
-                rw [← (guards full.live.ready.1 full.live.ready.2 c).2.2]
-                cases lc : scanNextToken_checkAdjacentValue m c with
-                | error => exact .fail _
-                | ok a =>
-                  cases a
-                  exact h7 la lc
-          case some.some t k =>
-            have flow := pair.marked.flowDispatch c
-            simp only [a,z,Outcome,Opt] at flow
-            have read := flag t k a z
-            unfold markL at a
-            unfold markR at z
-            refine .inr (.inr (.inr ⟨t,k,?_,?_,.inl ⟨flow,read⟩⟩))
-            · simp only [scanNextToken,l,d,f,q,p,g,a,bind,Except.bind,pure,Except.pure]
-            · simp only [scanNextTokenIx,r,← hd,← hf,d,f,qr,← hn,p,← hb,g,z,bind,Except.bind,pure,Except.pure]
-  · cases a : scanNextToken_dispatchStructural u c <;>
-      cases z : scanNextTokenIx_dispatchStructural v c <;>
-      simp only [a,z,Outcome] at structural <;> try contradiction
-    case error.error e j =>
-      subst j
-      left
-      refine ⟨e,?_,?_⟩
-      · simp only [scanNextToken,l,d,f,a,bind,Except.bind]
-      · simp only [scanNextTokenIx,r,← hd,← hf,d,f,z,bind,Except.bind]
-    case ok.ok x w =>
-      cases x <;> cases w <;> simp only [Opt] at structural <;> try contradiction
-      case some.some t k =>
-        refine .inr (.inr (.inr ⟨t,k,?_,?_,.inl ⟨structural,docFlag t k a z⟩⟩))
-        · simp only [scanNextToken,l,d,f,a,bind,Except.bind,pure,Except.pure]
-        · simp only [scanNextTokenIx,r,← hd,← hf,d,f,z,bind,Except.bind,pure,Except.pure]
-
-theorem from_openCases (input : String)
-    (hash : ∀ n t (z : ScannerStateIx input), AtFuel input (n+1) t z → Loose t z →
-      SafeHash t)
-    (rest : ∀ n t (z : ScannerStateIx input), AtFuel input (n+1) t z → Loose t z →
-      OpenCases n t z) :
-    scan input = project (scanIx input) ∧
-    scanFiltered input = project (scanFilteredIx input) :=
-  from_landed input (fun n t z hr h => hashClose h (hash n t z hr h))
-    (fun n t z hr h => narrow n h (rest n t z hr h))
+    obtain ⟨outside,other⟩ := plain q p g
+    exact ⟨spaceAfterChecks qr (prePeek r) outside,
+      fun a => other a (Future.refusal pair.marked c a)⟩
 #print axioms from_openCases
 end CursorBridge
