@@ -1,7 +1,7 @@
-name: Document semantics probes
+name: Acyclic collection identity controls
 on:
   push:
-    branches: [research/content-trace-f11d-01]
+    branches: [research/content-collection-73e7510a]
     paths: ['Research/**', '.github/workflows/content-probes.yml']
 permissions:
   contents: read
@@ -12,6 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
           submodules: recursive
       - run: |
           curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -21,185 +22,12 @@ jobs:
           path: .lake/build
           key: content-grammar-f11dacc0-v1
       - run: lake build +L4YAML.Parser.Composition +L4YAML.Proofs.Serialization.TokenEvents +L4YAML.Proofs.Parser.StreamCompleteness +L4YAML.Spec.Grammar +L4YAML.Proofs.Completeness
-      - name: Compare 512 alias layouts with independent position enumeration
+      - name: Freeze parser and repair, compile against the actual imported module
         shell: bash
         run: |
           set -eo pipefail
-          python3 - <<'PY'
-          # Generate independent, position-indexed expectations for the Lean API.
-          # The tuple gives (spelling, declared name, reference, nested reference).
-          import itertools
-          import json
-          from pathlib import Path
-          
-          choices = [
-              ("&a z", "a", None, False), ("&b z", "b", None, False),
-              ("*a", None, "a", False), ("*b", None, "b", False),
-              ("&a [*a]", "a", "a", True), ("&b [*a]", "b", "a", True),
-              ("&a [*b]", "a", "b", True), ("&b [*b]", "b", "b", True),
-          ]
-          rows = []
-          for tail in itertools.product(choices, repeat=3):
-              fields = [("&a x", "a", None, False), ("&b x", "b", None, False), *tail]
-              edges = []
-              for i, (_, _, ref, nested) in enumerate(fields):
-                  if ref is None:
-                      continue
-                  # Compare all eligible declaration positions, never use an environment.
-                  target = max(j for j in range(i + int(nested)) if fields[j][1] == ref)
-                  suffix = ",.item 0" if nested else ""
-                  edges.append(f"([.item {i}{suffix}],some [.item {target}])")
-              yaml = "[" + ", ".join(t[0] for t in fields) + "]"
-              rows.append(f"({json.dumps(yaml)},[{','.join(edges)}])")
-          assert len(set(rows)) == 512
-          out = ["namespace EdgeControls", "open LinkRepair", "set_option maxRecDepth 8192",
-                 "set_option maxHeartbeats 2000000"]
-          for i in range(0, len(rows), 32):
-              out.append(f"def batch{i} : List (String × List Edge) := [" + ",\n".join(rows[i:i+32]) + "]")
-              out.append(f"#guard batch{i}.all (fun r => decide ((LinkRepair.get r.1).map Prod.snd = some [r.2]))")
-          out.append("end EdgeControls")
-          Path("/tmp/edge-controls.lean").write_text("\n".join(out) + "\n")
-          PY
-          cat Research/LinkRepair.lean /tmp/edge-controls.lean > /tmp/EdgeChecks.lean
-          lake env lean -DautoImplicit=false /tmp/EdgeChecks.lean
-          echo '512 graph layouts verified'
-      - if: always()
-        run: |
-          rc=0
-          (
-            set -eo pipefail
-            echo 'import L4YAML.Proofs.Completeness' >/tmp/Addresses.lean
-            echo 'import L4YAML.Parser.Composition' >>/tmp/Addresses.lean
-            echo 'import L4YAML.Proofs.Serialization.TokenEvents' >>/tmp/Addresses.lean
-            sed '/^import /d' Research/Binding.lean Research/LinkRepair.lean Research/Order.lean Research/Bridges/AddressBridge.lean Research/Bridges/GraphContract.lean >>/tmp/Addresses.lean
-            lake env lean -DautoImplicit=false /tmp/Addresses.lean | tee /tmp/addresses.log || exit 1
-            grep -F "GraphContract.rejects_both" /tmp/addresses.log || exit 1
-            grep -F "AddressBridge.reconstruct" /tmp/addresses.log || exit 1
-            ! grep -E 'sorryAx|declaration uses .sorry.' /tmp/addresses.log
-          ) || rc=1
-          for f in Research/*.lean; do
-            echo "$f"
-            lake env lean -DautoImplicit=false "$f" || rc=1
-          done
-          echo 'import L4YAML.Parser.Composition' >/tmp/Census.lean
-          echo 'import L4YAML.Proofs.Serialization.TokenEvents' >>/tmp/Census.lean
-          echo 'import L4YAML.Proofs.Completeness' >>/tmp/Census.lean
-          sed '/^import /d' Research/LinkRepair.lean Research/Order.lean Research/Probes.lean >>/tmp/Census.lean
-          cat >> /tmp/Census.lean <<'EOF'
-          namespace Census
-          open L4YAML L4YAML.TokenParser Probe
-          
-          /-- This independently checks stream assembly, holding the lower layers fixed. -/
-          def Ordered (candidate : String → Result) : Prop :=
-            ∀ x out, candidate x = .ok out →
-              ∃ ts p ds, Scanner.scanFiltered x = .ok ts ∧ Content.start ts = .ok p ∧
-                Content.readings parseDocument p .initial ts.size = some ds ∧
-                out.toList = ds.map YamlDocument.compose
-          
-          theorem original : Ordered parseYaml := Content.public_order
-          
-          theorem separates (candidate : String → Result) (hc : Ordered candidate)
-              (x : String) (a b : Docs) (ha : parseYaml x = .ok a) (hb : candidate x = .ok b) :
-              a.toList = b.toList := by
-            obtain ⟨t,p,d,ht,hp,hd,ea⟩ := original x a ha
-            obtain ⟨u,q,e,hu,hq,he,eb⟩ := hc x b hb
-            have tu := Except.ok.inj (ht.symm.trans hu)
-            subst u
-            have pq := Except.ok.inj (hp.symm.trans hq)
-            subst q
-            have de := Option.some.inj (hd.symm.trans he)
-            subst e
-            exact ea.trans eb.symm
-          
-          theorem rejects_all (f : Docs → Docs) (hf : f ∈ edits) :
-              ¬ Ordered (fun x => changed f (parseYamlRaw x)) := by
-            intro hc
-            have good := fixture.1
-            cases ha : parseYaml sample with
-            | error err => simp [agrees, ha, roots, expected] at good
-            | ok a =>
-              obtain ⟨b,hb⟩ := (success f sample).mpr ⟨a,ha⟩
-              have eq := separates _ hc sample a b ha hb
-              apply fixture.2 f hf
-              unfold agrees roots at good ⊢
-              rw [ha] at good
-              rw [hb]
-              simp only [eq] at good
-              exact good
-          
-          #print axioms original
-          #print axioms separates
-          #print axioms rejects_all
-          def project (p : String → Except ScanError LinkRepair.Result) (x : String) : Result :=
-            match p x with
-            | .ok r => .ok r.1
-            | .error e => .error e
-
-          def modified (f : Docs → Docs) (x : String) : Except ScanError LinkRepair.Result :=
-            match parseYamlRaw x with
-            | .ok d => .ok (LinkRepair.repair (alter f d))
-            | .error e => .error e
-
-          theorem repaired_order : Ordered (project LinkRepair.graphParse) := by
-            have eq : project LinkRepair.graphParse = parseYaml := by
-              funext x
-              unfold project
-              rw [← LinkRepair.projection x]
-              cases LinkRepair.graphParse x <;> rfl
-            rw [eq]
-            exact original
-
-          theorem repaired_rejects_all (f : Docs → Docs) (hf : f ∈ edits) :
-              ¬ Ordered (project (modified f)) := by
-            have eq : project (modified f) = fun x => changed f (parseYamlRaw x) := by
-              funext x
-              cases h : parseYamlRaw x <;> simp [project,modified,changed,LinkRepair.repair,h]
-            rw [eq]
-            exact rejects_all f hf
-          #print axioms repaired_order
-          #print axioms repaired_rejects_all
-          end Census
-          EOF
-          lake env lean -DautoImplicit=false /tmp/Census.lean || rc=1
-          cat > /tmp/Weak.lean <<'EOF'
-          import L4YAML.Spec.Grammar
-          open L4YAML L4YAML.Grammar L4YAML.CharPredicates
-          
-          namespace Mutation
-          lemma block_ok {v : YamlValue} {b : Bool} (h : Grammable v b) : Grammable v false := by
-            induction h with
-            | scalar s b hs =>
-              apply Grammable.scalar
-              intro hp hn
-              obtain ⟨hf,hc,hh,_⟩ := hs hp hn
-              refine ⟨?_,hc,hh,by simp⟩
-              unfold validPlainFirstProp at *
-              cases he : s.content.toList with
-              | nil => trivial
-              | cons c cs =>
-                cases cs with
-                | nil => simpa [he, canStartPlainScalarProp] using hf
-                | cons d more =>
-                  simp only [he,canStartPlainScalarProp] at hf ⊢
-                  split at hf <;> simp_all
-            | sequence style items tag anchor b h ih =>
-              apply Grammable.sequence
-              intro i
-              by_cases hf : (style == .flow) = true
-              · simpa [hf] using h i
-              · simpa [hf] using ih i
-            | mapping style ps tag anchor b hk hv ihk ihv =>
-              apply Grammable.mapping
-              · intro i
-                by_cases hf : (style == .flow) = true
-                · simpa [hf] using hk i
-                · simpa [hf] using ihk i
-              · intro i
-                by_cases hf : (style == .flow) = true
-                · simpa [hf] using hv i
-                · simpa [hf] using ihv i
-          #print axioms block_ok
-          end Mutation
-          EOF
-          lake env lean -DautoImplicit=false /tmp/Weak.lean || rc=1
-          exit "$rc"
+          git diff --exit-code 73e7510acd194ba89a6026ecd6b4a4ff881c8f1c HEAD -- L4YAML Research/LinkRepair.lean lean-toolchain lakefile.lean
+          lake env lean -R Research -DautoImplicit=false -o Research/LinkRepair.olean Research/LinkRepair.lean
+          lake env bash -c 'LEAN_PATH="$LEAN_PATH:$PWD/Research" lean -DautoImplicit=false Research/Bridges/Collections.lean' | tee controls.log
+          grep -F "CollectionTest.lower_bound" controls.log
+          if grep -E 'sorryAx|declaration uses .sorry.' controls.log; then exit 1; fi
