@@ -14,7 +14,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: 888af080d69349b3ee034faac826a1af7f366502
+          ref: 1d0abb02fe96d5d4d465f2503e89f7de0a7dc8b1
           persist-credentials: false
           submodules: recursive
 
@@ -566,7 +566,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 888af080d69349b3ee034faac826a1af7f366502
+          ref: 1d0abb02fe96d5d4d465f2503e89f7de0a7dc8b1
           persist-credentials: false
           submodules: recursive
       - name: Lean
@@ -578,7 +578,7 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-47d7b906fb164cdf330aaa5f7be650229b67875d
+          key: library-898e7b76e9accf4a12f7a52847bfe22df6a5cde7
       - name: Qualify library
         run: |
           lake build +L4YAML.Proofs.Production.Section77 > /tmp/first 2>&1 || { grep -m50 -A20 '^error:' /tmp/first | cut -c1-250; tail -20 /tmp/first; exit 1; }
@@ -718,7 +718,7 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-888af080d69349b3ee034faac826a1af7f366502
+          key: library-1d0abb02fe96d5d4d465f2503e89f7de0a7dc8b1
 
   scanner:
     runs-on: ubuntu-latest
@@ -726,7 +726,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 888af080d69349b3ee034faac826a1af7f366502
+          ref: 1d0abb02fe96d5d4d465f2503e89f7de0a7dc8b1
           persist-credentials: false
           submodules: recursive
       - name: Check scanner contracts and regressions
