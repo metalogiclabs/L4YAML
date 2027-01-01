@@ -503,11 +503,8 @@ def hexDigitValue (ch : Char) : Nat :=
     legacy `parseHexEscape` carries the same guard for the same reason.
     Guarding only `< 0x110000` decoded surrogates to NUL silently.
 
-    `none` carries no `ScanError`: the whole escape-error family
-    (`unknownEscape`, `invalidHexEscape`, `unicodeOutOfRange`) exists only in
-    the legacy scanner, and the indexed pipeline surfaces every one of them as
-    `unterminatedDoubleQuoted` from the caller. Verdict-equal, message-diverse;
-    see DOCS.md "Other open items". -/
+    The cursor returns `none` for malformed escapes. The strictness walker
+    reports their exact error before dispatch invokes this recogniser. -/
 def parseHexEscapeIx {input : String} (c : IxCursor input) (n : Nat) :
     Option (Char × IxCursor input) :=
   if (collectHexDigitsLoopIx c "" n).1.length != n then
@@ -1000,11 +997,18 @@ def quotedScalarErrLoopIx {input : String} (c : IxCursor input)
                   (skipBlankLinesLoopIx (consumeLineBreak c.advance) 0 input.utf8ByteSize).1)
                 isDouble startLine inFlow currentIndent fuel
           else
-            -- Ordinary escape: the escaped character is never a line break,
-            -- a quote terminator, or layout — skip both characters.
-            quotedScalarErrLoopIx c.advance.advance isDouble startLine
-              inFlow currentIndent fuel
-        | none => none
+            -- Keep the first escape error instead of reporting an unterminated scalar.
+            match processEscapeIx c.advance with
+            | some (_, rest) =>
+              quotedScalarErrLoopIx rest isDouble startLine inFlow currentIndent fuel
+            | none =>
+              let n := if next == 'x' then 2 else if next == 'u' then 4 else if next == 'U' then 8 else 0
+              if n == 0 then some (.unknownEscape next c.pos.line)
+              else
+                let (hex, stop) := collectHexDigitsLoopIx c.advance.advance "" n
+                if hex.length != n then some (.invalidHexEscape n hex.length stop.pos.line)
+                else some (.unicodeOutOfRange stop.pos.line)
+        | none => some (.unterminatedEscape c.pos.line)
       else if isLineBreakBool ch then
         -- Fold event: mirror `foldQuotedNewlines`'s checks in legacy order.
         -- 0. Item 62 §6.1: a BLANK line inside the run whose white prefix
@@ -1084,7 +1088,9 @@ def plainScalarErrLoopIx {input : String} (c : IxCursor input)
     match c.peek? with
     | none => none
     | some ch =>
-      if isCommentBool ch && spacesLen > 0 then none
+      -- A folded plain scalar cannot consume a column-zero document marker (§9.1).
+      if atDocumentBoundaryIx c then some (.documentMarkerInFlow c.pos.line)
+      else if isCommentBool ch && spacesLen > 0 then none
       else if isMappingValueBool ch && colonTerminatesPlain c true then none
       else if isMappingValueBool ch then
         plainScalarErrLoopIx c.advance 0 currentIndent fuel
