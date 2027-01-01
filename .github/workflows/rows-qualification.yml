@@ -1,0 +1,79 @@
+name: Two independent guard candidates
+on:
+  push:
+    branches: [research/rows-f11d-20270102]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - run: |
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check stream edit candidate
+        id: order
+        continue-on-error: true
+        run: |
+          lake -d suite build +L4YAML.Parser.Composition +L4YAML.Proofs.Serialization.TokenEvents
+          lake -d suite env lean -DautoImplicit=false Tests/Guards/Proofs/StreamOrder.lean
+      - name: Rebuild pinned guards and audit raw dependency paths
+        id: deps
+        continue-on-error: true
+        run: |
+          lake -d suite build +Tests.Guards.Proofs.DropDependents +Tests.Guards.Proofs.FreeSurfaceCensus +Tests.Guards.Proofs.DropFalsity
+          cat >/tmp/Independent.lean <<'EOF'
+          import Tests.Guards.Proofs.DropDependents
+          open Lean Tests.Guards.DropDependents
+          set_option maxHeartbeats 0
+          run_cmd do
+            let env ← getEnv
+            let mut edges : Array (Name × Array Name) := #[]
+            for (n, ci) in env.constants.toList do
+              if !inScope env n then continue
+              if let some v := ci.value? (allowOpaque := true) then
+                edges := edges.push (n, v.getUsedConstants)
+            let mut hit : Std.HashSet Name := {}
+            hit := hit.insert `L4YAML.Surface.SLYamlStream.scannerDrop
+            let mut parent : Std.HashMap Name Name := {}
+            repeat
+              let before := hit.size
+              for (n, refs) in edges do
+                if hit.contains n then continue
+                if let some m := refs.find? (fun m => hit.contains m) then
+                  hit := hit.insert n
+                  parent := parent.insert n m
+              if hit.size == before then break
+            let mut count := 0
+            for n in expectedTrans do
+              unless hit.contains n do throwError "missing path {n}"
+              let axs ← Lean.collectAxioms n
+              if axs.contains ``sorryAx then throwError "admission {n}"
+              let mut path := [n]
+              let mut a := n
+              while a != `L4YAML.Surface.SLYamlStream.scannerDrop do
+                a := parent.getD a Name.anonymous
+                path := a :: path
+              logInfo m!"verified {n} axioms={axs.size} path={path.reverse}"
+              count := count + 1
+            for n in hit.toList do
+              if isAuthored env n && !expectedTrans.contains n then
+                logInfo m!"additional raw path {n}"
+            unless count == 56 do throwError "inventory changed"
+            logInfo "verified all 56 paths"
+          EOF
+          lake -d suite env lean -DautoImplicit=false /tmp/Independent.lean
+      - name: Replay Section 7.7 and check acceptance candidate
+        run: |
+          lake -d suite build +Tests.Guards.Proofs.Section77
+          lake -d suite env lean -DautoImplicit=false Tests/Guards/Proofs/AcceptanceRows.lean
+      - name: Require both earlier checks
+        if: always()
+        run: |
+          test "${{ steps.order.outcome }}" = success
+          test "${{ steps.deps.outcome }}" = success
