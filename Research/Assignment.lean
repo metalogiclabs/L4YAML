@@ -161,11 +161,109 @@ public lemma parseStream_assigned (ts : Array (Positioned YamlToken))
 
 #print axioms parseStream_assigned
 
+@[expose] public def decodeDirective : Option YamlToken → Option Directive
+  | some (.versionDirective a b) => some (.yaml (toString a ++ "." ++ toString b))
+  | some (.tagDirective h pre) => some (.tag h pre)
+  | _ => none
+
+@[expose] public def directiveView (ts : Toks) (i d : Nat) : List Directive :=
+  (List.range' i (d-i)).filterMap fun p => decodeDirective (tok ts p)
+
+lemma directiveView_step (ts : Toks) {i d : Nat} (h : i < d) :
+    directiveView ts i d =
+      (decodeDirective (tok ts i)).toList ++ directiveView ts (i+1) d := by
+  unfold directiveView
+  rw [show d - i = (d - (i + 1)) + 1 by omega, List.range'_succ]
+  cases he : decodeDirective (tok ts i) <;> simp [he]
+
+lemma exactDirLoop {ts : Toks} {s : Sym} {i d : Nat} (h : TG ts s i d) :
+    (match s with
+      | .directives =>
+        ∀ (f : Nat → ParseState × Array Directive → Id (ForInStep (ParseState × Array Directive)))
+          (_ : ∀ k ps dirs a b, ps.peek? = some (.versionDirective a b) →
+            f k (ps, dirs) = .yield (ps.advance,
+              dirs.push (.yaml (toString a ++ toString "." ++ toString b))))
+          (_ : ∀ k ps dirs h pre, ps.peek? = some (.tagDirective h pre) →
+            f k (ps, dirs) = .yield (ps.advance, dirs.push (.tag h pre)))
+          (_ : ∀ k ps dirs, isDirective ps.peek? = false → f k (ps, dirs) = .done (ps, dirs))
+          (ps : ParseState) (dirs : Array Directive) (n k : Nat),
+          ps.tokens = ts → ps.pos = i → d - i ≤ n →
+          ∃ dirs', forIn (List.range' k n) (ps, dirs) f = (({ ps with pos := d } : ParseState), dirs') ∧
+            dirs'.toList = dirs.toList ++ directiveView ts i d
+      | _ => True) := by
+  induction h with
+  | directives_nil hn =>
+    rename_i i0
+    intro f _ _ hother ps dirs n k htk hp _
+    have hpk : ps.peek? = tok ts i0 := by rw [peek_tok htk, hp]
+    refine ⟨dirs, ?_, by simp [directiveView]⟩
+    subst hp
+    cases n with
+    | zero => rfl
+    | succ n =>
+      rw [List.range'_succ, List.forIn_cons, hother k ps dirs (by rw [hpk]; exact hn)]
+      rfl
+  | directives_cons hd hr ih =>
+    rename_i i0 d0
+    intro f hver htag hother ps dirs n k htk hp hn
+    have hle := tg_le hr
+    have hpk : ps.peek? = tok ts i0 := by rw [peek_tok htk, hp]
+    obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
+    rw [List.range'_succ, List.forIn_cons]
+    have hadv : ps.advance.pos = i0 + 1 := by simp [ParseState.advance, hp]
+    rcases ho : tok ts i0 with _ | t <;> (try cases t) <;> simp [ho, isDirective] at hd
+    · -- %YAML
+      rename_i a b
+      obtain ⟨dirs', hrec, eq⟩ := ih f hver htag hother ps.advance
+        (dirs.push (.yaml (toString a ++ toString "." ++ toString b))) n' (k + 1) htk hadv (by omega)
+      rw [hver k ps dirs a b (hpk.trans ho)]
+      refine ⟨dirs', hrec, ?_⟩
+      rw [directiveView_step ts (by omega), ho]
+      simpa [decodeDirective, List.append_assoc] using eq
+    · -- %TAG
+      rename_i h0 pre0
+      obtain ⟨dirs', hrec, eq⟩ := ih f hver htag hother ps.advance
+        (dirs.push (.tag h0 pre0)) n' (k + 1) htk hadv (by omega)
+      rw [htag k ps dirs h0 pre0 (hpk.trans ho)]
+      refine ⟨dirs', hrec, ?_⟩
+      rw [directiveView_step ts (by omega), ho]
+      simpa [decodeDirective, List.append_assoc] using eq
+  | _ => trivial
+
+lemma directives_exact {ts : Toks} {ps : ParseState} {i d : Nat} (hd : TG ts .directives i d)
+    (htk : ps.tokens = ts) (hp : ps.pos = i) (hb : d ≤ ts.size) :
+    ∃ dirs : Array Directive, parseDirectives ps = (dirs, ({ ps with pos := d } : ParseState)) ∧
+      dirs.toList = directiveView ts i d := by
+  have key := exactDirLoop hd
+  simp only [] at key
+  obtain ⟨dirs', hloop, eq⟩ := key
+    (fun _ (s : ParseState × Array Directive) => match s.1.peek? with
+      | some (.versionDirective major minor) =>
+        ForInStep.yield (s.1.advance,
+          s.2.push (.yaml (toString major ++ toString "." ++ toString minor)))
+      | some (.tagDirective handle tagPrefix) =>
+        ForInStep.yield (s.1.advance, s.2.push (.tag handle tagPrefix))
+      | _ => ForInStep.done (s.1, s.2))
+    (by intro k ps dirs a b hpk; simp only [hpk])
+    (by intro k ps dirs h pre hpk; simp only [hpk])
+    (by
+      intro k ps dirs hnd
+      rcases ho : ps.peek? with _ | t <;> (try cases t) <;> simp [isDirective, ho] at hnd ⊢)
+    ps #[] (ps.tokens.size - ps.pos) 0 htk hp (by rw [htk, hp]; omega)
+  refine ⟨dirs', ?_, by simpa using eq⟩
+  unfold parseDirectives
+  simp only [Id.run, bind, pure]
+  rw [Std.Legacy.Range.forIn_eq_forIn_range']
+  simp only [Std.Legacy.Range.size, Nat.div_one, Nat.add_sub_cancel, Nat.sub_zero]
+  erw [hloop]
+
+
 /-- The parser-independent part of a document contract. This currently
 constrains the unadorned scalar and the explicit empty document cases. -/
 @[expose] public def RootFacts (ts : Toks) : Meaning := fun i m doc =>
   ∀ d e, TG ts .directives i d → DirectiveHandlesUnique ts i d →
     DocStart ts i d e → TG ts .node e m → d ≤ ts.size →
+      doc.directives.toList = directiveView ts i d ∧
       (∀ c style, tok ts e = some (.scalar c style) →
         doc.value = .scalar { content := c, style }) ∧
       (tok ts e = some .streamEnd ∨ tok ts e = some .documentEnd ∨ tok ts e = none →
@@ -175,8 +273,12 @@ lemma prepare_view {ts : Toks} {ps : ParseState} {i d e : Nat} (hd : TG ts .dire
     (hunique : DirectiveHandlesUnique ts i d) (hds : DocStart ts i d e)
     (htk : ps.tokens = ts) (hp : ps.pos = i) (hb : d ≤ ts.size)
      :
-    ∃ dirs ps', prepareDocumentState ps = .ok (dirs, ps') ∧ ps'.peek? = tok ts e ∧ TagDirectiveHandles dirs = directiveHandles ts i d := by
+    ∃ dirs ps', prepareDocumentState ps = .ok (dirs, ps') ∧ ps'.peek? = tok ts e ∧ dirs.toList = directiveView ts i d := by
   obtain ⟨dirs, hdirs, hhandles, hmem⟩ := parseDirectives_ok hd htk hp hb
+  obtain ⟨ys,hy,ey⟩ := directives_exact hd htk hp hb
+  have hfull : dirs.toList = directiveView ts i d := by
+    have eq := congrArg Prod.fst (hdirs.symm.trans hy)
+    exact (congrArg Array.toList (show dirs = ys from eq)).trans ey
   have hguard : TagDirectivesUnique dirs := by
     unfold TagDirectivesUnique
     rw [hhandles]
@@ -207,13 +309,13 @@ lemma prepare_view {ts : Toks} {ps : ParseState} {i d e : Nat} (hd : TG ts .dire
       | (have hl := hline (by rw [ho]; rfl)
          unfold lineAt at hl
          simp only [beq_eq_false_iff_ne.2 hl, Bool.false_eq_true, ↓reduceIte]
-         exact ⟨dirs, _, rfl, hpk2.trans ho, hhandles⟩)
-      | exact ⟨dirs, _, rfl, hpk2.trans ho, hhandles⟩
+         exact ⟨dirs, _, rfl, hpk2.trans ho, hfull⟩)
+      | exact ⟨dirs, _, rfl, hpk2.trans ho, hfull⟩
   · let r : ParseState := { ps with pos := e, tagHandles := T }
     have hr : r.peek? = tok ts e := peek_tok (ps := r) htk
     rw [hr, beq_docStart_false hne, tryConsume_docStart_miss' (ps := r) htk rfl hne]
     simp only [Bool.false_eq_true, ↓reduceIte]
-    exact ⟨dirs, r, rfl, hr, hhandles⟩
+    exact ⟨dirs, r, rfl, hr, hfull⟩
 
 
 lemma scalar_node {r : ParseState} {n c style} (hk : r.peek? = some (.scalar c style)) :
@@ -232,11 +334,21 @@ lemma scalar_node {r : ParseState} {n c style} (hk : r.peek? = some (.scalar c s
   rw [hk]
   exact ⟨_, rfl⟩
 
+set_option maxHeartbeats 1200000 in
 public lemma scalar_adequate (ts : Toks) : Adequate ts (RootFacts ts) := by
   intro i m p q doc _ ht hi hread _ d e hd hu hstart _ hb
-  obtain ⟨dirs,r,hr,hk,_⟩ := prepare_view hd hu hstart ht hi hb
+  obtain ⟨dirs,r,hr,hk,hdirs⟩ := prepare_view hd hu hstart ht hi hb
   unfold parseDocument at hread
   simp only [hr, bind, Except.bind] at hread
+  constructor
+  · cases hn : parseNode r (4 * r.tokens.size + 4) with
+    | error err =>
+      rcases he : r.peek? with _ | t <;> (try cases t) <;>
+        simp [he, hn] at hread <;> simp [← hread.1, hdirs]
+    | ok pair =>
+      obtain ⟨v,r'⟩ := pair
+      rcases he : r.peek? with _ | t <;> (try cases t) <;>
+        simp [he, hn] at hread <;> simp [← hread.1, hdirs]
   rw [hk] at hread
   constructor
   · intro c style hc
