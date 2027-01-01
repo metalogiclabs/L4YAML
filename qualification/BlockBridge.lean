@@ -263,4 +263,65 @@ theorem Nested.clearValue (h : Nested s y) :
       all_goals first | exact h | exact reset | simpa only [l.line,el,b.pair.pos.off,b.pair.pos.line] using reset
 #print axioms Nested.clearValue
 
+
+theorem jsonFlag (t : YamlToken) : isJsonNodeToken t = isJsonNodeTokenIx t := by
+  cases t <;> try rfl
+  all_goals rename_i a st; cases st <;> rfl
+
+theorem Nested.glued (h : Nested s y) : flowGluedCollectionValue s = flowGluedCollectionValueIx y := by
+  have b := h.live.ready.1
+  have f : s.inFlow = y.inFlow := by simp only [ScannerState.inFlow,ScannerStateIx.inFlow,b.flow]
+  have peek : s.peekAt? 1 = y.peekAt? 1 := (observations b.pair.pos).2.2.2 1
+  have atIdx (n : Nat) :
+      (match s.tokens[n]? with | some t => isJsonNodeToken t.val | none => false) =
+      (match y.tokens.tokens[n]? with | some t => isJsonNodeTokenIx t.token | none => false) := by
+    rw [b.pair.tokens,Array.getElem?_map]
+    cases y.tokens.tokens[n]? with
+    | none => rfl
+    | some t => exact jsonFlag t.token
+  unfold flowGluedCollectionValue flowGluedCollectionValueIx
+  have sz : s.tokens.size = y.tokens.tokens.size := by rw [b.pair.tokens,Array.size_map]
+  cases p : s.simpleKey.possible with
+  | false =>
+    simp only [f,peek,h.live.poss.symm.trans p,Bool.false_and,Bool.false_eq_true,↓reduceIte,sz,atIdx]
+    <;> rfl
+  | true =>
+    simp only [f,peek,h.live.poss.symm.trans p,(h.live.saved p).1,(h.live.saved p).2,b.pair.pos.off,sz]
+    by_cases e : (y.simpleKey.cursor.pos.offset == y.cursor.pos.offset) = true <;>
+      simp only [Bool.true_and,e,Bool.false_eq_true,↓reduceIte,atIdx] <;> rfl
+#print axioms Nested.glued
+
+
+set_option maxHeartbeats 2000000 in
+theorem Nested.valueGuard (h : Nested s y) (r : BlockReads s y) :
+    scanValueValidate s = scanValueValidateIx y := by
+  have b := h.live.ready.1
+  have f : s.inFlow = y.inFlow := by simp only [ScannerState.inFlow,ScannerStateIx.inFlow,b.flow]
+  have fs : s.isInFlowSequence = y.isInFlowSequence := by
+    simp only [ScannerState.isInFlowSequence,ScannerStateIx.isInFlowSequence,b.flow,h.live.stack]
+  have seq : atSequenceIndent s = atSequenceIndentIx y := by
+    have top := r.top
+    unfold atSequenceIndent atSequenceIndentIx
+    cases a : s.indents.back? <;> cases z : y.indents.back? <;>
+      simp [a,z,b.pair.pos.col] at top ⊢
+    rw [top.1,top.2]
+  unfold scanValueValidate scanValueValidateIx
+  simp only [f,fs,seq,h.glued,ScannerState.markerOnLine,ScannerStateIx.markerOnLine,
+    r.implicitLine,r.marker,h.live.line,b.pair.pos.line,b.pair.pos.col,(indent_eq b.columns).1,
+    SimpleKeyStateIx.pos]
+  cases p : s.simpleKey.possible with
+  | false =>
+    simp only [h.live.poss.symm.trans p,Bool.false_and,Bool.false_eq_true,↓reduceIte] <;> rfl
+  | true =>
+    simp only [h.live.poss.symm.trans p,(h.live.saved p).1,(h.live.saved p).2,
+      b.pair.tokens,Array.getElem?_map]
+    have top := r.top
+    cases a : s.indents.back? <;> cases z : y.indents.back? <;>
+      simp only [a,z,Option.map_some,Option.map_none,Option.some.injEq,Prod.mk.injEq,
+        reduceCtorEq] at top
+    all_goals try contradiction
+    all_goals try rw [top.1,top.2]
+    all_goals cases y.tokens.tokens[y.simpleKey.tokenIndex - 1]? <;> rfl
+#print axioms Nested.valueGuard
+
 end CursorBridge
