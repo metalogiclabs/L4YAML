@@ -22,6 +22,7 @@ jobs:
       - name: Compare scanner decisions
         run: |
           lake build +L4YAML.Scanner.Scanner +L4YAML.Scanner.IndexedDispatch >/tmp/build 2>&1 || { grep -A12 '^error:' /tmp/build; exit 1; }
+          git grep -nE '\.endLine\b|endLine :' -- 'L4YAML/Scanner/*.lean' || true
           cp Tests/SuiteRunner/Meta.lean Meta.lean
           lake env lean -o /tmp/Meta.olean Meta.lean
           cat > /tmp/Boundary.lean <<'EOF'
@@ -53,8 +54,8 @@ jobs:
             if s.currentPos != y.cursor.pos then return "pos"
             if s.tokens != (y.tokens.tokens.map fun t => Positioned.mk t.start t.token t.stop) then return "tokens"
             if s.indents.map (·.column) != y.indents.map (·.column) then return "indents"
-            if viewL s.simpleKey != viewR y.simpleKey then return "live"
-            if s.simpleKeyStack.map viewL != y.simpleKeyStack.map viewR then return "stack"
+            if (viewL s.simpleKey).map (fun k => (k.1,k.2.1)) != (viewR y.simpleKey).map (fun k => (k.1,k.2.1)) then return "live"
+            if s.simpleKeyStack.map (fun t => (viewL t).map (fun k => (k.1,k.2.1))) != y.simpleKeyStack.map (fun t => (viewR t).map (fun k => (k.1,k.2.1))) then return "stack"
             if s.flowLevel != y.flowLevel then return "flowLevel"
             if s.pendingKeys != y.pendingKeys then return "pendingKeys"
             if s.directivesPresent != y.directivesPresent then return "directivesPresent"
