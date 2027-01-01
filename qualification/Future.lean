@@ -110,3 +110,145 @@ theorem allKeyFutures (input : String) (ms : List Op) :
 #print axioms erased
 #print axioms allKeyFutures
 end CursorBridge.Future
+
+namespace CursorBridge
+variable {i : String} {s : ScannerState} {y : ScannerStateIx i}
+
+/-- An indexed hash error is determined already. Only the legacy priority
+    of diagnostics can require a reachable-state invariant. -/
+def HashPriority (s : ScannerState) (y : ScannerStateIx i) : Prop :=
+  ∀ d, HashSeen (withFlag y s.needIndentCheck) (L4YAML.Scanner.skipToContent s) d →
+    scanNextToken s = .error (skipErrorIx y d)
+
+theorem hashPriority (h : Loose s y) (priority : HashPriority s y)
+    (bad : HashReported s (withFlag y s.needIndentCheck)) : EarlyError s y := by
+  obtain ⟨d,p,seen⟩ := bad
+  change skipToContentErrIx y.cursor y.inFlow y.currentIndent s.needIndentCheck = some d at p
+  have q : skipToContentErrIx y.cursor y.inFlow y.currentIndent y.needIndentCheck = some d := by
+    rcases h.2 with e|⟨_,e⟩
+    · rwa [← e]
+    · rwa [← sameError y _ _ e]
+  refine ⟨_,priority d seen,?_⟩
+  unfold scanNextTokenIx scanNextTokenIx_preprocess
+  rw [q]
+  rfl
+
+theorem Nested.marked (h : Nested s y) : Nested (markL s) (markR y) := by
+  refine ⟨h.live.marked,?_,?_⟩
+  all_goals
+    unfold markL markR
+    split <;> split <;> first | exact h.keys | exact h.explicit
+
+def ReadFlag (s : ScannerState) (y : ScannerStateIx i) :=
+  s.needIndentCheck = y.needIndentCheck ∨
+  (y.inFlow = true ∧ Checked y s.needIndentCheck = Checked y y.needIndentCheck)
+
+def OpenCases (n : Nat) (s : ScannerState) (y : ScannerStateIx i) : Prop :=
+  ∀ (u : ScannerState) (v : ScannerStateIx i) (c : Char),
+    scanNextToken_preprocess s = .ok (some (u,c)) →
+    scanNextTokenIx_preprocess y = .ok (some (v,c)) →
+    Nested u v →
+    scanNextToken_checkDanglingNode s u = .ok () →
+    scanNextToken_checkFlowValueIndent s u = .ok () →
+    (scanNextToken_dispatchStructural u c ≠ .ok none → ObservedStep n s y) ∧
+    (scanNextToken_dispatchStructural u c = .ok none →
+    scanNextToken_checkNoPendingDirectives u = .ok () →
+    scanNextToken_checkBareDocument u = .ok () →
+    (∀ t z, scanNextToken_dispatchFlowIndicators (markL u) c = .ok (some t) →
+      scanNextTokenIx_dispatchFlowIndicators (markR v) c = .ok (some z) → ReadFlag t z) ∧
+    (scanNextToken_dispatchFlowIndicators (markL u) c = .ok none →
+      scanNextTokenIx_dispatchFlowIndicators (markR v) c = .ok none → ObservedStep n s y))
+
+theorem quietStructure (h : Boundary s y) (c : Char)
+    (q : scanNextToken_dispatchStructural s c = .ok none) :
+    scanNextTokenIx_dispatchStructural y c = .ok none := by
+  have f : s.inFlow = y.inFlow := by simp only [ScannerState.inFlow,ScannerStateIx.inFlow,h.flow]
+  obtain ⟨hs,he,_⟩ := markers h.pair.pos
+  unfold scanNextToken_dispatchStructural at q
+  unfold scanNextTokenIx_dispatchStructural
+  simp only [← hs,← he,← h.pair.pos.col,← h.pair.pos.line,← f,← (indent_eq h.columns).1]
+  split
+  next yes => rw [if_pos yes] at q; contradiction
+  next no =>
+    rw [if_neg no] at q
+    split
+    next yes => rw [if_pos yes] at q; contradiction
+    next no2 =>
+      rw [if_neg no2] at q
+      split
+      next yes => rw [if_pos yes] at q; contradiction
+      next no3 =>
+        rw [if_neg no3] at q
+        split
+        next yes =>
+          rw [if_pos yes] at q
+          cases e : scanDocumentEnd s <;> rw [e] at q <;> contradiction
+        next no4 =>
+          rw [if_neg no4] at q
+          split
+          next yes =>
+            rw [if_pos yes] at q
+            cases e : scanDirective s <;> rw [e] at q <;> contradiction
+          · rfl
+
+set_option maxHeartbeats 1200000 in
+theorem narrow (n : Nat) (h : Loose s y) (remaining : OpenCases n s y) :
+    Landed n s y := by
+  intro u v c l r pair d f
+  obtain ⟨structural,plain⟩ := remaining u v c l r pair d f
+  by_cases q : scanNextToken_dispatchStructural u c = .ok none
+  · have b := pair.live.ready.1
+    have qr := quietStructure b c q
+    obtain ⟨hd,hf⟩ := landing h.1.live.ready.1 u v pair.live.ready.2
+    obtain ⟨hn,hb,_⟩ := guards b pair.live.ready.2 c
+    cases p : scanNextToken_checkNoPendingDirectives u with
+    | error e =>
+      left
+      refine ⟨e,?_,?_⟩
+      · simp only [scanNextToken,l,d,f,q,p,bind,Except.bind]
+      · simp only [scanNextTokenIx,r,← hd,← hf,d,f,qr,← hn,p,bind,Except.bind]
+    | ok a =>
+      cases a
+      cases g : scanNextToken_checkBareDocument u with
+      | error e =>
+        left
+        refine ⟨e,?_,?_⟩
+        · simp only [scanNextToken,l,d,f,q,p,g,bind,Except.bind]
+        · simp only [scanNextTokenIx,r,← hd,← hf,d,f,qr,← hn,p,← hb,g,bind,Except.bind]
+      | ok a =>
+        cases a
+        obtain ⟨flag,other⟩ := plain q p g
+        have flow := pair.marked.flowDispatch c
+        cases a : scanNextToken_dispatchFlowIndicators (markL u) c <;>
+          cases z : scanNextTokenIx_dispatchFlowIndicators (markR v) c <;>
+          simp only [a,z,Outcome] at flow <;> try contradiction
+        case error.error e j =>
+          subst j
+          unfold markL at a
+          unfold markR at z
+          left
+          refine ⟨e,?_,?_⟩
+          · simp only [scanNextToken,l,d,f,q,p,g,a,bind,Except.bind]
+          · simp only [scanNextTokenIx,r,← hd,← hf,d,f,qr,← hn,p,← hb,g,z,bind,Except.bind]
+        case ok.ok x w =>
+          cases x <;> cases w <;> simp only [Opt] at flow <;> try contradiction
+          case none.none => exact other a z
+          case some.some t k =>
+            have obs := flag t k a z
+            unfold markL at a
+            unfold markR at z
+            refine .inr (.inr (.inr ⟨t,k,?_,?_,.inl ⟨flow,obs⟩⟩))
+            · simp only [scanNextToken,l,d,f,q,p,g,a,bind,Except.bind,pure,Except.pure]
+            · simp only [scanNextTokenIx,r,← hd,← hf,d,f,qr,← hn,p,← hb,g,z,bind,Except.bind,pure,Except.pure]
+  · exact structural q
+
+theorem from_openCases (input : String)
+    (hash : ∀ n t (z : ScannerStateIx input), AtFuel input (n+1) t z → Loose t z →
+      HashPriority t z)
+    (rest : ∀ n t (z : ScannerStateIx input), AtFuel input (n+1) t z → Loose t z →
+      OpenCases n t z) :
+    scan input = project (scanIx input) ∧
+    scanFiltered input = project (scanFilteredIx input) :=
+  from_landed input (fun n t z hr h => hashPriority h (hash n t z hr h))
+    (fun n t z hr h => narrow n h (rest n t z hr h))
+end CursorBridge
