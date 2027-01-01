@@ -26,6 +26,7 @@ jobs:
           lake env lean -o /tmp/Meta.olean Meta.lean
           find yaml-test-suite/src -type f -name '*.yaml' | sort >/tmp/paths
           cat > /tmp/Boundary.lean <<'EOF'
+          import Std
           import Meta
           import L4YAML.Scanner.Scanner
           import L4YAML.Scanner.IndexedDispatch
@@ -83,7 +84,15 @@ jobs:
             let mut y := initR i
             for j in [0:(i.utf8ByteSize + 1) * 4] do
               let gap := diff s y
-              if gap != "" then return (j,gap)
+              if gap != "" then
+                match scanNextToken s, scanNextTokenIx y with
+                | .error e, .error f =>
+                  if e == f then return (j+1,"matchedError:" ++ gap)
+                | .ok none, .ok none =>
+                  if s.currentPos == y.cursor.pos && s.tokens == (y.tokens.tokens.map fun t => Positioned.mk t.start t.token t.stop) && s.indents.map (·.column) == y.indents.map (·.column) && s.flowLevel == y.flowLevel && s.directivesPresent == y.directivesPresent then
+                    return (j+1,"matchedStop:" ++ gap)
+                | _,_ => pure ()
+                return (j,gap)
               match skipToContentErrIx y.cursor y.inFlow y.currentIndent y.needIndentCheck with
               | some (.unexpectedChar '#' _ _) =>
                 match scanNextToken s, scanNextTokenIx y with
@@ -127,6 +136,7 @@ jobs:
             let mut hits := 0
             let mut stages := 0
             let mut fields : Array String := #[]
+            let mut counts : Std.HashMap String Nat := {}
             let mut total := 0
             for a in ["","[","{","[a,","[? ","[? a: ","{a: ","a: [","a:\n  [","- [","[a\n  x: ","[a\n   : ","a:\n  [a\n   : ","- [\n  a: ","|","\uFEFF",">","|-","|+","a: |","- |","[a# ","[a","[a: ","\t[\n  a: 1","[\n  a: 1","- [\n  a: 1","a: [\n  a: 1","%YAML 1.2","? ",": ","- ","--- ","... ","&a "] do
               for b in ["","\n","\n ","\n\t","\t"," \n","\r","\r\n","\n\n","\n#\n","\n  \t","\n \t"," \r\n\t"] do
@@ -136,11 +146,14 @@ jobs:
                     total := total + 1
                     let (n,k) ← inspectRun s
                     stages := stages + n
+                    counts := counts.insert k (counts.getD k 0 + 1)
+                    if k.startsWith "matched" then continue
                     if k == "passHash" then hits := hits + 1
                     else if k != "" then
                       if !fields.contains k || bad < 10 then IO.println s!"DIFF {k} {n} {repr s}"
                       if !fields.contains k then fields := fields.push k
                       bad := bad + 1
+            IO.println s!"Outcomes {repr counts.toList}"
             let mut count := 0
             let mut steps := 0
             for path in (← IO.FS.readFile "/tmp/paths").splitOn "\n" do
