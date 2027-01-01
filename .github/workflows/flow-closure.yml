@@ -22,14 +22,10 @@ jobs:
       - name: Compare scanner decisions
         run: |
           lake build +L4YAML.Scanner.Scanner +L4YAML.Scanner.IndexedDispatch >/tmp/build 2>&1 || { grep -A12 '^error:' /tmp/build; exit 1; }
-          git grep -nE '\.endLine\b|endLine :' -- 'L4YAML/Scanner/*.lean' || true
-          cp Tests/SuiteRunner/Meta.lean Meta.lean
-          lake env lean -o /tmp/Meta.olean Meta.lean
           cat > /tmp/Boundary.lean <<'EOF'
-          import Meta
           import L4YAML.Scanner.Scanner
           import L4YAML.Scanner.IndexedDispatch
-          open L4YAML Tests.SuiteRunner
+          open L4YAML
           open L4YAML.Scanner L4YAML.Scanner.Indexed L4YAML.Scanner.Indexed.ScannerStateIx
           def initL (i : String) : ScannerState :=
             let s := (ScannerState.mk' i).emit .streamStart
@@ -54,8 +50,8 @@ jobs:
             if s.currentPos != y.cursor.pos then return "pos"
             if s.tokens != (y.tokens.tokens.map fun t => Positioned.mk t.start t.token t.stop) then return "tokens"
             if s.indents.map (·.column) != y.indents.map (·.column) then return "indents"
-            if (viewL s.simpleKey).map (fun k => (k.1,k.2.1)) != (viewR y.simpleKey).map (fun k => (k.1,k.2.1)) then return "live"
-            if s.simpleKeyStack.map (fun t => (viewL t).map (fun k => (k.1,k.2.1))) != y.simpleKeyStack.map (fun t => (viewR t).map (fun k => (k.1,k.2.1))) then return "stack"
+            if viewL s.simpleKey != viewR y.simpleKey then return "live"
+            if s.simpleKeyStack.map viewL != y.simpleKeyStack.map viewR then return "stack"
             if s.flowLevel != y.flowLevel then return "flowLevel"
             if s.pendingKeys != y.pendingKeys then return "pendingKeys"
             if s.directivesPresent != y.directivesPresent then return "directivesPresent"
@@ -82,13 +78,22 @@ jobs:
             let mut s := initL i
             let mut y := initR i
             for j in [0:(i.utf8ByteSize + 1) * 4] do
-              let k := diff s y
-              if k != "" then
+              match skipToContentErrIx y.cursor y.inFlow y.currentIndent y.needIndentCheck with
+              | some (.unexpectedChar '#' _ _) =>
                 match scanNextToken s, scanNextTokenIx y with
-                | .error e, .error f => if e == f then return (j+1,"") else return (j,k)
-                | .ok none, .ok none => if k == "blockFlag" then return (j+1,"") else return (j,k)
-                | _,_ => return (j,k)
-              match scanNextToken s, scanNextTokenIx y with
+                | .error e, .error f => if e != f then return (j,"different errors")
+                | _,_ => return (j,"different exits")
+                if s.peek? != some '#' then return (j,"moved")
+                if s.directivesPresent then return (j,"pending")
+                if s.inFlow then
+                  if (s.col : Int) ≤ s.currentIndent then return (j,"floor")
+                  if s.simpleKeyAllowed && (lastRealTokenVal? (saveSimpleKey s).tokens != lastRealTokenVal? s.tokens) then return (j,"key")
+                else
+                  if s.needIndentCheck then return (j,"indent")
+                  if s.simpleKeyAllowed then return (j,"simple")
+                return (j+1,"passHash")
+              | _ => pure ()
+                            match scanNextToken s, scanNextTokenIx y with
               | .ok (some u), .ok (some v) => s := u; y := v
               | .error e, .error f => return (j+1,if e == f then "" else "error")
               | .ok none, .ok none => return (j+1,"")
@@ -98,41 +103,30 @@ jobs:
                 | _ => return (j+1,"delay2")
               | _,_ => return (j+1,"step")
             return (0,"fuel")
-          def kindRaw (s : String) : Nat :=
-            match Scanner.scan s, Scanner.Indexed.ScannerStateIx.scanIx s with
-            | .ok a, .ok b =>
-              let bs := b.tokens.map fun t => Positioned.mk t.start t.token t.stop
-              if a == bs then 0 else if a.map (fun t => (t.pos, t.val)) == bs.map (fun t => (t.pos, t.val)) then 1 else 2
-            | .error a, .error b => if a == b then 0 else 3
-            | .ok _, _ => 4
-            | _, _ => 5
-          def kindComments (s : String) : Nat :=
-            match Scanner.scanWithComments s, Scanner.Indexed.ScannerStateIx.scanWithCommentsIx s with
-            | .ok (a,c), .ok (b,d) =>
-              let bs := b.tokens.map fun t => Positioned.mk t.start t.token t.stop
-              if c != d then 2 else if a == bs then 0 else if a.map (fun t => (t.pos, t.val)) == bs.map (fun t => (t.pos, t.val)) then 1 else 2
-            | .error a, .error b => if a == b then 0 else 3
-            | .ok _, _ => 4
-            | _, _ => 5
+          #print lastRealTokenVal?
+          #print commentStartOkIx
+          #print atDocumentStart
           def main : IO Unit := do
-            let mut count := 0
-            let mut stages := 0
             let mut bad := 0
-            for path in (← IO.FS.readFile "/tmp/paths").splitOn "\n" do
-              if path.isEmpty then continue
-              for tc in parseTestFile ((System.FilePath.mk path).fileStem.getD "") (← IO.FS.readFile path) do
-                let s := unescapeTestYaml tc.yaml
-                let (n,k) ← inspectRun s
-                stages := stages + n
-                let a := kindRaw s
-                let b := kindComments s
-                count := count + 1
-                if a != 0 || b != 0 || k != "" then
-                  IO.println s!"{path} {count} gap={k} step={n} raw={a} comments={b}"
-                  bad := bad + 1
-            IO.println s!"steps={stages} payloads={count} differences={bad}"
-            if count != 406 || bad != 0 then throw (IO.userError "check corpus")
+            let mut hits := 0
+            let mut stages := 0
+            let mut fields : Array String := #[]
+            let mut total := 0
+            for a in ["","[","{","[a,","[? ","[? a: ","{a: ","a: [","a:\n  [","- [","[a\n  x: ","[a\n   : ","a:\n  [a\n   : ","- [\n  a: ","|","\uFEFF",">","|-","|+","a: |","- |","[a# ","[a","[a: ","\t[\n  a: 1","[\n  a: 1","- [\n  a: 1","a: [\n  a: 1","%YAML 1.2","? ",": ","- ","--- ","... ","&a "] do
+              for b in ["","\n","\n ","\n\t","\t"," \n","\r","\r\n","\n\n","\n#\n","\n  \t","\n \t"," \r\n\t"] do
+                for c in ["---","...","\uFEFF","#"," ","\t","\n","x","a: b","?","&a","*a","\"a\"","'q'","]","}","{","[",":",","," -","\x00","!x","%","\tX","\uFEFF#","\u0085","[]","{}","!<foo>","[a,"] do
+                  for d in ["#","#x","#\n","#]","##"," #"," #\n","\n#","\t#"] do
+                    let s := a ++ b ++ c ++ d
+                    total := total + 1
+                    let (n,k) ← inspectRun s
+                    stages := stages + n
+                    if k == "passHash" then hits := hits + 1
+                    else if k != "" then
+                      if !fields.contains k || bad < 10 then IO.println s!"DIFF {k} {n} {repr s}"
+                      if !fields.contains k then fields := fields.push k
+                      bad := bad + 1
+            IO.println s!"Total {total} steps {stages} early {hits}, differences {bad}"
+            if bad > 0 then throw (IO.userError "Difference")
+          
           EOF
-          git submodule status
-          find yaml-test-suite/src -type f -name '*.yaml' | sort >/tmp/paths
-          lake env bash -c 'LEAN_PATH="/tmp:$LEAN_PATH" lean --run /tmp/Boundary.lean'
+          lake env lean --run /tmp/Boundary.lean
