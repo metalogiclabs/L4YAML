@@ -165,9 +165,9 @@ jobs:
                       simp [IxCursor.peek?, hn'] at hp
                     have gt := IxCursor.advance_offset_lt_of_hasMore x lt
                     have ha := legal_step hx
-                    simpa only [isWhiteSpaceBool,isSpaceBool,isTabBool,hw,↓reduceIte] using
+                    simpa only [isWhiteSpaceBool,isSpaceBool,isTabBool,hw,Bool.false_eq_true,↓reduceIte] using
                       ih (advance h ha.1) ha.2 m (by omega) (by omega)
-                  · simpa only [isWhiteSpaceBool,isSpaceBool,isTabBool,hw,↓reduceIte] using h
+                  · simpa only [isWhiteSpaceBool,isSpaceBool,isTabBool,hw,Bool.false_eq_true,↓reduceIte] using h
           
           theorem close {y : ScannerStateIx i} (h : Same s y.cursor) (hy : Legal y.cursor)
               (flow : s.flowLevel = y.flowLevel) :
