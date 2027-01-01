@@ -225,7 +225,7 @@ def AfterFlow (n : Nat) (s : ScannerState) (y : ScannerStateIx i) (c : Char) :=
       Answers i n (do let t ← scanNextToken_dispatchContent s c; return some t)
         (do let v ← scanNextTokenIx_dispatchContent y c; return some v))
 
-theorem AfterFlow.ops {n : Nat} {c : Char} (h : AfterFlow n s y) (pair : Nested s y) :
+theorem AfterFlow.ops {n : Nat} {c : Char} (h : AfterFlow n s y c) (pair : Nested s y) :
     BlockOps s y c := by
   refine ⟨fun hc cand => ?_,fun hc _ => ?_,h.2.1⟩
   · have f : s.inFlow = false := by
@@ -315,7 +315,7 @@ theorem narrow (n : Nat) (h : Loose s y) (remaining : OpenCases n s y) :
           case none.none =>
             have more := other a z
             have full := pair.marked
-            have block := more.ops full
+            have block := AfterFlow.ops more full
             obtain ⟨_,_,blk,h7⟩ := more
             apply Answers.step
             unfold scanNextToken scanNextTokenIx
