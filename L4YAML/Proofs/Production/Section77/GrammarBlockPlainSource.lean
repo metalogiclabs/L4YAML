@@ -339,7 +339,7 @@ lemma scan_block_plain_extended (sc : ScannerState) {n : Nat} {sp sp₁ sp' sp''
     (hfloor : (n : Int) > sc.currentIndent)
     (hci : (max 0 (sc.currentIndent + 1)).toNat ≤ n) :
     ∃ s' content, scanPlainScalar sc = .ok s' ∧ ScannerSurfCorr s' sp'' ∧
-      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .plain } := by
+      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .plain, endPos := s'.currentPos } := by
   have ⟨s₁, hf, hstar⟩ : ∃ s₁, PlainFirstOk false sp s₁ ∧
       GStar (PlainEntryOk false) s₁ sp₁ :=
     match sp, sp₁, hder with
@@ -384,7 +384,7 @@ lemma scan_block_plain_exact (sc : ScannerState) {n : Nat} {sp sp₁ sp' sp'' : 
     (hdoc : sc.col = 0 → atDocumentBoundary sc = false)
     (hfloor : (n : Int) > sc.currentIndent) (hci : (max 0 (sc.currentIndent + 1)).toNat ≤ n) :
     ∃ s' content, scanPlainScalar sc = .ok s' ∧ ScannerSurfCorr s' sp'' ∧
-      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .plain } :=
+      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .plain, endPos := s'.currentPos } :=
   scan_block_plain_extended sc hflow hcorr hder hnext hwhite (.inl hstop) hhw hdoc hfloor hci
 
 end L4YAML.Tests.Guards.GrammarBlockPlainSource
