@@ -8,14 +8,13 @@ permissions:
   contents: read
 jobs:
   jpl:
-    needs: [full-suite, scanner]
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: 6dbaa8ea80398c4e37dc420387d7a45da4745d22
+          ref: 34616e080dafc6a22a4b3a0c65bb8d62eb50cd40
           persist-credentials: false
           submodules: recursive
 
@@ -567,7 +566,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 6dbaa8ea80398c4e37dc420387d7a45da4745d22
+          ref: 34616e080dafc6a22a4b3a0c65bb8d62eb50cd40
           persist-credentials: false
           submodules: recursive
       - name: Lean
@@ -579,12 +578,7 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-6dbaa8ea80398c4e37dc420387d7a45da4745d22
-      - name: Verify changed guards and migrations
-        run: |
-          git grep -lE 'scanDoubleQuotedIx|scanSingleQuotedIx|quotedScalarErrIx|unfold scanAnchorOrAliasIx|unfold scanNextTokenIx_dispatchFlowIndicators' -- L4YAML/Proofs/Output/IndexedEmitterScannability/ || true
-          lake -d suite build +Tests.Guards.Proofs.OwedStart +L4YAML.Proofs.Output.IndexedEmitterScannability.FlowMonoChain.Basic +Tests.AdversarialInstantiation.MirrorTieAudit +Tests.AdversarialInstantiation.LoopFactAudit > /tmp/deps 2>&1 || { grep -E 'error:|LEAVES |SLICES |SEED-STEPS|SIDES |CANDIDATES ' /tmp/deps; grep -m16 -A24 '^error:' /tmp/deps; exit 1; }
-          grep -E 'LEAVES |SLICES |SEED-STEPS|SIDES |CANDIDATES |Build completed' /tmp/deps
+          key: library-f7560b5f6dcde97438cb1b8e70d01aa07ca945ef
       - name: Qualify library
         run: |
           lake build +L4YAML.Proofs.Production.Section77 > /tmp/first 2>&1 || { grep -m50 -A20 '^error:' /tmp/first | cut -c1-250; tail -20 /tmp/first; exit 1; }
@@ -708,9 +702,13 @@ jobs:
           PY
           lake env leanchecker --fresh -v L4YAML.Proofs.Production.Section77 >fresh.log 2>&1 || { tail -25 fresh.log; exit 1; }
           tail -4 fresh.log
+      - name: Check migrated audit references
+        run: |
+          lake -d suite build +Tests.AdversarialInstantiation.PlainPieceAudit +Tests.AdversarialInstantiation.MirrorTieAudit >/tmp/deps 2>&1 || { grep -E 'error:|LEAVES |SLICES |SEED-STEPS|FLOW-MODULES|ARM-PLAIN-BY-FRONT|BY-SIDE' /tmp/deps; grep -m16 -B8 -A14 '^error:' /tmp/deps; exit 1; }
+          tail -3 /tmp/deps
       - name: Default suite
         run: |
-          lake -d suite build >/tmp/build 2>&1 || { grep -m80 -A8 -E '^error:|READ [0-9]+ modules|^COVERED |^OWN |^NEITHER |^TIES ' /tmp/build | cut -c1-450; exit 1; }
+          lake -d suite build >/tmp/build 2>&1 || { grep -m80 -B6 -A8 -E '^error:|READ [0-9]+ modules|^COVERED |^OWN |^NEITHER |^TIES ' /tmp/build | cut -c1-450; exit 1; }
           tail -4 /tmp/build
       - name: Closure and census
         run: |
@@ -724,7 +722,7 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-6dbaa8ea80398c4e37dc420387d7a45da4745d22
+          key: library-34616e080dafc6a22a4b3a0c65bb8d62eb50cd40
 
   scanner:
     runs-on: ubuntu-latest
@@ -732,7 +730,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 6dbaa8ea80398c4e37dc420387d7a45da4745d22
+          ref: 34616e080dafc6a22a4b3a0c65bb8d62eb50cd40
           persist-credentials: false
           submodules: recursive
       - name: Check scanner contracts and regressions
