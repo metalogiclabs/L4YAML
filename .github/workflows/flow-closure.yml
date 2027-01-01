@@ -141,26 +141,27 @@ jobs:
           open L4YAML.Scanner.Indexed L4YAML.CharPredicates
           theorem spaces (h : Same s x) (hx : Legal x) (n m : Nat)
               (hn : i.utf8ByteSize - x.pos.offset ≤ n) (hm : i.utf8ByteSize - x.pos.offset ≤ m) :
-              Same (skipTrailingSpaces s n) (skipWhitespaceLoop x m) := by
+              Same (skipTrailingSpaces s n) (L4YAML.Scanner.Indexed.skipWhitespaceLoop x m) := by
             induction n generalizing s x m with
             | zero =>
               have hp : x.peek? = none := by simp [IxCursor.peek?, show ¬ x.pos.offset < i.utf8ByteSize by omega]
-              cases m <;> simp [skipTrailingSpaces,skipWhitespaceLoop,peekIsWhiteSpace,hp,h]
+              cases m <;> simp [skipTrailingSpaces,L4YAML.Scanner.Indexed.skipWhitespaceLoop,peekIsWhiteSpace,hp,h]
             | succ n ih =>
               have eq := (observations h).2.1
               cases m with
               | zero =>
                 have hp : x.peek? = none := by simp [IxCursor.peek?, show ¬ x.pos.offset < i.utf8ByteSize by omega]
-                simpa [skipTrailingSpaces,skipWhitespaceLoop,eq,hp] using h
+                simpa [skipTrailingSpaces,L4YAML.Scanner.Indexed.skipWhitespaceLoop,eq,hp] using h
               | succ m =>
-                rw [skipTrailingSpaces,skipWhitespaceLoop,eq]
+                rw [skipTrailingSpaces,L4YAML.Scanner.Indexed.skipWhitespaceLoop,eq]
                 unfold peekIsWhiteSpace
                 cases hp : x.peek? with
                 | none => exact h
                 | some ch =>
                   by_cases hw : (ch == ' ' || ch == '\t') = true
                   · have lt : x.pos.offset < i.utf8ByteSize := by
-                      by_contra hn'
+                      apply Classical.byContradiction
+                      intro hn'
                       simp [IxCursor.peek?, hn'] at hp
                     have gt := IxCursor.advance_offset_lt_of_hasMore x lt
                     have ha := legal_step hx
@@ -176,7 +177,7 @@ jobs:
             unfold validateFlowClose ScannerStateIx.validateTrailingContentIx
             simp only [flow, (observations a).2.1, a.line, a.col]
             split <;> try rfl
-            cases (skipWhitespace y.cursor).peek? <;> rfl
+          
           #print axioms spaces
           #print axioms close
           end CursorBridge
