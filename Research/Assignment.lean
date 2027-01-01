@@ -162,7 +162,7 @@ public lemma parseStream_assigned (ts : Array (Positioned YamlToken))
 #print axioms parseStream_assigned
 
 @[expose] public def decodeDirective : Option YamlToken → Option Directive
-  | some (.versionDirective a b) => some (.yaml (toString a ++ "." ++ toString b))
+  | some (.versionDirective a b) => some (.yaml (toString a ++ toString "." ++ toString b))
   | some (.tagDirective h pre) => some (.tag h pre)
   | _ => none
 
