@@ -161,7 +161,9 @@ run_cmd Elab.Command.liftTermElabM do
 /-- the guard modules the flip edits -/
 def edited : List Name := [`BlockBareWalk, `BlockPropWalk, `DoubleQuotedBare, `LeadingChar, `NodeWalkPrice, `OwedAliasStep,
   `OwedHereAlias, `OwedHereBlock, `OwedLeafOrder, `PlainKeyPieces, `PlainSidesCorrected, `PlainSidesSkeleton,
-  `PlainTailSkeleton, `PropScanFacts, `SingleQuotedBare].map (`Tests.Guards.Proofs ++ ·)
+  `PlainTailSkeleton, `PropScanFacts, `SingleQuotedBare].map fun m =>
+    if m == `OwedHereBlock then `L4YAML.Proofs.Production.Section77 ++ m
+    else `Tests.Guards.Proofs ++ m
 
 -- every theorem of those modules is handed to the kernel once more, so none came in with the kernel's check skipped:
 -- the price put `OwedHere.hole : ∀ p, p` there that way, in an uncommitted tree
