@@ -132,6 +132,7 @@ theorem protectedScan (rest : Residual i) (n : Nat)
           · exact other t z l r live pos flow
         · have zero : n = 0 := by omega
           have p := live.1.live.ready.1.pair.pos
+          change scanLoop t n = project (scanLoopIx z n)
           rw [zero,scanLoop,scanLoopIx,p.line,p.col]
           rfl
       · exact last.agree _
