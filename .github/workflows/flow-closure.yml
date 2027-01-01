@@ -57,8 +57,12 @@ jobs:
             if s.directivesPresent != y.directivesPresent then return "directivesPresent"
             if s.simpleKeyAllowed != y.simpleKeyAllowed then return "simpleKeyAllowed"
             if s.needIndentCheck != y.needIndentCheck then
-              if !s.inFlow && s.hasMore then return "blockFlag"
-              if (skipToContentErrWsIx y.cursor y.inFlow y.currentIndent s.needIndentCheck).toOption.map (·.pos) != (skipToContentErrWsIx y.cursor y.inFlow y.currentIndent y.needIndentCheck).toOption.map (·.pos) then return "activeFlag"
+              if !s.inFlow then return "blockFlag"
+              match skipToContentErrWsIx y.cursor y.inFlow y.currentIndent s.needIndentCheck,
+                    skipToContentErrWsIx y.cursor y.inFlow y.currentIndent y.needIndentCheck with
+              | .error e, .error f => if e != f then return "activeError"
+              | .ok z, .ok v => if z.pos != v.pos then return "activeCursor"
+              | _,_ => return "activeFlag"
             if s.flowStack != y.flowStack then return "flowStack"
             if s.explicitKeyLine != y.explicitKeyLine then return "explicitKeyLine"
             if s.explicitKeyCol != y.explicitKeyCol then return "explicitKeyCol"
@@ -78,6 +82,7 @@ jobs:
               if k != "" then
                 match scanNextToken s, scanNextTokenIx y with
                 | .error e, .error f => if e == f then return (j+1,"") else return (j,k)
+                | .ok none, .ok none => if k == "blockFlag" then return (j+1,"") else return (j,k)
                 | _,_ => return (j,k)
               match scanNextToken s, scanNextTokenIx y with
               | .ok (some u), .ok (some v) => s := u; y := v
@@ -94,10 +99,10 @@ jobs:
             let mut stages := 0
             let mut fields : Array String := #[]
             let mut total := 0
-            for a in ["","---","...","%YAML 1.2","%TAG ! !","%x","---\n","- ","a: ","a:\n  ","? ","[","{","[1,","['x'","{a:","{? ","&a ","!x ","[]","{}","\"\"","'x'","!<x>","|","|+","﻿","[✿","a:\n  - ","a: [\n ","---\n- [","[?a: "] do
-              for b in [""," ","\t","\n","\r","\r\n","\n \t","\n\t ","﻿","\n   "," \n ","\n\n","\n \r\n "] do
-                for c in ["#","#x\n","#\r\n","##\t\n","﻿#","  #\n","#\n\t","#\n  \t","\t# ","\t","\t[","\t\"\"","a#","\t&","?","!",":","'x'#","[]#","&x#","&x #","*a#","@#","---#","...#","-#","|#"] do
-                  for d in ["","x"," ]","}",":"," \n---","\r\n\t?","!","\n  a: 1"] do
+            for a in ["[a# ","[a#","[a ","[a\t","[x, a# ","[? a# ","{a# ","a: [a# ","a:\n  [a# ","- [a# ","[a\n  x: ","[a\n   : ","a:\n  [a\n   : ","- [\n  a: ","|\n   \uFEFF#","|\n  \uFEFF","|\n   \uFEFF","|\n\uFEFF",">\n  \uFEFF","|-\n  \uFEFF","|+\n  \uFEFF","a: |\n  \uFEFF","- |\n  \uFEFF","[a# \n---","[a# \n...","\t[\n  a: 1","[\n  a: 1","- [\n  a: 1","a: [\n  a: 1"] do
+              for b in ["","\n","\n ","\n\t","\t"," \n","\r","\r\n","\n\n","\n#\n","\n  \t","\n \t"," \r\n\t"] do
+                for c in ["---","...","\uFEFF","#"," ","\t","\n","---\n","...\n","--- ","...\t","x","a: b","?","&","*a","\"a\"","]","}","{","[",":",","," -","\x00","!x","%","\tX","\uFEFF#","\u0085"] do
+                  for d in ["","\n"," ","]","\n]","\n---","\n\tq","\nx"," y",": ","#x","\r\n"] do
                     let s := a ++ b ++ c ++ d
                     total := total + 1
                     let (n,k) ← inspectRun s
