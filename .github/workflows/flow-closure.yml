@@ -191,7 +191,9 @@ jobs:
           variable {y : ScannerStateIx i}
           
           theorem initial (i : String) : Aligned (ScannerState.mk' i) (ScannerStateIx.mk' i) :=
-            ⟨start i, ⟨[],i.toList,rfl,rfl⟩,rfl,rfl⟩
+            ⟨start i, ⟨[],i.toList,rfl,rfl⟩,by
+              change (#[] : Array (Positioned YamlToken)) = (#[] : Array (IxToken i)).map eraseToken
+              simp, rfl⟩
           
           theorem emit (h : Aligned s y) (t : YamlToken) : Aligned (s.emit t) (y.emit t) := by
             refine ⟨⟨h.pos.src,h.pos.bound,h.pos.off,h.pos.line,h.pos.col⟩,h.legal,?_,h.comments⟩
@@ -211,9 +213,13 @@ jobs:
             have a := legal_step h.legal
             refine ⟨advance h.pos a.1,a.2,?_,?_⟩
             · unfold ScannerState.advance
-              split <;> first | exact h.tokens | split <;> first | exact h.tokens | split <;> exact h.tokens
+              dsimp only
+              repeat' split
+              all_goals exact h.tokens
             · unfold ScannerState.advance
-              split <;> first | exact h.comments | split <;> first | exact h.comments | split <;> exact h.comments
+              dsimp only
+              repeat' split
+              all_goals exact h.comments
           
           theorem bom (h : Aligned s y) : Aligned s.consumeBOM y.consumeBOM := by
             have a := move h
@@ -241,6 +247,15 @@ jobs:
             split <;> first | exact bom h | exact h
           #print axioms allStarts
           #print axioms emitAt
+          theorem trailing (h : Aligned s y) (hf : y.flowLevel = 0) :
+              validateTrailingContent s s.inputEnd = ScannerStateIx.validateTrailingContentIx y := by
+            have a : Same (skipTrailingSpaces s (s.inputEnd - s.offset + 1))
+                (L4YAML.Scanner.Indexed.skipWhitespace y.cursor) :=
+              spaces h.pos h.legal _ _ (by rw [h.pos.bound,h.pos.off]; omega) (by omega)
+            unfold validateTrailingContent ScannerStateIx.validateTrailingContentIx
+            simp only [hf, (observations a).2.1, a.line, a.col, ↓reduceIte]
+            cases (L4YAML.Scanner.Indexed.skipWhitespace y.cursor).peek? <;> rfl
+          #print axioms trailing
           end CursorBridge
           EOF
           lake env lean -s65536 /tmp/W.lean
