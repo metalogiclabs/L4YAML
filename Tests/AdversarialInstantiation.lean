@@ -14900,7 +14900,7 @@ def recordRefusal (d : Direct) (s : String) (o : Nat) (kind : String) (e : ScanE
 /-- The executable face of a twin's conclusion for a run `st → s'` that emitted `tk`. -/
 def landingOk (s : String) (st s' : ScannerState) (tok : YamlToken) : Bool :=
   let sp := spanAt s st.offset s'.offset
-  s'.tokens == st.tokens.push { pos := st.currentPos, val := tok } &&
+  s'.tokens == st.tokens.push { pos := st.currentPos, val := tok, endPos := s'.currentPos } &&
   s'.input == st.input && s'.inputEnd == st.inputEnd && st.offset ≤ s'.offset &&
   s'.col == st.col + sp.length &&
   leafEvents tok sp == (tokenEvent tok).toList
@@ -15205,7 +15205,11 @@ def directRuns (rows : List String) : Direct × Direct × Direct := Id.run do
           | .ok s' =>
             let sp := P100.spanAt s st.offset s'.offset
             let dh := L4YAML.Proofs.Serialization.EventsOf.declaredHandle (lineAt s st.offset)
-            if s'.tokens == st.tokens.push { pos := st.currentPos, val := .tagDirective h pfx } &&
+            -- The directive stops after horizontal separation and before any comment.
+            let handle := L4YAML.Scanner.skipWhitespace (st.advanceN 4)
+            let prefixStart := L4YAML.Scanner.skipWhitespace (handle.advanceN h.length)
+            let stop := L4YAML.Scanner.skipWhitespace (prefixStart.advanceN pfx.length)
+            if s'.tokens == st.tokens.push { pos := st.currentPos, val := .tagDirective h pfx, endPos := stop.currentPos } &&
                sp.head? == some '%' && s'.input == st.input && s'.directivesPresent &&
                dh == some h
             then dd := { dd with ok := dd.ok + 1 }
@@ -15356,7 +15360,7 @@ structure Tally where
   keyMultiLine : List (String × Nat) := []
 
 /-- The lemmas' token conclusion, exactly: the prior tokens are kept and one token is pushed at
-`currentPos` (`endPos` defaulting to it, as `emit` / `emitAt` write it). -/
+`currentPos` with a zero-width span for the flow indicators written by `emit`. -/
 def pushedOne (st s' : ScannerState) (v : YamlToken) : Bool :=
   s'.tokens == st.tokens.push { pos := st.currentPos, val := v }
 
@@ -15439,7 +15443,8 @@ def tally (rows : List String) : Tally := Id.run do
             | .error e => t := { t with quotedRefused := s!"{site}: {repr e}" :: t.quotedRefused }
             | .ok s' =>
               let sp := P100.spanAt s st.offset s'.offset
-              if pushedOne st s' tk.val && sp.head? == some q && sp.getLast? == some q &&
+              if s'.tokens == st.tokens.push { pos := st.currentPos, val := tk.val, endPos := s'.currentPos } &&
+                 sp.head? == some q && sp.getLast? == some q &&
                  sp.length ≥ 2 && s'.peekBack? == some q && s'.input == st.input
               then pure ()
               else t := { t with quotedBad := s!"{site}: span {repr (String.ofList sp)}" :: t.quotedBad }
