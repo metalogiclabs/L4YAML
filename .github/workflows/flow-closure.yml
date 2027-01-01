@@ -15,7 +15,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: 1a1cfeb66b728c62ecd0174ad29da7149d5d6703
+          ref: c6b3ca01939243191e5a736366fa9ec0d4c1891c
           persist-credentials: false
           submodules: recursive
 
@@ -567,7 +567,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1a1cfeb66b728c62ecd0174ad29da7149d5d6703
+          ref: c6b3ca01939243191e5a736366fa9ec0d4c1891c
           persist-credentials: false
           submodules: recursive
       - name: Lean
@@ -579,10 +579,11 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-1d0abb02fe96d5d4d465f2503e89f7de0a7dc8b1
+          key: library-1a1cfeb66b728c62ecd0174ad29da7149d5d6703
       - name: Verify changed guards and migrations
         run: |
-          lake -d suite build +Tests.Guards.Proofs.OwedStart +L4YAML.Proofs.Output.IndexedEmitterScannability.FlowMonoChain.Basic +Tests.AdversarialInstantiation.MirrorTieAudit +Tests.AdversarialInstantiation.LoopFactAudit > /tmp/deps 2>&1 || { grep -E 'error:|LEAVES |SLICES |SEED-STEPS|SIDES |CANDIDATES ' /tmp/deps; grep -m10 -A12 '^error:' /tmp/deps; exit 1; }
+          git grep -nE 'dispatchFlowIndicators_close_(bracket|brace)' -- L4YAML/Proofs/Output/IndexedEmitterScannability/ || true
+          lake -d suite build +Tests.Guards.Proofs.OwedStart +L4YAML.Proofs.Output.IndexedEmitterScannability.FlowMonoChain.Basic +Tests.AdversarialInstantiation.MirrorTieAudit +Tests.AdversarialInstantiation.LoopFactAudit > /tmp/deps 2>&1 || { grep -E 'error:|LEAVES |SLICES |SEED-STEPS|SIDES |CANDIDATES ' /tmp/deps; grep -m16 -A24 '^error:' /tmp/deps; exit 1; }
           grep -E 'LEAVES |SLICES |SEED-STEPS|SIDES |CANDIDATES |Build completed' /tmp/deps
       - name: Qualify library
         run: |
@@ -723,7 +724,7 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-1a1cfeb66b728c62ecd0174ad29da7149d5d6703
+          key: library-c6b3ca01939243191e5a736366fa9ec0d4c1891c
 
   scanner:
     runs-on: ubuntu-latest
@@ -731,7 +732,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1a1cfeb66b728c62ecd0174ad29da7149d5d6703
+          ref: c6b3ca01939243191e5a736366fa9ec0d4c1891c
           persist-credentials: false
           submodules: recursive
       - name: Check scanner contracts and regressions
