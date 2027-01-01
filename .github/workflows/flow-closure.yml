@@ -15,7 +15,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: 66fbe87920a571ae0d8a097f9b0932bed306cb84
+          ref: f757251f348d38adb56299fb8e1415b8c8409607
           persist-credentials: false
           submodules: recursive
 
@@ -567,7 +567,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 66fbe87920a571ae0d8a097f9b0932bed306cb84
+          ref: f757251f348d38adb56299fb8e1415b8c8409607
           persist-credentials: false
           submodules: recursive
       - name: Lean
@@ -579,7 +579,7 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-66fbe87920a571ae0d8a097f9b0932bed306cb84
+          key: library-0066ac7d66f79cfaed458f079a15b68038060656
       - name: Verify changed guards and migrations
         run: |
           git grep -lE 'scanDoubleQuotedIx|scanSingleQuotedIx|quotedScalarErrIx|unfold scanAnchorOrAliasIx|unfold scanNextTokenIx_dispatchFlowIndicators' -- L4YAML/Proofs/Output/IndexedEmitterScannability/ || true
@@ -724,7 +724,7 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-66fbe87920a571ae0d8a097f9b0932bed306cb84
+          key: library-f757251f348d38adb56299fb8e1415b8c8409607
 
   scanner:
     runs-on: ubuntu-latest
@@ -732,7 +732,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 66fbe87920a571ae0d8a097f9b0932bed306cb84
+          ref: f757251f348d38adb56299fb8e1415b8c8409607
           persist-credentials: false
           submodules: recursive
       - name: Check scanner contracts and regressions
