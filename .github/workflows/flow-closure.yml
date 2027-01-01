@@ -21,8 +21,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Compare scanner decisions
         run: |
-          lake env bash -c 'grep -rE "(theorem|lemma|def) .*([Vv]alid.*next|next.*[Vv]alid|next.*byteIdx|next.*utf8ByteSize|next.*endPos|next.*raw)" "$(lean --print-prefix)/src/lean/Init/Data/String" | head -60'
-          lake build +L4YAML.Scanner.State +L4YAML.Indexed.CharStream >/tmp/build 2>&1 || { grep -A12 '^error:' /tmp/build; exit 1; }
+          lake build +L4YAML.Scanner.State +L4YAML.Indexed.CharStream >/tmp/build 2>&1 || { grep -A10 '^error:' /tmp/build; exit 1; }
           cat >/tmp/W.lean <<'EOF'
           import L4YAML.Scanner.State
           import L4YAML.Indexed.CharStream
@@ -52,7 +51,7 @@ jobs:
             simp only [ScannerState.currentPos, ScannerState.peek?, IxCursor.peek?,
               ScannerState.peekBack?, IxCursor.peekBack?, ScannerState.peekAt?, IxCursor.peekAt?,
               h.src, h.off, h.line, h.col, h.bound, look]
-            exact ⟨rfl,rfl,rfl,fun _ => rfl⟩
+            simp
           
           theorem advance (h : Same s x)
               (safe : x.pos.offset < i.utf8ByteSize →
@@ -65,10 +64,17 @@ jobs:
               by_cases nl : (String.Pos.Raw.get i ⟨x.pos.offset⟩ == '\n') = true <;>
                 by_cases cr : (String.Pos.Raw.get i ⟨x.pos.offset⟩ == '\r') = true <;>
                 simp only [nl, cr, Bool.or_eq_true, ↓reduceIte, or_true, true_or, or_self] <;>
-                constructor <;> simp [h.src,h.bound,h.line,h.col,h.off,nl,cr]
+                constructor <;> simp [h.line,h.col]
             · simpa only [lt, ↓reduceDIte, ↓reduceIte] using h
           #print axioms observations
           #print axioms advance
+          #print String.Pos.Raw.next
+          #print String.Pos.Raw.get
+          #print String.Pos.byteIdx_offset_next
+          #print String.Pos.get
+          #print String.Pos
+          #print String.Pos.Raw.IsValid
+          #print String.startPos
           end CursorBridge
           EOF
           lake env lean -s65536 /tmp/W.lean
