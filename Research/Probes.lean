@@ -88,4 +88,55 @@ theorem prefix_bound {T D : Type} (code : String → T) (obs : String → D)
 #print axioms singleton
 #print axioms minimum
 #print axioms prefix_bound
+
+/-- A single content requirement, independent of the parser, for the
+two-document fixture. The test of each edit here uses native evaluation.
+The universal rejection step below uses only list membership. -/
+def agrees (r : Result) : Bool := roots r == expected
+
+theorem all_rejected
+    (checked : edits.all (fun f => !(agrees (changed f (parseYamlRaw sample)))) = true)
+    (f : Docs → Docs) (hf : f ∈ edits) :
+    ¬ agrees (changed f (parseYamlRaw sample)) = true := by
+  have h := List.all_eq_true.mp checked f hf
+  simpa using h
+
+/-- Exact output is fixed if only the public wrapper is mutated. -/
+theorem fixed_by_pipeline (p : String → Result)
+    (pipe : ∀ x ts ds, scanFiltered x = .ok ts → parseStream ts = .ok ds →
+      p x = .ok (ds.map YamlDocument.compose))
+    (x : String) (ds : Docs) (h : parseYaml x = .ok ds) : p x = .ok ds := by
+  cases hs : scanFiltered x with
+  | error e => simp [parseYaml, parseYamlRaw, hs] at h
+  | ok ts =>
+    cases ht : parseStream ts with
+    | error e => simp [parseYaml, parseYamlRaw, hs, ht] at h
+    | ok raw =>
+      simp [parseYaml, parseYamlRaw, hs, ht] at h
+      subst ds
+      exact pipe x ts raw hs ht
+
+/-- For unrestricted string continuation, the residual function is
+itself a sufficient incremental interface. -/
+def residual {D : Type} (obs : String → D) (x : String) : String → D :=
+  fun z => obs (x ++ z)
+
+theorem residual_read {D : Type} (obs : String → D) (x : String) :
+    residual obs x "" = obs x := by simp [residual]
+
+theorem residual_step {D : Type} (obs : String → D) (x y : String)
+    (h : residual obs x = residual obs y) (z : String) :
+    residual obs (x ++ z) = residual obs (y ++ z) := by
+  funext w
+  simpa [residual, String.append_assoc] using congrFun h (z ++ w)
+
+theorem coarsest {T D : Type} (code : String → T) (obs : String → D)
+    (step : ∀ x y, code x = code y → ∀ z, code (x ++ z) = code (y ++ z))
+    (adequate : ∀ x y, code x = code y → obs x = obs y)
+    (x y : String) (h : code x = code y) : residual obs x = residual obs y :=
+  funext (prefix_bound code obs step adequate x y h)
+
+#print axioms all_rejected
+#print axioms fixed_by_pipeline
+#print axioms coarsest
 end Probe
