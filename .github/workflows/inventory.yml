@@ -1,0 +1,29 @@
+name: Joint guard inventory
+on:
+  push:
+    branches: [qualify/section77-joint-948]
+    paths: [.github/workflows/inventory.yml]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,collections
+          d=Path('Tests/Guards/Proofs/Section77')
+          sources=list(d.glob('*.lean'))
+          def decls(s):return set(re.findall(r'(?m)^(?:(?:public|protected|noncomputable|private|unsafe) )*(?:theorem|lemma|abbrev|structure|inductive|def|class) ([\w.]+)',s))
+          def ns(s):return set(re.findall(r'(?m)^namespace ([\w.]+)',s))
+          allnames=set().union(*(ns(f.read_text()) for f in Path('Tests').rglob('*.lean') if d not in f.parents))
+          for f in sorted(sources):
+              t=f.read_text()
+              old=d.parent/f.name
+              if old.exists() or ns(t)&allnames-{'L4YAML','L4YAML.Tests.Guards'}:
+                  a=old.read_text() if old.exists() else ''
+                  print('OVER',f.stem,len(decls(t)),len(decls(a)),sorted(decls(t)-decls(a))[:8],ns(t))
+          print('imports',sorted(set(re.findall(r'(?m)^import (?!Tests.Guards.Proofs.Section77)(\S+)', '\n'.join(f.read_text() for f in sources)))))
+          PY
