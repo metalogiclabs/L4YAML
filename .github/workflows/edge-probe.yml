@@ -1,0 +1,73 @@
+name: Check scanner exits after hidden state changes
+on:
+  push:
+    branches: [research/observable-keys-9956f55c]
+    paths: ['.github/workflows/edge-probe.yml', 'manual-only']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Lean
+        run: |
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compare scanner decisions
+        run: |
+          lake build +L4YAML.Scanner.Scanner +L4YAML.Scanner.IndexedDispatch >/tmp/build 2>&1 || { grep -A12 '^error:' /tmp/build; exit 1; }
+          python3 - <<'PY'
+          from itertools import product
+          import random
+          r=random.Random(402778)
+          atoms=["!x","!!str","a","0","'a'","\"a\"","[a]","{}","]","&a","*a",",","-","[","}","!","?",":","|","|2","|+","%TAG ! !","---","...","é","\ufeff","\x01"]
+          ws=[""," ","~","^~","^","~ ","~  "," ~  ","\t"," # a~ "," #z^~","~\t","\ufeff","\u0085"]
+          starts=["","[","{","--- ","? ","a: ","a:~  ","- ","-~  ","&a ","!t ","{a: ","[a, ","---~","[? ","a: [","- - ","%YAML 1.2~"]
+          ends=["#", "#a~:","#~---","~---",": b","\ufeff#","~...","~]"," # hi^~---","~!x~b","~\t#","^~#a","~a: "] 
+          rows={s+a+w+e for s,a,w,e in product(starts,atoms,ws,ends)}
+          for _ in range(50000):
+              rows.add(r.choice(starts)+''.join(r.choice(atoms)+r.choice(ws) for _ in range(r.randint(2,5)))+r.choice(ends))
+          open("/tmp/cases","w",encoding="utf-8").write("\n".join(sorted(rows,key=lambda x:(len(x),x))))
+          PY
+          cat >/tmp/Edge.lean <<'EOF'
+          import L4YAML.Scanner.Scanner
+          import L4YAML.Scanner.IndexedDispatch
+          open L4YAML L4YAML.Scanner L4YAML.Scanner.Indexed L4YAML.Scanner.Indexed.ScannerStateIx
+          def kindRaw (s : String) : Nat :=
+            match Scanner.scan s, Scanner.Indexed.ScannerStateIx.scanIx s with
+            | .ok a, .ok b =>
+              let bs := b.tokens.map fun t => Positioned.mk t.start t.token t.stop
+              if a == bs then 0 else if a.map (fun t => (t.pos, t.val)) == bs.map (fun t => (t.pos, t.val)) then 1 else 2
+            | .error a, .error b => if a == b then 0 else 3
+            | .ok _, _ => 4
+            | _, _ => 5
+          def kindComments (s : String) : Nat :=
+            match Scanner.scanWithComments s, Scanner.Indexed.ScannerStateIx.scanWithCommentsIx s with
+            | .ok (a,c), .ok (b,d) =>
+              let bs := b.tokens.map fun t => Positioned.mk t.start t.token t.stop
+              if c != d then 2 else if a == bs then 0 else if a.map (fun t => (t.pos, t.val)) == bs.map (fun t => (t.pos, t.val)) then 1 else 2
+            | .error a, .error b => if a == b then 0 else 3
+            | .ok _, _ => 4
+            | _, _ => 5
+          
+          def main : IO Unit := do
+            let mut count := 0
+            let mut bad := 0
+            for line in (← IO.FS.readFile "/tmp/cases").splitOn "\n" do
+              let s := (line.replace "~" "\n").replace "^" "\r"
+              let x := kindRaw s
+              let y := kindComments s
+              if x != 0 || y != 0 then
+                if bad < 30 then IO.println s!"witness {repr s} raw={x} wc={y}"
+                bad := bad+1
+              count := count+1
+            IO.println s!"CHECKS {count} divergences={bad}"
+            if bad > 0 then throw (IO.userError "divergence")
+          
+          EOF
+          lake env lean --run /tmp/Edge.lean
