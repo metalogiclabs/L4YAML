@@ -397,7 +397,7 @@ lemma scanNextTokenIx_dispatchContent_preserves_flowLevel
             split at h
             · cases h
             split at h
-            · simp only [Except.ok.injEq] at h; subst h; rfl
+            · cases h; rfl
             · cases h
           · rw [ite_eq_right hg5] at h
             by_cases hg6 : (c == '\'') = true
@@ -407,7 +407,7 @@ lemma scanNextTokenIx_dispatchContent_preserves_flowLevel
               split at h
               · cases h
               split at h
-              · simp only [Except.ok.injEq] at h; subst h; rfl
+              · cases h; rfl
               · cases h
             · rw [ite_eq_right hg6] at h
               -- plain scalar (success) vs error: one small inner `if`
@@ -491,7 +491,7 @@ lemma scanNextTokenIx_dispatchContent_preserves_simpleKeyStack
             split at h
             · cases h
             split at h
-            · simp only [Except.ok.injEq] at h; subst h; rfl
+            · cases h; rfl
             · cases h
           · rw [ite_eq_right hg5] at h
             by_cases hg6 : (c == '\'') = true
@@ -501,7 +501,7 @@ lemma scanNextTokenIx_dispatchContent_preserves_simpleKeyStack
               split at h
               · cases h
               split at h
-              · simp only [Except.ok.injEq] at h; subst h; rfl
+              · cases h; rfl
               · cases h
             · rw [ite_eq_right hg6] at h
               -- plain scalar (success) vs error: one small inner `if`
