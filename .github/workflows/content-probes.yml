@@ -23,6 +23,15 @@ jobs:
       - run: lake build +L4YAML.Parser.Composition +L4YAML.Proofs.Serialization.TokenEvents +L4YAML.Proofs.Parser.StreamCompleteness +L4YAML.Spec.Grammar +L4YAML.Proofs.Completeness
       - run: |
           rc=0
+          (
+            set -eo pipefail
+            echo 'import L4YAML.Proofs.Completeness' >/tmp/Addresses.lean
+            echo 'import L4YAML.Parser.Composition' >>/tmp/Addresses.lean
+            echo 'import L4YAML.Proofs.Serialization.TokenEvents' >>/tmp/Addresses.lean
+            sed '/^import /d' Research/Binding.lean Research/LinkRepair.lean Research/Bridges/AddressBridge.lean >>/tmp/Addresses.lean
+            lake env lean -DautoImplicit=false /tmp/Addresses.lean | tee /tmp/addresses.log
+            ! grep -E 'sorryAx|declaration uses .sorry.' /tmp/addresses.log
+          ) || rc=1
           for f in Research/*.lean; do
             echo "$f"
             lake env lean -DautoImplicit=false "$f" || rc=1
