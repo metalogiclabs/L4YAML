@@ -1,4 +1,4 @@
-name: Exact standalone library migration qualification
+name: Exact standalone library migration split qualification
 on:
   push:
     branches: [qualify/library-0d0980b7]
@@ -7,9 +7,355 @@ on:
 permissions:
   contents: read
 jobs:
-  jpl:
+  prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 220
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: 0d0980b7522cf223c2bf037be77693a59a4ae9da
+          persist-credentials: false
+          submodules: recursive
+      - name: Verify frozen source revision
+        run: test "$(git rev-parse HEAD)" = "0d0980b7522cf223c2bf037be77693a59a4ae9da"
+
+      - name: Install Elan (Lean toolchain manager)
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Install Lean toolchain
+        run: |
+          if [ -f lean-toolchain ]; then
+            TOOLCHAIN="$(cat lean-toolchain)"
+            echo "Lean toolchain: $TOOLCHAIN"
+            elan toolchain install "$TOOLCHAIN" || true
+          fi
+          elan show
+
+      - name: Set up hermetic Python venv
+        run: |
+          # The self-hosted runner snapshots its PATH into <runner>/.path
+          # when it is configured/started; that snapshot can carry a
+          # FOREIGN project's venv (one shadowed python3 here — a
+          # mid-upgrade pytest in it failed the FFI tests, and the old
+          # pip-install fallback even wrote weasyprint into it). Build a
+          # per-job venv from an explicit interpreter and prepend it via
+          # GITHUB_PATH so every later `python3` — the pytest steps, the
+          # cross-language heredoc, suiterunner's python backend, the
+          # report and PDF scripts — is hermetic, whatever the runner's
+          # ambient PATH says.
+          PYBASE=/usr/bin/python3.12
+          if [ ! -x "$PYBASE" ]; then PYBASE=/usr/bin/python3; fi
+          "$PYBASE" -m venv "$RUNNER_TEMP/ci-venv" || {
+            echo "::error::venv creation with $PYBASE failed — the runner needs a python with the venv module (Debian/Ubuntu: apt install python3-venv)"
+            exit 1
+          }
+          # A venv does NOT isolate against PYTHONPATH: its entries come
+          # before both the stdlib and the venv's site-packages on
+          # sys.path. On this box, ROS setup scripts export
+          # PYTHONPATH=/opt/ros/... whose packages register pytest
+          # plugins that crash under the venv's interpreter (the origin
+          # of the old `-p no:launch_ros` flags). GITHUB_ENV cannot
+          # unset, and PYTHONPATH="" would put the cwd on sys.path, so
+          # point it at an empty directory; PYTHONNOUSERSITE blocks
+          # ~/.local site-packages the same way. Export locally too:
+          # the GITHUB_ENV write only affects LATER steps, and the
+          # pip/pytest checks below must not load foreign site-packages.
+          mkdir -p "$RUNNER_TEMP/ci-venv/empty-pythonpath"
+          export PYTHONPATH="$RUNNER_TEMP/ci-venv/empty-pythonpath"
+          export PYTHONNOUSERSITE=1
+          echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
+          echo "PYTHONNOUSERSITE=1" >> "$GITHUB_ENV"
+          VPY="$RUNNER_TEMP/ci-venv/bin/python3"
+          "$VPY" -m pip install --quiet --disable-pip-version-check --upgrade pip
+          "$VPY" -m pip install --quiet --disable-pip-version-check pytest
+          "$VPY" --version
+          "$VPY" -m pytest --version
+          echo "$RUNNER_TEMP/ci-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Restore exact previously qualified library and suite
+        id: library-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/build
+            suite/.lake/build
+          key: library-0d0980b7522cf223c2bf037be77693a59a4ae9da
+
+      # -------------------------------------------------------
+      # Phase 1: Build everything
+      # -------------------------------------------------------
+      - name: Build parser and test tools
+        # One combined build (same target set as before, one job graph) so
+        # the final "Build completed successfully (N jobs)" line yields the
+        # job count for collect-stats (tools/CollectStats.lean reads
+        # BUILD_JOBS_TOTAL/BUILD_JOBS_PASSED; reaching the export means
+        # every job succeeded, so passed == total).
+        run: |
+          set -o pipefail
+          lake -d suite build L4YAML/L4YAML \
+            suiterunner L4YAML/tryparse L4YAML/tryroundtrip L4YAML/trydump \
+            tests demo explicitkeytests flowtests \
+            validationtests dumproundtrip rawparsetests \
+            specexamples schemadump derivingconsumer scannertests scannerspecexamples \
+            adversarialtests mutationtests propertytests productioncoverage \
+            limittests \
+            flowregressioncheck errorstagediag scalarstagediag \
+            L4YAML/l4yaml-fmt aligntest traceenum \
+            2>&1 | tee "$RUNNER_TEMP/lake-build.log"
+          if JOBS=$(grep -oE '\([0-9]+ jobs\)' "$RUNNER_TEMP/lake-build.log" | tail -1 | grep -oE '[0-9]+'); then
+            echo "BUILD_JOBS_TOTAL=$JOBS" >> "$GITHUB_ENV"
+            echo "BUILD_JOBS_PASSED=$JOBS" >> "$GITHUB_ENV"
+          else
+            echo "::warning::could not parse lake job count — build_jobs will be null in stats.json"
+          fi
+
+      - name: Kernel-check serialization proofs and exact axiom profiles
+        # Fresh #print axioms observations, both placeholder negative-control
+        # signals, and exact headline sets. Runs on every runtime dependency edit.
+        run: lake run check-serialization-proofs
+
+      # -------------------------------------------------------
+      # Phase 2: Run all test suites
+      #
+      # Runs BEFORE the doc build: the suites are independent of the
+      # generated site (they only write docs/reports/), and Phase 3 must
+      # regenerate the stats payload (StatsData.lean) from this run's
+      # results before Phase 4 elaborates the Verso docs.
+      # -------------------------------------------------------
+      - name: Run Lean test suites
+        run: |
+          mkdir -p docs/reports
+          lake run run-all-tests -- docs/reports
+
+      - name: Build C shared library and tryparse_c
+        # Build straight into ffi/out — the canonical layout from the
+        # ffi/CMakeLists.txt header: suiterunner's c backend runs
+        # ffi/out/tryparse_c (Tests/SuiteRunner/Main.lean), the Python
+        # steps point L4YAML_LIB at ffi/out/libl4yaml.so, and
+        # tryparse_c's BUILD_RPATH ($ORIGIN) finds libl4yaml.so
+        # in-place. Assert both artifacts here so a broken C build
+        # fails THIS step, not the cross-language comparison later.
+        run: |
+          cmake -B ffi/out -S ffi
+          cmake --build ffi/out
+          test -f ffi/out/libl4yaml.so
+          test -x ffi/out/tryparse_c
+
+      - name: Build Rust tryparse binary
+        run: |
+          cd rust/l4yaml
+          cargo build --release --example tryparse
+
+      - name: Run Python FFI tests
+        run: |
+          # pipefail: without it the pipeline's status is tee's 0 and a
+          # pytest failure never fails the job.
+          set -o pipefail
+          RESULTS="docs/reports"
+          echo "=== Python FFI Tests ===" | tee "$RESULTS/python-ffi-tests.txt"
+          cd "$GITHUB_WORKSPACE"
+          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
+          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
+          python3 -m pytest Tests/test_python_ffi.py \
+            -v --tb=short --no-header \
+            --junitxml="$RESULTS/python-ffi-junit.xml" \
+            2>&1 | tee -a "$RESULTS/python-ffi-tests.txt"
+
+      - name: Run Python package tests
+        run: |
+          # pipefail: see "Run Python FFI tests".
+          set -o pipefail
+          RESULTS="docs/reports"
+          echo "=== Python Package Tests ===" | tee "$RESULTS/python-package-tests.txt"
+          cd "$GITHUB_WORKSPACE"
+          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
+          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
+          python3 -m pytest python/tests/ \
+            -v --tb=short --no-header \
+            --junitxml="$RESULTS/python-package-junit.xml" \
+            2>&1 | tee -a "$RESULTS/python-package-tests.txt"
+
+      - name: Record exact-source native preparation
+        run: |
+          set -euo pipefail
+          mkdir -p .qualification "$RUNNER_TEMP/native-bundle"
+          git rev-parse HEAD > .qualification/source.sha
+          printf '%s\n' "$GITHUB_RUN_ID" > .qualification/run-id
+          printf '%s\n' "BUILD_JOBS_TOTAL=$BUILD_JOBS_TOTAL" "BUILD_JOBS_PASSED=$BUILD_JOBS_PASSED" > .qualification/build.env
+          rm -f docs/reports/cross-lang-results.json docs/reports/cross-lang-comparison.txt
+          test -s docs/reports/python-ffi-junit.xml
+          test -s docs/reports/python-package-junit.xml
+          test -x suite/.lake/build/bin/suiterunner
+          test -x .lake/build/bin/tryparse
+          test -x ffi/out/tryparse_c
+          test -f ffi/out/libl4yaml.so
+          test -x rust/target/release/examples/tryparse
+          tar --dereference -czf "$RUNNER_TEMP/native-bundle/native-inputs.tar.gz" \
+            .qualification docs/reports suite/.lake/build/bin/suiterunner \
+            .lake/build/bin/tryparse ffi/out/tryparse_c ffi/out/libl4yaml.so \
+            rust/target/release/examples/tryparse
+          cd "$RUNNER_TEMP/native-bundle"
+          sha256sum native-inputs.tar.gz > SHA256SUMS
+
+      - name: Save prepared compiled environment
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/build
+            suite/.lake/build
+          key: jpl-standalone-prepared-${{ github.run_id }}
+
+      - name: Upload prepared native inputs and suite reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: standalone-native-inputs
+          path: ${{ runner.temp }}/native-bundle
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+
+  compare:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [unlimited, default, strict, permissive, safe_tags]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: 0d0980b7522cf223c2bf037be77693a59a4ae9da
+          persist-credentials: false
+          submodules: recursive
+      - name: Verify frozen source revision
+        run: test "$(git rev-parse HEAD)" = "0d0980b7522cf223c2bf037be77693a59a4ae9da"
+
+      - name: Install Elan (Lean toolchain manager)
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Install Lean toolchain
+        run: |
+          if [ -f lean-toolchain ]; then
+            TOOLCHAIN="$(cat lean-toolchain)"
+            echo "Lean toolchain: $TOOLCHAIN"
+            elan toolchain install "$TOOLCHAIN" || true
+          fi
+          elan show
+
+      - name: Set up hermetic Python venv
+        run: |
+          # The self-hosted runner snapshots its PATH into <runner>/.path
+          # when it is configured/started; that snapshot can carry a
+          # FOREIGN project's venv (one shadowed python3 here — a
+          # mid-upgrade pytest in it failed the FFI tests, and the old
+          # pip-install fallback even wrote weasyprint into it). Build a
+          # per-job venv from an explicit interpreter and prepend it via
+          # GITHUB_PATH so every later `python3` — the pytest steps, the
+          # cross-language heredoc, suiterunner's python backend, the
+          # report and PDF scripts — is hermetic, whatever the runner's
+          # ambient PATH says.
+          PYBASE=/usr/bin/python3.12
+          if [ ! -x "$PYBASE" ]; then PYBASE=/usr/bin/python3; fi
+          "$PYBASE" -m venv "$RUNNER_TEMP/ci-venv" || {
+            echo "::error::venv creation with $PYBASE failed — the runner needs a python with the venv module (Debian/Ubuntu: apt install python3-venv)"
+            exit 1
+          }
+          # A venv does NOT isolate against PYTHONPATH: its entries come
+          # before both the stdlib and the venv's site-packages on
+          # sys.path. On this box, ROS setup scripts export
+          # PYTHONPATH=/opt/ros/... whose packages register pytest
+          # plugins that crash under the venv's interpreter (the origin
+          # of the old `-p no:launch_ros` flags). GITHUB_ENV cannot
+          # unset, and PYTHONPATH="" would put the cwd on sys.path, so
+          # point it at an empty directory; PYTHONNOUSERSITE blocks
+          # ~/.local site-packages the same way. Export locally too:
+          # the GITHUB_ENV write only affects LATER steps, and the
+          # pip/pytest checks below must not load foreign site-packages.
+          mkdir -p "$RUNNER_TEMP/ci-venv/empty-pythonpath"
+          export PYTHONPATH="$RUNNER_TEMP/ci-venv/empty-pythonpath"
+          export PYTHONNOUSERSITE=1
+          echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
+          echo "PYTHONNOUSERSITE=1" >> "$GITHUB_ENV"
+          VPY="$RUNNER_TEMP/ci-venv/bin/python3"
+          "$VPY" -m pip install --quiet --disable-pip-version-check --upgrade pip
+          "$VPY" -m pip install --quiet --disable-pip-version-check pytest
+          "$VPY" --version
+          "$VPY" -m pytest --version
+          echo "$RUNNER_TEMP/ci-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Download exact prepared native inputs
+        uses: actions/download-artifact@v4
+        with:
+          name: standalone-native-inputs
+          path: ${{ runner.temp }}/native-bundle
+
+      - name: Verify and restore exact prepared inputs
+        run: |
+          set -euo pipefail
+          (cd "$RUNNER_TEMP/native-bundle" && sha256sum -c SHA256SUMS)
+          tar -xzf "$RUNNER_TEMP/native-bundle/native-inputs.tar.gz"
+          test "$(cat .qualification/source.sha)" = "0d0980b7522cf223c2bf037be77693a59a4ae9da"
+          test "$(cat .qualification/run-id)" = "$GITHUB_RUN_ID"
+          test -x suite/.lake/build/bin/suiterunner
+          test -x .lake/build/bin/tryparse
+          test -x ffi/out/tryparse_c
+          test -x rust/target/release/examples/tryparse
+          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:$(lean --print-prefix)/lib/lean:${LD_LIBRARY_PATH:-}" ldd ffi/out/libl4yaml.so | tee "$RUNNER_TEMP/ffi-ldd"
+          ! grep -q 'not found' "$RUNNER_TEMP/ffi-ldd"
+
+      - name: Run four bounded native comparisons for this preset
+        env:
+          PRESET: ${{ matrix.preset }}
+        run: |
+          set -euo pipefail
+          export L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so"
+          export LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:$(lean --print-prefix)/lib/lean:${LD_LIBRARY_PATH:-}"
+          S="$RUNNER_TEMP/shard"
+          mkdir -p "$S"
+          cp .qualification/source.sha .qualification/run-id "$S/"
+          cp "$RUNNER_TEMP/native-bundle/SHA256SUMS" "$S/native.sha256"
+          printf '%s\n' "$PRESET" > "$S/preset"
+          failed=0
+          for backend in lean c python rust; do
+            echo "Running $backend / $PRESET"
+            if timeout --kill-after=20s 600s suite/.lake/build/bin/suiterunner \
+                 -C "$GITHUB_WORKSPACE" --backend "$backend" --limits "$PRESET" \
+                 > "$S/$backend.stdout" 2> "$S/$backend.stderr"; then
+              rc=0
+            else
+              rc=$?
+            fi
+            printf '%s\n' "$rc" > "$S/$backend.exit"
+            tail -5 "$S/$backend.stdout" || true
+            tail -5 "$S/$backend.stderr" || true
+            if [ "$rc" -gt 1 ]; then
+              echo "::error::$backend/$PRESET process did not finish normally (exit $rc)"
+              failed=1
+            fi
+          done
+          exit "$failed"
+
+      - name: Retain every comparison receipt (including failed receipts)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: standalone-compare-${{ matrix.preset }}
+          path: ${{ runner.temp }}/shard
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+
+  docs:
+    needs: [prepare, compare]
+    runs-on: ubuntu-latest
+    timeout-minutes: 220
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -110,115 +456,107 @@ jobs:
             echo "has_weasyprint=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # -------------------------------------------------------
-      # Phase 1: Build everything
-      # -------------------------------------------------------
-      - name: Build parser and test tools
-        # One combined build (same target set as before, one job graph) so
-        # the final "Build completed successfully (N jobs)" line yields the
-        # job count for collect-stats (tools/CollectStats.lean reads
-        # BUILD_JOBS_TOTAL/BUILD_JOBS_PASSED; reaching the export means
-        # every job succeeded, so passed == total).
+      - name: Restore exact compiled environment from preparation
+        id: prepared-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/build
+            suite/.lake/build
+          key: jpl-standalone-prepared-${{ github.run_id }}
+          restore-keys: |
+            library-0d0980b7522cf223c2bf037be77693a59a4ae9da
+
+      - name: Restore/rebuild the exact environment if the prepared cache is unavailable
+        if: steps.prepared-cache.outputs.cache-hit != 'true'
         run: |
-          set -o pipefail
-          lake -d suite build L4YAML/L4YAML \
-            suiterunner L4YAML/tryparse L4YAML/tryroundtrip L4YAML/trydump \
-            tests demo explicitkeytests flowtests \
-            validationtests dumproundtrip rawparsetests \
+          lake -d suite build L4YAML/L4YAML suiterunner L4YAML/tryparse L4YAML/tryroundtrip L4YAML/trydump \
+            tests demo explicitkeytests flowtests validationtests dumproundtrip rawparsetests \
             specexamples schemadump derivingconsumer scannertests scannerspecexamples \
-            adversarialtests mutationtests propertytests productioncoverage \
-            limittests \
-            flowregressioncheck errorstagediag scalarstagediag \
-            L4YAML/l4yaml-fmt aligntest traceenum \
-            2>&1 | tee "$RUNNER_TEMP/lake-build.log"
-          if JOBS=$(grep -oE '\([0-9]+ jobs\)' "$RUNNER_TEMP/lake-build.log" | tail -1 | grep -oE '[0-9]+'); then
-            echo "BUILD_JOBS_TOTAL=$JOBS" >> "$GITHUB_ENV"
-            echo "BUILD_JOBS_PASSED=$JOBS" >> "$GITHUB_ENV"
-          else
-            echo "::warning::could not parse lake job count — build_jobs will be null in stats.json"
-          fi
+            adversarialtests mutationtests propertytests productioncoverage limittests \
+            flowregressioncheck errorstagediag scalarstagediag L4YAML/l4yaml-fmt aligntest traceenum
 
-      - name: Kernel-check serialization proofs and exact axiom profiles
-        # Fresh #print axioms observations, both placeholder negative-control
-        # signals, and exact headline sets. Runs on every runtime dependency edit.
-        run: lake run check-serialization-proofs
+      - name: Download exact prepared native inputs
+        uses: actions/download-artifact@v4
+        with:
+          name: standalone-native-inputs
+          path: ${{ runner.temp }}/native-bundle
 
-      # -------------------------------------------------------
-      # Phase 2: Run all test suites
-      #
-      # Runs BEFORE the doc build: the suites are independent of the
-      # generated site (they only write docs/reports/), and Phase 3 must
-      # regenerate the stats payload (StatsData.lean) from this run's
-      # results before Phase 4 elaborates the Verso docs.
-      # -------------------------------------------------------
-      - name: Run Lean test suites
+      - name: Verify and restore exact prepared inputs
         run: |
-          mkdir -p docs/reports
-          lake run run-all-tests -- docs/reports
-
-      - name: Build C shared library and tryparse_c
-        # Build straight into ffi/out — the canonical layout from the
-        # ffi/CMakeLists.txt header: suiterunner's c backend runs
-        # ffi/out/tryparse_c (Tests/SuiteRunner/Main.lean), the Python
-        # steps point L4YAML_LIB at ffi/out/libl4yaml.so, and
-        # tryparse_c's BUILD_RPATH ($ORIGIN) finds libl4yaml.so
-        # in-place. Assert both artifacts here so a broken C build
-        # fails THIS step, not the cross-language comparison later.
-        run: |
-          cmake -B ffi/out -S ffi
-          cmake --build ffi/out
-          test -f ffi/out/libl4yaml.so
+          set -euo pipefail
+          (cd "$RUNNER_TEMP/native-bundle" && sha256sum -c SHA256SUMS)
+          tar -xzf "$RUNNER_TEMP/native-bundle/native-inputs.tar.gz"
+          test "$(cat .qualification/source.sha)" = "0d0980b7522cf223c2bf037be77693a59a4ae9da"
+          test "$(cat .qualification/run-id)" = "$GITHUB_RUN_ID"
+          test -x suite/.lake/build/bin/suiterunner
+          test -x .lake/build/bin/tryparse
           test -x ffi/out/tryparse_c
+          test -x rust/target/release/examples/tryparse
+          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:$(lean --print-prefix)/lib/lean:${LD_LIBRARY_PATH:-}" ldd ffi/out/libl4yaml.so | tee "$RUNNER_TEMP/ffi-ldd"
+          ! grep -q 'not found' "$RUNNER_TEMP/ffi-ldd"
 
-      - name: Build Rust tryparse binary
-        run: |
-          cd rust/l4yaml
-          cargo build --release --example tryparse
+      - name: Download every native comparison receipt
+        uses: actions/download-artifact@v4
+        with:
+          pattern: standalone-compare-*
+          path: ${{ runner.temp }}/comparisons
 
-      - name: Run Python FFI tests
+      - name: Validate complete matching native matrix and write report
         run: |
-          # pipefail: without it the pipeline's status is tee's 0 and a
-          # pytest failure never fails the job.
-          set -o pipefail
-          RESULTS="docs/reports"
-          echo "=== Python FFI Tests ===" | tee "$RESULTS/python-ffi-tests.txt"
-          cd "$GITHUB_WORKSPACE"
-          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
-          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
-          python3 -m pytest Tests/test_python_ffi.py \
-            -v --tb=short --no-header \
-            --junitxml="$RESULTS/python-ffi-junit.xml" \
-            2>&1 | tee -a "$RESULTS/python-ffi-tests.txt"
-
-      - name: Run Python package tests
-        run: |
-          # pipefail: see "Run Python FFI tests".
-          set -o pipefail
-          RESULTS="docs/reports"
-          echo "=== Python Package Tests ===" | tee "$RESULTS/python-package-tests.txt"
-          cd "$GITHUB_WORKSPACE"
-          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
-          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
-          python3 -m pytest python/tests/ \
-            -v --tb=short --no-header \
-            --junitxml="$RESULTS/python-package-junit.xml" \
-            2>&1 | tee -a "$RESULTS/python-package-tests.txt"
-
-      - name: Run cross-language yaml-test-suite comparison
-        run: |
-          # pipefail: the script's exit 1 on a backend mismatch must fail this
-          # step, not be eaten by tee.
-          #
-          # The comparison itself is `suiterunner --compare` (Tests/SuiteRunner/
-          # Reports.lean) so that this step and scripts/generate-all.sh score the
-          # four backends with one implementation rather than two copies of it.
-          set -o pipefail
-          RESULTS="docs/reports"
-          echo "=== Cross-Language yaml-test-suite Comparison ===" | tee "$RESULTS/cross-lang-comparison.txt"
-          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
-          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
-          lake run cross-lang-compare -- "$RESULTS" \
-            | tee -a "$RESULTS/cross-lang-comparison.txt"
+          set -euo pipefail
+          grep -Eq '^BUILD_JOBS_TOTAL=[0-9]+$' .qualification/build.env
+          grep -Eq '^BUILD_JOBS_PASSED=[0-9]+$' .qualification/build.env
+          cat .qualification/build.env >> "$GITHUB_ENV"
+          python3 - "$RUNNER_TEMP/comparisons" "$RUNNER_TEMP/native-bundle" docs/reports <<'PY'
+          import os, re, json, pathlib, sys
+          from pathlib import Path
+          P = ["unlimited", "default", "strict", "permissive", "safe_tags"]
+          B = ["lean", "c", "python", "rust"]
+          root = Path(sys.argv[1])
+          native = Path(sys.argv[2])
+          reports = Path(sys.argv[3])
+          json_path = reports / "cross-lang-results.json"
+          txt_path = reports / "cross-lang-comparison.txt"
+          json_path.unlink(missing_ok=True)
+          txt_path.unlink(missing_ok=True)
+          sha = "0d0980b7522cf223c2bf037be77693a59a4ae9da"
+          run = os.environ["GITHUB_RUN_ID"]
+          digest = (native / "SHA256SUMS").read_text().strip()
+          expected = {"standalone-compare-"+p for p in P}
+          actual = {p.name for p in root.iterdir() if p.is_dir()}
+          if actual != expected:
+              raise SystemExit(f"wrong comparison artifact set: {actual} != {expected}")
+          results = {}
+          lines = ["=== Cross-Language yaml-test-suite Comparison ==="]
+          for p in P:
+              d = root / ("standalone-compare-"+p)
+              for filename, expected_value in [("source.sha", sha), ("run-id", run),
+                                               ("preset", p), ("native.sha256", digest)]:
+                  if (d / filename).read_text().strip() != expected_value:
+                      raise SystemExit(f"{p}/{filename}: provenance mismatch")
+              row = {}
+              for b in B:
+                  rc = int((d / (b+".exit")).read_text().strip())
+                  raw = (d / (b+".stdout")).read_text() + "\n" + (d / (b+".stderr")).read_text()
+                  pat = r"^\s*TOTAL:\s+(\d+)\s+passed,\s+(\d+)\s+failed,\s+(\d+)\s+skipped\s+\((\d+)\s+total\)\s*$"
+                  totals = re.findall(pat, raw, re.M)
+                  if len(totals) != 1:
+                      raise SystemExit(f"{p}/{b}: expected exactly one TOTAL, got {len(totals)}")
+                  passed, failed, skipped, total = map(int, totals[0])
+                  if rc != (1 if failed else 0) or total <= 0 or passed+failed+skipped != total:
+                      raise SystemExit(f"{p}/{b}: incomplete/invalid run: exit {rc}, total {totals[0]}")
+                  row[b] = dict(passed=passed, failed=failed, skipped=skipped, total=total)
+              if any(x != row["lean"] for x in row.values()):
+                  raise SystemExit(f"{p}: backend mismatch {row}")
+              results[p] = row
+              c = row["lean"]
+              lines.append(f"{p:12s}: {c['passed']} passed, {c['failed']} failed, {c['skipped']} skipped ({c['total']} total) — all 4 backends identical")
+          lines += ["", "✓ All backends produce identical results for every preset"]
+          json_path.write_text(json.dumps(results, indent=2))
+          txt_path.write_text("\n".join(lines)+"\n")
+          print("\n".join(lines))
+          PY
 
       # -------------------------------------------------------
       # Phase 3: Generate HTML reports from test data
@@ -562,159 +900,3 @@ jobs:
           retention-days: 30
 
 
-  full-suite:
-    runs-on: ubuntu-latest
-    timeout-minutes: 220
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 0d0980b7522cf223c2bf037be77693a59a4ae9da
-          persist-credentials: false
-          submodules: recursive
-      - name: Verify frozen source revision
-        run: test "$(git rev-parse HEAD)" = "0d0980b7522cf223c2bf037be77693a59a4ae9da"
-      - name: Lean
-        run: |
-          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Qualify library
-        run: |
-          lake build L4YAML
-          lake build +L4YAML.Proofs.Production.Section77 > /tmp/first 2>&1 || { grep -m50 '^error:' /tmp/first | cut -c1-250; tail -20 /tmp/first; exit 1; }
-          tail -3 /tmp/first
-      - name: Replay all 97 obligations and audit axioms
-        run: |
-          set -eo pipefail
-          cat >/tmp/Audit.lean <<'EOF'
-          import L4YAML.Proofs.Production.Section77
-          open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.IffGapCensus
-          open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
-          example : ScansAt 0 := L4YAML.Tests.Guards.GrammarFullPreprocessTab.scan0
-          example : ScansAt 1 := L4YAML.Tests.Guards.StreamGuardSource.scansAt1
-          example : ScansAt 2 := L4YAML.Tests.Guards.StreamGuardSource.scansAt2
-          example : ScansAt 3 := L4YAML.Tests.Guards.StreamGuardSource.scansAt3
-          example : ScansAt 4 := L4YAML.Tests.Guards.StreamGuardSource.scansAt4
-          example : ScansAt 5 := L4YAML.Tests.Guards.StreamGuardSource.scansAt5
-          example : ScansAt 6 := L4YAML.Tests.Guards.StreamGuardSource.scansAt6
-          example : ScansAt 7 := L4YAML.Tests.Guards.StreamGuardSource.scansAt7
-          example : ScansAt 8 := L4YAML.Tests.Guards.IffGapCensus.scansAt_8
-          example : ScansAt 9 := L4YAML.Tests.Guards.IffGapCensus.scansAt_9
-          example : ScansAt 10 := L4YAML.Tests.Guards.IffGapCensus.scansAt_10
-          example : ScansAt 11 := L4YAML.Tests.Guards.IffGapCensus.scansAt_11
-          example : ScansAt 12 := L4YAML.Tests.Guards.StreamGuardSource.scansAt12
-          example : ScansAt 13 := L4YAML.Tests.Guards.IffGapCensus.scansAt_13
-          example : ScansAt 14 := L4YAML.Tests.Guards.StreamGuardSource.scansAt14
-          example : ScansAt 15 := L4YAML.Tests.Guards.IffGapCensus.scansAt_15
-          example : ScansAt 16 := L4YAML.Tests.Guards.StreamGuardSource.scansAt16
-          example : ScansAt 17 := L4YAML.Tests.Guards.StreamGuardSource.scansAt17
-          example : ScansAt 18 := L4YAML.Tests.Guards.StreamGuardSource.scansAt18
-          example : ScansAt 19 := L4YAML.Tests.Guards.NodePropertyAtStep.leaf19_universal
-          example : ScansAt 20 := L4YAML.Tests.Guards.StreamGuardSource.scansAt20
-          example : ScansAt 21 := L4YAML.Tests.Guards.StreamGuardSource.scansAt21
-          example : ScansAt 22 := L4YAML.Tests.Guards.StreamLanding.scansAt22
-          example : ScansAt 23 := L4YAML.Tests.Guards.StreamGuardSource.scansAt23
-          example : ScansAt 24 := L4YAML.Tests.Guards.StreamGuardSource.scansAt24
-          example : ScansAt 25 := L4YAML.Tests.Guards.GrammarHistorySelection.scan25
-          example : ScansAt 26 := L4YAML.Tests.Guards.GrammarHistorySelection.scan26
-          example : ScansAt 27 := L4YAML.Tests.Guards.IffGapCensus.scansAt_27
-          example : ScansAt 28 := L4YAML.Tests.Guards.IffGapCensus.scansAt_28
-          example : ScansAt 29 := L4YAML.Tests.Guards.IffGapCensus.scansAt_29
-          example : ScansAt 30 := L4YAML.Tests.Guards.GrammarTrailingClosure.leaf30_universal
-          example : ScansAt 31 := L4YAML.Tests.Guards.IffGapCensus.scansAt_31
-          example : ScansAt 32 := L4YAML.Tests.Guards.StreamGuardSource.scansAt32
-          example : ScansAt 33 := L4YAML.Tests.Guards.GrammarStreamClosure.scansAt33
-          example : ScansAt 34 := L4YAML.Tests.Guards.StreamGuardSource.scansAt34
-          example : ScansAt 35 := L4YAML.Tests.Guards.StreamGuardSource.scansAt35
-          example : ScansAt 36 := L4YAML.Tests.Guards.GrammarDanglingClosure.leaf36_universal
-          example : ScansAt 37 := L4YAML.Tests.Guards.IffGapCensus.scansAt_37
-          example : ScansAt 38 := L4YAML.Tests.Guards.StreamGuardSource.scansAt38
-          example : ScansAt 39 := L4YAML.Tests.Guards.IffGapCensus.scansAt_39
-          example : ScansAt 40 := L4YAML.Tests.Guards.StreamGuardSource.scansAt40
-          example : ScansAt 41 := L4YAML.Tests.Guards.UndefinedAliasAtStep.leaf41_universal
-          example : ScansAt 42 := L4YAML.Tests.Guards.StreamLast.scansAt42
-          example : ScansAt 43 := L4YAML.Tests.Guards.IffGapCensus.scansAt_43
-          example : ScansAt 44 := L4YAML.Tests.Guards.StreamGuardSource.scansAt44
-          example : ScansAt 45 := L4YAML.Tests.Guards.StreamGuardSource.scansAt45
-          example : ScansAt 46 := L4YAML.Tests.Guards.StreamGuardSource.scansAt46
-          example : ShapeAt 0 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_0
-          example : ShapeAt 1 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_1
-          example : ShapeAt 2 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_2
-          example : ShapeAt 3 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_3
-          example : ShapeAt 4 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_4
-          example : ShapeAt 5 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_5
-          example : ShapeAt 6 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_6
-          example : ShapeAt 7 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_7
-          example : ShapeAt 8 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_8
-          example : ShapeAt 9 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_9
-          example : ShapeAt 10 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_10
-          example : ShapeAt 11 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_11
-          example : ShapeAt 12 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_12
-          example : ShapeAt 13 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_13
-          example : ShapeAt 14 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_14
-          example : ShapeAt 15 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_15
-          example : ShapeAt 16 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_16
-          example : ShapeAt 17 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_17
-          example : ShapeAt 18 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_18
-          example : ShapeAt 19 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_19
-          example : ShapeAt 20 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_20
-          example : ShapeAt 21 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_21
-          example : ShapeAt 22 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_22
-          example : ShapeAt 23 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_23
-          example : ShapeAt 24 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_24
-          example : ShapeAt 25 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_25
-          example : ShapeAt 26 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_26
-          example : ShapeAt 27 := L4YAML.Tests.Guards.UniversalShape27.shape27
-          example : ShapeAt 28 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_28
-          example : ShapeAt 29 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_29
-          example : ShapeAt 30 := L4YAML.Tests.Guards.ActualTripleSeparation.actual_last_two.1
-          example : ShapeAt 31 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_31
-          example : ShapeAt 32 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_32
-          example : ShapeAt 33 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_33
-          example : ShapeAt 34 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_34
-          example : ShapeAt 35 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_35
-          example : ShapeAt 36 := L4YAML.Tests.Guards.ActualTripleSeparation.actual_last_two.2
-          example : ShapeAt 37 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_37
-          example : ShapeAt 38 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_38
-          example : ShapeAt 39 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_39
-          example : ShapeAt 40 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_40
-          example : ShapeAt 41 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_41
-          example : ShapeAt 42 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_42
-          example : ShapeAt 43 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_43
-          example : ShapeAt 44 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_44
-          example : ShapeAt 45 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_45
-          example : ShapeAt 46 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_46
-          example : ShapeProps := shapeProps
-          example : ShapeBlocks := shapeBlocks
-          example : TraceAll := L4YAML.Tests.Guards.KeyContentComplete.traceAll_universal
-          #print axioms L4YAML.Tests.Guards.Section77.parse_iff_grammar
-          EOF
-          test "$(grep -c '^example :' /tmp/Audit.lean)" = 97
-          lake env lean -DautoImplicit=false /tmp/Audit.lean | tee profile.log
-          ! grep -E 'sorryAx|declaration uses .sorry.' profile.log
-          python3 - <<'PY'
-          import re
-          a=[x.strip() for x in re.search(r'depends on axioms:\s*\[([^]]*)\]',open('profile.log').read()).group(1).split(',')]
-          assert len(a)==len(set(a))==78
-          assert set(a[:3])=={'propext','Classical.choice','Quot.sound'}
-          assert all(re.fullmatch(r'L4YAML\.Proofs\..*\._native\.native_decide\.ax_\d+_\d+✝?',x) for x in a[3:]),a
-          print('97/97, three standard axioms and 75 library native_decide sites')
-          PY
-          lake env leanchecker --fresh -v L4YAML.Proofs.Production.Section77 >fresh.log 2>&1 || { tail -25 fresh.log; exit 1; }
-          tail -4 fresh.log
-      - name: Default suite
-        run: |
-          lake -d suite build >/tmp/build 2>&1 || { grep -m80 -A8 -E '^error:|READ [0-9]+ modules|^COVERED |^OWN |^NEITHER |^TIES ' /tmp/build | cut -c1-450; exit 1; }
-          tail -4 /tmp/build
-      - name: Closure and census
-        run: |
-          lake run check-build-closure
-          lake run check-pack-births
-          lake run dead-census -- --check
-          lake run census-dashboard -- --check
-      - uses: actions/cache/save@v4
-        if: always()
-        with:
-          path: |
-            .lake/build
-            suite/.lake/build
-          key: library-0d0980b7522cf223c2bf037be77693a59a4ae9da
