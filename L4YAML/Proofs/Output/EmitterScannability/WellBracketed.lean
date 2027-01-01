@@ -3030,7 +3030,7 @@ lemma scanNextToken_flow_scalar_filtered_push (s : ScannerState) (rest : List Ch
       have h_eq2 : s' = s_dc := Option.some.inj (Except.ok.inj (h_snt.symm.trans h_snt_eq))
       subst h_eq2; rfl
   have h_tokens_push : ∃ c, s'.tokens
-      = s_ad.tokens.push ⟨s_ad.currentPos, .scalar c .doubleQuoted, s_ad.currentPos⟩ := by
+      = s_ad.tokens.push ⟨s_ad.currentPos, .scalar c .doubleQuoted, s'.currentPos⟩ := by
     cases h_dq_eq : scanDoubleQuoted s_ad with
     | error e =>
       exfalso
@@ -3041,20 +3041,20 @@ lemma scanNextToken_flow_scalar_filtered_push (s : ScannerState) (rest : List Ch
     | ok s_dq =>
       obtain ⟨c, h_tok⟩ := scanDoubleQuoted_tokens_push h_dq_eq
       refine ⟨c, ?_⟩
-      have h_s'_tokens : s'.tokens = s_dq.tokens := by
+      have h_s'_tokens : s'.tokens = s_dq.tokens ∧ s'.currentPos = s_dq.currentPos := by
         unfold scanNextToken_dispatchContent at h_dc
         simp [bind, Except.bind, pure, Except.pure, h_dq_eq] at h_dc
         split at h_dc
-        · rw [← h_dc]
-        · rw [← h_dc]
-      rw [h_s'_tokens, h_tok]
+        · rw [← h_dc] <;> exact ⟨rfl, rfl⟩
+        · rw [← h_dc] <;> exact ⟨rfl, rfl⟩
+      rw [h_s'_tokens.1, h_s'_tokens.2, h_tok]
   obtain ⟨c, h_s'_tokens⟩ := h_tokens_push
   have h_ad_filter : s_ad.tokens.filter (fun t => t.val != .placeholder)
       = s.tokens.filter (fun t => t.val != .placeholder) := by
     simp only [s_ad]; split <;> exact saveSimpleKey_filter_placeholder s
-  refine ⟨⟨s_ad.currentPos, .scalar c .doubleQuoted, s_ad.currentPos⟩, c, .doubleQuoted, rfl, ?_⟩
+  refine ⟨⟨s_ad.currentPos, .scalar c .doubleQuoted, s'.currentPos⟩, c, .doubleQuoted, rfl, ?_⟩
   rw [h_s'_tokens, Array.filter_push]
-  simp only [show ((⟨s_ad.currentPos, .scalar c .doubleQuoted, s_ad.currentPos⟩ : Positioned YamlToken).val
+  simp only [show ((⟨s_ad.currentPos, .scalar c .doubleQuoted, s'.currentPos⟩ : Positioned YamlToken).val
                    != YamlToken.placeholder) = true from rfl, ite_true]
   rw [h_ad_filter]
 
@@ -3126,7 +3126,7 @@ lemma scanNextToken_flow_scalar_filtered_push_content (s : ScannerState)
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_indents s)
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_line s)
   have h_tokens_push : s'.tokens
-      = s_ad.tokens.push ⟨s_ad.currentPos, .scalar content .doubleQuoted, s_ad.currentPos⟩ := by
+      = s_ad.tokens.push ⟨s_ad.currentPos, .scalar content .doubleQuoted, s'.currentPos⟩ := by
     cases h_dq_eq : scanDoubleQuoted s_ad with
     | error e =>
       exfalso
@@ -3135,20 +3135,20 @@ lemma scanNextToken_flow_scalar_filtered_push_content (s : ScannerState)
         simp [bind, Except.bind, h_dq_eq]
       rw [h_dc_err] at h_dc; exact absurd h_dc (by simp)
     | ok s_dq =>
-      have h_s'_tokens : s'.tokens = s_dq.tokens := by
+      have h_s'_tokens : s'.tokens = s_dq.tokens ∧ s'.currentPos = s_dq.currentPos := by
         unfold scanNextToken_dispatchContent at h_dc
         simp [bind, Except.bind, pure, Except.pure, h_dq_eq] at h_dc
         split at h_dc
-        · rw [← h_dc]
-        · rw [← h_dc]
-      rw [h_s'_tokens]
+        · rw [← h_dc] <;> exact ⟨rfl, rfl⟩
+        · rw [← h_dc] <;> exact ⟨rfl, rfl⟩
+      rw [h_s'_tokens.1, h_s'_tokens.2]
       exact scanDoubleQuoted_tokens_push_content content rest h_ad_corr h_ad_flow_true h_dq_eq
   have h_ad_filter : s_ad.tokens.filter (fun t => t.val != .placeholder)
       = s.tokens.filter (fun t => t.val != .placeholder) := by
     simp only [s_ad]; split <;> exact saveSimpleKey_filter_placeholder s
-  refine ⟨⟨s_ad.currentPos, .scalar content .doubleQuoted, s_ad.currentPos⟩, rfl, ?_⟩
+  refine ⟨⟨s_ad.currentPos, .scalar content .doubleQuoted, s'.currentPos⟩, rfl, ?_⟩
   rw [h_tokens_push, Array.filter_push]
-  simp only [show ((⟨s_ad.currentPos, .scalar content .doubleQuoted, s_ad.currentPos⟩ :
+  simp only [show ((⟨s_ad.currentPos, .scalar content .doubleQuoted, s'.currentPos⟩ :
     Positioned YamlToken).val != YamlToken.placeholder) = true from rfl, ite_true]
   rw [h_ad_filter]
 

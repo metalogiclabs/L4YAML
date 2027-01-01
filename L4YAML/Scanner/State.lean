@@ -399,7 +399,7 @@ def ScannerState.emit (s : ScannerState) (tok : YamlToken) : ScannerState :=
 
 /-- Emit a token at a previously saved position (for post-hoc token attribution). -/
 def ScannerState.emitAt (s : ScannerState) (pos : YamlPos) (tok : YamlToken) : ScannerState :=
-  { s with tokens := s.tokens.push { pos := pos, val := tok } }
+  { s with tokens := s.tokens.push { pos := pos, val := tok, endPos := s.currentPos } }
 
 /-- The `---` marker is on the current line (item 299): the read §9.1.1's three
     block checks make (`scanBlockEntry`, `scanKey`, `scanValueValidate`), off

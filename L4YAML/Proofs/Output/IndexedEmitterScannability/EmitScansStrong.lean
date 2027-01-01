@@ -1192,7 +1192,9 @@ lemma scanNextTokenIx_dispatchContent_maintains_NoOverwriteAtIx {input : String}
             split at h
             · cases h
             split at h
-            · simp only [Except.ok.injEq] at h; subst h
+            · split at h
+              · cases h
+              simp only [Except.ok.injEq] at h; subst h
               exact NoOverwriteAtIx_of_preserved _ s m rfl rfl h_inv
             · cases h
           · rw [ite_eq_right hg5] at h
@@ -1203,7 +1205,9 @@ lemma scanNextTokenIx_dispatchContent_maintains_NoOverwriteAtIx {input : String}
               split at h
               · cases h
               split at h
-              · simp only [Except.ok.injEq] at h; subst h
+              · split at h
+                · cases h
+                simp only [Except.ok.injEq] at h; subst h
                 exact NoOverwriteAtIx_of_preserved _ s m rfl rfl h_inv
               · cases h
             · rw [ite_eq_right hg6] at h

@@ -457,6 +457,30 @@ def lookup (v : YamlValue) (key : String) : Option YamlValue :=
 def testComposeEquivalence (state : IO.Ref TestCollector) : IO Unit := do
   setCategory state "Compose Equivalence"
 
+  -- #925: compare the two scanners directly. Both sides of composeAgrees use Indexed.
+  for src in ["{&a\nK: }", "{!a\nK: }", "{!!str\nK: }", "{!\nK: }",
+              "{a: {!\nK: }}", "[{},{!\nK: }]", "{&a # note\nK: }",
+              "{! K: }", "{!\nK}", "{!\n}", "[!\nK]"] do
+    let agrees := match TokenParser.parseYamlRaw src, TokenParser.Indexed.parseYamlRawIx src with
+      | .ok a, .ok b => a.size == 1 && b.size == 1 && a.map (·.value) == b.map (·.value)
+      | _, _ => false
+    check state s!"raw flow key agreement: {repr src}" agrees
+
+  for src in ["{&a\nK: }", "{!!str\nK: }", "{&a # note\nK: }", "{a: {&a\nK: }}"] do
+    let agrees := match TokenParser.parseYaml src, parseYamlSafe src with
+      | .ok a, .ok b => a.size == 1 && b.size == 1 && a.map (·.value) == b.map (·.value)
+      | _, _ => false
+    check state s!"safe flow key agreement: {repr src}" agrees
+
+  -- A column-zero marker must not be folded into a plain scalar inside a flow collection.
+  for src in ["[a\n--- ]", "[a\n... ]", "{a\n--- }", "[a\r\n... ]"] do
+    let rejected := match parseYamlSafe src with
+      | .error (.scanError (.documentMarkerInFlow 1)) => true
+      | _ => false
+    check state s!"document marker in flow: {repr src}" rejected
+  for src in ["[a\n---b]", "[a\n...b]", "[a\n --- ]", "[a\n ... ]"] do
+    check state s!"plain continuation in flow: {repr src}" (parseOk src)
+
   -- §7.1: an alias binds to the most recent *preceding* definition
   let rebound := "a: &x 1\nb: *x\nc: &x 2\nd: *x\n"
   check state "rebound anchor: safe compose matches unlimited compose"

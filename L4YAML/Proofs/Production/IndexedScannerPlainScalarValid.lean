@@ -1335,6 +1335,8 @@ lemma scanAnchorOrAliasIx_adds_one_token {input : String}
   unfold scanAnchorOrAliasIx at h_ok
   dsimp only [] at h_ok
   split at h_ok
+  · contradiction
+  split at h_ok
   · simp at h_ok
   · simp only [Except.ok.injEq] at h_ok; subst h_ok; simp
 
@@ -1347,6 +1349,8 @@ lemma scanAnchorOrAliasIx_preserves_prefix {input : String}
       exact Nat.lt_succ_of_lt hi) = s.tokens[i]'hi := by
   unfold scanAnchorOrAliasIx at h_ok
   dsimp only [] at h_ok
+  split at h_ok
+  · contradiction
   split at h_ok
   · simp at h_ok
   · simp only [Except.ok.injEq] at h_ok
@@ -1361,6 +1365,8 @@ lemma scanAnchorOrAliasIx_preserves_flowLevel {input : String}
   unfold scanAnchorOrAliasIx at h_ok
   dsimp only [] at h_ok
   split at h_ok
+  · contradiction
+  split at h_ok
   · simp at h_ok
   · simp only [Except.ok.injEq] at h_ok; subst h_ok; rfl
 
@@ -1373,6 +1379,8 @@ lemma scanAnchorOrAliasIx_new_token_not_plain {input : String}
     | _ => True := by
   unfold scanAnchorOrAliasIx at h_ok
   dsimp only [] at h_ok
+  split at h_ok
+  · contradiction
   split at h_ok
   · simp at h_ok
   · simp only [Except.ok.injEq] at h_ok
@@ -1399,6 +1407,8 @@ lemma scanAnchorOrAliasIx_new_token_not_flow {input : String}
     (s'.tokens[s.tokens.size]'hj).token ≠ .flowMappingEnd := by
   unfold scanAnchorOrAliasIx at h_ok
   dsimp only [] at h_ok
+  split at h_ok
+  · contradiction
   split at h_ok
   · simp at h_ok
   · simp only [Except.ok.injEq] at h_ok
@@ -1451,6 +1461,8 @@ lemma scanAnchorOrAliasIx_preserves_FlowNestingInvIx {input : String}
     FlowNestingInvIx s' := by
   unfold scanAnchorOrAliasIx at h_ok
   dsimp only [] at h_ok
+  split at h_ok
+  · contradiction
   split at h_ok
   · simp at h_ok
   · simp only [Except.ok.injEq] at h_ok; subst h_ok
@@ -3899,6 +3911,8 @@ lemma scanNextTokenIx_dispatchContent_preserves_PlainScalarsValidIx
             · cases h_ok
             split at h_ok
             · rename_i r hDQ
+              cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h_ok
+              · cases h_ok
               simp only [Except.ok.injEq] at h_ok
               subst h_ok
               exact emitAt_non_plain_preserves_PlainScalarsValidIx _ _ _ _ h_old (by trivial)
@@ -3911,6 +3925,8 @@ lemma scanNextTokenIx_dispatchContent_preserves_PlainScalarsValidIx
               · cases h_ok
               split at h_ok
               · rename_i r hSQ
+                cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h_ok
+                · cases h_ok
                 simp only [Except.ok.injEq] at h_ok
                 subst h_ok
                 exact emitAt_non_plain_preserves_PlainScalarsValidIx _ _ _ _ h_old (by trivial)
@@ -4037,6 +4053,8 @@ lemma scanNextTokenIx_dispatchContent_preserves_FlowContextPSVIx
             · cases h_ok
             split at h_ok
             · rename_i r hDQ
+              cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h_ok
+              · cases h_ok
               simp only [Except.ok.injEq] at h_ok
               subst h_ok
               exact emitAt_non_flow_non_plain_preserves_FlowContextPSVIx _ _ _ _ h_old (by trivial)
@@ -4049,6 +4067,8 @@ lemma scanNextTokenIx_dispatchContent_preserves_FlowContextPSVIx
               · cases h_ok
               split at h_ok
               · rename_i r hSQ
+                cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h_ok
+                · cases h_ok
                 simp only [Except.ok.injEq] at h_ok
                 subst h_ok
                 exact emitAt_non_flow_non_plain_preserves_FlowContextPSVIx _ _ _ _ h_old (by trivial)
@@ -4173,6 +4193,8 @@ lemma scanNextTokenIx_dispatchContent_preserves_FlowNestingInvIx
             · cases h_ok
             split at h_ok
             · rename_i r hDQ
+              cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h_ok
+              · cases h_ok
               simp only [Except.ok.injEq] at h_ok
               subst h_ok
               exact emitAt_non_flow_preserves_FlowNestingInvIx _ _ _ _ h_fni
@@ -4187,6 +4209,8 @@ lemma scanNextTokenIx_dispatchContent_preserves_FlowNestingInvIx
               · cases h_ok
               split at h_ok
               · rename_i r hSQ
+                cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h_ok
+                · cases h_ok
                 simp only [Except.ok.injEq] at h_ok
                 subst h_ok
                 exact emitAt_non_flow_preserves_FlowNestingInvIx _ _ _ _ h_fni
@@ -4896,6 +4920,8 @@ lemma scanAnchorOrAliasIx_preserves_simpleKey {input : String}
   unfold scanAnchorOrAliasIx at h
   dsimp only [] at h
   split at h
+  · contradiction
+  split at h
   · simp at h
   · simp only [Except.ok.injEq] at h; subst h; rfl
 
@@ -4905,6 +4931,8 @@ lemma scanAnchorOrAliasIx_preserves_simpleKeyStack {input : String}
     s'.simpleKeyStack = s.simpleKeyStack := by
   unfold scanAnchorOrAliasIx at h
   dsimp only [] at h
+  split at h
+  · contradiction
   split at h
   · simp at h
   · simp only [Except.ok.injEq] at h; subst h; rfl
@@ -6177,7 +6205,10 @@ lemma scanNextTokenIx_dispatchContent_preserves_AllKeysPlaceholderInvIx {input :
             split at h_ok
             · cases h_ok
             split at h_ok
-            · simp only [Except.ok.injEq] at h_ok
+            · rename_i r _
+              cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h_ok
+              · cases h_ok
+              simp only [Except.ok.injEq] at h_ok
               subst h_ok
               exact _inline_scalar_preserves_AllKeysPlaceholderInvIx s _ _ _ _ h_akpi
             · cases h_ok
@@ -6189,7 +6220,10 @@ lemma scanNextTokenIx_dispatchContent_preserves_AllKeysPlaceholderInvIx {input :
               split at h_ok
               · cases h_ok
               split at h_ok
-              · simp only [Except.ok.injEq] at h_ok
+              · rename_i r _
+                cases hv : validateTrailingContentIx { s with cursor := r.2 } <;> rw [hv] at h_ok
+                · cases h_ok
+                simp only [Except.ok.injEq] at h_ok
                 subst h_ok
                 exact _inline_scalar_preserves_AllKeysPlaceholderInvIx s _ _ _ _ h_akpi
               · cases h_ok

@@ -281,8 +281,8 @@ lemma propFull_of_prop {sc s_prep s_ad s' : ScannerState} {c c' : Char} (h_pl : 
   obtain rfl := Option.some.inj hb
   obtain ⟨t₂, h2, hpush⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push_prop hok hc
   rcases L4YAML.Proofs.StreamAccum.preprocess_tokens_of_indents_eq h_pre h_ind with h | ⟨q, hq, h⟩
-  · exact ⟨ts.toList, p, [], { pos := s_ad.currentPos, val := t₂ }, by rw [hpush, h_tok, h, hts]; simp, h1, h2, by simp⟩
-  · exact ⟨ts.toList, p, [q, q], { pos := s_ad.currentPos, val := t₂ }, by rw [hpush, h_tok, h, hts]; simp, h1, h2, by simp [hq]⟩
+  · exact ⟨ts.toList, p, [], { pos := s_ad.currentPos, val := t₂, endPos := s'.currentPos }, by rw [hpush, h_tok, h, hts]; simp, h1, h2, by simp⟩
+  · exact ⟨ts.toList, p, [q, q], { pos := s_ad.currentPos, val := t₂, endPos := s'.currentPos }, by rw [hpush, h_tok, h, hts]; simp, h1, h2, by simp [hq]⟩
 
 
 /-- A property pushed behind a property, the tokens kept: the key's own run is full (item 1010). -/
@@ -295,7 +295,7 @@ lemma propRunFull_of_prop {sc s_ad s' : ScannerState} {c : Char} (h_pl : PropLas
   rw [hts, Array.back?_push] at hb
   obtain rfl := Option.some.inj hb
   obtain ⟨t₂, h2, hpush⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push_prop hok hc
-  exact ⟨ts.toList, p, { pos := s_ad.currentPos, val := t₂ }, by rw [hpush, h_tok, hts]; simp, h1, h2⟩
+  exact ⟨ts.toList, p, { pos := s_ad.currentPos, val := t₂, endPos := s'.currentPos }, by rw [hpush, h_tok, hts]; simp, h1, h2⟩
 /-- `-` leaves no node's last token (item 691). -/
 lemma not_nodeLast_scanBlockEntry {s s' : ScannerState} (h : scanBlockEntry s = .ok s') : ¬ NodeLast s' := by
   rintro ⟨t, ht, hv⟩
@@ -5010,7 +5010,7 @@ lemma danglingPark_of_dispatch_body {s s' : ScannerState} {c : Char}
   obtain ⟨t, h_body, h_tok⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push hok h_amp h_bang
   have h_run : trailingNodeRun? s'.tokens = some (s.tokens.size, some i) := by
     rw [h_tok]; exact L4YAML.Proofs.StreamAccum.trailingNodeRun?_push_node (.inl h_body) h_i h_iprop
-  have h_at : s'.tokens[s.tokens.size]! = { pos := s.currentPos, val := t } := by
+  have h_at : s'.tokens[s.tokens.size]! = { pos := s.currentPos, val := t, endPos := s'.currentPos } := by
     rw [h_tok, getElem!_pos _ (s.tokens.size) (by simp only [Array.size_push]; omega)]
     simp [Array.getElem_push]
   have h_ind : s'.indents = s.indents :=
@@ -5250,7 +5250,7 @@ lemma finishedLast_of_stayProp {s s' : ScannerState} {c : Char}
   obtain ⟨t, h_p, h_tok⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push_prop hok hc
   have h_run : trailingNodeRun? s'.tokens = some (s.tokens.size, some i) := by
     rw [h_tok]; exact L4YAML.Proofs.StreamAccum.trailingNodeRun?_push_prop h_p h_i h_iprop
-  have h_at : s'.tokens[s.tokens.size]! = { pos := s.currentPos, val := t } := by
+  have h_at : s'.tokens[s.tokens.size]! = { pos := s.currentPos, val := t, endPos := s'.currentPos } := by
     rw [h_tok, getElem!_pos _ (s.tokens.size) (by simp only [Array.size_push]; omega)]
     simp [Array.getElem_push]
   have h_ind : s'.indents = s.indents :=
@@ -5301,7 +5301,7 @@ lemma danglingPark_of_dispatch_crossed {s s' : ScannerState} {c : Char}
   · split
     · nofun
     · rw [h_tok, h_ind]
-      exact runLineCrossDanglingPos?_push_body_crossed (p := { pos := s.currentPos, val := t })
+      exact runLineCrossDanglingPos?_push_body_crossed (p := { pos := s.currentPos, val := t, endPos := s'.currentPos })
         h_body h_i h_iprop h_line h_op
 
 /-- The last token is a real token that is no property (item 712): what a body behind it needs to
@@ -5371,7 +5371,7 @@ lemma stayProp_of_dup {s s' : ScannerState} {c : Char}
       (cases hv : s.tokens[k]!.val <;> simp_all [YamlToken.isNodeProperty, YamlToken.isAnchorProperty,
         YamlToken.isTagProperty])
   obtain ⟨t, ht, h_tok, hsame⟩ : ∃ t : YamlToken, t.isNodeProperty = true ∧
-      s'.tokens = s.tokens.push { pos := s.currentPos, val := t } ∧
+      s'.tokens = s.tokens.push { pos := s.currentPos, val := t, endPos := s'.currentPos } ∧
       ((t.isAnchorProperty = true ∧ s.tokens[k]!.val.isAnchorProperty = true) ∨
         (t.isTagProperty = true ∧ s.tokens[k]!.val.isTagProperty = true)) := by
     rcases hkind with ⟨rfl, h⟩ | ⟨rfl, h⟩
@@ -5380,11 +5380,11 @@ lemma stayProp_of_dup {s s' : ScannerState} {c : Char}
     · obtain ⟨handle, suffix, h'⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tag_tokens hok
       exact ⟨.tag handle suffix, rfl, h', .inr ⟨rfl, h⟩⟩
   have h_x := L4YAML.Proofs.StreamAccum.crossed_push_prop_same
-    (p := { pos := s.currentPos, val := t }) ht hk hkp hsame
+    (p := { pos := s.currentPos, val := t, endPos := s'.currentPos }) ht hk hkp hsame
   have h_run := L4YAML.Proofs.StreamAccum.trailingNodeRun?_push_prop_onProp
-    (p := { pos := s.currentPos, val := t }) ht hk hkp
+    (p := { pos := s.currentPos, val := t, endPos := s'.currentPos }) ht hk hkp
   have hkk : k < s.tokens.size := L4YAML.Proofs.StreamAccum.prevRealIdx?_lt hk
-  have h_get : (s.tokens.push { pos := s.currentPos, val := t })[k]! = s.tokens[k]! :=
+  have h_get : (s.tokens.push { pos := s.currentPos, val := t, endPos := s'.currentPos })[k]! = s.tokens[k]! :=
     L4YAML.Proofs.StreamAccum.push_getElem!_below k hkk
   have h_d : danglingNodePos? s' ≠ none := by
     unfold danglingNodePos?
@@ -5392,7 +5392,7 @@ lemma stayProp_of_dup {s s' : ScannerState} {c : Char}
     simp only [Bool.false_eq_true, ↓reduceIte, h_get, hkp, Bool.not_true, Bool.and_false]
     split
     · nofun
-    · cases hx : crossedPropsExcessPos? (s.tokens.push { pos := s.currentPos, val := t }) with
+    · cases hx : crossedPropsExcessPos? (s.tokens.push { pos := s.currentPos, val := t, endPos := s'.currentPos }) with
       | none => exact absurd hx h_x
       | some q => simp
   exact ⟨h_d, .inr ⟨propLast_of_prop hok hc, h_d, (dispatchContent_prop_flags h_pk hok hc).1.trans h_nic,
@@ -5461,8 +5461,8 @@ lemma stayProp_of_crossed {s s' : ScannerState} {c : Char}
   obtain ⟨i, h_i, h_iprop, h_line⟩ := h_prev
   obtain ⟨t, ht, h_tok⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push_prop hok hc
   have h_run := L4YAML.Proofs.StreamAccum.trailingNodeRun?_push_prop_onProp
-    (p := { pos := s.currentPos, val := t }) ht h_i h_iprop
-  have h_get : (s.tokens.push { pos := s.currentPos, val := t })[i]! = s.tokens[i]! :=
+    (p := { pos := s.currentPos, val := t, endPos := s'.currentPos }) ht h_i h_iprop
+  have h_get : (s.tokens.push { pos := s.currentPos, val := t, endPos := s'.currentPos })[i]! = s.tokens[i]! :=
     L4YAML.Proofs.StreamAccum.push_getElem!_below i (L4YAML.Proofs.StreamAccum.prevRealIdx?_lt h_i)
   have h_ind : s'.indents = s.indents :=
     L4YAML.Proofs.IndentStackBase.dispatchContent_preserves_indents hok
@@ -5478,7 +5478,7 @@ lemma stayProp_of_crossed {s s' : ScannerState} {c : Char}
         cases hq : runLineCrossPos? s.tokens with
         | none =>
           rw [L4YAML.Proofs.StreamAccum.runLineCrossDanglingPos?_of_level
-            (runLineCrossPos?_push_prop_crossed (p := { pos := s.currentPos, val := t }) ht h_i h_iprop h_line hq)
+            (runLineCrossPos?_push_prop_crossed (p := { pos := s.currentPos, val := t, endPos := s'.currentPos }) ht h_i h_iprop h_line hq)
             (by rw [h_ind]; exact h_op)]
           nofun
         | some q =>
@@ -5507,10 +5507,10 @@ lemma stayProp_of_full {s s' : ScannerState} {c : Char}
   obtain ⟨k, j, hk, hkp, hj, hjp⟩ := h_ex
   obtain ⟨t, ht, h_tok⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push_prop hok hc
   have h_x := L4YAML.Proofs.StreamAccum.crossedPropsExcessPos?_push_prop_three
-    (p := { pos := s.currentPos, val := t }) ht hk hkp hj hjp
+    (p := { pos := s.currentPos, val := t, endPos := s'.currentPos }) ht hk hkp hj hjp
   have h_run := L4YAML.Proofs.StreamAccum.trailingNodeRun?_push_prop_onProp
-    (p := { pos := s.currentPos, val := t }) ht hk hkp
-  have h_get : (s.tokens.push { pos := s.currentPos, val := t })[k]! = s.tokens[k]! :=
+    (p := { pos := s.currentPos, val := t, endPos := s'.currentPos }) ht hk hkp
+  have h_get : (s.tokens.push { pos := s.currentPos, val := t, endPos := s'.currentPos })[k]! = s.tokens[k]! :=
     L4YAML.Proofs.StreamAccum.push_getElem!_below k (L4YAML.Proofs.StreamAccum.prevRealIdx?_lt hk)
   have h_d : danglingNodePos? s' ≠ none := by
     unfold danglingNodePos?
@@ -5518,7 +5518,7 @@ lemma stayProp_of_full {s s' : ScannerState} {c : Char}
     simp only [Bool.false_eq_true, ↓reduceIte, h_get, hkp, Bool.not_true, Bool.and_false]
     split
     · nofun
-    · cases hx : crossedPropsExcessPos? (s.tokens.push { pos := s.currentPos, val := t }) with
+    · cases hx : crossedPropsExcessPos? (s.tokens.push { pos := s.currentPos, val := t, endPos := s'.currentPos }) with
       | none => exact absurd hx h_x
       | some q => simp
   exact ⟨h_d, .inr ⟨propLast_of_prop hok hc, h_d, (dispatchContent_prop_flags h_pk hok hc).1.trans h_nic,
