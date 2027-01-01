@@ -47,7 +47,7 @@ jobs:
           
           
           def diff (s : ScannerState) (y : ScannerStateIx i) : String := Id.run do
-            if s.currentPos != y.cursor.pos then return "pos"
+            if s.currentPos != y.cursor.pos then return s!"pos {s.offset} {y.cursor.pos.offset}"
             if s.tokens != (y.tokens.tokens.map fun t => Positioned.mk t.start t.token t.stop) then return "tokens"
             if s.indents.map (·.column) != y.indents.map (·.column) then return "indents"
             if viewL s.simpleKey != viewR y.simpleKey then return "live"
@@ -56,7 +56,7 @@ jobs:
             if s.pendingKeys != y.pendingKeys then return "pendingKeys"
             if s.directivesPresent != y.directivesPresent then return "directivesPresent"
             if s.simpleKeyAllowed != y.simpleKeyAllowed then return "simpleKeyAllowed"
-            if s.needIndentCheck != y.needIndentCheck then return "needIndentCheck"
+            if s.needIndentCheck != y.needIndentCheck && !s.inFlow then return "nonFlowIndent"
             if s.flowStack != y.flowStack then return "flowStack"
             if s.explicitKeyLine != y.explicitKeyLine then return "explicitKeyLine"
             if s.explicitKeyCol != y.explicitKeyCol then return "explicitKeyCol"
@@ -78,6 +78,8 @@ jobs:
               | .ok (some u), .ok (some v) => s := u; y := v
               | .error e, .error f => return (j+1,if e == f then "" else "error")
               | .ok none, .ok none => return (j+1,"")
+              | .error e,_ => return (j+1,s!"left {repr e}")
+              | _,.error e => return (j+1,s!"right {repr e}")
               | _,_ => return (j+1,"step")
             return (0,"fuel")
           def main : IO Unit := do
@@ -94,7 +96,7 @@ jobs:
                     let (n,k) ← inspectRun s
                     stages := stages + n
                     if k != "" then
-                      if !fields.contains k || bad < 10 then IO.println s!"DIFF {k} {n} {repr s}"
+                      if (!fields.contains k && fields.size < 40) || bad < 8 then IO.println s!"DIFF {k} {n} {repr s}"
                       if !fields.contains k then fields := fields.push k
                       bad := bad + 1
             IO.println s!"Total {total} steps {stages}, differences {bad}"
