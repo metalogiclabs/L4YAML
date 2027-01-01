@@ -14,7 +14,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ff13bbcd5e9711c2490bf124b00a8e4b601ea441
+          ref: 2bbcb0b0a4203db04b0bb8f6ca4cfa3976c365b0
           persist-credentials: false
           submodules: recursive
 
@@ -566,7 +566,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ff13bbcd5e9711c2490bf124b00a8e4b601ea441
+          ref: 2bbcb0b0a4203db04b0bb8f6ca4cfa3976c365b0
           persist-credentials: false
           submodules: recursive
       - name: Lean
@@ -578,7 +578,7 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-3f4b872266ec0567299a5c458e7c6e4d94dbebc8
+          key: library-ff13bbcd5e9711c2490bf124b00a8e4b601ea441
       - name: Qualify library
         run: |
           lake build +L4YAML.Proofs.Production.Section77 > /tmp/first 2>&1 || { grep -m50 -A20 '^error:' /tmp/first | cut -c1-250; tail -20 /tmp/first; exit 1; }
@@ -704,7 +704,7 @@ jobs:
           tail -4 fresh.log
       - name: Check migrated audit references
         run: |
-          lake -d suite build +Tests.Guards.Proofs.CloseStackCover +Tests.Guards.Proofs.DispatchPrice +Tests.AdversarialInstantiation.KeyReplayCollect +Tests.Guards.Proofs.StartBehindNode +Tests.AdversarialInstantiation.PlainPieceAudit +Tests.AdversarialInstantiation.MirrorTieAudit >/tmp/deps 2>&1 || { grep -E 'error:|LEAVES |SLICES |SEED-STEPS|FLOW-MODULES|ARM-PLAIN-BY-FRONT|BY-SIDE' /tmp/deps; grep -m16 -B8 -A14 '^error:' /tmp/deps; exit 1; }
+          lake -d suite build +Tests.Guards.Proofs.PuntCoverInputs +Tests.Guards.Proofs.CloseStackCover +Tests.Guards.Proofs.DispatchPrice +Tests.AdversarialInstantiation.KeyReplayCollect +Tests.Guards.Proofs.StartBehindNode +Tests.AdversarialInstantiation.PlainPieceAudit +Tests.AdversarialInstantiation.MirrorTieAudit >/tmp/deps 2>&1 || { grep -E 'error:|LEAVES |SLICES |SEED-STEPS|FLOW-MODULES|ARM-PLAIN-BY-FRONT|BY-SIDE' /tmp/deps; grep -m16 -B8 -A14 '^error:' /tmp/deps; exit 1; }
           tail -3 /tmp/deps
       - name: Default suite
         run: |
@@ -722,7 +722,7 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-ff13bbcd5e9711c2490bf124b00a8e4b601ea441
+          key: library-2bbcb0b0a4203db04b0bb8f6ca4cfa3976c365b0
 
   scanner:
     runs-on: ubuntu-latest
@@ -730,7 +730,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ff13bbcd5e9711c2490bf124b00a8e4b601ea441
+          ref: 2bbcb0b0a4203db04b0bb8f6ca4cfa3976c365b0
           persist-credentials: false
           submodules: recursive
       - name: Check scanner contracts and regressions
