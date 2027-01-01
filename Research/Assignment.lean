@@ -160,8 +160,8 @@ lemma stream_assigned {ts : Toks} {D : Meaning} (okD : BoundaryAdequate ts D) {s
              (okD _ _ _ _ _ hdoc hinv.1 hinv.2.1 hbnd hpd hp') tail) ?_
            refine ihr _ (docs.push doc) f ?_ (by omega) hj
              (.suffix (.next hbnd hpd) (by
-               rw [peek_tok (ps := cleared ps') htk']
-               exact (show tok ts ps'.pos = _ by rw [hp',hend])))
+               exact (peek_tok (ps := resetDoc ps') htk').trans
+                 (show tok ts ps'.pos = some .documentEnd by rw [hp',hend])))
            exact ⟨htk', by simp [ParseState.advance, hp'], by omega, by omega,
              notDirBefore_of hend rfl, envReset_after_docEnd hend⟩)
   | _ => trivial
