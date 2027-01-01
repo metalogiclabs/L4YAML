@@ -1,0 +1,36 @@
+name: Audit scanner correspondence proofs
+on:
+  push:
+    branches: [qualify/block-reads-9956f55c]
+    paths: ['.github/workflows/flow-closure.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f7f39b68203c8ea6259ea751d97c4fade27b1d5a
+          persist-credentials: false
+          submodules: recursive
+      - name: Lean
+        run: |
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compare scanner decisions
+        run: |
+          lake build +L4YAML.Scanner.Scanner +L4YAML.Scanner.IndexedDispatch >/tmp/build 2>&1 || { grep -A12 '^error:' /tmp/build; exit 1; }
+          set -eo pipefail
+          lake env lean -s65536 -DautoImplicit=false -o qualification/CursorBridge.olean qualification/CursorBridge.lean | tee /tmp/profile
+          LEAN_PATH="$PWD" lake env lean -s65536 -DautoImplicit=false -o qualification/WhiteBridge.olean qualification/WhiteBridge.lean | tee -a /tmp/profile
+          LEAN_PATH="$PWD" lake env lean -s65536 -DautoImplicit=false -o qualification/BlockBridge.olean qualification/BlockBridge.lean | tee -a /tmp/profile
+          test "${PIPESTATUS[0]}" = 0
+          test "$(grep -Fc 'depends on axioms: [propext, Classical.choice, Quot.sound]' /tmp/profile)" = 109
+          grep -F "'CursorBridge.aliasDiagnostic' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/profile
+          if grep -E 'sorryAx|declaration uses .sorry.' /tmp/profile; then exit 1; fi
+
+          for mod in qualification.CursorBridge qualification.WhiteBridge qualification.BlockBridge; do
+            LEAN_PATH="$PWD" lake env leanchecker --fresh -v "$mod"
+          done
