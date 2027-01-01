@@ -16,7 +16,11 @@ jobs:
       - run: |
           curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - run: lake build +L4YAML.Parser.Composition +L4YAML.Proofs.Serialization.TokenEvents
+      - uses: actions/cache@v4
+        with:
+          path: .lake/build
+          key: content-grammar-f11dacc0-v1
+      - run: lake build +L4YAML.Parser.Composition +L4YAML.Proofs.Serialization.TokenEvents +L4YAML.Proofs.Parser.StreamCompleteness
       - run: |
           rc=0
           for f in Research/*.lean; do
