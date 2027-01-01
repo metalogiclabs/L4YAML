@@ -2,7 +2,7 @@ name: Acyclic collection identity controls
 on:
   push:
     branches: [research/content-collection-73e7510a]
-    paths: ['Research/**', '.github/workflows/content-probes.yml']
+    paths: ['Research/Bridges/MeaningFlow.lean', 'Research/Bridges/PublicContent.lean', 'Research/Bridges/MutantCases.lean', '.github/workflows/content-probes.yml']
 permissions:
   contents: read
 jobs:
@@ -38,6 +38,14 @@ jobs:
           lake env bash -c 'LEAN_PATH="$LEAN_PATH:$PWD" lean -DautoImplicit=false -o Research/Bridges/PublicContent.olean Research/Bridges/PublicContent.lean' | tee public.log
           grep -F 'P1.from_tokens' public.log
           if grep -E 'sorryAx|declaration uses .sorry.' public.log; then exit 1; fi
+      - name: Verify the 13 witness comparisons
+        shell: bash
+        run: |
+          set -eo pipefail
+          lake env lean -DautoImplicit=false -o Research/Probes.olean Research/Probes.lean
+          lake env bash -c 'LEAN_PATH="$LEAN_PATH:$PWD" lean -DautoImplicit=false Research/Bridges/MutantCases.lean' | tee mutations.log
+          grep -F 'MutantCases.reject' mutations.log
+          if grep -E 'sorryAx|declaration uses .sorry.' mutations.log; then exit 1; fi
       - name: Freeze parser and repair, compile against the actual imported module
         shell: bash
         run: |
