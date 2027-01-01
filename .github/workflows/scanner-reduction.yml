@@ -1,0 +1,223 @@
+name: Scanner reduction and independent replay
+on:
+  push:
+    branches: [qualify/scanner-rc-feebad79]
+    paths: ['.github/workflows/scanner-reduction.yml']
+
+permissions:
+  contents: read
+jobs:
+  scanner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feebad792aa137ce2240af81ed2921c66100dff3
+          persist-credentials: false
+          submodules: recursive
+      - name: Check scanner contracts and regressions
+        run: |
+          set -eo pipefail
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake build L4YAML.Config.Limits L4YAML.Parser.Composition
+          cat >/tmp/Bridge.lean <<'EOF'
+          import L4YAML.Scanner.Scanner
+          import L4YAML.Scanner.IndexedDispatch
+          open L4YAML L4YAML.Scanner L4YAML.Scanner.Indexed L4YAML.Scanner.Indexed.ScannerStateIx
+          namespace Bridge
+          def forget {i : String} (t : L4YAML.Indexed.IxToken i) : Positioned YamlToken :=
+            ⟨t.start, t.token, t.stop⟩
+          def project {i : String} : Except ScanError (L4YAML.Indexed.TokenStream i) →
+              Except ScanError (Array (Positioned YamlToken))
+            | .error e => .error e
+            | .ok ts => .ok (ts.tokens.map forget)
+          lemma filtered (i : String) (h : scan i = project (scanIx i)) :
+              scanFiltered i = project (scanFilteredIx i) := by
+            unfold scanFiltered scanFilteredIx
+            rw [h]
+            cases scanIx i with
+            | error => rfl
+            | ok ts =>
+              simp only [project, Except.ok.injEq, Array.filter_map]
+              rfl
+          #print axioms filtered
+          
+          def Step {i : String} (R : ScannerState → ScannerStateIx i → Prop)
+              (s : ScannerState) (x : ScannerStateIx i) : Prop :=
+            match scanNextToken s, scanNextTokenIx x with
+            | .error a, .error b => a = b
+            | .ok none, .ok none =>
+              s.flowLevel = x.flowLevel ∧ s.directivesPresent = x.directivesPresent ∧
+              scanLoop_checkDanglingNode s = scanLoopIx_checkDanglingNode x ∧
+              scanLoop_checkFlowValueIndent s = scanLoopIx_checkFlowValueIndent x ∧
+              ((unwindIndents s (-1)).emit .streamEnd).tokens =
+                ((unwindIndentsIx x (-1)).emit .streamEnd).tokens.tokens.map forget
+            | .ok (some a), .ok (some b) => R a b
+            | _, _ => False
+          
+          lemma loop {i : String} (R : ScannerState → ScannerStateIx i → Prop)
+              (step : ∀ s x, R s x → s.line = x.cursor.pos.line ∧ s.col = x.cursor.pos.col ∧ Step R s x)
+              (n : Nat) (s : ScannerState) (x : ScannerStateIx i) (h : R s x) :
+              scanLoop s n = project (scanLoopIx x n) := by
+            induction n generalizing s x with
+            | zero =>
+              obtain ⟨hl,hc,_⟩ := step s x h
+              rw [scanLoop,scanLoopIx,hl,hc]
+              rfl
+            | succ n ih =>
+              obtain ⟨hl,_,hs⟩ := step s x h
+              rw [scanLoop,scanLoopIx]
+              unfold Step at hs
+              cases a : scanNextToken s with
+              | error e =>
+                cases b : scanNextTokenIx x with
+                | error f => simp [a,b] at hs; subst f; rfl
+                | ok y => cases y <;> simp [a,b] at hs
+              | ok t =>
+                cases b : scanNextTokenIx x with
+                | error => cases t <;> simp [a,b] at hs
+                | ok y =>
+                  cases t <;> cases y <;> simp only [a,b] at hs
+                  · obtain ⟨hf,hd,hg,hv,ht⟩ := hs
+                    simp only [hf,hd,hg,hv,ht,hl]
+                    split
+                    · rfl
+                    split
+                    · rfl
+                    cases scanLoopIx_checkDanglingNode x <;> try rfl
+                    cases scanLoopIx_checkFlowValueIndent x <;> rfl
+                  · exact ih _ _ hs
+          #print axioms loop
+          def start (i : String) : ScannerState :=
+            let s := (ScannerState.mk' i).emit .streamStart
+            match s.peek? with
+            | some '\uFEFF' => s.consumeBOM
+            | _ => s
+          def startIx (i : String) : ScannerStateIx i :=
+            let s := (ScannerStateIx.mk' i).emit .streamStart
+            match s.peek? with
+            | some '\uFEFF' => s.consumeBOM
+            | _ => s
+          inductive Paired (i : String) : ScannerState → ScannerStateIx i → Prop where
+            | initial : Paired i (start i) (startIx i)
+            | advance {s x t y} : Paired i s x → scanNextToken s = .ok (some t) →
+                scanNextTokenIx x = .ok (some y) → Paired i t y
+          lemma reduce_to_reachable_steps
+              (agreement : ∀ i s x, Paired i s x → s.line = x.cursor.pos.line ∧
+                s.col = x.cursor.pos.col ∧ Step (Paired i) s x)
+              (i : String) : scan i = project (scanIx i) ∧ scanFiltered i = project (scanFilteredIx i) := by
+            have h : scan i = project (scanIx i) :=
+              loop (Paired i) (agreement i) ((i.utf8ByteSize + 1) * 4) _ _ .initial
+            exact ⟨h, filtered i h⟩
+          #print axioms reduce_to_reachable_steps
+          end Bridge
+          EOF
+          cat >/tmp/Raw.lean <<'EOF'
+          import L4YAML.Config.Limits
+          import L4YAML.Parser.Composition
+          open L4YAML
+          def kind (s : String) : Nat :=
+            match Scanner.scan s, Scanner.Indexed.ScannerStateIx.scanIx s with
+            | .ok a, .ok b =>
+              let bs := b.tokens.map fun t => Positioned.mk t.start t.token t.stop
+              if a == bs then 0 else if a.map (fun t => (t.pos, t.val)) == bs.map (fun t => (t.pos, t.val)) then 1 else 2
+            | .error a, .error b => if a == b then 0 else 3
+            | .ok _, _ => 4
+            | _, _ => 5
+          def main (args : List String) : IO Unit := do
+            let mut counts := Array.replicate 6 0
+            for line in (← IO.FS.readFile args.head!).splitOn "\n" |>.dropLast do
+              let s := line.replace "~" "\n"
+              let k := kind s
+              if k != 0 && counts[k]! < 10 then IO.println s!"{k} {repr s}"
+              counts := counts.modify k (· + 1)
+            IO.println (repr counts)
+          EOF
+          cat >/tmp/Comments.lean <<'EOF'
+          import L4YAML.Config.Limits
+          import L4YAML.Parser.Composition
+          open L4YAML
+          def kind (s : String) : Nat :=
+            match Scanner.scanWithComments s, Scanner.Indexed.ScannerStateIx.scanWithCommentsIx s with
+            | .ok (a,c), .ok (b,d) =>
+              let bs := b.tokens.map fun t => Positioned.mk t.start t.token t.stop
+              if c != d then 2 else if a == bs then 0 else if a.map (fun t => (t.pos, t.val)) == bs.map (fun t => (t.pos, t.val)) then 1 else 2
+            | .error a, .error b => if a == b then 0 else 3
+            | .ok _, _ => 4
+            | _, _ => 5
+          def main (args : List String) : IO Unit := do
+            let mut counts := Array.replicate 6 0
+            for line in (← IO.FS.readFile args.head!).splitOn "\n" |>.dropLast do
+              let s := line.replace "~" "\n"
+              let k := kind s
+              if k != 0 && counts[k]! < 10 then IO.println s!"{k} {repr s}"
+              counts := counts.modify k (· + 1)
+            IO.println (repr counts)
+          EOF
+          cat >/tmp/transfer.py <<'EOF'
+          from random import Random
+          r=Random(110732)
+          def node(d):
+           a=r.choice(['! ','','&a ','','!!str ','!local ',''])
+           if d and r.randrange(3):
+            o,c=r.choice(['[]','{}'])
+            return a+o+r.choice(['',', ',' ~']).join(node(d-1)+r.choice(['',': x',' : '+node(0),'~:',' #ok~: 1']) for _ in range(r.randrange(1,4)))+c
+           return a+r.choice(['*a','x','a:b','é','---a','...','"a"',"''",'1','true','[]','{}','é~α','a~--- b','"𐐷"'])
+          rows=set()
+          while len(rows)<12000:
+           s=r.choice(['','k: ','- ','---~','\ufeff'])+node(2)
+           if r.randrange(2):
+            i=r.randrange(len(s)); s=s[:i]+r.choice(['#','\t','\r~',':','?...','!','*','--','é','"',' ',']','}',''])+s[i+1:]
+           rows.add(s)
+          open('transfer','w').write(''.join(x+'\n' for x in sorted(rows,key=lambda x:(len(x),x))))
+          EOF
+          lake env lean /tmp/Bridge.lean
+          cd /tmp && python3 transfer.py && cd -
+          for mode in Raw Comments; do
+            lake env lean --run /tmp/$mode.lean /tmp/transfer | tee /tmp/$mode.log
+            grep -Fx '#[12000, 0, 0, 0, 0, 0]' /tmp/$mode.log
+          done
+          cp Tests/SuiteRunner/Meta.lean Meta.lean
+          lake env lean -o /tmp/Meta.olean Meta.lean
+          cat >/tmp/Actual.lean <<'EOF'
+          import Meta
+          import L4YAML.Config.Limits
+          import L4YAML.Parser.Composition
+          open L4YAML Tests.SuiteRunner
+          def kindRaw (s : String) : Nat :=
+            match Scanner.scan s, Scanner.Indexed.ScannerStateIx.scanIx s with
+            | .ok a, .ok b =>
+              let bs := b.tokens.map fun t => Positioned.mk t.start t.token t.stop
+              if a == bs then 0 else if a.map (fun t => (t.pos, t.val)) == bs.map (fun t => (t.pos, t.val)) then 1 else 2
+            | .error a, .error b => if a == b then 0 else 3
+            | .ok _, _ => 4
+            | _, _ => 5
+          def kindComments (s : String) : Nat :=
+            match Scanner.scanWithComments s, Scanner.Indexed.ScannerStateIx.scanWithCommentsIx s with
+            | .ok (a,c), .ok (b,d) =>
+              let bs := b.tokens.map fun t => Positioned.mk t.start t.token t.stop
+              if c != d then 2 else if a == bs then 0 else if a.map (fun t => (t.pos, t.val)) == bs.map (fun t => (t.pos, t.val)) then 1 else 2
+            | .error a, .error b => if a == b then 0 else 3
+            | .ok _, _ => 4
+            | _, _ => 5
+          def main : IO Unit := do
+            let mut count := 0
+            let mut bad := 0
+            for path in (← IO.FS.readFile "/tmp/paths").splitOn "\n" do
+              if path.isEmpty then continue
+              for tc in parseTestFile ((System.FilePath.mk path).fileStem.getD "") (← IO.FS.readFile path) do
+                let s := unescapeTestYaml tc.yaml
+                let a := kindRaw s
+                let b := kindComments s
+                count := count + 1
+                if a != 0 || b != 0 then
+                  IO.println s!"{path} {count} raw={a} comments={b}"
+                  bad := bad + 1
+            IO.println s!"payloads={count} differences={bad}"
+            if count == 0 || bad != 0 then throw (IO.userError "check corpus")
+          EOF
+          git submodule status
+          find yaml-test-suite/src -type f -name '*.yaml' | sort >/tmp/paths
+          lake env bash -c 'LEAN_PATH="/tmp:$LEAN_PATH" lean --run /tmp/Actual.lean'
