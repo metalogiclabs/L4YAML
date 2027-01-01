@@ -217,9 +217,9 @@ lemma content_step {a : Arm} (hm : a ∈ content) {s p s' : ScannerState} {c : C
   obtain ⟨tk, htk, hpush⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push_node hc
   have had : (adOf p).tokens = p.tokens ∧ (adOf p).flowLevel = p.flowLevel ∧ (adOf p).flowStack = p.flowStack := by
     unfold adOf; split <;> exact ⟨rfl, rfl, rfl⟩
-  have ht : s'.tokens.toList = s.tokens.toList ++ (N ++ [⟨(adOf p).currentPos, tk, (adOf p).currentPos⟩]) := by
+  have ht : s'.tokens.toList = s.tokens.toList ++ (N ++ [⟨(adOf p).currentPos, tk, s'.currentPos⟩]) := by
     rw [hpush, had.1]; simp [hN]
-  have hT : isReal (⟨(adOf p).currentPos, tk, (adOf p).currentPos⟩ : PT) = true := by
+  have hT : isReal (⟨(adOf p).currentPos, tk, s'.currentPos⟩ : PT) = true := by
     rcases htk with h | h <;> cases tk <;> simp [YamlToken.isNodeBody, YamlToken.isNodeProperty] at h <;> rfl
   refine ⟨N, _, ht, ?_, htk.symm, ?_, ?_⟩
   · have hN0 : N.filter isReal = [] := List.filter_eq_nil_iff.2 fun t hm => by simpa using hreal t hm

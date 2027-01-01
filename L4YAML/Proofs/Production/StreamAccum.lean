@@ -3707,7 +3707,7 @@ lemma PendingNodeF.propsClose
     ends real, and the flag stays down.  Shared by both creation sites and the
     run-extension arm. -/
 lemma props_couplings_of_push {s_ad s' : ScannerState} {tok : YamlToken}
-    (h_tokens : s'.tokens = s_ad.tokens.push ⟨s_ad.currentPos, tok, s_ad.currentPos⟩)
+    (h_tokens : s'.tokens = s_ad.tokens.push ⟨s_ad.currentPos, tok, s'.currentPos⟩)
     (h_line : s'.line = s_ad.line)
     (h_nic : s'.needIndentCheck = s_ad.needIndentCheck)
     (h_nic_ad : s_ad.needIndentCheck = false)
@@ -15234,7 +15234,7 @@ lemma sync_scanFlowEntry {s s' : ScannerState} (h : scanFlowEntry s = .ok s') :
     side. -/
 
 lemma scanDoubleQuoted_tokens {s s' : ScannerState} (h : scanDoubleQuoted s = .ok s') :
-    ∃ str, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar str .doubleQuoted, s.currentPos⟩ := by
+    ∃ str, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar str .doubleQuoted, s'.currentPos⟩ := by
   unfold scanDoubleQuoted at h
   simp only [bind, Except.bind] at h
   split at h <;> try contradiction
@@ -15250,14 +15250,14 @@ lemma scanDoubleQuoted_tokens {s s' : ScannerState} (h : scanDoubleQuoted s = .o
     injection h with h_eq; subst h_eq; dsimp only []
     show (s_after_close.emitAt s.currentPos (.scalar content .doubleQuoted)).tokens = _
     unfold ScannerState.emitAt; simp only [Array.push]
-    rw [h_collect, h_adv]
+    rw [h_collect, h_adv] <;> rfl
   · injection h with h_eq; subst h_eq; dsimp only []
     show (s_after_close.emitAt s.currentPos (.scalar content .doubleQuoted)).tokens = _
     unfold ScannerState.emitAt; simp only [Array.push]
-    rw [h_collect, h_adv]
+    rw [h_collect, h_adv] <;> rfl
 
 lemma scanSingleQuoted_tokens {s s' : ScannerState} (h : scanSingleQuoted s = .ok s') :
-    ∃ str, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar str .singleQuoted, s.currentPos⟩ := by
+    ∃ str, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar str .singleQuoted, s'.currentPos⟩ := by
   unfold scanSingleQuoted at h
   simp only [bind, Except.bind] at h
   split at h <;> try contradiction
@@ -15272,14 +15272,14 @@ lemma scanSingleQuoted_tokens {s s' : ScannerState} (h : scanSingleQuoted s = .o
     injection h with h_eq; subst h_eq; dsimp only []
     show (s_after_close.emitAt s.currentPos (.scalar content .singleQuoted)).tokens = _
     unfold ScannerState.emitAt; simp only [Array.push]
-    rw [h_collect, h_adv]
+    rw [h_collect, h_adv] <;> rfl
   · injection h with h_eq; subst h_eq; dsimp only []
     show (s_after_close.emitAt s.currentPos (.scalar content .singleQuoted)).tokens = _
     unfold ScannerState.emitAt; simp only [Array.push]
-    rw [h_collect, h_adv]
+    rw [h_collect, h_adv] <;> rfl
 
 lemma scanPlainScalar_tokens {s s' : ScannerState} (h : scanPlainScalar s = .ok s') :
-    ∃ str, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar str .plain, s.currentPos⟩ := by
+    ∃ str, s'.tokens = s.tokens.push ⟨s.currentPos, .scalar str .plain, s'.currentPos⟩ := by
   unfold scanPlainScalar at h
   simp only [bind, Except.bind] at h
   split at h <;> try contradiction
@@ -15290,12 +15290,12 @@ lemma scanPlainScalar_tokens {s s' : ScannerState} (h : scanPlainScalar s = .ok 
   show (res.state.emitAt s.currentPos _).tokens = _
   unfold ScannerState.emitAt
   rw [ScannerCorrectness.ScanHelpers.collectPlainScalarLoop_preserves_tokens
-    _ _ _ _ _ _ _ _ heq_loop]
+    _ _ _ _ _ _ _ _ heq_loop] <;> rfl
 
 lemma scanAnchorOrAlias_tokens {s s' : ScannerState} {isAnchor : Bool}
     (h : scanAnchorOrAlias s isAnchor = .ok s') :
     ∃ name, s'.tokens = s.tokens.push
-      ⟨s.currentPos, if isAnchor then .anchor name else .alias name, s.currentPos⟩ := by
+      ⟨s.currentPos, if isAnchor then .anchor name else .alias name, s'.currentPos⟩ := by
   unfold scanAnchorOrAlias at h
   simp only at h
   split at h
@@ -15306,7 +15306,7 @@ lemma scanAnchorOrAlias_tokens {s s' : ScannerState} {isAnchor : Bool}
     show ((collectAnchorNameLoop s.advance "" _).2.emitAt s.currentPos _).tokens = _
     unfold ScannerState.emitAt
     rw [ScannerCorrectness.ScanHelpers.collectAnchorNameLoop_preserves_tokens,
-        ScannerCorrectness.advance_preserves_tokens]
+        ScannerCorrectness.advance_preserves_tokens] <;> rfl
 
 /-- **The content dispatch's frame-tail reading.**  Off the two property
     characters, every content arm completes a flow value, so the frame the step
@@ -15824,7 +15824,7 @@ set_option maxHeartbeats 1000000 in
 lemma scanBlockScalar_tokens_push {s s' : ScannerState}
     (hok : scanBlockScalar s = .ok s') :
     ∃ (str : String) (sty : ScalarStyle),
-      s'.tokens = s.tokens.push { pos := s.currentPos, val := .scalar str sty } := by
+      s'.tokens = s.tokens.push { pos := s.currentPos, val := .scalar str sty, endPos := s'.currentPos } := by
   unfold scanBlockScalar at hok
   simp only [] at hok
   split at hok
@@ -15851,7 +15851,7 @@ lemma scanBlockScalar_tokens_push {s s' : ScannerState}
 /-- The token a dispatched `&` pushes. -/
 lemma dispatchContent_anchor_tokens {s s' : ScannerState}
     (hok : scanNextToken_dispatchContent s '&' = .ok s') :
-    ∃ name, s'.tokens = s.tokens.push ⟨s.currentPos, .anchor name, s.currentPos⟩ := by
+    ∃ name, s'.tokens = s.tokens.push ⟨s.currentPos, .anchor name, s'.currentPos⟩ := by
   unfold scanNextToken_dispatchContent at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
   split at hok
@@ -15864,7 +15864,7 @@ lemma dispatchContent_anchor_tokens {s s' : ScannerState}
       change Except.ok _ = Except.ok s' at hok
       have h := Except.ok.inj hok; subst h
       obtain ⟨name, hname⟩ := scanAnchorOrAlias_tokens h_anch
-      exact ⟨name, by simpa using hname⟩
+      exact ⟨name, by simpa [ScannerState.currentPos] using hname⟩
   · rename_i h_neq; exact absurd rfl h_neq
 
 /-- Reading a token off an `emitAt`, with the pre-state's array named.  Stating
@@ -15872,7 +15872,7 @@ lemma dispatchContent_anchor_tokens {s s' : ScannerState}
     by unification instead of by transcription. -/
 lemma emitAt_push_tokens {s : ScannerState} {tokens : Array (Positioned YamlToken)}
     (h : s.tokens = tokens) (pos : YamlPos) (tok : YamlToken) :
-    (s.emitAt pos tok).tokens = tokens.push ⟨pos, tok, pos⟩ := by
+    (s.emitAt pos tok).tokens = tokens.push ⟨pos, tok, s.currentPos⟩ := by
   show s.tokens.push _ = _
   rw [h]
 
@@ -15880,7 +15880,7 @@ lemma emitAt_push_tokens {s : ScannerState} {tokens : Array (Positioned YamlToke
 lemma dispatchContent_tag_tokens {s s' : ScannerState}
     (hok : scanNextToken_dispatchContent s '!' = .ok s') :
     ∃ handle suffix,
-      s'.tokens = s.tokens.push ⟨s.currentPos, .tag handle suffix, s.currentPos⟩ := by
+      s'.tokens = s.tokens.push ⟨s.currentPos, .tag handle suffix, s'.currentPos⟩ := by
   unfold scanNextToken_dispatchContent at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
   split at hok
@@ -15945,7 +15945,7 @@ lemma dispatchContent_tokens_push {s s' : ScannerState} {c : Char}
     (hok : scanNextToken_dispatchContent s c = .ok s')
     (h_amp : c ≠ '&') (h_bang : c ≠ '!') :
     ∃ t : YamlToken, t.isNodeBody = true ∧
-      s'.tokens = s.tokens.push { pos := s.currentPos, val := t } := by
+      s'.tokens = s.tokens.push { pos := s.currentPos, val := t, endPos := s'.currentPos } := by
   unfold scanNextToken_dispatchContent at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
   split at hok
@@ -15995,7 +15995,7 @@ lemma dispatchContent_tokens_push {s s' : ScannerState} {c : Char}
       have htok : (if v.simpleKey.possible then
           { v with simpleKey := { v.simpleKey with endLine := v.line } } else v).tokens
           = v.tokens := by split <;> rfl
-      exact ⟨.scalar str .doubleQuoted, by simp [YamlToken.isNodeBody], by rw [htok, hstr]⟩
+      exact ⟨.scalar str .doubleQuoted, by simp [YamlToken.isNodeBody], by rw [htok, hstr]; split <;> rfl⟩
   split at hok
   · generalize h_sq : scanSingleQuoted s = r at hok
     cases r with
@@ -16010,7 +16010,7 @@ lemma dispatchContent_tokens_push {s s' : ScannerState} {c : Char}
       have htok : (if v.simpleKey.possible then
           { v with simpleKey := { v.simpleKey with endLine := v.line } } else v).tokens
           = v.tokens := by split <;> rfl
-      exact ⟨.scalar str .singleQuoted, by simp [YamlToken.isNodeBody], by rw [htok, hstr]⟩
+      exact ⟨.scalar str .singleQuoted, by simp [YamlToken.isNodeBody], by rw [htok, hstr]; split <;> rfl⟩
   split at hok
   · generalize h_pl : scanPlainScalar s = r at hok
     cases r with
@@ -16032,7 +16032,7 @@ lemma dispatchContent_tokens_push_prop {s s' : ScannerState} {c : Char}
     (hok : scanNextToken_dispatchContent s c = .ok s')
     (h_prop : c = '&' ∨ c = '!') :
     ∃ t : YamlToken, t.isNodeProperty = true ∧
-      s'.tokens = s.tokens.push { pos := s.currentPos, val := t } := by
+      s'.tokens = s.tokens.push { pos := s.currentPos, val := t, endPos := s'.currentPos } := by
   rcases h_prop with rfl | rfl
   · obtain ⟨name, h⟩ := dispatchContent_anchor_tokens hok
     exact ⟨.anchor name, by simp [YamlToken.isNodeProperty], h⟩
@@ -16050,7 +16050,7 @@ lemma dispatchContent_tokens_push_prop {s s' : ScannerState} {c : Char}
 lemma dispatchContent_tokens_push_node {s s' : ScannerState} {c : Char}
     (hok : scanNextToken_dispatchContent s c = .ok s') :
     ∃ t : YamlToken, (t.isNodeBody = true ∨ t.isNodeProperty = true) ∧
-      s'.tokens = s.tokens.push { pos := s.currentPos, val := t } := by
+      s'.tokens = s.tokens.push { pos := s.currentPos, val := t, endPos := s'.currentPos } := by
   by_cases h_amp : c = '&'
   · obtain ⟨t, ht, h⟩ := dispatchContent_tokens_push_prop hok (Or.inl h_amp)
     exact ⟨t, Or.inr ht, h⟩
@@ -18693,7 +18693,7 @@ lemma slotGateAt_spend {s_prep s' : ScannerState} {c : Char}
   have hpush : s'.tokens = s_prep.tokens.push
       { pos := (if s_prep.allowDirectives then
           { s_prep with allowDirectives := false, documentEverStarted := true }
-        else s_prep).currentPos, val := t } := by
+        else s_prep).currentPos, val := t, endPos := s'.currentPos } := by
     rw [htok, allowDirectives_update_tokens]
   have hane : t ≠ .placeholder := by rintro rfl; cases htp
   exact h_src s' _ hpush

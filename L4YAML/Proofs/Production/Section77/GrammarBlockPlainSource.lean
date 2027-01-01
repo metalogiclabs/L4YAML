@@ -339,7 +339,7 @@ lemma scan_block_plain_extended (sc : ScannerState) {n : Nat} {sp sp₁ sp' sp''
     (hfloor : (n : Int) > sc.currentIndent)
     (hci : (max 0 (sc.currentIndent + 1)).toNat ≤ n) :
     ∃ s' content, scanPlainScalar sc = .ok s' ∧ ScannerSurfCorr s' sp'' ∧
-      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .plain } := by
+      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .plain, endPos := s'.currentPos } := by
   have ⟨s₁, hf, hstar⟩ : ∃ s₁, PlainFirstOk false sp s₁ ∧
       GStar (PlainEntryOk false) s₁ sp₁ :=
     match sp, sp₁, hder with
@@ -372,7 +372,7 @@ lemma scan_block_plain_extended (sc : ScannerState) {n : Nat} {sp sp₁ sp' sp''
     corr_of_simpleKeyAllowed_needIndentCheck_update false false (corr_of_emitAt _ _ hcr), ?_⟩
   · unfold scanPlainScalar
     simp only [hflow, Bool.false_eq_true, ite_false, hloop, bind, Except.bind]
-  · simp [ScannerState.emitAt, hk.1]
+  · simp [ScannerState.emitAt, hk.1] <;> rfl
 
 lemma scan_block_plain_exact (sc : ScannerState) {n : Nat} {sp sp₁ sp' sp'' : SurfPos}
     {hadWhite : Bool}
@@ -384,7 +384,7 @@ lemma scan_block_plain_exact (sc : ScannerState) {n : Nat} {sp sp₁ sp' sp'' : 
     (hdoc : sc.col = 0 → atDocumentBoundary sc = false)
     (hfloor : (n : Int) > sc.currentIndent) (hci : (max 0 (sc.currentIndent + 1)).toNat ≤ n) :
     ∃ s' content, scanPlainScalar sc = .ok s' ∧ ScannerSurfCorr s' sp'' ∧
-      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .plain } :=
+      s'.tokens = sc.tokens.push { pos := sc.currentPos, val := .scalar content .plain, endPos := s'.currentPos } :=
   scan_block_plain_extended sc hflow hcorr hder hnext hwhite (.inl hstop) hhw hdoc hfloor hci
 
 end L4YAML.Tests.Guards.GrammarBlockPlainSource

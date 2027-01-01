@@ -1257,7 +1257,9 @@ def scanAnchorOrAliasIx {input : String} (s : ScannerStateIx input)
   let r := collectAnchorNameLoopIx sAdv.cursor "" fuel
   let name := r.1
   let cAfterName := r.2
-  if name.isEmpty then
+  if !isAnchor && !(s.definedAnchors.any (· == name)) then
+    .error (.undefinedAlias name startPos.line startPos.col)
+  else if name.isEmpty then
     .error (.emptyAnchorName startPos.line startPos.col)
   else
     let token := if isAnchor then YamlToken.anchor name else YamlToken.alias name
@@ -1590,6 +1592,16 @@ input`. The function family is intentionally split into the same
 five sub-dispatches as the legacy so that monotonicity proofs
 remain tractable (≤ 7 branch points each). -/
 
+/-- The legacy skip leaves a glued `#` for dispatch. A completed flow
+    value therefore triggers the adjacency check before the character error. -/
+def skipErrorIx {input : String} (s : ScannerStateIx input) (e : ScanError) : ScanError :=
+  match e with
+  | .unexpectedChar '#' line col =>
+    if s.inFlow && (lastRealTokenValIx? s.tokens).any (·.completesFlowValue) then
+      .invalidFlowEntry line col
+    else e
+  | _ => e
+
 /-- Preprocessing: skip whitespace/comments, unwind indents, save
     simple key, peek next character. Returns `none` at EOF. -/
 def scanNextTokenIx_preprocess {input : String} (s : ScannerStateIx input) :
@@ -1600,7 +1612,7 @@ def scanNextTokenIx_preprocess {input : String} (s : ScannerStateIx input) :
   -- reproduced by a read-only walker over the same region (4EJS,
   -- Y79Y/003, 9JBA, CVW2, SU5Z).
   match skipToContentErrIx s.cursor s.inFlow s.currentIndent s.needIndentCheck with
-  | some e => .error e
+  | some e => .error (skipErrorIx s e)
   | none =>
   let s := s.skipToContentS
   if !s.hasMore then .ok none
@@ -1664,6 +1676,17 @@ def scanNextTokenIx_checkFlowAdjacency {input : String}
     | none => .ok ()
   else .ok ()
 
+/-- Mirror §7.5 after a flow collection or quoted scalar ends in block context. -/
+def validateTrailingContentIx {input : String} (s : ScannerStateIx input) :
+    Except ScanError Unit := do
+  if s.flowLevel == 0 then
+    let probe := skipWhitespace s.cursor
+    match probe.peek? with
+    | none => pure ()
+    | some c =>
+      if isLineBreakBool c || c == '#' || c == ':' then pure ()
+      else throw (.trailingContent probe.pos.line probe.pos.col)
+
 /-- Flow indicator dispatch: `[`, `]`, `{`, `}`, `,`. -/
 def scanNextTokenIx_dispatchFlowIndicators {input : String}
     (s : ScannerStateIx input) (c : Char) :
@@ -1682,7 +1705,9 @@ def scanNextTokenIx_dispatchFlowIndicators {input : String}
     else if s.flowStack.back? != some true then
       throw (.mismatchedFlowClose ']' s.cursor.pos.line s.cursor.pos.col)
     else
-      return some (scanFlowSequenceEndIx s)
+      let s' := scanFlowSequenceEndIx s
+      validateTrailingContentIx s'
+      return some s'
   if c == '{' then return some (scanFlowMappingStartIx s)
   if c == '}' then
     -- Full `else`-chain for the same join-point-free desugaring as `]`.
@@ -1693,7 +1718,9 @@ def scanNextTokenIx_dispatchFlowIndicators {input : String}
     else if s.flowStack.back? != some false then
       throw (.mismatchedFlowClose '}' s.cursor.pos.line s.cursor.pos.col)
     else
-      return some (scanFlowMappingEndIx s)
+      let s' := scanFlowMappingEndIx s
+      validateTrailingContentIx s'
+      return some s'
   if c == ',' then
     if s.flowLevel == 0 then
       throw (.flowEndOutsideFlow ',' s.cursor.pos.line s.cursor.pos.col)
@@ -1888,6 +1915,7 @@ def scanNextTokenIx_dispatchContent {input : String} (s : ScannerStateIx input)
       let hBound : startPos.offset ≤ sAfter.cursor.pos.offset := by
         show s.cursor.pos.offset ≤ r.2.pos.offset
         exact Nat.le_of_lt (scanDoubleQuotedIx_offset_lt s.cursor hDQ)
+      validateTrailingContentIx sAfter
       let sEmit := sAfter.emitAt startPos
         (YamlToken.scalar content ScalarStyle.doubleQuoted) hBound
       return { sEmit with simpleKeyAllowed := false }
@@ -1907,6 +1935,7 @@ def scanNextTokenIx_dispatchContent {input : String} (s : ScannerStateIx input)
       let hBound : startPos.offset ≤ sAfter.cursor.pos.offset := by
         show s.cursor.pos.offset ≤ r.2.pos.offset
         exact Nat.le_of_lt (scanSingleQuotedIx_offset_lt s.cursor hSQ)
+      validateTrailingContentIx sAfter
       let sEmit := sAfter.emitAt startPos
         (YamlToken.scalar content ScalarStyle.singleQuoted) hBound
       return { sEmit with simpleKeyAllowed := false }
@@ -2679,7 +2708,7 @@ def scanNextTokenIx_preprocessWC {input : String} (s : ScannerStateIx input) :
   -- Same §6.1/§6.6 strictness walker as `scanNextTokenIx_preprocess`
   -- (the comment-preserving pipeline must reject identically).
   match skipToContentErrIx s.cursor s.inFlow s.currentIndent s.needIndentCheck with
-  | some e => .error e
+  | some e => .error (skipErrorIx s e)
   | none =>
   let s := s.skipToContentSWithComments
   if !s.hasMore then .ok none
@@ -2730,6 +2759,13 @@ def scanNextTokenIxWC {input : String} (s_run : ScannerStateIx input) :
           -- §8.2.2 [194] (item 47): mirror of the legacy check.
           scanNextTokenIx_checkAdjacentValue s c
           let s' ← scanNextTokenIx_dispatchContent s c
+          -- The block scalar consumes its header before the next whitespace pass.
+          if c == '|' || c == '>' then
+            let header := (parseBlockHeaderLoopIx s.cursor.advance .clip none 2).2.2
+            let comment := skipWhitespace header
+            if comment.peek? == some '#' && comment.pos.col != header.pos.col then
+              let text := (collectCommentText comment.advance).1
+              return some { s' with comments := s'.comments.push (comment.pos, text) }
           return some s'
 
 /-- Comment-preserving scan loop. Returns the final state (not just
