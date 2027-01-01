@@ -192,8 +192,75 @@ theorem Nested.blockKey (h : Nested s y) (r : BlockReads s y) (f : s.inFlow = fa
     simp only [bind,Except.bind,pure,Except.pure,(keyAfter p).1,(keyAfter p).2,
       a.pair.pos.line,a.pair.pos.col]
     repeat' split
-    all_goals first | rfl | contradiction | exact ⟨⟨⟨a.pair.pos.src,a.pair.pos.bound,a.pair.pos.off,a.pair.pos.line,a.pair.pos.col⟩,
+    all_goals first | rfl | contradiction | exact ⟨⟨⟨a.pair.pos.src,a.pair.pos.bound,a.pair.pos.off,rfl,rfl⟩,
       a.pair.legal,a.pair.tokens⟩,a.columns,a.flow,a.dirs⟩
 #print axioms Nested.blockKey
+
+
+theorem lineTabs (input : String) (pos col : Nat) (seen : Bool) :
+    ScannerState.tabInLineIndentLoop input pos col seen =
+      ScannerStateIx.tabInLineIndentLoop input pos col seen := by
+  induction col generalizing pos seen with
+  | zero => rfl
+  | succ n ih =>
+    rw [ScannerState.tabInLineIndentLoop,ScannerStateIx.tabInLineIndentLoop]
+    simp only [ih]
+
+theorem Nested.valueIndent (h : Nested s y) :
+    scanValueIndentTabCheck s = scanValueIndentTabCheckIx y := by
+  have b := h.live.ready.1
+  have t : s.tabInLineIndent = y.tabInLineIndent := by
+    unfold ScannerState.tabInLineIndent ScannerStateIx.tabInLineIndent
+    rw [b.pair.pos.src,b.pair.pos.off,b.pair.pos.col,lineTabs]
+  have f : s.inFlow = y.inFlow := by simp only [ScannerState.inFlow,ScannerStateIx.inFlow,b.flow]
+  unfold scanValueIndentTabCheck scanValueIndentTabCheckIx
+  by_cases p : s.simpleKey.possible = true
+  · simp only [f,t,b.tabs,b.pair.pos.src,b.pair.pos.line,b.pair.pos.col,← h.live.poss,p,
+      (h.live.saved p).1,tabsBack]
+  · simp only [f,t,b.tabs,b.pair.pos.line,b.pair.pos.col,← h.live.poss,if_neg p]
+#print axioms Nested.valueIndent
+
+theorem Boundary.valueTab (b : Boundary s y) (col indent : Int) :
+    scanValueTabCheck col indent s = scanValueTabCheckIx col indent y := by
+  have f : s.inFlow = y.inFlow := by simp only [ScannerState.inFlow,ScannerStateIx.inFlow,b.flow]
+  unfold scanValueTabCheck scanValueTabCheckIx
+  simp only [f,b.pair.pos.line,b.pair.pos.col,(observations b.pair.pos).2.1] <;> rfl
+#print axioms Boundary.valueTab
+
+theorem Nested.emptyKey (h : Nested s y) (p : s.simpleKey.possible = true) :
+    emptyKeyNested s = emptyKeyNestedIx y := by
+  have b := h.live.ready.1
+  have f : s.inFlow = y.inFlow := by simp only [ScannerState.inFlow,ScannerStateIx.inFlow,b.flow]
+  unfold emptyKeyNested emptyKeyNestedIx
+  simp only [f,b.pair.pos.col,(indent_eq b.columns).1,(h.live.saved p).2,b.pair.tokens,Array.getElem?_map]
+  cases y.tokens.tokens[y.simpleKey.tokenIndex - 1]? <;> rfl
+#print axioms Nested.emptyKey
+
+theorem Nested.clearValue (h : Nested s y) :
+    Nested (scanValueClearKey s) (scanValueClearKeyIx y) := by
+  have l := h.live
+  have b := l.ready.1
+  have f : s.inFlow = y.inFlow := by simp only [ScannerState.inFlow,ScannerStateIx.inFlow,b.flow]
+  have reset : Nested {s with simpleKey := { possible := false }}
+      {y with simpleKey := {cursor := IxCursor.start i}} := by
+    have a := b.pair
+    exact ⟨⟨⟨⟨⟨⟨a.pos.src,a.pos.bound,a.pos.off,a.pos.line,a.pos.col⟩,a.legal,a.tokens⟩,
+      b.columns,b.flow,b.dirs⟩,l.ready.2⟩,l.pending,l.line,l.col,l.stack,rfl,
+      by intro hp; change false = true at hp; contradiction⟩,h.keys,h.explicit⟩
+  unfold scanValueClearKey scanValueClearKeyIx
+  rw [l.line]
+  cases y.explicitKeyLine with
+  | none => exact h
+  | some line =>
+    cases p : s.simpleKey.possible with
+    | false =>
+      have q := l.poss.symm.trans p
+      simpa only [q,Bool.false_and,Bool.false_eq_true,↓reduceIte] using h
+    | true =>
+      have q := l.poss.symm.trans p
+      simp only [q,(l.saved p).1,b.pair.pos.off,b.pair.pos.line,h.emptyKey p,f]
+      repeat' split
+      all_goals first | exact reset | exact h
+#print axioms Nested.clearValue
 
 end CursorBridge
