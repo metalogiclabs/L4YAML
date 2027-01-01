@@ -74,12 +74,12 @@ theorem order (n : Nat) (p : ParseState) (s : StreamState) (acc out : Docs)
           split at h
           · contradiction
           · rename_i hp
+            obtain ⟨ds, hs, hout⟩ := ih _ _ _ h
+            refine ⟨d :: ds, ?_, by simpa using hout⟩
             split
             · rename_i hy
               exact (hp hy).elim
-            obtain ⟨ds, hs, hout⟩ := ih _ _ _ h
-            exact ⟨d :: ds, congrArg (Option.map (fun z => d :: z)) hs,
-              by simpa using hout⟩
+            · exact congrArg (Option.map (fun z => d :: z)) hs
 
 #print axioms order
 end Content
