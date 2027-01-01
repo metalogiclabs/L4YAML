@@ -30,10 +30,11 @@ jobs:
           lake env lean -s65536 -DautoImplicit=false -o qualification/Future.olean qualification/Future.lean | tee -a /tmp/profile
           lake env lean -s65536 -DautoImplicit=false -o qualification/FlowHash.olean qualification/FlowHash.lean | tee -a /tmp/profile
           lake env lean -s65536 -DautoImplicit=false -o qualification/ProtectedScan.olean qualification/ProtectedScan.lean | tee -a /tmp/profile
-          test "$(grep -Fc 'depends on axioms: [propext, Classical.choice, Quot.sound]' /tmp/profile)" = 135
+          lake env lean -s65536 -DautoImplicit=false -o qualification/QuoteExit.olean qualification/QuoteExit.lean | tee -a /tmp/profile
+          test "$(grep -Fc 'depends on axioms: [propext, Classical.choice, Quot.sound]' /tmp/profile)" = 138
           grep -F "'CursorBridge.aliasDiagnostic' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/profile
           if grep -E 'sorryAx|declaration uses .sorry.' /tmp/profile; then exit 1; fi
 
-          for mod in qualification.CursorBridge qualification.BlockBridge qualification.WhiteBridge qualification.Invariant qualification.Future qualification.FlowHash qualification.ProtectedScan; do
+          for mod in qualification.CursorBridge qualification.BlockBridge qualification.WhiteBridge qualification.Invariant qualification.Future qualification.FlowHash qualification.ProtectedScan qualification.QuoteExit; do
             LEAN_PATH="$PWD" lake env leanchecker --fresh -v "$mod"
           done
