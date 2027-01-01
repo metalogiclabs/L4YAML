@@ -132,7 +132,7 @@ theorem hashPriority (h : Loose s y) (priority : HashPriority s y)
   rw [q]
   rfl
 
-theorem Nested.marked (h : Nested s y) : Nested (markL s) (markR y) := by
+theorem Nested.markedFuture (h : Nested s y) : Nested (markL s) (markR y) := by
   refine ⟨h.live.marked,?_,?_⟩
   all_goals
     unfold markL markR
@@ -217,11 +217,17 @@ theorem narrow (n : Nat) (h : Loose s y) (remaining : OpenCases n s y) :
       | ok a =>
         cases a
         obtain ⟨flag,other⟩ := plain q p g
-        have flow := pair.marked.flowDispatch c
+        have obs := Future.erased pair.markedFuture [.flow c]
+        change Future.readout (i := i) (Future.step (.old (markL u)) (.flow c)) =
+          Future.readout (Future.step (.new (markR v)) (.flow c)) at obs
+        simp only [Future.step] at obs
         cases a : scanNextToken_dispatchFlowIndicators (markL u) c <;>
           cases z : scanNextTokenIx_dispatchFlowIndicators (markR v) c <;>
-          simp only [a,z,Outcome] at flow <;> try contradiction
+          simp only [a,z,Future.readout] at obs
+        case error.ok e x => cases x <;> contradiction
+        case ok.error x e => cases x <;> contradiction
         case error.error e j =>
+          injection obs with eq
           subst j
           unfold markL at a
           unfold markR at z
@@ -230,13 +236,15 @@ theorem narrow (n : Nat) (h : Loose s y) (remaining : OpenCases n s y) :
           · simp only [scanNextToken,l,d,f,q,p,g,a,bind,Except.bind]
           · simp only [scanNextTokenIx,r,← hd,← hf,d,f,qr,← hn,p,← hb,g,z,bind,Except.bind]
         case ok.ok x w =>
-          cases x <;> cases w <;> simp only [Opt] at flow <;> try contradiction
+          cases x <;> cases w <;> simp only [Future.readout] at obs <;> try contradiction
           case none.none => exact other a z
           case some.some t k =>
-            have obs := flag t k a z
+            have flow := pair.markedFuture.flowDispatch c
+            simp only [a,z,Outcome,Opt] at flow
+            have read := flag t k a z
             unfold markL at a
             unfold markR at z
-            refine .inr (.inr (.inr ⟨t,k,?_,?_,.inl ⟨flow,obs⟩⟩))
+            refine .inr (.inr (.inr ⟨t,k,?_,?_,.inl ⟨flow,read⟩⟩))
             · simp only [scanNextToken,l,d,f,q,p,g,a,bind,Except.bind,pure,Except.pure]
             · simp only [scanNextTokenIx,r,← hd,← hf,d,f,qr,← hn,p,← hb,g,z,bind,Except.bind,pure,Except.pure]
   · exact structural q
