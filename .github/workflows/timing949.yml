@@ -1,0 +1,124 @@
+name: Measure the original Python lane and compare parsed totals
+on:
+  push:
+    branches: [qualify/949-full-70e4849c]
+    paths: [.github/workflows/timing949.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  docs-and-tests:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 330
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          ref: 70e4849c33e50cfe20bf49435cbce48dc05df39c
+          persist-credentials: false
+      - name: Verify exact PR tree and provision runner
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 70e4849c33e50cfe20bf49435cbce48dc05df39c
+          test "$(git rev-parse HEAD^{tree})" = 0ede10c493cd6f627308d039b37faad8eece8db0
+          git rev-parse HEAD HEAD^{tree}
+          git submodule status --recursive
+          git diff --exit-code
+          df -h .
+          if ! /usr/bin/python3.12 -m venv "$RUNNER_TEMP/probe" ; then
+            sudo apt-get update -qq
+            sudo apt-get install -y python3.12-venv
+          fi
+          cargo --version
+      - name: Install Elan (Lean toolchain manager)
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Install Lean toolchain
+        run: |
+          if [ -f lean-toolchain ]; then
+            TOOLCHAIN="$(cat lean-toolchain)"
+            echo "Lean toolchain: $TOOLCHAIN"
+            elan toolchain install "$TOOLCHAIN" || true
+          fi
+          elan show
+
+      - uses: actions/cache/restore@v4
+        id: cached
+        with:
+          path: |
+            .lake/build
+            suite/.lake/build
+          key: battery-949-arm-70e4849c
+          fail-on-cache-miss: true
+      - name: Set up hermetic Python venv
+        run: |
+          # The self-hosted runner snapshots its PATH into <runner>/.path
+          # when it is configured/started; that snapshot can carry a
+          # FOREIGN project's venv (one shadowed python3 here — a
+          # mid-upgrade pytest in it failed the FFI tests, and the old
+          # pip-install fallback even wrote weasyprint into it). Build a
+          # per-job venv from an explicit interpreter and prepend it via
+          # GITHUB_PATH so every later `python3` — the pytest steps, the
+          # cross-language heredoc, suiterunner's python backend, the
+          # report and PDF scripts — is hermetic, whatever the runner's
+          # ambient PATH says.
+          PYBASE=/usr/bin/python3.12
+          if [ ! -x "$PYBASE" ]; then PYBASE=/usr/bin/python3; fi
+          "$PYBASE" -m venv "$RUNNER_TEMP/ci-venv" || {
+            echo "::error::venv creation with $PYBASE failed — the runner needs a python with the venv module (Debian/Ubuntu: apt install python3-venv)"
+            exit 1
+          }
+          # A venv does NOT isolate against PYTHONPATH: its entries come
+          # before both the stdlib and the venv's site-packages on
+          # sys.path. On this box, ROS setup scripts export
+          # PYTHONPATH=/opt/ros/... whose packages register pytest
+          # plugins that crash under the venv's interpreter (the origin
+          # of the old `-p no:launch_ros` flags). GITHUB_ENV cannot
+          # unset, and PYTHONPATH="" would put the cwd on sys.path, so
+          # point it at an empty directory; PYTHONNOUSERSITE blocks
+          # ~/.local site-packages the same way. Export locally too:
+          # the GITHUB_ENV write only affects LATER steps, and the
+          # pip/pytest checks below must not load foreign site-packages.
+          mkdir -p "$RUNNER_TEMP/ci-venv/empty-pythonpath"
+          export PYTHONPATH="$RUNNER_TEMP/ci-venv/empty-pythonpath"
+          export PYTHONNOUSERSITE=1
+          echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
+          echo "PYTHONNOUSERSITE=1" >> "$GITHUB_ENV"
+          VPY="$RUNNER_TEMP/ci-venv/bin/python3"
+          "$VPY" -m pip install --quiet --disable-pip-version-check --upgrade pip
+          "$VPY" -m pip install --quiet --disable-pip-version-check pytest
+          "$VPY" --version
+          "$VPY" -m pytest --version
+          echo "$RUNNER_TEMP/ci-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Restore interface from original checkout
+        run: |
+          set -eo pipefail
+          lake -d suite build L4YAML/L4YAML suiterunner >/tmp/build 2>&1 || { tail /tmp/build; exit 1; }
+          cmake -B ffi/out -S ffi
+          cmake --build ffi/out -j 3 >/tmp/cc
+      - name: Measure real original console runs in isolation
+        run: |
+          set -euo pipefail
+          export L4YAML_LIB="$PWD/ffi/out/libl4yaml.so" LD_LIBRARY_PATH="$PWD/ffi/out:${LD_LIBRARY_PATH:-}"
+          mkdir -p /tmp/timing
+          for b in python lean; do
+            start=$(date +%s)
+            timeout 1200 suite/.lake/build/bin/suiterunner --backend "$b" --limits unlimited >"/tmp/timing/$b" 2>&1 &
+            pid=$!
+            until test -s "/tmp/timing/$b" || ! kill -0 "$pid" 2>/dev/null; do sleep 1; done
+            echo "$b first output $(( $(date +%s) - start ))s"
+            wait "$pid" || echo "exit $?"
+            echo "$b completed $(( $(date +%s) - start ))s"
+            head -6 "/tmp/timing/$b"; tail -7 "/tmp/timing/$b"
+            grep 'TOTAL:' "/tmp/timing/$b" > "/tmp/timing/$b.count"
+          done
+          diff /tmp/timing/{python,lean}.count
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: timing
+          path: /tmp/timing
