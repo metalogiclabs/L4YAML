@@ -1059,8 +1059,8 @@ no raw line break — every fold-time check sits under an
 through the escapes exactly as `collectDoubleQuotedLoopIx` does and
 stops at the closing quote. Same induction skeleton as
 `collectDoubleQuotedLoopIx_escapeString_succeeds`, with a fuel bound
-in *surface* characters (the walker spends up to three iterations on a
-hex escape, one per surface character past the backslash pair). -/
+in surface characters. Each successful escape consumes one iteration. -/
+
 
 /-- The strictness walker returns `none` on an emitted double-quoted
     body: `escapeString content ++ ['"'] ++ rest` from the cursor. -/
@@ -1120,6 +1120,7 @@ lemma quotedScalarErrLoopIx_escapeString_none {input : String}
           have h_col_tag : (c.advance.pos.col + 1 : Nat) =
               c.advance.advance.pos.col := hcorr_tag.col_eq
           rw [h_col_tag] at hcorr_tag
+          rw [processEscapeIx_named_content c.advance ch tag h_tag h_peek_tag]
           exact ih c.advance.advance fuel' hcorr_tag (by omega)
       · -- HEX ESCAPE: surface = '\\' :: 'x' :: d1 :: d2 :: escapeString cs ++ …
         have h_tag_none : escapeTag ch = none := by
@@ -1148,35 +1149,6 @@ lemma quotedScalarErrLoopIx_escapeString_none {input : String}
         rw [h_ec_list] at hcorr h_fuel
         simp only [List.cons_append, List.nil_append] at hcorr
         simp only [List.length_append, List.length_cons, List.length_nil] at h_fuel
-        -- Hex digits are never quotes, escapes, or line breaks.
-        have h_d1_hexIx : isHexDigitBool d1 = true := by
-          rw [← scannerHexCheck_eq_isHexDigitBool d1 h_d1_lt128]; exact h_d1_hex
-        have h_d2_hexIx : isHexDigitBool d2 = true := by
-          rw [← scannerHexCheck_eq_isHexDigitBool d2 h_d2_lt128]; exact h_d2_hex
-        have h_d1_ndq : isDoubleQuoteBool d1 = false := by
-          show (d1 == '"') = false
-          exact beq_eq_false_iff_ne.mpr
-            (fun h => by subst h; exact absurd h_d1_hexIx (by decide))
-        have h_d1_nes : isEscapeBool d1 = false := by
-          show (d1 == '\\') = false
-          exact beq_eq_false_iff_ne.mpr
-            (fun h => by subst h; exact absurd h_d1_hexIx (by decide))
-        have h_d1_nlb : isLineBreakBool d1 = false := by
-          show (d1 == '\n' || d1 == '\r') = false
-          rw [Bool.or_eq_false_iff]
-          exact ⟨beq_eq_false_iff_ne.mpr h_d1_nn, beq_eq_false_iff_ne.mpr h_d1_cr⟩
-        have h_d2_ndq : isDoubleQuoteBool d2 = false := by
-          show (d2 == '"') = false
-          exact beq_eq_false_iff_ne.mpr
-            (fun h => by subst h; exact absurd h_d2_hexIx (by decide))
-        have h_d2_nes : isEscapeBool d2 = false := by
-          show (d2 == '\\') = false
-          exact beq_eq_false_iff_ne.mpr
-            (fun h => by subst h; exact absurd h_d2_hexIx (by decide))
-        have h_d2_nlb : isLineBreakBool d2 = false := by
-          show (d2 == '\n' || d2 == '\r') = false
-          rw [Bool.or_eq_false_iff]
-          exact ⟨beq_eq_false_iff_ne.mpr h_d2_nn, beq_eq_false_iff_ne.mpr h_d2_cr⟩
         have ⟨h_peek_bs, h_lt_bs⟩ := peek_of_chars_consIx c '\\' _ _ hcorr
         match fuel, h_fuel with
         | fuel' + 1, h_f =>
@@ -1194,44 +1166,13 @@ lemma quotedScalarErrLoopIx_escapeString_none {input : String}
             Bool.false_eq_true, ite_false]
           have h_col_bs : (c.pos.col + 1 : Nat) = c.advance.pos.col := hcorr_bs.col_eq
           rw [h_col_bs] at hcorr_bs
-          have hcorr_x_raw := advance_non_newline_corrIx c.advance 'x' _ hcorr_bs h_lt_x
-            (by decide) (by decide)
-          have hcorr_x : CursorSurfCorrIx c.advance.advance
-              ⟨d1 :: d2 :: (escapeString (String.ofList cs)).toList ++ ['"'] ++ rest,
-               c.advance.advance.pos.col⟩ := by
-            rw [← hcorr_x_raw.col_eq]; exact hcorr_x_raw
-          have ⟨h_peek_d1, h_lt_d1⟩ := peek_of_chars_consIx c.advance.advance d1 _ _ hcorr_x
-          match fuel', (show fuel' ≥
-              (escapeString (String.ofList cs)).toList.length + 3 from by omega) with
-          | fuel'' + 1, h_f2 =>
-            unfold L4YAML.Scanner.Indexed.quotedScalarErrLoopIx
-            rw [h_peek_d1]
-            simp only [h_d1_ndq, h_d1_nes, h_d1_nlb,
-              Bool.not_true, Bool.false_and,
-              Bool.and_false, Bool.false_eq_true, ite_false]
-            have hcorr_d1_raw := advance_non_newline_corrIx c.advance.advance d1 _
-              hcorr_x h_lt_d1 h_d1_nn h_d1_cr
-            have hcorr_d1 : CursorSurfCorrIx c.advance.advance.advance
-                ⟨d2 :: (escapeString (String.ofList cs)).toList ++ ['"'] ++ rest,
-                 c.advance.advance.advance.pos.col⟩ := by
-              rw [← hcorr_d1_raw.col_eq]; exact hcorr_d1_raw
-            have ⟨h_peek_d2, h_lt_d2⟩ :=
-              peek_of_chars_consIx c.advance.advance.advance d2 _ _ hcorr_d1
-            match fuel'', (show fuel'' ≥
-                (escapeString (String.ofList cs)).toList.length + 2 from by omega) with
-            | fuel''' + 1, _ =>
-              unfold L4YAML.Scanner.Indexed.quotedScalarErrLoopIx
-              rw [h_peek_d2]
-              simp only [h_d2_ndq, h_d2_nes, h_d2_nlb,
-                Bool.not_true, Bool.false_and,
-                Bool.and_false, Bool.false_eq_true, ite_false]
-              have hcorr_d2_raw := advance_non_newline_corrIx c.advance.advance.advance
-                d2 _ hcorr_d1 h_lt_d2 h_d2_nn h_d2_cr
-              have hcorr_d2 : CursorSurfCorrIx c.advance.advance.advance.advance
-                  ⟨(escapeString (String.ofList cs)).toList ++ ['"'] ++ rest,
-                   c.advance.advance.advance.advance.pos.col⟩ := by
-                rw [← hcorr_d2_raw.col_eq]; exact hcorr_d2_raw
-              exact ih c.advance.advance.advance.advance fuel''' hcorr_d2 (by omega)
+          obtain ⟨decoded, after, hproc, hafter, _⟩ :=
+            processEscapeIx_hex_ok c.advance d1 d2 _ _ hcorr_bs
+              h_d1_nn h_d1_cr h_d2_nn h_d2_cr h_d1_hex h_d2_hex h_d1_lt128 h_d2_lt128
+          rw [hproc]
+          have he := hafter.col_eq
+          rw [he] at hafter
+          exact ih after fuel' hafter (by omega)
     · -- PASSTHROUGH: escapeChar ch = ch.toString.
       have h_ef : isEscapedChar ch = false := by
         cases hv : isEscapedChar ch
@@ -1257,7 +1198,8 @@ lemma quotedScalarErrLoopIx_escapeString_none {input : String}
           show (ch == '\n' || ch == '\r') = false
           rw [Bool.or_eq_false_iff]
           exact ⟨beq_eq_false_iff_ne.mpr h_ne_nl, beq_eq_false_iff_ne.mpr h_ne_cr⟩
-        simp only [h_dq, h_es, h_nlb,
+        have hj := escapeChar_output_nbJson ch ch (by rw [escapeChar_passthrough_toList ch h_ef]; simp)
+        simp only [h_dq, h_es, h_nlb, hj,
           Bool.not_true, Bool.false_and,
           Bool.and_false, Bool.false_eq_true, ite_false]
         have hcorr_c := advance_non_newline_corrIx c ch _ hcorr h_lt_c h_ne_nl h_ne_cr
