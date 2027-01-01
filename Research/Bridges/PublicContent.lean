@@ -10,6 +10,9 @@ namespace P1
 abbrev Table := Array (String × YamlValue)
 abbrev History := List (String × YamlValue)
 open YamlValue
+private lemma array_footprint {α : Type} [SizeOf α] (xs : Array α) :
+    sizeOf xs = 1 + sizeOf xs.toList := by cases xs; rfl
+
 mutual
   theorem tables (v : YamlValue) (t : Table) (h : History) :
       v.resolveAliasesOrdered t h = v.resolveAliasesOrdered #[] h := by
@@ -21,7 +24,7 @@ mutual
     | mapping sty xs tag anc =>
       simp only [YamlValue.resolveAliasesOrdered, tablePairs xs.toList t h]
   termination_by sizeOf v
-  decreasing_by all_goals simp <;> omega
+  decreasing_by all_goals simp [array_footprint] <;> omega
 
   theorem tableList (xs : List YamlValue) (t : Table) (h : History) :
       resolveAliasesOrdered.goList t xs h = resolveAliasesOrdered.goList #[] xs h := by
