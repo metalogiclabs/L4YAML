@@ -109,7 +109,7 @@ theorem public_order (x : String) (out : Docs) (h : parseYaml x = .ok out) :
         rw [hp] at hr
         change parseStreamLoop p #[] .initial ts.size = .ok raw at hr
         obtain ⟨ds,hd,ho⟩ := order _ _ _ _ _ hr
-        exact ⟨ts,p,ds,hs,hp,hd,by simp [ho]⟩
+        exact ⟨ts,p,ds,rfl,hp,hd,by simp [ho]⟩
 #print axioms scalar_payload
 #print axioms public_order
 
