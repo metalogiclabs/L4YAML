@@ -43,6 +43,29 @@ def Produces (ts : Toks) (D : Meaning) (st : StreamState) (i j : Nat)
     (a : Array YamlDocument) (r : Except ScanError (Array YamlDocument)) : Prop :=
   ∃ out ds, r = .ok out ∧ out.toList = a.toList ++ ds ∧ Assigned ts D st i j ds
 
+/-- Overapproximation of reachable document boundaries. Only the initial
+state, consuming a document suffix and the actual post-document reset
+are allowed. No output-equality hypothesis is put into this invariant. -/
+def cleared (p : ParseState) : ParseState :=
+  { p with anchors := #[], anchorIndex := .empty, declaredAnchors := #[],
+           declaredIndex := .empty, nodePositions := #[], currentPath := #[] }
+
+inductive BoundaryState (ts : Toks) : ParseState → Prop where
+  | initial : BoundaryState ts {tokens := ts, pos := 1}
+  | suffix {p} : BoundaryState ts p → p.peek? = some .documentEnd → BoundaryState ts p.advance
+  | next {p q d} : BoundaryState ts p → parseDocument p = .ok (d,q) → BoundaryState ts (cleared q)
+
+lemma clean_start {ts p} (h : BoundaryState ts p) :
+    p.nodePositions = #[] ∧ p.anchors = #[] ∧ p.declaredAnchors = #[] ∧ p.currentPath = #[] := by
+  induction h with
+  | initial => exact ⟨rfl,rfl,rfl,rfl⟩
+  | suffix _ _ ih => exact ih
+  | next => exact ⟨rfl,rfl,rfl,rfl⟩
+
+def BoundaryAdequate (ts : Toks) (D : Meaning) : Prop :=
+  ∀ i m (p q : ParseState) d, TG ts .document i m → p.tokens = ts → p.pos = i →
+    BoundaryState ts p → parseDocument p = .ok (d,q) → q.pos = m → D i m d
+
 end Definitions
 
 lemma prepend_doc {ts D st i j st' k a r d}
@@ -52,15 +75,15 @@ lemma prepend_doc {ts D st i j st' k a r d}
   exact ⟨out, d::ds, hr, by simpa using he, introDoc ds hd⟩
 
 set_option maxHeartbeats 2000000 in
-lemma stream_assigned {ts : Toks} {D : Meaning} (okD : Adequate ts D) {s : Sym} {i j : Nat} (hS : PerTokenOk ts) (h : TG ts s i j) :
+lemma stream_assigned {ts : Toks} {D : Meaning} (okD : BoundaryAdequate ts D) {s : Sym} {i j : Nat} (hS : PerTokenOk ts) (h : TG ts s i j) :
     (match s with
-      | .stream st => ∀ ps docs fuel, SInv ts ps i st → j - i ≤ fuel → j ≤ ts.size →
+      | .stream st => ∀ ps docs fuel, SInv ts ps i st → j - i ≤ fuel → j ≤ ts.size → BoundaryState ts ps →
           Produces ts D st i j docs (parseStreamLoop ps docs st fuel)
       | _ => True) := by
   induction h with
   | stream_end he =>
     rename_i st i0
-    intro ps docs fuel hinv _ _
+    intro ps docs fuel hinv _ _ _
     have endProof := Assigned.done (D := D) (st := st) he
     cases fuel with
     | zero => exact ⟨docs, [], rfl, by simp, endProof⟩
@@ -70,7 +93,7 @@ lemma stream_assigned {ts : Toks} {D : Meaning} (okD : Adequate ts D) {s : Sym} 
       rcases he with he | he <;> rw [he] <;> exact ⟨docs, [], rfl, by simp, endProof⟩
   | stream_docEnd he hr ih =>
     rename_i st i0 j0
-    intro ps docs fuel hinv hf hj
+    intro ps docs fuel hinv hf hj hbnd
     have hle := tg_le hr
     obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
     unfold parseStreamLoop
@@ -79,11 +102,11 @@ lemma stream_assigned {ts : Toks} {D : Meaning} (okD : Adequate ts D) {s : Sym} 
     have hlt := tok_some_lt he
     obtain ⟨out, ds, hr0, ho, hd⟩ := ih ps.advance docs f
       ⟨by simp [ParseState.advance, hinv.1], by simp [ParseState.advance, hinv.2.1], by omega,
-       by omega, notDirBefore_of he rfl, envReset_after_docEnd he⟩ (by omega) hj
+       by omega, notDirBefore_of he rfl, envReset_after_docEnd he⟩ (by omega) hj (.suffix hbnd (by rw [peek_tok hinv.1, hinv.2.1, he]))
     exact ⟨out, ds, hr0, ho, .suffix he hd⟩
   | stream_doc ht hne1 hne2 hvalid hdoc hlt hnde hr _ ihr =>
     rename_i i0 m0 j0 t st
-    intro ps docs fuel hinv hf hj
+    intro ps docs fuel hinv hf hj hbnd
     have hle := tg_le hr
     have hdm := tg_le hdoc
     obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
@@ -106,12 +129,12 @@ lemma stream_assigned {ts : Toks} {D : Meaning} (okD : Adequate ts D) {s : Sym} 
            have h2 : ps'.pos = i0 := by simpa [resetDoc] using hst
            omega
          · refine prepend_doc (d := doc) (fun _ tail => .more ht hne1 hne2 hvalid hdoc hlt hnde
-             (okD _ _ _ _ _ hdoc hinv.1 hinv.2.1 hpd hp') tail) ?_
-           refine ihr _ (docs.push doc) f ?_ (by omega) hj
+             (okD _ _ _ _ _ hdoc hinv.1 hinv.2.1 hbnd hpd hp') tail) ?_
+           refine ihr _ (docs.push doc) f ?_ (by omega) hj (.next hbnd hpd)
            exact ⟨htk', hp', by omega, by omega, hafter⟩)
   | stream_docTerminated ht hne1 hne2 hvalid hdoc hend hr _ ihr =>
     rename_i i0 m0 j0 t st
-    intro ps docs fuel hinv hf hj
+    intro ps docs fuel hinv hf hj hbnd
     have hle := tg_le hr
     have hdm := tg_le hdoc
     have hlt := tok_some_lt hend
@@ -134,15 +157,18 @@ lemma stream_assigned {ts : Toks} {D : Meaning} (okD : Adequate ts D) {s : Sym} 
            have h2 : ps'.pos + 1 = i0 := by simpa [resetDoc, ParseState.advance] using hst
            omega
          · refine prepend_doc (d := doc) (fun _ tail => .closed ht hne1 hne2 hvalid hdoc hend
-             (okD _ _ _ _ _ hdoc hinv.1 hinv.2.1 hpd hp') tail) ?_
+             (okD _ _ _ _ _ hdoc hinv.1 hinv.2.1 hbnd hpd hp') tail) ?_
            refine ihr _ (docs.push doc) f ?_ (by omega) hj
+             (.suffix (.next hbnd hpd) (by
+               rw [peek_tok (ps := cleared ps') htk']
+               exact (show tok ts ps'.pos = _ by rw [hp',hend])))
            exact ⟨htk', by simp [ParseState.advance, hp'], by omega, by omega,
              notDirBefore_of hend rfl, envReset_after_docEnd hend⟩)
   | _ => trivial
 
-public lemma parseStream_assigned (ts : Array (Positioned YamlToken))
+public lemma parseStream_boundary (ts : Array (Positioned YamlToken))
     (h_shape : TokenGrammar ts) (h_state : TokenStateOk ts) :
-    ∀ D, Adequate ts D → Produces ts D .initial 1 (ts.size - 1) #[] (parseStream ts) := by
+    ∀ D, BoundaryAdequate ts D → Produces ts D .initial 1 (ts.size - 1) #[] (parseStream ts) := by
   intro D okD
   have h_state := perTokenOk_of_tokenStateOk h_shape h_state
   obtain ⟨h0, j, hstream, hj⟩ := h_shape
@@ -157,7 +183,14 @@ public lemma parseStream_assigned (ts : Array (Positioned YamlToken))
   have hnd : NotDirBefore ts 1 := by unfold NotDirBefore; simp [h0, isDirective]
   rw [show ts.size - 1 = j by omega]
   exact stream_assigned okD h_state hstream _ #[] ts.size
-    ⟨rfl, rfl, by omega, by omega, hnd, envReset_one h0⟩ (by omega) (by omega)
+    ⟨rfl, rfl, by omega, by omega, hnd, envReset_one h0⟩ (by omega) (by omega) .initial
+
+public lemma parseStream_assigned (ts : Toks) (hg : TokenGrammar ts) (hw : TokenStateOk ts)
+    (D : Meaning) (h : Adequate ts D) :
+    Produces ts D .initial 1 (ts.size - 1) #[] (parseStream ts) :=
+  parseStream_boundary ts hg hw D (fun i m p q d g ht hp _ => h i m p q d g ht hp)
+
+#print axioms parseStream_boundary
 
 #print axioms parseStream_assigned
 
@@ -371,6 +404,13 @@ def mark (t : YamlToken) : Positioned YamlToken := ⟨default,t,default⟩
 def tokens : Toks := #[mark .streamStart, mark .documentStart, mark .streamEnd]
 def clean : ParseState := {tokens := tokens, pos := 1}
 def stale : ParseState := {clean with nodePositions := #[(#[],default,default)]}
+
+lemma stale_unreachable : ¬ BoundaryState tokens stale := by
+  intro h
+  have eq := congrArg Array.size (clean_start h).1
+  change 1 = 0 at eq
+  contradiction
+#print axioms stale_unreachable
 
 lemma span : TG tokens .document 1 2 := by
   refine TG.document (d := 1) (e := 2) (.directives_nil rfl) ?_
