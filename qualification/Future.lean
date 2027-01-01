@@ -107,7 +107,6 @@ theorem allKeyFutures (input : String) (ms : List Op) :
     readout (ms.foldl step (new (initR input))) :=
   erased (Nested.start input) ms
 
-#print axioms erased
 #print axioms allKeyFutures
 end CursorBridge.Future
 
@@ -168,27 +167,27 @@ theorem quietStructure (h : Boundary s y) (c : Char)
   unfold scanNextTokenIx_dispatchStructural
   simp only [← hs,← he,← h.pair.pos.col,← h.pair.pos.line,← f,← (indent_eq h.columns).1]
   split
-  next yes => rw [if_pos yes] at q; contradiction
+  next yes => rw [ite_eq_left yes] at q; contradiction
   next no =>
-    rw [if_neg no] at q
+    rw [ite_eq_right no] at q
     split
-    next yes => rw [if_pos yes] at q; contradiction
+    next yes => rw [ite_eq_left yes] at q; contradiction
     next no2 =>
-      rw [if_neg no2] at q
+      rw [ite_eq_right no2] at q
       split
-      next yes => rw [if_pos yes] at q; contradiction
+      next yes => rw [ite_eq_left yes] at q; simp [pure,Except.pure] at q
       next no3 =>
-        rw [if_neg no3] at q
+        rw [ite_eq_right no3] at q
         split
         next yes =>
-          rw [if_pos yes] at q
-          cases e : scanDocumentEnd s <;> rw [e] at q <;> contradiction
+          rw [ite_eq_left yes] at q
+          cases e : scanDocumentEnd s <;> rw [e] at q <;> simp [bind,Except.bind,pure,Except.pure] at q
         next no4 =>
-          rw [if_neg no4] at q
+          rw [ite_eq_right no4] at q
           split
           next yes =>
-            rw [if_pos yes] at q
-            cases e : scanDirective s <;> rw [e] at q <;> contradiction
+            rw [ite_eq_left yes] at q
+            cases e : scanDirective s <;> rw [e] at q <;> simp [bind,Except.bind,pure,Except.pure] at q
           · rfl
 
 set_option maxHeartbeats 1200000 in
@@ -251,4 +250,5 @@ theorem from_openCases (input : String)
     scanFiltered input = project (scanFilteredIx input) :=
   from_landed input (fun n t z hr h => hashPriority h (hash n t z hr h))
     (fun n t z hr h => narrow n h (rest n t z hr h))
+#print axioms from_openCases
 end CursorBridge
