@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 520728819164c73a61f5c92c30ffdf09de4f994a
+          ref: 3e212e1bbec79a4edec86cec2e6a65c76a78a332
           persist-credentials: false
           submodules: recursive
       - uses: actions/cache/restore@v4
@@ -20,7 +20,9 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-4ec1bc77c74b150a02c40bdbcf26371fc92e45ed
+          key: restore-520728819164c73a61f5c92c30ffdf09de4f994a
+          restore-keys: |
+            library-520728819164c73a61f5c92c30ffdf09de4f994a
       - name: Lean
         run: |
           curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -168,4 +170,4 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-520728819164c73a61f5c92c30ffdf09de4f994a
+          key: library-3e212e1bbec79a4edec86cec2e6a65c76a78a332
