@@ -1,0 +1,26 @@
+name: Document semantics probes
+on:
+  push:
+    branches: [research/content-trace-f11d-01]
+    paths: ['Research/**', '.github/workflows/content-probes.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - run: |
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake build +L4YAML.Parser.Composition +L4YAML.Proofs.Serialization.TokenEvents
+      - run: |
+          rc=0
+          for f in Research/*.lean; do
+            echo "$f"
+            lake env lean -DautoImplicit=false "$f" || rc=1
+          done
+          exit "$rc"
