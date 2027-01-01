@@ -1,7 +1,7 @@
 name: Full upstream PR battery on 3c7aedd1
 on:
   push:
-    branches: [qualify/949-full-3c7aedd1]
+    branches: [qualify/949-full-70e4849c]
     paths: [.github/workflows/registered949.yml]
 permissions:
   contents: read
