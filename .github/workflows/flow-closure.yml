@@ -1,0 +1,160 @@
+name: Comment reduction and independent column census
+on:
+  push:
+    branches: [qualify/wc-column-4ec1bc77]
+    paths: ['.github/workflows/flow-closure.yml']
+
+permissions:
+  contents: read
+jobs:
+  scanner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4ec1bc77c74b150a02c40bdbcf26371fc92e45ed
+          persist-credentials: false
+          submodules: false
+      - name: Check conditional comment reduction
+        run: |
+          set -eo pipefail
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake build L4YAML.Scanner.Scanner L4YAML.Scanner.IndexedDispatch
+          cat >/tmp/WC.lean <<'EOF'
+          import L4YAML.Scanner.Scanner
+          import L4YAML.Scanner.IndexedDispatch
+          open L4YAML L4YAML.Scanner L4YAML.Scanner.Indexed L4YAML.Scanner.Indexed.ScannerStateIx
+          namespace CommentBridge
+          def forget {i : String} (t : L4YAML.Indexed.IxToken i) : Positioned YamlToken :=
+            ⟨t.start, t.token, t.stop⟩
+          def project {i : String} : Except ScanError (L4YAML.Indexed.TokenStream i) →
+              Except ScanError (Array (Positioned YamlToken))
+            | .error e => .error e
+            | .ok ts => .ok (ts.tokens.map forget)
+          def start (i : String) : ScannerState :=
+            let s := (ScannerState.mk' i).emit .streamStart
+            match s.peek? with
+            | some '\uFEFF' => s.consumeBOM
+            | _ => s
+          def startIx (i : String) : ScannerStateIx i :=
+            let s := (ScannerStateIx.mk' i).emit .streamStart
+            match s.peek? with
+            | some '\uFEFF' => s.consumeBOM
+            | _ => s
+          
+          def lastSkip (s : ScannerState) := match skipToContent s with
+            | .ok t => t
+            | .error _ => s
+          abbrev Result := Except ScanError (Array (Positioned YamlToken) × Array (YamlPos × String))
+          def finish : Except ScanError ScannerState → Result
+            | .error e => .error e
+            | .ok s => .ok (s.tokens.filter (fun t => t.val != .placeholder), s.comments)
+          def finishIx {i : String} : Except ScanError (ScannerStateIx i) → Result
+            | .error e => .error e
+            | .ok s => .ok ((s.tokens.tokens.filter (fun t => t.token != .placeholder)).map forget, s.comments)
+          def observe {i : String} : Except ScanError (L4YAML.Indexed.TokenStream i × Array (YamlPos × String)) → Result
+            | .error e => .error e
+            | .ok (ts,cs) => .ok (ts.tokens.map forget, cs)
+          def Step {i : String} (R : ScannerState → ScannerStateIx i → Prop)
+              (s : ScannerState) (x : ScannerStateIx i) : Prop :=
+            match scanNextToken s, scanNextTokenIxWC x with
+            | .error a, .error b => a = b
+            | .ok none, .ok none =>
+              s.flowLevel = x.flowLevel ∧ s.directivesPresent = x.directivesPresent ∧
+              scanLoop_checkDanglingNode s = scanLoopIx_checkDanglingNode x ∧
+              scanLoop_checkFlowValueIndent s = scanLoopIx_checkFlowValueIndent x ∧
+              finish (.ok ((unwindIndents (lastSkip s) (-1)).emit .streamEnd)) =
+                finishIx (.ok ((unwindIndentsIx x.skipToContentSWithComments (-1)).emit .streamEnd))
+            | .ok (some a), .ok (some b) => R a b
+            | _, _ => False
+          
+          lemma loop {i : String} (R : ScannerState → ScannerStateIx i → Prop)
+              (step : ∀ s x, R s x → s.line = x.cursor.pos.line ∧ s.col = x.cursor.pos.col ∧ Step R s x)
+              (n : Nat) (s : ScannerState) (x : ScannerStateIx i) (h : R s x) :
+              finish (scanLoopFull s n) = finishIx (scanLoopIxWC x n) := by
+            induction n generalizing s x with
+            | zero =>
+              obtain ⟨hl,hc,_⟩ := step s x h
+              rw [scanLoopFull,scanLoopIxWC,hl,hc]
+              rfl
+            | succ n ih =>
+              obtain ⟨hl,_,hs⟩ := step s x h
+              rw [scanLoopFull,scanLoopIxWC]
+              unfold Step at hs
+              cases a : scanNextToken s with
+              | error e =>
+                cases b : scanNextTokenIxWC x with
+                | error f => simp [a,b] at hs; subst f; rfl
+                | ok y => cases y <;> simp [a,b] at hs
+              | ok t =>
+                cases b : scanNextTokenIxWC x with
+                | error => cases t <;> simp [a,b] at hs
+                | ok y =>
+                  cases t <;> cases y <;> simp only [a,b] at hs
+                  · obtain ⟨hf,hd,hg,hv,ht⟩ := hs
+                    simp only [hf,hd,hg,hv,hl]
+                    split
+                    · rfl
+                    split
+                    · rfl
+                    cases scanLoopIx_checkDanglingNode x <;> try rfl
+                    cases scanLoopIx_checkFlowValueIndent x
+                    · rfl
+                    · exact ht
+                  · exact ih _ _ hs
+          inductive Paired (i : String) : ScannerState → ScannerStateIx i → Prop where
+            | initial : Paired i (start i) (startIx i)
+            | advance {s x t y} : Paired i s x → scanNextToken s = .ok (some t) →
+                scanNextTokenIxWC x = .ok (some y) → Paired i t y
+          
+          lemma reduce_to_reachable_steps
+              (agreement : ∀ i s x, Paired i s x → s.line = x.cursor.pos.line ∧
+                s.col = x.cursor.pos.col ∧ Step (Paired i) s x)
+              (i : String) : scanWithComments i = observe (scanWithCommentsIx i) := by
+            have h := loop (Paired i) (agreement i) ((i.utf8ByteSize + 1) * 4) _ _ .initial
+            refine Eq.trans ?_ (Eq.trans h ?_)
+            · unfold scanWithComments start
+              dsimp only
+              generalize scanLoopFull _ _ = v
+              cases v <;> rfl
+            · unfold scanWithCommentsIx startIx
+              dsimp only
+              generalize scanLoopIxWC _ _ = v
+              cases v <;> rfl
+          #print axioms reduce_to_reachable_steps
+          end CommentBridge
+          EOF
+          lake env lean /tmp/WC.lean | tee /tmp/proof
+          grep -F "depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/proof
+      - name: Verify isolated column census change for issue 509
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake build L4YAML.Proofs.Foundation.SurfaceSpanSupply
+          lake env lean Tests/Guards/Proofs/ColumnWalkPrice.lean
+          cat >/tmp/column.patch <<'EOF'
+          --- a/Tests/Guards/Proofs/ColumnWalkPrice.lean
+          +++ b/Tests/Guards/Proofs/ColumnWalkPrice.lean
+          @@ -329,7 +329,7 @@
+           -- 2026-10-24 ([148]/[149] JSON-key adjacent value): `productions` 94 → 96, `withSuffixLemma` 86 → 88; `missing` unchanged.
+           -- Item 647: `SForbiddenFree` (`[207]`'s span condition, typed like a production, not one) is read as a missing document-layer production.
+           -- Item 673: `TagHandleRun` (`[89]` on `SLDirective.tag`), with its suffix lemma `tagHandleRun_suffix`.
+          -  "productions=98 withSuffixLemma=89 missing=9 documentLayerMissing=2"
+          +  "productions=97 withSuffixLemma=89 missing=8 documentLayerMissing=1"
+           
+           run_cmd Command.liftTermElabM do
+             let env ← getEnv
+          @@ -447,6 +447,8 @@
+             for (nm, ci) in env.constants.toList do
+               if nm.isInternal then continue
+               unless (`L4YAML.Surface).isPrefixOf nm do continue
+          +    -- [207] requires this span condition. It has no production of its own (#509).
+          +    if nm == ``L4YAML.Surface.SForbiddenFree then continue
+               if (`noConfusionType).isSuffixOf nm || (`below).isSuffixOf nm ||
+                  (`rec).isSuffixOf nm || (`brecOn).isSuffixOf nm then continue
+               match ci with
+          EOF
+          git apply /tmp/column.patch
+          lake env lean Tests/Guards/Proofs/ColumnWalkPrice.lean
+
