@@ -20,7 +20,7 @@ jobs:
         with:
           path: .lake/build
           key: content-grammar-f11dacc0-v1
-      - run: lake build +L4YAML.Parser.Composition +L4YAML.Proofs.Serialization.TokenEvents +L4YAML.Proofs.Parser.StreamCompleteness
+      - run: lake build +L4YAML.Parser.Composition +L4YAML.Proofs.Serialization.TokenEvents +L4YAML.Proofs.Parser.StreamCompleteness +L4YAML.Spec.Grammar
       - run: |
           rc=0
           for f in Research/*.lean; do
@@ -78,4 +78,47 @@ jobs:
           end Census
           EOF
           lake env lean -DautoImplicit=false /tmp/Census.lean || rc=1
+          cat > /tmp/Weak.lean <<'EOF'
+          import L4YAML.Spec.Grammar
+          open L4YAML L4YAML.Grammar L4YAML.CharPredicates
+          
+          namespace Mutation
+          lemma block_ok {v : YamlValue} {b : Bool} (h : Grammable v b) : Grammable v false := by
+            induction h with
+            | scalar s b hs =>
+              apply Grammable.scalar
+              intro hp hn
+              obtain ⟨hf,hc,hh,_⟩ := hs hp hn
+              refine ⟨?_,hc,hh,by simp⟩
+              unfold validPlainFirstProp at *
+              cases he : s.content.toList with
+              | nil => trivial
+              | cons c cs =>
+                cases cs with
+                | nil => simpa [he, canStartPlainScalarProp] using hf
+                | cons d more =>
+                  simp only [he,canStartPlainScalarProp] at hf ⊢
+                  split at hf <;> simp_all
+            | sequence style items tag anchor b h ih =>
+              apply Grammable.sequence
+              intro i
+              by_cases hf : (style == .flow) = true
+              · simpa [hf] using h i
+              · simpa [hf] using ih i
+            | mapping style ps tag anchor b hk hv ihk ihv =>
+              apply Grammable.mapping
+              · intro i
+                by_cases hf : (style == .flow) = true
+                · simpa [hf] using hk i
+                · simpa [hf] using ihk i
+              · intro i
+                by_cases hf : (style == .flow) = true
+                · simpa [hf] using hv i
+                · simpa [hf] using ihv i
+          #print axioms block_ok
+          end Mutation
+          EOF
+          lake env lean -DautoImplicit=false /tmp/Weak.lean || rc=1
+          sed '1i module' Research/Witness.lean | sed 's/^import L4YAML.Proofs.Serialization.TokenEvents/import all L4YAML.Proofs.Serialization.TokenEvents/' > /tmp/Unseal.lean
+          lake env lean -DautoImplicit=false /tmp/Unseal.lean || rc=1
           exit "$rc"
