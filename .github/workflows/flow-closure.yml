@@ -14,7 +14,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: 9d834a23ea500478615721b098d3ddeb948a9394
+          ref: 93a95471f462c8f6fe0233d229d60eb71aef9453
           persist-credentials: false
           submodules: recursive
 
@@ -566,7 +566,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9d834a23ea500478615721b098d3ddeb948a9394
+          ref: 93a95471f462c8f6fe0233d229d60eb71aef9453
           persist-credentials: false
           submodules: recursive
       - name: Lean
@@ -575,7 +575,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Qualify library
         run: |
-          lake build +L4YAML.Proofs.Production.Section77 > /tmp/first 2>&1 || { grep -m50 '^error:' /tmp/first | cut -c1-250; tail -20 /tmp/first; exit 1; }
+          lake build +L4YAML.Proofs.Production.Section77 > /tmp/first 2>&1 || { grep -m50 -A20 '^error:' /tmp/first | cut -c1-250; tail -20 /tmp/first; exit 1; }
           tail -3 /tmp/first
       - name: Replay all 97 obligations and audit axioms
         run: |
@@ -712,7 +712,7 @@ jobs:
           path: |
             .lake/build
             suite/.lake/build
-          key: library-9d834a23ea500478615721b098d3ddeb948a9394
+          key: library-93a95471f462c8f6fe0233d229d60eb71aef9453
 
   scanner:
     runs-on: ubuntu-latest
@@ -720,13 +720,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9d834a23ea500478615721b098d3ddeb948a9394
+          ref: 93a95471f462c8f6fe0233d229d60eb71aef9453
           persist-credentials: false
           submodules: recursive
       - name: Check scanner contracts and regressions
         run: |
           set -eo pipefail
           curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/.elan/bin:$PATH"
           lake build L4YAML.Proofs.Scanner.IndexedScannerProgress L4YAML.Proofs.Production.IndexedScannerPlainScalarValid L4YAML.Config.Limits L4YAML.Parser.Composition L4YAML.Proofs.Scanner.IndexedDispatch L4YAML.Proofs.Production.ScannerPlainScalarValid
           cat >/tmp/Flow.lean <<'EOF'
