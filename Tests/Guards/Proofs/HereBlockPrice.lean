@@ -138,7 +138,7 @@ lemma ind_tokens {d : Bool} {s p s' : ScannerState} (hpre : scanNextToken_prepro
     cases d
     · have := L4YAML.Proofs.DirectiveRuns.scanKey_tokens _ _ ha.2; rw [this]; simp [hfa, q, ScannerState.emit]
     · have := L4YAML.Proofs.DirectiveRuns.scanBlockEntry_tokens _ _ ha.2; rw [this]; simp [hfa, q, ScannerState.emit]
-  obtain ⟨N, v, hl, -, -, hN⟩ := content_added (tv := .streamEnd) (s' := (adOf p).emit .streamEnd) hpre rfl
+  obtain ⟨N, v, hl, -, -, hN⟩ := content_added (stop := (adOf p).currentPos) (tv := .streamEnd) (s' := (adOf p).emit .streamEnd) hpre rfl
   have hl' : (adOf p).tokens.toList = s.tokens.toList ++ N := by
     have : (adOf p).tokens.toList ++ [⟨(adOf p).currentPos, .streamEnd, (adOf p).currentPos⟩] = s.tokens.toList ++ N ++ [v] := by rw [← hl]; simp [ScannerState.emit]
     exact (List.append_inj' this rfl).1
@@ -364,9 +364,9 @@ def CloseRead (a : Arm) : Prop := ∀ i s s' p c, (∃ ev, TraceOf i ev) → Sca
     (TSeq (Tails i s (levelsOf s)) Rest) (surf i s') fin ev ∧ fin.chars = []
 
 /-- Behind a finished node's token outside flow the relation is the comments or the saved key's `:`, and the tails. -/
-lemma finished_block {i : String} {s s' p : ScannerState} {c : Char} {tv : YamlToken} {L : List FrameLevel}
+lemma finished_block {i : String} {s s' p : ScannerState} {c : Char} {tv : YamlToken} {L : List FrameLevel} {stop : YamlPos}
     (path : ScanPrefix i s) (hpre : scanNextToken_preprocess s = .ok (some (p, c)))
-    (htok : s'.tokens = (adOf p).tokens.push ⟨(adOf p).currentPos, tv, s'.currentPos⟩) (hfin : finished tv = true)
+    (htok : s'.tokens = (adOf p).tokens.push ⟨(adOf p).currentPos, tv, stop⟩) (hfin : finished tv = true)
     (hf' : s'.flowLevel = 0) (hL : levelsOf s' = L) (h : ∃ fin ev, TSeq (TAlt (Done (blank i s'))
       (Guard (keyOk s' = true) (ColonVal s'.simpleKey.pos.col))) (TSeq (Tails i s L) Rest) (surf i s') fin ev ∧
       fin.chars = []) : Cursor i s' := by

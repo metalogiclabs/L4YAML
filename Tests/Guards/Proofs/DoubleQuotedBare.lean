@@ -41,7 +41,7 @@ lemma dq_token {s s' : ScannerState} (hok : scanNextToken_dispatchContent s '"' 
             · rename_i s_dq hdq
               have h := Except.ok.inj hok; subst h
               obtain ⟨n, hn⟩ := L4YAML.Proofs.EmitterScannability.scanDoubleQuoted_tokens_push hdq
-              exact ⟨n, by split <;> simpa using hn⟩
+              exact ⟨n, by split <;> simpa [ScannerState.currentPos] using hn⟩
           · rename_i h_neq; exact absurd rfl h_neq
 
 /-- The scanner's reading: the preprocessed state stands at a `"` where the separations in front end, and the

@@ -169,7 +169,7 @@ lemma scanNextTokenIx_flow_close_seq_nested (s : ScannerStateIx input)
       have hn : ((scanFlowSequenceEndIx s_ad).flowLevel == 0) = false := by
         change (s_ad.flowLevel - 1 == 0) = false
         exact beq_eq_false_iff_ne.mpr (by omega)
-      simp [validateTrailingContentIx, hn])
+      rw [validateTrailingContentIx, hn]; rfl)
   -- Step 7: compose via scanNextTokenIx_via_flow_dispatch
   have h_snt := scanNextTokenIx_via_flow_dispatch s (saveSimpleKeyIx s) s_ad
     (scanFlowSequenceEndIx s_ad) ']'
@@ -374,7 +374,7 @@ lemma scanNextTokenIx_flow_close_mapping_nested (s : ScannerStateIx input)
       have hn : ((scanFlowMappingEndIx s_ad).flowLevel == 0) = false := by
         change (s_ad.flowLevel - 1 == 0) = false
         exact beq_eq_false_iff_ne.mpr (by omega)
-      simp [validateTrailingContentIx, hn])
+      rw [validateTrailingContentIx, hn]; rfl)
   have h_snt := scanNextTokenIx_via_flow_dispatch s (saveSimpleKeyIx s) s_ad
     (scanFlowMappingEndIx s_ad) '}'
     h_pp h_struct h_s_ad_def (scanNextTokenIx_checkFlowValueIndent_ok_of_inFlow _ _ h_flow) h_flow_disp
