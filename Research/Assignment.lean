@@ -59,8 +59,8 @@ lemma stream_assigned {ts : Toks} {D : Meaning} (okD : Adequate ts D) {s : Sym} 
       | _ => True) := by
   induction h with
   | stream_end he =>
-    intro ps docs fuel hinv _ _
     rename_i st i0
+    intro ps docs fuel hinv _ _
     have endProof := Assigned.done (D := D) (st := st) he
     cases fuel with
     | zero => exact ⟨docs, [], rfl, by simp, endProof⟩
