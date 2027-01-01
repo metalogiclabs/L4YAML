@@ -13,6 +13,7 @@ public import L4YAML.Proofs.Output.EmitterScannability
 public import L4YAML.Proofs.Output.ScannerEmitBridge
 public import L4YAML.Proofs.Output.AlignProofs
 public import L4YAML.Proofs.Production.DocumentProduction
+public import L4YAML.Proofs.Production.Section77
 public import L4YAML.Proofs.Parser.ParserCompleteness
 public import L4YAML.Proofs.Parser.IndexedCompleteness
 public import L4YAML.Proofs.Coupling.SurfaceCoupling
@@ -69,7 +70,7 @@ so that any drift **fails the build**:
 | 4 end-to-end | `parse_sound_shallow`, `parse_sound_deep`, `parse_complete`, `parse_deterministic` |
 | 5 values | `validYaml_construct`, `toYamlValue_correct` |
 | 6 round-trip | `universal_roundtrip`, `emit_roundtrip_content_eq`, `canonical_roundtrip_conditional`, `escapeTag_roundtrip`, `format_whitespace_only` (whitespace-only reformat) |
-| 7 strictness | `parse_strict_proof`, `scan_strict_proof`, `scanFiltered_parseStream_ok_checkFrom_full` (an accepted input's token events are a well-formed serialization) |
+| 7 strictness | `parse_iff_grammar`, `parse_strict_proof`, `scan_strict_proof`, `scanFiltered_parseStream_ok_checkFrom_full` (an accepted input's token events are a well-formed serialization) |
 | 8 coupling | `SIndent_zero/succ/col/chars/all_spaces`, `GChar_col` |
 -/
 
@@ -89,6 +90,7 @@ L4YAML.Proofs.EndToEndCorrectness.parse_sound_shallow
 L4YAML.Proofs.Composition.parseYaml_pipeline
 L4YAML.Align.format_whitespace_only
 L4YAML.Proofs.SurfaceCoupling.SIndent_chars
+L4YAML.Tests.Guards.Section77.parse_iff_grammar
 L4YAML.Proofs.Serialization.ScannerShape.scanFiltered_parseStream_ok_checkFrom_full
 L4YAML.Proofs.RoundTrip.escapeTag_roundtrip
 L4YAML.Proofs.SurfaceCoupling.SIndent_succ
@@ -121,6 +123,7 @@ L4YAML.Proofs.EndToEndCorrectness.parse_sound_shallow: pure
 L4YAML.Proofs.Composition.parseYaml_pipeline: pure
 L4YAML.Align.format_whitespace_only: pure
 L4YAML.Proofs.SurfaceCoupling.SIndent_chars: pure
+L4YAML.Tests.Guards.Section77.parse_iff_grammar: native
 L4YAML.Proofs.Serialization.ScannerShape.scanFiltered_parseStream_ok_checkFrom_full: pure
 L4YAML.Proofs.RoundTrip.escapeTag_roundtrip: native
 L4YAML.Proofs.SurfaceCoupling.SIndent_succ: pure

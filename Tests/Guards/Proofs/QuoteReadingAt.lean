@@ -1,6 +1,6 @@
-import Tests.Guards.Proofs.DoubleQuotedWalk
+import L4YAML.Proofs.Production.Section77.DoubleQuotedWalk
 import Tests.Guards.Proofs.OwedAliasBridges
-import Tests.Guards.Proofs.OwedHereFlow
+import L4YAML.Proofs.Production.Section77.OwedHereFlow
 
 /-!
 # `QuoteReadingAt` from three walks of the cursor (item 925): PRICED; the three walks since proved

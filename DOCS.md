@@ -78460,3 +78460,14 @@ The fuel lemma is the part item 1082 did not see: `phaseN` reads a prefix at the
 **Gates.**  No pin moved.  Full build 3,777 jobs, exit 0, 149 warning lines.  Adversarial runner 66,344 / 66,344, 0 `index out of bounds`; `P1084.collect` chained behind `P1083.collect`.  The nine text gates and `lake run dead-census -- --check` exit 0.  Suite runner 869 / 0 / 151; event score 347/358.  `check-hygiene` after `collect-stats --emit-lean`: 22,435 theorems, 0 sorries, 0 unvalidated axioms, 733/733.  Axioms of `frames_of_open`: the standard three, guarded in `Tests/Guards/Proofs/FramesOfOpen.lean`; the scratch `open_prefix` carries `sorryAx` and is not on the tree.
 
 **NEXT —** a ruling: whether `open_prefix`'s three lemmas are funded past the stop (210–400 lines estimated), and whether the `&` arm is started before or after the fact tying the spine to the scanner state is named and read.
+
+### Item 1085 (2027-01-01)
+
+**Row 12 — Register §7.7.** Move the proof of parse_iff_grammar, the leaf
+statements and all 97 payments into the library. The guard suite checks
+47 scanner leaves, 49 shape leaves and one trace leaf. The theorem concerns
+acceptance only. It makes no assertion about the returned documents.
+The scanner, parser and grammar definitions are unchanged.
+
+**NEXT —** Compare the separate document-content capstones against the
+one-document observation for the scalar a.

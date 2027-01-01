@@ -1,6 +1,6 @@
 import Tests.Guards.Proofs.FlowWalkProof
 import Tests.Guards.Proofs.IffGapCensus
-import Tests.Guards.Proofs.OwedStepSplit
+import L4YAML.Proofs.Production.Section77.OwedStepSplit
 import Tests.Guards.Proofs.ScanSitesUnraised
 
 /-!

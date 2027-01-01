@@ -280,7 +280,7 @@ pins below are what makes that checkable rather than asserted. -/
     259 on 2026-10-23 (after `Serialization.EventsOf` and `RefLex`), when `Proofs.Production.Acceptance.Quoted` joined the
     library — the one-line quoted-scalar scanner converses. -/
 -- +1 on 2026-11-18: `Proofs.Serialization.TraceOf.StreamBridge` (S3 slice (4) PR 17, item 527, the depth-0 pending node's T twin).
-def expectedClosure : Nat := 313  -- +1: `Proofs.Serialization.TraceOf.CloseKeySide` (item 1058); 312 was +1 on 2026-12-30: `Proofs.Serialization.TraceOf.KeySide` (item 1032); 311 was +1 on 2026-12-25: `Proofs.Serialization.TraceOf.ContentTransports` (item 937); 310 was +1 on 2026-12-24: `Proofs.Scanner.KeySlot` (item 919); 309 was +1 on 2026-12-23: `Proofs.Scanner.StepFacts` (item 906); 308 was +1 on 2026-12-23: `Proofs.Scanner.CursorReplay` (item 897); 307 was +1 on 2026-12-23: `Proofs.Scanner.DirectiveReplay` (item 891); 306 was +1 on 2026-12-23: `Proofs.Scanner.AnchorReplay` (item 892); 305 was +1 on 2026-12-23: `Proofs.Scanner.FlowReplay` (item 877); 304 was +1 on 2026-12-23: `Proofs.Scanner.IndentReplay` (item 878); 303 was +1 on 2026-12-21: `Proofs.Scanner.PropsAdjacent` (item 821); 302 was +1 on 2026-12-21: `Proofs.Scanner.BlockBalance` (item 819); 301 was +4 on 2026-12-21: `Proofs.Parser.StreamShape`, `.StreamShapeFlow`, `.StreamShapeDoc`, `.StreamShapeScan` (item 815); 297 was +3 on 2026-12-20: `Proofs.Serialization.TraceOf.StopCut`, `.Truncate`, `.UniqueDoc` (item 811); 294 was +1 on 2026-12-20: `Proofs.Serialization.TraceOf.UniqueStream` (item 809); 293 was +1 on 2026-12-20: `Proofs.Serialization.TraceOf.BlockScalarStop` (item 800); 292 was +1 on 2026-12-20: `Proofs.Serialization.TraceOf.UniqueBlock` (item 791); 291 was +1 on 2026-12-19: `Proofs.Production.FlowKeyRight` (item 735); 290 was +1 on 2026-12-07: the consumer root `L4YAML.Api` (`Output.Json`, which it brings into the umbrella, was already in this closure); 289 was +1 on 2026-12-06: `Proofs.Serialization.TraceOf.ForbiddenFree` (item 574, `SForbiddenFree` and its algebra); 288 was +1 on 2026-12-03: `Proofs.Serialization.TraceOf.Converse` (item 563, the converse's skeleton); 287 was -1 on 2026-11-14: `Proofs.Scanner.StructDepth` deleted (items 446–452's unreached scanner facts; the owner's ruling)
+def expectedClosure : Nat := 768  -- +455 §7.7 proof modules (item 1085); 313 was +1: `Proofs.Serialization.TraceOf.CloseKeySide` (item 1058); 312 was +1 on 2026-12-30: `Proofs.Serialization.TraceOf.KeySide` (item 1032); 311 was +1 on 2026-12-25: `Proofs.Serialization.TraceOf.ContentTransports` (item 937); 310 was +1 on 2026-12-24: `Proofs.Scanner.KeySlot` (item 919); 309 was +1 on 2026-12-23: `Proofs.Scanner.StepFacts` (item 906); 308 was +1 on 2026-12-23: `Proofs.Scanner.CursorReplay` (item 897); 307 was +1 on 2026-12-23: `Proofs.Scanner.DirectiveReplay` (item 891); 306 was +1 on 2026-12-23: `Proofs.Scanner.AnchorReplay` (item 892); 305 was +1 on 2026-12-23: `Proofs.Scanner.FlowReplay` (item 877); 304 was +1 on 2026-12-23: `Proofs.Scanner.IndentReplay` (item 878); 303 was +1 on 2026-12-21: `Proofs.Scanner.PropsAdjacent` (item 821); 302 was +1 on 2026-12-21: `Proofs.Scanner.BlockBalance` (item 819); 301 was +4 on 2026-12-21: `Proofs.Parser.StreamShape`, `.StreamShapeFlow`, `.StreamShapeDoc`, `.StreamShapeScan` (item 815); 297 was +3 on 2026-12-20: `Proofs.Serialization.TraceOf.StopCut`, `.Truncate`, `.UniqueDoc` (item 811); 294 was +1 on 2026-12-20: `Proofs.Serialization.TraceOf.UniqueStream` (item 809); 293 was +1 on 2026-12-20: `Proofs.Serialization.TraceOf.BlockScalarStop` (item 800); 292 was +1 on 2026-12-20: `Proofs.Serialization.TraceOf.UniqueBlock` (item 791); 291 was +1 on 2026-12-19: `Proofs.Production.FlowKeyRight` (item 735); 290 was +1 on 2026-12-07: the consumer root `L4YAML.Api` (`Output.Json`, which it brings into the umbrella, was already in this closure); 289 was +1 on 2026-12-06: `Proofs.Serialization.TraceOf.ForbiddenFree` (item 574, `SForbiddenFree` and its algebra); 288 was +1 on 2026-12-03: `Proofs.Serialization.TraceOf.Converse` (item 563, the converse's skeleton); 287 was -1 on 2026-11-14: `Proofs.Scanner.StructDepth` deleted (items 446–452's unreached scanner facts; the owner's ruling)
 --  -- +1 on 2026-11-12: `Proofs.Serialization.TraceOf.ContentBridge` (S3 slice (4) PR 1, item 486); 286 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.FlowWalk` (S3 slice (3) PR 2a, item 466); 285 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.DocBridge` (S3 slice (2)); 283 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.LeafBridge` (S3 slice (1)); 282 was +1 on 2026-11-08: `Proofs.Scanner.StructDepth` ((γ1)); 281 was +1 on 2026-11-08: `Proofs.Scanner.TagShape` (S3 (a)); 280 was +1 on 2026-11-07: `Proofs.Scanner.DocStartLiveInv` (S3 (β2b)); 279 was +1 on 2026-11-07: `Proofs.Scanner.FlowSync` (S3 (β2a)); 278 was +1 `Proofs.Scanner.DocStartLive` (S3 (β1)); 277 was +3 on 2026-11-05: `Proofs.Scanner.ScannerDirectivesPresent`, `Proofs.Scanner.DirectiveRuns`,
   -- +1 on 2026-11-08: `Proofs.Serialization.TraceOf.FlowBridge` (S3 slice (3) first PR, item 464)
   -- `Proofs.Serialization.ScannerShape` (S3 (b)); 274 was +1 `Proofs.Serialization.ParseCheckFrom` (S5 slice 1)
@@ -399,7 +399,7 @@ def expectedCensus : String :=
 -- adapters: the `trace` leaf's closing lemma.  Awaits the owner's approval.
 -- 2026-12-20 (item 806): T 54 → 56 — `flowKeyOpen_of_props` calls `flow_open_step`, `flowKeyOn_of_propKey` calls it
 -- (StreamBridge): the flow key behind a property run in the fold.  Awaits the owner's approval.
-  "D=4 S=0 R=0 T=56 capstonesInT=2 rawElim=11"
+  "D=4 S=0 R=0 T=70 capstonesInT=3 rawElim=11"
 
 /-- The first ring: two in the library, two in the instruments that exhibit the
     defect.  `stream_anything` is item 236's free-maker and item 235 restates it;
@@ -491,6 +491,20 @@ def expectedTrans : List Name :=
    `L4YAML.Proofs.StreamAccum.scan_content_gives_stream_v2,
    `L4YAML.Surface.parse_strict,
    `L4YAML.Surface.scan_strict,
+   `L4YAML.Tests.Guards.ContentComplete806.traceAll_of_key_only_806,
+   `L4YAML.Tests.Guards.IffGapCensus.refused_not_tokenGrammar,
+   `L4YAML.Tests.Guards.IffGapCensus.shapeAt_11,
+   `L4YAML.Tests.Guards.IffGapCensus.shapeAt_39,
+   `L4YAML.Tests.Guards.IffGapCensus.shapeAt_41,
+   `L4YAML.Tests.Guards.IffGapCensus.shapeAt_iff_refusal,
+   `L4YAML.Tests.Guards.IffGapCensus.shapeAt_of_refusal,
+   `L4YAML.Tests.Guards.KeyContentComplete.traceAll_universal,
+   `L4YAML.Tests.Guards.PropertyDoubleOrigin.traceAll_of_content_and_key,
+   `L4YAML.Tests.Guards.PropertyOriginFold.scanTraceGap_of_origin_residual,
+   `L4YAML.Tests.Guards.PropertyOriginFold.traceAll_of_origin_residual,
+   `L4YAML.Tests.Guards.Section77.parse_iff_grammar,
+   `L4YAML.Tests.Guards.Section77.shape,
+   `L4YAML.Tests.Guards.TraceSidesCensus.traceAll_of_sides,
    `Tests.Guards.ColumnWalkPrice.stream_anything,
    `Tests.Guards.ColumnWalkPrice.stream_colLaw_refuted,
    `Tests.Guards.ColumnWalkPrice.stream_span_refuted,
@@ -498,12 +512,12 @@ def expectedTrans : List Name :=
    `Tests.Guards.SuffixGapAudit.inYamlLanguage_everything,
    `Tests.Guards.SuffixGapAudit.stream_anything]
 
-/-- The two Group 7 capstones β.5 reaches.  Item 237 found both FREE; this file
-    finds both PROVED through the arm as well, which is a stronger statement
-    about the same two declarations and does not follow from the first. -/
+/-- The three Group 7 capstones reached by β.5. Item 237 found the first two
+    free. Transitive dependence of §7.7 does not establish vacuity. -/
 def expectedCapstones : List Name :=
   [`L4YAML.Proofs.DocumentProduction.parse_strict_proof,
-   `L4YAML.Proofs.DocumentProduction.scan_strict_proof]
+   `L4YAML.Proofs.DocumentProduction.scan_strict_proof,
+   `L4YAML.Tests.Guards.Section77.parse_iff_grammar]
 
 /-! Every pin above, checked against one environment pass.  Perturb any one of
 them and this file stops building. -/

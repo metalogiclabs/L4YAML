@@ -1,4 +1,4 @@
-import Tests.Guards.Proofs.DuplicateTagDirectiveRefused
+import L4YAML.Proofs.Production.Section77.DuplicateTagDirectiveRefused
 
 /-!
 # A token array passing the state check has unique `%TAG` handles in every directive run (item 1063)
