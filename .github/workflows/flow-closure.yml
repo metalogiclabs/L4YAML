@@ -1,0 +1,56 @@
+name: Check quoted control character boundary
+on:
+  push:
+    branches: [qualify/lemma-811ecb88]
+    paths: ['.github/workflows/flow-closure.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 811ecb88103a6a0089138f6163cafc076506156f
+          persist-credentials: false
+          submodules: recursive
+      - name: Lean
+        run: |
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compare scanner decisions
+        run: |
+          lake build +L4YAML.Scanner.Scanner +L4YAML.Scanner.IndexedDispatch >/tmp/build 2>&1 || { grep -A12 '^error:' /tmp/build; exit 1; }
+          cat >/tmp/W.lean <<'EOF'
+          import L4YAML.Scanner.Scanner
+          import L4YAML.Scanner.IndexedDispatch
+          open L4YAML L4YAML.Scanner L4YAML.Scanner.Indexed L4YAML.Indexed L4YAML.CharPredicates
+          set_option maxHeartbeats 1800000
+          
+          theorem quotedControl {i : String} (s : ScannerState) (c : IxCursor i) (ch : Char)
+              (hs : s.peek? = some ch) (hc : c.peek? = some ch)
+              (hl : s.line = c.pos.line) (hk : s.col = c.pos.col)
+              (hbad : isNbJsonBool ch = false) (hn : isLineBreakBool ch = false)
+              (n m : Nat) (start : YamlPos) (content : String) (protectedLen : Nat)
+              (flow : Bool) (indent : Int) (stop : Nat) :
+              (∀ d, quotedScalarErrLoopIx c d start.line flow indent (n + 1) =
+                some (.invalidControlChar ch (if d then .doubleQuoted else .singleQuoted) s.line s.col)) ∧
+              collectDoubleQuotedLoop s content (m + 1) start flow indent stop protectedLen =
+                .error (.invalidControlChar ch .doubleQuoted s.line s.col) ∧
+              collectSingleQuotedLoop s content (m + 1) start flow indent stop =
+                .error (.invalidControlChar ch .singleQuoted s.line s.col) := by
+            have hd : ch ≠ '"' := by intro h; subst ch; contradiction
+            have hq : ch ≠ '\'' := by intro h; subst ch; contradiction
+            have he : ch ≠ '\\' := by intro h; subst ch; contradiction
+            refine ⟨?_, ?_, ?_⟩
+            · intro d
+              rw [quotedScalarErrLoopIx, hc]
+              simp [isDoubleQuoteBool, isSingleQuoteBool, isEscapeBool, hd, hq, he, hn, hbad, hl, hk]
+            · rw [collectDoubleQuotedLoop, hs]
+              split <;> simp_all
+            · rw [collectSingleQuotedLoop, hs]
+              split <;> simp_all
+          #print axioms quotedControl
+          EOF
+          lake env lean -s65536 /tmp/W.lean
