@@ -184,4 +184,66 @@ theorem coarsest {T D : Type} (code : String → T) (obs : String → D)
 #print axioms all_rejected
 #print axioms fixed_by_pipeline
 #print axioms coarsest
+
+/-- Seven edits and the unmodified parser. Project only the ordered strings
+of a scalar-only output on the selected test. -/
+def trial (i : Fin 8) (x : String) : Result :=
+  match i.val with
+  | 0 => parseYaml x
+  | 1 => changed (select .erase) (parseYamlRaw x)
+  | 2 => changed (select .first) (parseYamlRaw x)
+  | 3 => changed (select .second) (parseYamlRaw x)
+  | 4 => changed (select .swap) (parseYamlRaw x)
+  | 5 => changed (select .twice) (parseYamlRaw x)
+  | 6 => changed (select .repeatFirst) (parseYamlRaw x)
+  | _ => changed (select .repeatSecond) (parseYamlRaw x)
+
+def view (r : Result) : Option (List String) :=
+  (roots r).bind fun vs => vs.mapM fun
+    | .scalar s => some s.content
+    | _ => none
+
+#eval (List.finRange 8).map fun i => view (trial i sample)
+
+theorem identify : ∀ i j : Fin 8, view (trial i sample) = view (trial j sample) → i = j := by
+  native_decide
+
+/-- An exact test basis relative to this finite population, even though
+the comparison on the right ranges over all strings and full results. -/
+theorem terminal (i j : Fin 8) :
+    view (trial i sample) = view (trial j sample) ↔ ∀ x, trial i x = trial j x := by
+  constructor
+  · intro h
+    rw [identify i j h]
+    exact fun _ => rfl
+  · intro h
+    rw [h sample]
+
+theorem empty_not_exact :
+    ¬ ∀ i j : Fin 8, (∀ x ∈ ([] : List String), view (trial i x) = view (trial j x)) →
+      ∀ x, trial i x = trial j x := by
+  intro h
+  have e := (terminal 0 1).mpr (h 0 1 (by simp))
+  exact (by decide : (0 : Fin 8) ≠ 1) (identify _ _ e)
+
+def accepts (x : String) := (parseYaml x).isOk
+#eval (["a","[]","a]","[]]","--- a","a: b","a: b: c"]).map fun x =>
+  (x, events x, accepts x)
+
+theorem extra_terminal_information :
+    accepts "a" = true ∧ accepts "--- a" = true ∧ events "a" ≠ events "--- a" := by
+  native_decide
+
+theorem not_prefix_sufficient :
+    ¬ ∀ x y, events x = events y → ∀ z, accepts (x ++ z) = accepts (y ++ z) := by
+  have h : events "a" = events "[]" ∧ accepts ("a" ++ "]") ≠ accepts ("[]" ++ "]") := by
+    native_decide
+  intro good
+  exact h.2 (good _ _ h.1 "]")
+
+#print axioms terminal
+#print axioms empty_not_exact
+#print axioms extra_terminal_information
+#print axioms not_prefix_sufficient
+
 end Probe
