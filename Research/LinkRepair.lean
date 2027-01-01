@@ -176,4 +176,64 @@ theorem repaired :
 #print axioms least_output
 #print axioms necessary
 #print axioms repaired
+/-- The validation trace plus every public document field still
+cannot recover the reference edges. -/
+def oldView (x : String) := (events x, (get x).map Prod.fst)
+def observed (x : String) := (get x).map Prod.snd
+theorem no_old_decoder : ¬ ∃ decode : (Option (List L4YAML.Proofs.Serialization.SerializationWellFormed.Event) × Option Docs) → Option (List (List Edge)),
+    ∀ x, decode (oldView x) = observed x := by
+  rintro ⟨decode,h⟩
+  obtain ⟨ab,_,ev,_,ha,hb,_⟩ := necessary
+  have eq : oldView A = oldView B := Prod.ext ev ab
+  have bad := (h A).symm.trans ((congrArg decode eq).trans (h B))
+  unfold observed at bad
+  rw [ha,hb] at bad
+  contradiction
+
+/-- No repeated unfolding. A cyclic graph supports every finite walk.
+A missing link means an ordinary child. An unresolved link fails. This
+computes addresses only, leaving bounds checks to the tree reader. -/
+def follow (es : List Edge) (p : Path) : Option Path :=
+  match es.find? (fun edge => edge.1 == p) with
+  | none => some p
+  | some edge => edge.2
+
+def walk (es : List Edge) (p : Path) : Path → Option Path
+  | [] => some p
+  | i::is => (follow es (p ++ [i])).bind fun q => walk es q is
+
+theorem cycles (n : Nat) :
+    walk [([.item 1,.item 0],some [.item 1])] [.item 1] (List.replicate n (.item 0)) =
+      some [.item 1] := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [List.replicate_succ,walk]
+    exact ih
+
+/-- Three independent faults invisible to every test observing the tree alone. -/
+inductive Fault where | erase | moveUse | redirect
+def corrupt (f : Fault) (e : List Edge) : List Edge :=
+  match f with
+  | .erase => []
+  | .moveUse => e.map fun edge => ([],edge.2)
+  | .redirect => e.map fun edge => (edge.1,some [])
+
+def damage (f : Fault) (r : Result) : Result := (r.1,r.2.map (corrupt f))
+theorem invisible (f : Fault) (r : Result) : (damage f r).1 = r.1 := rfl
+
+theorem rejected (f : Fault) :
+    ((get A).map (damage f)).map Prod.snd ≠ some [[([.item 2],some [.item 0])]] := by
+  have eq := necessary.2.2.2.2.1
+  have mapEq : ((get A).map (damage f)).map Prod.snd =
+      ((get A).map Prod.snd).map (List.map (corrupt f)) := by
+    cases get A <;> rfl
+  rw [mapEq,eq]
+  cases f <;> decide
+
+#print axioms no_old_decoder
+#print axioms cycles
+#print axioms invisible
+#print axioms rejected
+
 end LinkRepair
