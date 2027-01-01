@@ -7,6 +7,7 @@ public import L4YAML.Output.EventsIx
 
 public meta import L4YAML.Output.EventsIx
 public meta import L4YAML.Scanner.Scanner
+public meta import L4YAML.Scanner.IndexedDispatch
 @[expose] public section Blanket
 
 /-
@@ -93,6 +94,29 @@ private def emits (input : String) (expected : List String) : Bool :=
 -- The fold's own refusals are unmoved.
 #guard !scanAccepts "k:\n  a: \"x\ny\"\n" && rejectsAlike "k:\n  a: \"x\ny\"\n"
 #guard !scanAccepts "k:\n  a: \"x\n  y\"\n" && rejectsAlike "k:\n  a: \"x\n  y\"\n"
+
+-- nb-json excludes raw control characters. Escapes and tabs remain legal.
+open L4YAML.Scanner.Indexed.ScannerStateIx in
+#guard match scan "\"\x01\"", scanIx "\"\x01\"" with
+  | .error (.invalidControlChar '\x01' .doubleQuoted 0 1),
+    .error (.invalidControlChar '\x01' .doubleQuoted 0 1) => true
+  | _, _ => false
+open L4YAML.Scanner.Indexed.ScannerStateIx in
+#guard match scan "'\x01'", scanIx "'\x01'" with
+  | .error (.invalidControlChar '\x01' .singleQuoted 0 1),
+    .error (.invalidControlChar '\x01' .singleQuoted 0 1) => true
+  | _, _ => false
+open L4YAML.Scanner.Indexed.ScannerStateIx in
+#guard match scanIx "\"\\x01\"", scanIx "'\t'" with
+  | .ok _, .ok _ => true
+  | _, _ => false
+
+-- Decode complete escapes before resuming the quote walk.
+open L4YAML.Scanner.Indexed.ScannerStateIx in
+#guard match scanIx "\"\\q\"", scanIx "\"\\x1\"", scanIx "\"\\uD800\"" with
+  | .error (.unknownEscape 'q' 0), .error (.invalidHexEscape 2 1 0),
+    .error (.unicodeOutOfRange 0) => true
+  | _, _, _ => false
 
 end L4YAML.Tests.Guards.ScannerQuotedFoldCompose
 
