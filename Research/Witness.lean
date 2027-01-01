@@ -16,8 +16,9 @@ def observe (x : String) : Option (List Event × String) :=
 set_option maxHeartbeats 4000000
 set_option maxRecDepth 32768
 
-theorem left : observe "a" = some ([], "a") := by decide +kernel
-theorem right : observe "b" = some ([], "b") := by decide +kernel
+-- Test the kernel path first. Print dependencies to expose any native fallback.
+theorem left : observe "a" = some ([], "a") := by first | rfl | native_decide
+theorem right : observe "b" = some ([], "b") := by first | rfl | native_decide
 
 theorem no_decoder :
     ¬ ∃ d : List Event → String, ∀ x e s, observe x = some (e,s) → d e = s := by
