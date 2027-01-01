@@ -1045,3 +1045,10 @@ runner's own instance.  Exit 1 when any suite or the suiterunner HTML report
 failed. -/
 script «run-all-tests» (args) do
   runGateExe (← getWorkspace).root.dir "scripts-run-all-tests" #[] args
+
+-- Compile the §7.7 capstone and all supporting proof modules.
+@[default_target]
+lean_lib «Tests.Guards.Proofs.Section77» where
+  roots := #[`Tests.Guards.Proofs.Section77]
+  globs := #[.andSubmodules `Tests.Guards.Proofs.Section77]
+  allowNonModules := true
