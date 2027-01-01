@@ -1,0 +1,24 @@
+name: Verify PR 949 squash and fixture lineage
+on:
+  push:
+    branches: [qualify/949-full-70e4849c]
+    paths: [.github/workflows/tree949.yml]
+permissions:
+  contents: read
+jobs:
+  tree:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 3c7aedd1109f4d96bfc26c4bd2a4a3b8f32c0ac9
+          persist-credentials: false
+          fetch-depth: 3
+      - run: |
+          set -euo pipefail
+          git fetch --depth=1 https://github.com/nasa-jpl/L4YAML.git f11dacc028c14372457e8c4c0c7d550b1da31cfe
+          git rev-parse HEAD HEAD^{tree} FETCH_HEAD FETCH_HEAD^{tree}
+          test "$(git rev-parse HEAD^{tree})" = "$(git rev-parse FETCH_HEAD^{tree})"
+          git diff --exit-code 200b83edf5853a96419ab9a84821c99c396c897a HEAD -- L4YAML Tests/SuiteRunner yaml-test-suite .github/workflows
+          git diff --shortstat 200b83edf5853a96419ab9a84821c99c396c897a HEAD
+          git diff --stat 70e4849c33e50cfe20bf49435cbce48dc05df39c HEAD
