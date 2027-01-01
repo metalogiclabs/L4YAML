@@ -1,0 +1,1248 @@
+name: Integrated scanner and library and JPL gates
+on:
+  push:
+    branches: [qualify/combined-9d834a23]
+    paths: ['.github/workflows/flow-closure.yml']
+
+permissions:
+  contents: read
+jobs:
+  jpl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: 9d834a23ea500478615721b098d3ddeb948a9394
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Install Elan (Lean toolchain manager)
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Install Lean toolchain
+        run: |
+          if [ -f lean-toolchain ]; then
+            TOOLCHAIN="$(cat lean-toolchain)"
+            echo "Lean toolchain: $TOOLCHAIN"
+            elan toolchain install "$TOOLCHAIN" || true
+          fi
+          elan show
+
+      - name: Set up hermetic Python venv
+        run: |
+          # The self-hosted runner snapshots its PATH into <runner>/.path
+          # when it is configured/started; that snapshot can carry a
+          # FOREIGN project's venv (one shadowed python3 here — a
+          # mid-upgrade pytest in it failed the FFI tests, and the old
+          # pip-install fallback even wrote weasyprint into it). Build a
+          # per-job venv from an explicit interpreter and prepend it via
+          # GITHUB_PATH so every later `python3` — the pytest steps, the
+          # cross-language heredoc, suiterunner's python backend, the
+          # report and PDF scripts — is hermetic, whatever the runner's
+          # ambient PATH says.
+          PYBASE=/usr/bin/python3.12
+          if [ ! -x "$PYBASE" ]; then PYBASE=/usr/bin/python3; fi
+          "$PYBASE" -m venv "$RUNNER_TEMP/ci-venv" || {
+            echo "::error::venv creation with $PYBASE failed — the runner needs a python with the venv module (Debian/Ubuntu: apt install python3-venv)"
+            exit 1
+          }
+          # A venv does NOT isolate against PYTHONPATH: its entries come
+          # before both the stdlib and the venv's site-packages on
+          # sys.path. On this box, ROS setup scripts export
+          # PYTHONPATH=/opt/ros/... whose packages register pytest
+          # plugins that crash under the venv's interpreter (the origin
+          # of the old `-p no:launch_ros` flags). GITHUB_ENV cannot
+          # unset, and PYTHONPATH="" would put the cwd on sys.path, so
+          # point it at an empty directory; PYTHONNOUSERSITE blocks
+          # ~/.local site-packages the same way. Export locally too:
+          # the GITHUB_ENV write only affects LATER steps, and the
+          # pip/pytest checks below must not load foreign site-packages.
+          mkdir -p "$RUNNER_TEMP/ci-venv/empty-pythonpath"
+          export PYTHONPATH="$RUNNER_TEMP/ci-venv/empty-pythonpath"
+          export PYTHONNOUSERSITE=1
+          echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
+          echo "PYTHONNOUSERSITE=1" >> "$GITHUB_ENV"
+          VPY="$RUNNER_TEMP/ci-venv/bin/python3"
+          "$VPY" -m pip install --quiet --disable-pip-version-check --upgrade pip
+          "$VPY" -m pip install --quiet --disable-pip-version-check pytest
+          "$VPY" --version
+          "$VPY" -m pytest --version
+          echo "$RUNNER_TEMP/ci-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Install weasyprint for PDF generation
+        id: weasyprint
+        run: |
+          # weasyprint requires system libraries: pango, cairo, gdk-pixbuf
+          # On RHEL/Fedora these are: pango, cairo, gdk-pixbuf2, libffi-devel
+          # On Debian/Ubuntu: libpango-1.0-0, libpangocairo-1.0-0, etc.
+          # The self-hosted runner may not have sudo; skip system install if unavailable.
+          if sudo -n true 2>/dev/null; then
+            if command -v apt-get &>/dev/null; then
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf2.0-0 libffi-dev libcairo2 2>/dev/null || true
+            elif command -v dnf &>/dev/null; then
+              sudo dnf install -y pango cairo gdk-pixbuf2 libffi-devel 2>/dev/null || true
+            fi
+          else
+            echo "No passwordless sudo — skipping system package install (must be pre-installed)"
+          fi
+          # Install weasyprint into the CI venv (python3 = the hermetic
+          # venv from the previous step, via GITHUB_PATH). Verify by
+          # STARTING it, not pip exit status: `weasyprint --version` imports
+          # the package (and so loads the system pango/cairo libraries
+          # above) exactly as `lake run html-to-pdf` does — never `command -v`,
+          # which would pass with the libraries missing (Rule 9, Q3). The
+          # venv's own CLI, by path: an ambient /usr/bin/weasyprint would
+          # pass the probe while the venv's python3 cannot import it.
+          WP="$RUNNER_TEMP/ci-venv/bin/weasyprint"
+          if "$WP" --version >/dev/null 2>&1 \
+             || { python3 -m pip install --quiet --disable-pip-version-check weasyprint \
+                  && "$WP" --version >/dev/null 2>&1; }; then
+            echo "has_weasyprint=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::weasyprint unavailable — PDF generation will be skipped"
+            echo "has_weasyprint=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # -------------------------------------------------------
+      # Phase 1: Build everything
+      # -------------------------------------------------------
+      - name: Build parser and test tools
+        # One combined build (same target set as before, one job graph) so
+        # the final "Build completed successfully (N jobs)" line yields the
+        # job count for collect-stats (tools/CollectStats.lean reads
+        # BUILD_JOBS_TOTAL/BUILD_JOBS_PASSED; reaching the export means
+        # every job succeeded, so passed == total).
+        run: |
+          set -o pipefail
+          lake -d suite build L4YAML/L4YAML \
+            suiterunner L4YAML/tryparse L4YAML/tryroundtrip L4YAML/trydump \
+            tests demo explicitkeytests flowtests \
+            validationtests dumproundtrip rawparsetests \
+            specexamples schemadump derivingconsumer scannertests scannerspecexamples \
+            adversarialtests mutationtests propertytests productioncoverage \
+            limittests \
+            flowregressioncheck errorstagediag scalarstagediag \
+            L4YAML/l4yaml-fmt aligntest traceenum \
+            2>&1 | tee "$RUNNER_TEMP/lake-build.log"
+          if JOBS=$(grep -oE '\([0-9]+ jobs\)' "$RUNNER_TEMP/lake-build.log" | tail -1 | grep -oE '[0-9]+'); then
+            echo "BUILD_JOBS_TOTAL=$JOBS" >> "$GITHUB_ENV"
+            echo "BUILD_JOBS_PASSED=$JOBS" >> "$GITHUB_ENV"
+          else
+            echo "::warning::could not parse lake job count — build_jobs will be null in stats.json"
+          fi
+
+      - name: Kernel-check serialization proofs and exact axiom profiles
+        # Fresh #print axioms observations, both placeholder negative-control
+        # signals, and exact headline sets. Runs on every runtime dependency edit.
+        run: lake run check-serialization-proofs
+
+      # -------------------------------------------------------
+      # Phase 2: Run all test suites
+      #
+      # Runs BEFORE the doc build: the suites are independent of the
+      # generated site (they only write docs/reports/), and Phase 3 must
+      # regenerate the stats payload (StatsData.lean) from this run's
+      # results before Phase 4 elaborates the Verso docs.
+      # -------------------------------------------------------
+      - name: Run Lean test suites
+        run: |
+          mkdir -p docs/reports
+          lake run run-all-tests -- docs/reports
+
+      - name: Build C shared library and tryparse_c
+        # Build straight into ffi/out — the canonical layout from the
+        # ffi/CMakeLists.txt header: suiterunner's c backend runs
+        # ffi/out/tryparse_c (Tests/SuiteRunner/Main.lean), the Python
+        # steps point L4YAML_LIB at ffi/out/libl4yaml.so, and
+        # tryparse_c's BUILD_RPATH ($ORIGIN) finds libl4yaml.so
+        # in-place. Assert both artifacts here so a broken C build
+        # fails THIS step, not the cross-language comparison later.
+        run: |
+          cmake -B ffi/out -S ffi
+          cmake --build ffi/out
+          test -f ffi/out/libl4yaml.so
+          test -x ffi/out/tryparse_c
+
+      - name: Build Rust tryparse binary
+        run: |
+          cd rust/l4yaml
+          cargo build --release --example tryparse
+
+      - name: Run Python FFI tests
+        run: |
+          # pipefail: without it the pipeline's status is tee's 0 and a
+          # pytest failure never fails the job.
+          set -o pipefail
+          RESULTS="docs/reports"
+          echo "=== Python FFI Tests ===" | tee "$RESULTS/python-ffi-tests.txt"
+          cd "$GITHUB_WORKSPACE"
+          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
+          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
+          python3 -m pytest Tests/test_python_ffi.py \
+            -v --tb=short --no-header \
+            --junitxml="$RESULTS/python-ffi-junit.xml" \
+            2>&1 | tee -a "$RESULTS/python-ffi-tests.txt"
+
+      - name: Run Python package tests
+        run: |
+          # pipefail: see "Run Python FFI tests".
+          set -o pipefail
+          RESULTS="docs/reports"
+          echo "=== Python Package Tests ===" | tee "$RESULTS/python-package-tests.txt"
+          cd "$GITHUB_WORKSPACE"
+          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
+          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
+          python3 -m pytest python/tests/ \
+            -v --tb=short --no-header \
+            --junitxml="$RESULTS/python-package-junit.xml" \
+            2>&1 | tee -a "$RESULTS/python-package-tests.txt"
+
+      - name: Run cross-language yaml-test-suite comparison
+        run: |
+          # pipefail: the script's exit 1 on a backend mismatch must fail this
+          # step, not be eaten by tee.
+          #
+          # The comparison itself is `suiterunner --compare` (Tests/SuiteRunner/
+          # Reports.lean) so that this step and scripts/generate-all.sh score the
+          # four backends with one implementation rather than two copies of it.
+          set -o pipefail
+          RESULTS="docs/reports"
+          echo "=== Cross-Language yaml-test-suite Comparison ===" | tee "$RESULTS/cross-lang-comparison.txt"
+          L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so" \
+          LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:${LD_LIBRARY_PATH:-}" \
+          lake run cross-lang-compare -- "$RESULTS" \
+            | tee -a "$RESULTS/cross-lang-comparison.txt"
+
+      # -------------------------------------------------------
+      # Phase 3: Generate HTML reports from test data
+      # -------------------------------------------------------
+      - name: Generate test result HTML reports
+        run: |
+          lake run test-reports -- docs/reports
+
+      - name: Collect stats (kernel-accurate axiom + sorry counts)
+        # Runs after every other report under docs/reports/ has landed so
+        # the JSON aggregates source-scan, env-scan (via Lean.collectAxioms
+        # on the compiled L4YAML environment), and this run's test-runner
+        # totals. Two outputs:
+        #   * docs/reports/stats.json — published site data (gh-pages).
+        #   * doc/Doc/L4YAML/StatsData.lean — this run's payload embedded
+        #     as a Lean module (workspace-only overwrite of the committed
+        #     placeholder; never committed back). The Phase-4 doc build
+        #     IMPORTS it, so Lake tracks the dependency by content hash.
+        run: |
+          lake -d suite exe collect-stats --emit-lean
+          test -f docs/reports/stats.json
+          grep -q 'statsJson? : Option String := some' doc/Doc/L4YAML/StatsData.lean
+
+      - name: Enforce proof-hygiene gates
+        # Five hard gates (Blueprint/06-discipline.md):
+        #   * keyword discipline — the `theorem` keyword is reserved for
+        #     @[capstone] declarations (scripts/capstones.txt whitelist);
+        #     everything else must use `lemma`. The tagged set itself is
+        #     pinned at build time by L4YAML/Capstones.lean.
+        #   * import closure — no orphan library modules; the
+        #     Tests/Reflections index must cover every reflection file.
+        #   * reflection index — the index's narrative half (theme/sub-theme
+        #     headings and their number lists) must match its own bullets:
+        #     every bullet claimed by its sub-theme, every claim backed by a
+        #     bullet, no number claimed twice, blocks ascending. Added
+        #     2026-08-11 after Reflections 630-641 drifted into a sub-theme
+        #     that never listed them and R613's bullet stranded between two
+        #     headings.
+        #   * closure-log order — DOCS.md's β.5 closure log must ascend by
+        #     (item number, letter), must not regress in date, and must
+        #     declare every gap with the anchor documenting it elsewhere.
+        #     Added 2026-09-27 after three commits that did nothing but move
+        #     entries back into sequence (items 139/140, 159/160/161,
+        #     243/244).
+        #   * scripts in Lean (Rule 9) — every scripts/*.py and inline
+        #     python3 invocation is on scripts/scripts-ledger.txt and the
+        #     ledger only shrinks; the gate is itself a Lean exe, built here.
+        #   * sorry/axiom freedom — kernel-accurate (Lean.collectAxioms
+        #     via collect-stats): zero theorems with (transitive) sorry,
+        #     zero unvalidated nonstandard axioms in the compiled environment,
+        #     retaining raw and independently replayed axiom counts.
+        run: |
+          lake run check-theorem-keyword
+          lake run check-import-closure
+          lake run check-reflection-index
+          lake run check-doc-graphs
+          lake run check-closure-log
+          lake -d suite build scripts-check-ledger
+          lake run check-scripts-lean
+          lake run check-pack-births
+          lake run dead-census -- --check
+          lake run census-dashboard -- --check --html docs/reports/census-dashboard.html
+          lake run check-hygiene -- docs/reports/stats.json
+
+      # -------------------------------------------------------
+      # Phase 4: Build and generate documentation
+      # -------------------------------------------------------
+      - name: Build documentation (doc/ sub-project)
+        # `:::statsTable` renders from Doc.L4YAML.StatsData — the payload
+        # module "Collect stats" regenerated above — so this step must
+        # follow it for the table to show THIS run's data. The payload is
+        # an import, so Lake tracks it by content hash: correct even if
+        # runner-side .lake caching is ever enabled.
+        run: |
+          cd doc
+          lake update
+          lake build l4yaml-doc
+
+      - name: Generate L4YAML import graph
+        # Renders the runtime module-import graph that the Architecture
+        # page embeds at `Architecture/Import-Graph/graphs/import-graph.svg`.
+        # The Proofs subtree is excluded — `L4YAML.Surface.Surface` would
+        # otherwise pull `L4YAML.Proofs.Production.DocumentProduction`,
+        # and merging the full Proofs environment trips a duplicate
+        # equation-lemma error in `lake exe graph`. Surface itself is
+        # represented via `L4YAML.Surface.Document` (its non-Proofs leaf).
+        run: |
+          # graphviz `dot` is needed to render the .dot file to .svg.
+          if ! command -v dot >/dev/null 2>&1; then
+            if sudo -n true 2>/dev/null && command -v dnf >/dev/null 2>&1; then
+              sudo dnf install -y graphviz
+            elif sudo -n true 2>/dev/null && command -v apt-get >/dev/null 2>&1; then
+              sudo apt-get update -qq && sudo apt-get install -y -qq graphviz
+            else
+              echo "::error::graphviz 'dot' not found and no passwordless sudo to install it"
+              exit 1
+            fi
+          fi
+          mkdir -p doc/Doc/L4YAML/graphs
+          lake build graph
+          lake exe graph \
+            --to=L4YAML.Scanner.Scanner,L4YAML.Parser.Composition,L4YAML.Surface.Document,L4YAML.Output.Dump,L4YAML.Output.Emitter,L4YAML.FFI.FFI,L4YAML.Schema.Api,L4YAML.Config.Config \
+            doc/Doc/L4YAML/graphs/import-graph.dot
+          dot -Tsvg doc/Doc/L4YAML/graphs/import-graph.dot \
+            -o doc/Doc/L4YAML/graphs/import-graph.svg
+          ls -lh doc/Doc/L4YAML/graphs/import-graph.*
+
+      - name: Check the doc's graph references
+        # The theorem dependency graphs (headline + categoryCapstone chain and
+        # bipartite SVGs from L4YAML.FGM's `theoremgraph`) are committed under
+        # doc/Doc/L4YAML/graphs/ and refreshed by PR from L4YAML.FGM; nothing is
+        # downloaded here.  --strict also requires the import graph rendered above.
+        run: lake run check-doc-graphs -- --strict
+
+      - name: Generate Verso documentation
+        run: |
+          cd doc
+          lake exe l4yaml-doc
+          echo "Verso HTML generated in doc/_out/html-multi/"
+
+      - name: Rewrite SVG images as interactive <object> embeds
+        # Multi-page site only: <img> disables SVG-internal navigation, so the
+        # doc-gen4 links on the theorem-graph nodes need <object>. The single
+        # page keeps <img> — it feeds `lake run html-to-pdf`, and WeasyPrint
+        # rasterizes <img src="*.svg"> natively.
+        run: lake run svg-objects -- doc/_out/html-multi
+
+      - name: Copy Verso output to docs/
+        run: |
+          # docs/reports (test reports + stats.json from Phases 2-3) must
+          # survive the site refresh — assemble the new site next to it,
+          # carry the reports over, then swap.
+          rm -rf docs.new
+          cp -r doc/_out/html-multi docs.new
+          if [ -d docs/reports ]; then
+            cp -r docs/reports docs.new/reports
+          fi
+          rm -rf docs
+          mv docs.new docs
+          echo "Verso HTML copied to docs/ (reports preserved)"
+
+      - name: Generate doc-gen4 API documentation
+        run: |
+          lake build :docs
+          cp -r .lake/build/doc docs/api
+          echo "doc-gen4 API docs copied to docs/api/"
+
+      # -------------------------------------------------------
+      # Phase 5: Generate PDF from HTML
+      # -------------------------------------------------------
+      - name: Generate PDF documentation
+        if: steps.weasyprint.outputs.has_weasyprint == 'true'
+        run: |
+          # Render from the self-contained single page (emitted by l4yaml-doc), so the
+          # document and its PDF bookmark outline are in true document order — not the
+          # alphabetical, lossy order a multi-page directory merge produces.
+          # Lean merges the page(s) into one PDF-ready document; the venv's own
+          # weasyprint CLI (the one the probe above started) renders it.
+          WEASYPRINT="$RUNNER_TEMP/ci-venv/bin/weasyprint" \
+            lake run html-to-pdf -- \
+            doc/_out/html-single/index.html \
+            docs/L4YAML.pdf
+          echo "PDF generated: docs/L4YAML.pdf"
+
+      - name: Add PDF download link to documentation
+        if: steps.weasyprint.outputs.has_weasyprint == 'true'
+        run: |
+          if [ -f docs/L4YAML.pdf ]; then
+            # Inject PDF download link into the landing page after the intro paragraph
+            sed -i 's|strategy, security model, and FFI bindings for C, Python, and Rust.</p>|strategy, security model, and FFI bindings for C, Python, and Rust.</p>\n              <p>\n                A PDF version of this manual is available for download:\n<a href="L4YAML.pdf">L4YAML.pdf</a>.</p>|' docs/index.html
+            echo "PDF download link added to docs/index.html"
+          fi
+
+      # -------------------------------------------------------
+      # Phase 5b: YAML Test Matrix (version releases only)
+      #
+      # Reproduces matrix.yaml.info for THIS commit: builds the L4YAML runtime
+      # image from the just-compiled testers, then runs the yaml-test-suite
+      # through every processor's yaml-runtimes image and renders the comparison
+      # page into docs/matrix/ so the gh-pages publish below carries it.
+      #
+      # Gated to `v*` tags and manual dispatch (its `matrix` input, on by default) — it is heavy (image pulls + the
+      # full suite x ~37 views) and the score only changes when L4YAML does.
+      # Requires the two forks to be pushed + public:
+      #   NicolasRouquette/yaml-runtimes @ l4yaml   (runtime images + list.yaml)
+      #   NicolasRouquette/yaml-test-matrix @ l4yaml (matrix generator + driver)
+      # -------------------------------------------------------
+      - name: Generate YAML Test Matrix (L4YAML vs other processors)
+        if: >-
+          (github.event_name == 'workflow_dispatch' && inputs.matrix)
+          || (github.event_name != 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v'))
+        env:
+          RUNTIMES_REPO: https://github.com/NicolasRouquette/yaml-runtimes.git
+          RUNTIMES_REF: l4yaml
+          MATRIX_REPO: https://github.com/NicolasRouquette/yaml-test-matrix.git
+          MATRIX_REF: l4yaml
+          # Pinned so the matrix matches matrix.yaml.info's snapshot (the `data`
+          # head is a bit-identical tree). Bump deliberately.
+          TESTSUITE_DATA_REF: data-2022-01-17
+        run: |
+          set -euo pipefail
+
+          # Preflight: the matrix needs the Docker daemon. If this runner's
+          # service account is not in the `docker` group the socket is
+          # unreachable (`permission denied ... /var/run/docker.sock`). The
+          # matrix is an auxiliary artifact, so skip it with a visible warning
+          # rather than failing the whole release job (docs still publish; the
+          # "Carry forward" step below keeps the last matrix). Enable it by
+          # adding the runner user to the docker group and restarting the runner
+          # service — see README "L4YAML and the YAML Test Matrix".
+          if ! docker version >/dev/null 2>&1; then
+            echo "::warning title=YAML Test Matrix skipped::Docker is not accessible for user '$(id -un)' on this runner (is the runner service account in the 'docker' group?) — skipping matrix generation."
+            exit 0
+          fi
+
+          WORK="$RUNNER_TEMP/yaml-matrix"
+          rm -rf "$WORK"; mkdir -p "$WORK"
+
+          # (1) Package THIS commit's testers into the lean runtime image via the
+          #     prebuilt path — no in-Docker recompile, so the matrix scores the
+          #     checked-out code rather than the released tarball. The Lean-static
+          #     binaries built on this (older-glibc) runner run in bookworm-slim.
+          lake build l4yaml-event l4yaml-json
+          git clone --depth 1 --branch "$RUNTIMES_REF" "$RUNTIMES_REPO" "$WORK/yaml-runtimes"
+          install -D .lake/build/bin/l4yaml-event "$WORK/yaml-runtimes/docker/lean/prebuilt/l4yaml-event"
+          install -D .lake/build/bin/l4yaml-json  "$WORK/yaml-runtimes/docker/lean/prebuilt/l4yaml-json"
+          # Stamp the actual version into the image's advertised views.csv.
+          VER="$(grep -oE 'version := v!"[^"]+"' lakefile.lean | grep -oE '[0-9][0-9.]*' | head -1 || true)"
+          [ -n "$VER" ] && sed -i "s/,0\\.5\\.0,/,$VER,/g" "$WORK/yaml-runtimes/docker/lean/info/views.csv" || true
+          docker build -t yamlio/alpine-runtime-lean \
+            -f "$WORK/yaml-runtimes/docker/lean/prebuilt.dockerfile" \
+            "$WORK/yaml-runtimes/docker/lean"
+
+          # (2) Matrix generator + its Perl driver image (carries the CPAN deps
+          #     and a docker CLI so it can spawn the runtime containers as
+          #     siblings of the host daemon).
+          git clone --depth 1 --branch "$MATRIX_REF" "$MATRIX_REPO" "$WORK/yaml-test-matrix"
+          docker build -t yaml-test-matrix:driver \
+            -f "$WORK/yaml-test-matrix/docker/Dockerfile" "$WORK/yaml-test-matrix/docker"
+
+          # (3) Reference runtimes (published on Docker Hub). Best-effort: a
+          #     missing image only drops its own view (see the per-view loop).
+          for rt in static python perl node ruby haskell dotnet lua; do
+            docker pull -q "yamlio/alpine-runtime-$rt" \
+              || echo "::warning::could not pull yamlio/alpine-runtime-$rt — its views will be skipped"
+          done
+
+          # (4) Inputs: pinned test-suite data + the fork's runtime list.
+          cd "$WORK/yaml-test-matrix"
+          git clone --quiet --depth 1 --branch "$TESTSUITE_DATA_REF" \
+            https://github.com/yaml/yaml-test-suite yaml-test-suite/data
+          wget -qO list.yaml \
+            "https://raw.githubusercontent.com/NicolasRouquette/yaml-runtimes/$RUNTIMES_REF/list.yaml"
+          mkdir -p matrix/data matrix/tmp
+
+          # (5) Run the pipeline inside the driver. The workspace is bind-mounted
+          #     at its own absolute path so the driver's `docker run -v <path>`
+          #     mounts resolve on the host; per-view loop keeps one broken
+          #     runtime from aborting the whole matrix (--all would `die`).
+          DOCKER_GID="$(getent group docker | cut -d: -f3 || true)"
+          GROUPADD=""
+          [ -n "$DOCKER_GID" ] && GROUPADD="--group-add $DOCKER_GID"
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD":"$PWD" -w "$PWD" \
+            --user "$(id -u):$(id -g)" $GROUPADD \
+            yaml-test-matrix:driver \
+            sh -eu -c '
+              ./bin/expected
+              views="$(./bin/run-framework-tests --list)"
+              for v in $views; do ./bin/run-framework-tests --view "$v" || echo "::warning::matrix run $v failed"; done
+              for v in $views; do ./bin/compare-framework-tests --view "$v" || echo "::warning::matrix compare $v failed"; done
+              ./bin/create-matrix
+              ./bin/highlight || true
+            '
+
+          # (6) Fold the generated site into docs/ for the gh-pages publish.
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p docs
+          rm -rf docs/matrix
+          cp -r "$WORK/yaml-test-matrix/matrix/html" docs/matrix
+          echo "YAML Test Matrix -> docs/matrix ($(find docs/matrix -type f | wc -l) files)"
+
+      - name: Carry forward the last published YAML Test Matrix
+        if: >-
+          github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+          || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        run: |
+          # Non-release pushes don't regenerate the matrix; restore the last one
+          # from gh-pages so the orphan re-publish below doesn't drop it. When the
+          # matrix WAS generated this run, keep it.
+          if [ -d docs/matrix ]; then
+            echo "matrix generated this run — keeping docs/matrix"
+          else
+            git fetch --depth 1 origin gh-pages 2>/dev/null || true
+            if git rev-parse --verify FETCH_HEAD >/dev/null 2>&1; then
+              mkdir -p docs
+              if git archive FETCH_HEAD matrix 2>/dev/null | tar -x -C docs 2>/dev/null; then
+                echo "restored docs/matrix from gh-pages ($(find docs/matrix -type f 2>/dev/null | wc -l) files)"
+              else
+                echo "no prior matrix on gh-pages — nothing to carry forward"
+              fi
+            fi
+          fi
+
+      - name: Add YAML Test Matrix link to the documentation landing page
+        if: >-
+          github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+          || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        run: |
+          if [ -d docs/matrix ] && [ -f docs/index.html ] && ! grep -q 'matrix/index.html' docs/index.html; then
+            sed -i 's|strategy, security model, and FFI bindings for C, Python, and Rust.</p>|&\n              <p>Conformance vs other YAML processors on the <a href="https://github.com/yaml/yaml-test-suite">yaml-test-suite</a>: see the <a href="matrix/index.html">YAML Test Matrix</a>.</p>|' docs/index.html \
+              && echo "matrix link injected into docs/index.html" \
+              || echo "::warning::could not inject matrix link (landing anchor not found)"
+          fi
+
+      # -------------------------------------------------------
+      # Phase 6: Publish
+      #
+      # The generated site (docs/) is published to the orphan `gh-pages` branch instead of
+      # being committed to main. gh-pages is a single flat commit, replaced (force-pushed)
+      # on every publish, so the often-regenerated HTML/JS + API docs + reports + PDF never
+      # churn main's history. GitHub Pages: Settings -> Pages -> Deploy from a branch ->
+      # gh-pages -> / (root). See scripts/publish-pages.sh.
+      # -------------------------------------------------------
+      - name: Upload documentation as artifact
+        # Never let the convenience artifact block the gh-pages publish below.
+        if: github.server_url == 'https://github.com'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: l4yaml-docs
+          # The matrix's per-test detail pages are named with yaml-test-suite
+          # IDs that contain colons (e.g. matrix/details/2G84:00.html).
+          # upload-artifact rejects colons (NTFS-unsafe filenames), but git and
+          # GitHub Pages serve them fine, so the matrix still publishes to
+          # gh-pages — just exclude it from the downloadable artifact.
+          path: |
+            docs
+            !docs/matrix/**
+          retention-days: 30
+
+
+  full-suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 220
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9d834a23ea500478615721b098d3ddeb948a9394
+          persist-credentials: false
+          submodules: recursive
+      - name: Lean
+        run: |
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Qualify library
+        run: |
+          lake build +L4YAML.Proofs.Production.Section77 > /tmp/first 2>&1 || { grep -m50 '^error:' /tmp/first | cut -c1-250; tail -20 /tmp/first; exit 1; }
+          tail -3 /tmp/first
+      - name: Replay all 97 obligations and audit axioms
+        run: |
+          set -eo pipefail
+          cat >/tmp/Audit.lean <<'EOF'
+          import L4YAML.Proofs.Production.Section77
+          open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.IffGapCensus
+          open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
+          example : ScansAt 0 := L4YAML.Tests.Guards.GrammarFullPreprocessTab.scan0
+          example : ScansAt 1 := L4YAML.Tests.Guards.StreamGuardSource.scansAt1
+          example : ScansAt 2 := L4YAML.Tests.Guards.StreamGuardSource.scansAt2
+          example : ScansAt 3 := L4YAML.Tests.Guards.StreamGuardSource.scansAt3
+          example : ScansAt 4 := L4YAML.Tests.Guards.StreamGuardSource.scansAt4
+          example : ScansAt 5 := L4YAML.Tests.Guards.StreamGuardSource.scansAt5
+          example : ScansAt 6 := L4YAML.Tests.Guards.StreamGuardSource.scansAt6
+          example : ScansAt 7 := L4YAML.Tests.Guards.StreamGuardSource.scansAt7
+          example : ScansAt 8 := L4YAML.Tests.Guards.IffGapCensus.scansAt_8
+          example : ScansAt 9 := L4YAML.Tests.Guards.IffGapCensus.scansAt_9
+          example : ScansAt 10 := L4YAML.Tests.Guards.IffGapCensus.scansAt_10
+          example : ScansAt 11 := L4YAML.Tests.Guards.IffGapCensus.scansAt_11
+          example : ScansAt 12 := L4YAML.Tests.Guards.StreamGuardSource.scansAt12
+          example : ScansAt 13 := L4YAML.Tests.Guards.IffGapCensus.scansAt_13
+          example : ScansAt 14 := L4YAML.Tests.Guards.StreamGuardSource.scansAt14
+          example : ScansAt 15 := L4YAML.Tests.Guards.IffGapCensus.scansAt_15
+          example : ScansAt 16 := L4YAML.Tests.Guards.StreamGuardSource.scansAt16
+          example : ScansAt 17 := L4YAML.Tests.Guards.StreamGuardSource.scansAt17
+          example : ScansAt 18 := L4YAML.Tests.Guards.StreamGuardSource.scansAt18
+          example : ScansAt 19 := L4YAML.Tests.Guards.NodePropertyAtStep.leaf19_universal
+          example : ScansAt 20 := L4YAML.Tests.Guards.StreamGuardSource.scansAt20
+          example : ScansAt 21 := L4YAML.Tests.Guards.StreamGuardSource.scansAt21
+          example : ScansAt 22 := L4YAML.Tests.Guards.StreamLanding.scansAt22
+          example : ScansAt 23 := L4YAML.Tests.Guards.StreamGuardSource.scansAt23
+          example : ScansAt 24 := L4YAML.Tests.Guards.StreamGuardSource.scansAt24
+          example : ScansAt 25 := L4YAML.Tests.Guards.GrammarHistorySelection.scan25
+          example : ScansAt 26 := L4YAML.Tests.Guards.GrammarHistorySelection.scan26
+          example : ScansAt 27 := L4YAML.Tests.Guards.IffGapCensus.scansAt_27
+          example : ScansAt 28 := L4YAML.Tests.Guards.IffGapCensus.scansAt_28
+          example : ScansAt 29 := L4YAML.Tests.Guards.IffGapCensus.scansAt_29
+          example : ScansAt 30 := L4YAML.Tests.Guards.GrammarTrailingClosure.leaf30_universal
+          example : ScansAt 31 := L4YAML.Tests.Guards.IffGapCensus.scansAt_31
+          example : ScansAt 32 := L4YAML.Tests.Guards.StreamGuardSource.scansAt32
+          example : ScansAt 33 := L4YAML.Tests.Guards.GrammarStreamClosure.scansAt33
+          example : ScansAt 34 := L4YAML.Tests.Guards.StreamGuardSource.scansAt34
+          example : ScansAt 35 := L4YAML.Tests.Guards.StreamGuardSource.scansAt35
+          example : ScansAt 36 := L4YAML.Tests.Guards.GrammarDanglingClosure.leaf36_universal
+          example : ScansAt 37 := L4YAML.Tests.Guards.IffGapCensus.scansAt_37
+          example : ScansAt 38 := L4YAML.Tests.Guards.StreamGuardSource.scansAt38
+          example : ScansAt 39 := L4YAML.Tests.Guards.IffGapCensus.scansAt_39
+          example : ScansAt 40 := L4YAML.Tests.Guards.StreamGuardSource.scansAt40
+          example : ScansAt 41 := L4YAML.Tests.Guards.UndefinedAliasAtStep.leaf41_universal
+          example : ScansAt 42 := L4YAML.Tests.Guards.StreamLast.scansAt42
+          example : ScansAt 43 := L4YAML.Tests.Guards.IffGapCensus.scansAt_43
+          example : ScansAt 44 := L4YAML.Tests.Guards.StreamGuardSource.scansAt44
+          example : ScansAt 45 := L4YAML.Tests.Guards.StreamGuardSource.scansAt45
+          example : ScansAt 46 := L4YAML.Tests.Guards.StreamGuardSource.scansAt46
+          example : ShapeAt 0 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_0
+          example : ShapeAt 1 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_1
+          example : ShapeAt 2 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_2
+          example : ShapeAt 3 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_3
+          example : ShapeAt 4 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_4
+          example : ShapeAt 5 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_5
+          example : ShapeAt 6 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_6
+          example : ShapeAt 7 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_7
+          example : ShapeAt 8 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_8
+          example : ShapeAt 9 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_9
+          example : ShapeAt 10 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_10
+          example : ShapeAt 11 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_11
+          example : ShapeAt 12 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_12
+          example : ShapeAt 13 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_13
+          example : ShapeAt 14 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_14
+          example : ShapeAt 15 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_15
+          example : ShapeAt 16 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_16
+          example : ShapeAt 17 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_17
+          example : ShapeAt 18 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_18
+          example : ShapeAt 19 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_19
+          example : ShapeAt 20 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_20
+          example : ShapeAt 21 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_21
+          example : ShapeAt 22 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_22
+          example : ShapeAt 23 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_23
+          example : ShapeAt 24 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_24
+          example : ShapeAt 25 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_25
+          example : ShapeAt 26 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_26
+          example : ShapeAt 27 := L4YAML.Tests.Guards.UniversalShape27.shape27
+          example : ShapeAt 28 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_28
+          example : ShapeAt 29 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_29
+          example : ShapeAt 30 := L4YAML.Tests.Guards.ActualTripleSeparation.actual_last_two.1
+          example : ShapeAt 31 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_31
+          example : ShapeAt 32 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_32
+          example : ShapeAt 33 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_33
+          example : ShapeAt 34 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_34
+          example : ShapeAt 35 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_35
+          example : ShapeAt 36 := L4YAML.Tests.Guards.ActualTripleSeparation.actual_last_two.2
+          example : ShapeAt 37 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_37
+          example : ShapeAt 38 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_38
+          example : ShapeAt 39 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_39
+          example : ShapeAt 40 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_40
+          example : ShapeAt 41 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_41
+          example : ShapeAt 42 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_42
+          example : ShapeAt 43 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_43
+          example : ShapeAt 44 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_44
+          example : ShapeAt 45 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_45
+          example : ShapeAt 46 := L4YAML.Tests.Guards.IffGapCensus.shapeAt_46
+          example : ShapeProps := shapeProps
+          example : ShapeBlocks := shapeBlocks
+          example : TraceAll := L4YAML.Tests.Guards.KeyContentComplete.traceAll_universal
+          #print axioms L4YAML.Tests.Guards.Section77.parse_iff_grammar
+          EOF
+          test "$(grep -c '^example :' /tmp/Audit.lean)" = 97
+          lake env lean -DautoImplicit=false /tmp/Audit.lean | tee profile.log
+          ! grep -E 'sorryAx|declaration uses .sorry.' profile.log
+          python3 - <<'PY'
+          import re
+          a=[x.strip() for x in re.search(r'depends on axioms:\s*\[([^]]*)\]',open('profile.log').read()).group(1).split(',')]
+          assert len(a)==len(set(a))==78
+          assert set(a[:3])=={'propext','Classical.choice','Quot.sound'}
+          assert all(re.fullmatch(r'L4YAML\.Proofs\..*\._native\.native_decide\.ax_\d+_\d+✝?',x) for x in a[3:]),a
+          print('97/97, three standard axioms and 75 library native_decide sites')
+          PY
+          lake env leanchecker --fresh -v L4YAML.Proofs.Production.Section77 >fresh.log 2>&1 || { tail -25 fresh.log; exit 1; }
+          tail -4 fresh.log
+      - name: Default suite
+        run: |
+          lake -d suite build >/tmp/build 2>&1 || { grep -m80 -A8 -E '^error:|READ [0-9]+ modules|^COVERED |^OWN |^NEITHER |^TIES ' /tmp/build | cut -c1-450; exit 1; }
+          tail -4 /tmp/build
+      - name: Closure and census
+        run: |
+          lake run check-build-closure
+          lake run check-pack-births
+          lake run dead-census -- --check
+          lake run census-dashboard -- --check
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            .lake/build
+            suite/.lake/build
+          key: library-9d834a23ea500478615721b098d3ddeb948a9394
+
+  scanner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9d834a23ea500478615721b098d3ddeb948a9394
+          persist-credentials: false
+          submodules: recursive
+      - name: Check scanner contracts and regressions
+        run: |
+          set -eo pipefail
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake build L4YAML.Proofs.Scanner.IndexedScannerProgress L4YAML.Proofs.Production.IndexedScannerPlainScalarValid L4YAML.Config.Limits L4YAML.Parser.Composition L4YAML.Proofs.Scanner.IndexedDispatch L4YAML.Proofs.Production.ScannerPlainScalarValid
+          cat >/tmp/Flow.lean <<'EOF'
+          import L4YAML.Scanner.IndexedState
+          open L4YAML.Scanner.Indexed
+          namespace FlowAudit
+          lemma preserve {input : String} (s : ScannerStateIx input) (h : s.inFlow = true) :
+              s.skipToContentS.simpleKeyAllowed = s.simpleKeyAllowed ∧
+              s.skipToContentSWithComments.simpleKeyAllowed = s.simpleKeyAllowed := by
+            constructor
+            · unfold ScannerStateIx.skipToContentS
+              dsimp only
+              split
+              · simp
+              · rfl
+            · unfold ScannerStateIx.skipToContentSWithComments
+              dsimp only
+              split
+              · simp
+              · rfl
+          #print axioms preserve
+          end FlowAudit
+          EOF
+          cat >/tmp/Emit.lean <<'EOF'
+          import L4YAML.Scanner.IndexedState
+          open L4YAML L4YAML.Scanner L4YAML.Scanner.Indexed
+          namespace ScannerAudit
+          def forget {i : String} (t : L4YAML.Indexed.IxToken i) : Positioned YamlToken :=
+            ⟨t.start, t.token, t.stop⟩
+          lemma emitAt_agrees {i : String} (s : ScannerState) (x : ScannerStateIx i)
+              (hp : s.currentPos = x.cursor.pos)
+              (ht : s.tokens = x.tokens.tokens.map forget)
+              (p : YamlPos) (t : YamlToken) (ho : p.offset ≤ x.cursor.pos.offset) :
+              (s.emitAt p t).tokens = (x.emitAt p t ho).tokens.tokens.map forget := by
+            simp only [ScannerState.emitAt, ScannerStateIx.emitAt, L4YAML.Indexed.TokenStream.push,
+              Array.map_push, ht, hp]
+            rfl
+          #print axioms emitAt_agrees
+          end ScannerAudit
+          EOF
+          cat >/tmp/Final.lean <<'EOF'
+          import L4YAML.Config.Limits
+          import L4YAML.Parser.Composition
+          open L4YAML
+          open L4YAML.Scanner.Indexed.ScannerStateIx
+          namespace ScannerAudit
+          def err {α : Type} : Except ScanError α → Option ScanError
+            | .error e => some e
+            | .ok _ => none
+          set_option maxRecDepth 16000
+          set_option maxHeartbeats 6000000
+          lemma repaired :
+              (["[]a", "{}a", "''a", "\"a\"b", "[[]#", "*x", "{*x : c}"].all fun s =>
+                (err (Scanner.scanFiltered s)).isSome &&
+                err (Scanner.scanFiltered s) == err (scanFilteredIx s)) = true := by
+            decide +kernel
+          #print axioms repaired
+          lemma controls : (["[[],{}]", "[]: a", "''", "\"a\": b", "[&x a, *x]", "{&a\nK: }"].all fun s =>
+                (Scanner.scanFiltered s).isOk && (scanFilteredIx s).isOk) = true := by
+            decide +kernel
+          #print axioms controls
+          end ScannerAudit
+          namespace ScannerAudit
+          lemma markers :
+              (["[a\n--- ]", "[a\n... ]", "{a\n--- }", "[a\r\n... ]"].all fun s =>
+                 err (Scanner.scanFiltered s) == some (.documentMarkerInFlow 1) &&
+                 err (scanFilteredIx s) == some (.documentMarkerInFlow 1)) = true := by
+            decide +kernel
+          #print axioms markers
+          lemma nearby :
+              (["[a\n---b]", "[a\n...b]", "[a\n --- ]", "[a\n ... ]"].all fun s =>
+                 (Scanner.scanFiltered s).isOk && (scanFilteredIx s).isOk) = true := by
+            decide +kernel
+          #print axioms nearby
+          end ScannerAudit
+          EOF
+          cat >/tmp/Test925.lean <<'EOF'
+          import L4YAML.Config.Limits
+          import L4YAML.Parser.Composition
+          open L4YAML
+          def check (_ : Unit) (label : String) (ok : Bool) : IO Unit := do
+            IO.println s!"{ok} {label}"
+          def main : IO Unit := do
+            let state := ()
+            -- #925: compare the two scanners directly. Both sides of composeAgrees use Indexed.
+            for src in ["{&a\nK: }", "{!a\nK: }", "{!!str\nK: }", "{!\nK: }",
+                        "{a: {!\nK: }}", "[{},{!\nK: }]", "{&a # note\nK: }",
+                        "{! K: }", "{!\nK}", "{!\n}", "[!\nK]"] do
+              let agrees := match TokenParser.parseYamlRaw src, TokenParser.Indexed.parseYamlRawIx src with
+                | .ok a, .ok b => a.size == 1 && b.size == 1 && a.map (·.value) == b.map (·.value)
+                | _, _ => false
+              check state s!"raw flow key agreement: {repr src}" agrees
+          
+            for src in ["{&a\nK: }", "{!!str\nK: }", "{&a # note\nK: }", "{a: {&a\nK: }}"] do
+              let agrees := match TokenParser.parseYaml src, parseYamlSafe src with
+                | .ok a, .ok b => a.size == 1 && b.size == 1 && a.map (·.value) == b.map (·.value)
+                | _, _ => false
+              check state s!"safe flow key agreement: {repr src}" agrees
+          EOF
+          cat >/tmp/Extra.lean <<'EOF'
+          import L4YAML.Config.Limits
+          open L4YAML
+          def parseOk (s : String) := (parseYamlSafe s).isOk
+          def check (_ : Unit) (label : String) (ok : Bool) : IO Unit := do
+            IO.println s!"{ok} {label}"
+          def main : IO Unit := do
+            let state := ()
+            -- A column-zero marker must not be folded into a plain scalar inside a flow collection.
+            for src in ["[a\n--- ]", "[a\n... ]", "{a\n--- }", "[a\r\n... ]"] do
+              let rejected := match parseYamlSafe src with
+                | .error (.scanError (.documentMarkerInFlow 1)) => true
+                | _ => false
+              check state s!"document marker in flow: {repr src}" rejected
+            for src in ["[a\n---b]", "[a\n...b]", "[a\n --- ]", "[a\n ... ]"] do
+              check state s!"plain continuation in flow: {repr src}" (parseOk src)
+          EOF
+          cat >/tmp/Strong.lean <<'EOF'
+          import L4YAML.Config.Limits
+          import L4YAML.Parser.Composition
+          open L4YAML
+          def kind (s : String) : Nat :=
+            match Scanner.scanFiltered s, Scanner.Indexed.ScannerStateIx.scanFilteredIx s with
+            | .ok a, .ok b =>
+              let bs := b.tokens.map fun t => Positioned.mk t.start t.token t.stop
+              if a == bs then 0 else if a.map (fun t => (t.pos, t.val)) == bs.map (fun t => (t.pos, t.val)) then 1 else 2
+            | .error a, .error b => if a == b then 0 else 3
+            | .ok _, _ => 4
+            | _, _ => 5
+          def main (args : List String) : IO Unit := do
+            let mut counts := Array.replicate 6 0
+            for line in (← IO.FS.readFile args.head!).splitOn "\n" do
+              if line.isEmpty then continue
+              let s := line.replace "~" "\n"
+              let k := kind s
+              if k != 0 && counts[k]! < 10 then IO.println s!"{k} {repr s}"
+              counts := counts.modify k (· + 1)
+            IO.println (repr counts)
+          EOF
+          cat >/tmp/Pins.lean <<'EOF'
+          import L4YAML.Config.Limits
+          import L4YAML.Parser.Composition
+          namespace P884
+          open L4YAML L4YAML.Scanner L4YAML.Scanner.Indexed L4YAML.Scanner.Indexed.ScannerStateIx L4YAML.TokenParser
+          def verdict (i : String) : String := match scanFiltered i with
+            | .error e => s!"s{e.ctorIdx}"
+            | .ok pts => match parseStream pts with | .ok _ => "ok" | .error e => s!"p{e.ctorIdx}"
+          def verdictIx (i : String) : String := match scanFilteredIx i with
+            | .error e => s!"s{e.ctorIdx}"
+            | .ok ts => match L4YAML.TokenParser.Indexed.parseStreamIx ts with | .ok _ => "ok" | .error e => s!"p{e.ctorIdx}"
+          /-- the class grid: bracket × (`? ` | `?⏎`) × key × (`` | ` ` | `⏎` ahead of the `:`) × value: 360 rows -/
+          def grid : List String := Id.run do
+            let mut out := []
+            for (o, c) in [("[", "]"), ("{", "}")] do
+              for s1 in [" ", "\n"] do
+                for k in ["\"a\"", "'a'", "[]", "{}", "[x]", "{x: y}"] do
+                  for s2 in ["", " ", "\n"] do
+                    for v in ["b", "\"b\"", "[b]", "{b: c}", ""] do
+                      out := s!"{o}?{s1}{k}{s2}:{v}{c}" :: out
+            return out.reverse
+          /-- a row of the class: the `:` directly at a scalar value (`b` or `"b"`) -/
+          def glued (i : String) : Bool := (i.splitOn ":b").length > 1 || (i.splitOn ":\"b").length > 1
+          example : grid.length = 360 ∧ (grid.filter glued).length = 144 := by native_decide
+          /-- before the repair the 144 rows of the class were refused by both scanners with 34 and the 216 others (the
+          `:` at `[`, `{`, `]` or `}`) accepted by both (pinned at this item's first commit); after it all 360 are accepted -/
+          example : grid.all (fun i => (verdict i, verdictIx i) = ("ok", "ok")) = true := by
+            native_decide
+          /-- the class in other positions and with other values -/
+          def around : List String := ["[x, ? \"a\":b]", "{k: v, ? \"a\":b}", "[? \"a\":b, c]", "{? \"a\":b, c: d}", "[[? \"a\":b]]",
+            "{k: [? \"a\":b]}", "[{? \"a\":b}]", "- [? \"a\":b]", "k: {? \"a\":b}", "[? &x \"a\":b]",
+            "[? !t \"a\":b]", "[? \"a\" #c\n:b]", "[? \"a\"\r\n:b]", "[? \"a\"\n\n:b]", "[? \"a\"\t:b]",
+            "[? \"a\"::b]", "[? \"a\":b:c]", "[? \"a\":b: c]", "[? \"a\": \"b\":c]", "[? \"a\":*x]",
+            "[&x a, ? \"a\":*x]", "[? \"a\":&y b]", "[? \"a\":!t b]", "[? \"a\":-b]", "[? \"a\":?b]", "[? \"a\"::]",
+            "[? \"a\":,b]"]
+          /-- before: 34 on both for the first 26, the last accepted.  After: accepted, but for the three non-members
+          (`[? "a":b: c]`, `[? "a": "b":c]`, `[? "a"::]`: still 34) and `[? "a":*x]` (a surface member whose alias is
+          undefined: 41, as `["a":*x]`). -/
+          example : around.map (fun i => (verdict i, verdictIx i)) = [("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s34", "s34"), ("s34", "s34"), ("s41", "s41"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s34", "s34"), ("ok", "ok")] := by
+            native_decide
+          /-- the neighbours: a plain or alias key, no `?`, a blank behind the `:`, two nodes for a key, block context -/
+          def near : List String := ["[? a:b]", "{? a:b}", "[? a :b]", "{? a\n:b}", "[? *x:b]", "[&x a, ? *x:b]", "[? \"a\" b:c]",
+            "[? \"a\" \"b\":c]", "[? [a] [b]:c]", "[?\"a\":b]", "{?\"a\":b}", "[\"a\":b]", "{\"a\":b}", "[[]:a]",
+            "{[]:a}", "[? \"a\": b]", "[? \"a\":]", "[? \"a\":\nb]", "[? :b]", "{? :b}", "[?:b]", "[? \"a\"]",
+            "{? \"a\"}", "[? \"a\", \"b\":c]", "{? \"a\", \"b\":c}", "{? \"a\": b, \"c\":d}", "[? \"a\nb\":c]",
+            "[? [a,\nb]:c]", "? \"a\":b", "? \"a\"\n:b", "? []:a", "- ? \"a\":b", "\"a\":b", "[? |\n a\n:b]"]
+          /-- unmoved by the repair, but for the two keys spanning a line break (`[? "a⏎b":c]`, `[? [a,⏎b]:c]`: 34 before,
+          accepted after; rows of the class, misfiled here) -/
+          example : near.map (fun i => (verdict i, verdictIx i)) = [("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s41", "s41"), ("s41", "s41"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s24", "s24"), ("s36", "s36"), ("s24", "s24"), ("s24", "s24"), ("s24", "s24"), ("s18", "s18")] := by
+            native_decide
+          /-- the four rows that must stay refused, on both scanners: three non-members (34) and the undefined alias (41) -/
+          example : ["[? \"a\":b: c]", "[? \"a\": \"b\":c]", "[? \"a\"::]", "[? \"a\":*x]"].map (fun i => (verdict i, verdictIx i))
+              = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s41", "s41")] := by native_decide
+          end P884
+          namespace P887
+          open P884
+          /-- S1, `scanFlowEntry`: a `,` directly behind `[`, `{` or `,` -/
+          def comma : List String := ["[,]", "{,}", "[a,,b]", "{a: b,,}", "[ , a]", "[\n,]", "[a, ,]", "[&x ,]"]
+          example : comma.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("ok", "ok")] := by
+            native_decide
+          /-- S2, `scanNextToken_checkFlowAdjacency`: a node start behind a completed flow value with no `,`, `:`, `]` or `}` -/
+          def adjacency : List String := ["[\"a\" b]", "[\"a\" \"b\"]", "[a, \"b\" c]", "{\"a\" b}", "{\"a\": \"b\" c}", "[[a] b]", "[[a] [b]]", "[{a: b} c]", "[*x a]", "[&x a, *x b]", "[\"a\"#c]", "[\"a\"\n\"b\"]", "[\"a\"\n:b]", "{\"a\"\n:b}", "{\"a\"\n: b}", "[\"a\"\n: b]", "[\"a\" :b]", "{\"a\" :b}", "[[a]\n:b]", "{[a]\n:b}", "[\"a\" ? b]", "[\"a\" -b]", "[\"a\" &x]", "[\"a\" !t]", "[\"a\" |]", "[\"a\" *x]"]
+          example : adjacency.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s41", "s41"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s35", "s35"), ("ok", "ok"), ("ok", "ok"), ("s35", "s35"), ("ok", "ok"), ("ok", "ok"), ("s35", "s35"), ("ok", "ok"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34")] := by
+            native_decide
+          -- Flow line breaks preserve the indexed reservation, so the second colon now fails in the scanner too.
+          /-- S3, `scanValue` (T833): a `:` whose key starts directly behind a `.value`, and the rows of items 876 and 884 -/
+          def secondValue : List String := ["[a: b: c]", "{a: b: c}", "[a: \"b\": c]", "{a: \"b\":c}", "{a: : b}", "[: :]", "[a: &x : b]", "{a: b\n: c}", "[a:\n: b]", "[? a: b: c]", "{? a: b: c}", "[? \"a\":b: c]", "[? \"a\": \"b\":c]", "[? \"a\"::]", "{a: [b]: c}", "[a: [b]:c]", "[\"a\":b]", "{\"a\":b}", "[a #c\n :b]", "{a #c\n :b}"]
+          example : secondValue.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("ok", "ok"), ("ok", "ok"), ("s34", "s34"), ("s34", "s34")] := by
+            native_decide
+          /-- The shortest row of each pair of verdicts on which the pipelines differ among the rows the legacy
+          scanner refuses with 34, in the sweeps of this item (added after them).  The last pipeline never accepts. -/
+          def differ : List String := ["[[]#", "{: a\n:}", "{: []\n:?", "{: a\n:}]", "{: a\n:]", "{: a\n:[", "{: b\n:", "{: a\n:,,}", "{: \"a\"\n:a[}", "{: a\n:}:"]
+          example : differ.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34")] := by
+            native_decide
+          end P887
+          EOF
+          for n in Flow Emit Final Pins; do lake env lean -s 65536 /tmp/$n.lean; done
+          for n in Test925 Extra; do lake env lean --run /tmp/$n.lean; done | tee /tmp/flow.log
+          test "$(grep -c '^true ' /tmp/flow.log)" = 23
+          python3 - <<'PY'
+          import itertools
+          with open('/tmp/cases','w') as f:
+            for n in range(1,6):
+              for s in itertools.product('a :~[]{}!?#',repeat=n):print(''.join(s),file=f)
+            for a,b,c,d in itertools.product(['{','[','[{','{x: {'],['&a','!!str','!','!a','"a"','[a]','a','*x'],['~',' # hi~',' ','~  ','~~'],['K: }','K: b}','K: }]','K: b]','K}','K]',': c}',': c]']):print(a+b+c+d,file=f)
+          PY
+          cat >/tmp/broaden.py <<'EOF'
+          from itertools import product
+          import random
+          rng=random.Random(925)
+          rows=set()
+          for l,n,r in product(['','[','{','a: ','- ','? ','--- ','&x ','[&x a, ','{a: [','\ufeff'],['"a"',"'b'",'a','!a','!!str','&x','*x','[]','{}','|','>','é','"\\n"','*','!','[a]','---','...'],['a',' x','\t# hi','\r~: b','~: c','~  a','~K: }',':b',': b',' #hi~','[',']','}',',','%','"','*x','#',' #','{}','~---','~...','~\t-x','\r','~']):
+           rows.add(l+n+r)
+          for _ in range(32000):
+           rows.add(''.join(rng.choices('a :~[]{}!?#*&-,>|%é\t\r"\'0',k=rng.randrange(1,17))))
+          open('wider','w',newline='').write(''.join(s+'\n' for s in sorted(rows,key=lambda x:(len(x),x))))
+          EOF
+          cat >/tmp/edges <<'EOF'
+          %YAML 1.2~--- a~
+          %TAG !e! tag:example.com,2000:app/~--- !e!foo a
+          a: ~  b: c~  d: e~
+          ---~a~...~--- b
+          !<tag:yaml.org,2002:str> a
+          "𐐷"
+          [a~--- ]
+          [a~... ]
+          a: [x, y]~b: 'yes'
+          a: |~  xxx~b: 2
+          a: &x 1~b: *x
+          [&a a, *a]
+          EOF
+          (cd /tmp && python3 broaden.py && cat cases wider edges > finalcases)
+          echo "d80ffd2810cce62b133062cac2cc712fe18287145b6bf9409826d401cfa83381  /tmp/finalcases" | sha256sum -c -
+          lake env lean --run /tmp/Strong.lean /tmp/finalcases | tee /tmp/scan.log
+          grep -Fx '#[211798, 0, 0, 0, 0, 0]' /tmp/scan.log
+          cat >/tmp/Bridge.lean <<'EOF'
+          import L4YAML.Scanner.Scanner
+          import L4YAML.Scanner.IndexedDispatch
+          open L4YAML L4YAML.Scanner L4YAML.Scanner.Indexed L4YAML.Scanner.Indexed.ScannerStateIx
+          namespace Bridge
+          def forget {i : String} (t : L4YAML.Indexed.IxToken i) : Positioned YamlToken :=
+            ⟨t.start, t.token, t.stop⟩
+          def project {i : String} : Except ScanError (L4YAML.Indexed.TokenStream i) →
+              Except ScanError (Array (Positioned YamlToken))
+            | .error e => .error e
+            | .ok ts => .ok (ts.tokens.map forget)
+          lemma filtered (i : String) (h : scan i = project (scanIx i)) :
+              scanFiltered i = project (scanFilteredIx i) := by
+            unfold scanFiltered scanFilteredIx
+            rw [h]
+            cases scanIx i with
+            | error => rfl
+            | ok ts =>
+              simp only [project, Except.ok.injEq, Array.filter_map]
+              rfl
+          #print axioms filtered
+          
+          def Step {i : String} (R : ScannerState → ScannerStateIx i → Prop)
+              (s : ScannerState) (x : ScannerStateIx i) : Prop :=
+            match scanNextToken s, scanNextTokenIx x with
+            | .error a, .error b => a = b
+            | .ok none, .ok none =>
+              s.flowLevel = x.flowLevel ∧ s.directivesPresent = x.directivesPresent ∧
+              scanLoop_checkDanglingNode s = scanLoopIx_checkDanglingNode x ∧
+              scanLoop_checkFlowValueIndent s = scanLoopIx_checkFlowValueIndent x ∧
+              ((unwindIndents s (-1)).emit .streamEnd).tokens =
+                ((unwindIndentsIx x (-1)).emit .streamEnd).tokens.tokens.map forget
+            | .ok (some a), .ok (some b) => R a b
+            | _, _ => False
+          
+          lemma loop {i : String} (R : ScannerState → ScannerStateIx i → Prop)
+              (step : ∀ s x, R s x → s.line = x.cursor.pos.line ∧ s.col = x.cursor.pos.col ∧ Step R s x)
+              (n : Nat) (s : ScannerState) (x : ScannerStateIx i) (h : R s x) :
+              scanLoop s n = project (scanLoopIx x n) := by
+            induction n generalizing s x with
+            | zero =>
+              obtain ⟨hl,hc,_⟩ := step s x h
+              rw [scanLoop,scanLoopIx,hl,hc]
+              rfl
+            | succ n ih =>
+              obtain ⟨hl,_,hs⟩ := step s x h
+              rw [scanLoop,scanLoopIx]
+              unfold Step at hs
+              cases a : scanNextToken s with
+              | error e =>
+                cases b : scanNextTokenIx x with
+                | error f => simp [a,b] at hs; subst f; rfl
+                | ok y => cases y <;> simp [a,b] at hs
+              | ok t =>
+                cases b : scanNextTokenIx x with
+                | error => cases t <;> simp [a,b] at hs
+                | ok y =>
+                  cases t <;> cases y <;> simp only [a,b] at hs
+                  · obtain ⟨hf,hd,hg,hv,ht⟩ := hs
+                    simp only [hf,hd,hg,hv,ht,hl]
+                    split
+                    · rfl
+                    split
+                    · rfl
+                    cases scanLoopIx_checkDanglingNode x <;> try rfl
+                    cases scanLoopIx_checkFlowValueIndent x <;> rfl
+                  · exact ih _ _ hs
+          #print axioms loop
+          def start (i : String) : ScannerState :=
+            let s := (ScannerState.mk' i).emit .streamStart
+            match s.peek? with
+            | some '\uFEFF' => s.consumeBOM
+            | _ => s
+          def startIx (i : String) : ScannerStateIx i :=
+            let s := (ScannerStateIx.mk' i).emit .streamStart
+            match s.peek? with
+            | some '\uFEFF' => s.consumeBOM
+            | _ => s
+          inductive Paired (i : String) : ScannerState → ScannerStateIx i → Prop where
+            | initial : Paired i (start i) (startIx i)
+            | advance {s x t y} : Paired i s x → scanNextToken s = .ok (some t) →
+                scanNextTokenIx x = .ok (some y) → Paired i t y
+          lemma reduce_to_reachable_steps
+              (agreement : ∀ i s x, Paired i s x → s.line = x.cursor.pos.line ∧
+                s.col = x.cursor.pos.col ∧ Step (Paired i) s x)
+              (i : String) : scan i = project (scanIx i) ∧ scanFiltered i = project (scanFilteredIx i) := by
+            have h : scan i = project (scanIx i) :=
+              loop (Paired i) (agreement i) ((i.utf8ByteSize + 1) * 4) _ _ .initial
+            exact ⟨h, filtered i h⟩
+          #print axioms reduce_to_reachable_steps
+          end Bridge
+          EOF
+          cat >/tmp/Raw.lean <<'EOF'
+          import L4YAML.Config.Limits
+          import L4YAML.Parser.Composition
+          open L4YAML
+          def kind (s : String) : Nat :=
+            match Scanner.scan s, Scanner.Indexed.ScannerStateIx.scanIx s with
+            | .ok a, .ok b =>
+              let bs := b.tokens.map fun t => Positioned.mk t.start t.token t.stop
+              if a == bs then 0 else if a.map (fun t => (t.pos, t.val)) == bs.map (fun t => (t.pos, t.val)) then 1 else 2
+            | .error a, .error b => if a == b then 0 else 3
+            | .ok _, _ => 4
+            | _, _ => 5
+          def main (args : List String) : IO Unit := do
+            let mut counts := Array.replicate 6 0
+            for line in (← IO.FS.readFile args.head!).splitOn "\n" |>.dropLast do
+              let s := line.replace "~" "\n"
+              let k := kind s
+              if k != 0 && counts[k]! < 10 then IO.println s!"{k} {repr s}"
+              counts := counts.modify k (· + 1)
+            IO.println (repr counts)
+          EOF
+          cat >/tmp/Comments.lean <<'EOF'
+          import L4YAML.Config.Limits
+          import L4YAML.Parser.Composition
+          open L4YAML
+          def kind (s : String) : Nat :=
+            match Scanner.scanWithComments s, Scanner.Indexed.ScannerStateIx.scanWithCommentsIx s with
+            | .ok (a,c), .ok (b,d) =>
+              let bs := b.tokens.map fun t => Positioned.mk t.start t.token t.stop
+              if c != d then 2 else if a == bs then 0 else if a.map (fun t => (t.pos, t.val)) == bs.map (fun t => (t.pos, t.val)) then 1 else 2
+            | .error a, .error b => if a == b then 0 else 3
+            | .ok _, _ => 4
+            | _, _ => 5
+          def main (args : List String) : IO Unit := do
+            let mut counts := Array.replicate 6 0
+            for line in (← IO.FS.readFile args.head!).splitOn "\n" |>.dropLast do
+              let s := line.replace "~" "\n"
+              let k := kind s
+              if k != 0 && counts[k]! < 10 then IO.println s!"{k} {repr s}"
+              counts := counts.modify k (· + 1)
+            IO.println (repr counts)
+          EOF
+          cat >/tmp/transfer.py <<'EOF'
+          from random import Random
+          r=Random(110732)
+          def node(d):
+           a=r.choice(['! ','','&a ','','!!str ','!local ',''])
+           if d and r.randrange(3):
+            o,c=r.choice(['[]','{}'])
+            return a+o+r.choice(['',', ',' ~']).join(node(d-1)+r.choice(['',': x',' : '+node(0),'~:',' #ok~: 1']) for _ in range(r.randrange(1,4)))+c
+           return a+r.choice(['*a','x','a:b','é','---a','...','"a"',"''",'1','true','[]','{}','é~α','a~--- b','"𐐷"'])
+          rows=set()
+          while len(rows)<12000:
+           s=r.choice(['','k: ','- ','---~','\ufeff'])+node(2)
+           if r.randrange(2):
+            i=r.randrange(len(s)); s=s[:i]+r.choice(['#','\t','\r~',':','?...','!','*','--','é','"',' ',']','}',''])+s[i+1:]
+           rows.add(s)
+          open('transfer','w').write(''.join(x+'\n' for x in sorted(rows,key=lambda x:(len(x),x))))
+          EOF
+          lake env lean /tmp/Bridge.lean
+          cd /tmp && python3 transfer.py && cd -
+          for mode in Raw Comments; do
+            lake env lean --run /tmp/$mode.lean /tmp/transfer | tee /tmp/$mode.log
+            grep -Fx '#[12000, 0, 0, 0, 0, 0]' /tmp/$mode.log
+          done
+          cp Tests/SuiteRunner/Meta.lean Meta.lean
+          lake env lean -o /tmp/Meta.olean Meta.lean
+          cat >/tmp/Actual.lean <<'EOF'
+          import Meta
+          import L4YAML.Config.Limits
+          import L4YAML.Parser.Composition
+          open L4YAML Tests.SuiteRunner
+          def kindRaw (s : String) : Nat :=
+            match Scanner.scan s, Scanner.Indexed.ScannerStateIx.scanIx s with
+            | .ok a, .ok b =>
+              let bs := b.tokens.map fun t => Positioned.mk t.start t.token t.stop
+              if a == bs then 0 else if a.map (fun t => (t.pos, t.val)) == bs.map (fun t => (t.pos, t.val)) then 1 else 2
+            | .error a, .error b => if a == b then 0 else 3
+            | .ok _, _ => 4
+            | _, _ => 5
+          def kindComments (s : String) : Nat :=
+            match Scanner.scanWithComments s, Scanner.Indexed.ScannerStateIx.scanWithCommentsIx s with
+            | .ok (a,c), .ok (b,d) =>
+              let bs := b.tokens.map fun t => Positioned.mk t.start t.token t.stop
+              if c != d then 2 else if a == bs then 0 else if a.map (fun t => (t.pos, t.val)) == bs.map (fun t => (t.pos, t.val)) then 1 else 2
+            | .error a, .error b => if a == b then 0 else 3
+            | .ok _, _ => 4
+            | _, _ => 5
+          def main : IO Unit := do
+            let mut count := 0
+            let mut bad := 0
+            for path in (← IO.FS.readFile "/tmp/paths").splitOn "\n" do
+              if path.isEmpty then continue
+              for tc in parseTestFile ((System.FilePath.mk path).fileStem.getD "") (← IO.FS.readFile path) do
+                let s := unescapeTestYaml tc.yaml
+                let a := kindRaw s
+                let b := kindComments s
+                count := count + 1
+                if a != 0 || b != 0 then
+                  IO.println s!"{path} {count} raw={a} comments={b}"
+                  bad := bad + 1
+            IO.println s!"payloads={count} differences={bad}"
+            if count != 406 || bad != 0 then throw (IO.userError "check corpus")
+          EOF
+          git submodule status
+          find yaml-test-suite/src -type f -name '*.yaml' | sort >/tmp/paths
+          lake env bash -c 'LEAN_PATH="/tmp:$LEAN_PATH" lean --run /tmp/Actual.lean'
+          cat >/tmp/Control.lean <<'EOF'
+          import L4YAML.Scanner.Scanner
+          import L4YAML.Scanner.IndexedDispatch
+          open L4YAML L4YAML.Scanner L4YAML.Scanner.Indexed L4YAML.Indexed L4YAML.CharPredicates
+          set_option maxHeartbeats 1800000
+          
+          theorem quotedControl {i : String} (s : ScannerState) (c : IxCursor i) (ch : Char)
+              (hs : s.peek? = some ch) (hc : c.peek? = some ch)
+              (hl : s.line = c.pos.line) (hk : s.col = c.pos.col)
+              (hbad : isNbJsonBool ch = false) (hn : isLineBreakBool ch = false)
+              (n m : Nat) (start : YamlPos) (content : String) (protectedLen : Nat)
+              (flow : Bool) (indent : Int) (stop : Nat) :
+              (∀ d, quotedScalarErrLoopIx c d start.line flow indent (n + 1) =
+                some (.invalidControlChar ch (if d then .doubleQuoted else .singleQuoted) s.line s.col)) ∧
+              collectDoubleQuotedLoop s content (m + 1) start flow indent stop protectedLen =
+                .error (.invalidControlChar ch .doubleQuoted s.line s.col) ∧
+              collectSingleQuotedLoop s content (m + 1) start flow indent stop =
+                .error (.invalidControlChar ch .singleQuoted s.line s.col) := by
+            have hd : ch ≠ '"' := by intro h; subst ch; contradiction
+            have hq : ch ≠ '\'' := by intro h; subst ch; contradiction
+            have he : ch ≠ '\\' := by intro h; subst ch; contradiction
+            refine ⟨?_, ?_, ?_⟩
+            · intro d
+              rw [quotedScalarErrLoopIx, hc]
+              simp [isDoubleQuoteBool, isSingleQuoteBool, isEscapeBool, hd, hq, he, hn, hbad, hl, hk]
+            · rw [collectDoubleQuotedLoop, hs]
+              split <;> simp_all
+            · rw [collectSingleQuotedLoop, hs]
+              split <;> simp_all
+          #print axioms quotedControl
+          EOF
+          lake env lean /tmp/Control.lean
+      - name: Compare scanner decisions
+        run: |
+          lake build +L4YAML.Scanner.Scanner +L4YAML.Scanner.IndexedDispatch >/tmp/build 2>&1 || { grep -A12 '^error:' /tmp/build; exit 1; }
+          cat >/tmp/W.lean <<'EOF'
+          import L4YAML.Scanner.Scanner
+          import L4YAML.Scanner.IndexedDispatch
+          open L4YAML L4YAML.Scanner L4YAML.Scanner.Indexed.ScannerStateIx
+          def succeeds {α : Type} : Except ScanError α → Bool
+            | .ok _ => true
+            | .error _ => false
+          def inputDQ := "\"\x01\""
+          def inputSQ := "'\x01'"
+          def agrees (i : String) := succeeds (scan i) = succeeds (scanIx i)
+          set_option maxRecDepth 60000
+          set_option maxHeartbeats 8000000
+          #eval (succeeds (scan inputDQ), succeeds (scanIx inputDQ), succeeds (scan inputSQ), succeeds (scanIx inputSQ))
+          def check (s : String) (style : ScalarStyle) : Bool :=
+            let e := ScanError.invalidControlChar (s.toList[1]!) style 0 1
+            match scan s, scanIx s, scanFiltered s, scanFilteredIx s, scanWithComments s, scanWithCommentsIx s with
+            | .error a, .error b, .error c, .error d, .error f, .error g =>
+              [a,b,c,d,f,g].all (· == e)
+            | _, _, _, _, _, _ => false
+          def main : IO Unit := do
+            for i in [:32] do
+              if [9,10,13].contains i then continue
+              for (q, style) in [('"', ScalarStyle.doubleQuoted), ('\'', ScalarStyle.singleQuoted)] do
+                let s := String.ofList [q, Char.ofNat i, q]
+                unless check s style do throw (IO.userError s!"failed {i}")
+            IO.println "58 quoted control cases matched across six API calls"
+          EOF
+          lake env lean --run /tmp/W.lean
+      - name: Check permanent guards
+        run: |
+          lake -d suite build +Tests.Guards.Proofs.ScannerQuotedFoldCompose >/tmp/guards 2>&1 || { grep -A12 '^error:' /tmp/guards; exit 1; }
+          tail -4 /tmp/guards
