@@ -1,0 +1,56 @@
+name: Check scanner boundary cases
+on:
+  push:
+    branches: [qualify/hash-boundary-c941b796]
+    paths: ['.github/workflows/flow-closure.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c941b796a74f11ddc49211213b1f74434a81cbf8
+          persist-credentials: false
+          submodules: recursive
+      - name: Lean
+        run: |
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compare scanner decisions
+        run: |
+          lake build +L4YAML.Scanner.Scanner +L4YAML.Scanner.IndexedDispatch >/tmp/build 2>&1 || { grep -A12 '^error:' /tmp/build; exit 1; }
+          cat > /tmp/Boundary.lean <<'EOF'
+          import L4YAML.Scanner.Scanner
+          import L4YAML.Scanner.IndexedDispatch
+          open L4YAML
+          
+          def kind (s : String) : Nat :=
+            match Scanner.scan s, Scanner.Indexed.ScannerStateIx.scanIx s with
+            | .ok a, .ok b =>
+              let bs := b.tokens.map fun t => Positioned.mk t.start t.token t.stop
+              if a == bs then 0 else if a.map (fun t => (t.pos, t.val)) == bs.map (fun t => (t.pos, t.val)) then 1 else 2
+            | .error a, .error b => if a == b then 0 else 3
+            | .ok _, _ => 4
+            | _, _ => 5
+          
+          def main : IO Unit := do
+            let mut bad := 0
+            let mut total := 0
+            for a in ["","---","...","%YAML 1.2","%TAG ! !","%x","---\n","- ","a: ","a:\n  ","? ","[","{","[1,","['x'","{a:","{? ","&a ","!x ","[]","{}","\"\"","'x'","!<x>","|","|+","﻿","[✿","a:\n  - ","a: [\n ","---\n- [","[?a: "] do
+              for b in [""," ","\t","\n","\r","\r\n","\n \t","\n\t ","﻿","\n   "," \n ","\n\n","\n \r\n "] do
+                for c in ["#","#x\n","#\r\n","##\t\n","﻿#","  #\n","#\n\t","#\n  \t","\t# ","\t","\t[","\t\"\"","a#","\t&","?","!",":","'x'#","[]#","&x#","&x #","*a#","@#","---#","...#","-#","|#"] do
+                  for d in ["","x"," ]","}",":"," \n---","\r\n\t?","!","\n  a: 1"] do
+                    let s := a ++ b ++ c ++ d
+                    total := total + 1
+                    let k := kind s
+                    if k != 0 then
+                      if bad < 25 then IO.println s!"DIFF {k} {repr s}"
+                      bad := bad + 1
+            IO.println s!"Total {total}, differences {bad}"
+            if bad > 0 then throw (IO.userError "Difference")
+          
+          EOF
+          lake env lean --run /tmp/Boundary.lean
