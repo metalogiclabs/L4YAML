@@ -14,13 +14,47 @@ jobs:
       - uses: actions/github-script@v7
         with:
           script: |
-            const job_id = 164816731095
+            const job_id = 164745610241
             const j = await github.request('GET /repos/{owner}/{repo}/actions/jobs/{job_id}', {...context.repo,job_id})
-            if (j.data.head_sha !== 'e21eb129f3880ed9823062c052d9d030d3475c36' || j.data.status !== 'completed') throw Error("job mismatch")
+            if (j.data.head_sha !== 'f863de36c1e287ed2e9f7d2c569544e795e39ad7' || j.data.status !== 'completed') throw Error("job mismatch")
             const result = await github.request('GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs',{...context.repo,job_id})
             const lines=Buffer.from(result.data).toString('utf8').split('\n')
             const i=lines.findLastIndex(x=>x.includes('##[error]'))
             core.info("Pinned job "+job_id+" "+j.data.head_sha+" "+j.data.conclusion)
             if(i>=0) for(const line of lines.slice(Math.max(0,i-45),i+1)) core.info('prior | '+line.slice(0,450))
-            const matches=lines.filter(x=>!x.includes('[36;1m') && /scripts-check-ledger|axiom profile|axiom count|sorry count|tests passed|passed,|summary:|adversarial|total tests|failures:|yaml-test-suite.*(passed|failed)|[0-9]+ passed|66348|66,348|##\[error\]/i.test(x))
-            for(const line of [...matches.slice(0,45),...matches.slice(-60)]) core.info('summary | '+line.slice(0,350))
+            for (const x of lines.filter(x=>!x.includes('[36;1m') && /all 4 backends|Backend mismatch|Cross-Language yaml-test-suite|killed after 600s|scripts-check-ledger: FAIL|66348\/66348/.test(x)).slice(-24)) core.info("previous | "+x.slice(0,450))
+  pipe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 005d38f2abec873f11518eff134fb646819c607a
+          persist-credentials: false
+      - name: Isolate the pinned runner's concurrent output collector
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 005d38f2abec873f11518eff134fb646819c607a
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean --version
+          nproc
+          echo "import Lean" > Probe.lean
+          sed -n '/^def outputWithin /,/^$/p' Tests/SuiteRunner/Main.lean >> Probe.lean
+          cat >> Probe.lean <<'LEAN'
+          def main (args : List String) : IO Unit := do
+            let sz := (args.headD "4096").toNat!.toString
+            let r ← outputWithin 5000 { cmd := "sh", args := #["-c", "head -c " ++ sz ++ " /dev/zero | tr '\\000' x; echo done >&2"] }
+            match r with
+            | none => IO.println s!"deadline {sz}"
+            | some (s,e) =>
+              unless s.length == sz.toNat! && e == "done\n" do throw (IO.userError "wrong payload")
+              IO.println s!"collected {sz}"
+          LEAN
+          lean -c Probe.c Probe.lean
+          leanc -O2 -o Probe Probe.c
+          for n in default 1 2 4; do
+            echo "workers=$n"
+            if test "$n" = default; then unset LEAN_NUM_THREADS; else export LEAN_NUM_THREADS=$n; fi
+            for sz in 4096 16384 1048576; do timeout 15 ./Probe "$sz"; done
+          done
