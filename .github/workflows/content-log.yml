@@ -43,7 +43,7 @@ jobs:
           sed -n '/^def outputWithin /,/^$/p' Tests/SuiteRunner/Main.lean >> Probe.lean
           cat >> Probe.lean <<'LEAN'
           def main (args : List String) : IO Unit := do
-            let sz := (args.headD "4096").toNat!.toString
+            let sz := toString (args.headD "4096").toNat!
             let r ← outputWithin 5000 { cmd := "sh", args := #["-c", "head -c " ++ sz ++ " /dev/zero | tr '\\000' x; echo done >&2"] }
             match r with
             | none => IO.println s!"deadline {sz}"
@@ -53,8 +53,20 @@ jobs:
           LEAN
           lean -c Probe.c Probe.lean
           leanc -O2 -o Probe Probe.c
+          cat > Spawn.lean <<'LEAN'
+          import Lean
+          def main : IO Unit := do
+            let t ← IO.monoMsNow
+            for _ in [:50] do
+              let r ← IO.Process.output { cmd := "timeout", args := #["2", "true"] }
+              unless r.exitCode == 0 do throw (IO.userError "spawn")
+            IO.println s!"50 control launches in {(← IO.monoMsNow)-t}ms"
+          LEAN
+          lean -c Spawn.c Spawn.lean
+          leanc -O2 -o Spawn Spawn.c
           for n in default 1 2 4; do
             echo "workers=$n"
             if test "$n" = default; then unset LEAN_NUM_THREADS; else export LEAN_NUM_THREADS=$n; fi
+            ./Spawn
             for sz in 4096 16384 1048576; do timeout 15 ./Probe "$sz"; done
           done
