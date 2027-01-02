@@ -111,7 +111,7 @@ lemma one_fails (x : String) : ∃ i, MutantCases.mutant i x = graphParse x := b
       have le : ds.size ≤ 1 := of_decide_eq_true sz
       simp [MutantCases.mutant, graphParse, he, Probe.alter,le]
   · refine ⟨10, ?_⟩
-    cases he : parseYamlRaw x <;> simp [MutantCases.mutant, graphParse, h, he]
+    cases he : parseYamlRaw x <;> simp [MutantCases.mutant, graphParse, h, he] <;> rfl
 
 /-- The August stopping condition applied to the entire solution set
 of a proposed source interpretation. -/
