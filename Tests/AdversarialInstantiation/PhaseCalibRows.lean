@@ -87,16 +87,16 @@ def prefixes (as : Array (Array PT)) : List Nat := as.foldl (fun c ts =>
 def sweeps4 : List (List String) := [ins3, P1060.piecesC4, P1060.insD, P1071.insK]
 /-- Row A: the frames statement and the fuel at every symbol and position. -/
 def rowA : Bool := sweeps4.map (fun l => atSyms (arrays l)) ==
-  [[3856, 291387, 0, 15424, 0, 23136], [12733, 1033447, 0, 50932, 0, 76398], [1937, 143758, 0, 7748, 0, 11622],
-   [10781, 1342127, 0, 43124, 0, 64686]]
+  [[3940, 295725, 0, 15760, 0, 23640], [13107, 1054909, 0, 52428, 0, 78642], [1937, 143758, 0, 7748, 0, 11622],
+   [10805, 1344643, 0, 43220, 0, 64830]]
 /-- Row B: the prefixes of an array not failed, and the two controls. -/
 def rowB : Bool := sweeps4.map (fun l => prefixes (arrays l)) ==
-  [[3831, 18722, 0, 1599, 1599, 25, 25], [12646, 66937, 0, 4682, 4682, 87, 87], [1937, 9116, 0, 870, 870, 0, 0],
-   [8403, 76228, 0, 2005, 2005, 2378, 2378]]
+  [[3915, 19007, 0, 1599, 1599, 25, 25], [13020, 68348, 0, 4682, 4682, 87, 87], [1937, 9116, 0, 870, 870, 0, 0],
+   [8419, 76348, 0, 2005, 2005, 2386, 2386]]
 
 /-- the rows; collected by `PhaseCalibRowsCollect` -/
 def checks (state : IO.Ref Tests.TestCollector) : IO Unit := do
-  check state "P1084 row A: at every symbol and position of 29,307 arrays (four sweeps, every state, refused inputs included) 2,810,719 answers are not failed; the frames statement fails at 0 with a collection symbol inside the array (117,228 without that proviso); the fuel `enough` differs from a larger one at 0, half of it at 175,842" rowA
-  check state "P1084 row B: of 26,817 arrays not failed 171,003 prefixes are read under the restated bound, 0 not open; the 9,156 done arrays are not open as their own prefix (item 1082's statement is false there); the 2,490 failed arrays have a prefix not open" rowB
+  check state "P1084 row A: at every symbol and position of 29,789 arrays (four sweeps, every state, refused inputs included) 2,839,035 answers are not failed; the frames statement fails at 0 with a collection symbol inside the array (119,156 without that proviso); the fuel `enough` differs from a larger one at 0, half of it at 178,734" rowA
+  check state "P1084 row B: of 27,291 arrays not failed 172,819 prefixes are read under the restated bound, 0 not open; the 9,156 done arrays are not open as their own prefix (item 1082's statement is false there); the 2,498 failed arrays have a prefix not open" rowB
 
 end Tests.AdversarialInstantiation.P1084
