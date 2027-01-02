@@ -18,7 +18,8 @@ lemma AtFuel.cursorFacts (hr : AtFuel i n s y) : ColFloor s ∧ SentinelBase s :
       refine ⟨seed_bom_colfloor _ p, ?_⟩
       simp [SentinelBase, ScannerState.consumeBOM, ScannerState.advance,
         ScannerState.emit, ScannerState.mk']
-      <;> repeat' split <;> rfl
+      all_goals repeat' split
+      all_goals rfl
     · exact ⟨seed_colfloor _, rfl⟩
   | next _ l _ ih =>
     exact ⟨scanNextToken_colfloor l ih.1 ih.2, scanNextToken_base l ih.2⟩
