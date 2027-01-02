@@ -1,3 +1,4 @@
+import Tests.Guards.Proofs.Section77
 import Lean
 import L4YAML.Capstones
 import L4YAML.Proofs.Parser.TokenGrammar
@@ -68,7 +69,27 @@ lemma emit_roundtrip_content_eq (v : YamlValue) {b : Bool} (hg : Grammable v b)
     contentEq v (ds.map YamlDocument.compose)[0]!.value = true := by
   have hz := empty (parseYamlRaw (emit v)) ds hr
   omega
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
+
+lemma raw_eq (x : String) :
+    raw x = (match scanFiltered x with
+             | .ok ts => stream ts
+             | .error e => .error e) := by
+  cases h : scanFiltered x <;> simp [raw, parseYamlRaw, stream, h, erase]
+
+lemma public_eq (x : String) :
+    loadDocs x = (match raw x with
+                  | .ok ds => .ok (ds.map YamlDocument.compose)
+                  | .error e => .error e) := by
+  cases h : parseYamlRaw x <;> simp [loadDocs, parseYaml, raw, h, erase]
+
+lemma parse_iff_grammar (x : String) :
+    (∃ ds, loadDocs x = .ok ds) ↔ ExactSurfaceLanguage x ∧ TraceWellFormed x :=
+  (success x).trans (L4YAML.Tests.Guards.Section77.parse_iff_grammar x)
 end Mutation
+#print axioms Mutation.raw_eq
+#print axioms Mutation.public_eq
+#print axioms Mutation.parse_iff_grammar
 open Lean Meta
 private def auditTypes : MetaM Unit := do
   let rows : List (Name × Option Name) := [
@@ -99,6 +120,12 @@ private def auditTypes : MetaM Unit := do
     (``L4YAML.Proofs.ScannerEmitBridge.canonical_roundtrip_conditional, none),
     (``L4YAML.Proofs.Soundness.validYaml_construct, none)]
   unless rows.length == 26 do throwError "inventory"
+  let explicitRows := rows.filter (fun row => !(`L4YAML.Proofs.SurfaceCoupling).isPrefixOf row.1)
+  let names := (explicitRows.map (fun row => row.1.getString!)).eraseDups
+  unless explicitRows.length == 21 && names.length == 19 do throwError "explicit inventory"
+  let unaffected := (explicitRows.filter (fun row => row.2.isNone)).map (fun row => row.1.getString!)
+  unless unaffected.eraseDups.length == 14 do throwError "unaffected short names"
+  logInfo "21 explicit rows, 19 short names, 14 unchanged short names"
   for (n, alt) in rows do
     let orig := (← getConstInfo n).type
     let target := orig.replace fun e =>

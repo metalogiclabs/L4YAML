@@ -17,7 +17,7 @@ jobs:
       - run: |
           curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - run: lake -d suite build +L4YAML.Capstones +L4YAML.Proofs.Parser.TokenGrammar
+      - run: lake -d suite build +Tests.Guards.Proofs.Section77 +L4YAML.Capstones +L4YAML.Proofs.Parser.TokenGrammar
       - run: |
           set -eo pipefail
           lake -d suite env lean -DautoImplicit=false Zero.lean | tee zero.log
