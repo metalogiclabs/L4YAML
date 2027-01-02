@@ -35,6 +35,7 @@ theorem clearedDouble (h : scanDoubleQuoted s = .ok t) : Cleared t := by
   | error => simp [e,bind,Except.bind] at h
   | ok pair =>
     obtain ⟨content,w⟩ := pair
+    simp only [e,bind,Except.bind] at h
     cases v : validateTrailingContent w s.inputEnd <;>
       cases f : s.inFlow <;>
       simp [e,v,f,bind,Except.bind,pure,Except.pure] at h
@@ -47,6 +48,7 @@ theorem clearedSingle (h : scanSingleQuoted s = .ok t) : Cleared t := by
   | error => simp [e,bind,Except.bind] at h
   | ok pair =>
     obtain ⟨content,w⟩ := pair
+    simp only [e,bind,Except.bind] at h
     cases v : validateTrailingContent w s.inputEnd <;>
       cases f : s.inFlow <;>
       simp [e,v,f,bind,Except.bind,pure,Except.pure] at h
