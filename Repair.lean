@@ -20,11 +20,11 @@ lemma order (old newer : H) (a : String) (v : YamlValue) :
 def lookup (xs : H) (a : String) :=
   xs.findSome? (fun (n,v) => if n == a then some v else none)
 lemma hide (xs : H) (a : String) : lookup (enter (some a) xs) a = some (.alias a) := by
-  simp [lookup,enter,List.findSome?]
+  simp [lookup,enter]
 lemma latest (xs ys : H) (a : String) (v w : YamlValue) :
     lookup (finish xs (((a,w)::ys) ++ enter (some a) xs) a v) a = some w := by
   rw [order]
-  simp [lookup,List.findSome?]
+  simp [lookup]
 
 /-- Equality of all lookups is the coarsest stable observation for
 arbitrary further declarations followed by a reference. -/
@@ -38,7 +38,7 @@ lemma terminal (xs ys : H) :
     | nil => exact h a
     | cons b bs ih =>
       obtain ⟨n,v⟩ := b
-      by_cases e : (n == a) = true <;> simp [lookup,List.findSome?,e] at ih ⊢ <;> exact ih
+      by_cases e : n = a <;> simp [lookup,List.findSome?,e] at ih ⊢ <;> exact ih
 end Reserve
 
 def YamlValue.orderedCandidate (v : YamlValue) (anchors : Array (String × YamlValue))
@@ -138,4 +138,34 @@ lemma candidate : Law fixed := by unfold Law; native_decide
 #print axioms Reserve.order
 #print axioms Reserve.latest
 #print axioms Reserve.terminal
+
+def scalar (s : String) : YamlValue := .scalar {content := s, style := .plain}
+def seq (x : YamlValue) : YamlValue := .sequence .flow #[x] none none
+def obj (x : YamlValue) : YamlValue := .mapping .flow #[(scalar "k",x)] none none
+def expected (m : Bool) (n k : Fin 3) : Array YamlDocument :=
+  let x := scalar "x"
+  let child := if k.val = 0 then x else if k.val = 1 then seq x else obj x
+  let outer := if m then .mapping .flow #[(scalar "v",child)] none none else seq child
+  let target := if (names n).2 = "a" then child else outer
+  #[{value := .sequence .flow #[outer,target] none none}]
+
+def agrees (p : Reader) (m : Bool) (n k : Fin 3) :=
+  (p (text m n k)).toOption == some (expected m n k)
+lemma full_candidate : ∀ m n k, agrees fixed m n k = true := by native_decide
+lemma full_old : ∀ m n k, agrees parseYaml m n k = decide (n.val ≠ 0) := by native_decide
+#print axioms full_candidate
+#print axioms full_old
+
+/-- Querying a reference inside its own collection after a previous
+same-name declaration must not silently return the earlier scalar. -/
+def inner (p : Reader) : Option Kind := do
+  let ds ← (p "[&a x, &a [*a]]").toOption
+  let d ← ds[0]?
+  match d.value with
+  | .sequence _ xs _ _ =>
+    match ← xs[1]? with
+    | .sequence _ ys _ _ => return kind (← ys[0]?)
+    | _ => none
+  | _ => none
+lemma cycle_control : inner parseYaml = some .atom ∧ inner fixed = some .ref := by native_decide
 end EntryOrder
