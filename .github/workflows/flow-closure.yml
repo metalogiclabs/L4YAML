@@ -57,85 +57,38 @@ jobs:
         test -x rust/target/release/examples/tryparse
         LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:$(lean --print-prefix)/lib/lean:${LD_LIBRARY_PATH:-}" ldd ffi/out/libl4yaml.so | tee "$RUNNER_TEMP/ffi-ldd"
         ! grep -q 'not found' "$RUNNER_TEMP/ffi-ldd"
-    - name: Download retained default timeout receipt
-      uses: actions/download-artifact@v4
-      with:
-        name: standalone-compare-default
-        run-id: '53211154627'
-        github-token: ${{ github.token }}
-        path: ${{ runner.temp }}/previous-default
-    - name: Inspect receipts and isolate pre-main startup
+    - name: Sample exact native initialization stack
       run: |
         set -euo pipefail
         export L4YAML_LIB="$GITHUB_WORKSPACE/ffi/out/libl4yaml.so"
         export LD_LIBRARY_PATH="$GITHUB_WORKSPACE/ffi/out:$(lean --print-prefix)/lib/lean:${LD_LIBRARY_PATH:-}"
-        cd "$GITHUB_WORKSPACE"
         R="$RUNNER_TEMP/probe"
         mkdir -p "$R/empty"
-        S="$RUNNER_TEMP/previous-default"
-        cmp .qualification/source.sha "$S/source.sha"
-        cmp .qualification/run-id "$S/run-id"
-        cmp "$RUNNER_TEMP/native-bundle/SHA256SUMS" "$S/native.sha256"
-        test "$(cat "$S/preset")" = default
-        for b in lean c python rust; do
-          echo "Prior $b exit=$(cat "$S/$b.exit")"
-          wc -c "$S/$b.stdout" "$S/$b.stderr"
-          tail -n 10 "$S/$b.stdout" "$S/$b.stderr"
-        done | tee "$R/prior.txt"
-        command -V timeout tail
-        timeout --version | head -n 2
         SUITE="$GITHUB_WORKSPACE/suite/.lake/build/bin/suiterunner"
-        TRY="$GITHUB_WORKSPACE/.lake/build/bin/tryparse"
-        sha256sum "$SUITE" "$TRY" | tee "$R/binaries.sha256"
-        file "$SUITE" "$TRY" | tee "$R/file.txt"
-        ldd "$SUITE" | tee "$R/ldd.txt"
-        printf 'a: 1\n' > "$R/scalar.yaml"
-        probe() {
-          local name="$1" place="$2"; shift 2
-          local rc=0
-          echo "Probe $name"
-          (
-              cd "$place"
-              timeout --kill-after=5s 25s "$@" </dev/null >"$R/$name.stdout" 2>"$R/$name.stderr"
-          ) &
-          local p=$!
-          for _ in 1 2 3; do
-            sleep 2
-            if ! kill -0 "$p" 2>/dev/null; then break; fi
-            ps -eo pid,ppid,stat,etime,time,wchan:26,comm --forest | grep -E 'PID|suiterunner|tryparse|timeout' | tee -a "$R/$name.processes" || true
-            wc -c "$R/$name.stdout" "$R/$name.stderr"
-          done
-          wait "$p" || rc=$?
-          printf '%s\n' "$rc" > "$R/$name.exit"
-          echo "exit=$rc"
-          wc -c "$R/$name.stdout" "$R/$name.stderr"
-          tail -n 15 "$R/$name.stdout" "$R/$name.stderr"
-        }
-        probe missing-corpus "$R/empty" "$SUITE" --backend lean --limits default
-        probe lean-default "$GITHUB_WORKSPACE" "$SUITE" --backend lean --limits default
-        probe tryparse-scalar "$GITHUB_WORKSPACE" "$TRY" "$R/scalar.yaml" default
-        if [ "$(cat "$R/missing-corpus.exit")" = 124 ] && command -v strace >/dev/null; then
-          echo 'Sampling syscall profile on the missing-corpus startup control'
-          timeout --kill-after=5s 10s strace -f -c -o "$R/syscalls.txt" "$SUITE" --backend invalid </dev/null >/dev/null 2>&1 || true
-          cat "$R/syscalls.txt" || true
+        sha256sum "$SUITE" | tee "$R/binary.sha256"
+        test "$(cut -d' ' -f1 "$R/binary.sha256")" = f4d2a4e339b2dada6aaef86276cf77370bd2b2eec0f190075190a6c273407405
+        if ! command -v gdb >/dev/null; then
+          echo 'gdb unavailable; no stack sample' | tee "$R/limitation.txt"
+          exit 0
         fi
-        # Independent launcher control: no shell timeout implementation.
-        export R SUITE
-        python3 - <<'PYPROBE'
-        import os, pathlib, subprocess, signal
-        r=pathlib.Path(os.environ['R'])
-        with (r/'python-launch.stdout').open('wb') as out, (r/'python-launch.stderr').open('wb') as err:
-            p=subprocess.Popen([os.environ['SUITE'],'--backend','invalid'],cwd=r/'empty',stdin=subprocess.DEVNULL,stdout=out,stderr=err,start_new_session=True)
-            try:
-                rc=p.wait(timeout=15)
-            except subprocess.TimeoutExpired:
-                os.killpg(p.pid,signal.SIGKILL)
-                p.wait()
-                rc=124
-        (r/'python-launch.exit').write_text(str(rc)+'\n')
-        print('Independent launcher exit:',rc,'stdout bytes:',(r/'python-launch.stdout').stat().st_size,'stderr bytes:',(r/'python-launch.stderr').stat().st_size)
-        PYPROBE
-        # Diagnostics only; exit verdicts are recorded above, never treated as qualification.
+        cd "$R/empty"
+        "$SUITE" --backend invalid </dev/null >"$R/startup.stdout" 2>"$R/startup.stderr" &
+        pid=$!
+        trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+        sleep 2
+        for n in 1 2; do
+          if ! kill -0 "$pid" 2>/dev/null; then break; fi
+          ps -p "$pid" -o pid,stat,etime,time,comm | tee -a "$R/process.txt"
+          if sudo -n true 2>/dev/null; then
+            timeout --kill-after=5s 20s sudo -n gdb -nx -nh -batch -ex 'set pagination off' -ex 'set debuginfod enabled off' -ex 'thread apply all bt 40' -p "$pid" >"$R/stack-$n.txt" 2>&1 || true
+          else
+            timeout --kill-after=5s 20s gdb -nx -nh -batch -ex 'set pagination off' -ex 'set debuginfod enabled off' -ex 'thread apply all bt 40' -p "$pid" >"$R/stack-$n.txt" 2>&1 || true
+          fi
+          cat "$R/stack-$n.txt"
+          sleep 2
+        done
+        wc -c "$R/startup.stdout" "$R/startup.stderr"
+        # Diagnostic only; no qualification verdict.
     - name: Retain all startup diagnostic evidence
       if: always()
       uses: actions/upload-artifact@v4
