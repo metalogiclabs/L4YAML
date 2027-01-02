@@ -19,4 +19,11 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - run: lake -d suite build +L4YAML.Parser.Composition
       - run: lake -d suite env lean -DautoImplicit=false Shadow.lean
-      - run: lake -d suite env lean -DautoImplicit=false Repair.lean
+      - run: lake -d suite env lean -DautoImplicit=false -o Repair.olean Repair.lean
+      - run: lake -d suite build +Tests.Guards.Proofs.Section77
+      - name: Link independent contradiction to every accepted source
+        run: |
+          set -eo pipefail
+          lake -d suite env bash -c 'LEAN_PATH="$LEAN_PATH:$PWD" lean -DautoImplicit=false Negative.lean' | tee negative.log
+          ! grep -F sorryAx negative.log
+          grep -F 'SourceBoundary.actual_failure' negative.log
