@@ -1,7 +1,7 @@
 name: Audit scanner correspondence proofs
 on:
   push:
-    branches: [qualify/guarded-flow-d8f2f76e]
+    branches: [research/scanner-floor-f4eef349]
     paths: ['.github/workflows/key-future.yml', 'qualification/**']
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Compare scanner decisions
         run: |
-          lake build +L4YAML.Scanner.Scanner +L4YAML.Scanner.IndexedDispatch >/tmp/build 2>&1 || { grep -A12 '^error:' /tmp/build; exit 1; }
+          lake build +L4YAML.Proofs.Scanner.ColFloor +L4YAML.Scanner.Scanner +L4YAML.Scanner.IndexedDispatch >/tmp/build 2>&1 || { grep -A12 '^error:' /tmp/build; exit 1; }
           set -eo pipefail
           lake env lean -s65536 -DautoImplicit=false -o qualification/CursorBridge.olean qualification/CursorBridge.lean | tee /tmp/profile
           export LEAN_PATH="$PWD"
@@ -31,10 +31,13 @@ jobs:
           lake env lean -s65536 -DautoImplicit=false -o qualification/FlowHash.olean qualification/FlowHash.lean | tee -a /tmp/profile
           lake env lean -s65536 -DautoImplicit=false -o qualification/ProtectedScan.olean qualification/ProtectedScan.lean | tee -a /tmp/profile
           lake env lean -s65536 -DautoImplicit=false -o qualification/QuoteExit.olean qualification/QuoteExit.lean | tee -a /tmp/profile
+          lake env lean -s65536 -DautoImplicit=false -o qualification/ReachableFloor.olean qualification/ReachableFloor.lean | tee /tmp/floor
+          if grep -E 'sorryAx|declaration uses .sorry.' /tmp/floor; then exit 1; fi
+          test "$(grep -c 'depends on axioms:\|does not depend on any axioms' /tmp/floor)" = 3
           test "$(grep -Fc 'depends on axioms: [propext, Classical.choice, Quot.sound]' /tmp/profile)" = 138
           grep -F "'CursorBridge.aliasDiagnostic' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/profile
           if grep -E 'sorryAx|declaration uses .sorry.' /tmp/profile; then exit 1; fi
 
-          for mod in qualification.CursorBridge qualification.BlockBridge qualification.WhiteBridge qualification.Invariant qualification.Future qualification.FlowHash qualification.ProtectedScan qualification.QuoteExit; do
+          for mod in qualification.CursorBridge qualification.BlockBridge qualification.WhiteBridge qualification.Invariant qualification.Future qualification.FlowHash qualification.ProtectedScan qualification.QuoteExit qualification.ReachableFloor; do
             LEAN_PATH="$PWD" lake env leanchecker --fresh -v "$mod"
           done
