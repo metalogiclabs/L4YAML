@@ -296,7 +296,7 @@ def expectedDeltas : List (String × Nat) :=
    ("blockMappingStart = +m", 115), ("blockSequenceStart = +s", 109), ("documentEnd = =", 150), 
    ("documentStart = =", 206), ("flowEntry = =", 272), ("flowMappingEnd -1 =", 304), 
    ("flowMappingStart +m =", 868), ("flowSequenceEnd -1 =", 321), ("flowSequenceStart +s =", 876), 
-   ("key = =", 885), ("scalar = =", 8512), ("tag = =", 591), ("tagDirective = =", 148), ("value = =", 1443), 
+   ("key = =", 885), ("scalar = =", 8978), ("tag = =", 591), ("tagDirective = =", 148), ("value = =", 1443), 
    ("versionDirective = =", 49)]
 /-- Row A: per half, arm and class, how the reading taken moves. -/
 def rowA : Bool := moves all4 == expectedMoves
@@ -304,20 +304,20 @@ def rowA : Bool := moves all4 == expectedMoves
 def rowB : Bool := inserts all4 == expectedInserts && replay all4 == [8627, 0, 0, 4, 0]
 /-- Row C: the one-token appends the scanner makes, keyed; the frames' move by kind; the control. -/
 def rowC : Bool :=
-  appends ins3 == [2183, 0, 2164, 0, 8, 0, 0] && appends piecesC4 == [7509, 0, 7495, 0, 65, 0, 0] &&
-  appends insD == [1066, 0, 1038, 0, 11, 0, 26] && appends insK == [6056, 0, 5770, 0, 0, 0, 0] &&
-  deltas all4 == expectedDeltas && control all4 == [280440, 141468, 0]
+  appends ins3 == [2267, 0, 2248, 0, 8, 0, 0] && appends piecesC4 == [7880, 0, 7866, 0, 67, 0, 0] &&
+  appends insD == [1066, 0, 1038, 0, 11, 0, 26] && appends insK == [6072, 0, 5786, 0, 0, 0, 0] &&
+  deltas all4 == expectedDeltas && control all4 == [280554, 141486, 0]
 /-- Row D: what decides that an arbitrary append is open. -/
 def rowD : Bool := [1, 2, 3, 4, 0, 99].map (openBy · all4) == [45031, 23096, 19439, 18760, 17830, 0]
 /-- Row E: the frames of an open array are read off the array alone. -/
-def rowE : Bool := framesOf all4 == [146388, 0, 0]
+def rowE : Bool := framesOf all4 == [146408, 0, 0]
 
 /-- the rows; collected behind the chain's last link in `PhaseSpineRowsCollect` -/
 def checks (state : IO.Ref Tests.TestCollector) : IO Unit := do
   check state "P1082 row A: between the states of the four sweeps, refused inputs included, a preprocessing adds 0 tokens to the reading taken (1 at 39) and an arm adds 1, 2 or 3 at its end, except 8,645 `:` arms with a saved key not taken, one `!`, one `&` and four closings" rowA
   check state "P1082 row B: every `:` that is not an append puts `key` or `blockMappingStart key` 1 to 8 tokens back and `value` at the end; replayed from the part in front, that part and every array of the replay is open: 0 exceptions of 8,627" rowB
-  check state "P1082 row C: 16,814 one-token appends of the scanner: every intermediate array open, one phase for each indexed spine with two tokens a frame (0 differ; 84 without the tokens, the control); the frames move by the token's kind alone, and on 280,440 arbitrary appends the 141,468 open ones move the same way: 0 exceptions" rowC
+  check state "P1082 row C: 17,285 one-token appends of the scanner: every intermediate array open, one phase for each indexed spine with two tokens a frame (0 differ; 86 without the tokens, the control); the frames move by the token's kind alone, and on 280,554 arbitrary appends the 141,486 open ones move the same way: 0 exceptions" rowC
   check state "P1082 row D: whether an arbitrary append is open is not read off the spine (17,830 of 280,440 differ with the whole spine, 45,031 with its innermost symbol) and is read off the indexed spine with two tokens a frame and the last token: 0 differ" rowD
-  check state "P1082 row E: at 146,388 open arrays (the reached readings and the control's open appends) the flow frames are `flowReplay` of the array and the block frames are its block starts less its block ends: 0 exceptions" rowE
+  check state "P1082 row E: at 146,408 open arrays (the reached readings and the control's open appends) the flow frames are `flowReplay` of the array and the block frames are its block starts less its block ends: 0 exceptions" rowE
 
 end Tests.AdversarialInstantiation.P1082
