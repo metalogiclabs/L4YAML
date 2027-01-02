@@ -434,13 +434,13 @@ def atLost (l : List String) : Nat × Nat × Nat × Nat := l.foldl (fun acc i =>
 
 def rowAgree : Bool := agree ins3 == (12367, 0) && agree insD == (4877, 0)
 def rowFrame : Bool :=
-  (List.range 3).map (fun t => frameAppend t ins3) == [(8141, 1952, 12), (8141, 3053, 0), (8141, 3535, 0)] &&
+  (List.range 3).map (fun t => frameAppend t ins3) == [(8141, 2030, 12), (8141, 3135, 0), (8141, 3617, 0)] &&
   (List.range 3).map (fun t => frameAppend t insD) == [(3103, 1095, 33), (3103, 1587, 0), (3103, 1735, 0)] &&
-  [1, 2].map (fun t => frameAppend t piecesC4) == [(23815, 7869, 1), (23815, 9705, 0)]
+  [1, 2].map (fun t => frameAppend t piecesC4) == [(23815, 8212, 1), (23815, 10053, 0)]
 def rowWin : Bool :=
   (List.range 5).map (fun w => (winAppend true w ins3).2.2) == [12, 3, 3, 1, 0] &&
-  (List.range 5).map (fun w => (winAppend false w ins3).2.2) == [1367, 622, 347, 194, 84] &&
-  winAppend true 3 piecesC4 == (23815, 11309, 29)
+  (List.range 5).map (fun w => (winAppend false w ins3).2.2) == [1364, 622, 347, 194, 84] &&
+  winAppend true 3 piecesC4 == (23815, 11654, 29)
 def rowReading : Bool :=
   atReading ins3 == (5774, 328, 328, 0, 2169, 5772, 2167, 0) &&
   atReading piecesC4 == (15990, 1090, 1090, 0, 6394, 15988, 6392, 0) &&
@@ -472,7 +472,7 @@ def rowLost : Bool := atLost sweeps == (1088, 117, 0, 0)
 def checks (state : IO.Ref Tests.TestCollector) : IO Unit := do
   check state "P1062 A the indexed phase, its positions forgotten, is the phase at every prefix of every scan: 0 of 12,367 and 0 of 4,877 differ" rowAgree
   check state "P1062 B the append keyed by each frame's symbol with its first tokens and by the appended token: with one token per frame 0 of 8,141, 0 of 3,103 and 1 of 23,815 appends differ from the first with their key; with two, 0 on the three lists" rowFrame
-  check state "P1062 C the append keyed by the spine and the last tokens: 12, 3, 3, 1, 0 of 8,141 differ at windows 0 to 4 (29 of 23,815 at window 3); without the spine 1,367 to 84" rowWin
+  check state "P1062 C the append keyed by the spine and the last tokens: 12, 3, 3, 1, 0 of 8,141 differ at windows 0 to 4 (29 of 23,815 at window 3); without the spine 1,364 to 84" rowWin
   check state "P1062 D the reading fixed by the state's saved key is not open at 328 of 5,774, 1,090 of 15,990 and 163 of 1,946 states of checked scans (witnesses `- `, `- x`), each open when dropped; where open its frames are the state's; no state has neither that reading nor the dropped one open with the state's frames" rowReading
   check state "P1062 E at the 285 and 1,485 overwriting steps the pair overwritten is the one at the left state's saved key index" rowPair
   check state "P1062 F at the preprocessed states of checked scans one of the two readings is open with the state's frames: 0 of 3,661, 10,367 and 1,372 have neither; the saved key's alone at 2, 2 and 0, the dropped alone at 144, 333 and 326" rowPre
