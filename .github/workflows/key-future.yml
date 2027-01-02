@@ -1,7 +1,7 @@
 name: Audit scanner correspondence proofs
 on:
   push:
-    branches: [qualify/guarded-flow-d8f2f76e]
+    branches: [research/scanner-membership-f4eef349]
     paths: ['.github/workflows/key-future.yml', 'qualification/**']
 permissions:
   contents: read
@@ -31,10 +31,13 @@ jobs:
           lake env lean -s65536 -DautoImplicit=false -o qualification/FlowHash.olean qualification/FlowHash.lean | tee -a /tmp/profile
           lake env lean -s65536 -DautoImplicit=false -o qualification/ProtectedScan.olean qualification/ProtectedScan.lean | tee -a /tmp/profile
           lake env lean -s65536 -DautoImplicit=false -o qualification/QuoteExit.olean qualification/QuoteExit.lean | tee -a /tmp/profile
+          lake env lean -s65536 -DautoImplicit=false -o qualification/AnchorObservation.olean qualification/AnchorObservation.lean | tee /tmp/new
+          if grep -E 'sorryAx|declaration uses .sorry.' /tmp/new; then exit 1; fi
+          test "$(grep -c 'depends on axioms:\|does not depend on any axioms' /tmp/new)" = 7
           test "$(grep -Fc 'depends on axioms: [propext, Classical.choice, Quot.sound]' /tmp/profile)" = 138
           grep -F "'CursorBridge.aliasDiagnostic' depends on axioms: [propext, Classical.choice, Quot.sound]" /tmp/profile
           if grep -E 'sorryAx|declaration uses .sorry.' /tmp/profile; then exit 1; fi
 
-          for mod in qualification.CursorBridge qualification.BlockBridge qualification.WhiteBridge qualification.Invariant qualification.Future qualification.FlowHash qualification.ProtectedScan qualification.QuoteExit; do
+          for mod in qualification.CursorBridge qualification.BlockBridge qualification.WhiteBridge qualification.Invariant qualification.Future qualification.FlowHash qualification.ProtectedScan qualification.QuoteExit qualification.AnchorObservation; do
             LEAN_PATH="$PWD" lake env leanchecker --fresh -v "$mod"
           done
