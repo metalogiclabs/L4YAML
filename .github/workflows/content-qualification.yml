@@ -1,7 +1,7 @@
-name: Content and independent JPL replay
+name: Source observations and JPL replay
 on:
   push:
-    branches: [research/content-collection-73e7510a]
+    branches: [research/source-observation]
     paths: ['.github/workflows/content-qualification.yml']
 permissions:
   contents: read
@@ -1282,6 +1282,13 @@ jobs:
               else:
                   assert not extra, extra
           PY
+      - name: Independent source and minimum census
+        if: always()
+        shell: bash
+        run: |
+          set -eo pipefail
+          lake -d suite env bash -c 'LEAN_PATH="$LEAN_PATH:$PWD" lean -DautoImplicit=false Research/Bridges/SourceCheck.lean' | tee source.log
+          ! grep -E 'sorryAx|declaration uses .sorry.' source.log
       - name: Acyclic collection identity witnesses
         if: always()
         shell: bash
