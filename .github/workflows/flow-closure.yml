@@ -80,8 +80,10 @@ jobs:
         for b in lean c python rust; do
           echo "Prior $b exit=$(cat "$S/$b.exit")"
           wc -c "$S/$b.stdout" "$S/$b.stderr"
-          tail -10 "$S/$b.stdout" "$S/$b.stderr"
+          tail -n 10 "$S/$b.stdout" "$S/$b.stderr"
         done | tee "$R/prior.txt"
+        command -V timeout tail
+        timeout --version | head -n 2
         SUITE="$GITHUB_WORKSPACE/suite/.lake/build/bin/suiterunner"
         TRY="$GITHUB_WORKSPACE/.lake/build/bin/tryparse"
         sha256sum "$SUITE" "$TRY" | tee "$R/binaries.sha256"
@@ -107,7 +109,7 @@ jobs:
           printf '%s\n' "$rc" > "$R/$name.exit"
           echo "exit=$rc"
           wc -c "$R/$name.stdout" "$R/$name.stderr"
-          tail -15 "$R/$name.stdout" "$R/$name.stderr"
+          tail -n 15 "$R/$name.stdout" "$R/$name.stderr"
         }
         probe missing-corpus "$R/empty" "$SUITE" --backend lean --limits default
         probe lean-default "$GITHUB_WORKSPACE" "$SUITE" --backend lean --limits default
@@ -117,6 +119,22 @@ jobs:
           timeout --kill-after=5s 10s strace -f -c -o "$R/syscalls.txt" "$SUITE" --backend invalid </dev/null >/dev/null 2>&1 || true
           cat "$R/syscalls.txt" || true
         fi
+        # Independent launcher control: no shell timeout implementation.
+        export R SUITE
+        python3 - <<'PYPROBE'
+        import os, pathlib, subprocess, signal
+        r=pathlib.Path(os.environ['R'])
+        with (r/'python-launch.stdout').open('wb') as out, (r/'python-launch.stderr').open('wb') as err:
+            p=subprocess.Popen([os.environ['SUITE'],'--backend','invalid'],cwd=r/'empty',stdin=subprocess.DEVNULL,stdout=out,stderr=err,start_new_session=True)
+            try:
+                rc=p.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                os.killpg(p.pid,signal.SIGKILL)
+                p.wait()
+                rc=124
+        (r/'python-launch.exit').write_text(str(rc)+'\n')
+        print('Independent launcher exit:',rc,'stdout bytes:',(r/'python-launch.stdout').stat().st_size,'stderr bytes:',(r/'python-launch.stderr').stat().st_size)
+        PYPROBE
         # Diagnostics only; exit verdicts are recorded above, never treated as qualification.
     - name: Retain all startup diagnostic evidence
       if: always()
