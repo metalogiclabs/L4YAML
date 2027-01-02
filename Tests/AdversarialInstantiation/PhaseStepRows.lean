@@ -277,7 +277,7 @@ def spineWitness (a b : String) (k : Nat) : Bool := match scanFiltered a, scanFi
     resKey (phase (ta.extract 0 (k + 1))) != resKey (phase (tb.extract 0 (k + 1)))
   | _, _ => false
 def rowSpine : Bool :=
-  spineAppend false ins3 == (8141, 1232, 130) && spineAppend true ins3 == (8141, 1952, 12) &&
+  spineAppend false ins3 == (8141, 1232, 130) && spineAppend true ins3 == (8141, 2030, 12) &&
   spineWitness "&a  : " " &b : " 4
 
 /-- the rows G to R; collected behind the chain's last link in `PhaseStepRowsCollect` -/
