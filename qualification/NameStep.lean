@@ -39,10 +39,8 @@ lemma emitName (h : MatchState s y) (p : YamlPos) (a : String) (b : Bool)
     let tok := if b then YamlToken.anchor a else YamlToken.alias a
     let l := s.emitAt p tok
     let r := y.emitAt p tok ho
-    MatchState {l with simpleKeyAllowed := false,
-      definedAnchors := if b then l.definedAnchors.push a else l.definedAnchors}
-      {r with simpleKeyAllowed := false,
-      definedAnchors := if b then r.definedAnchors.push a else r.definedAnchors} := by
+    MatchState {l with simpleKeyAllowed := false, definedAnchors := if b then l.definedAnchors.push a else l.definedAnchors}
+      {r with simpleKeyAllowed := false, definedAnchors := if b then r.definedAnchors.push a else r.definedAnchors} := by
   intro tok l r
   have k := h.frame.nest
   have v := k.live
@@ -82,9 +80,16 @@ lemma nameStep (h : MatchState s y) (b : Bool) :
   simp only [pos.bound,off,eq,test,(observations pos).1]
   split
   · rfl
-  · split
-    · rfl
-    · exact emitName post y.cursor.pos _ b _
+  · by_cases he : (collectAnchorNameLoopIx y.advance.cursor ""
+        (i.utf8ByteSize - y.advance.cursor.pos.offset)).1.isEmpty = true
+    · simp only [if_pos he]
+      rfl
+    · simp only [if_neg he]
+      exact emitName post y.cursor.pos (collectAnchorNameLoopIx y.advance.cursor ""
+        (i.utf8ByteSize - y.advance.cursor.pos.offset)).1 b
+        (Nat.le_trans (IxCursor.advance_offset_monotonic y.cursor)
+          (collectAnchorNameLoopIx_offset_monotonic y.advance.cursor ""
+            (i.utf8ByteSize - y.advance.cursor.pos.offset)))
 #print axioms MatchState.advance
 #print axioms collect
 #print axioms emitName
