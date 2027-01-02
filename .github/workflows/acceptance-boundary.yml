@@ -1,0 +1,37 @@
+name: Acceptance rows scanner boundary
+on:
+  push:
+    branches: [research/acceptance-boundary-54e2117]
+    paths: ['.github/workflows/acceptance-boundary.yml', 'qualification/AcceptanceBoundary.lean']
+permissions:
+  contents: read
+jobs:
+  boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Confirm pinned original review source
+        run: |
+          set -euo pipefail
+          git log -1 --format='%H'
+          git fetch --depth=1 origin 54e21171687d8185c758d93a05ab4b0a6ee8b3ab
+          test "$(git hash-object Tests/Guards/Proofs/AcceptanceRows.lean)" = b84e28921a7c639960c84508d129b08f7ffe2de2
+          test "$(git diff --name-only 54e21171687d8185c758d93a05ab4b0a6ee8b3ab HEAD | wc -l)" = 2
+      - name: Install Lean
+        run: |
+          curl -fsSL --retry 4 https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build original acceptance rows
+        run: |
+          set -o pipefail
+          lake -d suite build +Tests.Guards.Proofs.AcceptanceRows >/tmp/build 2>&1 || { grep -m40 -A10 '^error:' /tmp/build; tail -20 /tmp/build; exit 1; }
+          tail -5 /tmp/build
+      - name: Replay exact observations and refute both strengthening attempts
+        run: |
+          set -euo pipefail
+          lake -d suite env lean "$GITHUB_WORKSPACE/qualification/AcceptanceBoundary.lean" | tee /tmp/boundary.log
+          ! grep -F sorryAx /tmp/boundary.log
+          test "$(grep -c 'depends on axioms:' /tmp/boundary.log)" = 4
